@@ -21,6 +21,21 @@ public class ShiftTimesTest {
         assertEquals(1080, ShiftTimes.dur(BC));
     }
 
+    @Test public void editedMinuteTimesReachCountdownAndAlarmTables() {
+        try {
+            ShiftTimes.reset();
+            ShiftTimes.START[NIGHT] = 20 * 60 + 30;
+            ShiftTimes.START[DAY] = 8 * 60 + 15;
+            ShiftTimes.syncStore();
+            assertEquals(1230, ShiftStore.START_MIN[NIGHT]);
+            assertEquals(1950, ShiftStore.END_MIN[NIGHT]);
+            assertEquals(495, ShiftStore.START_MIN[DAY]);
+            assertEquals("20:30", ShiftTimes.clock(ShiftStore.START_MIN[NIGHT]));
+        } finally {
+            ShiftTimes.reset();
+        }
+    }
+
     @Test public void touchingIsNotOverlapping() {
         assertFalse(ShiftTimes.overlap(A, MON, B, MON));          // 14:00 edge
         assertFalse(ShiftTimes.overlap(DAY, MON, NIGHT, MON));     // 20:00 edge

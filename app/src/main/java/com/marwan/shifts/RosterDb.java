@@ -39,16 +39,63 @@ final class RosterDb extends SQLiteOpenHelper {
         return inst;
     }
 
-    private RosterDb(Context c) { super(c, "roster.db", null, 1); }
+    private RosterDb(Context c) { super(c, "roster.db", null, DB_VERSION); }
+
+    /** Schema version. Bump it and add one additive step in upgradeTo() for every future schema change. */
+    static final int DB_VERSION = 2;
+
+    private static final String SQL_SHIFTS = "CREATE TABLE IF NOT EXISTS shifts(id INTEGER PRIMARY KEY AUTOINCREMENT, layer TEXT NOT NULL, date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0)";
+    private static final String SQL_NOTES = "CREATE TABLE IF NOT EXISTS notes(date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(date, kind, hosp))";
+    private static final String SQL_META = "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)";
 
     @Override public void onConfigure(SQLiteDatabase db) { db.enableWriteAheadLogging(); }
     @Override public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE shifts(id INTEGER PRIMARY KEY AUTOINCREMENT, layer TEXT NOT NULL, date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0)");
-        db.execSQL("CREATE INDEX shifts_day ON shifts(layer, date)");
-        db.execSQL("CREATE TABLE notes(date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(date, kind, hosp))");
-        db.execSQL("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)");
+        db.execSQL(SQL_SHIFTS);
+        db.execSQL("CREATE INDEX IF NOT EXISTS shifts_day ON shifts(layer, date)");
+        db.execSQL(SQL_NOTES);
+        db.execSQL(SQL_META);
     }
-    @Override public void onUpgrade(SQLiteDatabase db, int o, int n) {}
+
+    /**
+     * Versioned upgrades, one step per version, in one transaction so a failure leaves the database exactly as it was.
+     * A step may only add tables, columns, indexes or fix a value in place: nothing here deletes or rewrites a roster
+     * row, and every step must be safe to run twice. A user's saved shifts must survive every future schema change.
+     */
+    @Override public void onUpgrade(SQLiteDatabase db, int oldV, int newV) {
+        db.beginTransaction();
+        try {
+            for (int v = oldV + 1; v <= newV; v++) upgradeTo(db, v);
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+
+    private static void upgradeTo(SQLiteDatabase db, int v) {
+        switch (v) {
+            case 2: upgradeTo2(db); break;
+            default: break;   // a version this build does not know: leave the data untouched
+        }
+    }
+
+    /**
+     * 1 -> 2: every install that shipped before this version is on 1, so this step is the first real one.
+     * It only makes the structure complete (meta table, day index) and clamps a status that fell outside the
+     * six known bits; no row is dropped and no day is rewritten.
+     */
+    private static void upgradeTo2(SQLiteDatabase db) {
+        db.execSQL(SQL_META);
+        db.execSQL("CREATE INDEX IF NOT EXISTS shifts_day ON shifts(layer, date)");
+        List<long[]> fix = new ArrayList<>();
+        Cursor c = db.rawQuery("SELECT id,status FROM shifts WHERE status<0 OR status>63", null);
+        try { while (c.moveToNext()) fix.add(new long[]{c.getLong(0), c.getInt(1) & 63}); } finally { c.close(); }
+        for (long[] f : fix) {
+            ContentValues v = new ContentValues();
+            v.put("status", (int) f[1]);
+            db.update("shifts", v, "id=?", new String[]{"" + f[0]});
+        }
+    }
+
+    /** An older build opening a newer database keeps working: never throw, never wipe (the default would). */
+    @Override public void onDowngrade(SQLiteDatabase db, int oldV, int newV) { }
 
     // ---------- day rows <-> encoded string ("kind hosp [status]" digits, comma separated) ----------
     static String norm(String raw) { return raw == null ? "" : ShiftStore.canon(raw); }
@@ -66,6 +113,12 @@ final class RosterDb extends SQLiteOpenHelper {
         }
     }
 
+    /** One entry in the canonical spelling: "kind hosp" plus the two-digit status, the same form everywhere. */
+    private static void appendEntry(StringBuilder sb, int kind, int hosp, int status) {
+        if (sb.length() > 0) sb.append(',');
+        sb.append(kind).append(hosp).append(ShiftStore.statusStr(status));
+    }
+
     private static String layerOf(String l) { return l.substring(0, 1); }
 
     synchronized String getDay(String layer, String date) {
@@ -73,12 +126,7 @@ final class RosterDb extends SQLiteOpenHelper {
         Cursor c = db.rawQuery("SELECT kind,hosp,status FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layerOf(layer), date});
         try {
             StringBuilder sb = new StringBuilder();
-            while (c.moveToNext()) {
-                if (sb.length() > 0) sb.append(',');
-                sb.append(c.getInt(0)).append(c.getInt(1));
-                int st = c.getInt(2);
-                if (st > 0) sb.append(st < 10 ? "0" + st : String.valueOf(st));
-            }
+            while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2));
             return sb.toString();
         } finally { c.close(); }
     }
@@ -91,9 +139,8 @@ final class RosterDb extends SQLiteOpenHelper {
             while (c.moveToNext()) {
                 String d = c.getString(0);
                 StringBuilder sb = m.get(d);
-                if (sb == null) { sb = new StringBuilder(); m.put(d, sb); } else sb.append(',');
-                sb.append(c.getInt(1)).append(c.getInt(2));
-                if (c.getInt(3) > 0) sb.append(c.getInt(3));
+                if (sb == null) { sb = new StringBuilder(); m.put(d, sb); }
+                appendEntry(sb, c.getInt(1), c.getInt(2), c.getInt(3));
             }
         } finally { c.close(); }
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
@@ -164,9 +211,8 @@ final class RosterDb extends SQLiteOpenHelper {
             while (c.moveToNext()) {
                 String k = c.getString(0) + "_" + c.getString(1);
                 StringBuilder sb = days.get(k);
-                if (sb == null) { sb = new StringBuilder(); days.put(k, sb); } else sb.append(',');
-                sb.append(c.getInt(2)).append(c.getInt(3));
-                if (c.getInt(4) > 0) sb.append(c.getInt(4));
+                if (sb == null) { sb = new StringBuilder(); days.put(k, sb); }
+                appendEntry(sb, c.getInt(2), c.getInt(3), c.getInt(4));
             }
         } finally { c.close(); }
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
@@ -279,12 +325,7 @@ final class RosterDb extends SQLiteOpenHelper {
         Cursor c = db.rawQuery("SELECT kind,hosp,status FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layer, date});
         try {
             StringBuilder sb = new StringBuilder();
-            while (c.moveToNext()) {
-                if (sb.length() > 0) sb.append(',');
-                sb.append(c.getInt(0)).append(c.getInt(1));
-                int st = c.getInt(2);
-                if (st > 0) sb.append(st < 10 ? "0" + st : String.valueOf(st));
-            }
+            while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2));
             return sb.toString();
         } finally { c.close(); }
     }

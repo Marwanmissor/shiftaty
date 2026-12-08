@@ -97,4 +97,13 @@ public class ConsistencyTest {
         assertEquals(12, BackupKeys.clamp("tgtUnit", 7));
         assertEquals(12, BackupKeys.clamp("target", 0));
     }
+
+    @Test public void oldShiftTargetsBecomeHours() {
+        assertEquals(192, ShiftStore.targetHours(16));
+        assertEquals(204, ShiftStore.targetHours(17));
+        assertEquals(204, ShiftStore.targetHours(204));   // already hours: untouched
+        assertEquals(0, ShiftStore.targetHours(0));
+        assertEquals(372, ShiftStore.targetHours(31));
+        assertEquals(36, ShiftStore.targetHours(36));     // 3 shifts of 12 h typed as hours: not converted twice
+    }
 }

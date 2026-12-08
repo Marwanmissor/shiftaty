@@ -16,7 +16,6 @@ import java.util.List;
 
 public class Reminder extends BroadcastReceiver {
     static final String ACT_REMIND = "com.marwan.shifts.REMIND", ACT_PRE = "com.marwan.shifts.PRE", ACT_DAILY = "com.marwan.shifts.DAILY", ACT_MIDNIGHT = "com.marwan.shifts.MIDNIGHT";
-    static final int[] START = ShiftStore.START;
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("shifts", Context.MODE_PRIVATE); }
 
@@ -102,7 +101,12 @@ public class Reminder extends BroadcastReceiver {
                     for (int[] x : sl) {
                         if (MainActivity.off(x[0]) || (x.length > 2 && ShiftStore.noWork(x[2]))) continue;   // leave or absence: no alarm
                         Calendar st = (Calendar) c.clone();
-                        st.set(Calendar.HOUR_OF_DAY, START[x[0]]);
+                        // the exact start he set in Settings: hour and minute, never the minute the alarm happens to be set in
+                        int sm = ShiftStore.START_MIN[x[0]];
+                        st.set(Calendar.HOUR_OF_DAY, sm / 60);
+                        st.set(Calendar.MINUTE, sm % 60);
+                        st.set(Calendar.SECOND, 0);
+                        st.set(Calendar.MILLISECOND, 0);
                         long start = st.getTimeInMillis();
                         int dayIdx = (int) (c.getTimeInMillis() / 86400000L % 100000);
                         for (int off : new int[]{12, 1}) {
@@ -147,11 +151,23 @@ public class Reminder extends BroadcastReceiver {
         return key;
     }
 
-    static String hourWord(int h) {
-        if (h == 8) return Loc.s(R.string.s245);
-        if (h == 14) return Loc.s(R.string.s246);
-        if (h == 20) return Loc.s(R.string.s247);
-        return ShiftWidget.clock(h);   // a start time he changed in Settings
+    /** "8 صباحا" / "8:30 مساء" for a shift start in minutes past midnight. */
+    static String hourWord(int startMin) {
+        if (startMin == 8 * 60) return Loc.s(R.string.s245);
+        if (startMin == 14 * 60) return Loc.s(R.string.s246);
+        if (startMin == 20 * 60) return Loc.s(R.string.s247);
+        return ShiftWidget.clockMin(startMin);   // a start time he changed in Settings
+    }
+
+    /**
+     * True when an alarm must stay silent: the shift is gone from that day, or it was marked إجازة / غياب
+     * after the alarm was set. The alarm is booked up to 12 hours ahead, so the day can change in between.
+     */
+    static boolean skipAlarm(List<int[]> day, int kind, int h) {
+        int[] found = null;
+        for (int[] x : day) if (x[0] == kind && x[1] == h) found = x;
+        if (found == null) return true;
+        return found.length > 2 && ShiftStore.noWork(found[2]);
     }
 
     @Override
@@ -173,13 +189,12 @@ public class Reminder extends BroadcastReceiver {
             String key = in.getStringExtra("k");
             int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), off = in.getIntExtra("off", 12);
             if (key == null || !sp.getBoolean("remindPre", false)) return;
-            boolean still = false;
-            for (int[] x : shifts(ctx, sp, key)) if (x[0] == kind && x[1] == h) still = true;
-            if (!still) return;
+            // re-read the day now: the shift may be gone, or marked إجازة / غياب since the alarm was set
+            if (skipAlarm(shifts(ctx, sp, key), kind, h)) return;
             Calendar now = Calendar.getInstance();
             String shiftName = kind == 2 ? Loc.s(R.string.s248) : Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind] + " (" + MainActivity.ar(MainActivity.KIND_HOURS[kind]) + Loc.s(R.string.s250);
             String title = off == 12 ? Loc.s(R.string.s251) : Loc.s(R.string.pre_1h);
-            String text =Loc.f(R.string.k69, shiftName, hname(sp, h), whenWord(now, key), hourWord(START[kind]));
+            String text =Loc.f(R.string.k69, shiftName, hname(sp, h), whenWord(now, key), hourWord(ShiftStore.START_MIN[kind]));
             notifyMsg(ctx, "pre",Loc.s(R.string.k70), (int) (in.getLongExtra("start", 0L) / 3600000L % 200000L) * 100 + h * 10 + 1, title, text, false);
             return;
         }

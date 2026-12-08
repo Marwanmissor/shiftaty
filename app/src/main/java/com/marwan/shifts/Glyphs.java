@@ -15,7 +15,7 @@ final class Glyphs {
     private Glyphs() {}
 
     static final int CYCLE = 0, COPY = 1, COMPARE = 2, SWAP = 3, WALLET = 4, UMBRELLA = 5,
-            DOC = 6, PHONE = 7, SHARE = 8, SAVE = 9, PALETTE = 10, GEAR = 11, BUILDING = 12;
+            DOC = 6, PHONE = 7, SHARE = 8, SAVE = 9, PALETTE = 10, GEAR = 11, BUILDING = 12, CALENDAR = 13;
 
     static class Icon extends View {
         final int kind, color;
@@ -103,6 +103,17 @@ final class Glyphs {
                     cv.drawLine(14 * u, 7.5f * u, 18 * u, 7.5f * u, p);
                     cv.drawLine(9 * u, 12 * u, 15 * u, 12 * u, p);
                     cv.drawLine(9 * u, 15.5f * u, 15 * u, 15.5f * u, p);
+                    break;
+                }
+                case CALENDAR: {
+                    r.set(3.5f * u, 5.5f * u, 20.5f * u, 20.5f * u);
+                    cv.drawRoundRect(r, 3f * u, 3f * u, p);
+                    cv.drawLine(3.5f * u, 10f * u, 20.5f * u, 10f * u, p);
+                    cv.drawLine(8f * u, 3f * u, 8f * u, 7.5f * u, p);
+                    cv.drawLine(16f * u, 3f * u, 16f * u, 7.5f * u, p);
+                    cv.drawLine(8f * u, 14.5f * u, 8.1f * u, 14.5f * u, p);
+                    cv.drawLine(12f * u, 14.5f * u, 12.1f * u, 14.5f * u, p);
+                    cv.drawLine(16f * u, 14.5f * u, 16.1f * u, 14.5f * u, p);
                     break;
                 }
                 case BUILDING: {

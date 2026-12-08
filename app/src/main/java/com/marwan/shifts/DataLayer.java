@@ -100,6 +100,22 @@ abstract class DataLayer extends UiKit {
         }
         e.apply();
     }
+    /**
+     * Per-hospital targets used to be saved as a number of shifts (16, 17...); they are hours now (192, 204...).
+     * A small old value cannot be a real number of hours, so it is converted once. Runs again after a restore.
+     */
+    void migrateTargets(boolean force) {
+        if (!force && sp.getBoolean("ht_hours", false)) return;
+        SharedPreferences.Editor e = sp.edit();
+        for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+            String k = en.getKey();
+            if ((k.startsWith("ht_") || k.startsWith("htl_")) && en.getValue() instanceof Integer) {
+                int v = (Integer) en.getValue();
+                if (ShiftStore.targetHours(v) != v) e.putInt(k, ShiftStore.targetHours(v));
+            }
+        }
+        e.putBoolean("ht_hours", true).apply();
+    }
     int target() { return sp.getInt("target", 204); }
     /** The target is typed in shifts and stored in hours, so old saved hours read back as shifts. */
     static int shiftsToHours(int shifts) { return Math.max(0, shifts) * 12; }

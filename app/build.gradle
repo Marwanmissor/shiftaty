@@ -6,8 +6,8 @@ android {
         applicationId 'com.marwan.shifts.v31'
         minSdk 21
         targetSdk 34
-        versionCode 52
-        versionName '4.3.0'
+        versionCode 55
+        versionName '4.4.1'
     }
     buildTypes { release { minifyEnabled false } }
     testOptions { unitTests { includeAndroidResources = true } }
