@@ -1,0 +1,65 @@
+package com.marwan.shifts;
+
+import android.content.Context;
+import android.content.res.Resources;
+
+/**
+ * Locale plumbing. Every user-facing string lives in res/values/strings.xml (English, the default)
+ * and res/values-ar/strings.xml (Arabic); the phone's language picks which one the app reads, and the
+ * layout direction follows it too. Text is looked up through s()/f() so nothing is hardcoded in the code.
+ */
+final class Loc {
+    private Loc() {}
+
+    static Resources res;
+    /** True when the app is running in English (any non-Arabic phone language falls back to English). */
+    static boolean en = false;
+    /** True when the layout is right to left (Arabic). */
+    static boolean rtl = true;
+
+    static void attach(Context c) {
+        if (c == null) return;
+        Resources r = c.getResources();
+        if (r == null) return;
+        res = r;
+        try { en = !r.getBoolean(R.bool.is_arabic); } catch (Exception e) { en = true; }
+        try { rtl = r.getConfiguration().getLayoutDirection() == android.view.View.LAYOUT_DIRECTION_RTL; } catch (Exception e) { rtl = !en; }
+        loadArrays();
+    }
+
+    static String s(int id) {
+        try { return res.getString(id); } catch (Exception e) { return ""; }
+    }
+
+    static String f(int id, Object... args) {
+        try { return res.getString(id, args); } catch (Exception e) { return ""; }
+    }
+
+    /** Numbers: Arabic-Indic digits in Arabic, plain digits in English. */
+    static String num(int n) { return en ? String.valueOf(n) : arabicDigits(String.valueOf(n)); }
+
+    static String arabicDigits(String s) {
+        if (en) return s;
+        StringBuilder o = new StringBuilder();
+        for (char ch : s.toCharArray()) o.append(ch >= '0' && ch <= '9' ? (char) ('\u0660' + ch - '0') : ch);
+        return o.toString();
+    }
+
+    /** The shift-name, weekday, month and theme tables, filled from resources for the current language. */
+    static void loadArrays() {
+        copy(R.array.days, UiKit.DAYS);
+        copy(R.array.days_short, UiKit.DAYS_SHORT);
+        copy(R.array.months, UiKit.MONTHS);
+        copy(R.array.kind_names, UiKit.KIND_NAME);
+        copy(R.array.kind_full, UiKit.KIND_FULL);
+        copy(R.array.theme_names, UiKit.THEME_NAME);
+        copy(R.array.status_names, UiKit.ST_NAME);
+    }
+
+    private static void copy(int id, String[] into) {
+        try {
+            String[] a = res.getStringArray(id);
+            for (int i = 0; i < into.length && i < a.length; i++) into[i] = a[i];
+        } catch (Exception ignored) {}
+    }
+}

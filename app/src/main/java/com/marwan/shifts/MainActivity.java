@@ -1,0 +1,340 @@
+package com.marwan.shifts;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import java.util.Calendar;
+
+/**
+ * Hosts the four screens (اليوم / التقويم / إحصائيات / أدوات), the floating glass tab bar and the aurora
+ * background. Data, dialogs and exports live in the classes it extends; each screen draws itself.
+ */
+public class MainActivity extends DialogLayer {
+    ScrollView sv;
+    Screen[] screens;
+    String renderedDay = "";
+
+    @Override protected void onPause() { super.onPause(); if (aurora != null) aurora.stop(); }
+    @Override protected void onResume() {
+        super.onResume();
+        // a progress overlay must never survive a trip out to the share sheet and back
+        closeBusy();
+        if (aurora != null) aurora.start();
+        // the day changed while the app was in the background
+        if (root != null && renderedDay.length() > 0 && !renderedDay.equals(key(today()))) render();
+    }
+
+    @Override
+    /** In-app language choice: "device" follows the phone, "ar" and "en" force one. */
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(withLang(base));
+    }
+
+    static android.content.Context withLang(android.content.Context base) {
+        try {
+            String mode = base.getSharedPreferences("shifts", MODE_PRIVATE).getString("lang", "device");
+            if (mode == null || mode.equals("device") || mode.length() == 0) return base;
+            boolean ar = mode.equals("ar");
+            java.util.Locale l = new java.util.Locale(ar ? "ar" : "en", ar ? "EG" : "US");
+            android.content.res.Configuration c = new android.content.res.Configuration(base.getResources().getConfiguration());
+            c.setLocale(l);
+            c.setLayoutDirection(l);
+            return base.createConfigurationContext(c);
+        } catch (Exception e) { return base; }
+    }
+
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Loc.attach(this);
+        Glass.D = getResources().getDisplayMetrics().density;
+        sp = getSharedPreferences("shifts", MODE_PRIVATE);
+        RosterDb.get(this);
+        if (RosterDb.migrationError != null) {
+            applyTheme(this, sp.getInt("theme", 0));
+            getWindow().setBackgroundDrawable(new ColorDrawable(BG));
+            new AlertDialog.Builder(this).setCancelable(false)
+                .setMessage(Loc.s(R.string.s213) + RosterDb.migrationError)
+                .setPositiveButton(Loc.s(R.string.s214), (dd, w0) -> finish())
+                .setNegativeButton(Loc.s(R.string.s215), (dd, w0) -> { RosterDb.reset(); recreate(); }).show();
+            return;
+        }
+        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids")) hidsC = null; } };
+        sp.registerOnSharedPreferenceChangeListener(cacheL);
+        applyTheme(this, sp.getInt("theme", 0));
+        ex = new Extras(this);
+        qk = new Quick(this, ex);
+        screens = new Screen[]{new TodayScreen(this), new CalendarScreen(this), new InsightsScreen(this), new ToolsScreen(this)};
+        migrate();
+        cleanSeededEnglishNames();   // no fixed hospital names: drop the two v4.2.2 prefilled ones, once
+        applyTimes(sp);              // shift start times and hours come from settings, not constants
+
+        // edge to edge: bars are transparent and the aurora shows through them
+        Window w = getWindow();
+        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        w.setStatusBarColor(0x00000000);
+        w.setNavigationBarColor(0x00000000);
+        int ui = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        if (LIGHT && android.os.Build.VERSION.SDK_INT >= 23) ui |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (android.os.Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+        w.getDecorView().setSystemUiVisibility(ui);
+        insetTop = dp(30); insetBottom = 0;
+
+        // restore / open state
+        if (getIntent().getBooleanExtra("req", false)) { tab = TAB_CAL; calReq = true; calOff = 1; }
+        if (b != null) {
+            tab = Math.max(0, Math.min(3, b.getInt("tab", tab)));
+            calReq = b.getBoolean("calReq", calReq); calOff = b.getInt("calOff", calOff); stOff = b.getInt("stOff", stOff);
+            selMode = b.getBoolean("sel", false);
+            String[] sk = b.getStringArray("selk"); if (sk != null) for (String q : sk) selected.add(q);
+        }
+        loadTabState();
+
+        fl = new android.widget.FrameLayout(this);
+        fl.setBackgroundColor(BG);
+        aurora = new AuroraView(this);
+        fl.addView(aurora, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        aurora.shift = tab * 0.2f;
+        sv = new ScrollView(this);
+        sv.setBackgroundColor(0x00000000);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setFillViewport(true);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        sv.addView(root, new ViewGroup.LayoutParams(-1, -2));
+        fl.addView(sv, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        // the big title drifts up and fades as you scroll
+        sv.getViewTreeObserver().addOnScrollChangedListener(() -> {
+            if (root.getChildCount() == 0) return;
+            View h = root.getChildAt(0);
+            int y = sv.getScrollY();
+            if (y <= 0) { h.setTranslationY(0); h.setAlpha(1f); return; }
+            h.setTranslationY(y * 0.35f);
+            h.setAlpha(Math.max(0f, 1f - y / (float) dp(130)));
+        });
+        tabBar = new Glass.TabBar(this, new String[]{Loc.s(R.string.k53),Loc.s(R.string.k2),Loc.s(R.string.k66),Loc.s(R.string.k67)}, tab, i -> goTab(i));
+        tabBar.onReselect = () -> { if (sv != null) sv.smoothScrollTo(0, 0); };
+        int tw = Math.min(dp(400), getResources().getDisplayMetrics().widthPixels - dp(32));
+        android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(tw, dp(68), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        tl.bottomMargin = dp(14);
+        fl.addView(tabBar, tl);
+        fl.setOnApplyWindowInsetsListener((v, ins) -> {
+            insetTop = ins.getSystemWindowInsetTop(); insetBottom = ins.getSystemWindowInsetBottom();
+            applyInsets();
+            return ins;
+        });
+        setContentView(fl);
+        applyInsets();
+        fl.requestApplyInsets();
+
+        java.io.File exd = new java.io.File(getCacheDir(), "export");
+        java.io.File[] oldF = exd.listFiles();
+        if (oldF != null) for (java.io.File f0 : oldF) if (System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
+        render();
+        final Context appc = getApplicationContext();
+        WORK.execute(() -> {
+            try { Reminder.scheduleDaily(appc); Reminder.rescheduleAll(appc); Reminder.scheduleMidnight(appc); ShiftWidget.refresh(appc); } catch (Exception ignored) {}
+        });
+        if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(() -> settingsDialog());
+    }
+
+    /** One small sun/moon icon (sun in light mode, moon in dark). Tap flips the theme in place. */
+    View themeToggle() {
+        final ThemeToggle tgb = new ThemeToggle(this, LIGHT);
+        tgb.setContentDescription(Loc.s(R.string.s216));
+        tgb.setOnClickListener(v -> {
+            final boolean toLight = !LIGHT;
+            tgb.flip(toLight);
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
+            v.postDelayed(() -> switchTheme(toLight), 200);
+        });
+        return tgb;
+    }
+    /** Switch dark/light in place: the old screen fades out over the new one. */
+    void switchTheme(boolean toLight) {
+        if (fl == null || fl.getWidth() == 0) return;
+        // stay inside the family the user picked: monet dark <-> monet light, matte or AMOLED dark <-> matte light
+        int cur = norm(sp.getInt("theme", 0));
+        int t;
+        if (toLight) {
+            if (!LIGHT) sp.edit().putInt("lastDark", cur == THEME_AMOLED ? THEME_AMOLED : 0).apply();
+            t = isMonet(cur) ? THEME_MONET_LIGHT : 1;
+        } else {
+            t = isMonet(cur) ? THEME_MONET_DARK : sp.getInt("lastDark", 0) == THEME_AMOLED ? THEME_AMOLED : 0;
+        }
+        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(fl.getWidth(), fl.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+        fl.draw(new android.graphics.Canvas(bmp));
+        final android.widget.ImageView ov = new android.widget.ImageView(this);
+        ov.setImageBitmap(bmp);
+        sp.edit().putInt("theme", t).apply();
+        applyTheme(this, t);
+        Window w = getWindow();
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            int ui = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+            if (LIGHT) ui |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (android.os.Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+            w.getDecorView().setSystemUiVisibility(ui);
+        }
+        w.setBackgroundDrawable(new ColorDrawable(BG));
+        fl.setBackgroundColor(BG);
+        int ai = fl.indexOfChild(aurora);
+        fl.removeView(aurora); aurora.stop();
+        aurora = new AuroraView(this);
+        aurora.shift = tab * 0.2f;
+        fl.addView(aurora, Math.max(0, ai), new android.widget.FrameLayout.LayoutParams(-1, -1));
+        animNext = true;
+        render();
+        if (tabBar != null) tabBar.refresh();
+        fl.addView(ov, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        ov.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setDuration(520).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
+            .withEndAction(() -> fl.removeView(ov)).start();
+    }
+
+    /** Height the docked tab bar takes at the bottom, so the scrolling column ends above it instead of under it. */
+    int barSpace() { return dp(68) + dp(14); }
+    void applyInsets() {
+        if (root == null) return;
+        root.setPadding(dp(16), insetTop + dp(10), dp(16), dp(14));
+        if (sv != null && sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
+            android.widget.FrameLayout.LayoutParams sl = (android.widget.FrameLayout.LayoutParams) sv.getLayoutParams();
+            sl.bottomMargin = insetBottom + barSpace();
+            sv.setLayoutParams(sl);
+        }
+        if (tabBar != null && tabBar.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
+            android.widget.FrameLayout.LayoutParams tl = (android.widget.FrameLayout.LayoutParams) tabBar.getLayoutParams();
+            tl.bottomMargin = insetBottom + dp(14);
+            tabBar.setLayoutParams(tl);
+        }
+    }
+
+    // ---------- navigation ----------
+    void saveTabState() {
+        if (tab == TAB_CAL) { calReq = reqMode; calOff = periodOffset; }
+        else if (tab == TAB_STATS) stOff = periodOffset;
+    }
+    void loadTabState() {
+        if (tab == TAB_CAL) { reqMode = calReq; periodOffset = calOff; }
+        else if (tab == TAB_STATS) { reqMode = false; periodOffset = stOff; }
+        else { reqMode = false; periodOffset = 0; }
+    }
+    /** Switch tab with a slide-and-fade; the lens on the tab bar and the background blobs move with it. */
+    void goTab(final int t) {
+        if (t == tab || sv == null) return;
+        final int dir = t > tab ? 1 : -1;
+        saveTabState();
+        tab = t;
+        loadTabState();
+        selMode = false; selected.clear();
+        if (tabBar != null) tabBar.setSelected(t, true);
+        if (aurora != null) aurora.shiftTo(t * 0.2f);
+        sv.animate().cancel();
+        sv.animate().alpha(0f).translationX(-dir * dp(34)).setDuration(130).withEndAction(() -> {
+            animNext = true;
+            render();
+            sv.scrollTo(0, 0);
+            sv.setTranslationX(dir * dp(34));
+            sv.animate().alpha(1f).translationX(0).setDuration(560).setInterpolator(Glass.SPRING).start();
+        }).start();
+    }
+    /** Called from the reminder notification: open the wishes of next period. */
+    void openWishes() {
+        calReq = true; calOff = 1;
+        if (tab == TAB_CAL) { reqMode = true; periodOffset = 1; selected.clear(); selMode = false; animNext = true; render(); }
+        else goTab(TAB_CAL);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle o) {
+        super.onSaveInstanceState(o);
+        saveTabState();
+        o.putInt("tab", tab); o.putBoolean("calReq", calReq); o.putInt("calOff", calOff); o.putInt("stOff", stOff);
+        o.putBoolean("sel", selMode);
+        o.putStringArray("selk", selected.toArray(new String[0]));
+    }
+    @Override protected void onNewIntent(android.content.Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (root == null) return;
+        if (i.getBooleanExtra("req", false)) openWishes();
+    }
+    @Override public void onBackPressed() {
+        if (root != null && selMode) { selMode = false; selected.clear(); render(); }
+        else if (root != null && tab != TAB_TODAY) goTab(TAB_TODAY);
+        else super.onBackPressed();
+    }
+
+    /** Floating view above the tab bar (selection actions). It springs in only when it was not already there. */
+    void setOverlay(View v, int bottomDp) {
+        if (overlay != null) fl.removeView(overlay);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        lp.setMargins(dp(16), 0, dp(16), dp(bottomDp) + insetBottom);
+        fl.addView(v, lp);
+        overlay = v;
+        if (overlayAnim) { v.setAlpha(0f); v.setTranslationY(dp(50)); v.animate().alpha(1f).translationY(0).setDuration(560).setInterpolator(Glass.SPRING).start(); }
+    }
+
+    // ---------- period swipe ----------
+    float tx0, ty0; long tt0;
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (root == null) return super.dispatchTouchEvent(e);
+        int a = e.getActionMasked();
+        if (a == android.view.MotionEvent.ACTION_DOWN) { tx0 = e.getX(); ty0 = e.getY(); tt0 = e.getEventTime(); return super.dispatchTouchEvent(e); }
+        if (a != android.view.MotionEvent.ACTION_UP || selMode || overlay != null) return super.dispatchTouchEvent(e);
+        float dx = e.getX() - tx0, dy = e.getY() - ty0;
+        boolean onBar = tabBar != null && ty0 > tabBar.getTop() - dp(10);
+        boolean quick = e.getEventTime() - tt0 < 600;
+        boolean sideways = Math.abs(dx) > 2.2f * Math.abs(dy);
+        if (!onBar && quick && sideways) {
+            if ((tab == TAB_CAL || tab == TAB_STATS) && Math.abs(dx) > dp(110)) {
+                animNext = true; periodOffset += dx > 0 ? 1 : -1;
+                android.view.MotionEvent c = android.view.MotionEvent.obtain(e); c.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                super.dispatchTouchEvent(c); c.recycle();
+                render();
+                return true;
+            }
+            // on اليوم and الأدوات the same gesture moves between tabs, so the whole app is swipeable
+            if ((tab == TAB_TODAY || tab == TAB_TOOLS) && Math.abs(dx) > dp(80)) {
+                int next = tab + (dx < 0 ? 1 : -1);
+                if (next >= 0 && next <= 3) {
+                    goTab(next);
+                    return true;
+                }
+            }
+        }
+        return super.dispatchTouchEvent(e);
+    }
+
+    // ---------- render ----------
+    void render() {
+        if (root == null) return;
+        curAnim = animNext; animNext = false; cellN = 0;
+        cellViews.clear();
+        boolean hadOverlay = overlay != null;
+        if (overlay != null) { fl.removeView(overlay); overlay = null; }
+        overlayAnim = !hadOverlay;
+        root.removeAllViews();
+        Calendar td = today();
+        renderedDay = key(td);
+        Calendar ps = periodStart(), pe = periodEnd();
+        Calendar pf0 = (Calendar) ps.clone(); pf0.add(Calendar.DAY_OF_MONTH, -7);
+        Calendar pf1 = (Calendar) pe.clone(); pf1.add(Calendar.DAY_OF_MONTH, 7);
+        Calendar nf1 = (Calendar) td.clone(); nf1.add(Calendar.DAY_OF_MONTH, 45);
+        prefetch(pre(), pf0, pf1);
+        prefetch("d_", pf0.before(td) ? pf0 : td, pf1.after(nf1) ? pf1 : nf1);
+        screens[tab].build(root);
+        if (curAnim) for (int q = 0; q < root.getChildCount(); q++) Glass.enter(root.getChildAt(q), q * 65);
+    }
+
+    View bar(double done, double planned, int tg) {
+        FrameLayoutLike f = new FrameLayoutLike(this, done, planned, tg);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(12));
+        p.topMargin = dp(8); p.bottomMargin = dp(8);
+        f.setLayoutParams(p);
+        return f;
+    }
+}

@@ -1,0 +1,51 @@
+# Words used to build an English hospital name when the phone is English and no English name
+# was typed in Settings. One word per line: arabic=english.
+# ! at the start marks a facility word: it moves to the END of the English name, because that is
+# how English orders it (مستشفى صيدناوي -> Sednawy Hospital).
+# Anything not listed here is spelled phonetically instead, so a name you invent still shows up.
+# To add a word, add one line. Nothing hospital-specific is hardcoded anywhere else.
+!مستشفى=Hospital
+!مستشفيات=Hospitals
+!مركز=Center
+!معهد=Institute
+!عيادة=Clinic
+!مستوصف=Clinic
+!مجمع=Complex
+!وحدة=Unit
+!دار=House
+جوي=Air Force
+تخصصي=Specialized
+عسكري=Military
+جامعي=University
+تعليمي=Teaching
+مركزي=Central
+دولي=International
+عام=General
+حكومي=Government
+خاص=Private
+أهلي=Charity
+جامعة=University
+أطفال=Children's
+نساء=Women's
+توليد=Obstetrics
+صحة=Health
+نفسي=Psychiatric
+أورام=Oncology
+قلب=Cardiac
+عيون=Eye
+أسنان=Dental
+جراحة=Surgery
+باطنة=Internal Medicine
+صدر=Chest
+حميات=Fever
+طوارئ=Emergency
+أشعة=Radiology
+تحاليل=Labs
+علاج=Treatment
+طبيعي=Physical
+تأهيل=Rehabilitation
+علاج طبيعي=Physical Therapy
+أمل=Hope
+مدينة=City
+شمس=Sun
+نور=Light

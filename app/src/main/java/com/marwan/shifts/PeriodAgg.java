@@ -1,0 +1,61 @@
+package com.marwan.shifts;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+
+/**
+ * Totals for one period of the roster currently shown (actual or wishes): hours, per-hospital hours, attendance counts.
+ * A shift marked إجازة counts its 12 leave hours toward the total (same rule as a leave day) but not as hours worked
+ * in a hospital. A shift marked غياب keeps its scheduled hours in "planned" and adds nothing to "done".
+ */
+final class PeriodAgg {
+    /** Counts per status, in ShiftStore.ST_BIT order: early, late, deduct, left fine, leave, absent. */
+    final int[] stc = new int[6];
+    final List<String> ded = new ArrayList<>();
+    double done, planned;
+    final double[] hh = new double[10], hd = new double[10];
+    int cnt, workedCnt, leaveCnt, absentCnt;
+    /** Hours per week of the period, first week = the week that holds the first day. */
+    final double[] week = new double[7];
+    int weeks;
+
+    static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) {
+        PeriodAgg g = new PeriodAgg();
+        int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        Calendar c = (Calendar) ps.clone();
+        int di = 0;
+        while (!c.after(pe)) {
+            String k = MainActivity.key(c);
+            int wk = Math.min(6, (di + lead) / 7);
+            g.weeks = Math.max(g.weeks, wk + 1);
+            for (int[] s : a.shiftsOn(k)) {
+                if (s[0] == 4) { g.planned += MainActivity.LEAVE_H; g.week[wk] += MainActivity.LEAVE_H; g.cnt++; g.leaveCnt++; if (!c.after(td)) g.done += MainActivity.LEAVE_H; continue; }
+                int st = s.length > 2 ? s[2] : 0;
+                int h = MainActivity.KIND_HOURS[s[0]];
+                boolean past = !c.after(td);
+                if (ShiftStore.isLeave(st)) {
+                    g.planned += MainActivity.LEAVE_H; g.week[wk] += MainActivity.LEAVE_H; g.cnt++; g.leaveCnt++;
+                    if (past) g.done += MainActivity.LEAVE_H;
+                    continue;
+                }
+                g.planned += h; g.hh[s[1]] += h; g.cnt++; g.week[wk] += h;
+                if (ShiftStore.isAbsent(st)) {
+                    g.absentCnt++;
+                } else {
+                    g.workedCnt++;
+                    if (past) { g.done += h; g.hd[s[1]] += h; }
+                }
+                if (!a.reqMode && ShiftStore.any(st)) {
+                    for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(st, ShiftStore.ST_BIT[q])) g.stc[q]++;
+                    if (ShiftStore.has(st, ShiftStore.ST_DEDUCT)) {
+                        String nt0 = a.note(k, s);
+                        g.ded.add(MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)] + (nt0.length() > 0 ? ": " + nt0 : ""));
+                    }
+                }
+            }
+            c.add(Calendar.DAY_OF_MONTH, 1); di++;
+        }
+        return g;
+    }
+}
