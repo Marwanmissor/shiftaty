@@ -1,0 +1,400 @@
+package com.marwan.shifts;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.widget.Toast;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.ImageView;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+
+abstract class ExportLayer extends DataLayer {
+    String exportTitle() {
+        Calendar ps = periodStart(), pe = periodEnd();
+        String t = (reqMode ? Loc.s(com.marwan.shifts.R.string.s71) : Loc.s(com.marwan.shifts.R.string.s72));
+        if (startDay() == 1) return t + MONTHS[ps.get(Calendar.MONTH)] + " " + ps.get(Calendar.YEAR);
+        return (reqMode ? Loc.s(com.marwan.shifts.R.string.s73) : Loc.s(com.marwan.shifts.R.string.s74)) + ps.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[ps.get(Calendar.MONTH)] + " - " + pe.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[pe.get(Calendar.MONTH)] + " " + pe.get(Calendar.YEAR);
+    }
+    void drawRoster(android.graphics.Canvas cv, float W, float H) {
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        cv.drawColor(Color.WHITE);
+        float u = W / 842f;
+        Calendar ps = periodStart(), pe = periodEnd();
+        List<Calendar> days = new ArrayList<>();
+        Calendar c = (Calendar) ps.clone();
+        while (!c.after(pe)) { days.add((Calendar) c.clone()); c.add(Calendar.DAY_OF_MONTH, 1); }
+        int n = days.size();
+        List<Integer> hs = hids();
+        float m = 28 * u;
+        p.setTextAlign(android.graphics.Paint.Align.CENTER);
+        p.setFakeBoldText(true); p.setColor(0xFF101828);
+        fitText(cv, p, exportTitle(), W / 2, m + 14 * u, W - 2 * m, 24 * u);
+        p.setFakeBoldText(false); p.setColor(0xFF6B7280);
+        String sub = ar2(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + " - " + ar2(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + " " + pe.get(Calendar.YEAR) + (reqMode ? Loc.s(com.marwan.shifts.R.string.s75) : "");
+        fitText(cv, p, sub, W / 2, m + 33 * u, W - 2 * m, 10 * u);
+        p.setStyle(android.graphics.Paint.Style.FILL);
+        float lw = 64 * u / hs.size();
+        for (int q = 0; q < hs.size(); q++) { p.setColor(hospColor(hs.get(q))); cv.drawRect(W / 2 - 32 * u + q * lw, m + 41 * u, W / 2 - 32 * u + (q + 1) * lw, m + 44 * u, p); }
+        float top = m + 56 * u;
+        float footH = 84 * u;
+        int blocks = n > 16 ? 2 : 1;
+        int per = (n + blocks - 1) / blocks;
+        float hdrH = 36 * u, totH = 16 * u, gap = 14 * u;
+        float avail = H - top - m - footH;
+        float rowH = Math.min(44 * u, (avail - blocks * (hdrH + totH) - (blocks - 1) * gap) / (hs.size() * blocks));
+        float nameW = 112 * u, R = W - m;
+        float colW = (W - 2 * m - nameW) / per;
+        double[] hh = new double[10]; double tot = 0;
+        double[] dayTot = new double[n];
+        for (int bI = 0; bI < blocks; bI++) {
+            int from = bI * per, to = Math.min(n, from + per);
+            float y0 = top + bI * (hdrH + totH + hs.size() * rowH + gap);
+            float yEnd = y0 + hdrH + hs.size() * rowH + totH;
+            float xL = R - nameW - (to - from) * colW;
+            // friday shading + header bg
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setColor(0xFFF3F5F8); cv.drawRect(xL, y0, R, y0 + hdrH, p);
+            for (int j = from; j < to; j++) {
+                int wd = (days.get(j).get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+                float x1 = R - nameW - (j - from) * colW, x0 = x1 - colW;
+                if (wd == 6) { p.setColor(0xFFE5E7EB); cv.drawRect(x0, y0, x1, yEnd, p); }
+            }
+            // header text
+            for (int j = from; j < to; j++) {
+                Calendar d = days.get(j);
+                int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+                float x1 = R - nameW - (j - from) * colW, cx = x1 - colW / 2;
+                p.setFakeBoldText(wd == 6); p.setColor(wd == 6 ? 0xFF111827 : 0xFF6B7280);
+                fitText(cv, p, DAYS[wd], cx, y0 + 10 * u, colW * 0.92f, 8 * u);
+                p.setFakeBoldText(true); p.setColor(0xFF111827);
+                fitText(cv, p, en(d.get(Calendar.DAY_OF_MONTH)), cx, y0 + 25 * u, colW * 0.9f, 14 * u);
+            }
+            p.setFakeBoldText(true); p.setColor(0xFF6B7280);
+            fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k12), R - nameW / 2, y0 + hdrH / 2, nameW * 0.9f, 9 * u);
+            // hospital rows
+            for (int r = 0; r < hs.size(); r++) {
+                int h = hs.get(r);
+                float ry = y0 + hdrH + r * rowH;
+                int hc = hospColor(h);
+                p.setStyle(android.graphics.Paint.Style.FILL);
+                p.setColor(mix(hc, 0.80f)); cv.drawRect(R - nameW, ry, R, ry + rowH, p);
+                p.setColor(deep(hc)); cv.drawRect(R - 5 * u, ry, R, ry + rowH, p);
+                p.setFakeBoldText(true); p.setColor(0xFF111827);
+                fitText(cv, p, hospName(h), R - nameW / 2 - 2 * u, ry + rowH / 2, nameW - 16 * u, 11 * u);
+                for (int j = from; j < to; j++) {
+                    List<int[]> l = shiftsOn(key(days.get(j)));
+                    float x1 = R - nameW - (j - from) * colW, x0 = x1 - colW, cx = (x0 + x1) / 2;
+                    String t = ""; boolean offd = false;
+                    for (int[] x : l) {
+                        if (off(x[0])) { t = KIND_NAME[x[0]]; offd = true; }
+                        else if (x[1] == h) { t = t.length() > 0 ? t + "+" + KIND_NAME[x[0]] : KIND_NAME[x[0]]; hh[h] += KIND_HOURS[x[0]]; }
+                    }
+                    if (t.length() > 0) {
+                        p.setStyle(android.graphics.Paint.Style.FILL);
+                        p.setColor(offd ? 0xFFE5E7EB : mix(hc, 0.55f));
+                        cv.drawRect(x0 + 1.5f * u, ry + 1.5f * u, x1 - 1.5f * u, ry + rowH - 1.5f * u, p);
+                        p.setFakeBoldText(!offd); p.setColor(offd ? 0xFF6B7280 : 0xFF0B1020);
+                        fitText(cv, p, t, cx, ry + rowH / 2, colW * 0.88f, offd ? 9 * u : 13 * u);
+                    }
+                }
+            }
+            // totals row
+            float ty = y0 + hdrH + hs.size() * rowH;
+            p.setFakeBoldText(true); p.setColor(0xFF6B7280);
+            fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k13), R - nameW / 2, ty + totH / 2, nameW * 0.9f, 8 * u);
+            for (int j = from; j < to; j++) {
+                double dh = 0;
+                for (int[] x : shiftsOn(key(days.get(j)))) if (!off(x[0])) dh += KIND_HOURS[x[0]]; else if (x[0] == 4) dh += LEAVE_H;
+                dayTot[j] = dh; tot += dh;
+                if (dh > 0) {
+                    float x1 = R - nameW - (j - from) * colW;
+                    p.setFakeBoldText(false); p.setColor(0xFF374151);
+                    fitText(cv, p, en((int) dh), x1 - colW / 2, ty + totH / 2, colW * 0.9f, 9 * u);
+                }
+            }
+            // grid
+            p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(0.6f * u); p.setColor(0xFFD1D5DB);
+            for (int r = 0; r <= hs.size() + 1; r++) {
+                float yy = r == 0 ? y0 : (r <= hs.size() ? y0 + hdrH + (r - 1) * rowH + rowH * (r > 0 ? 1 : 0) : yEnd);
+                if (r == 0) yy = y0; else if (r == hs.size() + 1) yy = yEnd; else yy = y0 + hdrH + r * rowH;
+                cv.drawLine(xL, yy, R, yy, p);
+            }
+            cv.drawLine(xL, y0 + hdrH, R, y0 + hdrH, p);
+            for (int j = from; j <= to; j++) { float xx = R - nameW - (j - from) * colW; cv.drawLine(xx, y0, xx, yEnd, p); }
+            cv.drawLine(R, y0, R, yEnd, p);
+            p.setStrokeWidth(1.1f * u); p.setColor(0xFF4B5563);
+            cv.drawRect(xL, y0, R, yEnd, p);
+        }
+        // footer cards
+        float fy = top + blocks * (hdrH + totH + hs.size() * rowH) + (blocks - 1) * gap + 16 * u;
+        int k = hs.size() + 1;
+        float cg = 8 * u, cwid = (W - 2 * m - (k - 1) * cg) / k, chh = 52 * u;
+        for (int q = 0; q < k; q++) {
+            float x1 = R - q * (cwid + cg), x0 = x1 - cwid;
+            boolean totc = q == k - 1;
+            int hc = totc ? 0xFF111827 : hospColor(hs.get(q));
+            p.setStyle(android.graphics.Paint.Style.FILL); p.setColor(totc ? 0xFFF3F5F8 : mix(hc, 0.88f));
+            android.graphics.RectF rf = new android.graphics.RectF(x0, fy, x1, fy + chh);
+            cv.drawRoundRect(rf, 8 * u, 8 * u, p);
+            p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(1f * u); p.setColor(totc ? 0xFF9CA3AF : deep(hc));
+            cv.drawRoundRect(rf, 8 * u, 8 * u, p);
+            p.setStyle(android.graphics.Paint.Style.FILL);
+            double hours = totc ? tot : hh[hs.get(q)];
+            int tg = totc ? target() : hTarget(hs.get(q));   // both are stored in hours
+            p.setFakeBoldText(true); p.setColor(0xFF374151);
+            fitText(cv, p, totc ? Loc.s(com.marwan.shifts.R.string.s76) : hospName(hs.get(q)), (x0 + x1) / 2, fy + 12 * u, cwid - 10 * u, 10 * u);
+            p.setColor(0xFF111827);
+            fitText(cv, p, totc ? en((int) hours) + " / " + tg + Loc.s(com.marwan.shifts.R.string.s77) : hrsEn(hours / 12.0) + (tg > 0 ? " / " + num(tg / 12.0) : "") + Loc.s(com.marwan.shifts.R.string.s78), (x0 + x1) / 2, fy + 28 * u, cwid - 10 * u, 14 * u);
+            p.setFakeBoldText(false); p.setColor(0xFF6B7280);
+            fitText(cv, p, totc ? hrsEn(hours / 12.0) + Loc.s(com.marwan.shifts.R.string.s79) : en((int) hours) + Loc.s(com.marwan.shifts.R.string.s77), (x0 + x1) / 2, fy + 42 * u, cwid - 10 * u, 9 * u);
+        }
+        p.setFakeBoldText(false); p.setColor(0xFF9CA3AF);
+        fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k14), W / 2, H - m + 6 * u, W - 2 * m, 8 * u);
+    }
+    void exportDialog() {
+        LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, CYAN, true));
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s81), 12, MUTED, false));
+        TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 17, Color.BLACK, true);
+        a.setGravity(Gravity.CENTER); a.setBackground(btn(CYAN)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2); al.topMargin = dp(12);
+        a.setOnClickListener(v -> { dlg.dismiss(); doExport(true); });
+        box.addView(a, al);
+        TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 17, Color.BLACK, true);
+        b.setGravity(Gravity.CENTER); b.setBackground(btn(MAG)); b.setPadding(dp(8), dp(14), dp(8), dp(14));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
+        b.setOnClickListener(v -> { dlg.dismiss(); doExport(false); });
+        box.addView(b, bl);
+        TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 17, Color.BLACK, true);
+        c.setGravity(Gravity.CENTER); c.setBackground(btn(GREEN)); c.setPadding(dp(8), dp(14), dp(8), dp(14));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = dp(8);
+        c.setOnClickListener(v -> { dlg.dismiss(); shareRoster(); });
+        box.addView(c, cl);
+        dlg.show();
+        dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+    }
+    void doExport(final boolean pdf) {
+        java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();
+        Calendar ps = periodStart();
+        String base = (reqMode ? "raghabat-" : "roster-") + ps.get(Calendar.YEAR) + "-" + (ps.get(Calendar.MONTH) + 1);
+        final java.io.File f = new java.io.File(dir, base + (pdf ? ".pdf" : ".png"));
+        work(() -> {
+            if (pdf) {
+                android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
+                android.graphics.pdf.PdfDocument.Page pg = doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(842, 595, 1).create());
+                drawRoster(pg.getCanvas(), 842, 595);
+                doc.finishPage(pg);
+                java.io.FileOutputStream o = new java.io.FileOutputStream(f); doc.writeTo(o); o.close(); doc.close();
+            } else {
+                android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1754, 1240, android.graphics.Bitmap.Config.ARGB_8888);
+                drawRoster(new android.graphics.Canvas(bm), 1754, 1240);
+                java.io.FileOutputStream o = new java.io.FileOutputStream(f); bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); o.close();
+                bm.recycle();
+            }
+            return f;
+        }, r -> {
+            android.net.Uri u = android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName());
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            i.setType(pdf ? "application/pdf" : "image/png");
+            i.putExtra(android.content.Intent.EXTRA_STREAM, u);
+            i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s85)));
+        });
+    }
+    void shareRoster() {
+        Calendar ps = periodStart(), pe = periodEnd(), c = (Calendar) ps.clone();
+        StringBuilder sb = new StringBuilder((reqMode ? Loc.s(com.marwan.shifts.R.string.s86) : Loc.s(com.marwan.shifts.R.string.s87)) + ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + Loc.s(com.marwan.shifts.R.string.s88) + ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + "\n\n");
+        double tot = 0;
+        while (!c.after(pe)) {
+            List<int[]> l = shiftsOn(key(c));
+            if (!l.isEmpty()) {
+                int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+                sb.append(DAYS[dow]).append(" ").append(ar(c.get(Calendar.DAY_OF_MONTH))).append(": ");
+                for (int i = 0; i < l.size(); i++) { if (i > 0) sb.append(" + "); sb.append(shiftLabel(l.get(i)).replace(" ● ", " - ")); tot += l.get(i)[0] == 4 ? LEAVE_H : KIND_HOURS[l.get(i)[0]]; }
+                sb.append("\n");
+            }
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        sb.append(Loc.s(com.marwan.shifts.R.string.s89)).append(hrs(tot)).append(Loc.s(com.marwan.shifts.R.string.s90)).append(ar(target()));
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+        i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, sb.toString());
+        startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s91)));
+    }
+    // ---------- backup / restore ----------
+    static char keyType(String k) { return BackupKeys.type(k); }
+    static boolean allowedKey(String k) { return BackupKeys.allowed(k); }
+    static int clampInt(String k, int v) { return BackupKeys.clamp(k, v); }
+    /** The whole backup document as JSON text: settings plus the roster. */
+    String backupJson() throws Exception { return backupJson(this); }
+
+    /** Same document, built from a bare Context so the weekly job can run outside the activity. */
+    static String backupJson(android.content.Context ctx) throws Exception {
+        android.content.SharedPreferences sp = ctx.getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE);
+        org.json.JSONObject o = new org.json.JSONObject(), d = new org.json.JSONObject();
+        for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+            if (!allowedKey(e.getKey())) continue;
+            Object v = e.getValue(); String t;
+            if (v instanceof String) t = "s"; else if (v instanceof Integer) t = "i"; else if (v instanceof Boolean) t = "b"; else continue;
+            if (t.charAt(0) != keyType(e.getKey())) continue;
+            d.put(e.getKey(), new org.json.JSONObject().put("t", t).put("v", v));
+        }
+        for (java.util.Map.Entry<String, String> e : RosterDb.get(ctx).exportAll().entrySet()) {
+            if (allowedKey(e.getKey())) d.put(e.getKey(), new org.json.JSONObject().put("t", "s").put("v", e.getValue()));
+        }
+        o.put("app", "shifts-planner").put("v", 2).put("time", System.currentTimeMillis()).put("data", d);
+        return o.toString();
+    }
+
+    /** True when a weekly backup is switched on, a folder is chosen and a week has passed. */
+    static boolean autoBackupDue(android.content.SharedPreferences sp) {
+        if (!sp.getBoolean("autoBackup", false)) return false;
+        String tree = sp.getString("backupTree", "");
+        if (tree.length() == 0) return false;
+        return System.currentTimeMillis() - sp.getLong("lastAuto", 0L) > 6L * 24 * 3600 * 1000;
+    }
+
+    /** Writes the backup into the folder he picked (a Drive folder works through the system picker). */
+    static boolean writeAutoBackup(android.content.Context ctx, android.content.SharedPreferences sp) {
+        try {
+            String json = backupJson(ctx);
+            String name = "shifts-backup-" + MainActivity.key(Calendar.getInstance()) + ".json";
+            android.net.Uri doc = android.provider.DocumentsContract.createDocument(ctx.getContentResolver(),
+                android.net.Uri.parse(sp.getString("backupTree", "")), "application/json", name);
+            java.io.OutputStream os = ctx.getContentResolver().openOutputStream(doc);
+            os.write(json.getBytes("UTF-8")); os.close();
+            sp.edit().putLong("lastAuto", System.currentTimeMillis()).apply();
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    void backup() {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(backupJson());
+            java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();
+            Calendar c = Calendar.getInstance();
+            java.io.File f = new java.io.File(dir, "shifts-backup-" + key(c) + ".json");
+            java.io.FileOutputStream os = new java.io.FileOutputStream(f);
+            os.write(o.toString().getBytes("UTF-8")); os.close();
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+            i.setType("application/json");
+            i.putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName()));
+            i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s92)));
+            sp.edit().putLong("lastBackup", System.currentTimeMillis()).apply();
+        } catch (Exception e) {
+            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+        }
+    }
+    void pickBackupFolder() {
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
+        i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            | android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+        startActivityForResult(i, 78);
+    }
+
+    void pickBackup() {
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        startActivityForResult(i, 77);
+    }
+    @Override
+    protected void onActivityResult(int req, int res, android.content.Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == 78) {
+            if (res != RESULT_OK || data == null || data.getData() == null) return;
+            try {
+                android.net.Uri tree = data.getData();
+                getContentResolver().takePersistableUriPermission(tree,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                sp.edit().putString("backupTree", tree.toString()).putBoolean("autoBackup", true).apply();
+                Toast.makeText(this, Loc.s(R.string.folder_ok), Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, Loc.s(R.string.folder_bad), Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        if (req != 77 || res != RESULT_OK || data == null || data.getData() == null) return;
+        try {
+            java.io.InputStream is = getContentResolver().openInputStream(data.getData());
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192]; int n, tot = 0;
+            while ((n = is.read(buf)) > 0) { tot += n; if (tot > 1500000) throw new Exception(Loc.s(com.marwan.shifts.R.string.s93)); bo.write(buf, 0, n); }
+            is.close();
+            final org.json.JSONObject o = new org.json.JSONObject(new String(bo.toByteArray(), "UTF-8"));
+            if (!"shifts-planner".equals(o.optString("app"))) throw new Exception(Loc.s(com.marwan.shifts.R.string.s94));
+            final org.json.JSONObject d = o.getJSONObject("data");
+            int cnt = d.length();
+            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96))
+                .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d)).setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), null).show();
+        } catch (Exception e) {
+            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s98) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+        }
+    }
+    void applyBackup(org.json.JSONObject d) {
+        try {
+            final String langBefore = sp.getString("lang", "device");
+            // 1. read and check the whole file first; nothing is touched until all of it is valid
+            java.util.LinkedHashMap<String, Object> prefs = new java.util.LinkedHashMap<>();
+            java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
+            java.util.Iterator<String> it = d.keys();
+            while (it.hasNext()) {
+                String k = it.next();
+                char want = keyType(k);
+                if (want == 0 || k.equals("theme")) continue;   // the look of the app stays what it is on this phone
+                org.json.JSONObject x = d.optJSONObject(k);
+                if (x == null || !x.optString("t").equals(String.valueOf(want))) continue;
+                if (want == 's') {
+                    String v = x.optString("v", null);
+                    if (v == null || v.length() > (k.equals("swaps") ? 60000 : 4000)) continue;
+                    if (k.matches("[dr]_.*") && !v.matches("[0-9,]*")) continue;
+                    if (k.equals("hids") && !v.matches("[0-9](,[0-9])*")) continue;
+                    if (k.equals("lang") && !v.matches("device|ar|en")) continue;
+                    if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);
+                } else if (want == 'i') prefs.put(k, clampInt(k, x.getInt("v")));
+                else prefs.put(k, x.getBoolean("v"));
+            }
+            // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed
+            db().replaceAll(roster); dbChanged();
+            // 3. then the settings. Every setting a backup can carry is replaced; local ones (theme, backup folder, alarms) stay.
+            SharedPreferences.Editor ed = sp.edit();
+            for (String k : new ArrayList<>(sp.getAll().keySet()))
+                if (allowedKey(k) && !k.equals("theme") && !k.startsWith("d_") && !k.startsWith("r_") && !k.startsWith("n_")) ed.remove(k);
+            for (java.util.Map.Entry<String, Object> e : prefs.entrySet()) {
+                Object v = e.getValue();
+                if (v instanceof String) ed.putString(e.getKey(), (String) v);
+                else if (v instanceof Integer) ed.putInt(e.getKey(), (Integer) v);
+                else if (v instanceof Boolean) ed.putBoolean(e.getKey(), (Boolean) v);
+            }
+            ed.commit();
+            hidsC = null; migrate();
+            applyTimes(sp);
+            periodOffset = 0; animNext = true; reqMode = false; calReq = false; calOff = 0; stOff = 0;
+            Reminder.schedule(this, sp.getBoolean("remind", false));
+            syncNow();
+            if (!langBefore.equals(sp.getString("lang", "device"))) { recreate(); return; }
+            render();
+            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s99)).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+        } catch (Exception e) {
+            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+        }
+    }
+}

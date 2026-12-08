@@ -1,0 +1,291 @@
+package com.marwan.shifts;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Roster storage. Table shifts: one row per shift (layer 'd' = actual roster, 'r' = requests),
+ * table notes: one row per shift note. Settings stay in SharedPreferences.
+ * The old SharedPreferences keys d_<date>, r_<date>, n_<date>_<kind><hosp> are still the
+ * exchange format for backup files, snapshots (undo), and the one-time migration.
+ */
+final class RosterDb extends SQLiteOpenHelper {
+    private static RosterDb inst;
+    private static final String DAY_RE = "\\d{4}-\\d{2}-\\d{2}";
+
+    /** Set when the one-time migration from SharedPreferences failed. The old data is untouched in that case
+     *  (the transaction is rolled back and nothing is deleted), and the screen refuses to start until fixed. */
+    static volatile String migrationError = null;
+    static synchronized void reset() {
+        if (inst != null) { try { inst.close(); } catch (Exception ignored) {} }
+        inst = null; migrationError = null;
+    }
+
+    static synchronized RosterDb get(Context c) {
+        if (inst == null) {
+            RosterDb d = new RosterDb(c.getApplicationContext());
+            try { d.migrate(c.getApplicationContext()); }
+            catch (Exception e) { migrationError = e.getClass().getSimpleName() + ": " + e.getMessage(); }
+            inst = d;
+        }
+        return inst;
+    }
+
+    private RosterDb(Context c) { super(c, "roster.db", null, 1); }
+
+    @Override public void onConfigure(SQLiteDatabase db) { db.enableWriteAheadLogging(); }
+    @Override public void onCreate(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE shifts(id INTEGER PRIMARY KEY AUTOINCREMENT, layer TEXT NOT NULL, date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0)");
+        db.execSQL("CREATE INDEX shifts_day ON shifts(layer, date)");
+        db.execSQL("CREATE TABLE notes(date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(date, kind, hosp))");
+        db.execSQL("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)");
+    }
+    @Override public void onUpgrade(SQLiteDatabase db, int o, int n) {}
+
+    // ---------- day rows <-> encoded string ("kind hosp [status]" digits, comma separated) ----------
+    static String norm(String raw) { return raw == null ? "" : ShiftStore.canon(raw); }
+
+    private void putDayIn(SQLiteDatabase db, String layer, String date, String raw) {
+        db.delete("shifts", "layer=? AND date=?", new String[]{layer, date});
+        if (raw == null) return;
+        for (String p : raw.split(",")) {
+            if (p.length() < 2 || !ShiftStore.dig(p.charAt(0)) || !ShiftStore.dig(p.charAt(1))) continue;
+            int st = ShiftStore.parseStatus(p);
+            ContentValues v = new ContentValues();
+            v.put("layer", layer); v.put("date", date);
+            v.put("kind", p.charAt(0) - '0'); v.put("hosp", p.charAt(1) - '0'); v.put("status", st);
+            db.insert("shifts", null, v);
+        }
+    }
+
+    private static String layerOf(String l) { return l.substring(0, 1); }
+
+    synchronized String getDay(String layer, String date) {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT kind,hosp,status FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layerOf(layer), date});
+        try {
+            StringBuilder sb = new StringBuilder();
+            while (c.moveToNext()) {
+                if (sb.length() > 0) sb.append(',');
+                sb.append(c.getInt(0)).append(c.getInt(1));
+                int st = c.getInt(2);
+                if (st > 0) sb.append(st < 10 ? "0" + st : String.valueOf(st));
+            }
+            return sb.toString();
+        } finally { c.close(); }
+    }
+
+    /** All days of one layer between two date keys (inclusive) in one query. Days without shifts are absent. */
+    synchronized Map<String, String> getDays(String layer, String from, String to) {
+        LinkedHashMap<String, StringBuilder> m = new LinkedHashMap<>();
+        Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,status FROM shifts WHERE layer=? AND date>=? AND date<=? ORDER BY date,id", new String[]{layerOf(layer), from, to});
+        try {
+            while (c.moveToNext()) {
+                String d = c.getString(0);
+                StringBuilder sb = m.get(d);
+                if (sb == null) { sb = new StringBuilder(); m.put(d, sb); } else sb.append(',');
+                sb.append(c.getInt(1)).append(c.getInt(2));
+                if (c.getInt(3) > 0) sb.append(c.getInt(3));
+            }
+        } finally { c.close(); }
+        LinkedHashMap<String, String> out = new LinkedHashMap<>();
+        for (Map.Entry<String, StringBuilder> e : m.entrySet()) out.put(e.getKey(), e.getValue().toString());
+        return out;
+    }
+
+    /** Notes between two date keys, keyed "date_kindhosp". */
+    synchronized Map<String, String> getNotesBetween(String from, String to) {
+        LinkedHashMap<String, String> out = new LinkedHashMap<>();
+        Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,note FROM notes WHERE date>=? AND date<=?", new String[]{from, to});
+        try { while (c.moveToNext()) out.put(c.getString(0) + "_" + c.getInt(1) + c.getInt(2), c.getString(3)); } finally { c.close(); }
+        return out;
+    }
+
+    synchronized boolean hasAnyShift() {
+        Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM shifts LIMIT 1", null);
+        try { return c.moveToFirst(); } finally { c.close(); }
+    }
+
+    synchronized void putDay(String layer, String date, String raw) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try { putDayIn(db, layerOf(layer), date, raw); db.setTransactionSuccessful(); } finally { db.endTransaction(); }
+    }
+
+    // ---------- notes ----------
+    synchronized String getNote(String date, int kind, int hosp) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT note FROM notes WHERE date=? AND kind=? AND hosp=?", new String[]{date, "" + kind, "" + hosp});
+        try { return c.moveToFirst() ? c.getString(0) : ""; } finally { c.close(); }
+    }
+    synchronized void setNote(String date, int kind, int hosp, String note) {
+        SQLiteDatabase db = getWritableDatabase();
+        if (note == null || note.length() == 0) { db.delete("notes", "date=? AND kind=? AND hosp=?", new String[]{date, "" + kind, "" + hosp}); return; }
+        ContentValues v = new ContentValues();
+        v.put("date", date); v.put("kind", kind); v.put("hosp", hosp); v.put("note", note);
+        db.insertWithOnConflict("notes", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+    synchronized List<String> noteKeys(String date) {
+        List<String> r = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery("SELECT kind,hosp FROM notes WHERE date=?", new String[]{date});
+        try { while (c.moveToNext()) r.add("n_" + date + "_" + c.getInt(0) + c.getInt(1)); } finally { c.close(); }
+        return r;
+    }
+
+    // ---------- old-key view: d_<date>, r_<date>, n_<date>_<kh> ----------
+    synchronized String getRaw(String key) {
+        if ((key.startsWith("d_") || key.startsWith("r_")) && key.length() == 12) {
+            String s = getDay(key, key.substring(2));
+            return s.length() == 0 ? null : s;
+        }
+        if (key.startsWith("n_") && key.length() == 15 && key.charAt(12) == '_') {
+            String s = getNote(key.substring(2, 12), key.charAt(13) - '0', key.charAt(14) - '0');
+            return s.length() == 0 ? null : s;
+        }
+        return null;
+    }
+    synchronized void putRaw(String key, String v) {
+        if ((key.startsWith("d_") || key.startsWith("r_")) && key.length() == 12) putDay(key, key.substring(2), v == null || v.length() == 0 ? null : v);
+        else if (key.startsWith("n_") && key.length() == 15 && key.charAt(12) == '_') setNote(key.substring(2, 12), key.charAt(13) - '0', key.charAt(14) - '0', v);
+    }
+
+    synchronized Map<String, String> exportAll() {
+        SQLiteDatabase db = getReadableDatabase();
+        LinkedHashMap<String, StringBuilder> days = new LinkedHashMap<>();
+        Cursor c = db.rawQuery("SELECT layer,date,kind,hosp,status FROM shifts ORDER BY layer,date,id", null);
+        try {
+            while (c.moveToNext()) {
+                String k = c.getString(0) + "_" + c.getString(1);
+                StringBuilder sb = days.get(k);
+                if (sb == null) { sb = new StringBuilder(); days.put(k, sb); } else sb.append(',');
+                sb.append(c.getInt(2)).append(c.getInt(3));
+                if (c.getInt(4) > 0) sb.append(c.getInt(4));
+            }
+        } finally { c.close(); }
+        LinkedHashMap<String, String> out = new LinkedHashMap<>();
+        for (Map.Entry<String, StringBuilder> e : days.entrySet()) out.put(e.getKey(), e.getValue().toString());
+        c = db.rawQuery("SELECT date,kind,hosp,note FROM notes ORDER BY date,kind,hosp", null);
+        try { while (c.moveToNext()) out.put("n_" + c.getString(0) + "_" + c.getInt(1) + c.getInt(2), c.getString(3)); } finally { c.close(); }
+        return out;
+    }
+
+    /** Replace everything with the given old-style keys (restore). One transaction. */
+    synchronized void replaceAll(Map<String, String> m) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete("shifts", null, null);
+            db.delete("notes", null, null);
+            for (Map.Entry<String, String> e : m.entrySet()) {
+                String k = e.getKey(), v = e.getValue();
+                if ((k.startsWith("d_") || k.startsWith("r_")) && k.length() == 12) putDayIn(db, k.substring(0, 1), k.substring(2), v);
+                else if (k.startsWith("n_") && k.length() == 15 && k.charAt(12) == '_' && v != null && v.length() > 0) {
+                    ContentValues cv = new ContentValues();
+                    cv.put("date", k.substring(2, 12)); cv.put("kind", k.charAt(13) - '0'); cv.put("hosp", k.charAt(14) - '0'); cv.put("note", v);
+                    db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+
+    /** Delete a hospital's work shifts (both layers) and their notes. Off/leave rows are kept. */
+    synchronized void removeHospital(int h) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            Cursor c = db.rawQuery("SELECT date,kind FROM shifts WHERE hosp=? AND kind NOT IN (3,4)", new String[]{"" + h});
+            try {
+                while (c.moveToNext()) db.delete("notes", "date=? AND kind=? AND hosp=?", new String[]{c.getString(0), "" + c.getInt(1), "" + h});
+            } finally { c.close(); }
+            db.delete("shifts", "hosp=? AND kind NOT IN (3,4)", new String[]{"" + h});
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+
+    synchronized List<String> leaveDates(int year) {
+        List<String> r = new ArrayList<>();
+        Cursor c = getReadableDatabase().rawQuery("SELECT DISTINCT date FROM shifts WHERE layer='d' AND kind=4 AND date LIKE ? ORDER BY date", new String[]{year + "-%"});
+        try { while (c.moveToNext()) r.add(c.getString(0)); } finally { c.close(); }
+        return r;
+    }
+
+    // ---------- transactions for batches ----------
+    void begin() { getWritableDatabase().beginTransaction(); }
+    void end(boolean ok) { SQLiteDatabase d = getWritableDatabase(); if (d.inTransaction()) { if (ok) d.setTransactionSuccessful(); d.endTransaction(); } }
+
+    // ---------- one-time migration from SharedPreferences ----------
+    private String meta(SQLiteDatabase db, String k) {
+        Cursor c = db.rawQuery("SELECT v FROM meta WHERE k=?", new String[]{k});
+        try { return c.moveToFirst() ? c.getString(0) : null; } finally { c.close(); }
+    }
+
+    private static boolean isRosterKey(String k) {
+        return k.matches("[dr]_" + DAY_RE) || k.matches("n_" + DAY_RE + "_\\d+");
+    }
+
+    private void migrate(Context ctx) {
+        SQLiteDatabase db = getWritableDatabase();
+        SharedPreferences sp = ctx.getSharedPreferences("shifts", Context.MODE_PRIVATE);
+        boolean done = "1".equals(meta(db, "migrated_v1"));
+        List<String> keys = new ArrayList<>();
+        for (Map.Entry<String, ?> e : sp.getAll().entrySet()) if (isRosterKey(e.getKey()) && e.getValue() instanceof String) keys.add(e.getKey());
+        if (done) {
+            // leftovers from an interrupted cleanup are stale copies; drop them
+            if (!keys.isEmpty()) { SharedPreferences.Editor ed = sp.edit(); for (String k : keys) ed.remove(k); ed.commit(); }
+            return;
+        }
+        db.beginTransaction();
+        try {
+            // rebuild from scratch so a repeated run can never duplicate rows
+            db.delete("shifts", null, null);
+            db.delete("notes", null, null);
+            for (String k : keys) {
+                String v = sp.getString(k, "");
+                if (k.charAt(0) == 'd' || k.charAt(0) == 'r') putDayIn(db, k.substring(0, 1), k.substring(2), v);
+                else if (k.length() == 15 && v.length() > 0) {
+                    ContentValues cv = new ContentValues();
+                    cv.put("date", k.substring(2, 12)); cv.put("kind", k.charAt(13) - '0'); cv.put("hosp", k.charAt(14) - '0'); cv.put("note", v);
+                    db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+                }
+            }
+            // verify every old key reads back identically before anything is deleted
+            for (String k : keys) {
+                String v = sp.getString(k, "");
+                if (k.charAt(0) == 'd' || k.charAt(0) == 'r') {
+                    String back = getDayIn(db, k.substring(0, 1), k.substring(2));
+                    if (!norm(v).equals(back)) throw new IllegalStateException("migration mismatch " + k);
+                } else if (k.length() == 15 && v.length() > 0) {
+                    Cursor c = db.rawQuery("SELECT note FROM notes WHERE date=? AND kind=? AND hosp=?", new String[]{k.substring(2, 12), "" + (k.charAt(13) - '0'), "" + (k.charAt(14) - '0')});
+                    try { if (!c.moveToFirst() || !v.equals(c.getString(0))) throw new IllegalStateException("migration mismatch " + k); } finally { c.close(); }
+                }
+            }
+            ContentValues m = new ContentValues(); m.put("k", "migrated_v1"); m.put("v", "1");
+            db.insertWithOnConflict("meta", null, m, SQLiteDatabase.CONFLICT_REPLACE);
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        // only after the transaction is committed (and verified) are the old copies removed
+        if (!keys.isEmpty()) { SharedPreferences.Editor ed = sp.edit(); for (String k : keys) ed.remove(k); ed.commit(); }
+    }
+
+    private String getDayIn(SQLiteDatabase db, String layer, String date) {
+        Cursor c = db.rawQuery("SELECT kind,hosp,status FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layer, date});
+        try {
+            StringBuilder sb = new StringBuilder();
+            while (c.moveToNext()) {
+                if (sb.length() > 0) sb.append(',');
+                sb.append(c.getInt(0)).append(c.getInt(1));
+                int st = c.getInt(2);
+                if (st > 0) sb.append(st < 10 ? "0" + st : String.valueOf(st));
+            }
+            return sb.toString();
+        } finally { c.close(); }
+    }
+}

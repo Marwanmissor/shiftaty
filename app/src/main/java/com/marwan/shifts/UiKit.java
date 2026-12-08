@@ -1,0 +1,561 @@
+package com.marwan.shifts;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.ImageView;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+
+abstract class UiKit extends Activity {
+    abstract void render();
+    /** Attendance states in display order (index matches ShiftStore.ST_BIT): 0 early, 1 late, 2 deduct, 3 leave, 4 absence. */
+    static final String[] ST_NAME = new String[5];
+    static final String[] ST_MARK = {" ▲", " ⏰", " ✕", " 🏖", " ⊘"};
+    static final int[] ST_COL = {0xFF4DB38A, 0xFFD9A441, 0xFFD9605E, 0xFFB69CEB, 0xFF9AA3B2};
+    static int stBit(int i) { return ShiftStore.ST_BIT[i]; }
+    /** "حضر بدري • مشي تمام" for a shift's status mask. */
+    static String stText(int st) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < ST_NAME.length; i++) if (ShiftStore.has(st, ShiftStore.ST_BIT[i])) { if (sb.length() > 0) sb.append(" • "); sb.append(ST_NAME[i]); }
+        return sb.toString();
+    }
+    static String stMarks(int st) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < ST_MARK.length; i++) if (ShiftStore.has(st, ShiftStore.ST_BIT[i])) sb.append(ST_MARK[i]);
+        return sb.toString();
+    }
+    static int BG = 0xFF070B14, CARD = 0xFF0E1626, CYAN = 0xFF00F0FF, MAG = 0xFFFF2BD6, AUR3 = 0xFF7C5CFF,
+            TXT = 0xFFE6F1FF, MUTED = 0xFF7A8BA8, LINE = 0xFF1B2A44, FROST = 0xFFFFFFFF, DEEP = 0xFF0A1220, HDR = 0xFF16233A, GREEN = 0xFF39FF88, AMBER = 0xFFFFB020;
+    static boolean LIGHT = false;
+    /** True black theme: pure #000 surfaces so OLED pixels switch off, and no moving background. */
+    static boolean AMOLED = false;
+    /** True when the phone (and so the app) is laid out right to left. */
+    static boolean RTL = true;
+    /** A leave (إجازة) shift counts this many hours toward the period total (a normal 12h shift), but stays shown as leave. */
+    static final int LEAVE_H = 12;
+    static final String[] KIND_NAME = new String[10];
+    static final String[] KIND_FULL = new String[10];
+    static final int[] KIND_HOURS = {12, 12, 24, 0, 0, 6, 6, 12, 18, 18};
+    /** Loads the editable shift start times and hours (also into ShiftStore's tables). The app, the reminders and the widget run in different processes, so each entry point calls this. */
+    static void applyTimes(android.content.SharedPreferences sp) {
+        ShiftTimes.load(sp);
+        for (int k = 0; k < KIND_HOURS.length; k++) KIND_HOURS[k] = ShiftTimes.hours(k);
+    }
+    static final int[] ORDER = {0, 1, 5, 6, 7, 2, 8, 9, 3, 4};
+    static boolean off(int k) { return ShiftStore.off(k); }
+    static final String[] DAYS = new String[7];
+    static final String[] DAYS_SHORT = new String[7];
+    static final String[] MONTHS = new String[12];
+    static class AuroraView extends View {
+        final android.graphics.Paint[] ps = new android.graphics.Paint[3];
+        final int[] cols = {CYAN, MAG, AUR3};
+        float phase = 0f; android.animation.ValueAnimator va; int lastW = 0; long lastDraw = 0;
+        float shift = 0f; android.animation.ValueAnimator sa;
+        final android.graphics.Paint pb = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        /** Slides the colour blobs sideways when the tab changes (parallax). */
+        void shiftTo(final float to) {
+            if (sa != null) sa.cancel();
+            final float from = shift;
+            sa = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            sa.setDuration(900); sa.setInterpolator(Glass.SOFT);
+            sa.addUpdateListener(a -> { shift = from + (to - from) * (Float) a.getAnimatedValue(); invalidate(); });
+            sa.start();
+        }
+        AuroraView(Context c) { super(c); for (int i = 0; i < 3; i++) ps[i] = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); }
+        int dp(int v) { return Glass.dp(v); }
+        void start() {
+            if (va != null) return;
+            if (AMOLED || getContext().getSharedPreferences("shifts", 0).getBoolean("staticBg", false)) { invalidate(); return; }
+            android.os.PowerManager pm = (android.os.PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+            if (pm != null && pm.isPowerSaveMode()) { invalidate(); return; }
+            va = android.animation.ValueAnimator.ofFloat(0f, (float) (Math.PI * 2));
+            va.setDuration(40000); va.setInterpolator(new android.view.animation.LinearInterpolator());
+            va.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            va.addUpdateListener(a -> { long now = android.os.SystemClock.uptimeMillis(); if (now - lastDraw < 48) return; lastDraw = now; phase = (Float) a.getAnimatedValue(); invalidate(); });
+            va.start();
+        }
+        void stop() { if (va != null) { va.cancel(); va = null; } }
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); start(); }
+        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); stop(); }
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            int w = getWidth(), h = getHeight();
+            if (w == 0 || AMOLED) return;   // black stays black: nothing drawn, nothing animating
+            float rad = w * 0.9f;
+            if (lastW != w) {
+                lastW = w;
+                int[] al = {0x14, 0x11, 0x0E}; // barely there: a colour wash, no glow and no visible edges
+                for (int i = 0; i < 3; i++) {
+                    int c = cols[i] & 0xFFFFFF;
+                    ps[i].setShader(new android.graphics.RadialGradient(0, 0, rad, (al[i] << 24) | c, c, android.graphics.Shader.TileMode.CLAMP));
+                }
+            }
+            float[][] base = {{0.15f, 0.12f}, {0.95f, 0.45f}, {0.2f, 0.88f}};
+            for (int i = 0; i < 3; i++) {
+                float ox = (float) Math.sin(phase + i * 2.1f) * w * 0.18f + shift * w * (0.22f + 0.1f * i), oy = (float) Math.cos(phase * 1f + i * 1.7f) * h * 0.08f;
+                cv.save(); cv.translate(base[i][0] * w + ox, base[i][1] * h + oy);
+                cv.drawCircle(0, 0, rad, ps[i]);
+                cv.restore();
+            }
+        }
+    }
+    /** One small icon: sun in light mode, moon in dark mode. Tap flips it. */
+    static class ThemeToggle extends View {
+        boolean light; float prog = 1f;
+        final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        ThemeToggle(Context c, boolean light) { super(c); this.light = light; }
+        void flip(boolean toLight) {
+            light = toLight;
+            android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            va.setDuration(320); va.setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f));
+            va.addUpdateListener(a -> { prog = (Float) a.getAnimatedValue(); invalidate(); });
+            va.start();
+        }
+        @Override protected void onMeasure(int w, int h) { float d = getResources().getDisplayMetrics().density; setMeasuredDimension((int) (40 * d), (int) (40 * d)); }
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            float d = getResources().getDisplayMetrics().density, cx = getWidth() / 2f, cy = getHeight() / 2f, r = 6.5f * d;
+            cv.save(); cv.rotate((1f - prog) * -70f, cx, cy); cv.scale(0.6f + 0.4f * prog, 0.6f + 0.4f * prog, cx, cy);
+            p.setShader(null); p.setColor(TXT); p.setStyle(android.graphics.Paint.Style.FILL);
+            if (light) {
+                cv.drawCircle(cx, cy, r * 0.62f, p);
+                p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(1.6f * d); p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                for (int i = 0; i < 8; i++) { cv.drawLine(cx, cy - r * 1.0f, cx, cy - r * 1.35f, p); cv.rotate(45, cx, cy); }
+            } else {
+                android.graphics.Path a = new android.graphics.Path(), b = new android.graphics.Path();
+                a.addCircle(cx, cy, r, android.graphics.Path.Direction.CW);
+                b.addCircle(cx + r * 0.6f, cy - r * 0.45f, r * 0.85f, android.graphics.Path.Direction.CW);
+                a.op(b, android.graphics.Path.Op.DIFFERENCE);
+                cv.drawPath(a, p);
+            }
+            cv.restore();
+        }
+    }
+    static int al(int a, int c) { return (a << 24) | (c & 0xFFFFFF); }
+    static int hi(int c, float f) { return Color.rgb(Math.min(255, (int) (Color.red(c) * f) + 4), Math.min(255, (int) (Color.green(c) * f) + 6), Math.min(255, (int) (Color.blue(c) * f) + 10)); }
+    /** 0 matte dark, 1 matte light, 2 follow system, 3 monet dark, 4 monet light, 5 AMOLED black. */
+    static final String[] THEME_NAME = new String[6];
+    static final int THEME_MONET_DARK = 3, THEME_MONET_LIGHT = 4, THEME_AMOLED = 5;
+    // BG, CARD, CYAN(primary), MAG(secondary), AUR3, TXT, MUTED, LINE, FROST, DEEP, HDR, GREEN, AMBER
+    static final int[][] THEMES = {
+        {0xFF0E1013, 0xFF171A20, 0xFF7FA6F5, 0xFFB69CEB, 0xFF7C8AA5, 0xFFECEFF4, 0xFF8B93A1, 0xFF2A2F39, 0xFFFFFFFF, 0xFF12151A, 0xFF1F232B, 0xFF4DB38A, 0xFFD9A441},
+        {0xFFF3F4F6, 0xFFFFFFFF, 0xFF2F5AD0, 0xFF6B45C8, 0xFF64748B, 0xFF14181F, 0xFF5B6472, 0xFFDDE1E7, 0xFF000000, 0xFFEBEDF0, 0xFFE3E6EA, 0xFF1C8A5C, 0xFFB5740C}};
+    /** Fixed fallback when the phone has no Material You palette (Android 11 and below, or a stripped ROM). */
+    static final int[][] MONET_FALLBACK = {
+        {0xFF121216, 0xFF1C1B20, 0xFFD0BCFF, 0xFFCCC2DC, 0xFF8E9099, 0xFFE7E1E9, 0xFF9A94A3, 0xFF3A3843, 0xFFFFFFFF, 0xFF0D0C11, 0xFF26242B, 0xFF8FD3A8, 0xFFE8C07A},
+        {0xFFFDF7FF, 0xFFFFFFFF, 0xFF6750A4, 0xFF625B71, 0xFF7D5260, 0xFF1D1B20, 0xFF5A5563, 0xFFCAC4D0, 0xFF000000, 0xFFF2ECF4, 0xFFEDE6EF, 0xFF1C8A5C, 0xFFB5740C}};
+    /** True black: surfaces barely lift off the background and the hairlines do the work; accents are bright but not neon. */
+    static final int[] AMOLED_PAL = {0xFF000000, 0xFF0D0E11, 0xFF8AB4FF, 0xFFC4A8FF, 0xFF5E6B88, 0xFFF4F6FA, 0xFF8C93A0, 0xFF22252C, 0xFFFFFFFF, 0xFF050506, 0xFF16181D, 0xFF52C79A, 0xFFE3B04B};
+    static int norm(int t) { return t == 7 || t == 10 ? 1 : (t >= 0 && t <= 5) ? t : 0; }
+    static boolean isMonet(int t) { t = norm(t); return t == THEME_MONET_DARK || t == THEME_MONET_LIGHT; }
+    /** The theme actually drawn: system resolves to dark/light, monet keeps its own two variants. */
+    static int resolve(Context ctx, int t) {
+        t = norm(t);
+        if (t == 2) {
+            boolean night = (ctx.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            return night ? 0 : 1;
+        }
+        return t;
+    }
+    static void applyTheme(Context ctx, int t) {
+        t = resolve(ctx, t);
+        int[] x;
+        if (t == THEME_MONET_DARK || t == THEME_MONET_LIGHT) x = monet(ctx, t == THEME_MONET_LIGHT);
+        else if (t == THEME_AMOLED) x = AMOLED_PAL;
+        else x = THEMES[t];
+        BG = x[0]; CARD = x[1]; CYAN = x[2]; MAG = x[3]; AUR3 = x[4]; TXT = x[5]; MUTED = x[6]; LINE = x[7]; FROST = x[8]; DEEP = x[9]; HDR = x[10]; GREEN = x[11]; AMBER = x[12];
+        LIGHT = t == 1 || t == THEME_MONET_LIGHT;
+        AMOLED = t == THEME_AMOLED;
+        RTL = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        ST_COL[0] = GREEN; ST_COL[1] = AMBER; ST_COL[2] = LIGHT ? 0xFFC2403F : 0xFFD9605E;
+        ST_COL[3] = MAG; ST_COL[4] = LIGHT ? 0xFF6B7280 : 0xFF9AA3B2;
+    }
+    /** Palette colours for the theme chooser swatches. */
+    static int[] previewOf(int t) {
+        t = norm(t);
+        if (t == THEME_MONET_DARK) { int[] m = MONET_FALLBACK[0]; return new int[]{m[0], m[2], m[3], m[4]}; }
+        if (t == THEME_MONET_LIGHT) { int[] m = MONET_FALLBACK[1]; return new int[]{m[0], m[2], m[3], m[4]}; }
+        int[] x = t == THEME_AMOLED ? AMOLED_PAL : THEMES[t == 2 ? 0 : t];
+        return new int[]{x[0], x[2], x[3], x[4]};
+    }
+    static int blend(int a, int b, float t) {
+        return Color.rgb(Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t), Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t), Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
+    }
+    /**
+     * Material You palette built the way Material 3 builds its own: the phone's wallpaper tones, with a surface that is
+     * the neutral tone 6 (dark) or 98 (light), a card one step above it, and the accent at tone 80 (dark) or 40 (light)
+     * so text on it always reads. Android 12+ only; every read is guarded because some ROMs ship without system_* colours.
+     */
+    static int[] monet(Context ctx, boolean light) {
+        int[] fb = MONET_FALLBACK[light ? 1 : 0];
+        if (android.os.Build.VERSION.SDK_INT < 31) return fb;
+        try {
+            android.content.res.Resources r = ctx.getResources();
+            int n10 = r.getColor(android.R.color.system_neutral1_10), n50 = r.getColor(android.R.color.system_neutral1_50), n100 = r.getColor(android.R.color.system_neutral1_100),
+                n800 = r.getColor(android.R.color.system_neutral1_800), n900 = r.getColor(android.R.color.system_neutral1_900),
+                v100 = r.getColor(android.R.color.system_neutral2_100), v300 = r.getColor(android.R.color.system_neutral2_300),
+                v700 = r.getColor(android.R.color.system_neutral2_700), v800 = r.getColor(android.R.color.system_neutral2_800);
+            int p, s2, t3;
+            if (light) { p = r.getColor(android.R.color.system_accent1_600); s2 = r.getColor(android.R.color.system_accent2_500); t3 = r.getColor(android.R.color.system_accent3_600); }
+            else { p = r.getColor(android.R.color.system_accent1_200); s2 = r.getColor(android.R.color.system_accent2_300); t3 = r.getColor(android.R.color.system_accent3_200); }
+            int bg, card, txt, muted, line, hdr, deep;
+            if (light) {
+                bg = blend(n50, Color.WHITE, 0.55f); card = Color.WHITE; txt = blend(n900, Color.BLACK, 0.25f); muted = v700;
+                line = v100; hdr = n100; deep = blend(n100, n50, 0.5f);
+            } else {
+                bg = blend(n900, Color.BLACK, 0.45f); card = blend(n900, n800, 0.3f); txt = n100; muted = v300;
+                line = v800; hdr = blend(n800, n900, 0.35f); deep = blend(n900, Color.BLACK, 0.7f);
+            }
+            if (Color.alpha(p) == 0 || Color.alpha(bg) == 0) return fb;
+            return new int[]{bg, card, p, t3, s2, txt, muted, line, 0xFFFFFFFF, deep, hdr,
+                light ? 0xFF1C8A5C : 0xFF52C79A, light ? 0xFFB5740C : 0xFFE3B04B};
+        } catch (Throwable e) {
+            return fb;
+        }
+    }
+    /** Hospital colors, toned down: no neon. */
+    static int matte(int c) {
+        float[] hsv = new float[3]; Color.colorToHSV(c, hsv);
+        hsv[1] = Math.min(hsv[1], 0.5f); hsv[2] = LIGHT ? Math.min(hsv[2], 0.78f) : Math.min(hsv[2], 0.86f);
+        return Color.HSVToColor(hsv);
+    }
+    int lighten(int c) { return Color.rgb(Math.min(255, Color.red(c) + 70), Math.min(255, Color.green(c) + 70), Math.min(255, Color.blue(c) + 70)); }
+    /** Liquid-glass panel. The old fill/edge arguments are kept so existing callers still compile; edgeA is the accent. */
+    android.graphics.drawable.Drawable glass(int fill, int radiusDp, int edgeA, int edgeB) {
+        return Glass.surface(radiusDp, edgeA | 0xFF000000, ((fill >>> 24) >= 0xE0) ? 1f : 0.55f);
+    }
+    /** Neon palette colours are unreadable as text on the light theme: darken them there. */
+    static int txtOn(int c) { return LIGHT ? Color.rgb((int) (Color.red(c) * 0.55), (int) (Color.green(c) * 0.55), (int) (Color.blue(c) * 0.55)) : c; }
+    static boolean lum(int c) { return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 140; }
+    void appear(View v, int delay) {
+        v.setAlpha(0f); v.setTranslationY(dp(18)); v.setScaleX(0.96f); v.setScaleY(0.96f);
+        v.animate().alpha(1f).translationY(0).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(420).withLayer()
+            .setInterpolator(new android.view.animation.OvershootInterpolator(0.9f)).start();
+    }
+    void pressFx(final View v) { Glass.press(v); }
+    int darker(int c) { return Color.rgb((int) (Color.red(c) * 0.55), (int) (Color.green(c) * 0.55), (int) (Color.blue(c) * 0.55)); }
+    GradientDrawable grad(int fill, int stroke, int sw, float[] radii) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill); g.setCornerRadii(radii);
+        if (stroke != 0) g.setStroke(dp(sw), stroke);
+        return g;
+    }
+    // ---------- ui helpers ----------
+    int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
+    GradientDrawable box(int fill, int stroke, int radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill); g.setCornerRadius(dp(radiusDp));
+        if (stroke != 0) g.setStroke(dp(1), stroke);
+        return g;
+    }
+    TextView tv(String t, int size, int color, boolean bold) {
+        TextView v = new TextView(this);
+        v.setText(t); v.setTextSize(size); v.setTextColor(color);
+        if (bold) v.setTypeface(Typeface.DEFAULT_BOLD);
+        return v;
+    }
+    LinearLayout card(int stroke) {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setBackground(Glass.surface(26, CYAN, 0.55f));
+        l.setPadding(dp(16), dp(14), dp(16), dp(14));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = dp(12);
+        l.setLayoutParams(p);
+        return l;
+    }
+    static String ar(int n) { return Loc.num(n); }
+    /** Between the two ends of a date range: the arrow points the way the language reads. */
+    static String arrow() { return RTL ? " ← " : " → "; }
+    static String hrs(double h) {
+        double r = Math.round(h * 10) / 10.0;
+        if (r == Math.floor(r)) return ar((int) r);
+        return ar((int) Math.floor(r)) + (Loc.en ? "." : Loc.s(R.string.s285)) + ar((int) Math.round((r - Math.floor(r)) * 10));
+    }
+    /** Thin progress bar: planned hours as a dim glass fill behind, done hours as a glowing gradient in front. */
+    static class FrameLayoutLike extends View {
+        double done, planned; int tg; float prog = 1f;
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        FrameLayoutLike(Context c, double d, double pl, int t) { super(c); done = d; planned = pl; tg = t; }
+        @Override protected void onDraw(android.graphics.Canvas cv) {
+            float w = getWidth(), h = getHeight(), r = h / 2;
+            // the bar fills from the side the language starts on: right in Arabic, left in English
+            p.setShader(null);
+            p.setColor(al(LIGHT ? 0x16 : 0x22, LIGHT ? 0x000000 : 0xFFFFFF));
+            cv.drawRoundRect(0, 0, w, h, r, r, p);
+            float t = Math.max(1, tg);
+            float pw = (float) Math.min(1.0, planned / t) * w;
+            float dw = (float) Math.min(1.0, done / t) * w;
+            if (pw > 0) { p.setColor(al(0x77, CYAN)); if (RTL) cv.drawRoundRect(w - Math.max(pw, h), 0, w, h, r, r, p); else cv.drawRoundRect(0, 0, Math.max(pw, h), h, r, r, p); }
+            if (dw > 0) {
+                float x0 = RTL ? w - Math.max(dw, h) : 0, x1 = RTL ? w : Math.max(dw, h);
+                p.setShader(new android.graphics.LinearGradient(RTL ? x1 : x0, 0, RTL ? x0 : x1, 0, new int[]{Glass.mixWhite(GREEN, 0.3f), GREEN, CYAN}, null, android.graphics.Shader.TileMode.CLAMP));
+                cv.drawRoundRect(x0, 0, x1, h, r, r, p);
+                p.setShader(null);
+            }
+        }
+    }
+    GradientDrawable boxR(int fill, int stroke, int strokeDp, float[] radii) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill); g.setCornerRadii(radii);
+        if (stroke != 0) g.setStroke(dp(strokeDp), stroke);
+        return g;
+    }
+    float[] rad(int tl, int tr, int br, int bl) {
+        return new float[]{dp(tl), dp(tl), dp(tr), dp(tr), dp(br), dp(br), dp(bl), dp(bl)};
+    }
+    TextView cellText(String t, int size, int color, boolean bold) {
+        TextView v = tv(t, size, color, bold);
+        v.setGravity(Gravity.CENTER); v.setSingleLine(true);
+        return v;
+    }
+    // ---------- dialogs ----------
+    java.util.HashMap<String, View> cellViews = new java.util.HashMap<>();
+    /** Real background blur behind a dialog window (Android 12+); other versions just get the dim. */
+    void blurFx(final android.app.Dialog d, final boolean in) {
+        if (android.os.Build.VERSION.SDK_INT < 31 || d.getWindow() == null) return;
+        try {
+            final Window w = d.getWindow();
+            final WindowManager.LayoutParams lp = w.getAttributes();
+            lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+            w.setDimAmount(LIGHT ? 0.16f : 0.3f);
+            final android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(in ? 0 : dp(26), in ? dp(26) : 0);
+            va.setDuration(in ? 480 : 220);
+            va.addUpdateListener(x -> { try { lp.setBlurBehindRadius((Integer) x.getAnimatedValue()); w.setAttributes(lp); } catch (Throwable ignored) {} });
+            va.start();
+        } catch (Throwable ignored) {}
+    }
+    class ZoomDialog extends AlertDialog {
+        View content; String ck; boolean closing;
+        ZoomDialog(Context c, int t) { super(c, t); }
+        float[] offset() {
+            View src = cellViews.get(ck);
+            if (src == null || !src.isAttachedToWindow() || content == null) return new float[]{0, 0, 0.15f};
+            int[] a = new int[2], b = new int[2];
+            src.getLocationOnScreen(a); content.getLocationOnScreen(b);
+            float sx = (a[0] + src.getWidth() / 2f) - (b[0] + content.getWidth() / 2f);
+            float sy = (a[1] + src.getHeight() / 2f) - (b[1] + content.getHeight() / 2f);
+            float sc = Math.max(0.08f, Math.min(0.3f, src.getWidth() * 1f / Math.max(1, content.getWidth())));
+            return new float[]{sx, sy, sc};
+        }
+        @Override public void dismiss() {
+            if (closing || content == null || !isShowing()) { try { super.dismiss(); } catch (Exception e) {} return; }
+            closing = true;
+            blurFx(this, false);
+            float[] o = offset();
+            content.animate().cancel();
+            content.animate().alpha(0f).scaleX(o[2]).scaleY(o[2]).translationX(o[0]).translationY(o[1]).setDuration(240)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f))
+                .withEndAction(() -> { try { super.dismiss(); } catch (Exception e) {} }).start();
+        }
+    }
+    AlertDialog styledZoom(View content, String key) {
+        ScrollView dsv = new ScrollView(this);
+        dsv.addView(content, new ViewGroup.LayoutParams(-1, -2));
+        final ZoomDialog dlg = new ZoomDialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        dlg.setView(dsv);
+        dlg.content = dsv; dlg.ck = key;
+        dlg.create();
+        dlg.getWindow().setBackgroundDrawable(new ColorDrawable(0x00000000));
+        final View dv = dsv;
+        dv.setAlpha(0f);
+        dlg.setOnShowListener(x -> { blurFx(dlg, true); dv.post(() -> {
+            float[] o = dlg.offset();
+            dv.setScaleX(o[2]); dv.setScaleY(o[2]); dv.setTranslationX(o[0]); dv.setTranslationY(o[1]); dv.setAlpha(0f);
+            dv.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0).translationY(0).setDuration(620)
+                .setInterpolator(Glass.SPRING).start();
+        }); });
+        return dlg;
+    }
+    /** Bottom sheet: floats above the bottom edge, springs up, blurs what is behind it. */
+    class SheetDialog extends AlertDialog {
+        View content; boolean closing;
+        SheetDialog(Context c, int t) { super(c, t); }
+        /** Dismiss at once, no exit animation: used for progress overlays, which must never be left on screen. */
+        void closeNow() { closing = true; try { super.dismiss(); } catch (Exception ignored) {} }
+        @Override public void dismiss() {
+            if (closing || content == null || !isShowing()) { try { super.dismiss(); } catch (Exception e) {} return; }
+            closing = true;
+            blurFx(this, false);
+            content.animate().cancel();
+            content.animate().translationY(content.getHeight() * 0.5f + dp(80)).alpha(0f).setDuration(260)
+                .setInterpolator(new android.view.animation.AccelerateInterpolator(1.5f))
+                .withEndAction(() -> { try { super.dismiss(); } catch (Exception e) {} }).start();
+        }
+    }
+    AlertDialog styled(View content) {
+        ScrollView dsv = new ScrollView(this);
+        dsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        dsv.addView(content, new ViewGroup.LayoutParams(-1, -2));
+        final SheetDialog dlg = new SheetDialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        dlg.setView(dsv);
+        dlg.content = dsv;
+        dlg.create();
+        Window w = dlg.getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        w.setGravity(Gravity.BOTTOM);
+        w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.94f), -2);
+        WindowManager.LayoutParams lp = w.getAttributes();
+        lp.y = dp(14);
+        w.setAttributes(lp);
+        final View dv = dsv;
+        dlg.setOnShowListener(x -> {
+            blurFx(dlg, true);
+            dv.setAlpha(0f);
+            dv.post(() -> {
+                dv.setTranslationY(dv.getHeight() * 0.5f + dp(80));
+                dv.animate().alpha(1f).translationY(0).setDuration(680).setInterpolator(Glass.SPRING).start();
+            });
+        });
+        return dlg;
+    }
+    LinearLayout dialogBox() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setBackground(sheet(32));
+        l.setPadding(dp(18), dp(16), dp(18), dp(16));
+        return l;
+    }
+    /** Fully opaque, matte sheet background: nothing behind it shows through. */
+    android.graphics.drawable.Drawable sheet(int radiusDp) {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(CARD);
+        g.setCornerRadius(dp(radiusDp));
+        g.setStroke(dp(1), LINE);
+        return g;
+    }
+
+    TextView pill(String t, int color, boolean on) {
+        TextView v = tv(t, 14, Color.WHITE, true);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(dp(10), dp(10), dp(10), dp(10));
+        v.setMinimumHeight(dp(44));
+        setPillOn(v, color, on);
+        pressFx(v);
+        return v;
+    }
+    /** Primary action button background: glossy solid colour. */
+    android.graphics.drawable.Drawable btn(int color) { return Glass.accent(16, color); }
+    /** Selected pills are solid glossy colour, unselected ones are clear glass with coloured text. */
+    void setPillOn(TextView v, int color, boolean on) {
+        v.setBackground(on ? Glass.accent(16, color) : chipOff());
+        v.setTextColor(on ? (lum(color) ? Color.BLACK : Color.WHITE) : txtOn(color));
+    }
+    /** Off-state chip and switch track: a plain matte grey that stays visible on the light theme too. */
+    android.graphics.drawable.Drawable chipOff() {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(LIGHT ? 0xFFE4E8EE : 0xFF1B2534);
+        g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), LINE);
+        return g;
+    }
+
+    /** The track of a switch in its off state. */
+    android.graphics.drawable.Drawable trackOff() {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(LIGHT ? 0xFFC7CEDA : 0xFF2B3748);
+        g.setCornerRadius(dp(11));
+        return g;
+    }
+
+    LinearLayout.LayoutParams weight() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+        p.setMargins(dp(3), dp(3), dp(3), dp(3));
+        return p;
+    }
+    // ---------- export ----------
+    static String en(int n) { return String.valueOf(n); }
+    int mix(int c, float t) { return Color.rgb((int) (Color.red(c) * (1 - t) + 255 * t), (int) (Color.green(c) * (1 - t) + 255 * t), (int) (Color.blue(c) * (1 - t) + 255 * t)); }
+    int deep(int c) { return Color.rgb((int) (Color.red(c) * 0.72), (int) (Color.green(c) * 0.72), (int) (Color.blue(c) * 0.72)); }
+    void fitText(android.graphics.Canvas cv, android.graphics.Paint p, String t, float cx, float cy, float maxW, float size) {
+        p.setTextSize(size);
+        while (p.measureText(t) > maxW && size > 4) { size -= 0.5f; p.setTextSize(size); }
+        cv.drawText(t, cx, cy + size * 0.35f, p);
+    }
+    static String ar2(int n) { return String.valueOf(n); }
+    static String hrsEn(double h) { double r = Math.round(h * 10) / 10.0; return r == Math.floor(r) ? String.valueOf((int) r) : String.valueOf(r); }
+    EditText field(String val, boolean num) {
+        EditText e = new EditText(this);
+        e.setText(val); e.setTextColor(TXT); e.setTextSize(16);
+        e.setSingleLine(true);
+        e.setBackground(box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, FROST), 14));
+        e.setHintTextColor(MUTED);
+        e.setPadding(dp(14), dp(12), dp(14), dp(12));
+        if (num) e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        return e;
+    }
+    LinearLayout.LayoutParams gap() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(4); p.bottomMargin = dp(8); return p; }
+    LinearLayout.LayoutParams rtl2() { LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, -2); q.bottomMargin = dp(10); return q; }
+
+    /** A settings row: label on one side, a small switch on the other. One line, aligned with the rest. */
+    LinearLayout switchRow(final String label, final boolean[] st) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(46));
+        row.addView(tv(label, 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
+        final android.widget.FrameLayout track = new android.widget.FrameLayout(this);
+        final View knob = new View(this);
+        android.graphics.drawable.GradientDrawable kg = new android.graphics.drawable.GradientDrawable();
+        kg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        kg.setColor(0xFFFFFFFF);
+        knob.setBackground(kg);
+        android.widget.FrameLayout.LayoutParams kp = new android.widget.FrameLayout.LayoutParams(dp(18), dp(18));
+        kp.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
+        kp.setMargins(dp(2), 0, dp(2), 0);
+        track.addView(knob, kp);
+        track.setBackground(st[0] ? Glass.accent(11, GREEN) : trackOff());
+        row.addView(track, new LinearLayout.LayoutParams(dp(40), dp(22)));
+        row.setOnClickListener(v -> {
+            st[0] = !st[0];
+            android.widget.FrameLayout.LayoutParams q = (android.widget.FrameLayout.LayoutParams) knob.getLayoutParams();
+            q.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
+            knob.setLayoutParams(q);
+            track.setBackground(st[0] ? Glass.accent(11, GREEN) : trackOff());
+        });
+        pressFx(row);
+        return row;
+    }
+
+    /** A settings row with a small number field on the other side, right-aligned. */
+    LinearLayout valueRow(String label, EditText e) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(46));
+        row.addView(tv(label, 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
+        e.setGravity(Gravity.CENTER);
+        row.addView(e, new LinearLayout.LayoutParams(dp(76), -2));
+        return row;
+    }
+
+    /** A quiet line of explanation under a row. */
+    TextView note(String t) {
+        TextView v = tv(t, 12, MUTED, false);
+        v.setPadding(0, dp(2), 0, dp(8));
+        return v;
+    }
+    TextView toggle(final String label, final boolean[] st) {
+        final TextView t = pill(st[0] ? "✓ " + label : label + Loc.s(R.string.s286), GREEN, st[0]);
+        t.setOnClickListener(v -> {
+            st[0] = !st[0];
+            t.setText(st[0] ? "✓ " + label : label + Loc.s(R.string.s286));
+            setPillOn(t, GREEN, st[0]);
+        });
+        return t;
+    }
+}

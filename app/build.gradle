@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.marwan.shifts'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.marwan.shifts.v31'
+        minSdk 21
+        targetSdk 34
+        versionCode 52
+        versionName '4.3.0'
+    }
+    buildTypes { release { minifyEnabled false } }
+    testOptions { unitTests { includeAndroidResources = true } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+// unit tests only (pure logic: ShiftStore, PeriodCalc). The app itself still uses no libraries.
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    // screenshots: Robolectric renders the real views off-device with native graphics
+    testImplementation 'org.robolectric:robolectric:4.13'
+}

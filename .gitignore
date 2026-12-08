@@ -1,0 +1,28 @@
+# Android build output
+build/
+.gradle/
+*.apk
+*.aab
+*.ap_
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+
+# Signing material and secrets (never commit these)
+*.jks
+*.keystore
+*.p12
+*.pepk
+keystore.properties
+signing.properties
+secrets.properties
+
+# IDE
+.idea/
+*.iml
+*.hprof
+
+# OS
+.DS_Store
+Thumbs.db
