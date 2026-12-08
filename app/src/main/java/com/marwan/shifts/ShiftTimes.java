@@ -55,16 +55,21 @@ final class ShiftTimes {
     }
 
     /**
-     * Pushes the editable times into ShiftStore's hour tables, which the rest-gap and fatigue checks and the
-     * reminders read. AC and BC start with A / B and end where the night ends.
+     * Pushes the editable times into ShiftStore's tables, which the rest-gap and fatigue checks, the reminders
+     * and the screens read. The minute tables are the exact ones; the hour tables are kept for the labels that
+     * print a whole hour. AC and BC start with A / B and end where the night ends.
      */
     static void syncStore() {
         for (int k = 0; k < START.length; k++) {
-            if (START_DEF[k] == OFF) continue;
-            int from = k == AC ? START[A] : k == BC ? START[B] : START[k];
-            int to = k == AC || k == BC ? START[NIGHT] / 60 + HOURS[NIGHT] : from / 60 + HOURS[k];
-            ShiftStore.START[k] = from / 60;
-            ShiftStore.END[k] = Math.min(48, to);
+            if (START_DEF[k] == OFF) { ShiftStore.START_MIN[k] = 0; ShiftStore.END_MIN[k] = 0; continue; }
+            // the real stretches of the shift: AC and BC are two, so the first start and the last end are what count
+            long first = Long.MAX_VALUE, last = Long.MIN_VALUE;
+            for (long[] span : spans(k, 0)) { first = Math.min(first, span[0]); last = Math.max(last, span[1]); }
+            if (first == Long.MAX_VALUE) continue;
+            ShiftStore.START_MIN[k] = (int) first;
+            ShiftStore.END_MIN[k] = (int) last;
+            ShiftStore.START[k] = (int) (first / 60L);
+            ShiftStore.END[k] = (int) ((last + 59L) / 60L);   // a shift ending 19:30 reads as 20, never as 19
         }
     }
 

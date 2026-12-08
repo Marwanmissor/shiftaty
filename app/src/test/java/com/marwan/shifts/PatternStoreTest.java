@@ -33,4 +33,16 @@ public class PatternStoreTest {
         assertEquals(3, PatternStore.slotFor(-1, 4));
         assertEquals(0, PatternStore.slotFor(5, 0));
     }
+
+    @Test public void fillEmptyOnlySkipsTakenDaysAndEmptySlots() {
+        // the normal button writes every editable day, whatever is on it
+        assertTrue(PatternStore.fillable(false, 0, false));
+        assertTrue(PatternStore.fillable(false, 0, true));
+        assertTrue(PatternStore.fillable(false, PatternStore.SKIP, true));
+        // the fill-only button writes a day only when the pattern has a shift for it and the day is still empty
+        assertTrue(PatternStore.fillable(true, 0, false));
+        assertFalse(PatternStore.fillable(true, 0, true));
+        assertFalse(PatternStore.fillable(true, PatternStore.SKIP, false));
+        assertFalse(PatternStore.fillable(true, PatternStore.SKIP, true));
+    }
 }

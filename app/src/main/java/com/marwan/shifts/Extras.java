@@ -496,6 +496,35 @@ class Extras {
         return trim(v);
     }
 
+    // ---------- calendar (.ics) ----------
+    /** Sends this period and the next to the phone's calendar app: one event per worked stretch, all-day events for leave. */
+    void icsExport() {
+        try {
+            Calendar ps = PeriodCalc.start(a.today(), a.startDay(), 0), pe = PeriodCalc.end(PeriodCalc.start(a.today(), a.startDay(), 1));
+            a.prefetch("d_", ps, pe);
+            String now = new java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(new java.util.Date());
+            Ics.Builder b = new Ics.Builder(Loc.s(R.string.app_name), now);
+            Calendar c = (Calendar) ps.clone();
+            while (!c.after(pe)) {
+                String k = MainActivity.key(c);
+                for (int[] x : a.shiftsOnL("d_", k)) {
+                    int st = x.length > 2 ? x[2] : 0;
+                    if (x[0] == 3 || ShiftStore.isAbsent(st)) continue;
+                    if (x[0] == 4 || ShiftStore.isLeave(st)) { b.allDay(k, MainActivity.KIND_NAME[4]); continue; }
+                    String summary = MainActivity.KIND_NAME[x[0]] + " • " + a.hospName(x[1]);
+                    String note = a.note(k, x);
+                    for (long[] sp : ShiftTimes.spans(x[0], 0)) b.timed(k, (int) sp[0], (int) sp[1], summary, note);
+                }
+                c.add(Calendar.DAY_OF_MONTH, 1);
+            }
+            if (b.count() == 0) { Toast.makeText(a, Loc.s(R.string.ics_empty), Toast.LENGTH_LONG).show(); return; }
+            java.io.File f = new java.io.File(exportDir(), "roster-calendar.ics");
+            java.io.FileOutputStream os = new java.io.FileOutputStream(f);
+            os.write(b.build().getBytes("UTF-8")); os.close();
+            share(f, "text/calendar", Loc.s(R.string.ics_share));
+        } catch (Exception e) { err(e); }
+    }
+
     // ---------- themes ----------
     void themeDialog() {
         LinearLayout box = a.dialogBox();

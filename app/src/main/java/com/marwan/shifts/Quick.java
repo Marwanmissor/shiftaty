@@ -17,6 +17,8 @@ class Quick {
     Quick(MainActivity a, Extras ex) { this.a = a; this.ex = ex; }
 
     static final long DAY_MS = 24L * 3600L * 1000L;
+    /** Whether the attendance buttons are unfolded; remembered while the app is open. */
+    static boolean attOpen = false;
 
     // ---------- today's attendance, one tap ----------
     /**
@@ -38,13 +40,32 @@ class Quick {
                 lb.setPadding(0, a.dp(6), 0, 0);
                 nc.addView(lb);
             }
+            // one quiet line (what is marked now); the five buttons open under it on tap
+            LinearLayout head = new LinearLayout(a);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            head.setMinimumHeight(a.dp(44));
+            head.addView(a.tv(Loc.s(R.string.att_title), 12, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
+            head.addView(a.tv(cur != 0 ? MainActivity.stText(cur) : Loc.s(R.string.att_tap), 12, cur != 0 ? MainActivity.CYAN : MainActivity.MUTED, cur != 0));
+            final TextView chev = a.tv(attOpen ? "▴" : "▾", 14, MainActivity.MUTED, true);
+            chev.setPadding(a.dp(8), 0, 0, 0);
+            head.addView(chev);
+            nc.addView(head);
+            final LinearLayout pills = new LinearLayout(a);
+            pills.setOrientation(LinearLayout.VERTICAL);
             LinearLayout row = new LinearLayout(a);
-            row.setPadding(0, a.dp(work > 1 ? 2 : 6), 0, 0);
-            for (int q = 0; q < 3 && q < MainActivity.ST_NAME.length; q++) row.addView(statePill(d, k, kind, hosp, cur, q, 12, 44), a.weight());
-            nc.addView(row);
+            for (int q = 0; q < 3 && q < MainActivity.ST_NAME.length; q++) row.addView(statePill(d, k, kind, hosp, cur, q, 12, 40), a.weight());
+            pills.addView(row);
             LinearLayout row2 = new LinearLayout(a);
-            for (int q = 3; q < MainActivity.ST_NAME.length; q++) row2.addView(statePill(d, k, kind, hosp, cur, q, 12, 44), a.weight());
-            nc.addView(row2);
+            for (int q = 3; q < MainActivity.ST_NAME.length; q++) row2.addView(statePill(d, k, kind, hosp, cur, q, 12, 40), a.weight());
+            pills.addView(row2);
+            pills.setVisibility(attOpen ? View.VISIBLE : View.GONE);
+            nc.addView(pills);
+            head.setOnClickListener(v -> {
+                attOpen = !attOpen;
+                pills.setVisibility(attOpen ? View.VISIBLE : View.GONE);
+                chev.setText(attOpen ? "▴" : "▾");
+            });
+            head.setContentDescription(Loc.s(R.string.att_title));
         }
     }
 
@@ -210,6 +231,12 @@ class Quick {
             go.setGravity(Gravity.CENTER); go.setBackground(a.btn(MainActivity.CYAN)); go.setPadding(a.dp(8), a.dp(14), a.dp(8), a.dp(14));
             go.setOnClickListener(v -> { dlg.dismiss(); applyPattern(kinds, hosps, len[0], start[0]); });
             box.addView(go, top(12));
+            TextView fill = a.tv(Loc.s(R.string.smart_fill), 14, MainActivity.CYAN, true);
+            fill.setGravity(Gravity.CENTER);
+            fill.setBackground(Glass.surface(16, MainActivity.CYAN, 0.35f));
+            fill.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
+            fill.setOnClickListener(v -> { dlg.dismiss(); applyPattern(kinds, hosps, len[0], start[0], true); });
+            box.addView(fill, top(8));
         };
         redraw[0].run();
         dlg.show();
@@ -220,6 +247,14 @@ class Quick {
     LinearLayout.LayoutParams top(int dpv) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = a.dp(dpv); return p; }
 
     void applyPattern(int[] kinds, int[] hosps, int len, Calendar start) {
+        applyPattern(kinds, hosps, len, start, false);
+    }
+
+    /**
+     * Lays the pattern over the period. With fillEmptyOnly only the days that still hold nothing are written,
+     * so a roster he already adjusted by hand is left alone; everything else behaves exactly like the normal button.
+     */
+    void applyPattern(int[] kinds, int[] hosps, int len, Calendar start, boolean fillEmptyOnly) {
         a.sp.edit().putString("pattern", PatternStore.encode(kinds, hosps, len)).apply();
         Calendar ps = a.periodStart(), pe = a.periodEnd();
         List<String> keys = new ArrayList<>();
@@ -227,10 +262,18 @@ class Quick {
         Calendar t = (Calendar) start.clone();
         for (int i = 0; !t.after(pe); i++, t.add(Calendar.DAY_OF_MONTH, 1)) {
             if (t.before(ps) || ex.locked(t)) continue;
-            keys.add(MainActivity.key(t));
-            slots.add(PatternStore.slotFor(i, len));
+            String dayKey = MainActivity.key(t);
+            int slot = PatternStore.slotFor(i, len);
+            // the stored day, not the parsed one: a shift at a hospital that is switched off right now still fills it
+            boolean taken = a.db().getDay(a.pre(), dayKey).length() > 0;
+            if (!PatternStore.fillable(fillEmptyOnly, kinds[slot], taken)) continue;
+            keys.add(dayKey);
+            slots.add(slot);
         }
-        if (keys.isEmpty()) { Toast.makeText(a,Loc.s(R.string.k68), Toast.LENGTH_LONG).show(); return; }
+        if (keys.isEmpty()) {
+            Toast.makeText(a, Loc.s(fillEmptyOnly ? R.string.smart_fill_none : R.string.k68), Toast.LENGTH_LONG).show();
+            return;
+        }
         final java.util.LinkedHashMap<String, String> snap = a.snapDays(keys);
         final List<String> days = keys;
         a.beginBatch();
@@ -245,6 +288,7 @@ class Quick {
             }
         } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
         a.syncOut(); a.render();
-        a.showUndo(Loc.s(R.string.s242) + MainActivity.ar(keys.size()) + Loc.s(R.string.s10), () -> a.restoreSnap(snap, days));
+        String msg = (fillEmptyOnly ? Loc.s(R.string.smart_fill_done) : Loc.s(R.string.s242)) + MainActivity.ar(keys.size()) + Loc.s(R.string.s10);
+        a.showUndo(msg, () -> a.restoreSnap(snap, days));
     }
 }

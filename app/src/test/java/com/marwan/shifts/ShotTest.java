@@ -543,4 +543,40 @@ public class ShotTest {
         assertEquals("120", hours.getText().toString());
         dialogShot(a, "target-linked-en-light");
     }
+
+    /** The repeating-pattern dialog: the normal apply button and, under it, "fill empty days only". */
+    @Test public void renderPattern() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, 1);
+            seed(a);
+            a.qk.patternDialog();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));
+            android.app.Dialog dl = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            View screen = a.getWindow().getDecorView();
+            int w = screen.getWidth() > 0 ? screen.getWidth() : 1080;
+            int h = screen.getHeight() > 0 ? screen.getHeight() : 2200;
+            screen.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            screen.layout(0, 0, w, h);
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            screen.draw(c);
+            c.drawColor(0x88000000);
+            View dv = dl.getWindow().getDecorView();
+            int dw = (int) (w * 0.92);
+            dv.measure(View.MeasureSpec.makeMeasureSpec(dw, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
+            int dh = dv.getMeasuredHeight();
+            dv.layout(0, 0, dw, dh);
+            c.save();
+            c.translate((w - dw) / 2f, (h - dh) / 2f);
+            dv.draw(c);
+            c.restore();
+            FileOutputStream o = new FileOutputStream(new File(outDir(), "pattern-" + lang + ".png"));
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+            o.close();
+            System.out.println("SHOT pattern-" + lang + " dialogH=" + dh);
+        }
+    }
 }

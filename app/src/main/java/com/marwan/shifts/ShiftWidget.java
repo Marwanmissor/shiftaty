@@ -31,6 +31,15 @@ public class ShiftWidget extends AppWidgetProvider {
 
     static String clock(int h) { return MainActivity.ar(h % 12 == 0 ? 12 : h % 12) + (h < 12 ? Loc.s(R.string.s255) : Loc.s(R.string.s256)); }
 
+    /** "8 صباحا" for a whole hour, "8:30 مساء" when the shift starts on a half or quarter hour. */
+    static String clockMin(int minutes) {
+        int m = ((minutes % 1440) + 1440) % 1440;
+        int h = m / 60, mm = m % 60;
+        String head = MainActivity.ar(h % 12 == 0 ? 12 : h % 12);
+        if (mm > 0) head += ":" + Extras.arDigits(mm < 10 ? "0" + mm : "" + mm);
+        return head + (h < 12 ? Loc.s(R.string.s255) : Loc.s(R.string.s256));
+    }
+
     static CharSequence line(SharedPreferences sp, List<int[]> l) {
         if (l.isEmpty()) return Loc.s(R.string.s121);
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
@@ -44,7 +53,7 @@ public class ShiftWidget extends AppWidgetProvider {
                 sb.append(" ");
             }
             sb.append(MainActivity.KIND_NAME[x[0]]);
-            if (!MainActivity.off(x[0])) sb.append(" ").append(clock(Reminder.START[x[0]])).append(" - ").append(Reminder.hname(sp, x[1]));
+            if (!MainActivity.off(x[0])) sb.append(" ").append(clockMin(ShiftStore.START_MIN[x[0]])).append(" - ").append(Reminder.hname(sp, x[1]));
         }
         return sb;
     }

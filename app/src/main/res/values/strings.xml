@@ -481,4 +481,18 @@
   <string name="overtarget">"Over target by "</string>
   <string name="ename">"English name (auto if empty)"</string>
   <string name="autoname">"Shows as: "</string>
+  <string name="ics_title">"Add to calendar"</string>
+  <string name="ics_sub">"Send shifts to your phone calendar"</string>
+  <string name="ics_share">"Add roster to calendar"</string>
+  <string name="ics_empty">"No shifts to send in this and the next period"</string>
+  <string name="now_title">"On shift now"</string>
+  <string name="now_ends">"Ends in %1$s"</string>
+  <string name="next_title">"Next shift"</string>
+  <string name="att_title">"Attendance"</string>
+  <string name="att_tap">"Tap to mark today"</string>
+  <string name="att_done">"Marked"</string>
+  <string name="range_fmt">"%1$s → %2$s"</string>
+  <string name="smart_fill">"Fill empty days only"</string>
+  <string name="smart_fill_none">"No empty editable days in this period"</string>
+  <string name="smart_fill_done">"Filled empty days: "</string>
 </resources>

@@ -24,10 +24,10 @@ class ToolsScreen extends Screen {
         delay = row(root, delay, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), MainActivity.GREEN, () -> a.ex.reportPdf()),
                   tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), MainActivity.MAG, () -> a.ex.storyDialog()));
         delay = row(root, delay, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), MainActivity.CYAN, () -> a.exportDialog()),
-                  tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), MainActivity.AMBER, () -> a.backup()));
+                  tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), MainActivity.GREEN, () -> a.ex.icsExport()));
         root.addView(sectionLabel(Loc.s(R.string.s284)));
-        row(root, delay, tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), MainActivity.MAG, () -> a.ex.themeDialog()),
-                  tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.k106), MainActivity.CYAN, () -> a.settingsDialog()));
+        row(root, delay, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), MainActivity.AMBER, () -> a.backup()),
+                  tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), MainActivity.MAG, () -> a.ex.themeDialog()));
     }
 
     int row(LinearLayout root, int delay, View l, View r) {

@@ -26,6 +26,15 @@ import java.util.Calendar;
 import java.util.List;
 
 abstract class ExportLayer extends DataLayer {
+    /**
+     * Hours one saved shift counts in the PDF/PNG and in the shared text. A leave day, or a shift marked إجازة,
+     * counts its 12 leave hours, not the hours of its shift type: X would otherwise count 24 and AC / BC 18.
+     * غياب keeps its scheduled hours, the same as PeriodAgg.planned.
+     */
+    static int hoursOf(int[] x) {
+        return ShiftStore.countsAsLeave(x[0], x.length > 2 ? x[2] : 0) ? LEAVE_H : KIND_HOURS[x[0]];
+    }
+
     String exportTitle() {
         Calendar ps = periodStart(), pe = periodEnd();
         String t = (reqMode ? Loc.s(com.marwan.shifts.R.string.s71) : Loc.s(com.marwan.shifts.R.string.s72));
@@ -104,7 +113,7 @@ abstract class ExportLayer extends DataLayer {
                     String t = ""; boolean offd = false;
                     for (int[] x : l) {
                         if (off(x[0])) { t = KIND_NAME[x[0]]; offd = true; }
-                        else if (x[1] == h) { t = t.length() > 0 ? t + "+" + KIND_NAME[x[0]] : KIND_NAME[x[0]]; hh[h] += KIND_HOURS[x[0]]; }
+                        else if (x[1] == h) { t = t.length() > 0 ? t + "+" + KIND_NAME[x[0]] : KIND_NAME[x[0]]; hh[h] += hoursOf(x); }
                     }
                     if (t.length() > 0) {
                         p.setStyle(android.graphics.Paint.Style.FILL);
@@ -121,7 +130,7 @@ abstract class ExportLayer extends DataLayer {
             fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k13), R - nameW / 2, ty + totH / 2, nameW * 0.9f, 8 * u);
             for (int j = from; j < to; j++) {
                 double dh = 0;
-                for (int[] x : shiftsOn(key(days.get(j)))) if (!off(x[0])) dh += KIND_HOURS[x[0]]; else if (x[0] == 4) dh += LEAVE_H;
+                for (int[] x : shiftsOn(key(days.get(j)))) dh += hoursOf(x);
                 dayTot[j] = dh; tot += dh;
                 if (dh > 0) {
                     float x1 = R - nameW - (j - from) * colW;
@@ -228,7 +237,7 @@ abstract class ExportLayer extends DataLayer {
             if (!l.isEmpty()) {
                 int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
                 sb.append(DAYS[dow]).append(" ").append(ar(c.get(Calendar.DAY_OF_MONTH))).append(": ");
-                for (int i = 0; i < l.size(); i++) { if (i > 0) sb.append(" + "); sb.append(shiftLabel(l.get(i)).replace(" ● ", " - ")); tot += l.get(i)[0] == 4 ? LEAVE_H : KIND_HOURS[l.get(i)[0]]; }
+                for (int i = 0; i < l.size(); i++) { if (i > 0) sb.append(" + "); sb.append(shiftLabel(l.get(i)).replace(" ● ", " - ")); tot += hoursOf(l.get(i)); }
                 sb.append("\n");
             }
             c.add(Calendar.DAY_OF_MONTH, 1);
@@ -386,6 +395,7 @@ abstract class ExportLayer extends DataLayer {
             }
             ed.commit();
             hidsC = null; migrate();
+            migrateTargets(true);       // a backup from an older version carries targets in shifts
             applyTimes(sp);
             periodOffset = 0; animNext = true; reqMode = false; calReq = false; calOff = 0; stOff = 0;
             Reminder.schedule(this, sp.getBoolean("remind", false));

@@ -481,4 +481,18 @@
   <string name="overtarget">"زيادة عن التارجت "</string>
   <string name="ename">"الاسم بالإنجليزي (فاضي = تلقائي)"</string>
   <string name="autoname">"هيتكتب: "</string>
+  <string name="ics_title">"ضيف للتقويم"</string>
+  <string name="ics_sub">"ابعت الشيفتات لتقويم تليفونك"</string>
+  <string name="ics_share">"ضيف الروستر للتقويم"</string>
+  <string name="ics_empty">"مفيش شيفتات تتبعت في الدورة دي والجاية"</string>
+  <string name="now_title">"انت في الشيفت دلوقتي"</string>
+  <string name="now_ends">"بيخلص بعد %1$s"</string>
+  <string name="next_title">"الشيفت الجاي"</string>
+  <string name="att_title">"الحضور"</string>
+  <string name="att_tap">"دوس عشان تسجّل النهاردة"</string>
+  <string name="att_done">"اتسجّل"</string>
+  <string name="range_fmt">"%1$s ← %2$s"</string>
+  <string name="smart_fill">"املأ الأيام الفاضية فقط"</string>
+  <string name="smart_fill_none">"مفيش أيام فاضية قابلة للتعديل في الفترة دي"</string>
+  <string name="smart_fill_done">"تم ملء الأيام الفاضية: "</string>
 </resources>

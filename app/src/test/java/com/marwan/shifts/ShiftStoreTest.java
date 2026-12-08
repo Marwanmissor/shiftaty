@@ -57,6 +57,24 @@ public class ShiftStoreTest {
         assertFalse(ShiftStore.nightType(3));
     }
 
+    @Test public void restCalculationsKeepMinutePrecisionForEditedShiftTimes() {
+        try {
+            ShiftTimes.reset();
+            // yesterday's night ends 08:30, today's day starts 19:29: 10 h 59 min of rest, below the 11 h rule
+            ShiftTimes.START[1] = 20 * 60 + 30;
+            ShiftTimes.START[0] = 19 * 60 + 29;
+            ShiftTimes.syncStore();
+            assertEquals(10, ShiftStore.restGap(l(new int[]{1, 0, 0}), l(new int[]{0, 0, 0})));
+            // two shifts that overlap by 15 minutes even though their hours are 8 and 20
+            ShiftTimes.START[0] = 8 * 60 + 30;
+            ShiftTimes.START[1] = 20 * 60 + 15;
+            ShiftTimes.syncStore();
+            assertEquals(0, ShiftStore.sameDayRest(l(new int[]{0, 0, 0}, new int[]{1, 0, 0})));
+        } finally {
+            ShiftTimes.reset();
+        }
+    }
+
     @Test public void restGap() {
         // AC (ends 8am) then B (starts 2pm): 6h rest. The old KIND_HOURS based end (26) gave 12 and missed it.
         assertEquals(6, ShiftStore.restGap(l(new int[]{8, 0, 0}), l(new int[]{6, 0, 0})));

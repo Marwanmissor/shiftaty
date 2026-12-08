@@ -58,4 +58,13 @@ final class PatternStore {
         if (len <= 0) return 0;
         return ((daysSinceStart % len) + len) % len;
     }
+
+    /**
+     * In "املأ الأيام الفاضية فقط" mode a day is written only when the pattern puts a shift on it and the day
+     * still holds nothing. The normal button writes every editable day, as before.
+     */
+    static boolean fillable(boolean fillEmptyOnly, int kind, boolean dayTaken) {
+        if (!fillEmptyOnly) return true;
+        return kind != SKIP && !dayTaken;
+    }
 }

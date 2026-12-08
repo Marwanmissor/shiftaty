@@ -21,6 +21,16 @@ final class ShiftStore {
      *  AC is A (8-14) + C (20-8), so it ends at 32 even though it only has 18 working hours. */
     static final int[] END = {20, 32, 32, 0, 0, 14, 20, 32, 32, 32};
 
+    /**
+     * The same two tables in minutes past midnight, which is what the rest-gap check, the reminder alarm and the
+     * screens actually measure with: a shift he set to start at 07:30 must not be treated as 08:00. ShiftTimes
+     * fills both from the editable Settings values; the hour tables above stay in step for the places that print
+     * a whole hour. END_MIN can pass 1440 (X ends at 32:00, i.e. 08:00 the next morning).
+     */
+    static final int[] START_MIN = new int[START.length];
+    static final int[] END_MIN = new int[END.length];
+    static { for (int k = 0; k < START.length; k++) { START_MIN[k] = START[k] * 60; END_MIN[k] = END[k] * 60; } }
+
     // ---- attendance status: a bit mask so حضر بدري and مشي تمام can both be set on the same shift ----
     static final int ST_EARLY = 1, ST_LATE = 2, ST_DEDUCT = 4, ST_LEFT = 8, ST_LEAVE = 16, ST_ABSENT = 32;
     /** Every status, in display order. ST_LEFT (مشي تمام, dropped in 4.2.2) is still read but never shown. */
@@ -32,6 +42,8 @@ final class ShiftStore {
     /** Nothing was worked: leave or absence replaces every attendance mark. */
     static boolean noWork(int st) { return (st & (ST_LEAVE | ST_ABSENT)) != 0; }
     static boolean isLeave(int st) { return has(st, ST_LEAVE); }
+    /** A saved shift counts its leave hours (12), not its kind's hours, when the day is leave or the shift is marked إجازة. */
+    static boolean countsAsLeave(int kind, int st) { return kind == 4 || isLeave(st); }
     static boolean isAbsent(int st) { return has(st, ST_ABSENT); }
 
     /** Toggle one status bit, keeping the combine rule: حضر بدري sits alongside the standing marks. */
@@ -41,6 +53,12 @@ final class ShiftStore {
         if (stCombine(bit)) return (st & ~(ST_LATE | ST_DEDUCT | ST_LEFT | ST_LEAVE | ST_ABSENT)) | bit;
         return bit;
     }
+
+    /**
+     * A saved per-hospital target. Old versions stored a number of shifts (16, 17), the app now stores hours
+     * (192, 204). A value of 31 or less cannot be a real number of hours for a cycle, so it is read as shifts.
+     */
+    static int targetHours(int stored) { return stored > 0 && stored <= 31 ? stored * 12 : stored; }
 
     static boolean off(int k) { return k == 3 || k == 4; }
     /** A shift that runs past midnight. */
@@ -118,31 +136,41 @@ final class ShiftStore {
         return false;
     }
 
-    /** Smallest gap (hours) between two work shifts on the same day, or -1 when fewer than two. */
-    static int sameDayRest(List<int[]> l) {
+    /** Smallest gap (minutes) between two work shifts on the same day, or -1 when fewer than two. */
+    static int sameDayRestMin(List<int[]> l) {
         int best = -1;
         for (int i = 0; i < l.size(); i++) {
             if (off(l.get(i)[0])) continue;
             for (int j = i + 1; j < l.size(); j++) {
                 if (off(l.get(j)[0])) continue;
                 int[] a = l.get(i), b = l.get(j);
-                int[] first = START[a[0]] <= START[b[0]] ? a : b, second = first == a ? b : a;
-                int gap = Math.max(0, START[second[0]] - END[first[0]]);
+                int[] first = START_MIN[a[0]] <= START_MIN[b[0]] ? a : b, second = first == a ? b : a;
+                int gap = Math.max(0, START_MIN[second[0]] - END_MIN[first[0]]);
                 if (best < 0 || gap < best) best = gap;
             }
         }
         return best;
     }
 
+    /** The same gap in whole hours (rounded down), for the callers that only print a number of hours. */
+    static int sameDayRest(List<int[]> l) { int m = sameDayRestMin(l); return m < 0 ? -1 : m / 60; }
+
     /**
-     * Hours of rest between yesterday's last shift and today's first one,
-     * or -1 when either day has no work shift. Never negative otherwise (latest end 32, earliest start 8).
+     * Minutes of rest between yesterday's last shift and today's first one, measured with the real clock times,
+     * or -1 when either day has no work shift. A shift that runs past midnight is counted from the next morning
+     * (its end is already above 1440). Never negative: an overlap is zero rest, not a negative gap.
      */
+    static int restGapMin(List<int[]> yesterday, List<int[]> today) {
+        int end = -1, start = Integer.MAX_VALUE;
+        for (int[] x : yesterday) if (!off(x[0])) end = Math.max(end, END_MIN[x[0]]);
+        for (int[] x : today) if (!off(x[0])) start = Math.min(start, START_MIN[x[0]]);
+        if (end < 0 || start == Integer.MAX_VALUE) return -1;
+        return Math.max(0, 1440 + start - end);
+    }
+
+    /** The same gap in whole hours (rounded down), for the callers that only print a number of hours. */
     static int restGap(List<int[]> yesterday, List<int[]> today) {
-        int end = -1, start = 99;
-        for (int[] x : yesterday) if (!off(x[0])) end = Math.max(end, END[x[0]]);
-        for (int[] x : today) if (!off(x[0])) start = Math.min(start, START[x[0]]);
-        if (end < 0 || start == 99) return -1;
-        return Math.max(0, 24 + start - end);   // a negative gap would be an overlap: zero rest
+        int m = restGapMin(yesterday, today);
+        return m < 0 ? -1 : m / 60;
     }
 }
