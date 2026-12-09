@@ -1,0 +1,159 @@
+package com.marwan.shifts;
+
+import static org.junit.Assert.*;
+
+import android.graphics.Color;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+/**
+ * The theme table is the whole of the look: every screen reads it and nothing else. So the table itself has to be
+ * complete, readable and stable, and a theme added to it later has to pass these checks without the test changing.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class ThemeTest {
+
+    static final int N = 13;
+
+    /** WCAG relative luminance of an opaque colour. */
+    static double lum(int c) {
+        double[] v = new double[3];
+        int[] ch = {Color.red(c), Color.green(c), Color.blue(c)};
+        for (int i = 0; i < 3; i++) {
+            double s = ch[i] / 255.0;
+            v[i] = s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    }
+
+    static double contrast(int a, int b) {
+        double la = lum(a), lb = lum(b);
+        double hi = Math.max(la, lb), lo = Math.min(la, lb);
+        return (hi + 0.05) / (lo + 0.05);
+    }
+
+    @Test public void everyThemeCarriesAFullOpaquePalette() {
+        assertTrue("the table is never empty", UiKit.themeCount() > 0);
+        for (int t = 0; t < UiKit.themeCount(); t++) {
+            UiKit.Theme th = UiKit.THEME_TABLE[t];
+            assertNotNull("row " + t, th.pal);
+            assertEquals("row " + t + " has every colour", N, th.pal.length);
+            for (int i = 0; i < N; i++)
+                assertEquals("row " + t + " colour " + i + " is opaque", 0xFF, Color.alpha(th.pal[i]));
+        }
+    }
+
+    @Test public void textStaysReadableOnEveryTheme() {
+        for (int t = 0; t < UiKit.themeCount(); t++) {
+            UiKit.Theme th = UiKit.THEME_TABLE[t];
+            int bg = th.pal[0], card = th.pal[1], txt = th.pal[5], muted = th.pal[6], accent = th.pal[2];
+            assertTrue("row " + t + ": text on background " + contrast(txt, bg), contrast(txt, bg) >= 4.5);
+            assertTrue("row " + t + ": text on a card " + contrast(txt, card), contrast(txt, card) >= 4.5);
+            assertTrue("row " + t + ": muted text " + contrast(muted, bg), contrast(muted, bg) >= 3.0);
+            assertTrue("row " + t + ": the accent reads on the background " + contrast(accent, bg), contrast(accent, bg) >= 3.0);
+            assertNotEquals("row " + t + ": a card has to lift off the background", bg, card);
+        }
+    }
+
+    @Test public void theSixIdsThatAreAlreadyStoredKeepTheirMeaning() {
+        assertEquals(0, UiKit.THEME_DARK);
+        assertEquals(1, UiKit.THEME_LIGHT);
+        assertEquals(2, UiKit.THEME_SYSTEM);
+        assertEquals(3, UiKit.THEME_MONET_DARK);
+        assertEquals(4, UiKit.THEME_MONET_LIGHT);
+        assertEquals(5, UiKit.THEME_AMOLED);
+        assertFalse(UiKit.themeAt(0).light);
+        assertTrue(UiKit.themeAt(1).light);
+        assertTrue(UiKit.themeAt(4).light);
+        assertTrue(UiKit.themeAt(3).dynamic);
+        assertTrue(UiKit.themeAt(4).dynamic);
+        assertTrue(UiKit.themeAt(5).amoled);
+        assertEquals("true black", 0xFF000000, UiKit.themeAt(5).pal[0]);
+        // an old stored value still lands on the theme it meant
+        assertEquals(1, UiKit.norm(7));
+        assertEquals(1, UiKit.norm(10));
+        assertEquals(0, UiKit.norm(999));
+        assertEquals(0, UiKit.norm(-3));
+        for (int t = 0; t < UiKit.themeCount(); t++) assertEquals(t, UiKit.norm(t));
+    }
+
+    @Test public void noTwoThemesAreTheSamePalette() {
+        for (int a = 0; a < UiKit.themeCount(); a++)
+            for (int b = a + 1; b < UiKit.themeCount(); b++) {
+                if (UiKit.THEME_TABLE[a].dynamic && UiKit.THEME_TABLE[b].dynamic) continue;   // the phone's own colours
+                if (a == UiKit.THEME_SYSTEM || b == UiKit.THEME_SYSTEM) continue;             // a mode, not a look: it draws dark or light
+                assertFalse("rows " + a + " and " + b + " are the same theme",
+                        java.util.Arrays.equals(UiKit.THEME_TABLE[a].pal, UiKit.THEME_TABLE[b].pal));
+            }
+    }
+
+    @Test public void applyingAThemePutsThatRowOnScreen() {
+        android.content.Context ctx = RuntimeEnvironment.getApplication();
+        for (int t = 0; t < UiKit.themeCount(); t++) {
+            UiKit.Theme th = UiKit.THEME_TABLE[t];
+            if (th.dynamic) continue;                     // Material You asks the phone for its colours; that is tested below
+            if (t == UiKit.THEME_SYSTEM) continue;        // it resolves to dark or light before anything is drawn
+            UiKit.applyTheme(ctx, t);
+            assertEquals("row " + t + " background", th.pal[0], UiKit.BG);
+            assertEquals("row " + t + " card", th.pal[1], UiKit.CARD);
+            assertEquals("row " + t + " text", th.pal[5], UiKit.TXT);
+            assertEquals("row " + t + " muted", th.pal[6], UiKit.MUTED);
+            assertEquals("row " + t + " line", th.pal[7], UiKit.LINE);
+            assertEquals("row " + t + " light flag", th.light, UiKit.LIGHT);
+            assertEquals("row " + t + " amoled flag", th.amoled, UiKit.AMOLED);
+            if (th.acc != 0) assertEquals("row " + t + " accent", th.acc, UiKit.ACC);
+            else assertEquals("row " + t + " accent from the palette", th.pal[2], UiKit.ACC);
+            assertEquals("row " + t + " ink on the accent", th.onAcc, UiKit.ON_ACC);
+            assertNotEquals("row " + t + " always has an accent", 0, UiKit.ACC);
+        }
+    }
+
+    @Test public void materialYouDrawsThePhonesOwnPalette() {
+        android.content.Context ctx = RuntimeEnvironment.getApplication();
+        // Android 12 and up answers with the wallpaper tones; below that, and on a stripped ROM, with the fixed pair
+        UiKit.applyTheme(ctx, UiKit.THEME_MONET_DARK);
+        assertEquals(UiKit.palette(ctx, UiKit.THEME_MONET_DARK)[0], UiKit.BG);
+        assertFalse(UiKit.LIGHT);
+        assertNotEquals(0, UiKit.ACC);
+        UiKit.applyTheme(ctx, UiKit.THEME_MONET_LIGHT);
+        assertEquals(UiKit.palette(ctx, UiKit.THEME_MONET_LIGHT)[0], UiKit.BG);
+        assertTrue(UiKit.LIGHT);
+        // the fixed pair is what a phone without Material You gets, and it has to be usable on its own
+        for (int[] pal : UiKit.MONET_FALLBACK) {
+            assertEquals(13, pal.length);
+            assertTrue(contrast(pal[5], pal[0]) >= 4.5);
+        }
+    }
+
+    @Test public void followingTheSystemResolvesToDarkOrLightAndNothingElse() {
+        android.content.Context ctx = RuntimeEnvironment.getApplication();
+        int r = UiKit.resolve(ctx, UiKit.THEME_SYSTEM);
+        assertTrue("system resolves to a real theme, not to itself", r == UiKit.THEME_DARK || r == UiKit.THEME_LIGHT);
+        assertEquals(UiKit.THEME_AMOLED, UiKit.resolve(ctx, UiKit.THEME_AMOLED));
+        assertEquals(4, UiKit.resolve(ctx, 4));
+        // and it draws exactly the row it resolved to, with nothing of its own
+        UiKit.applyTheme(ctx, UiKit.THEME_SYSTEM);
+        int bgSystem = UiKit.BG, txtSystem = UiKit.TXT;
+        boolean lightSystem = UiKit.LIGHT;
+        UiKit.applyTheme(ctx, r);
+        assertEquals(UiKit.BG, bgSystem);
+        assertEquals(UiKit.TXT, txtSystem);
+        assertEquals(UiKit.LIGHT, lightSystem);
+    }
+
+    @Test public void theChooserHasOneSwatchAndOneNamePerTheme() {
+        assertEquals(UiKit.themeCount(), UiKit.THEME_NAME.length);
+        for (int t = 0; t < UiKit.themeCount(); t++) {
+            int[] p = UiKit.previewOf(t);
+            assertEquals("row " + t + " preview", 4, p.length);
+            for (int c : p) assertEquals("row " + t + " preview is opaque", 0xFF, Color.alpha(c));
+            int[] pal = UiKit.THEME_TABLE[t].dynamic ? UiKit.MONET_FALLBACK[UiKit.THEME_TABLE[t].light ? 1 : 0] : UiKit.THEME_TABLE[t].pal;
+            assertEquals("row " + t + " preview starts with the background", pal[0], p[0]);
+            assertEquals("row " + t + " preview shows the accent", pal[2], p[1]);
+        }
+    }
+}

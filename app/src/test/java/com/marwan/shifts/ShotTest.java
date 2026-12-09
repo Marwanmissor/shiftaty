@@ -680,4 +680,24 @@ public class ShotTest {
             }
         }
     }
+
+    /** The look page lists the whole theme table, and every row in it has to draw a screen, not just a swatch. */
+    @Test public void renderThemeTable() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, 0);
+            seed(a);
+            a.openSettings();
+            a.settings.page = SettingsScreen.PAGE_LOOK;
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            shotAt(a, "themes-" + lang, 0);
+            a.settingsOpen = false;
+            a.tab = 0;
+            for (int t = 0; t < UiKit.themeCount(); t++) {
+                a.themeLive(t);
+                a.tab = 0;
+                shot(a, "theme-" + t + "-" + lang);
+            }
+        }
+    }
 }
