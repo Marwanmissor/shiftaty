@@ -306,6 +306,26 @@ public class ShotTest {
 
     @Test public void renderHighContrastNight() throws Exception { renderAll("hcn-", UiKit.THEME_HIGH_CONTRAST_NIGHT); }
 
+    /** Page 16: direction 11, Ink. */
+    @Test public void renderInk() throws Exception { renderAll("ink-", UiKit.THEME_INK); }
+
+    @Test public void renderInkNight() throws Exception { renderAll("inkn-", UiKit.THEME_INK_NIGHT); }
+
+    /** Page 17: direction 12, Emerald. */
+    @Test public void renderEmerald() throws Exception { renderAll("emr-", UiKit.THEME_EMERALD); }
+
+    @Test public void renderEmeraldNight() throws Exception { renderAll("emrn-", UiKit.THEME_EMERALD_NIGHT); }
+
+    /** Page 18: direction 13, Sandstone. */
+    @Test public void renderSandstone() throws Exception { renderAll("sst-", UiKit.THEME_SANDSTONE); }
+
+    @Test public void renderSandstoneNight() throws Exception { renderAll("sstn-", UiKit.THEME_SANDSTONE_NIGHT); }
+
+    /** Page 19: direction 14, Swiss Print. */
+    @Test public void renderSwiss() throws Exception { renderAll("sws-", UiKit.THEME_SWISS); }
+
+    @Test public void renderSwissNight() throws Exception { renderAll("swsn-", UiKit.THEME_SWISS_NIGHT); }
+
     /** Page 7: direction 2 again, drawn dark. */
     @Test public void renderPaperNight() throws Exception { renderAll("papern-", UiKit.THEME_PAPER_NIGHT); }
 
@@ -477,6 +497,20 @@ public class ShotTest {
                 o.close();
                 System.out.println("SHOT daydialog-" + lang + "-" + mode + " dialogH=" + dh);
             }
+        }
+    }
+
+    /** The Look page is the picker: twenty rows, one per look, and the night side of each rides the phone. */
+    @Test public void renderThemePicker() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, 1);
+            seed(a);
+            a.openSettings();
+            a.settings.page = SettingsScreen.PAGE_LOOK;
+            a.render();
+            shot(a, "picker-" + lang);
+            shotTall(a, "picker-" + lang + "-tall", 3200);
         }
     }
 

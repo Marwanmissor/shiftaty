@@ -547,13 +547,18 @@ class Extras {
         box.addView(a.tv(Loc.s(R.string.s161), 18, MainActivity.CYAN, true));
         box.addView(a.tv(Loc.s(R.string.s162), 12, MainActivity.MUTED, false));
         box.addView(a.tv(Loc.s(R.string.s163), 11, MainActivity.MUTED, false));
-        final int cur = MainActivity.norm(UiKit.stored(a.sp));
+        final int cur = UiKit.pickRowOf(MainActivity.norm(UiKit.stored(a.sp)));
         final AlertDialog[] d = new AlertDialog[1];
-        for (int i = 0; i < MainActivity.THEME_NAME.length; i++) {
-            final int fi = i; int[] t = MainActivity.previewOf(i);
+        android.widget.ScrollView sc = new android.widget.ScrollView(a);
+        LinearLayout rows = new LinearLayout(a);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        sc.addView(rows);
+        for (int i = 0; i < UiKit.PICK.length; i++) {
+            final int fi = UiKit.PICK[i];
+            int[] t = UiKit.previewOf(UiKit.concrete(a, fi));
             LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBackground(a.box(t[0], i == cur ? t[1] : MainActivity.al(0x55, t[1]), 14)); row.setPadding(a.dp(12), a.dp(10), a.dp(12), a.dp(10));
-            row.addView(a.tv((i == cur ? "✓ " : "") + MainActivity.THEME_NAME[i], 16, t[1], true), new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(a.tv((i == cur ? "✓ " : "") + MainActivity.THEME_NAME[fi], 16, t[1], true), new LinearLayout.LayoutParams(0, -2, 1));
             for (int q = 1; q <= 3; q++) {
                 View dot = new View(a); android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
                 g.setShape(android.graphics.drawable.GradientDrawable.OVAL); g.setColor(t[q]); dot.setBackground(g);
@@ -562,13 +567,16 @@ class Extras {
             }
             row.setOnClickListener(v -> {
                 a.sp.edit().putInt("theme", fi).apply();
-                MainActivity.applyTheme(a, fi);
+                MainActivity.applyTheme(a, UiKit.concrete(a, fi));
                 d[0].dismiss();
                 a.recreate();
             });
             a.pressFx(row);
-            box.addView(row, top(8));
+            rows.addView(row, top(8));
         }
+        // twenty rows do not fit a phone, so the list scrolls inside the dialog
+        box.addView(sc, new LinearLayout.LayoutParams(-1,
+                (int) (a.getResources().getDisplayMetrics().heightPixels * 0.6f)));
         box.addView(closeBtn(d), top(14));
         d[0] = show(box);
     }

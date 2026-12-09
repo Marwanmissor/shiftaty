@@ -65,6 +65,44 @@ public class ThemeTest {
         }
     }
 
+    /**
+     * The second route to a surface, and it is structure only. A bordered direction builds every panel out of its
+     * rule: the panels are flat, the rule has a weight, and it is neither the card nor the ground it is drawn on.
+     * Nothing here asks the rule to clear a contrast ratio: a pale rule on a pale ground is the direction itself,
+     * and Paper would fail for being exactly what it is. Structure on this route, contrast on the one above.
+     */
+    @Test public void aBorderedDirectionBuildsItsSurfacesFromTheRule() {
+        for (int t = 0; t < UiKit.themeCount(); t++) {
+            UiKit.Theme th = UiKit.THEME_TABLE[t];
+            if (!th.m.bordered) continue;
+            assertTrue("row " + t + ": a bordered direction draws flat panels, not a glass edge", th.m.flat);
+            assertTrue("row " + t + ": a bordered direction draws a rule", th.m.rule >= 1);
+            assertNotEquals("row " + t + ": the rule is not the card it is drawn on", th.pal[7], th.pal[1]);
+            assertNotEquals("row " + t + ": the rule is not the ground it is drawn on", th.pal[7], th.pal[0]);
+        }
+    }
+
+    /** The picker is twenty rows, and the night side of a direction is the system's call, not a second row. */
+    @Test public void thePickerIsTwentyRowsAndNightRidesTheSystem() {
+        assertEquals("six looks plus fourteen directions", 20, UiKit.PICK.length);
+        assertEquals(UiKit.PICK.length, UiKit.PAIR_DAY.length);
+        assertEquals(UiKit.PICK.length, UiKit.PAIR_NIGHT.length);
+        for (int i = 0; i < UiKit.PICK.length; i++) {
+            assertEquals("row " + i + " belongs to itself", i, UiKit.pickRowOf(UiKit.PICK[i]));
+            assertEquals("row " + i + " is pickable at its own id", i, UiKit.pickIndex(UiKit.PICK[i]));
+            assertEquals("row " + i + ": the pair is one look, so it shares one set of metrics",
+                    UiKit.themeAt(UiKit.PAIR_DAY[i]).m, UiKit.themeAt(UiKit.PAIR_NIGHT[i]).m);
+            if (UiKit.PICK[i] > 5)
+                assertNotEquals("row " + i + " has a night side of its own", UiKit.PAIR_DAY[i], UiKit.PAIR_NIGHT[i]);
+        }
+        for (int t = 6; t < UiKit.themeCount(); t++) {
+            int n = 0;
+            for (int i = 0; i < UiKit.PICK.length; i++)
+                if (UiKit.PAIR_DAY[i] == t || UiKit.PAIR_NIGHT[i] == t) n++;
+            assertEquals("row " + t + " appears in the picker exactly once", 1, n);
+        }
+    }
+
     @Test public void theSixIdsThatAreAlreadyStoredKeepTheirMeaning() {
         assertEquals(0, UiKit.THEME_DARK);
         assertEquals(1, UiKit.THEME_LIGHT);

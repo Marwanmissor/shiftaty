@@ -237,6 +237,14 @@ abstract class UiKit extends Activity {
     static final int THEME_DEEP_CLINICAL_NIGHT = 23;
     static final int THEME_HIGH_CONTRAST = 24;
     static final int THEME_HIGH_CONTRAST_NIGHT = 25;
+    static final int THEME_INK = 26;
+    static final int THEME_INK_NIGHT = 27;
+    static final int THEME_EMERALD = 28;
+    static final int THEME_EMERALD_NIGHT = 29;
+    static final int THEME_SANDSTONE = 30;
+    static final int THEME_SANDSTONE_NIGHT = 31;
+    static final int THEME_SWISS = 32;
+    static final int THEME_SWISS_NIGHT = 33;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
@@ -365,6 +373,38 @@ abstract class UiKit extends Activity {
     static final Metrics M_HIGH_CONTRAST = new Metrics(12, 14, 16, 20, 28, 20, 1.3f, 6, 4, 6, 16, 16, 14, 10, 14, 2,
             true, true, true);
 
+    /** Page 16 of the sheets: direction 11, Ink. Warm paper, ink black, one ochre line, a very large figure. */
+    static final int[] INK = {0xFFF6F3EC, 0xFFFFFDF7, 0xFF7A5A2E, 0xFF1A1713, 0xFF6B6157, 0xFF14110D, 0xFF6E675C,
+            0xFFD9D2C4, 0xFFEFEAE0, 0xFFE8E5DE, 0xFFE1DCCF, 0xFF2F7A5A, 0xFFA8762A};
+    /** Ink after dark: the paper goes to a warm near-black and the ochre lifts until it reads. */
+    static final int[] INK_NIGHT = {0xFF14120E, 0xFF1C1915, 0xFFD8B77E, 0xFFF5F0E6, 0xFF9A9285, 0xFFF5F0E6,
+            0xFF9A9285, 0xFF34302A, 0xFF221E19, 0xFF1C1915, 0xFF221E19, 0xFF6FC79A, 0xFFD9A45E};
+    /** The sheet's own type scale runs to a 76pt figure; the ladder stops at the display step, which carries it. */
+    static final Metrics M_INK = new Metrics(10, 12, 14, 18, 40, 18, 1.28f, 2, 2, 2, 18, 16, 14, 12, 16, 1,
+            true, true, true);
+
+    /** Page 17 of the sheets: direction 12, Emerald. White cards on a pale green-grey, one green. */
+    static final int[] EMERALD = {0xFFF5F6F1, 0xFFFFFFFF, 0xFF167553, 0xFF7A4B2A, 0xFF5F7E6F, 0xFF12211A, 0xFF63706A,
+            0xFFDCE1DA, 0xFFEEEFEA, 0xFFE9EAE5, 0xFFE2E5DE, 0xFF167553, 0xFFA8762A};
+    static final int[] EMERALD_NIGHT = {0xFF0F1512, 0xFF161D19, 0xFF4FBF94, 0xFFC79067, 0xFF7FA093, 0xFFF1F4F0,
+            0xFF8FA096, 0xFF24302A, 0xFF1A231E, 0xFF1A231E, 0xFF202A24, 0xFF4FBF94, 0xFFD9A45E};
+    static final Metrics M_EMERALD = new Metrics(10, 12, 15, 18, 26, 18, 1.24f, 16, 10, 999, 16, 16, 14, 10, 14, 1,
+            false, false, true);
+
+    /** Page 18 of the sheets: direction 13, Sandstone. The same build as Emerald on warm sand, one terracotta. */
+    static final int[] SANDSTONE = {0xFFF6EDE4, 0xFFFFFDFA, 0xFFA95032, 0xFF6B5B4A, 0xFFA98467, 0xFF2A211A, 0xFF7A6A5C,
+            0xFFE2D5C6, 0xFFEEE6DB, 0xFFE9E0D1, 0xFFE2D6C5, 0xFF2F7A5A, 0xFFA8762A};
+    static final int[] SANDSTONE_NIGHT = {0xFF171210, 0xFF201917, 0xFFE08A6A, 0xFFC4A98F, 0xFFA98467, 0xFFF7EFE6,
+            0xFFA08D7C, 0xFF352A24, 0xFF241C19, 0xFF241C19, 0xFF2A211D, 0xFF6FC79A, 0xFFD9A45E};
+
+    /** Page 19 of the sheets: direction 14, Swiss Print. White on grey, ink black rules, one red, square corners. */
+    static final int[] SWISS = {0xFFE9E9E9, 0xFFFFFFFF, 0xFFD51F2B, 0xFF171717, 0xFF6B6B6B, 0xFF111111, 0xFF5C5C5C,
+            0xFF111111, 0xFFF2F2F2, 0xFFE9E9E9, 0xFFDEDEDE, 0xFF157553, 0xFFA8762A};
+    static final int[] SWISS_NIGHT = {0xFF0B0B0B, 0xFF141414, 0xFFFF5A5A, 0xFFFFFFFF, 0xFF9A9A9A, 0xFFFAFAFA,
+            0xFFA8A8A8, 0xFFFFFFFF, 0xFF1C1C1C, 0xFF141414, 0xFF1C1C1C, 0xFF4FBF94, 0xFFD9A45E};
+    static final Metrics M_SWISS = new Metrics(11, 12, 15, 20, 28, 20, 1.2f, 0, 0, 0, 14, 14, 12, 8, 12, 3,
+            true, true, true);
+
     static final Metrics M_CLINICAL = new Metrics(12, 14, 16, 20, 28, 22, 1.35f, 28, 16, 999, 20, 20, 18, 12, 16, 1,
             true, true, true);
 
@@ -409,7 +449,15 @@ abstract class UiKit extends Activity {
         new Theme(DEEP_CLINICAL, true, false, false, 0xFF0B5FFF, 0xFFDCE8FF, 0xFF0B5FFF, 0xFFFFFFFF, M_DEEP_CLINICAL),
         new Theme(DEEP_CLINICAL_NIGHT, false, false, false, 0xFF6B9BFF, al(0x1C, 0xFF6B9BFF), 0xFF9DBBFF, 0xFF06121E, M_DEEP_CLINICAL).fill(0xFF0B5FFF),
         new Theme(HIGH_CONTRAST, true, false, false, 0xFF0246FF, 0xFFD9E3FF, 0xFF0246FF, 0xFFFFFFFF, M_HIGH_CONTRAST),
-        new Theme(HIGH_CONTRAST_NIGHT, false, false, false, 0xFF6E9BFF, al(0x22, 0xFF6E9BFF), 0xFF9DBBFF, 0xFF000000, M_HIGH_CONTRAST).fill(0xFF0246FF)
+        new Theme(HIGH_CONTRAST_NIGHT, false, false, false, 0xFF6E9BFF, al(0x22, 0xFF6E9BFF), 0xFF9DBBFF, 0xFF000000, M_HIGH_CONTRAST).fill(0xFF0246FF),
+        new Theme(INK, true, false, false, 0xFF7A5A2E, 0xFFEFE6D4, 0xFF7A5A2E, 0xFFFFFFFF, M_INK).fill(0xFF7A5A2E),
+        new Theme(INK_NIGHT, false, false, false, 0xFFD8B77E, al(0x1C, 0xFFD8B77E), 0xFFEBD3A9, 0xFF1B1509, M_INK).fill(0xFF7A5A2E),
+        new Theme(EMERALD, true, false, false, 0xFF167553, 0xFFDCEFE7, 0xFF167553, 0xFFFFFFFF, M_EMERALD).fill(0xFF167553),
+        new Theme(EMERALD_NIGHT, false, false, false, 0xFF4FBF94, al(0x1C, 0xFF4FBF94), 0xFF7FD8B6, 0xFF04140D, M_EMERALD).fill(0xFF167553),
+        new Theme(SANDSTONE, true, false, false, 0xFFA95032, 0xFFF2DFD6, 0xFFA95032, 0xFFFFFFFF, M_EMERALD).fill(0xFFA95032),
+        new Theme(SANDSTONE_NIGHT, false, false, false, 0xFFE08A6A, al(0x1C, 0xFFE08A6A), 0xFFF0B49B, 0xFF22100A, M_EMERALD).fill(0xFFA95032),
+        new Theme(SWISS, true, false, false, 0xFFD51F2B, 0xFFF7D9DB, 0xFFD51F2B, 0xFFFFFFFF, M_SWISS).fill(0xFFD51F2B),
+        new Theme(SWISS_NIGHT, false, false, false, 0xFFFF5A5A, al(0x22, 0xFFFF5A5A), 0xFFFF8C8C, 0xFF140306, M_SWISS).fill(0xFFD51F2B)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
@@ -418,6 +466,44 @@ abstract class UiKit extends Activity {
     static final String[] THEME_NAME = new String[THEME_TABLE.length];
 
     static int norm(int t) { return t >= 0 && t < THEME_TABLE.length ? t : 0; }
+
+    /**
+     * The picker's twenty rows, in order: the six looks 4.4.4 already shipped, then the fourteen directions from
+     * the sheets. A direction is one row, because its night side is not a second choice, it is the same look after
+     * dark. Rows 8, 10, 12, 20, 22, 24, 26, 28, 30 and 32 are the directions whose night half the sheets draw
+     * first; their day half is in PAIR_DAY.
+     */
+    static final int[] PICK = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 18, 20, 22, 24, 26, 28, 30, 32};
+    /** The light side of each pickable row. */
+    static final int[] PAIR_DAY = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 16, 18, 21, 22, 24, 26, 28, 30, 32};
+    /** The dark side of each pickable row. */
+    static final int[] PAIR_NIGHT = {0, 1, 2, 3, 4, 5, 14, 15, 9, 11, 12, 17, 19, 20, 23, 25, 27, 29, 31, 33};
+
+    /** The row a stored id belongs to, or -1 for an id the picker does not offer. */
+    static int pickRowOf(int t) {
+        for (int i = 0; i < PICK.length; i++)
+            if (PICK[i] == t || PAIR_DAY[i] == t || PAIR_NIGHT[i] == t) return i;
+        return -1;
+    }
+
+    static int pickIndex(int t) {
+        for (int i = 0; i < PICK.length; i++) if (PICK[i] == t) return i;
+        return -1;
+    }
+
+    /**
+     * The row a stored id draws as. A picker row resolves to the side the phone is in right now, so one direction
+     * is one choice and its night side rides the system. Any other id is already a concrete look and is left alone,
+     * which is how a phone that stored 15 keeps Paper Editorial at night exactly as it was.
+     */
+    static int concrete(android.content.Context ctx, int t) {
+        t = norm(t);
+        int i = pickIndex(t);
+        if (i < 0) return t;
+        boolean night = (ctx.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        return night ? PAIR_NIGHT[i] : PAIR_DAY[i];
+    }
     /**
      * 4.2 stored 7 and 10 to mean the light look. Those numbers are real directions now, so the old value is
      * translated once, where the setting is read, instead of reserving two ids for ever.
@@ -677,7 +763,10 @@ abstract class UiKit extends Activity {
         return contrast(TXT, fill) >= contrast(MUTED, fill) ? TXT : MUTED;
     }
     /** A radius a glass surface would use: a direction whose own corner radius is 0 draws it square instead. */
-    static int rr(int glassRadius) { return M.flat && M.radius == 0 ? 0 : glassRadius; }
+    /** A flat direction drawn at a hairline radius reads as square: its cells, chips and bars follow the corner. */
+    static boolean squared() { return M.flat && M.radius <= 2; }
+
+    static int rr(int glassRadius) { return squared() ? Math.min(glassRadius, M.radius) : glassRadius; }
     /** A chip: a pill at the theme's own radius, filled flat on the sheet themes and glassy on the old six. */
     TextView chip(String t, int fill, int ink, boolean bold) {
         TextView v = tv(t, T_MICRO, ink, bold);

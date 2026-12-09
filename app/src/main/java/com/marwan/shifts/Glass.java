@@ -186,6 +186,15 @@ final class Glass {
 
     static Drawable surface(int radiusDp, int accent, float strength) { return new Surface(dp(radiusDp), accent, strength); }
     static Drawable accent(int radiusDp, int color) { return new Accent(dp(radiusDp), color); }
+
+    /** A plain panel: one fill, one rule, no gradient and no rim. A flat direction draws every surface this way. */
+    static Drawable solidBox(int radiusDp, int fill, int stroke, int strokeDp) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setColor(fill);
+        d.setCornerRadius(dp(radiusDp));
+        if (stroke != 0) d.setStroke(Math.max(1, dp(strokeDp)), stroke);
+        return d;
+    }
     /** Very faint glass for empty calendar cells and list rows. */
     static Drawable faint(int radiusDp) { return new Surface(dp(radiusDp), UiKit.FROST, 0f); }
 
@@ -222,33 +231,34 @@ final class Glass {
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             super.onSizeChanged(w, h, ow, oh);
             float lw = tabW() * 0.94f, lh = h - dp(10);
-            lens = surface(28, UiKit.solid(UiKit.CYAN), 0.2f);
+            lens = lensDrawable();
             lens.setBounds((int) (-lw / 2), (int) (-lh / 2), (int) (lw / 2), (int) (lh / 2));
             if (!dragging && (lensAnim == null || !lensAnim.isRunning())) lensX = cx(sel);
         }
         /** Rebuild the glass surfaces after a theme change: their gradients are cached per bounds. */
         /** A direction with square corners draws its bar as a ruled strip of cells, not a floating glass pill. */
-        final boolean square = UiKit.M.flat && UiKit.M.radius == 0;
+        final boolean square = UiKit.squared();
         android.graphics.drawable.Drawable bar() {
-            if (!square) {
+            if (!UiKit.M.flat) {
                 if (!UiKit.M.bordered) return surface(34, UiKit.solid(UiKit.CYAN), 0.75f);
-                android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-                d.setColor(UiKit.CARD);
-                d.setCornerRadius(dp(34));
-                d.setStroke(Math.max(1, dp(UiKit.M.rule)), UiKit.LINE);
-                return d;
+                return solidBox(34, UiKit.CARD, UiKit.LINE, Math.max(1, UiKit.M.rule));
             }
-            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-            d.setColor(UiKit.CARD);
-            d.setStroke(dp(1), UiKit.LINE);
-            return d;
+            // a flat direction keeps its bar flat: paper, one rule, and the direction's own corner
+            return solidBox(square ? 0 : Math.min(34, UiKit.M.radius), UiKit.CARD, UiKit.LINE,
+                    Math.max(1, UiKit.M.rule));
+        }
+
+        /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */
+        android.graphics.drawable.Drawable lensDrawable() {
+            return UiKit.M.flat ? solidBox(Math.min(28, UiKit.M.radius), UiKit.ACC_SOFT, 0, 0)
+                    : surface(28, UiKit.solid(UiKit.CYAN), 0.2f);
         }
         void refresh() {
             setBackground(bar());
             int w = getWidth(), h = getHeight();
             if (w > 0 && h > 0) {
                 float lw = tabW() * 0.94f, lh = h - dp(10);
-                lens = surface(28, UiKit.solid(UiKit.CYAN), 0.2f);
+                lens = lensDrawable();
                 lens.setBounds((int) (-lw / 2), (int) (-lh / 2), (int) (lw / 2), (int) (lh / 2));
                 lensX = cx(sel);
             }
@@ -395,7 +405,7 @@ final class Glass {
         interface OnPick { void pick(int i); }
         final String[] labels; final int[] colors; final int n; int sel; final OnPick cb;
         float lensX; ValueAnimator anim;
-        final boolean square = UiKit.M.flat && UiKit.M.radius == 0;
+        final boolean square = UiKit.squared();
         final Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         Drawable lens;
@@ -403,11 +413,9 @@ final class Glass {
             super(c);
             this.labels = labels; this.colors = colors; this.n = labels.length; this.sel = sel; this.cb = cb;
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Typeface.DEFAULT_BOLD);
-            if (square) {
-                android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-                d.setColor(UiKit.CARD); d.setStroke(dp(1), UiKit.LINE);
-                setBackground(d);
-            } else setBackground(surface(22, UiKit.CYAN, 0.45f));
+            if (UiKit.M.flat) setBackground(solidBox(square ? 0 : Math.min(22, UiKit.M.radius), UiKit.CARD,
+                    UiKit.LINE, Math.max(1, UiKit.M.rule)));
+            else setBackground(surface(22, UiKit.CYAN, 0.45f));
         }
         /** New labels in place, for a language switch that must not restart the app. */
         void setLabels(String[] l) {
@@ -418,7 +426,7 @@ final class Glass {
         float cx(int i) { return getWidth() - (i + 0.5f) * tabW(); }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             super.onSizeChanged(w, h, ow, oh);
-            lens = accent(19, UiKit.solid(colors[sel]));
+            lens = segLens(sel);
             lens.setBounds((int) (-(tabW() - dp(6)) / 2), (int) (-(h - dp(6)) / 2f), (int) ((tabW() - dp(6)) / 2), (int) ((h - dp(6)) / 2f));
             lensX = cx(sel);
         }
@@ -428,7 +436,7 @@ final class Glass {
                 if (i != sel) {
                     sel = i;
                     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                    lens = accent(19, UiKit.solid(colors[i]));
+                    lens = segLens(i);
                     lens.setBounds((int) (-(tabW() - dp(6)) / 2), (int) (-(getHeight() - dp(6)) / 2f), (int) ((tabW() - dp(6)) / 2), (int) ((getHeight() - dp(6)) / 2f));
                     final float from = lensX, to = cx(i);
                     if (anim != null) anim.cancel();
@@ -442,6 +450,11 @@ final class Glass {
             return true;
         }
         @Override public boolean performClick() { return super.performClick(); }
+        /** The chosen cell: a solid block of its colour on a flat direction, a glass lens on the others. */
+        Drawable segLens(int i) {
+            return UiKit.M.flat ? solidBox(Math.min(19, UiKit.M.radius), UiKit.solid(colors[i]), 0, 0)
+                    : accent(19, UiKit.solid(colors[i]));
+        }
         @Override protected void onDraw(Canvas c) {
             if (getWidth() == 0 || lens == null) return;
             if (square) {
