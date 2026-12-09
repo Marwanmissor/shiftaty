@@ -317,13 +317,14 @@ class TodayScreen extends Screen {
             // every column sits in its own soft pill, and the coming prayer is the one filled with the accent
             if (UiKit.M.flat) col.setBackground(a.box(on ? MainActivity.CYAN : UiKit.al(0x0C, MainActivity.TXT), 0, UiKit.M.radiusSmall));
             else if (on) col.setBackground(Glass.surface(14, MainActivity.CYAN, 1f));
-            TextView nm = a.tv(Loc.s(Reminder.prayerName(i)), UiKit.T_MICRO,
-                    on ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.MUTED, true);
+            // the filled chip is the one he looks for, so its label takes the ink that reads on the fill itself
+            int onInk = UiKit.inkOnSolid(MainActivity.CYAN);
+            TextView nm = a.tv(Loc.s(Reminder.prayerName(i)), UiKit.T_MICRO, on ? onInk : MainActivity.MUTED, true);
             nm.setGravity(Gravity.CENTER);
             nm.setMaxLines(1);
             nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
             final String clock = "\u202A" + Extras.arDigits(t[i]) + "\u202C";
-            TextView tm = a.tv(clock, UiKit.T_SMALL, on ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.TXT, true);
+            TextView tm = a.tv(clock, UiKit.T_SMALL, on ? onInk : MainActivity.TXT, true);
             tm.setGravity(Gravity.CENTER);
             tm.setMaxLines(1);
             if (android.os.Build.VERSION.SDK_INT >= 26)

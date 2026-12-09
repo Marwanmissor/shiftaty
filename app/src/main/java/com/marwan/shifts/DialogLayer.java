@@ -333,7 +333,9 @@ abstract class DialogLayer extends ExportLayer {
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(8), dp(9), dp(8), dp(9));
         v.setMaxLines(1);
-        v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        // a chip label is never cut with dots: it gives up a point of size instead
+        if (android.os.Build.VERSION.SDK_INT >= 26)
+            v.setAutoSizeTextTypeUniformWithConfiguration(8, T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         v.setBackground(on ? tinted(colour, M.radiusPill, false) : box(0x00000000, LINE, M.radiusPill));
         return v;
     }
