@@ -123,6 +123,8 @@ public class MainActivity extends DialogLayer {
                 settingsOpen = true;
                 if (settings == null) settings = new SettingsScreen(this);
                 settings.page = b.getInt("setPage", SettingsScreen.PAGE_BOARD);
+                // the hospital he had picked inside the roster page: rotating used to send him back to the first one
+                settings.sel = b.getInt("setSel", -1);
             }
         }
         loadTabState();
@@ -684,6 +686,7 @@ public class MainActivity extends DialogLayer {
         o.putBoolean("setOpen", settingsOpen);
         o.putStringArray("nav", nav.snapshot());
         o.putInt("setPage", settings == null ? SettingsScreen.PAGE_BOARD : settings.page);
+        o.putInt("setSel", settings == null ? -1 : settings.sel);
         // a day sheet that was open, with the shift he had picked in it: rotating used to throw both away
         if (openDayKey != null) {
             o.putString("openDay", openDayKey);
