@@ -778,8 +778,20 @@ class SettingsScreen {
         root.addView(sc, fullLp());
     }
 
+    /** Reads a number the way he types it: Arabic-Indic digits included, since the fields are filled with them. */
+    static String plainDigits(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (char ch : s.toCharArray()) {
+            if (ch >= '\u0660' && ch <= '\u0669') b.append((char) ('0' + ch - '\u0660'));
+            else if (ch >= '\u06F0' && ch <= '\u06F9') b.append((char) ('0' + ch - '\u06F0'));
+            else b.append(ch);
+        }
+        return b.toString();
+    }
+
     static int intOf(String s, int dflt) {
-        try { return Integer.parseInt(s.trim()); } catch (Exception e) { return dflt; }
+        try { return Integer.parseInt(plainDigits(s).trim()); } catch (Exception e) { return dflt; }
     }
 
     String hoursText(int h) {
@@ -790,7 +802,7 @@ class SettingsScreen {
 
     void saveTarget(int h, String shiftsText, int unit) {
         double v = 0;
-        try { v = Double.parseDouble(shiftsText.trim()); } catch (Exception ignored) {}
+        try { v = Double.parseDouble(plainDigits(shiftsText).trim()); } catch (Exception ignored) {}
         int hours = (int) Math.round(Math.max(0, v) * unit);
         a.sp.edit().putInt("ht_" + h + "_" + DataLayer.key(a.periodStart()), hours)
                 .putInt("htl_" + h, hours).putInt("htu_" + h, unit).apply();
@@ -802,7 +814,7 @@ class SettingsScreen {
         c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
         final Runnable save = () -> a.rescheduleReminders();
         final boolean[] pre = {a.sp.getBoolean("remindPre", false)};
-        c.addView(a.switchRow(Loc.s(R.string.s62), pre, () -> {
+        c.addView(a.switchRow(Loc.s(R.string.s61), pre, () -> {
             a.sp.edit().putBoolean("remindPre", pre[0]).apply();
             save.run();
         }));
@@ -821,7 +833,7 @@ class SettingsScreen {
             a.sp.edit().putBoolean("remind", twelve[0]).apply();
             save.run();
         }));
-        final EditText rd = a.field(String.valueOf(a.sp.getInt("reqDay", 15)), true);
+        final EditText rd = a.field(MainActivity.ar(a.sp.getInt("reqDay", 15)), true);
         c.addView(a.valueRow(Loc.s(R.string.s64s), rd));
         rd.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c2, int af) {}
