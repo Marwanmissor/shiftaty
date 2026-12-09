@@ -25,6 +25,7 @@
   </string-array>
   <string-array name="theme_names">
     <item>داكن هادي</item><item>فاتح هادي</item><item>حسب النظام</item><item>مونيت داكن</item><item>مونيت فاتح</item><item>أسود AMOLED</item><item>زجاج هادئ</item>
+  <item>ورق تحريري</item>
   </string-array>
   <string-array name="status_names">
     <item>حضر بدري</item><item>اتأخر</item><item>اتخصم لي</item><item>إجازة</item><item>غياب</item>

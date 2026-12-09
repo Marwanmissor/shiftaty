@@ -76,9 +76,14 @@ public class ThemeTest {
         // an old stored value still lands on the theme it meant
         // 4.2 stored 7 and 10 to mean the light look; those numbers are real directions now, so the old value
         // is translated where the setting is read, and the table itself stays positional
-        assertEquals(1, UiKit.stored(7));
-        assertEquals(1, UiKit.stored(10));
-        assertEquals(6, UiKit.stored(6));
+        android.content.SharedPreferences sp = org.robolectric.RuntimeEnvironment.getApplication()
+                .getSharedPreferences("theme-migration", 0);
+        sp.edit().clear().putInt("theme", 10).commit();
+        assertEquals(1, UiKit.stored(sp));      // a phone coming from 4.2: 10 meant the light look
+        sp.edit().putInt("theme", 7).commit();
+        assertEquals(7, UiKit.stored(sp));      // the marker is set, so 7 is Paper Editorial from now on
+        sp.edit().putInt("theme", 6).commit();
+        assertEquals(6, UiKit.stored(sp));
         assertEquals(0, UiKit.norm(999));
         assertEquals(0, UiKit.norm(-3));
         for (int t = 0; t < UiKit.themeCount(); t++) assertEquals(t, UiKit.norm(t));

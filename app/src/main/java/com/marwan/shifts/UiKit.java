@@ -217,6 +217,8 @@ abstract class UiKit extends Activity {
     static final int THEME_DARK = 0, THEME_LIGHT = 1, THEME_SYSTEM = 2, THEME_MONET_DARK = 3, THEME_MONET_LIGHT = 4, THEME_AMOLED = 5;
     /** The direction sheets' own rows, in the order of the PDF: 6 is page 1. */
     static final int THEME_CALM_GLASS = 6;
+    /** Page 2 of the sheets: Paper Editorial. */
+    static final int THEME_PAPER = 7;
 
     static final int[][] MATTE = {
         {0xFF0E1013, 0xFF171A20, 0xFF7FA6F5, 0xFFB69CEB, 0xFF7C8AA5, 0xFFECEFF4, 0xFF8B93A1, 0xFF2A2F39, 0xFFFFFFFF, 0xFF12151A, 0xFF1F232B, 0xFF4DB38A, 0xFFD9A441},
@@ -237,6 +239,11 @@ abstract class UiKit extends Activity {
             0xFFDCE4E4, 0xFFFFFFFF, 0xFFE7EBEA, 0xFFEBF1F1, 0xFF2F6B4F, 0xFFA8762A};
     static final Metrics M_CALM_GLASS = new Metrics(10, 12, 15, 26, 32, 20, 1.28f, 20, 12, 999, 16, 16, 16, 10, 14, 1, true, false, true);
 
+    /** Page 2: warm sand ground, paper cards, navy accent, ink text. Flat, 1px rules, 8-10dp corners. */
+    static final int[] PAPER = {0xFFE6E2D7, 0xFFF6F3EC, 0xFF214771, 0xFF84473E, 0xFF4F6070, 0xFF15130F, 0xFF7A766B,
+            0xFFD8D1C2, 0xFFFAF9F4, 0xFFEFECE5, 0xFFE5ECF4, 0xFF3C6B4A, 0xFFA8762A};
+    static final Metrics M_PAPER = new Metrics(10, 12, 15, 20, 28, 18, 1.22f, 10, 6, 8, 18, 14, 14, 10, 16, 1, true, true, true);
+
     /**
      * The rows, in id order. Every screen and every list indexes this table, so the number of themes is
      * THEME_TABLE.length and never a constant written down somewhere else.
@@ -248,7 +255,8 @@ abstract class UiKit extends Activity {
         new Theme(MONET_FALLBACK[0], false, false, true, 0, 0, 0xFFA6D0C9, 0xFF06100E),
         new Theme(MONET_FALLBACK[1], true, false, true, 0, 0, 0xFF1F4E48, 0xFFFFFFFF),
         new Theme(AMOLED_PAL, false, true, false, 0xFF6FA9A1, 0xFF0E1C1A, 0xFFA6D0C9, 0xFF06100E),
-        new Theme(CALM_GLASS, true, false, false, 0xFF306860, al(0x14, 0xFF306860), 0xFF24504A, 0xFFFFFFFF, M_CALM_GLASS)
+        new Theme(CALM_GLASS, true, false, false, 0xFF306860, al(0x14, 0xFF306860), 0xFF24504A, 0xFFFFFFFF, M_CALM_GLASS),
+        new Theme(PAPER, true, false, false, 0xFF214771, 0xFFE5ECF4, 0xFF1B3557, 0xFFFFFFFF, M_PAPER)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
@@ -261,7 +269,16 @@ abstract class UiKit extends Activity {
      * 4.2 stored 7 and 10 to mean the light look. Those numbers are real directions now, so the old value is
      * translated once, where the setting is read, instead of reserving two ids for ever.
      */
-    static int stored(int t) { return t == 7 || t == 10 ? THEME_LIGHT : t; }
+    static int stored(android.content.SharedPreferences sp) {
+        int t = sp.getInt("theme", 0);
+        // 4.2 wrote 7 and 10 for the light look, and 7 is a real direction now: translate once, behind a marker,
+        // so a phone coming from 4.2..4.4.4 keeps its light look and 7 means Paper Editorial from then on
+        if (!sp.getBoolean("themeIds", false)) {
+            if (t == 7 || t == 10) { t = THEME_LIGHT; sp.edit().putInt("theme", t).apply(); }
+            sp.edit().putBoolean("themeIds", true).apply();
+        }
+        return t;
+    }
     static boolean isMonet(int t) { return themeAt(t).dynamic; }
     /** The thirteen colours actually drawn: the row's own palette, or the phone's wallpaper colours for Material You. */
     static int[] palette(Context ctx, int t) {
