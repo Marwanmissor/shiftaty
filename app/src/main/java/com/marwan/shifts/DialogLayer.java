@@ -67,8 +67,9 @@ abstract class DialogLayer extends ExportLayer {
             public void onTextChanged(CharSequence s1, int a1, int b1, int c1) {}
             public void afterTextChanged(android.text.Editable ed0) {
                 if (busy[0]) return;
-                double v = 0;
-                try { v = Double.parseDouble(ed0.toString().trim()); } catch (Exception ignored) {}
+                // he types Arabic-Indic digits and the Arabic decimal mark; parseNum reads both
+                double v = Extras.parseNum(ed0.toString());
+                if (Double.isNaN(v)) v = 0;
                 shifts[0] = Math.max(0, v);
                 hours[0] = shifts[0] * unit[0];
                 busy[0] = true;
@@ -81,8 +82,9 @@ abstract class DialogLayer extends ExportLayer {
             public void onTextChanged(CharSequence s1, int a1, int b1, int c1) {}
             public void afterTextChanged(android.text.Editable ed0) {
                 if (busy[0]) return;
-                double v = 0;
-                try { v = Double.parseDouble(ed0.toString().trim()); } catch (Exception ignored) {}
+                // he types Arabic-Indic digits and the Arabic decimal mark; parseNum reads both
+                double v = Extras.parseNum(ed0.toString());
+                if (Double.isNaN(v)) v = 0;
                 hours[0] = Math.max(0, v);
                 shifts[0] = unit[0] > 0 ? hours[0] / unit[0] : hours[0] / 12.0;
                 busy[0] = true;
@@ -439,7 +441,7 @@ abstract class DialogLayer extends ExportLayer {
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2); gl.topMargin = dp(10);
         go.setOnClickListener(v -> {
             int n = 3;
-            try { n = Integer.parseInt(nEt.getText().toString().trim()); } catch (Exception ignored) {}
+            try { n = Integer.parseInt(SettingsScreen.plainDigits(nEt.getText().toString()).trim()); } catch (Exception ignored) {}
             if (n < 1) n = 1;
             int kind = selKind, hosp = off(selKind) ? 0 : selHosp;
             Calendar e = periodEnd();

@@ -112,7 +112,15 @@ abstract class ExportLayer extends DataLayer {
                     String t = ""; boolean offd = false;
                     for (int[] x : l) {
                         if (off(x[0])) { t = ShiftStore.isLeave(x.length > 2 ? x[2] : 0) ? ST_NAME[3] : KIND_NAME[x[0]]; offd = true; }
-                        else if (x[1] == h) { t = t.length() > 0 ? t + "+" + KIND_NAME[x[0]] : KIND_NAME[x[0]]; hh[h] += hoursOf(x); }
+                        else if (x[1] == h) {
+                            // a shift taken as leave or marked absent says so in the cell, in both languages
+                            int st = x.length > 2 ? x[2] : 0;
+                            String k = KIND_NAME[x[0]];
+                            if (ShiftStore.isLeave(st)) k += "(" + Loc.s(com.marwan.shifts.R.string.word_leave) + ")";
+                            else if (ShiftStore.isAbsent(st)) k += "(" + Loc.s(com.marwan.shifts.R.string.word_absent) + ")";
+                            t = t.length() > 0 ? t + "+" + k : k;
+                            hh[h] += hoursOf(x);
+                        }
                     }
                     if (t.length() > 0) {
                         p.setStyle(android.graphics.Paint.Style.FILL);
@@ -238,7 +246,7 @@ abstract class ExportLayer extends DataLayer {
                 sb.append(DAYS[dow]).append(" ").append(ar(c.get(Calendar.DAY_OF_MONTH))).append(": ");
                 for (int i = 0; i < l.size(); i++) {
                     if (i > 0) sb.append(" + ");
-                    sb.append(shiftLabel(l.get(i)).replace(" ● ", " - "));
+                    sb.append(exportLabel(l.get(i)).replace(" ● ", " - "));
                     if (!off(l.get(i)[0])) hh[l.get(i)[1]] += hoursOf(l.get(i));
                 }
                 sb.append("\n");

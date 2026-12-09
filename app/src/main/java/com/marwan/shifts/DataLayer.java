@@ -365,6 +365,19 @@ abstract class DataLayer extends UiKit {
     Calendar periodStart() { return PeriodCalc.start(today(), startDay(), periodOffset); }
     int sc(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER) : hospColor(s[1]); }
     String shiftLabel(int[] s) { return off(s[0]) ? KIND_NAME[s[0]] : KIND_NAME[s[0]] + " ● " + hospName(s[1]); }
+
+    /**
+     * The label a document uses when it leaves the app: the kind, the hospital, and whether that shift was taken as
+     * leave or marked absent. A night he worked and a night he took off printed identically, and the person reading
+     * the roster had no way to tell them apart.
+     */
+    String exportLabel(int[] s) {
+        String base = shiftLabel(s);
+        int st = s.length > 2 ? s[2] : 0;
+        if (ShiftStore.isLeave(st)) return base + " (" + Loc.s(R.string.word_leave) + ")";
+        if (ShiftStore.isAbsent(st)) return base + " (" + Loc.s(R.string.word_absent) + ")";
+        return base;
+    }
     Calendar periodEnd() { return PeriodCalc.end(periodStart()); }
     boolean selMode = false;
     java.util.TreeSet<String> selected = new java.util.TreeSet<>();
