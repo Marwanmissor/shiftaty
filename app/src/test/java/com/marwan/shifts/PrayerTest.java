@@ -59,8 +59,8 @@ public class PrayerTest {
         assertEquals(-1, Prayer.min("bad"));
         assertEquals(-1, Prayer.min(null));
         assertEquals("6:18 PM", Prayer.fmt12("18:18", false));
-        assertEquals("5:01 ص", Prayer.fmt12("05:01", true));
-        assertEquals("12:00 م", Prayer.fmt12("12:00", true));
+        assertEquals("٥:٠١ ص", Prayer.fmt12("05:01", true));
+        assertEquals("١٢:٠٠ م", Prayer.fmt12("12:00", true));
         assertEquals("12:00 AM", Prayer.fmt12("00:00", false));
     }
 

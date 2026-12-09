@@ -317,7 +317,12 @@ public class Reminder extends BroadcastReceiver {
 
     /** Shows a notification, and says whether it was shown: a refused permission is not a sent reminder. */
     static boolean notifyMsg(Context ctx, String chan, String chanName, int id, String title, String text, boolean openReq) {
-        if (!canNotify(ctx)) return false;
+        if (!canNotify(ctx)) {
+            // the alarm fired and nothing will be shown: both call sites used to drop this answer on the floor, so a
+            // refused notification permission left no trace anywhere that a reminder had been lost
+            android.util.Log.w("shiftaty", "notification dropped on " + chan + ": notifications are refused");
+            return false;
+        }
         try {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return false;
