@@ -207,7 +207,7 @@ final class Glass {
             ip.setStyle(Paint.Style.STROKE); ip.setStrokeCap(Paint.Cap.ROUND); ip.setStrokeJoin(Paint.Join.ROUND); ip.setStrokeWidth(dp(2));
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(10.5f));
             tp.setTypeface(Fonts.ui(true));
-            setBackground(surface(34, UiKit.solid(UiKit.CYAN), 0.75f));
+            setBackground(bar());
             setContentDescription(Loc.s(R.string.s198));
         }
         /** New labels in place, for a language switch that must not restart the app. */
@@ -227,8 +227,17 @@ final class Glass {
             if (!dragging && (lensAnim == null || !lensAnim.isRunning())) lensX = cx(sel);
         }
         /** Rebuild the glass surfaces after a theme change: their gradients are cached per bounds. */
+        /** A direction with square corners draws its bar as a ruled strip of cells, not a floating glass pill. */
+        final boolean square = UiKit.M.flat && UiKit.M.radius == 0;
+        android.graphics.drawable.Drawable bar() {
+            if (!square) return surface(34, UiKit.solid(UiKit.CYAN), 0.75f);
+            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+            d.setColor(UiKit.CARD);
+            d.setStroke(dp(1), UiKit.LINE);
+            return d;
+        }
         void refresh() {
-            setBackground(surface(34, UiKit.solid(UiKit.CYAN), 0.75f));
+            setBackground(bar());
             int w = getWidth(), h = getHeight();
             if (w > 0 && h > 0) {
                 float lw = tabW() * 0.94f, lh = h - dp(10);
@@ -309,12 +318,25 @@ final class Glass {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             if (w == 0) return;
-            if (lens != null) {
+            if (lens != null && !square) {
                 c.save();
                 c.translate(lensX, h / 2f);
                 c.scale(stretch * (1f + 0.07f * grab), 1f + 0.05f * grab);
                 lens.draw(c);
                 c.restore();
+            }
+            if (square) {
+                // the ruled bar marks the open tab with a rule of the accent along its top edge, and a hairline
+                // between the cells, the way the sheet's printed strip does
+                float tw = tabW();
+                int sel0 = Math.max(0, Math.min(n - 1, (int) ((getWidth() - lensX) / tw)));
+                android.graphics.Paint pr = ip;
+                pr.setStyle(android.graphics.Paint.Style.FILL);
+                pr.setColor(UiKit.solid(UiKit.CYAN));
+                c.drawRect(sel0 * tw, 0, (sel0 + 1) * tw, dp(3), pr);
+                pr.setColor(UiKit.LINE);
+                for (int i = 1; i < n; i++) c.drawRect(i * tw, 0, i * tw + dp(1), h, pr);
+                pr.setStyle(android.graphics.Paint.Style.STROKE);
             }
             int active = UiKit.LIGHT ? UiKit.txtOn(UiKit.CYAN) : UiKit.CYAN;
             for (int i = 0; i < n; i++) {
@@ -366,13 +388,19 @@ final class Glass {
         interface OnPick { void pick(int i); }
         final String[] labels; final int[] colors; final int n; int sel; final OnPick cb;
         float lensX; ValueAnimator anim;
+        final boolean square = UiKit.M.flat && UiKit.M.radius == 0;
+        final Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         Drawable lens;
         Segment(Context c, String[] labels, int[] colors, int sel, OnPick cb) {
             super(c);
             this.labels = labels; this.colors = colors; this.n = labels.length; this.sel = sel; this.cb = cb;
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Typeface.DEFAULT_BOLD);
-            setBackground(surface(22, UiKit.CYAN, 0.45f));
+            if (square) {
+                android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+                d.setColor(UiKit.CARD); d.setStroke(dp(1), UiKit.LINE);
+                setBackground(d);
+            } else setBackground(surface(22, UiKit.CYAN, 0.45f));
         }
         /** New labels in place, for a language switch that must not restart the app. */
         void setLabels(String[] l) {
@@ -409,7 +437,17 @@ final class Glass {
         @Override public boolean performClick() { return super.performClick(); }
         @Override protected void onDraw(Canvas c) {
             if (getWidth() == 0 || lens == null) return;
-            c.save(); c.translate(lensX, getHeight() / 2f); lens.draw(c); c.restore();
+            if (square) {
+                // the sheet's two cells: the chosen one is a solid block of its colour, a hairline divides them
+                float tw = tabW();
+                fp.setStyle(Paint.Style.FILL);
+                fp.setColor(UiKit.solid(colors[sel]));
+                // the block sits on the same centre the lens uses, so it lands under the chosen label in either
+                // reading direction
+                c.drawRect(lensX - tw / 2, 0, lensX + tw / 2, getHeight(), fp);
+                fp.setColor(UiKit.LINE);
+                for (int i = 1; i < n; i++) { float x = getWidth() - i * tw; c.drawRect(x, 0, x + dp(1), getHeight(), fp); }
+            } else { c.save(); c.translate(lensX, getHeight() / 2f); lens.draw(c); c.restore(); }
             for (int i = 0; i < n; i++) {
                 boolean on = i == sel;
                 tp.setColor(on ? (UiKit.lum(colors[i]) ? Color.BLACK : Color.WHITE) : UiKit.MUTED);
@@ -514,7 +552,7 @@ final class Glass {
                 bh = Math.max(bh, v[i] > 0 ? dp(6) * Math.min(1f, Math.max(0f, prog)) : 0);
                 r.set(cx - bw / 2, bottom - bh, cx + bw / 2, bottom);
                 p.setShader(new LinearGradient(0, r.top, 0, r.bottom, mixWhite(color, 0.25f), deeper(color, 0.8f), Shader.TileMode.CLAMP));
-                c.drawRoundRect(r, bw / 2.4f, bw / 2.4f, p);
+                float br = UiKit.rr(0) == 0 ? 0 : bw / 2.4f; c.drawRoundRect(r, br, br, p);
                 p.setShader(null);
                 if (v[i] > 0) {
                     t.setColor(UiKit.TXT); t.setTextSize(dp(11)); t.setTypeface(Typeface.DEFAULT_BOLD);

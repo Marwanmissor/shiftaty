@@ -88,7 +88,7 @@ class CalendarScreen extends Screen {
                 TextView t = a.tv((hidden ? "\u25cb " : "\u25cf ") + a.hospName(h0), 13, a.hospText(h0), true);
                 t.setGravity(Gravity.CENTER);
                 t.setPadding(dp(14), dp(9), dp(14), dp(9));
-                t.setBackground(hidden ? Glass.faint(18) : Glass.surface(18, a.hospColor(h0), 0.5f));
+                t.setBackground(hidden ? Glass.faint(UiKit.rr(18)) : Glass.surface(UiKit.rr(18), a.hospColor(h0), 0.5f));
                 t.setAlpha(hidden ? 0.55f : 1f);
                 t.setOnClickListener(v -> {
                     String f = a.sp.getString("hfilt", "");
@@ -140,7 +140,7 @@ class CalendarScreen extends Screen {
             LinearLayout top = new LinearLayout(a);
             top.setGravity(Gravity.CENTER_VERTICAL);
             View dot = new View(a);
-            dot.setBackground(a.box(a.hospColor(h), 0, 999));
+            dot.setBackground(a.box(a.hospColor(h), 0, UiKit.M.radiusPill));
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(7), dp(7));
             dlp.setMarginEnd(dp(5));
             top.addView(dot, dlp);
@@ -161,14 +161,16 @@ class CalendarScreen extends Screen {
             fig.setPadding(0, dp(5), 0, 0);
             c.addView(fig);
             LinearLayout track = new LinearLayout(a);
-            track.setBackground(a.box(MainActivity.LINE, 0, 999));
+            // the unfilled part of the measure is a pale track, not the rule colour: a black remainder reads as the
+            // filled part on a direction whose rules are ink
+            track.setBackground(a.box(UiKit.al(0x26, MainActivity.TXT), 0, UiKit.M.radiusPill));
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, dp(5));
             tlp.topMargin = dp(8);
             track.setLayoutParams(tlp);
             double ratio = plan > 0 ? Math.max(0, Math.min(1, done / plan)) : 0;
             if (ratio > 0) {
                 View fill = new View(a);
-                fill.setBackground(a.box(a.hospColor(h), 0, 999));
+                fill.setBackground(a.box(a.hospColor(h), 0, UiKit.M.radiusPill));
                 track.addView(fill, new LinearLayout.LayoutParams(0, -1, (float) ratio));
                 track.addView(new View(a), new LinearLayout.LayoutParams(0, -1, (float) Math.max(0.001, 1 - ratio)));
             }
@@ -456,7 +458,7 @@ class CalendarScreen extends Screen {
             if (UiKit.M.flat) {
                 boolean rest = !l.isEmpty() && MainActivity.off(l.get(0)[0]) && l.get(0)[0] == 3;
                 int sc = l.isEmpty() ? MainActivity.MUTED : rest ? MainActivity.MUTED : a.fillOf(l.get(0));
-                bg = a.tinted(sc, 14, isToday);
+                bg = a.tinted(sc, UiKit.rr(14), isToday);
                 if (!l.isEmpty()) ink = MainActivity.TXT;
             }
             c.setBackground(bg);
@@ -489,10 +491,10 @@ class CalendarScreen extends Screen {
             }
             if (more > 0) c.addView(a.cellText("+" + MainActivity.ar(more), 11, MainActivity.TXT, true), new LinearLayout.LayoutParams(-1, 0, 0.6f));
         }
-        if (sel) c.setBackground(ringed(c.getBackground(), MainActivity.TXT, 16, 2));
+        if (sel) c.setBackground(ringed(c.getBackground(), MainActivity.TXT, UiKit.rr(16), 2));
         // on the sheet themes today is the dashed hairline and nothing else: a solid ring on top of it marks the
         // same day twice, and a faded past day is not what the sheet draws either
-        else if (isToday && !UiKit.M.flat) c.setBackground(ringed(c.getBackground(), MainActivity.CYAN, 16, 2));
+        else if (isToday && !UiKit.M.flat) c.setBackground(ringed(c.getBackground(), MainActivity.CYAN, UiKit.rr(16), 2));
         a.pressFx(c);
         if (past && !sel && !UiKit.M.flat) c.setAlpha(0.62f);
         if (isToday) {

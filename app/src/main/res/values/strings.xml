@@ -34,6 +34,8 @@
   <item>Night-First, day</item>
   <item>Calm Glass, night</item>
   <item>Paper Editorial, night</item>
+  <item>Timetable</item>
+  <item>Timetable, night</item>
   </string-array>
   <string-array name="status_names">
     <item>Early</item><item>Late</item><item>Deduct</item><item>Leave</item><item>Absent</item>
