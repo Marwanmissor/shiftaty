@@ -723,6 +723,7 @@
   <string name="batt_hint">"أندرويد مش بيسيب التطبيق ياخد الاستثناء لوحده، فالضغطة عليك: دوس اسمح، وشفتاتي هيفضل شغال في الخلفية وتنبيه الصلاة مش هيتأخر."</string>
   <string name="batt_allow">"اسمح"</string>
   <string name="batt_later">"بعدين"</string>
-  <string name="batt_oem_row">"خطوة كمان على موبايلك: التشغيل التلقائي"</string>
-  <string name="batt_oem">"موبايلك ليه مفتاح تشغيل تلقائي لوحده، ومن غيره التنبيه ممكن يتأخر وهو نايم."</string>
+  <string name="batt_oem_row">"خطوة كمان على موبايلك"</string>
+  <string name="batt_oem">"موبايلك ممكن يكون ليه مفتاح تشغيل تلقائي لوحده، ومن غيره التنبيه ممكن يتأخر وهو نايم."</string>
+  <string name="prep_roster">"بنجهّز بياناتك…"</string>
 </resources>

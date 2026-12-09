@@ -289,6 +289,25 @@ public class ShotTest {
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
             shotTall(a, "awake-" + lang, 2400);
         }
+        // the second step, once the exemption is in place: by capability, so any phone that can open something
+        MainActivity x = open("ar-rEG", UiKit.THEME_INK);
+        seed(x);
+        seedPrev(x);
+        org.robolectric.shadows.ShadowPowerManager spm = org.robolectric.Shadows.shadowOf(
+                (android.os.PowerManager) x.getSystemService(android.content.Context.POWER_SERVICE));
+        spm.setIgnoringBatteryOptimizations(x.getPackageName(), true);
+        // the harness resolves nothing by itself: register the system list so the second step has something to open
+        org.robolectric.Shadows.shadowOf(x.getPackageManager()).addResolveInfoForIntent(
+                new android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+                new android.content.pm.ResolveInfo());
+        x.openSettings();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        x.settings.page = SettingsScreen.PAGE_ALERTS;
+        x.render();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        shotTall(x, "awake-ar-step2", 2400);
+        assertTrue("the app counts as exempt in this render", Awake.exempt(x));
+
         MainActivity d = open("ar-rEG", UiKit.THEME_INK);
         seed(d);
         seedPrev(d);
@@ -300,6 +319,12 @@ public class ShotTest {
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "MANUFACTURER", "Xiaomi");
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "BRAND", "Redmi");
         assertTrue("the brand is read without a permission", Awake.brandIs("xiaomi", "redmi", "poco"));
+        // the brand mapping is proved by resolution, not by the brand string: register the MIUI screen and ask
+        android.content.Intent miui = new android.content.Intent().setComponent(new android.content.ComponentName(
+                "com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"));
+        assertNull("nothing resolves until it is registered", Awake.makerAutostart(d));
+        org.robolectric.Shadows.shadowOf(d.getPackageManager()).addResolveInfoForIntent(miui, new android.content.pm.ResolveInfo());
+        assertNotNull("a Xiaomi phone goes straight to its own autostart screen", Awake.makerAutostart(d));
     }
 
     /** Every tab in the light theme, both languages: the screens that were only ever looked at in the dark. */

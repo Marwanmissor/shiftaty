@@ -1064,16 +1064,6 @@ class SettingsScreen {
         a.animNext = false;
     }
 
-    /** True on the makers that keep a second autostart switch outside Android's battery-saving list. */
-    static boolean oemAutoStart() {
-        try {
-            String m = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(java.util.Locale.US);
-            for (String k : new String[]{"xiaomi", "redmi", "poco", "oppo", "realme", "oneplus", "vivo", "iqoo", "samsung"})
-                if (m.contains(k)) return true;
-        } catch (Throwable ignored) {}
-        return false;
-    }
-
     void alertsPage(LinearLayout root) {
         LinearLayout c = card();
         c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
@@ -1115,7 +1105,8 @@ class SettingsScreen {
         // The offer is only there while there is something to do: once the app is exempt it goes, and on a phone
         // that keeps its own autostart switch the row becomes that step instead of repeating the first one.
         boolean askExempt = !Awake.exempt(a);
-        Intent maker = askExempt ? null : Awake.autostart(a);
+        // by capability: whatever this phone can actually open, no brand list and no dead row
+        Intent maker = askExempt ? null : Awake.secondStep(a);
         if (askExempt || maker != null) {
             LinearLayout batt = new LinearLayout(a);
             batt.setOrientation(LinearLayout.VERTICAL);

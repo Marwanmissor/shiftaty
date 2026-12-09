@@ -68,6 +68,19 @@ public class MainActivity extends DialogLayer {
         Fonts.load(this);
         Glass.D = getResources().getDisplayMetrics().density;
         sp = getSharedPreferences("shifts", MODE_PRIVATE);
+        // The one-time move from SharedPreferences is a couple of seconds of writes and reads on 1200 keys, which
+        // is not something to do on the thread that draws the first frame. It happens once, off the UI thread,
+        // behind a quiet line, and the screen is built again when it is done. On every later launch this is a key
+        // scan and nothing else.
+        if (RosterDb.pendingMigration(this) && RosterDb.migrationError == null) {
+            preparing();
+            final Context appc0 = getApplicationContext();
+            WORK.execute(() -> {
+                try { RosterDb.get(appc0); } catch (Throwable ignored) {}
+                runOnUiThread(this::recreate);
+            });
+            return;
+        }
         RosterDb.get(this);
         if (RosterDb.migrationError != null) {
             applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
@@ -78,7 +91,7 @@ public class MainActivity extends DialogLayer {
                 .setNegativeButton(Loc.s(R.string.s215), (dd, w0) -> { RosterDb.reset(); recreate(); }).show();
             return;
         }
-        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids")) hidsC = null; } };
+        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
         applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
         ex = new Extras(this);
@@ -207,6 +220,18 @@ public class MainActivity extends DialogLayer {
             row.addView(allow, new LinearLayout.LayoutParams(0, -2, 1));
             box.addView(row);
             dlg.show();
+        } catch (Throwable ignored) {}
+    }
+
+    /** The quiet line shown while the one-time move runs. It is the first frame, not a screen he sits on. */
+    void preparing() {
+        try {
+            applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
+            LinearLayout box = new LinearLayout(this);
+            box.setGravity(Gravity.CENTER);
+            box.setBackgroundColor(BG);
+            box.addView(tv(Loc.s(R.string.prep_roster), 15, MUTED, false));
+            setContentView(box);
         } catch (Throwable ignored) {}
     }
 
