@@ -763,7 +763,7 @@ class SettingsScreen {
             // a direction cannot be named by three fixed tiles, so the tile that is on is the side being drawn and
             // pressing one switches inside the family instead of dropping the direction for a legacy look
             final boolean on = drawn == UiKit.THEME_AMOLED ? i == 2
-                    : (i < 2 && (i == 0) == UiKit.themeAt(drawn).light);
+                    : (i < 2 && (i == 0) == UiKit.LIGHT);   // System resolves when it is drawn, so ask what is drawn
             LinearLayout tile = new LinearLayout(a);
             tile.setOrientation(LinearLayout.VERTICAL);
             GradientDrawable bg = new GradientDrawable();

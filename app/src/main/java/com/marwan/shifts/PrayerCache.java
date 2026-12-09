@@ -38,7 +38,11 @@ final class PrayerCache {
                     if (a == null || a.length() != Prayer.KEY.length) continue;
                     String[] v = new String[Prayer.KEY.length];
                     for (int i = 0; i < v.length; i++) v[i] = a.optString(i, "");
-                    if (Prayer.min(v[0]) >= 0) out.put(d, v);
+                    // all five or none: a day whose dawn is fine and whose noon is not used to count as present,
+                    // which made the month look complete and printed an empty cell for that day
+                    boolean whole = true;
+                    for (int i = 0; i < v.length; i++) if (Prayer.min(v[i]) < 0) { whole = false; break; }
+                    if (whole) out.put(d, v);
                 }
             }
         } catch (Throwable ignored) {}

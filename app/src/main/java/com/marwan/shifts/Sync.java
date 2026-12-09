@@ -70,14 +70,23 @@ final class Sync {
                 sp.edit().putBoolean(A_ERR, true).apply();
                 return;
             }
-            check(c, sp, true);
+            check0(c, sp, true);
             fetch(c, sp, thisMonth());
             fetch(c, sp, nextMonth());
         } finally { RUNNING.set(false); }
     }
 
-    /** The release check. Returns true when the newest release is newer than the one running. */
+    /**
+     * The release check on its own. It takes the same guard as run(): a direct check from a screen could otherwise
+     * make the same call while a full trip was already in flight.
+     */
     static boolean check(Context c, SharedPreferences sp, boolean notify) {
+        if (!RUNNING.compareAndSet(false, true)) return false;
+        try { return check0(c, sp, notify); } finally { RUNNING.set(false); }
+    }
+
+    /** The release check. Returns true when the newest release is newer than the one running. */
+    private static boolean check0(Context c, SharedPreferences sp, boolean notify) {
         Update.Info i = Update.parse(Net.get(Update.api()));
         if (i == null) {
             // nothing came back, so nothing was checked: writing A_AT here made the app wait four hours after a
