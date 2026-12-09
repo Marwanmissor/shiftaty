@@ -243,14 +243,15 @@ final class Glyphs {
                     cv.drawLine(5 * u, 12 * u, 19 * u, 12 * u, p);
                     break;
                 }
-                default: { // GEAR
-                    cv.drawCircle(12 * u, 12 * u, 3.4f * u, p);
-                    for (int i = 0; i < 8; i++) {
-                        double ang = Math.PI * 2 * i / 8;
-                        float x1 = (float) (12 + Math.cos(ang) * 5.4), y1 = (float) (12 + Math.sin(ang) * 5.4);
-                        float x2 = (float) (12 + Math.cos(ang) * 7.6), y2 = (float) (12 + Math.sin(ang) * 7.6);
-                        cv.drawLine(x1 * u, y1 * u, x2 * u, y2 * u, p);
-                    }
+                default: { // GEAR: sliders, because a toothed ring next to the sun toggle reads as a second sun
+                    cv.drawLine(4 * u, 7 * u, 20 * u, 7 * u, p);
+                    cv.drawLine(4 * u, 12 * u, 20 * u, 12 * u, p);
+                    cv.drawLine(4 * u, 17 * u, 20 * u, 17 * u, p);
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    cv.drawCircle(9 * u, 7 * u, 2.1f * u, p);
+                    cv.drawCircle(15 * u, 12 * u, 2.1f * u, p);
+                    cv.drawCircle(8 * u, 17 * u, 2.1f * u, p);
+                    p.setStyle(android.graphics.Paint.Style.STROKE);
                     break;
                 }
             }
