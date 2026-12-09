@@ -68,47 +68,58 @@ abstract class ExportLayer extends DataLayer {
         float hdrH = 36 * u, totH = 16 * u, gap = 14 * u;
         float avail = H - top - m - footH;
         float rowH = Math.min(44 * u, (avail - blocks * (hdrH + totH) - (blocks - 1) * gap) / (hs.size() * blocks));
-        float nameW = 112 * u, R = W - m;
+        float nameW = 112 * u, R = W - m, L = m;
+        // The page runs the way the app's language runs: Arabic reads right to left, English left to right. The
+        // geometry was right-to-left only, so an English export had its calendar running backwards: day 1 at the
+        // right edge and the hospital names beyond it.
+        boolean rtl = Loc.rtl;
         float colW = (W - 2 * m - nameW) / per;
         double[] hh = new double[10];
         for (int bI = 0; bI < blocks; bI++) {
             int from = bI * per, to = Math.min(n, from + per);
             float y0 = top + bI * (hdrH + totH + hs.size() * rowH + gap);
             float yEnd = y0 + hdrH + hs.size() * rowH + totH;
-            float xL = R - nameW - (to - from) * colW;
+            float xL = rtl ? R - nameW - (to - from) * colW : L;
+            float xR = xL + nameW + (to - from) * colW;
+            float nx0 = rtl ? xR - nameW : xL, nx1 = nx0 + nameW, ncx = (nx0 + nx1) / 2;
+            float cL = rtl ? nx0 : nx1;                 // the edge the day columns run from
+            float dir = rtl ? -1 : 1;
             // friday shading + header bg
             p.setStyle(android.graphics.Paint.Style.FILL);
-            p.setColor(0xFFF3F5F8); cv.drawRect(xL, y0, R, y0 + hdrH, p);
+            p.setColor(0xFFF3F5F8); cv.drawRect(xL, y0, xR, y0 + hdrH, p);
             for (int j = from; j < to; j++) {
                 int wd = (days.get(j).get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-                float x1 = R - nameW - (j - from) * colW, x0 = x1 - colW;
+                float a = cL + dir * (j - from) * colW;
+                float x0 = Math.min(a, a + dir * colW), x1 = Math.max(a, a + dir * colW);
                 if (wd == 6) { p.setColor(0xFFE5E7EB); cv.drawRect(x0, y0, x1, yEnd, p); }
             }
             // header text
             for (int j = from; j < to; j++) {
                 Calendar d = days.get(j);
                 int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-                float x1 = R - nameW - (j - from) * colW, cx = x1 - colW / 2;
+                float a0 = cL + dir * (j - from) * colW, cx = a0 + dir * colW / 2;
                 p.setFakeBoldText(wd == 6); p.setColor(wd == 6 ? 0xFF111827 : 0xFF6B7280);
                 fitText(cv, p, DAYS[wd], cx, y0 + 10 * u, colW * 0.92f, 8 * u);
                 p.setFakeBoldText(true); p.setColor(0xFF111827);
                 fitText(cv, p, en(d.get(Calendar.DAY_OF_MONTH)), cx, y0 + 25 * u, colW * 0.9f, 14 * u);
             }
             p.setFakeBoldText(true); p.setColor(0xFF6B7280);
-            fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k12), R - nameW / 2, y0 + hdrH / 2, nameW * 0.9f, 9 * u);
+            fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k12), ncx, y0 + hdrH / 2, nameW * 0.9f, 9 * u);
             // hospital rows
             for (int r = 0; r < hs.size(); r++) {
                 int h = hs.get(r);
                 float ry = y0 + hdrH + r * rowH;
                 int hc = hospColor(h);
                 p.setStyle(android.graphics.Paint.Style.FILL);
-                p.setColor(mix(hc, 0.80f)); cv.drawRect(R - nameW, ry, R, ry + rowH, p);
-                p.setColor(deep(hc)); cv.drawRect(R - 5 * u, ry, R, ry + rowH, p);
+                p.setColor(mix(hc, 0.80f)); cv.drawRect(nx0, ry, nx1, ry + rowH, p);
+                p.setColor(deep(hc));
+                cv.drawRect(rtl ? nx1 - 5 * u : nx0, ry, rtl ? nx1 : nx0 + 5 * u, ry + rowH, p);
                 p.setFakeBoldText(true); p.setColor(0xFF111827);
-                fitText(cv, p, hospName(h), R - nameW / 2 - 2 * u, ry + rowH / 2, nameW - 16 * u, 11 * u);
+                fitText(cv, p, hospName(h), ncx, ry + rowH / 2, nameW - 16 * u, 11 * u);
                 for (int j = from; j < to; j++) {
                     List<int[]> l = shiftsOn(key(days.get(j)));
-                    float x1 = R - nameW - (j - from) * colW, x0 = x1 - colW, cx = (x0 + x1) / 2;
+                    float a = cL + dir * (j - from) * colW;
+                    float x0 = Math.min(a, a + dir * colW), x1 = Math.max(a, a + dir * colW), cx = (x0 + x1) / 2;
                     String t = ""; boolean offd = false;
                     for (int[] x : l) {
                         if (off(x[0])) { t = ShiftStore.isLeave(x.length > 2 ? x[2] : 0) ? ST_NAME[3] : KIND_NAME[x[0]]; offd = true; }
@@ -134,14 +145,14 @@ abstract class ExportLayer extends DataLayer {
             // totals row
             float ty = y0 + hdrH + hs.size() * rowH;
             p.setFakeBoldText(true); p.setColor(0xFF6B7280);
-            fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k13), R - nameW / 2, ty + totH / 2, nameW * 0.9f, 8 * u);
+            fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k13), ncx, ty + totH / 2, nameW * 0.9f, 8 * u);
             for (int j = from; j < to; j++) {
                 double dh = 0;
                 for (int[] x : shiftsOn(key(days.get(j)))) dh += hoursOf(x);
                 if (dh > 0) {
-                    float x1 = R - nameW - (j - from) * colW;
+                    float a = cL + dir * (j - from) * colW;
                     p.setFakeBoldText(false); p.setColor(0xFF374151);
-                    fitText(cv, p, en((int) dh), x1 - colW / 2, ty + totH / 2, colW * 0.9f, 9 * u);
+                    fitText(cv, p, en((int) dh), a + dir * colW / 2, ty + totH / 2, colW * 0.9f, 9 * u);
                 }
             }
             // grid
@@ -149,20 +160,19 @@ abstract class ExportLayer extends DataLayer {
             for (int r = 0; r <= hs.size() + 1; r++) {
                 float yy = r == 0 ? y0 : (r <= hs.size() ? y0 + hdrH + (r - 1) * rowH + rowH * (r > 0 ? 1 : 0) : yEnd);
                 if (r == 0) yy = y0; else if (r == hs.size() + 1) yy = yEnd; else yy = y0 + hdrH + r * rowH;
-                cv.drawLine(xL, yy, R, yy, p);
+                cv.drawLine(xL, yy, xR, yy, p);
             }
-            cv.drawLine(xL, y0 + hdrH, R, y0 + hdrH, p);
-            for (int j = from; j <= to; j++) { float xx = R - nameW - (j - from) * colW; cv.drawLine(xx, y0, xx, yEnd, p); }
-            cv.drawLine(R, y0, R, yEnd, p);
+            cv.drawLine(xL, y0 + hdrH, xR, y0 + hdrH, p);
+            for (int j = from; j <= to; j++) { float xx = cL + dir * (j - from) * colW; cv.drawLine(xx, y0, xx, yEnd, p); }
             p.setStrokeWidth(1.1f * u); p.setColor(0xFF4B5563);
-            cv.drawRect(xL, y0, R, yEnd, p);
+            cv.drawRect(xL, y0, xR, yEnd, p);
         }
         // footer cards: one per hospital, each against its own target. There is no total card.
         float fy = top + blocks * (hdrH + totH + hs.size() * rowH) + (blocks - 1) * gap + 16 * u;
         int k = hs.size();
         float cg = 8 * u, cwid = (W - 2 * m - (k - 1) * cg) / k, chh = 52 * u;
         for (int q = 0; q < k; q++) {
-            float x1 = R - q * (cwid + cg), x0 = x1 - cwid;
+            float x0 = rtl ? R - q * (cwid + cg) - cwid : L + q * (cwid + cg), x1 = x0 + cwid;
             int hc = hospColor(hs.get(q));
             p.setStyle(android.graphics.Paint.Style.FILL); p.setColor(mix(hc, 0.88f));
             android.graphics.RectF rf = new android.graphics.RectF(x0, fy, x1, fy + chh);
