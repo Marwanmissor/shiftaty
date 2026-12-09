@@ -26,7 +26,7 @@ class ToolsScreen extends Screen {
                   tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), MainActivity.MAG, () -> a.ex.storyDialog()));
         delay = row(root, delay, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), MainActivity.CYAN, () -> a.exportDialog()),
                   tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), MainActivity.GREEN, () -> a.ex.icsExport()));
-        delay = row(root, delay, tile(Glyphs.PHONE,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), MainActivity.CYAN, () -> new ShareApp(a).open()),
+        delay = row(root, delay, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), MainActivity.CYAN, () -> new ShareApp(a).open()),
                   tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), MainActivity.AUR3, () -> a.openSettings()));
         root.addView(sectionLabel(Loc.s(R.string.s284)));
         row(root, delay, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), MainActivity.AMBER, () -> a.backup()),

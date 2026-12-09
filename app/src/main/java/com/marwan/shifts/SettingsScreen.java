@@ -98,8 +98,8 @@ class SettingsScreen {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(dp(20));
-        r.addView(txt(k, 11.5f, UiKit.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(txt(v, 11.5f, UiKit.INK2, false));
+        r.addView(txt(k, 12.5f, UiKit.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(txt(v, 12.5f, UiKit.INK2, false));
         return r;
     }
 
