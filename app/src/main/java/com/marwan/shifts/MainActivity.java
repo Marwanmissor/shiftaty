@@ -24,6 +24,14 @@ public class MainActivity extends DialogLayer {
     /** الإعدادات is a full screen of its own now (the board plus four pages), not a sheet over the tabs. */
     SettingsScreen settings;
     boolean settingsOpen = false;
+    /** The screens standing on the tab (the settings board and the page open on it), one back step each. */
+    final Nav nav = new Nav();
+    static final String N_SETTINGS = "settings";
+    /** How long a second press has to land in before it closes the app instead of warning again. */
+    static final long EXIT_WINDOW_MS = 2000;
+    long exitArmedAt = 0;
+    long backAt = 0;
+    Object backCb;
 
     @Override protected void onPause() { super.onPause(); if (aurora != null) aurora.stop(); }
     @Override protected void onResume() {
@@ -150,6 +158,7 @@ public class MainActivity extends DialogLayer {
         java.io.File exd = new java.io.File(getCacheDir(), "export");
         java.io.File[] oldF = exd.listFiles();
         if (oldF != null) for (java.io.File f0 : oldF) if (System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
+        listenForBack();
         render();
         final Context appc = getApplicationContext();
         WORK.execute(() -> {
@@ -279,23 +288,88 @@ public class MainActivity extends DialogLayer {
         if (settings == null) settings = new SettingsScreen(this);
         settings.page = SettingsScreen.PAGE_BOARD;
         settingsOpen = true;
+        nav.clear();
+        nav.push(N_SETTINGS);
+        exitArmedAt = 0;
         animNext = true;
         if (sv != null) sv.scrollTo(0, 0);
         render();
     }
 
-    void settingsBack() {
-        if (settings != null && settings.page != SettingsScreen.PAGE_BOARD) {
-            settings.page = SettingsScreen.PAGE_BOARD;
-            animNext = true;
-            if (sv != null) sv.scrollTo(0, 0);
-            render();
-            return;
-        }
-        settingsOpen = false;
+    /** A page of الإعدادات is one more step on the stack, so back returns to the board before it returns to the tab. */
+    void openPage(int p) {
+        nav.dropPrefix(N_SETTINGS + ":");
+        nav.push(N_SETTINGS + ":" + p);
+        if (settings != null) settings.page = p;
+        exitArmedAt = 0;
         animNext = true;
         if (sv != null) sv.scrollTo(0, 0);
         render();
+    }
+
+    /** The arrow in the corner is the same one step up the hardware back takes. */
+    void settingsBack() { handleBack(); }
+
+    // ---------- back ----------
+    /**
+     * Android 16 stopped calling onBackPressed for an app that targets 36: the press never reached the app, so
+     * every back left the screen instead of going up one. Back is heard through the platform callback now, on
+     * every API 33 and up, and through onBackPressed on the versions below that.
+     */
+    void listenForBack() {
+        if (android.os.Build.VERSION.SDK_INT < 33 || backCb != null) return;
+        try {
+            android.window.OnBackInvokedCallback cb = this::backPressed;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+            backCb = cb;
+        } catch (Throwable ignored) { backCb = null; }
+    }
+
+    /** One gesture, one step: whichever route the platform used, only the first of the two counts. */
+    void backPressed() {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - backAt < 100) return;
+        backAt = now;
+        handleBack();
+    }
+
+    /**
+     * One press, one step up: a settings page returns to the board, the board returns to the tab it came from,
+     * a selection ends, another tab returns to اليوم, and only اليوم asks for a second press before the app
+     * closes. Always used, so the press never falls through to closing the app.
+     */
+    boolean handleBack() {
+        if (root == null) return false;
+        long armed = exitArmedAt;
+        exitArmedAt = 0;
+        String top = nav.pop();
+        if (top != null) {
+            if (N_SETTINGS.equals(top)) settingsOpen = false;
+            else if (settings != null) settings.page = SettingsScreen.PAGE_BOARD;
+            animNext = true;
+            if (sv != null) sv.scrollTo(0, 0);
+            render();
+            return true;
+        }
+        if (settingsOpen) {
+            settingsOpen = false;
+            animNext = true;
+            if (sv != null) sv.scrollTo(0, 0);
+            render();
+            return true;
+        }
+        if (selMode) {
+            selMode = false;
+            selected.clear();
+            render();
+            return true;
+        }
+        if (tab != TAB_TODAY) { goTab(TAB_TODAY); return true; }
+        if (armed != 0 && android.os.SystemClock.uptimeMillis() - armed < EXIT_WINDOW_MS) { finish(); return true; }
+        exitArmedAt = android.os.SystemClock.uptimeMillis();
+        android.widget.Toast.makeText(this, Loc.s(R.string.sb_exit), android.widget.Toast.LENGTH_SHORT).show();
+        return true;
     }
 
     /**
@@ -413,6 +487,7 @@ public class MainActivity extends DialogLayer {
     void goTab(final int t) {
         if (t == tab || sv == null) return;
         if (settingsOpen) { settingsOpen = false; if (tabBar != null) tabBar.setVisibility(View.VISIBLE); }
+        nav.clear(); exitArmedAt = 0;   // the tabs are peers: leaving one drops whatever was open on it
         final int dir = t > tab ? 1 : -1;
         saveTabState();
         tab = t;
@@ -449,12 +524,7 @@ public class MainActivity extends DialogLayer {
         if (root == null) return;
         if (i.getBooleanExtra("req", false)) openWishes();
     }
-    @Override public void onBackPressed() {
-        if (settingsOpen) { settingsBack(); return; }
-        if (root != null && selMode) { selMode = false; selected.clear(); render(); }
-        else if (root != null && tab != TAB_TODAY) goTab(TAB_TODAY);
-        else super.onBackPressed();
-    }
+    @Override public void onBackPressed() { backPressed(); }
 
     /** Floating view above the tab bar (selection actions). It springs in only when it was not already there. */
     void setOverlay(View v, int bottomDp) {

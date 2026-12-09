@@ -583,4 +583,5 @@
   <string name="roster_combo_note">"%1$s then the night"</string>
   <string name="roster_start_of">"Start hour of %1$s"</string>
   <string name="roster_hours_of">"Hours of %1$s"</string>
+  <string name="sb_exit">"Press back again to exit"</string>
 </resources>
