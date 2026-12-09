@@ -116,6 +116,9 @@ final class Prayer {
         int h12 = h % 12;
         if (h12 == 0) h12 = 12;
         String body = h12 + ":" + (mm < 10 ? "0" + mm : String.valueOf(mm));
+        // the hour in the app's own digits: an Arabic screen was reading "7:04 م", Latin digits beside an Arabic
+        // meridiem, while every other time in the app is printed in the phone's numerals
+        if (arabic) body = Extras.arDigits(body);
         boolean pm = h >= 12;
         if (arabic) return body + " " + (pm ? "م" : "ص");
         return body + (pm ? " PM" : " AM");
