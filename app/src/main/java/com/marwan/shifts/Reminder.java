@@ -206,6 +206,20 @@ public class Reminder extends BroadcastReceiver {
      * is skipped, so this is safe to call as often as anything changes. Three days, not two, so a night the phone
      * spent off or a midnight alarm the system deferred still leaves tomorrow and the day after booked.
      */
+    /**
+     * The prayer times come from Cairo, so the day they belong to is a Cairo day. Reading them against the phone's
+     * own zone put every alert off by the difference: a traveller's alarms and the countdown moved with the phone.
+     */
+    static final java.util.TimeZone CAIRO = java.util.TimeZone.getTimeZone("Africa/Cairo");
+
+    /** Cairo midnight for the day `d` days from today, whatever zone the phone is in. */
+    static Calendar cairoDay(int d) {
+        Calendar day = Calendar.getInstance(CAIRO);
+        day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0); day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
+        day.add(Calendar.DAY_OF_MONTH, d);
+        return day;
+    }
+
     static synchronized void schedulePrayers(Context ctx) {
         try {
             SharedPreferences sp = sp(ctx);
@@ -216,8 +230,7 @@ public class Reminder extends BroadcastReceiver {
             if (!sp.getBoolean("prayOn", true)) { sp.edit().putString(PRAY_CODES, "").apply(); return; }
             java.util.Map<String, String[]> cache = PrayerCache.days(sp);
             long now = System.currentTimeMillis();
-            Calendar day = Calendar.getInstance();
-            day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0); day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
+            Calendar day = cairoDay(0);
             for (int d = 0; d < 3; d++, day.add(Calendar.DAY_OF_MONTH, 1)) {
                 String key = PrayerCache.key(day);
                 String[] t = cache.get(key);

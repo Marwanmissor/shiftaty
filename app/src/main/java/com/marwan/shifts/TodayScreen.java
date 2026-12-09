@@ -301,7 +301,8 @@ class TodayScreen extends Screen {
             c.addView(n);
             return c;
         }
-        Calendar now = Calendar.getInstance();
+        // the times are Cairo wall-clock, so the one that is next is the next one in Cairo, not on the phone
+        Calendar now = Calendar.getInstance(Reminder.CAIRO);
         int nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
         boolean isToday = MainActivity.key(td).equals(MainActivity.key(a.today()));
         int nx = isToday ? Prayer.next(t, nowMin) : -1;
