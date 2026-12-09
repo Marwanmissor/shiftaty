@@ -66,10 +66,15 @@ class Extras {
     TextView line(String t, int size, int color, boolean bold, int padTop) {
         TextView v = a.tv(t, size, color, bold); v.setPadding(0, a.dp(padTop), 0, 0); return v;
     }
-    LinearLayout chip(String val, String label, int color) {
+    /**
+     * One number and its name. The tint says what kind of number it is and nothing else: a count of work is neutral,
+     * a day that was not worked is muted, and an absence is amber. The value itself always reads in the ink colour,
+     * so ten chips side by side no longer look like five different things.
+     */
+    LinearLayout chip(String val, String label, int tint) {
         LinearLayout b = new LinearLayout(a); b.setOrientation(LinearLayout.VERTICAL); b.setGravity(Gravity.CENTER);
-        b.setBackground(a.box(MainActivity.al(0x22, color), MainActivity.al(0x66, color), 12)); b.setPadding(a.dp(4), a.dp(8), a.dp(4), a.dp(8));
-        TextView x = a.tv(val, 18, color, true); x.setGravity(Gravity.CENTER);
+        b.setBackground(a.box(MainActivity.al(0x1C, tint), MainActivity.al(0x55, tint), 12)); b.setPadding(a.dp(4), a.dp(8), a.dp(4), a.dp(8));
+        TextView x = a.tv(val, 18, MainActivity.TXT, true); x.setGravity(Gravity.CENTER);
         TextView l = a.tv(label, 10, MainActivity.MUTED, false); l.setGravity(Gravity.CENTER);
         b.addView(x); b.addView(l);
         return b;
@@ -189,7 +194,11 @@ class Extras {
                 {MainActivity.ar(s.nightC),Loc.s(R.string.k16)}, {MainActivity.ar(s.dayC),Loc.s(R.string.k17)}, {MainActivity.ar(s.xC),Loc.s(R.string.k18)},
                 {MainActivity.ar(s.mixC), "AC / BC"}, {MainActivity.ar(s.workDays),Loc.s(R.string.k19)}, {a.du(s.planned),Loc.s(R.string.k20s)},
                 {MainActivity.ar(s.off),Loc.s(R.string.k21)}, {MainActivity.ar(s.leave),Loc.s(R.string.k22)}, {MainActivity.ar(s.absent),Loc.s(R.string.k23)}, {MainActivity.ar(s.fri + s.sat),Loc.s(R.string.k24)}},
-                new int[]{MainActivity.MAG, MainActivity.CYAN, MainActivity.GREEN});
+                // one tint per meaning, in the order above: worked, scheduled and weekend counts are neutral,
+                // days off and leave are muted, an absence is the only one that carries a warning colour
+                new int[]{MainActivity.CYAN, MainActivity.CYAN, MainActivity.CYAN, MainActivity.CYAN,
+                          MainActivity.CYAN, MainActivity.CYAN, MainActivity.MUTED, MainActivity.MUTED,
+                          MainActivity.AMBER, MainActivity.CYAN});
             St pv = stats(-1);
             if (pv.shifts > 0) {
                 double dh = s.planned - pv.planned; int dsh = s.shifts - pv.shifts;
