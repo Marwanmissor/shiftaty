@@ -201,6 +201,8 @@ abstract class UiKit extends Activity {
 
     static final class Theme {
         final int[] pal;
+        /** The accent's fill value: the same hue at the value its ink needs. 0 means "derive it from the accent". */
+        int fill;
         /** The settings board's accent set. acc 0 means "take it from the palette's primary", which is what Material You does. */
         final int acc, accSoft, accInk, onAcc;
         final boolean light, amoled, dynamic;
@@ -213,6 +215,7 @@ abstract class UiKit extends Activity {
             this.pal = pal; this.light = light; this.amoled = amoled; this.dynamic = dynamic;
             this.acc = acc; this.accSoft = accSoft; this.accInk = accInk; this.onAcc = onAcc; this.m = m;
         }
+        Theme fill(int f) { this.fill = f; return this; }
     }
 
     /** The ids are what SharedPreferences has stored since 4.2: they keep their number for ever, whatever is added. */
@@ -311,12 +314,12 @@ abstract class UiKit extends Activity {
         new Theme(CALM_GLASS, true, false, false, 0xFF306860, al(0x14, 0xFF306860), 0xFF24504A, 0xFFFFFFFF, M_CALM_GLASS),
         new Theme(PAPER, true, false, false, 0xFF214771, 0xFFE5ECF4, 0xFF1B3557, 0xFFFFFFFF, M_PAPER),
         new Theme(DASH, true, false, false, 0xFF235688, 0xFFE3EAF3, 0xFF1B4569, 0xFFFFFFFF, M_DASH),
-        new Theme(DASH_NIGHT, false, false, false, 0xFF6EA8E0, 0xFF1B2734, 0xFF9CC6EE, 0xFF0B1117, M_DASH),
+        new Theme(DASH_NIGHT, false, false, false, 0xFF6EA8E0, 0xFF1B2734, 0xFF9CC6EE, 0xFF0B1117, M_DASH).fill(0xFF436688),
         new Theme(CLINICAL, true, false, false, 0xFF386B5A, 0xFFE3ECE7, 0xFF2A5446, 0xFFFFFFFF, M_CLINICAL),
-        new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL),
-        new Theme(NIGHTFIRST, false, false, false, 0xFFE5A54B, 0xFF1B1F26, 0xFFF0C079, 0xFF0B0C10, M_NIGHTFIRST),
+        new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL).fill(0xFF476A5C),
+        new Theme(NIGHTFIRST, false, false, false, 0xFFE5A54B, 0xFF1B1F26, 0xFFF0C079, 0xFF0B0C10, M_NIGHTFIRST).fill(0xFFE5A54B),
         new Theme(NIGHTFIRST_DAY, true, false, false, 0xFFB87A18, 0xFFF6EFE2, 0xFF8C5C10, 0xFFFFFFFF, M_NIGHTFIRST),
-        new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS)
+        new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS).fill(0xFF306860)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
@@ -526,6 +529,8 @@ abstract class UiKit extends Activity {
      */
     static int solid(int c) {
         if (LIGHT || CUR < THEME_CALM_GLASS) return c;
+        Theme th = THEME_TABLE[norm(CUR)];
+        if (th.fill != 0 && c == th.pal[2]) return th.fill;
         int r = Color.red(c), g = Color.green(c), b = Color.blue(c);
         for (float f = 0.92f; f > 0.1f; f -= 0.03f) {
             int t = Color.rgb((int) (r * f), (int) (g * f), (int) (b * f));

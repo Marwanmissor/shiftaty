@@ -150,6 +150,8 @@ final class Glass {
         final Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG), pgl = new Paint(Paint.ANTI_ALIAS_FLAG), pr = new Paint(Paint.ANTI_ALIAS_FLAG), ps = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF rf = new RectF();
         final float sw = dp(1);
+        /** A direction row fills flat, so the gloss pass has nothing to draw and must not draw at all. */
+        final boolean flatFill = UiKit.M.flat;
         Accent(float rPx, int color) {
             this.r = rPx; this.color = color;
             pr.setStyle(Paint.Style.STROKE); pr.setStrokeWidth(sw);
@@ -158,8 +160,13 @@ final class Glass {
         @Override protected void onBoundsChange(Rect b) {
             float w = b.width(), h = b.height();
             if (w <= 0 || h <= 0) return;
-            pf.setShader(new LinearGradient(b.left, b.top, b.right * 0.9f + b.left * 0.1f, b.bottom, new int[]{mixWhite(color, 0.22f), color, deeper(color, 0.78f)}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
-            pgl.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.58f, 0x22FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            // A direction row draws a flat fill: the white the gradient mixed in took the label down to 3.9:1, and
+            // the sheets fill these flat anyway. The old six keep their gloss.
+            if (flatFill) { pf.setShader(null); pf.setColor(color); }
+            else {
+                pf.setShader(new LinearGradient(b.left, b.top, b.right * 0.9f + b.left * 0.1f, b.bottom, new int[]{mixWhite(color, 0.22f), color, deeper(color, 0.78f)}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                pgl.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.58f, 0x22FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            }
             pr.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom, new int[]{0xB3FFFFFF, 0x26FFFFFF, 0x4DFFFFFF}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
             ps.setShader(new LinearGradient(0, b.bottom - h * 0.35f, 0, b.bottom, 0x00000000, 0x33000000, Shader.TileMode.CLAMP));
         }
@@ -168,7 +175,7 @@ final class Glass {
             if (b.width() <= 0 || b.height() <= 0) return;
             rf.set(b.left + sw / 2, b.top + sw / 2, b.right - sw / 2, b.bottom - sw / 2);
             c.drawRoundRect(rf, r, r, pf);
-            c.drawRoundRect(rf, r, r, pgl);
+            if (!flatFill) c.drawRoundRect(rf, r, r, pgl);
             c.drawRoundRect(rf, r, r, ps);
             c.drawRoundRect(rf, r, r, pr);
         }
