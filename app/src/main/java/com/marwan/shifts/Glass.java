@@ -210,8 +210,14 @@ final class Glass {
             this.labels = labels; this.n = labels.length; this.sel = sel; this.cb = cb;
             ip.setStyle(Paint.Style.STROKE); ip.setStrokeCap(Paint.Cap.ROUND); ip.setStrokeJoin(Paint.Join.ROUND); ip.setStrokeWidth(dp(2));
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(10.5f));
+            tp.setTypeface(Fonts.ui(true));
             setBackground(surface(34, UiKit.CYAN, 0.75f));
             setContentDescription(Loc.s(R.string.s198));
+        }
+        /** New labels in place, for a language switch that must not restart the app. */
+        void setLabels(String[] l) {
+            for (int i = 0; i < labels.length && i < l.length; i++) labels[i] = l[i];
+            invalidate();
         }
         float tabW() { return getWidth() / (float) n; }
         /** First tab is on the right (RTL). */
@@ -371,6 +377,11 @@ final class Glass {
             this.labels = labels; this.colors = colors; this.n = labels.length; this.sel = sel; this.cb = cb;
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Typeface.DEFAULT_BOLD);
             setBackground(surface(22, UiKit.CYAN, 0.45f));
+        }
+        /** New labels in place, for a language switch that must not restart the app. */
+        void setLabels(String[] l) {
+            for (int i = 0; i < labels.length && i < l.length; i++) labels[i] = l[i];
+            invalidate();
         }
         float tabW() { return getWidth() / (float) n; }
         float cx(int i) { return getWidth() - (i + 0.5f) * tabW(); }

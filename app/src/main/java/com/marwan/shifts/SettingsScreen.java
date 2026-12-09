@@ -1,0 +1,921 @@
+package com.marwan.shifts;
+
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * الإعدادات as a board of cards (اتجاه «لوحة»), not a list of rows: every card shows its own current value without
+ * opening anything, and the four cards with details open a full page of their own. Only the hospitals card edits in
+ * place. Everything saves the moment it changes, and the side effects the old Save button used to run (shift times,
+ * reminders, the period, the theme, the language) run with it.
+ *
+ * Sizes come from the approved 1080px reference divided by 2.63 (1dp), the wide layout starts at 361dp and a tablet
+ * caps the content at 840dp, exactly as the spec sheet describes.
+ */
+class SettingsScreen {
+    static final int PAGE_BOARD = 0, PAGE_ROSTER = 1, PAGE_ALERTS = 2, PAGE_LOOK = 3, PAGE_BACKUP = 4;
+
+    final MainActivity a;
+    int page = PAGE_BOARD;
+    /** Which hospital the shared colour palette under the rows belongs to. */
+    int sel = -1;
+
+    SettingsScreen(MainActivity a) { this.a = a; }
+
+    int dp(int v) { return Glass.dp(v); }
+    float s() { return a.tablet() ? 1.1f : 1f; }
+    int sp(float v) { return Math.max(8, Math.round(v * s())); }
+
+    // ---------- shared pieces ----------
+    LinearLayout.LayoutParams fullLp() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = dp(8);
+        return p;
+    }
+
+    Drawable cardBg() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(UiKit.CARD);
+        g.setCornerRadius(dp(18));
+        g.setStroke(dp(1), UiKit.LINE);
+        return g;
+    }
+
+    LinearLayout card() {
+        LinearLayout l = new LinearLayout(a);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setBackground(cardBg());
+        l.setPadding(dp(12), dp(12), dp(12), dp(12));
+        return l;
+    }
+
+    TextView txt(String t, float size, int color, boolean bold) {
+        return a.tv(t, sp(size), color, bold);
+    }
+
+    /** Card head: tinted icon square, the card title, and an optional value at the far end. */
+    LinearLayout head(int glyph, String title, String end, int endColor) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(a);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(UiKit.ACC_SOFT);
+        g.setCornerRadius(dp(8));
+        box.setBackground(g);
+        box.addView(new Glyphs.Icon(a, glyph, UiKit.ACC), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
+        row.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+        tl.setMarginStart(dp(8));
+        row.addView(txt(title, 15, UiKit.TXT, true), tl);
+        if (end != null && end.length() > 0) row.addView(txt(end, 10.5f, endColor, false));
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+        rl.topMargin = dp(10);
+        row.setLayoutParams(rl);
+        return row;
+    }
+
+    View divider() {
+        View v = new View(a);
+        v.setBackgroundColor(UiKit.LINE);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+        p.topMargin = dp(8);
+        p.bottomMargin = dp(4);
+        v.setLayoutParams(p);
+        return v;
+    }
+
+    LinearLayout kv(String k, String v) {
+        LinearLayout r = new LinearLayout(a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(dp(20));
+        r.addView(txt(k, 11.5f, UiKit.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(txt(v, 11.5f, UiKit.INK2, false));
+        return r;
+    }
+
+    LinearLayout bigValue(String big, String unit, String under) {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.BOTTOM);
+        row.addView(txt(big, a.narrow() ? 28 : 33, UiKit.TXT, true));
+        if (unit != null) {
+            TextView u = txt(unit, 11.5f, UiKit.MUTED, false);
+            u.setPadding(dp(5), 0, 0, dp(2));
+            row.addView(u);
+        }
+        col.addView(row);
+        if (under != null) {
+            TextView un = txt(under, 13, UiKit.INK2, false);
+            un.setPadding(0, dp(4), 0, 0);
+            col.addView(un);
+        }
+        return col;
+    }
+
+    TextView button(String label, boolean primary, final Runnable run) {
+        TextView b = txt(label, 11.5f, primary ? UiKit.ON_ACC : UiKit.INK2, true);
+        b.setGravity(Gravity.CENTER);
+        b.setSingleLine(true);
+        b.setMinHeight(dp(33));
+        b.setPadding(dp(12), dp(8), dp(12), dp(8));
+        if (primary) {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(UiKit.ACC);
+            g.setCornerRadius(dp(11));
+            b.setBackground(g);
+        } else {
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(Color.TRANSPARENT);
+            g.setCornerRadius(dp(11));
+            g.setStroke(dp(1), UiKit.LINE);
+            b.setBackground(g);
+        }
+        if (run != null) { b.setOnClickListener(v -> run.run()); a.pressFx(b); }
+        return b;
+    }
+
+    void topBar(LinearLayout root, String title) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        String t = title == null ? Loc.s(R.string.sb_title) : title;
+        col.addView(txt(t, 22, UiKit.TXT, true));
+        if (title == null) col.addView(txt(Loc.f(R.string.sb_sub, Loc.arabicDigits(a.ver()), a.langLabel()), 11, UiKit.MUTED, false));
+        row.addView(backButton(), new LinearLayout.LayoutParams(dp(32), dp(32)));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
+        cl.setMarginStart(dp(10));
+        row.addView(col, cl);
+        root.addView(row);
+    }
+
+    View backButton() {
+        android.widget.FrameLayout box = new android.widget.FrameLayout(a);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Color.TRANSPARENT);
+        g.setCornerRadius(dp(11));
+        g.setStroke(dp(1), UiKit.LINE);
+        box.setBackground(g);
+        Glyphs.Icon ic = new Glyphs.Icon(a, Glyphs.BACK, UiKit.INK2);
+        box.addView(ic, new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
+        box.setContentDescription(Loc.s(R.string.sb_back));
+        box.setOnClickListener(v -> a.settingsBack());
+        a.pressFx(box);
+        return box;
+    }
+
+    // ---------- the board ----------
+    void build(LinearLayout root) {
+        List<Integer> ids = a.hids();
+        if (sel < 0 || !ids.contains(sel)) sel = ids.isEmpty() ? -1 : ids.get(0);
+        if (page == PAGE_BOARD) { board(root); return; }
+        topBar(root, pageTitle());
+        switch (page) {
+            case PAGE_ROSTER: rosterPage(root); break;
+            case PAGE_ALERTS: alertsPage(root); break;
+            case PAGE_LOOK: lookPage(root); break;
+            default: backupPage(root); break;
+        }
+    }
+
+    String pageTitle() {
+        switch (page) {
+            case PAGE_ROSTER: return Loc.s(R.string.sb_roster);
+            case PAGE_ALERTS: return Loc.s(R.string.sb_alerts);
+            case PAGE_LOOK: return Loc.s(R.string.sb_look);
+            default: return Loc.s(R.string.sb_backup);
+        }
+    }
+
+    void board(LinearLayout root) {
+        topBar(root, null);
+        root.addView(hospCard(), fullLp());
+        if (a.twoCol()) {
+            LinearLayout pair = new LinearLayout(a);
+            LinearLayout l = rosterCard(), r = alertsCard();
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1), rp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMarginEnd(dp(4)); rp.setMarginStart(dp(4));
+            pair.addView(l, lp);
+            pair.addView(r, rp);
+            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+            pp.topMargin = dp(8);
+            pair.setLayoutParams(pp);
+            root.addView(pair);
+        } else {
+            root.addView(rosterCard(), fullLp());
+            root.addView(alertsCard(), fullLp());
+        }
+        root.addView(lookCard(), fullLp());
+        root.addView(backupCard(), fullLp());
+        root.addView(footer());
+    }
+
+    View footer() {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(6), dp(16), dp(6), dp(10));
+        TextView one = txt(Loc.s(R.string.sb_footer1), 9.5f, UiKit.MUTED, false);
+        TextView two = txt(Loc.f(R.string.sb_footer2, a.ver()), 9.5f, UiKit.MUTED, false);
+        one.setGravity(Gravity.CENTER); two.setGravity(Gravity.CENTER);
+        col.addView(one);
+        col.addView(two);
+        return col;
+    }
+
+    // ---------- hospitals ----------
+    LinearLayout hospCard() {
+        LinearLayout c = card();
+        LinearLayout h = new LinearLayout(a);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(a);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(UiKit.ACC_SOFT);
+        g.setCornerRadius(dp(8));
+        box.setBackground(g);
+        box.addView(new Glyphs.Icon(a, Glyphs.BUILDING, UiKit.ACC), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
+        h.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+        tl.setMarginStart(dp(8));
+        h.addView(txt(Loc.s(R.string.sb_hospitals), 15, UiKit.TXT, true), tl);
+        TextView add = txt("+ " + Loc.s(R.string.sb_add), 11, UiKit.ACC, true);
+        add.setPadding(dp(8), dp(6), dp(2), dp(6));
+        add.setOnClickListener(v -> addHospital());
+        h.addView(add);
+        c.addView(h);
+
+        final List<Integer> ids = a.hids();
+        for (final int hid : ids) c.addView(hospRow(hid, ids.size() > 1));
+        if (ids.isEmpty()) c.addView(txt(Loc.s(R.string.sb_no_hosp), 11, UiKit.MUTED, false));
+
+        if (sel >= 0 && ids.contains(sel)) {
+            View div = divider();
+            c.addView(div);
+            TextView lab = txt(Loc.s(R.string.sb_palette), 10.5f, UiKit.MUTED, false);
+            lab.setPadding(dp(2), dp(2), dp(2), dp(6));
+            c.addView(lab);
+            LinearLayout dots = new LinearLayout(a);
+            for (final int col : a.PALETTE) {
+                final boolean on = a.hospColorRaw(sel) == col;
+                android.widget.FrameLayout wrap = new android.widget.FrameLayout(a);
+                View dot = new View(a);
+                GradientDrawable d = new GradientDrawable();
+                d.setShape(GradientDrawable.OVAL);
+                d.setColor(col);
+                dot.setBackground(d);
+                android.widget.FrameLayout.LayoutParams dlp = new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER);
+                wrap.addView(dot, dlp);
+                if (on) {
+                    GradientDrawable ring = new GradientDrawable();
+                    ring.setShape(GradientDrawable.OVAL);
+                    ring.setColor(Color.TRANSPARENT);
+                    ring.setStroke(dp(1), UiKit.TXT);
+                    View rv = new View(a);
+                    rv.setBackground(ring);
+                    wrap.addView(rv, new android.widget.FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+                }
+                wrap.setOnClickListener(v -> {
+                    a.sp.edit().putInt("hc" + sel, col).apply();
+                    a.animNext = false;
+                    a.render();
+                });
+                a.pressFx(wrap);
+                LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, dp(22), 1);
+                dots.addView(wrap, wl);
+            }
+            c.addView(dots);
+        }
+        return c;
+    }
+
+    View hospRow(final int hid, final boolean deletable) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), dp(6), dp(8), dp(6));
+        boolean selected = hid == sel;
+        if (selected) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(UiKit.S2);
+            bg.setCornerRadius(dp(12));
+            bg.setStroke(dp(1), UiKit.LINE);
+            row.setBackground(bg);
+        }
+        View rail = new View(a);
+        GradientDrawable rg = new GradientDrawable();
+        rg.setColor(a.hospColor(hid));
+        rg.setCornerRadius(dp(2));
+        rail.setBackground(rg);
+        LinearLayout.LayoutParams railLp = new LinearLayout.LayoutParams(dp(4), dp(35));
+        railLp.setMarginEnd(dp(9));
+        row.addView(rail, railLp);
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView name = txt(a.hospNameAr(hid).length() > 0 ? a.hospNameAr(hid) : Loc.s(R.string.sb_unnamed), 15, UiKit.TXT, true);
+        TextView en = txt(a.hospNameEnShown(hid), 10.5f, UiKit.MUTED, false);
+        col.addView(name);
+        col.addView(en);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
+        clp.setMarginStart(dp(2));
+        row.addView(col, clp);
+        if (deletable) {
+            android.widget.FrameLayout del = new android.widget.FrameLayout(a);
+            del.addView(new Glyphs.Icon(a, Glyphs.TRASH, UiKit.MUTED), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+            del.setContentDescription(Loc.s(R.string.sb_delete));
+            del.setOnClickListener(v -> confirmDelete(hid));
+            a.pressFx(del);
+            row.addView(del, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        }
+        row.setOnClickListener(v -> {
+            if (sel == hid) { editHospital(hid); return; }
+            sel = hid;
+            a.render();
+        });
+        row.setMinimumHeight(dp(a.tablet() ? 56 : 40));
+        a.pressFx(row);
+        return row;
+    }
+
+    void addHospital() {
+        List<Integer> ids = new ArrayList<>(a.hids());
+        if (ids.size() >= 8) return;
+        int nid = 0;
+        while (nid < 9 && ids.contains(nid)) nid++;
+        ids.add(nid);
+        StringBuilder sb = new StringBuilder();
+        for (int h : ids) { if (sb.length() > 0) sb.append(','); sb.append(h); }
+        a.sp.edit().putString("hids", sb.toString())
+                .putString("h" + nid, "").putString("he" + nid, "")
+                .putInt("hc" + nid, a.PALETTE[nid % a.PALETTE.length]).apply();
+        a.hidsC = null;
+        sel = nid;
+        a.render();
+        editHospital(nid);
+    }
+
+    void confirmDelete(final int hid) {
+        new android.app.AlertDialog.Builder(a)
+                .setMessage(Loc.s(R.string.s54))
+                .setPositiveButton(Loc.s(R.string.s55), (d, w) -> removeHospital(hid))
+                .setNegativeButton(Loc.s(R.string.s8), null).show();
+    }
+
+    void removeHospital(int hid) {
+        List<Integer> ids = new ArrayList<>(a.hids());
+        ids.remove((Integer) hid);
+        StringBuilder sb = new StringBuilder();
+        for (int h : ids) { if (sb.length() > 0) sb.append(','); sb.append(h); }
+        android.content.SharedPreferences.Editor ed = a.sp.edit();
+        ed.putString("hids", sb.toString()).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
+                .remove("htl_" + hid).remove("rate_" + hid);
+        String hf = a.sp.getString("hfilt", "");
+        hf = hf.replace(String.valueOf((char) ('0' + hid)), "");
+        ed.putString("hfilt", hf);
+        for (String k : new ArrayList<>(a.sp.getAll().keySet())) if (k.startsWith("ht_" + hid + "_")) ed.remove(k);
+        ed.apply();
+        a.db().removeHospital(hid);
+        a.dbChanged();
+        a.hidsC = null;
+        sel = ids.isEmpty() ? -1 : ids.get(0);
+        a.animNext = false;
+        a.render();
+    }
+
+    void editHospital(final int hid) {
+        LinearLayout box = a.dialogBox();
+        final android.app.AlertDialog dlg = a.styled(box);
+        box.addView(a.tv(Loc.s(R.string.sb_hosp_name), 17, UiKit.TXT, true));
+        final EditText ar = a.field(a.sp.getString("h" + hid, ""), false);
+        ar.setHint(Loc.s(R.string.sb_ar_hint));
+        final EditText en = a.field(a.sp.getString("he" + hid, ""), false);
+        en.setHint(Loc.s(R.string.sb_en_hint));
+        box.addView(ar, a.gap());
+        box.addView(en, a.gap());
+        final TextView preview = a.tv("", 11, UiKit.MUTED, false);
+        preview.setPadding(dp(2), 0, dp(2), dp(8));
+        box.addView(preview);
+        final Runnable upd = () -> {
+            String arNow = ar.getText().toString().trim();
+            String enNow = en.getText().toString().trim();
+            if (arNow.length() == 0) { preview.setText(""); return; }
+            String shown = enNow.length() > 0 ? enNow : HospName.en(a.getResources(), arNow);
+            preview.setText(Loc.s(R.string.sb_shows_as) + shown);
+        };
+        upd.run();
+        TextWatcher tw = new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
+            public void onTextChanged(CharSequence s, int st, int b, int c) {}
+            public void afterTextChanged(Editable e) { upd.run(); }
+        };
+        ar.addTextChangedListener(tw);
+        en.addTextChangedListener(tw);
+        TextView save = a.tv(Loc.s(R.string.s27), 15, UiKit.ON_ACC, true);
+        save.setGravity(Gravity.CENTER);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(UiKit.ACC);
+        g.setCornerRadius(dp(12));
+        save.setBackground(g);
+        save.setPadding(dp(8), dp(12), dp(8), dp(12));
+        save.setOnClickListener(v -> {
+            a.sp.edit().putString("h" + hid, ar.getText().toString().trim())
+                    .putString("he" + hid, en.getText().toString().trim()).apply();
+            a.hidsC = null;
+            dlg.dismiss();
+            a.render();
+        });
+        box.addView(save);
+        dlg.show();
+        dlg.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+    }
+
+    // ---------- roster + target ----------
+    LinearLayout rosterCard() {
+        LinearLayout c = card();
+        c.addView(head(Glyphs.TARGET, Loc.s(R.string.sb_roster), null, UiKit.MUTED));
+        final List<Integer> ids = a.hids();
+        for (int h : ids) {
+            int t = a.hTarget(h);
+            int unit = a.sp.getInt("htu_" + h, 12);
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(4), 0, 0);
+            row.addView(txt(a.hospName(h), 11.5f, a.hospText(h), false), new LinearLayout.LayoutParams(0, -2, 1));
+            String val = t <= 0 ? Loc.s(R.string.sb_unset)
+                    : Loc.f(R.string.sb_hours_value, MainActivity.ar(t), MainActivity.ar(DataLayer.shiftsFor(t, unit)));
+            row.addView(txt(val, 11.5f, UiKit.INK2, false));
+            c.addView(row);
+        }
+        c.addView(divider());
+        c.addView(kv(Loc.s(R.string.sb_start_day), MainActivity.ar(a.startDay()) + " " + Loc.s(R.string.sb_of_month)));
+        c.addView(kv(Loc.s(R.string.sb_day), a.shiftRange(0)));
+        c.addView(kv(Loc.s(R.string.sb_night), a.shiftRange(ShiftTimes.NIGHT)));
+        int wl = a.sp.getInt("weekLimit", 0);
+        c.addView(kv(Loc.s(R.string.sb_week_limit), wl <= 0 ? Loc.s(R.string.sb_open) : MainActivity.ar(wl)));
+        c.setOnClickListener(v -> openPage(PAGE_ROSTER));
+        a.pressFx(c);
+        return c;
+    }
+
+    LinearLayout alertsCard() {
+        LinearLayout c = card();
+        int on = a.alertCount();
+        c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
+        c.addView(bigValue(MainActivity.ar(on), Loc.f(R.string.sb_of_four, MainActivity.ar(4)), null));
+        LinearLayout dots = new LinearLayout(a);
+        dots.setPadding(0, dp(6), 0, 0);
+        boolean[] st = a.alertStates();
+        for (int i = 0; i < 4; i++) {
+            View d = new View(a);
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(st[i] ? UiKit.ACC : UiKit.LINE);
+            d.setBackground(g);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(8), dp(8));
+            lp.setMarginEnd(dp(4));
+            dots.addView(d, lp);
+        }
+        c.addView(dots);
+        c.addView(divider());
+        c.addView(kv(Loc.s(R.string.sb_before_shift), Loc.f(R.string.sb_minutes, MainActivity.ar(a.sp.getInt("remindPreMin", 60)))));
+        c.addView(kv(Loc.s(R.string.sb_tomorrow), a.tvTime(a.sp.getInt("remindEvening", 20))));
+        c.addView(kv(Loc.s(R.string.sb_wishes), MainActivity.ar(a.sp.getInt("reqDay", 15))));
+        c.addView(kv(Loc.s(R.string.sb_prev12), a.sp.getBoolean("remind", false) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
+        c.setOnClickListener(v -> openPage(PAGE_ALERTS));
+        a.pressFx(c);
+        return c;
+    }
+
+    // ---------- look ----------
+    LinearLayout lookCard() {
+        LinearLayout c = card();
+        String cur = UiKit.THEME_NAME[UiKit.norm(a.sp.getInt("theme", 0))];
+        c.addView(head(Glyphs.MOON, Loc.s(R.string.sb_look), cur, UiKit.ACC));
+        LinearLayout tiles = new LinearLayout(a);
+        tiles.setPadding(0, dp(10), 0, 0);
+        final int[] themes = {1, 0, UiKit.THEME_AMOLED};
+        for (int i = 0; i < themes.length; i++) {
+            final int t = themes[i];
+            final boolean on = UiKit.norm(a.sp.getInt("theme", 0)) == t;
+            LinearLayout tile = new LinearLayout(a);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(on ? UiKit.ACC_SOFT : UiKit.CARD);
+            bg.setCornerRadius(dp(11));
+            bg.setStroke(dp(1), on ? UiKit.ACC : UiKit.LINE);
+            tile.setBackground(bg);
+            tile.setPadding(dp(6), dp(6), dp(6), dp(6));
+            int[] prev = UiKit.previewOf(t);
+            LinearLayout preview = new LinearLayout(a);
+            preview.setOrientation(LinearLayout.VERTICAL);
+            preview.setGravity(Gravity.CENTER_VERTICAL);
+            GradientDrawable pg = new GradientDrawable();
+            pg.setColor(prev[0]);
+            pg.setCornerRadius(dp(7));
+            pg.setStroke(dp(1), UiKit.LINE);
+            preview.setBackground(pg);
+            preview.setPadding(dp(7), dp(6), dp(7), dp(6));
+            for (int q = 0; q < 2; q++) {
+                View bar = new View(a);
+                GradientDrawable b = new GradientDrawable();
+                b.setColor(q == 0 ? prev[3] : prev[1]);
+                b.setCornerRadius(dp(2));
+                bar.setBackground(b);
+                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(q == 0 ? dp(34) : dp(20), dp(4));
+                bl.topMargin = q == 0 ? 0 : dp(4);
+                preview.addView(bar, bl);
+            }
+            tile.addView(preview, new LinearLayout.LayoutParams(-1, dp(30)));
+            TextView lab = txt(UiKit.THEME_NAME[t], 10, on ? UiKit.ACC_INK : UiKit.MUTED, on);
+            lab.setSingleLine(true);
+            lab.setPadding(0, dp(4), 0, 0);
+            tile.addView(lab);
+            tile.setOnClickListener(v -> {
+                a.sp.edit().putInt("theme", t).apply();
+                a.applyTheme(a, t);
+                a.animNext = true;
+                a.render();
+            });
+            a.pressFx(tile);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMarginEnd(i < 2 ? dp(6) : 0);
+            tiles.addView(tile, lp);
+        }
+        c.addView(tiles);
+        TextView more = txt(Loc.s(R.string.sb_more_themes), 10.5f, UiKit.ACC, false);
+        more.setPadding(0, dp(8), 0, 0);
+        more.setOnClickListener(v -> a.ex.themeDialog());
+        c.addView(more);
+        c.addView(divider());
+        c.addView(languageSegment());
+        return c;
+    }
+
+    View languageSegment() {
+        LinearLayout seg = new LinearLayout(a);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(UiKit.S2);
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(dp(1), UiKit.LINE);
+        seg.setBackground(bg);
+        seg.setPadding(dp(3), dp(3), dp(3), dp(3));
+        final String[] modes = {"ar", "en", "device"};
+        final int[] names = {R.string.lang_ar, R.string.lang_en, R.string.lang_dev};
+        final String cur = a.sp.getString("lang", "device");
+        for (int i = 0; i < 3; i++) {
+            final String mode = modes[i];
+            boolean on = cur.equals(mode);
+            TextView t = txt(Loc.s(names[i]), 11, on ? UiKit.TXT : UiKit.MUTED, on);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, dp(7), 0, dp(7));
+            t.setSingleLine(true);
+            if (on) {
+                GradientDrawable g = new GradientDrawable();
+                g.setColor(UiKit.CARD);
+                g.setCornerRadius(dp(8));
+                g.setStroke(dp(1), UiKit.LINE);
+                t.setBackground(g);
+            }
+            t.setOnClickListener(v -> a.switchLang(mode));
+            seg.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return seg;
+    }
+
+    // ---------- backup ----------
+    LinearLayout backupCard() {
+        LinearLayout c = card();
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(a);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(UiKit.ACC_SOFT);
+        g.setCornerRadius(dp(8));
+        box.setBackground(g);
+        box.addView(new Glyphs.Icon(a, Glyphs.DATABASE, UiKit.ACC), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
+        row.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
+        clp.setMarginStart(dp(8));
+        TextView t = txt(Loc.s(R.string.sb_backup), 15, UiKit.TXT, true);
+        TextView sub = txt(a.backupLine(), 10.5f, UiKit.MUTED, false);
+        col.addView(t);
+        col.addView(sub);
+        col.setOnClickListener(v -> openPage(PAGE_BACKUP));
+        row.addView(col, clp);
+        LinearLayout btns = new LinearLayout(a);
+        TextView save = button(Loc.s(R.string.sb_save_now), true, a::backup);
+        TextView restore = button(Loc.s(R.string.sb_restore), false, a::pickBackup);
+        btns.addView(save);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
+        rlp.setMarginStart(dp(6));
+        btns.addView(restore, rlp);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+        blp.setMarginStart(dp(10));
+        row.addView(btns, blp);
+        c.addView(row);
+        return c;
+    }
+
+    // ---------- pages ----------
+    void openPage(int p) {
+        page = p;
+        a.animNext = true;
+        a.render();
+    }
+
+    void rosterPage(LinearLayout root) {
+        List<Integer> ids = a.hids();
+        if (ids.isEmpty()) return;
+        if (sel < 0 || !ids.contains(sel)) sel = ids.get(0);
+        LinearLayout who = card();
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        for (final int h : ids) {
+            TextView p = a.pill(a.hospName(h), a.hospColor(h), h == sel);
+            p.setTextSize(sp(11.5f));
+            p.setOnClickListener(v -> { sel = h; a.render(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            row.addView(p, lp);
+        }
+        who.addView(row);
+        root.addView(who, fullLp());
+
+        final int h = sel;
+        final int unit0 = a.sp.getInt("htu_" + h, 12);
+        final int hours0 = Math.max(0, a.hTarget(h));
+        final double shifts0 = unit0 > 0 ? hours0 / (double) unit0 : hours0 / 12.0;
+
+        LinearLayout tc = card();
+        tc.addView(head(Glyphs.TARGET, Loc.s(R.string.sb_target), null, UiKit.MUTED));
+        final EditText es = a.field(shifts0 > 0 ? DataLayer.num(shifts0) : "", true);
+        es.setContentDescription(Loc.s(R.string.target_shifts));
+        tc.addView(es, a.gap());
+        final TextView hoursLabel = txt("", 12, UiKit.INK2, true);
+        hoursLabel.setPadding(0, dp(2), 0, dp(8));
+        tc.addView(hoursLabel);
+        final int[] unit = {unit0};
+        LinearLayout ur = new LinearLayout(a);
+        final TextView[] pills = new TextView[3];
+        final int[] opts = {12, 18, 24};
+        for (int i = 0; i < 3; i++) {
+            final int u = opts[i];
+            final TextView p = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), UiKit.GREEN, unit[0] == u);
+            p.setTextSize(sp(11.5f));
+            pills[i] = p;
+            p.setOnClickListener(v -> {
+                unit[0] = u;
+                for (int q = 0; q < 3; q++) a.setPillOn(pills[q], UiKit.GREEN, opts[q] == u);
+                saveTarget(h, es.getText().toString(), unit[0]);
+                hoursLabel.setText(hoursText(h));
+            });
+            ur.addView(p, a.weight());
+        }
+        tc.addView(ur);
+        final Runnable apply = () -> {
+            saveTarget(h, es.getText().toString(), unit[0]);
+            hoursLabel.setText(hoursText(h));
+        };
+        es.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
+            public void onTextChanged(CharSequence s, int st, int b, int c) {}
+            public void afterTextChanged(Editable e) { apply.run(); }
+        });
+        hoursLabel.setText(hoursText(h));
+        root.addView(tc, fullLp());
+
+        LinearLayout cc = card();
+        cc.addView(head(Glyphs.CYCLE, Loc.s(R.string.sb_cycle), null, UiKit.MUTED));
+        final EditText sd = a.field(String.valueOf(a.startDay()), true);
+        cc.addView(a.valueRow(Loc.s(R.string.s58s), sd));
+        sd.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
+            public void onTextChanged(CharSequence s, int st, int b, int c) {}
+            public void afterTextChanged(Editable e) {
+                int v = intOf(e.toString(), 1);
+                if (v < 1) v = 1;
+                if (v > 28) v = 28;
+                a.sp.edit().putInt("startday", v).apply();
+                a.periodOffset = a.reqMode ? 1 : 0;
+            }
+        });
+        final EditText wl = a.field(String.valueOf(a.sp.getInt("weekLimit", 0)), true);
+        cc.addView(a.valueRow(Loc.s(R.string.s59s), wl));
+        wl.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
+            public void onTextChanged(CharSequence s, int st, int b, int c) {}
+            public void afterTextChanged(Editable e) {
+                int v = intOf(e.toString(), 0);
+                if (v < 0) v = 0;
+                a.sp.edit().putInt("weekLimit", v).apply();
+            }
+        });
+        root.addView(cc, fullLp());
+
+        LinearLayout sc = card();
+        sc.addView(head(Glyphs.CLOCK, Loc.s(R.string.shift_times), null, UiKit.MUTED));
+        sc.addView(txt(Loc.s(R.string.shift_times_hint), 10.5f, UiKit.MUTED, false));
+        for (int k = 0; k < 10; k++) {
+            if (!ShiftTimes.timed(k) || ShiftStore.retired(k)) continue;
+            LinearLayout rowT = new LinearLayout(a);
+            rowT.setGravity(Gravity.CENTER_VERTICAL);
+            rowT.setPadding(0, dp(4), 0, 0);
+            TextView nm = txt(MainActivity.KIND_NAME[k], 12, UiKit.TXT, true);
+            rowT.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
+            boolean combo = (k == ShiftTimes.AC || k == ShiftTimes.BC);
+            if (!combo) {
+                final int kk = k;
+                final EditText e1 = a.field(String.valueOf(ShiftTimes.start(k) / 60), true);
+                e1.setContentDescription(MainActivity.KIND_NAME[k]);
+                LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(dp(52), -2);
+                lp1.setMarginEnd(dp(5));
+                e1.addTextChangedListener(new TextWatcher() {
+                    public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
+                    public void onTextChanged(CharSequence s, int st, int b, int c) {}
+                    public void afterTextChanged(Editable e) {
+                        int v = intOf(e.toString(), ShiftTimes.start(kk) / 60);
+                        if (v < 0) v = 0;
+                        if (v > 23) v = 23;
+                        a.sp.edit().putInt("st_" + kk, v * 60).apply();
+                        a.applyTimes(a.sp);
+                    }
+                });
+                rowT.addView(e1, lp1);
+            }
+            final int kk = k;
+            final EditText e2 = a.field(String.valueOf(ShiftTimes.hours(k)), true);
+            e2.setContentDescription(MainActivity.KIND_NAME[k]);
+            e2.addTextChangedListener(new TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
+                public void onTextChanged(CharSequence s, int st, int b, int c) {}
+                public void afterTextChanged(Editable e) {
+                    int v = intOf(e.toString(), ShiftTimes.hours(kk));
+                    if (v < 1) v = 1;
+                    if (v > 24) v = 24;
+                    a.sp.edit().putInt("sh_" + kk, v).apply();
+                    a.applyTimes(a.sp);
+                }
+            });
+            rowT.addView(e2, new LinearLayout.LayoutParams(dp(52), -2));
+            sc.addView(rowT);
+        }
+        root.addView(sc, fullLp());
+    }
+
+    static int intOf(String s, int dflt) {
+        try { return Integer.parseInt(s.trim()); } catch (Exception e) { return dflt; }
+    }
+
+    String hoursText(int h) {
+        int unit = a.sp.getInt("htu_" + h, 12);
+        int hours = a.sp.getInt("htl_" + h, 0);
+        return Loc.f(R.string.sb_hours_value, MainActivity.ar(hours), MainActivity.ar(DataLayer.shiftsFor(hours, unit)));
+    }
+
+    void saveTarget(int h, String shiftsText, int unit) {
+        double v = 0;
+        try { v = Double.parseDouble(shiftsText.trim()); } catch (Exception ignored) {}
+        int hours = (int) Math.round(Math.max(0, v) * unit);
+        a.sp.edit().putInt("ht_" + h + "_" + DataLayer.key(a.periodStart()), hours)
+                .putInt("htl_" + h, hours).putInt("htu_" + h, unit).apply();
+        a.animNext = false;
+    }
+
+    void alertsPage(LinearLayout root) {
+        LinearLayout c = card();
+        c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
+        final Runnable save = () -> a.rescheduleReminders();
+        final boolean[] pre = {a.sp.getBoolean("remindPre", false)};
+        c.addView(a.switchRow(Loc.s(R.string.s62), pre, () -> {
+            a.sp.edit().putBoolean("remindPre", pre[0]).apply();
+            save.run();
+        }));
+        final boolean[] one = {a.sp.getBoolean("remind1h", true)};
+        c.addView(a.switchRow(Loc.s(R.string.pre_1h_toggle), one, () -> {
+            a.sp.edit().putBoolean("remind1h", one[0]).apply();
+            save.run();
+        }));
+        final boolean[] req = {a.sp.getBoolean("remindReq", false)};
+        c.addView(a.switchRow(Loc.s(R.string.s63), req, () -> {
+            a.sp.edit().putBoolean("remindReq", req[0]).apply();
+            save.run();
+        }));
+        final boolean[] twelve = {a.sp.getBoolean("remind", false)};
+        c.addView(a.switchRow(Loc.s(R.string.sb_prev12), twelve, () -> {
+            a.sp.edit().putBoolean("remind", twelve[0]).apply();
+            save.run();
+        }));
+        final EditText rd = a.field(String.valueOf(a.sp.getInt("reqDay", 15)), true);
+        c.addView(a.valueRow(Loc.s(R.string.s64s), rd));
+        rd.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int st, int c2, int af) {}
+            public void onTextChanged(CharSequence s, int st, int b, int c2) {}
+            public void afterTextChanged(Editable e) {
+                int v = intOf(e.toString(), 15);
+                if (v < 1) v = 1;
+                if (v > 28) v = 28;
+                a.sp.edit().putInt("reqDay", v).apply();
+                a.rescheduleReminders();
+            }
+        });
+        root.addView(c, fullLp());
+    }
+
+    void lookPage(LinearLayout root) {
+        LinearLayout c = card();
+        c.addView(head(Glyphs.MOON, Loc.s(R.string.sb_look), null, UiKit.MUTED));
+        for (final int t : new int[]{0, 1, 2, 3, 4, UiKit.THEME_AMOLED}) {
+            final boolean on = UiKit.norm(a.sp.getInt("theme", 0)) == t;
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(dp(40));
+            row.setPadding(dp(6), dp(4), dp(6), dp(4));
+            if (on) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(UiKit.ACC_SOFT);
+                bg.setCornerRadius(dp(10));
+                row.setBackground(bg);
+            }
+            int[] prev = UiKit.previewOf(t);
+            View dot = new View(a);
+            GradientDrawable dg = new GradientDrawable();
+            dg.setShape(GradientDrawable.OVAL);
+            dg.setColor(prev[0]);
+            dg.setStroke(dp(1), UiKit.LINE);
+            dot.setBackground(dg);
+            row.addView(dot, new LinearLayout.LayoutParams(dp(16), dp(16)));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+            tl.setMarginStart(dp(9));
+            row.addView(txt(UiKit.THEME_NAME[t], 12, on ? UiKit.ACC_INK : UiKit.TXT, on), tl);
+            if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, UiKit.ACC), new LinearLayout.LayoutParams(dp(16), dp(16)));
+            row.setOnClickListener(v -> {
+                a.sp.edit().putInt("theme", t).apply();
+                a.applyTheme(a, t);
+                a.animNext = true;
+                a.render();
+            });
+            a.pressFx(row);
+            c.addView(row);
+        }
+        root.addView(c, fullLp());
+
+        LinearLayout more = card();
+        final boolean[] sbg = {a.sp.getBoolean("staticBg", false)};
+        more.addView(a.switchRow(Loc.s(R.string.s65), sbg, () -> {
+            a.sp.edit().putBoolean("staticBg", sbg[0]).apply();
+            if (a.aurora != null) { a.aurora.stop(); a.aurora.start(); }
+        }));
+        final boolean[] inS = {a.sp.getBoolean("inShifts", true)};
+        more.addView(a.switchRow(Loc.s(R.string.in_shifts), inS, () -> {
+            a.sp.edit().putBoolean("inShifts", inS[0]).apply();
+            a.animNext = false;
+            a.render();
+        }));
+        root.addView(more, fullLp());
+
+        LinearLayout lang = card();
+        lang.addView(head(Glyphs.PALETTE, Loc.s(R.string.lang_label), null, UiKit.MUTED));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(8);
+        lang.addView(languageSegment(), lp);
+        root.addView(lang, fullLp());
+    }
+
+    void backupPage(LinearLayout root) {
+        LinearLayout c = card();
+        c.addView(head(Glyphs.DATABASE, Loc.s(R.string.sb_backup), null, UiKit.MUTED));
+        TextView sub = txt(a.backupLine(), 10.5f, UiKit.MUTED, false);
+        sub.setPadding(0, dp(4), 0, dp(6));
+        c.addView(sub);
+        LinearLayout row = new LinearLayout(a);
+        row.setPadding(0, dp(4), 0, 0);
+        row.addView(button(Loc.s(R.string.sb_save_now), true, a::backup), a.weight());
+        TextView restore = button(Loc.s(R.string.sb_restore), false, a::pickBackup);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, -2, 1);
+        rl.setMarginStart(dp(6));
+        row.addView(restore, rl);
+        c.addView(row);
+        root.addView(c, fullLp());
+
+        LinearLayout auto = card();
+        final boolean[] ab = {a.sp.getBoolean("autoBackup", false)};
+        auto.addView(a.switchRow(Loc.s(R.string.auto_backup), ab,
+                () -> a.sp.edit().putBoolean("autoBackup", ab[0]).apply()));
+        TextView pick = button(Loc.s(R.string.pick_folder), false, a::pickBackupFolder);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-1, -2);
+        pl.topMargin = dp(8);
+        auto.addView(pick, pl);
+        auto.addView(a.note(Loc.s(R.string.folder_note)));
+        root.addView(auto, fullLp());
+    }
+}

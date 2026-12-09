@@ -19,7 +19,12 @@ final class Loc {
 
     static void attach(Context c) {
         if (c == null) return;
-        Resources r = c.getResources();
+        // The app-wide language choice lives in the "shifts" prefs, and a background worker (the reminder, the
+        // widget) hands us the bare application context, whose resources follow the phone. Wrapping it first is
+        // what keeps one language across the whole app: before this, a worker could flip every later screen to
+        // the phone's language while the tab bar kept the one picked in settings.
+        Resources r;
+        try { r = MainActivity.withLang(c).getResources(); } catch (Throwable t) { r = c.getResources(); }
         if (r == null) return;
         res = r;
         try { en = !r.getBoolean(R.bool.is_arabic); } catch (Exception e) { en = true; }

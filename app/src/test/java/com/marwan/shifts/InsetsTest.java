@@ -57,12 +57,12 @@ public class InsetsTest {
 
         assertEquals("title clears the status bar", STATUS + a.dp(10), a.root.getPaddingTop());
         assertEquals("tab bar sits above the gesture handle", GESTURE + a.dp(14), tabBottom(a));
-        assertEquals("the scrolling column ends above the bar", GESTURE + a.barSpace(), columnBottom(a));
+        assertEquals("the scrolling column ends above the bar", GESTURE + a.barSpace() + a.barGap(), columnBottom(a));
 
         // three button navigation is taller: everything must move up by the difference
         dispatch(a, STATUS, 0, BUTTONS, 0, 0);
         assertEquals(BUTTONS + a.dp(14), tabBottom(a));
-        assertEquals(BUTTONS + a.barSpace(), columnBottom(a));
+        assertEquals(BUTTONS + a.barSpace() + a.barGap(), columnBottom(a));
 
         // a cutout in landscape pushes the content in from the sides
         dispatch(a, STATUS, 0, GESTURE, 60, 60);
