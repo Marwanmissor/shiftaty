@@ -291,7 +291,7 @@ class SettingsScreen {
         c.setPadding(dp(14), dp(3), dp(14), dp(3));
         final List<Integer> ids = a.hids();
 
-        String mode = UiKit.THEME_NAME[UiKit.norm(UiKit.stored(a.sp))];
+        String mode = UiKit.THEME_NAME[UiKit.concrete(a, UiKit.stored(a.sp))];
         c.addView(sheetRow(Loc.s(R.string.st_row_look), a.langLabel() + " \u00b7 " + mode,
                 chip("\u0639\u0631\u0628\u064a / EN", () -> {
                     a.switchLang(Loc.en ? "ar" : "en");
@@ -749,7 +749,7 @@ class SettingsScreen {
     // ---------- look ----------
     LinearLayout lookCard() {
         LinearLayout c = card();
-        String cur = UiKit.THEME_NAME[UiKit.norm(UiKit.stored(a.sp))];
+        String cur = UiKit.THEME_NAME[UiKit.concrete(a, UiKit.stored(a.sp))];
         c.addView(head(Glyphs.MOON, Loc.s(R.string.sb_look), cur, UiKit.ACC));
         LinearLayout tiles = new LinearLayout(a);
         tiles.setPadding(0, dp(10), 0, 0);
@@ -1099,9 +1099,11 @@ class SettingsScreen {
     void lookPage(LinearLayout root) {
         LinearLayout c = card();
         c.addView(head(Glyphs.MOON, Loc.s(R.string.sb_look), null, UiKit.MUTED));
-        for (int ti = 0; ti < UiKit.themeCount(); ti++) {
-            final int t = ti;   // the whole table, so a theme added to it appears here with nothing else to change
-            final boolean on = UiKit.norm(UiKit.stored(a.sp)) == t;
+        final int curRow = UiKit.pickRowOf(UiKit.norm(UiKit.stored(a.sp)));
+        for (int ti = 0; ti < UiKit.PICK.length; ti++) {
+            // the picker's rows: a direction is one choice, and its night side follows the phone
+            final int t = UiKit.PICK[ti];
+            final boolean on = curRow == ti;
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setMinimumHeight(dp(40));
@@ -1112,7 +1114,7 @@ class SettingsScreen {
                 bg.setCornerRadius(dp(10));
                 row.setBackground(bg);
             }
-            int[] prev = UiKit.previewOf(t);
+            int[] prev = UiKit.previewOf(UiKit.concrete(a, t));
             View dot = new View(a);
             GradientDrawable dg = new GradientDrawable();
             dg.setShape(GradientDrawable.OVAL);

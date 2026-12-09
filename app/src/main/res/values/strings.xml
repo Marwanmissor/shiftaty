@@ -44,6 +44,14 @@
   <item>Deep Clinical Blue, night</item>
   <item>High Contrast</item>
   <item>High Contrast, night</item>
+  <item>Ink</item>
+  <item>Ink, night</item>
+  <item>Emerald</item>
+  <item>Emerald, night</item>
+  <item>Sandstone</item>
+  <item>Sandstone, night</item>
+  <item>Swiss Print</item>
+  <item>Swiss Print, night</item>
   </string-array>
   <string-array name="status_names">
     <item>Early</item><item>Late</item><item>Deduct</item><item>Leave</item><item>Absent</item>
