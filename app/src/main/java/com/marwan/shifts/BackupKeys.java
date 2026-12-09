@@ -1,0 +1,35 @@
+package com.marwan.shifts;
+
+/**
+ * What a backup file may carry (pure logic, unit tested). Every saved setting has one fixed type; a restore that
+ * wrote a value of another type would crash the app on its next start, so the type of each key is checked.
+ */
+final class BackupKeys {
+    private BackupKeys() {}
+
+    /** 's' string, 'i' int, 'b' boolean, 0 = not part of a backup (this phone's own folder choice, alarms, bookkeeping). */
+    static char type(String k) {
+        if (k == null) return 0;
+        if (k.matches("[dr]_\\d{4}-\\d{2}-\\d{2}|n_\\d{4}-\\d{2}-\\d{2}_\\d+|h\\d|he\\d|hids|hfilt|swaps|recent|pattern|rate|rate_\\d|lang")) return 's';
+        if (k.matches("hc\\d|ht_\\d_\\d{4}-\\d{2}-\\d{2}|htl_\\d|htu_\\d|target|tgtUnit|startday|reqDay|lasthosp|theme|leaveTotal|rateMode|weekLimit|st_\\d|sh_\\d")) return 'i';
+        if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|inShifts")) return 'b';
+        return 0;
+    }
+
+    static boolean allowed(String k) { return type(k) != 0; }
+
+    /** Keeps a restored number inside what the screens can show. */
+    static int clamp(String k, int v) {
+        if (k.equals("startday") || k.equals("reqDay")) return Math.max(1, Math.min(28, v));
+        if (k.equals("target")) return Math.max(12, Math.min(2000, v));
+        if (k.equals("tgtUnit") || k.startsWith("htu_")) return v == 18 || v == 24 ? v : 12;
+        if (k.startsWith("st_")) return Math.max(0, Math.min(1439, v));
+        if (k.startsWith("sh_")) return Math.max(1, Math.min(24, v));
+        if (k.equals("weekLimit")) return Math.max(0, Math.min(168, v));
+        if (k.equals("leaveTotal")) return Math.max(0, Math.min(365, v));
+        if (k.equals("rateMode")) return v == 1 ? 1 : 0;
+        if (k.equals("lasthosp")) return Math.max(0, Math.min(9, v));
+        if (k.startsWith("ht_") || k.startsWith("htl_")) return Math.max(0, Math.min(1000, v));
+        return v;
+    }
+}

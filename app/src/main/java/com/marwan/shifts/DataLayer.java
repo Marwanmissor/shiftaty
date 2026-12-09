@@ -1,0 +1,349 @@
+package com.marwan.shifts;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.ImageView;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+
+abstract class DataLayer extends UiKit {
+    SharedPreferences sp;
+    LinearLayout root;
+    AuroraView aurora;
+    Extras ex;
+    Quick qk;
+    int periodOffset = 0;
+    // ---------- data ----------
+    static final int[] PALETTE = {0xFF6FA8DC, 0xFFC27BA0, 0xFF6AA84F, 0xFFE0A13A, 0xFF8E7CC3, 0xFFD9625E, 0xFFE69138, 0xFFA2B84A, 0xFF5B8DEF, 0xFF45A89A};
+    List<Integer> hidsC = null;
+    List<Integer> hids() {
+        if (hidsC != null) return hidsC;
+        List<Integer> r = new ArrayList<>();
+        String v = sp.getString("hids", "0");
+        for (String x : v.split(",")) if (x.length() == 1 && ShiftStore.dig(x.charAt(0))) r.add(x.charAt(0) - '0');
+        if (r.isEmpty()) r.add(0);
+        hidsC = r;
+        return r;
+    }
+    /**
+     * The name for the phone's language. In English: what he typed in the English field, else the ordinary
+     * words translated and the rest spelled phonetically, else the Arabic name itself rather than blank.
+     */
+    String hospName(int i) {
+        String a = sp.getString("h" + i, "").trim(), e = sp.getString("he" + i, "").trim();
+        if (Loc.en) {
+            if (e.length() > 0) return e;
+            String auto = HospName.en(getResources(), a);
+            if (auto.length() > 0) return auto;
+            return a.length() > 0 ? a : Loc.s(R.string.s18) + ar(i + 1);
+        }
+        return a.length() > 0 ? a : (e.length() > 0 ? e : Loc.s(R.string.s18) + ar(i + 1));
+    }
+    String hospNameAr(int i) { return sp.getString("h" + i, ""); }
+    String hospNameEn(int i) { return sp.getString("he" + i, ""); }
+    /** v4.2.2 shipped two prefilled English names; he does not want any fixed names, so clear exactly those. */
+    void cleanSeededEnglishNames() {
+        if (sp.getBoolean("clean_en", false)) return;
+        SharedPreferences.Editor e = sp.edit();
+        for (int i = 0; i < 10; i++) {
+            String v = sp.getString("he" + i, "");
+            if (v.equals("Sednaoui Hospital") || v.equals("Air Force Specialized Hospital")) e.remove("he" + i);
+        }
+        e.putBoolean("clean_en", true).apply();
+    }
+    /** The key of a day that is delta days away from this one. */
+    String dayShift(String k, int delta) {
+        String[] p = k.split("-");
+        Calendar c = Calendar.getInstance();
+        c.set(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[2]), 12, 0, 0);
+        c.add(Calendar.DAY_OF_MONTH, delta);
+        return key(c);
+    }
+
+    /** True when two shifts on this day (or one running in from the night before) overlap in real time. */
+    boolean clashOn(String k) {
+        List<long[]> iv = new ArrayList<>();
+        for (int[] s : shiftsOn(dayShift(k, -1))) iv.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], -1)));
+        for (int[] s : shiftsOn(k)) iv.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], 0)));
+        for (int i = 0; i < iv.size(); i++)
+            for (int j = i + 1; j < iv.size(); j++)
+                if (iv.get(i)[0] < iv.get(j)[1] && iv.get(j)[0] < iv.get(i)[1]) return true;
+        return false;
+    }
+
+    void migrate() {
+        if (sp.contains("hids")) return;
+        SharedPreferences.Editor e = sp.edit();
+        if (sp.getAll().size() > 0) {
+            e.putString("hids", "0,1");
+            e.putInt("hc0", PALETTE[0]).putInt("hc1", PALETTE[1]);
+        } else {
+            e.putString("hids", "0").putString("h0", "").putInt("hc0", PALETTE[0]);
+        }
+        e.apply();
+    }
+    /**
+     * Per-hospital targets used to be saved as a number of shifts (16, 17...); they are hours now (192, 204...).
+     * A small old value cannot be a real number of hours, so it is converted once. Runs again after a restore.
+     * 4.4.2 dropped the one combined target: a hospital that has never had a target of its own starts from the
+     * old combined number instead of losing it. The old key is left alone, so an older backup still restores.
+     */
+    void migrateTargets(boolean force) {
+        if (!force && sp.getBoolean("ht_hours", false)) return;
+        SharedPreferences.Editor e = sp.edit();
+        for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+            String k = en.getKey();
+            if ((k.startsWith("ht_") || k.startsWith("htl_")) && en.getValue() instanceof Integer) {
+                int v = (Integer) en.getValue();
+                if (ShiftStore.targetHours(v) != v) e.putInt(k, ShiftStore.targetHours(v));
+            }
+        }
+        if (sp.contains("target")) {
+            int old = ShiftStore.targetHours(sp.getInt("target", 0));
+            if (old > 0) for (int h : hids()) if (!sp.contains("htl_" + h)) e.putInt("htl_" + h, old);
+        }
+        e.putBoolean("ht_hours", true).apply();
+    }
+    /** The target is typed in shifts and stored in hours, so old saved hours read back as shifts. */
+    static int shiftsToHours(int shifts) { return Math.max(0, shifts) * 12; }
+    static int hoursToShifts(int hours) { return (int) Math.round(hours / 12.0); }
+    /** How many target shifts a saved hour value means, for the shift length he picked (12, 18 or 24). */
+    /** Does he read his progress in shifts or in hours? Editable, defaults to shifts. */
+    boolean inShifts() { return sp.getBoolean("inShifts", true); }
+    /** A duration in the unit he picked: 84 hours or 7 shifts (12 hours each). */
+    String du(double hours) { return Loc.f(R.string.unit_fmt, duNum(hours), duUnit()); }
+    String duNum(double hours) { return inShifts() ? hrs(Math.round(hours / 12.0 * 10) / 10.0) : hrs(hours); }
+    String duUnit() { return Loc.s(inShifts() ? R.string.unit_shifts : R.string.unit_hours); }
+
+    static int shiftsFor(int hours, int unit) { return unit <= 0 ? hoursToShifts(hours) : (int) Math.round((double) hours / unit); }
+    /** A number as he would type it: whole numbers plain, halves as 8.5. */
+    static String num(double v) {
+        if (Math.abs(v - Math.rint(v)) < 0.001) return String.valueOf((long) Math.rint(v));
+        return String.format(java.util.Locale.US, "%.1f", v);
+    }
+    int startDay() { return sp.getInt("startday", 1); }
+    static String key(int y, int m, int d) { return String.format(java.util.Locale.US, "%04d-%02d-%02d", y, m + 1, d); }
+    static String key(Calendar c) { return key(c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)); }
+    // one shift per hospital per day; off/leave replace everything; a work shift replaces off/leave
+    void putShift(String k, List<int[]> l, int kind, int hosp) {
+        for (int[] x : l) if (x[0] == kind && x[1] == hosp && !off(kind)) return;
+        for (int i = l.size() - 1; i >= 0; i--) {
+            int[] x = l.get(i);
+            if (off(kind) || off(x[0]) || x[1] == hosp) { delNote(k, x); l.remove(i); }
+        }
+        l.add(new int[]{kind, hosp, 0});
+    }
+    java.util.Map<String, String> undoSnap; String undoDay = ""; long undoAt = 0;
+    void noteRecent(int kind, int hosp) {
+        String it = kind + ":" + hosp;
+        List<String> r = new ArrayList<>();
+        r.add(it);
+        for (String x : sp.getString("recent", "").split(",")) if (x.length() > 2 && !x.equals(it) && r.size() < 3) r.add(x);
+        StringBuilder sb = new StringBuilder();
+        for (String x : r) { if (sb.length() > 0) sb.append(','); sb.append(x); }
+        sp.edit().putString("recent", sb.toString()).apply();
+    }
+    boolean picked = false, animNext = true, curAnim = false; int cellN = 0;
+    /** After a save, the day's cell on the calendar swells once so the change is seen. */
+    void bumpDay(String k) { View v = cellViews.get(k); if (v != null) { v.setAlpha(1f); Glass.bump(v); } }
+    // ---------- navigation state ----------
+    static final int TAB_TODAY = 0, TAB_CAL = 1, TAB_STATS = 2, TAB_TOOLS = 3;
+    int tab = TAB_TODAY;
+    /** Each tab that browses periods keeps its own mode/period; reqMode and periodOffset always describe the tab on screen. */
+    boolean calReq = false; int calOff = 0, stOff = 0;
+    int insetTop = 0, insetBottom = 0, insetSide = 0;
+    Glass.TabBar tabBar;
+    View overlay;
+    boolean overlayAnim = true;
+    boolean reqMode = false;
+    String pre() { return reqMode ? "r_" : "d_"; }
+    List<int[]> shiftsOn(String k) { return shiftsOnL(pre(), k); }
+    /** The target of one hospital, in hours (0 = he has not set one). There is no combined target any more. */
+    int hTarget(int h) {
+        String k = "ht_" + h + "_" + key(periodStart());
+        return sp.contains(k) ? sp.getInt(k, 0) : sp.getInt("htl_" + h, 0);
+    }
+    final java.util.HashMap<String, List<int[]>> parseCache = new java.util.HashMap<>();
+    SharedPreferences.OnSharedPreferenceChangeListener cacheL;
+    SharedPreferences.Editor batch;
+    RosterDb db() { return RosterDb.get(this); }
+    boolean batchTx = false, batchOk = true;
+    void beginBatch() { batch = sp.edit(); db().begin(); batchTx = true; batchOk = true; }
+    void batchFail() { batchOk = false; }
+    void endBatch() {
+        if (batch != null) { batch.apply(); batch = null; }
+        if (batchTx) { batchTx = false; db().end(batchOk); }
+        dbChanged();
+    }
+    void dbChanged() { synchronized (parseCache) { parseCache.clear(); } }
+    /** Load a range of days into the parse cache with one query instead of one query per day. */
+    void prefetch(String pf, Calendar from, Calendar to) {
+        boolean need = false;
+        Calendar c = (Calendar) from.clone();
+        synchronized (parseCache) {
+            while (!c.after(to)) { if (!parseCache.containsKey(pf + key(c))) { need = true; break; } c.add(Calendar.DAY_OF_MONTH, 1); }
+        }
+        if (!need) return;
+        java.util.Map<String, String> m = db().getDays(pf, key(from), key(to));
+        boolean[] act = new boolean[10];
+        for (int h : hids()) act[h] = true;
+        c = (Calendar) from.clone();
+        synchronized (parseCache) {
+            while (!c.after(to)) {
+                String k = key(c), ck = pf + k;
+                if (!parseCache.containsKey(ck)) { String s = m.get(k); parseCache.put(ck, s == null ? new ArrayList<int[]>() : ShiftStore.parse(s, act)); }
+                c.add(Calendar.DAY_OF_MONTH, 1);
+            }
+        }
+    }
+    String note(String k, int[] s) { return db().getNote(k, s[0], s[1]); }
+    void setNote(String k, int[] s, String t) { db().setNote(k, s[0], s[1], t); }
+    void delNote(String k, int[] s) { db().setNote(k, s[0], s[1], null); }
+    SharedPreferences.Editor ed() { return batch != null ? batch : sp.edit(); }
+    void done(SharedPreferences.Editor e) { if (e != batch) e.apply(); }
+    List<int[]> shiftsOnL(String pf, String k) {
+        String ck = pf + k;
+        List<int[]> c;
+        synchronized (parseCache) { c = parseCache.get(ck); }
+        if (c == null) {
+            String s = db().getDay(pf, k);
+            if (s.length() == 0) c = new ArrayList<>();
+            else {
+                boolean[] act = new boolean[10];
+                for (int h : hids()) act[h] = true;
+                c = ShiftStore.parse(s, act);
+            }
+            synchronized (parseCache) { parseCache.put(ck, c); }
+        }
+        List<int[]> r = new ArrayList<>(c.size());
+        for (int[] x : c) r.add(x.clone());
+        return r;
+    }
+    // undo support: snapshot raw values of days (both layers + notes), restore later
+    java.util.LinkedHashMap<String, String> snapDays(java.util.Collection<String> days) {
+        java.util.LinkedHashMap<String, String> m = new java.util.LinkedHashMap<>();
+        for (String d : new java.util.HashSet<>(days)) {
+            m.put("d_" + d, db().getRaw("d_" + d)); m.put("r_" + d, db().getRaw("r_" + d));
+            for (String nk : db().noteKeys(d)) m.put(nk, db().getRaw(nk));
+        }
+        return m;
+    }
+    void restoreSnap(java.util.Map<String, String> m, java.util.Collection<String> days) {
+        beginBatch();
+        try {
+            for (String d : new java.util.HashSet<>(days)) for (String nk : db().noteKeys(d)) if (!m.containsKey(nk)) db().putRaw(nk, null);
+            for (java.util.Map.Entry<String, String> x : m.entrySet()) db().putRaw(x.getKey(), x.getValue());
+        } catch (RuntimeException bx) { batchFail(); throw bx; } finally { endBatch(); }
+        syncOut(); render();
+    }
+    interface Done { void ok(Object r); }
+    /** The progress overlay. Kept in a field so it can always be cleared, including after the app returns from a share sheet. */
+    AlertDialog busy;
+    void closeBusy() {
+        AlertDialog d = busy;
+        busy = null;
+        if (d == null) return;
+        try { if (d instanceof SheetDialog) ((SheetDialog) d).closeNow(); else d.dismiss(); } catch (Exception ignored) {}
+    }
+    void work(final java.util.concurrent.Callable<Object> job, final Done done) {
+        closeBusy();
+        LinearLayout b = dialogBox();
+        b.setGravity(Gravity.CENTER);
+        android.widget.ProgressBar pb = new android.widget.ProgressBar(this);
+        b.addView(pb, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        TextView t = tv(Loc.s(R.string.s21), 16, CYAN, true); t.setGravity(Gravity.CENTER); t.setPadding(0, dp(10), 0, 0);
+        b.addView(t);
+        final AlertDialog dlg = styled(b);
+        dlg.setCancelable(false);
+        busy = dlg;
+        dlg.show();
+        new Thread(() -> {
+            Object r = null; String err = null;
+            try { r = job.call(); } catch (Exception e0) { err = e0.getMessage() != null ? e0.getMessage() : e0.getClass().getSimpleName(); } catch (OutOfMemoryError oom) { err =Loc.s(R.string.k5); }
+            final Object fr = r; final String fe = err;
+            runOnUiThread(() -> {
+                if (busy == dlg) closeBusy(); else try { dlg.dismiss(); } catch (Exception ignored) {}
+                if (isFinishing()) return;
+                if (fe != null) new AlertDialog.Builder(this).setMessage(Loc.s(R.string.s22) + fe).setPositiveButton(Loc.s(R.string.s23), null).show();
+                else done.ok(fr);
+            });
+        }).start();
+    }
+    android.widget.FrameLayout fl;
+    View undoBar;
+    void showUndo(String msg, final Runnable undo) {
+        if (undoBar != null) { fl.removeView(undoBar); undoBar = null; }
+        final LinearLayout b = new LinearLayout(this);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setBackground(Glass.surface(26, CYAN, 1f));
+        b.setPadding(dp(18), dp(8), dp(8), dp(8));
+        b.addView(tv(msg, 14, TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView u = pill(Loc.s(R.string.s24), CYAN, true);
+        u.setOnClickListener(v -> { fl.removeView(b); if (undoBar == b) undoBar = null; undo.run(); });
+        b.addView(u, new LinearLayout.LayoutParams(-2, -2));
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        lp.setMargins(dp(16), 0, dp(16), dp(98) + insetBottom);
+        fl.addView(b, lp);
+        undoBar = b;
+        b.setAlpha(0f); b.setTranslationY(dp(40));
+        b.animate().alpha(1f).translationY(0).setDuration(560).setInterpolator(Glass.SPRING).start();
+        b.postDelayed(() -> {
+            if (undoBar == b) { undoBar = null; b.animate().alpha(0f).translationY(dp(30)).setDuration(220).withEndAction(() -> fl.removeView(b)).start(); }
+        }, 5000);
+    }
+    void saveShifts(String k, List<int[]> l) { saveShifts(k, l, true); }
+    void saveShifts(String k, List<int[]> l, boolean notify) {
+        String enc = ShiftStore.encode(l);
+        db().putDay(pre(), k, enc);
+        synchronized (parseCache) { parseCache.remove(pre() + k); }
+        if (notify) syncOut();
+    }
+    /** One background thread for alarms/widget work, so saving never waits for AlarmManager. */
+    static final java.util.concurrent.ExecutorService WORK = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "sync"); t.setDaemon(true); return t; });
+    final java.util.concurrent.atomic.AtomicBoolean syncPending = new java.util.concurrent.atomic.AtomicBoolean(false);
+    void syncOut() { if (!reqMode) syncNow(); }
+    /** Re-arm reminders and refresh the widget (coalesced: many saves in a row cost one run). */
+    void syncNow() {
+        if (!syncPending.compareAndSet(false, true)) return;
+        final Context app = getApplicationContext();
+        WORK.execute(() -> {
+            syncPending.set(false);
+            try { Reminder.rescheduleAll(app); ShiftWidget.refresh(app); } catch (Exception ignored) {}
+        });
+    }
+    Calendar today() {
+        Calendar c = Calendar.getInstance();
+        c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
+        return c;
+    }
+    Calendar periodStart() { return PeriodCalc.start(today(), startDay(), periodOffset); }
+    int sc(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER) : hospColor(s[1]); }
+    String shiftLabel(int[] s) { return off(s[0]) ? KIND_NAME[s[0]] : KIND_NAME[s[0]] + " ● " + hospName(s[1]); }
+    Calendar periodEnd() { return PeriodCalc.end(periodStart()); }
+    boolean selMode = false;
+    java.util.TreeSet<String> selected = new java.util.TreeSet<>();
+    int hospText(int h) { return txtOn(hospColor(h)); }
+    int scText(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER) : hospText(s[1]); }
+    int hospColor(int h) { return matte(sp.getInt("hc" + h, PALETTE[h % PALETTE.length])); }
+    int fillOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? HDR : AMBER) : hospColor(s[1]); }
+    int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? TXT : Color.BLACK) : (lum(hospColor(s[1])) ? Color.BLACK : Color.WHITE); }
+    String kindLbl(int[] s) { return KIND_NAME[s[0]] + (!reqMode && s.length > 2 ? stMarks(s[2]) : ""); }
+}

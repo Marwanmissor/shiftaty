@@ -1,0 +1,136 @@
+package com.marwan.shifts;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Insets;
+import android.os.Looper;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.Calendar;
+import org.junit.Test;
+import static org.junit.Assert.*;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+/**
+ * The window is edge to edge: the app draws under the status bar, the gesture bar and the display
+ * cutout, and pads its own content by the insets it is given. This dispatches real insets into the
+ * content view and checks where the title, the scrolling column and the floating tab bar end up.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class InsetsTest {
+
+    static final int STATUS = 72;      // 24dp at xxhdpi, a normal status bar
+    static final int GESTURE = 72;     // 24dp, the gesture handle
+    static final int BUTTONS = 144;    // 48dp, three button navigation
+
+    static void dispatch(MainActivity a, int top, int ime, int bottom, int left, int right) {
+        WindowInsets in = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.statusBars(), Insets.of(left, top, right, 0))
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, bottom))
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, ime))
+                .build();
+        a.fl.dispatchApplyWindowInsets(in);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+    }
+
+    static int tabBottom(MainActivity a) {
+        return ((FrameLayout.LayoutParams) a.tabBar.getLayoutParams()).bottomMargin;
+    }
+
+    static int columnBottom(MainActivity a) {
+        return ((FrameLayout.LayoutParams) a.sv.getLayoutParams()).bottomMargin;
+    }
+
+    @Test public void insetsShapeTheScreen() {
+        MainActivity a = ShotTest.open("ar-rEG", 1);
+        ShotTest.seed(a);
+        dispatch(a, STATUS, 0, GESTURE, 0, 0);
+
+        assertEquals("title clears the status bar", STATUS + a.dp(10), a.root.getPaddingTop());
+        assertEquals("tab bar sits above the gesture handle", GESTURE + a.dp(14), tabBottom(a));
+        assertEquals("the scrolling column ends above the bar", GESTURE + a.barSpace(), columnBottom(a));
+
+        // three button navigation is taller: everything must move up by the difference
+        dispatch(a, STATUS, 0, BUTTONS, 0, 0);
+        assertEquals(BUTTONS + a.dp(14), tabBottom(a));
+        assertEquals(BUTTONS + a.barSpace(), columnBottom(a));
+
+        // a cutout in landscape pushes the content in from the sides
+        dispatch(a, STATUS, 0, GESTURE, 60, 60);
+        assertEquals(a.dp(16) + 60, a.root.getPaddingLeft());
+        assertEquals(a.dp(16) + 60, a.root.getPaddingRight());
+
+        // the keyboard lifts the bar instead of covering it
+        dispatch(a, STATUS, 900, GESTURE, 0, 0);
+        assertEquals(900 + a.dp(14), tabBottom(a));
+
+        dispatch(a, STATUS, 0, GESTURE, 0, 0);
+        assertEquals(GESTURE + a.dp(14), tabBottom(a));
+    }
+
+    @Test public void everyTabClearsTheBars() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = ShotTest.open(loc, 1);
+            ShotTest.seed(a);
+            ShotTest.workToday(a);
+            for (int t = 0; t < 4; t++) {
+                a.tab = t;
+                a.render();
+                Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+                dispatch(a, STATUS, 0, GESTURE, 0, 0);
+                assertEquals("tab " + t + " keeps the title clear", STATUS + a.dp(10), a.root.getPaddingTop());
+                assertEquals("tab " + t + " keeps the bar clear", GESTURE + a.dp(14), tabBottom(a));
+                ShotTest.shot(a, "insets-tab" + t + "-" + lang + "-light");
+            }
+        }
+    }
+
+    /** The day dialog is its own floating window: the system keeps it inside the safe area. */
+    @Test public void dayDialogOverInsetScreen() throws Exception {
+        for (int th : new int[]{0, 1}) {
+            String mode = th == 1 ? "light" : "dark";
+            MainActivity a = ShotTest.open("ar-rEG", th);
+            ShotTest.seed(a);
+            dispatch(a, STATUS, 0, GESTURE, 0, 0);
+            Calendar d = (Calendar) a.today().clone();
+            d.add(Calendar.DAY_OF_MONTH, -2);
+            a.dayDialog(d);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));
+            android.app.Dialog dl = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            View screen = a.getWindow().getDecorView();
+            int w = screen.getWidth() > 0 ? screen.getWidth() : 1080;
+            int h = screen.getHeight() > 0 ? screen.getHeight() : 2200;
+            screen.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            screen.layout(0, 0, w, h);
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            screen.draw(c);
+            c.drawColor(0x88000000);
+            View dv = dl.getWindow().getDecorView();
+            int dw = (int) (w * 0.92);
+            dv.measure(View.MeasureSpec.makeMeasureSpec(dw, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
+            int dh = dv.getMeasuredHeight();
+            dv.layout(0, 0, dw, dh);
+            c.save();
+            c.translate((w - dw) / 2f, (h - dh) / 2f);
+            dv.draw(c);
+            c.restore();
+            FileOutputStream o = new FileOutputStream(new File(ShotTest.outDir(), "insets-daydialog-" + mode + ".png"));
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+            o.close();
+            System.out.println("SHOT insets-daydialog-" + mode + " dialogH=" + dh);
+        }
+    }
+}
