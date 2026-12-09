@@ -329,7 +329,7 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     TextView sheetChip(String t, boolean on, int colour) {
-        TextView v = tv(t, T_MICRO, on ? colour : MUTED, true);
+        TextView v = tv(t, T_MICRO, on ? readableOn(colour) : MUTED, true);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(8), dp(9), dp(8), dp(9));
         v.setMaxLines(1);
