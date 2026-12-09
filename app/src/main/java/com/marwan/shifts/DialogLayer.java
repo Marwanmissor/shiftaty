@@ -25,6 +25,8 @@ import java.util.Calendar;
 import java.util.List;
 
 abstract class DialogLayer extends ExportLayer {
+    /** A period cannot hold more shifts than a person can work, and the same ceiling a restore already applies. */
+    static final double MAX_SHIFTS = 500, MAX_TARGET_HOURS = 2000;
     /**
      * Per-hospital target: shifts, hours and the hours a target shift counts, all three linked.
      * Whichever he touches last is the input; the other two follow. Halves are allowed (204 h at 24 = 8.5 shifts).
@@ -70,10 +72,14 @@ abstract class DialogLayer extends ExportLayer {
                 // he types Arabic-Indic digits and the Arabic decimal mark; parseNum reads both
                 double v = Extras.parseNum(ed0.toString());
                 if (Double.isNaN(v)) v = 0;
-                shifts[0] = Math.max(0, v);
-                hours[0] = shifts[0] * unit[0];
+                // a period cannot hold more shifts than it has days, and the field used to take any number he
+                // typed and store it: the count is capped and the field is rewritten, so the ceiling is visible
+                double capped = Math.min(MAX_SHIFTS, Math.max(0, v));
+                shifts[0] = capped;
+                hours[0] = capped * unit[0];
                 busy[0] = true;
                 ehE.setText(hours[0] > 0 ? numLoc(hours[0]) : "");
+                if (capped != v) es.setText(numLoc(capped));
                 busy[0] = false;
             }
         });
@@ -85,10 +91,14 @@ abstract class DialogLayer extends ExportLayer {
                 // he types Arabic-Indic digits and the Arabic decimal mark; parseNum reads both
                 double v = Extras.parseNum(ed0.toString());
                 if (Double.isNaN(v)) v = 0;
-                hours[0] = Math.max(0, v);
+                // the same ceiling as the shift count, in hours: a restore already clamps at this value, so the
+                // field and the file now agree instead of the field accepting 9999
+                double capped = Math.min(MAX_TARGET_HOURS, Math.max(0, v));
+                hours[0] = capped;
                 shifts[0] = unit[0] > 0 ? hours[0] / unit[0] : hours[0] / 12.0;
                 busy[0] = true;
                 es.setText(shifts[0] > 0 ? numLoc(shifts[0]) : "");
+                if (capped != v) ehE.setText(numLoc(capped));
                 busy[0] = false;
             }
         });
