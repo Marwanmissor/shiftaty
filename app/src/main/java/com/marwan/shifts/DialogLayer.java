@@ -90,8 +90,10 @@ abstract class DialogLayer extends ExportLayer {
                 busy[0] = false;
             }
         });
-        TextView save = tv(Loc.s(R.string.s27), 15, Color.BLACK, true);
-        save.setGravity(Gravity.CENTER); save.setBackground(btn(hospColor(h))); save.setPadding(dp(8), dp(12), dp(8), dp(12));
+        // the primary action of the dialog, so it wears the direction's accent and not the hospital's own colour:
+        // a hospital colour is data, and it tells him which hospital a day belongs to
+        TextView save = tv(Loc.s(R.string.s27), 15, ON_ACC, true);
+        save.setGravity(Gravity.CENTER); save.setBackground(btn(CYAN)); save.setPadding(dp(8), dp(12), dp(8), dp(12));
         save.setOnClickListener(v -> {
             int t = (int) Math.round(hours[0]);
             sp.edit().putInt("ht_" + h + "_" + key(periodStart()), t).putInt("htl_" + h, t).putInt("htu_" + h, unit[0]).apply();

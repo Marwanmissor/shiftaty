@@ -166,7 +166,7 @@ class TodayScreen extends Screen {
         final int nap = ShiftStore.napOf(s);
         if (nap >= 0) {
             String win = Loc.s(nap == 0 ? R.string.nap_window_1 : R.string.nap_window_2);
-            TextView ch = a.chip(Loc.f(R.string.tod_nap, win, a.numLoc(ShiftStore.NAP_HOURS)), UiKit.al(0x14, MainActivity.MAG), MainActivity.TXT, true);
+            TextView ch = a.chip(Loc.f(R.string.tod_nap, win, a.numLoc(ShiftStore.NAP_HOURS)), UiKit.al(0x14, MainActivity.AMBER), MainActivity.TXT, true);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
             p.setMarginStart(dp(8));
             ch.setOnClickListener(v -> a.dayDialog(day));
