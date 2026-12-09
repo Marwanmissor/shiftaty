@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- no periodic wake: the app refreshes the widget when the roster changes, at midnight and on open,
+     so a thirty-minute timer only woke the phone to draw the same three lines -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="250dp" android:minHeight="110dp" android:updatePeriodMillis="1800000"
+    android:minWidth="250dp" android:minHeight="110dp" android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget" android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>

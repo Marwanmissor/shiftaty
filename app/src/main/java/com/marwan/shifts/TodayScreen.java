@@ -139,7 +139,7 @@ class TodayScreen extends Screen {
         final TextView clock = a.tv("", UiKit.T_TITLE, running ? MainActivity.GREEN : MainActivity.CYAN, true);
         clock.setIncludeFontPadding(false);
         clock.setTypeface(Fonts.title());
-        live(clock, () -> countdown(when - System.currentTimeMillis()));
+        live(clock, () -> countdown(when - System.currentTimeMillis()), when);
         lab.setPadding(0, 0, 0, dp(2));
         right.addView(lab);
         right.addView(clock);
@@ -218,15 +218,28 @@ class TodayScreen extends Screen {
     interface Txt { String get(); }
 
     /** Keeps a line of text current while it is on screen (every 30 s); stops by itself when the screen is rebuilt. */
-    void live(final TextView t, final Txt f) {
+    void live(final TextView t, final Txt f) { live(t, f, 0); }
+
+    /**
+     * The same, for a clock counting down to `zeroAt`: it ticks every second once the last two minutes are left,
+     * and when the moment passes the screen is drawn again instead of leaving "00:00" on a card that still says
+     * the shift is coming. Before this the count sat at 00:00 until he left the screen and came back.
+     */
+    void live(final TextView t, final Txt f, final long zeroAt) {
         t.setText(f.get());
-        t.postDelayed(new Runnable() {
-            @Override public void run() {
-                if (!t.isAttachedToWindow()) return;
-                t.setText(f.get());
-                t.postDelayed(this, 30000);
+        final Runnable[] tick = new Runnable[1];
+        tick[0] = () -> {
+            if (!t.isAttachedToWindow()) return;
+            long left = zeroAt > 0 ? zeroAt - System.currentTimeMillis() : Long.MAX_VALUE;
+            if (zeroAt > 0 && left <= 0) {
+                // the moment passed: the card's whole state is wrong now, not just the digits
+                try { a.render(); } catch (Throwable ignored) {}
+                return;
             }
-        }, 30000);
+            t.setText(f.get());
+            t.postDelayed(tick[0], left < 120000 ? 1000 : 30000);
+        };
+        t.postDelayed(tick[0], zeroAt > 0 && zeroAt - System.currentTimeMillis() < 120000 ? 1000 : 30000);
     }
 
     /** Milliseconds of `minutes` past midnight of day d (may pass 1440 for a shift that runs into the next morning). */
