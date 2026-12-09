@@ -243,6 +243,8 @@ public class ShotTest {
 
     @Test public void renderDash() throws Exception { renderAll("dash-", UiKit.THEME_DASH); }
 
+    @Test public void renderDashNight() throws Exception { renderAll("dashn-", UiKit.THEME_DASH_NIGHT); }
+
     void renderAll(final String tag, final int theme) throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
             String lang = loc.startsWith("ar") ? "ar" : "en";
