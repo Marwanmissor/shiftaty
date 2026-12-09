@@ -682,4 +682,5 @@
     <string name="st_row_backup">Backup and privacy</string>
     <string name="st_backup_sub">Your data stays on your device</string>
     <string name="st_at_adhan">before and at the call</string>
+    <string name="st_rest">Off</string>
 </resources>

@@ -260,19 +260,20 @@ abstract class DialogLayer extends ExportLayer {
                 if (ShiftStore.napAllowed(s0[0])) {
                     LinearLayout nc = new LinearLayout(this);
                     nc.setOrientation(LinearLayout.VERTICAL);
-                    nc.setBackground(box(al(0x1E, MAG), al(0x59, MAG), M.radius));
+                    // a paper card with its hairline, the same card as everything else on the sheet
+                    nc.setBackground(box(CARD, LINE, M.radius));
                     nc.setPadding(dp(12), dp(10), dp(12), dp(12));
                     LinearLayout.LayoutParams nclp = new LinearLayout.LayoutParams(-1, -2);
                     nclp.topMargin = dp(12);
                     nc.setLayoutParams(nclp);
-                    nc.addView(tv(Loc.s(R.string.nap_card_title), T_MICRO, MAG, true));
+                    nc.addView(tv(Loc.s(R.string.nap_card_title), T_MICRO, MUTED, true));
                     final int cn = ShiftStore.napOf(s0);
                     LinearLayout nr = new LinearLayout(this);
                     nr.setPadding(0, dp(8), 0, 0);
                     String[] nl = {Loc.s(R.string.nap_none), Loc.s(R.string.nap_window_1), Loc.s(R.string.nap_window_2)};
                     for (int q = 0; q < 3; q++) {
                         final int nq2 = q - 1;
-                        TextView nb = sheetChip(nl[q], cn == nq2 || (cn < 0 && nq2 < 0), nq2 < 0 ? MUTED : MAG);
+                        TextView nb = sheetChip(nl[q], cn == nq2 || (cn < 0 && nq2 < 0), nq2 < 0 ? MUTED : CYAN);
                         nb.setContentDescription(nl[q]);
                         nb.setOnClickListener(v -> {
                             l.set(0, ShiftStore.withNap(s0, nq2));
@@ -339,10 +340,10 @@ abstract class DialogLayer extends ExportLayer {
 
     /** The one action at the foot of the sheet: a solid block of the accent colour. */
     TextView sheetSave(String t) {
-        TextView v = tv(t, T_SMALL, lum(GREEN) ? 0xFF000000 : 0xFFFFFFFF, true);
+        TextView v = tv(t, T_SMALL, lum(CYAN) ? 0xFF000000 : 0xFFFFFFFF, true);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(10), dp(14), dp(10), dp(14));
-        v.setBackground(box(GREEN, 0, M.radius));
+        v.setBackground(box(CYAN, 0, M.radius));
         return v;
     }
 

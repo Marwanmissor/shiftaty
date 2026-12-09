@@ -682,4 +682,5 @@
     <string name="st_row_backup">النسخ الاحتياطي والخصوصية</string>
     <string name="st_backup_sub">بياناتك محفوظة محليًا على جهازك</string>
     <string name="st_at_adhan">قبل الأذان وعنده</string>
+    <string name="st_rest">راحة</string>
 </resources>
