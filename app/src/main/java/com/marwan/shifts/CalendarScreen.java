@@ -91,7 +91,7 @@ class CalendarScreen extends Screen {
                 TextView t = a.tv((hidden ? "\u25cb " : "\u25cf ") + a.hospName(h0), 13, a.hospText(h0), true);
                 t.setGravity(Gravity.CENTER);
                 t.setPadding(dp(14), dp(9), dp(14), dp(9));
-                t.setBackground(hidden ? Glass.faint(UiKit.rr(18)) : Glass.surface(UiKit.rr(18), a.hospColor(h0), 0.5f));
+                t.setBackground(a.surf(UiKit.rr(18), hidden ? MainActivity.MUTED : a.hospColor(h0), 0.5f));
                 t.setAlpha(hidden ? 0.55f : 1f);
                 t.setOnClickListener(v -> {
                     String f = a.sp.getString("hfilt", "");

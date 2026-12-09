@@ -230,7 +230,14 @@ final class Glass {
         /** A direction with square corners draws its bar as a ruled strip of cells, not a floating glass pill. */
         final boolean square = UiKit.M.flat && UiKit.M.radius == 0;
         android.graphics.drawable.Drawable bar() {
-            if (!square) return surface(34, UiKit.solid(UiKit.CYAN), 0.75f);
+            if (!square) {
+                if (!UiKit.M.bordered) return surface(34, UiKit.solid(UiKit.CYAN), 0.75f);
+                android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+                d.setColor(UiKit.CARD);
+                d.setCornerRadius(dp(34));
+                d.setStroke(Math.max(1, dp(UiKit.M.rule)), UiKit.LINE);
+                return d;
+            }
             android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
             d.setColor(UiKit.CARD);
             d.setStroke(dp(1), UiKit.LINE);

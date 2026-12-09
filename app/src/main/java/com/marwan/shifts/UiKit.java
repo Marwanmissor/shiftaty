@@ -614,6 +614,18 @@ abstract class UiKit extends Activity {
         l.setLayerInset(1, dp(1), dp(1), dp(1), dp(1));
         return l;
     }
+    /**
+     * A translucent surface: the glass edge on a direction drawn with one, the theme's own rule on a bordered
+     * direction. Calm Glass keeps its glass; a theme whose premise is rules gets a rule.
+     */
+    android.graphics.drawable.Drawable surf(int radiusDp, int colour, float alpha) {
+        if (!M.bordered) return Glass.surface(radiusDp, colour, alpha);
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(blend(CARD, colour, 0.12f));
+        d.setCornerRadius(dp(radiusDp));
+        d.setStroke(Math.max(1, dp(M.rule)), LINE);
+        return d;
+    }
     GradientDrawable tinted(int colour, int radiusDp, boolean dashed) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(al(0x1E, colour));
