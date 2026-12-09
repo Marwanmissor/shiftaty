@@ -129,8 +129,12 @@ abstract class DataLayer extends UiKit {
     /** Does he read his progress in shifts or in hours? Editable, defaults to shifts. */
     boolean inShifts() { return sp.getBoolean("inShifts", true); }
     /** A duration in the unit he picked: 84 hours or 7 shifts (12 hours each). */
-    String du(double hours) { return Loc.f(R.string.unit_fmt, duNum(hours), duUnit((int) Math.round(hours))); }
-    String duNum(double hours) { return inShifts() ? hrs(Math.round(hours / 12.0 * 10) / 10.0) : hrs(hours); }
+    String du(double hours) {
+        int n = inShifts() ? (int) Math.round(hours / 12.0) : (int) Math.round(hours);   // the word follows the number he sees
+        return Loc.f(R.string.unit_fmt, duNum(hours), duUnit(n));
+    }
+    /** In shifts the number is a count of shifts, so it stays whole: no halves and no decimal separator. */
+    String duNum(double hours) { return inShifts() ? hrs(Math.round(hours / 12.0)) : hrs(hours); }
     String duUnit() { return duUnit(-1); }
     /** The unit for a count: Arabic says ساعتين for two and ساعات for three to ten, so the number decides the word. */
     String duUnit(int n) {

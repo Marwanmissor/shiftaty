@@ -303,13 +303,12 @@ class SettingsScreen {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(8), dp(6), dp(8), dp(6));
         boolean selected = hid == sel;
-        if (selected) {
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(UiKit.S2);
-            bg.setCornerRadius(dp(12));
-            bg.setStroke(dp(1), UiKit.LINE);
-            row.setBackground(bg);
-        }
+        // every hospital sits on its own surface, not just the one being edited
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(selected ? UiKit.CARD : UiKit.blend(UiKit.BG, UiKit.CARD, 0.55f));
+        bg.setCornerRadius(dp(12));
+        bg.setStroke(dp(1), selected ? UiKit.ACC : MainActivity.al(0x33, UiKit.LINE));
+        row.setBackground(bg);
         View rail = new View(a);
         GradientDrawable rg = new GradientDrawable();
         rg.setColor(a.hospColor(hid));
@@ -469,15 +468,18 @@ class SettingsScreen {
 
     LinearLayout alertsCard() {
         LinearLayout c = card();
-        int on = a.alertCount();
+        // the four switches on the page below, nothing else: the count used to come from every alert the app has
+        boolean[] st = {a.sp.getBoolean("remind", false), a.sp.getBoolean("remind1h", true),
+                a.sp.getBoolean("remindPre", false), a.sp.getBoolean("remindReq", false)};
+        int on = 0;
+        for (boolean b : st) if (b) on++;
         c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
-        TextView count = txt(Loc.f(R.string.sb_alerts_line, MainActivity.ar(on), MainActivity.ar(4)), 15, UiKit.TXT, true);
+        TextView count = txt(Loc.f(R.string.sb_alerts_line, MainActivity.ar(on), MainActivity.ar(st.length)), 15, UiKit.TXT, true);
         count.setPadding(0, dp(6), 0, 0);
         c.addView(count);
         LinearLayout dots = new LinearLayout(a);
         dots.setPadding(0, dp(6), 0, 0);
-        boolean[] st = a.alertStates();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < st.length; i++) {
             View d = new View(a);
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
@@ -545,10 +547,7 @@ class SettingsScreen {
             lab.setPadding(0, dp(4), 0, 0);
             tile.addView(lab);
             tile.setOnClickListener(v -> {
-                a.sp.edit().putInt("theme", t).apply();
-                a.applyTheme(a, t);
-                a.animNext = true;
-                a.render();
+                a.themeLive(t);
             });
             a.pressFx(tile);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -877,10 +876,7 @@ class SettingsScreen {
             row.addView(txt(UiKit.THEME_NAME[t], 12, on ? UiKit.ACC_INK : UiKit.TXT, on), tl);
             if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, UiKit.ACC), new LinearLayout.LayoutParams(dp(16), dp(16)));
             row.setOnClickListener(v -> {
-                a.sp.edit().putInt("theme", t).apply();
-                a.applyTheme(a, t);
-                a.animNext = true;
-                a.render();
+                a.themeLive(t);
             });
             a.pressFx(row);
             c.addView(row);

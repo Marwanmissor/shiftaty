@@ -16,7 +16,7 @@ class TodayScreen extends Screen {
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
         int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         // the header's small line: a plain greeting, the way the approved render has it (no question, no emoji)
-        String greet = Loc.s(hr >= 5 && hr < 17 ? R.string.s262 : R.string.s264);
+        String greet = Loc.s(hr >= 17 ? R.string.s264 : R.string.s262);
         String title = MainActivity.ar(td.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[td.get(Calendar.MONTH)]
                 + " " + MainActivity.ar(td.get(Calendar.YEAR));
         root.addView(headerRow(greet, title, Hijri.label(td), iconBtnGlyph(Glyphs.GEAR, Loc.s(R.string.k76), v -> a.openSettings())));
@@ -40,7 +40,16 @@ class TodayScreen extends Screen {
         pc.setPadding(dp(18), dp(16), dp(18), dp(16));
         TextView rg = a.tv(Loc.s(R.string.s266) + MainActivity.ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ps.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[pe.get(Calendar.MONTH)], 12, MainActivity.MUTED, false);
         pc.addView(rg);
-        for (int h : a.hids()) pc.addView(hospBlock(g, h, td, pe));
+        List<Integer> hs = a.hids();
+        if (!hs.isEmpty()) {
+            LinearLayout rings = new LinearLayout(a);
+            rings.setGravity(Gravity.TOP);
+            for (int h : hs) {
+                LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(0, -2, 1);
+                rings.addView(hospBlock(g, h, td, pe), hl);
+            }
+            pc.addView(rings);
+        }
         if (g.absentCnt > 0 || g.leaveCnt > 0) {
             StringBuilder sb = new StringBuilder();
             if (g.leaveCnt > 0) sb.append(Loc.s(R.string.s274)).append(MainActivity.ar(g.leaveCnt));
@@ -59,38 +68,46 @@ class TodayScreen extends Screen {
     View hospBlock(PeriodAgg g, int h, Calendar td, Calendar pe) {
         final int ht = a.hTarget(h);
         double done = g.hd[h], planned = g.hh[h];
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(14), 0, 0);
-        int pct = ht > 0 ? (int) Math.round(100.0 * done / ht) : 0;
-        Glass.Ring ring = new Glass.Ring(a, done, planned, Math.max(1, ht), false, ht > 0 ? Loc.f(R.string.k27, MainActivity.ar(pct)) : "", ht > 0 ? Loc.s(R.string.s267) : "");
-        row.addView(ring, new LinearLayout.LayoutParams(dp(100), dp(100)));
-        if (a.curAnim) ring.sweepIn(280);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(14), 0, 0, 0);
-        col.addView(a.tv("● " + a.hospName(h), 13, a.hospText(h), true));
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        col.setPadding(dp(2), dp(10), dp(2), dp(2));
+        int pct = ht > 0 ? (int) Math.round(100.0 * done / ht) : 0;
+        Glass.Ring ring = new Glass.Ring(a, done, planned, Math.max(1, ht), false, ht > 0 ? Loc.f(R.string.k27, MainActivity.ar(pct)) : "", ht > 0 ? Loc.s(R.string.s267) : "");
+        col.addView(ring, new LinearLayout.LayoutParams(dp(82), dp(82)));
+        if (a.curAnim) ring.sweepIn(280);
+        TextView nm = a.tv("● " + a.hospName(h), 11, a.hospText(h), true);
+        nm.setGravity(Gravity.CENTER);
+        nm.setSingleLine(true);
+        nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        nm.setPadding(0, dp(7), 0, 0);
+        col.addView(nm);
         LinearLayout big = new LinearLayout(a);
-        big.setGravity(Gravity.BOTTOM);
-        final TextView bd = a.tv(a.duNum(done), 34, MainActivity.GREEN, true);
+        big.setGravity(Gravity.CENTER);
+        final TextView bd = a.tv(a.duNum(done), 22, MainActivity.GREEN, true);
         big.addView(bd);
-        if (a.curAnim) Glass.countUp(bd, done, 280, v -> a.duNum(Math.floor(v * 2) / 2.0));
-        big.addView(a.tv(ht > 0 ? Loc.s(R.string.s268) + a.du(ht) : " " + a.duUnit((int) Math.round(done)), 14, MainActivity.TXT, false));
+        if (a.curAnim) Glass.countUp(bd, done, 280, v -> a.duNum(v));
+        big.addView(a.tv(ht > 0 ? Loc.s(R.string.s268) + a.du(ht) : " " + a.duUnit((int) Math.round(done)), 11, MainActivity.TXT, false));
         col.addView(big);
         TextView st;
         double rem = ht - done;   // the line under "worked" is about the worked hours, not the plan
-        if (ht <= 0) st = a.tv(Loc.s(R.string.s210), 13, MainActivity.MUTED, false);
-        else if (rem > 0) st = a.tv(Loc.s(R.string.s269) + a.du(rem), 13, MainActivity.AMBER, true);
-        else if (rem == 0) st = a.tv(Loc.s(R.string.s208), 13, MainActivity.GREEN, true);
-        else st = a.tv(Loc.s(R.string.overtarget) + a.du(-rem), 13, MainActivity.GREEN, true);
-        st.setPadding(0, dp(4), 0, 0);
+        if (ht <= 0) st = a.tv(Loc.s(R.string.s210), 11, MainActivity.MUTED, false);
+        else if (rem > 0) st = a.tv(Loc.s(R.string.s269) + a.du(rem), 11, MainActivity.AMBER, true);
+        else if (rem == 0) st = a.tv(Loc.s(R.string.s208), 11, MainActivity.GREEN, true);
+        else st = a.tv(Loc.s(R.string.overtarget) + a.du(-rem), 11, MainActivity.GREEN, true);
+        st.setGravity(Gravity.CENTER);
+        st.setPadding(0, dp(3), 0, 0);
         col.addView(st);
         String fc = a.qk.forecast(td, pe, planned, ht);
-        if (fc != null) { TextView ft = a.tv(fc, 12, MainActivity.MUTED, false); ft.setPadding(0, dp(3), 0, 0); col.addView(ft); }
-        row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-        row.setOnClickListener(v -> a.targetDialog(h));
-        a.pressFx(row);
-        return row;
+        if (fc != null) {
+            TextView ft = a.tv(fc, 10, MainActivity.MUTED, false);
+            ft.setGravity(Gravity.CENTER);
+            ft.setPadding(0, dp(2), 0, 0);
+            col.addView(ft);
+        }
+        col.setOnClickListener(v -> a.targetDialog(h));
+        a.pressFx(col);
+        return col;
     }
 
     interface Txt { String get(); }
@@ -269,7 +286,10 @@ class TodayScreen extends Screen {
             else {
                 int[] s = l.get(0);
                 TextView m = a.tv(MainActivity.KIND_NAME[s[0]] + (l.size() > 1 ? "+" : ""), 11, a.inkOf(s), true);
-                m.setGravity(Gravity.CENTER); m.setPadding(dp(2), dp(2), dp(2), dp(2));
+                m.setGravity(Gravity.CENTER); m.setPadding(dp(1), dp(2), dp(1), dp(2));
+                m.setSingleLine(true);
+                if (android.os.Build.VERSION.SDK_INT >= 26)
+                    m.setAutoSizeTextTypeUniformWithConfiguration(7, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
                 m.setBackground(Glass.accent(8, a.fillOf(s)));
                 mark = m;
             }
@@ -278,7 +298,7 @@ class TodayScreen extends Screen {
             c.setOnClickListener(v -> a.dayDialog(d));
             c.setContentDescription(MainActivity.DAYS[wd] + " " + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + (l.isEmpty() ? Loc.s(R.string.s16) : Loc.s(R.string.s17) + a.shiftLabel(l.get(0)).replace(" ● ", " - ")));
             a.pressFx(c);
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1); cp.setMargins(dp(3), 0, dp(3), 0);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(88), 1); cp.setMargins(dp(3), 0, dp(3), 0);
             row.addView(c, cp);
             if (a.curAnim) Glass.pop(c, 380 + i * 55);
         }

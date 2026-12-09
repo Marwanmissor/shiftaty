@@ -15,13 +15,13 @@
     <item>يوليو</item><item>أغسطس</item><item>سبتمبر</item><item>أكتوبر</item><item>نوفمبر</item><item>ديسمبر</item>
   </string-array>
   <string-array name="kind_names">
-    <item>داي</item><item>نايت</item><item>يوم كامل</item><item>أجازة</item><item></item>
-    <item>صباحي</item><item>مسائي</item><item></item><item>صباحي+ليلي</item><item>مسائي+ليلي</item>
+    <item>D</item><item>N</item><item>X</item><item>Off</item><item></item>
+    <item>A</item><item>B</item><item></item><item>AC</item><item>BC</item>
   </string-array>
   <string-array name="kind_full">
-    <item>داي ٨ص-٨م (١٢ ساعة)</item><item>نايت ٨م-٨ص (١٢ ساعة)</item><item>يوم كامل (٢٤ ساعة)</item>
-    <item>أجازة</item><item></item><item>صباحي ٨ص-٢م (٦ ساعات)</item><item>مسائي ٢م-٨م (٦ ساعات)</item>
-    <item></item><item>صباحي + ليلي (١٨ ساعة)</item><item>مسائي + ليلي (١٨ ساعة)</item>
+    <item>D ٨ص-٨م (١٢ ساعة)</item><item>N ٨م-٨ص (١٢ ساعة)</item><item>X يوم كامل (٢٤ ساعة)</item>
+    <item>Off</item><item></item><item>A ٨ص-٢م (٦ ساعات)</item><item>B ٢م-٨م (٦ ساعات)</item>
+    <item></item><item>AC صباحي + ليلي (١٨ ساعة)</item><item>BC (١٨ ساعة)</item>
   </string-array>
   <string-array name="theme_names">
     <item>داكن هادي</item><item>فاتح هادي</item><item>حسب النظام</item><item>مونيت داكن</item><item>مونيت فاتح</item><item>أسود AMOLED</item>
@@ -190,7 +190,7 @@
   <string name="s10">" يوم"</string>
   <string name="s11">"امسح المحدد"</string>
   <string name="s12">"اتمسح "</string>
-  <string name="s13">"أجازة"</string>
+  <string name="s13">"Off"</string>
   <string name="s14">"، النهاردة"</string>
   <string name="s15">"، مفيش شيفت"</string>
   <string name="s16">"، Off"</string>
@@ -411,7 +411,7 @@
   <string name="s219">"باقي "</string>
   <string name="s220">" يوم ("</string>
   <string name="s221">" فاضيين) — محتاج "</string>
-  <string name="s222">" شيفت ١٢"</string>
+  <string name="s222">" شيفت"</string>
   <string name="s223">" ⚠ أكتر من الأيام الفاضية"</string>
   <string name="s224">"📭 الدورة دي لسه فاضية"</string>
   <string name="s225">"تنسخ شيفتات الدورة اللي فاتت كبداية وتعدّل عليها؟ تقدر تتراجع بعدها."</string>
@@ -510,8 +510,8 @@
   <string name="sb_roster">"الروستر والتارجت"</string>
   <string name="sb_start_day">"تبدأ يوم"</string>
   <string name="sb_of_month">"من الشهر"</string>
-  <string name="sb_day">"داي"</string>
-  <string name="sb_night">"نايت"</string>
+  <string name="sb_day">"D"</string>
+  <string name="sb_night">"N"</string>
   <string name="sb_week_limit">"حد الأسبوع"</string>
   <string name="sb_open">"مفتوح"</string>
   <string name="sb_alerts">"التنبيهات"</string>
@@ -574,4 +574,7 @@
   <string name="day_2">"يومين"</string>
   <string name="day_few">"أيام"</string>
   <string name="day_many">"يوم"</string>
+  <string name="cmp_top_val">"%1$s (%2$s)"</string>
+  <string name="cmp_leave_val">"إجازة %1$s • غياب %2$s"</string>
+  <string name="cmp_prev_val">"(اللي فات: إجازة %1$s • غياب %2$s)"</string>
 </resources>

@@ -124,6 +124,47 @@ public class ShotTest {
         a.saveShifts(tk, tl);
     }
 
+    /** True black, every tab and the board, in both languages: the theme the dark/light renders never cover. */
+    @Test public void renderAmoled() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, UiKit.THEME_AMOLED);
+            seed(a);
+            workToday(a);
+            for (int t = 0; t < 4; t++) {
+                a.tab = t;
+                a.render();
+                Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+                shot(a, "amoled-" + lang + "-tab" + t);
+            }
+            a.openSettings();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            shot(a, "amoled-" + lang + "-settings");
+            a.settings.page = SettingsScreen.PAGE_ROSTER;
+            shot(a, "amoled-" + lang + "-roster");
+        }
+    }
+
+    /** Every tab in the light theme, both languages: the screens that were only ever looked at in the dark. */
+    @Test public void renderLightAll() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, 1);
+            seed(a);
+            workToday(a);
+            a.sp.edit().putInt("htl_0", 120).putInt("htu_0", 12).putInt("htl_1", 180).putInt("htu_1", 12).commit();
+            for (int t = 0; t < 4; t++) {
+                a.tab = t;
+                a.render();
+                Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+                shot(a, "light-" + lang + "-tab" + t);
+            }
+            a.openSettings();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            shot(a, "light-" + lang + "-settings2");
+        }
+    }
+
     @Test public void renderExtras() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
             String lang = loc.startsWith("ar") ? "ar" : "en";

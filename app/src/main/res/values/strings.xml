@@ -574,4 +574,7 @@
   <string name="day_2">"days"</string>
   <string name="day_few">"days"</string>
   <string name="day_many">"days"</string>
+  <string name="cmp_top_val">"%1$s (%2$s)"</string>
+  <string name="cmp_leave_val">"leave %1$s • absent %2$s"</string>
+  <string name="cmp_prev_val">"(previous: leave %1$s • absent %2$s)"</string>
 </resources>
