@@ -95,7 +95,10 @@ public class ConsistencyTest {
         assertEquals(1439, BackupKeys.clamp("st_1", 5000));
         assertEquals(24, BackupKeys.clamp("sh_2", 400));
         assertEquals(12, BackupKeys.clamp("tgtUnit", 7));
-        assertEquals(12, BackupKeys.clamp("target", 0));
+        // 0 is a target of nothing, not a missing target: clamping it up to one shift gave every hospital 144 h
+        assertEquals(0, BackupKeys.clamp("target", 0));
+        assertEquals(204, BackupKeys.clamp("target", 204));
+        assertEquals(2000, BackupKeys.clamp("target", 99999));
     }
 
     @Test public void oldShiftTargetsBecomeHours() {

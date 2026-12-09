@@ -193,7 +193,7 @@ class InsightsScreen extends Screen {
         wc.addView(a.label(Loc.s(R.string.s201)));
         double[] wv = new double[g.weeks];
         String[] wl = new String[g.weeks];
-        for (int i = 0; i < g.weeks; i++) { wv[i] = g.week[i]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); }
+        for (int i = 0; i < g.weeks; i++) { wv[i] = g.wkWork[i]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); }
         Glass.Bars bars = new Glass.Bars(a, wv, wl, MainActivity.CYAN);
         wc.addView(bars, lp(-1, dp(150), 8));
         if (a.curAnim) bars.growIn(250);
