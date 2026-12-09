@@ -280,7 +280,9 @@ class CalendarScreen extends Screen {
             String n = MainActivity.KIND_NAME[k];
             if (n != null && n.length() > 0) return n;
         }
-        return MainActivity.KIND_NAME[0];
+        // an index outside the table, or a name that is not loaded yet, is not a day shift: saying "Day" for it
+        // showed a retired shift as a morning one, and a null name printed "null" into the line
+        return Loc.en ? "?" : "\u061f";
     }
 
     /** «آخر ٣ شهور: نابت يوم الحد والاتنين» when the cycle is a week, otherwise the cycle itself. */

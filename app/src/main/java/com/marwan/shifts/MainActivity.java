@@ -236,7 +236,13 @@ public class MainActivity extends DialogLayer {
             allow.setGravity(Gravity.CENTER);
             allow.setBackground(btn(CYAN));
             allow.setPadding(dp(8), dp(14), dp(8), dp(14));
-            allow.setOnClickListener(v -> { sp.edit().putBoolean("battAsked", true).apply(); dlg.dismiss(); Awake.ask(this); });
+            // the offer is spent only when a screen actually opened: a phone where nothing opens has not been
+            // asked anything, and spending the one offer on a failed call left the exemption never requested
+            allow.setOnClickListener(v -> {
+                dlg.dismiss();
+                if (Awake.ask(this) != Awake.ASKED_NOTHING) sp.edit().putBoolean("battAsked", true).apply();
+                sv.postDelayed(this::firstRunGates, 800);
+            });
             row.addView(later, new LinearLayout.LayoutParams(0, -2, 1));
             row.addView(allow, new LinearLayout.LayoutParams(0, -2, 1));
             box.addView(row);

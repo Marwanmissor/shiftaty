@@ -126,6 +126,8 @@ class Extras {
      * the same three periods several times while it draws, and each answer is a query and a full walk of the month.
      */
     static final java.util.HashMap<String, St> stCache = new java.util.HashMap<>();
+    /** The day the cache was filled for: a new day is a new set of keys, and the old set is of no use to anyone. */
+    static String stCacheDay = "";
     static String stKey(MainActivity a, int delta) {
         // the day is part of the key: without it, a screen opened after midnight served yesterday's numbers
         return delta + ":" + a.periodOffset + ":" + a.startDay() + ":" + DataLayer.dataVer + ":" + MainActivity.key(a.today());
@@ -133,6 +135,12 @@ class Extras {
     /** Stats of the period that is `delta` periods away from the one on screen (actual roster). */
     St stats(int delta) {
         String ck = stKey(a, delta);
+        // the key carries the day, so a new day makes every old entry unreachable: they were kept for ever and the
+        // map grew by a period set a day. The whole set goes at midnight.
+        synchronized (stCache) {
+            String day = MainActivity.key(a.today());
+            if (!day.equals(stCacheDay)) { stCache.clear(); stCacheDay = day; }
+        }
         synchronized (stCache) { St hit = stCache.get(ck); if (hit != null) return hit; }
         St st = new St();
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset + delta), pe = PeriodCalc.end(ps), td = a.today();
