@@ -211,7 +211,7 @@ class InsightsScreen extends Screen {
             lr.setPadding(0, dp(rowI == 0 ? 10 : 6), 0, 0);
             for (int q = rowI * 3; q < Math.min(MainActivity.ST_NAME.length, rowI * 3 + 3); q++) {
                 LinearLayout b = new LinearLayout(a); b.setOrientation(LinearLayout.VERTICAL); b.setGravity(Gravity.CENTER);
-                b.setBackground(Glass.surface(16, MainActivity.ST_COL[q], 0.3f)); b.setPadding(dp(2), dp(9), dp(2), dp(9));
+                b.setBackground(Glass.surface(UiKit.rr(16), MainActivity.ST_COL[q], 0.3f)); b.setPadding(dp(2), dp(9), dp(2), dp(9));
                 TextView n = a.tv(MainActivity.ar(g.stc[q]), 22, MainActivity.ST_COL[q], true); n.setGravity(Gravity.CENTER);
                 TextView l = a.tv(MainActivity.ST_NAME[q], 11, MainActivity.MUTED, false); l.setGravity(Gravity.CENTER);
                 b.addView(n); b.addView(l);

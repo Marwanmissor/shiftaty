@@ -282,6 +282,10 @@ public class ShotTest {
     /** Page 6: direction 1 again, drawn dark. The night side Calm Glass was missing. */
     @Test public void renderCalmGlassNight() throws Exception { renderAll("calmn-", UiKit.THEME_CALM_GLASS_NIGHT); }
 
+    /** Page 11: direction 6, a printed timetable, and its night. */
+    @Test public void renderTimetable() throws Exception { renderAll("tt-", UiKit.THEME_TIMETABLE); }
+    @Test public void renderTimetableNight() throws Exception { renderAll("ttn-", UiKit.THEME_TIMETABLE_NIGHT); }
+
     /** Page 7: direction 2 again, drawn dark. */
     @Test public void renderPaperNight() throws Exception { renderAll("papern-", UiKit.THEME_PAPER_NIGHT); }
 

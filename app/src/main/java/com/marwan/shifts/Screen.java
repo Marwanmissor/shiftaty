@@ -151,7 +151,7 @@ abstract class Screen {
     View periodNav(Calendar ps, Calendar pe) {
         LinearLayout nav = new LinearLayout(a);
         nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.setBackground(Glass.surface(26, MainActivity.CYAN, 0.45f));
+        nav.setBackground(Glass.surface(UiKit.rr(26), MainActivity.CYAN, 0.45f));
         nav.setPadding(dp(4), 0, dp(4), 0);
         TextView pv = a.tv("‹", 30, MainActivity.CYAN, true), nx = a.tv("›", 30, MainActivity.CYAN, true);
         for (TextView x : new TextView[]{pv, nx}) { x.setGravity(Gravity.CENTER); x.setMinimumHeight(dp(52)); x.setMinimumWidth(dp(52)); a.pressFx(x); }

@@ -226,6 +226,9 @@ abstract class UiKit extends Activity {
     static final int THEME_CALM_GLASS_NIGHT = 14;
     /** Page 7 is direction 2 again, drawn dark: Paper Editorial's night. */
     static final int THEME_PAPER_NIGHT = 15;
+    /** Page 11: the first direction that is new rather than a second take, a printed timetable. */
+    static final int THEME_TIMETABLE = 16;
+    static final int THEME_TIMETABLE_NIGHT = 17;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
@@ -299,6 +302,20 @@ abstract class UiKit extends Activity {
     static final Metrics M_NIGHTFIRST = new Metrics(10, 12, 14, 17, 24, 18, 1.2f, 12, 8, 999, 14, 14, 12, 10, 12, 1,
             true, true, true);
 
+    /**
+     * Direction 6, page 11 of the sheets: a timetable. Paper ground, square corners, and every division made by a
+     * 1px near-black rule instead of a gap, so the panels butt against each other like a printed schedule. One print
+     * red does the accent work, with blue and green left for the bars they belong to.
+     */
+    static final int[] TIMETABLE = {0xFFF3F2ED, 0xFFFFFFFF, 0xFFB3272B, 0xFF1F4CD2, 0xFF1F9E8A, 0xFF131313, 0xFF6B6A64,
+            0xFF131313, 0xFFE5E4DF, 0xFFEAE7E0, 0xFFE5E4DF, 0xFF1F7A5C, 0xFFA8762A};
+    static final Metrics M_TIMETABLE = new Metrics(10, 11, 13, 16, 26, 16, 1.2f, 0, 0, 0, 12, 12, 10, 0, 0, 1,
+            true, true, true);
+    /** The same schedule after dark: the paper goes to #131313, the red lifts to #F08A84 so it reads as text, and the
+     *  fill value stays the print red, which carries white at 6.5:1 on either side. */
+    static final int[] TIMETABLE_NIGHT = {0xFF131313, 0xFF1A1C19, 0xFFF08A84, 0xFF7FA0EE, 0xFF63C4B2, 0xFFF3F2ED,
+            0xFF9A9A93, 0xFF3A3A38, 0xFF1F211E, 0xFF0E0F0D, 0xFF242622, 0xFF6FC79A, 0xFFD9A45E};
+
     static final Metrics M_CLINICAL = new Metrics(12, 14, 16, 20, 28, 22, 1.35f, 28, 16, 999, 20, 20, 18, 12, 16, 1,
             true, true, true);
 
@@ -330,7 +347,9 @@ abstract class UiKit extends Activity {
         new Theme(NIGHTFIRST, false, false, false, 0xFFE5A54B, 0xFF1B1F26, 0xFFF0C079, 0xFF0B0C10, M_NIGHTFIRST).fill(0xFFE5A54B),
         new Theme(NIGHTFIRST_DAY, true, false, false, 0xFFB87A18, 0xFFF6EFE2, 0xFF8C5C10, 0xFFFFFFFF, M_NIGHTFIRST),
         new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS).fill(0xFF306860),
-        new Theme(PAPER_NIGHT, false, false, false, 0xFF8FA9EA, al(0x1C, 0xFF8FA9EA), 0xFFB7C8F2, 0xFF0D1830, M_PAPER).fill(0xFF1E3B8B)
+        new Theme(PAPER_NIGHT, false, false, false, 0xFF8FA9EA, al(0x1C, 0xFF8FA9EA), 0xFFB7C8F2, 0xFF0D1830, M_PAPER).fill(0xFF1E3B8B),
+        new Theme(TIMETABLE, true, false, false, 0xFFB3272B, 0xFFF3E4E3, 0xFF8C1D21, 0xFFFFFFFF, M_TIMETABLE),
+        new Theme(TIMETABLE_NIGHT, false, false, false, 0xFFF08A84, al(0x1C, 0xFFF08A84), 0xFFF7B4AF, 0xFF2A0806, M_TIMETABLE).fill(0xFFB3272B)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
@@ -561,6 +580,8 @@ abstract class UiKit extends Activity {
         if (contrast(colour, fill) >= 3.0) return colour;
         return contrast(TXT, fill) >= contrast(MUTED, fill) ? TXT : MUTED;
     }
+    /** A radius a glass surface would use: a direction whose own corner radius is 0 draws it square instead. */
+    static int rr(int glassRadius) { return M.flat && M.radius == 0 ? 0 : glassRadius; }
     /** A chip: a pill at the theme's own radius, filled flat on the sheet themes and glassy on the old six. */
     TextView chip(String t, int fill, int ink, boolean bold) {
         TextView v = tv(t, T_MICRO, ink, bold);
