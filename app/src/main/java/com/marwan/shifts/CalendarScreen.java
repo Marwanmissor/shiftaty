@@ -86,6 +86,7 @@ class CalendarScreen extends Screen {
             // the two chips share the row and shrink their text rather than the row: a long hospital name used to
             // squeeze its neighbour to one character per line, which is a column of letters, not a name
             t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 t.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
@@ -278,13 +279,20 @@ class CalendarScreen extends Screen {
         if (l.size() <= 1) {
             int ink = l.isEmpty() ? (isToday ? MainActivity.txtOn(MainActivity.CYAN) : (past ? MainActivity.MUTED : MainActivity.TXT)) : a.inkOf(l.get(0));
             android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(16, MainActivity.AMBER, 0f) : Glass.faint(16)) : Glass.accent(16, a.fillOf(l.get(0)));
+            // on the sheet themes a day is a pale tint with its own hairline, and today is the dashed one: the
+            // colour marks the cell instead of flooding it, which is what keeps a month readable at a glance
+            if (UiKit.M.flat) {
+                int sc = l.isEmpty() ? MainActivity.LINE : a.fillOf(l.get(0));
+                bg = a.tinted(sc, 14, isToday);
+                if (!l.isEmpty()) ink = MainActivity.TXT;
+            }
             c.setBackground(bg);
             c.setPadding(dp(1), dp(7), dp(1), dp(2));
             c.addView(a.cellText(dn, 17, ink, true));
             if (l.isEmpty() && !a.reqMode && !hidAny) c.addView(a.cellText(Loc.s(R.string.s13), 11, MainActivity.al(0xCC, MainActivity.MUTED), false));
             if (!l.isEmpty()) {
                 int[] x = l.get(0);
-                c.addView(a.cellText(a.kindLbl(x), 13, ink, true));
+                c.addView(a.cellText(a.kindLbl(x), 13, UiKit.M.flat ? a.txtOn(a.fillOf(x)) : ink, true));
                 if (!MainActivity.off(x[0]) && a.hids().size() > 1) c.addView(a.cellText(MainActivity.ar(x[1] + 1), 10, ink, false));
             }
         } else {
