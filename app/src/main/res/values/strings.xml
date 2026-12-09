@@ -28,6 +28,8 @@
   <item>Paper Editorial</item>
   <item>Data Dashboard</item>
   <item>Data Dashboard, night</item>
+  <item>Clinical Calm</item>
+  <item>Clinical Calm, night</item>
   </string-array>
   <string-array name="status_names">
     <item>Arrived early</item><item>Late</item><item>Deducted</item><item>Leave</item><item>Absence</item>

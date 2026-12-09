@@ -223,6 +223,9 @@ abstract class UiKit extends Activity {
     static final int THEME_DASH = 8;
     /** The same direction after dark. */
     static final int THEME_DASH_NIGHT = 9;
+    /** The sheet's fourth direction, and its night. */
+    static final int THEME_CLINICAL = 10;
+    static final int THEME_CLINICAL_NIGHT = 11;
 
     static final int[][] MATTE = {
         {0xFF0E1013, 0xFF171A20, 0xFF7FA6F5, 0xFFB69CEB, 0xFF7C8AA5, 0xFFECEFF4, 0xFF8B93A1, 0xFF2A2F39, 0xFFFFFFFF, 0xFF12151A, 0xFF1F232B, 0xFF4DB38A, 0xFFD9A441},
@@ -253,6 +256,15 @@ abstract class UiKit extends Activity {
             0xFFE3E6EB, 0xFFF7F8FC, 0xFFE8EDF4, 0xFFEDF1F7, 0xFF2C7A5B, 0xFFB4762A};
     static final Metrics M_DASH = new Metrics(9, 11, 14, 18, 26, 20, 1.18f, 8, 4, 6, 14, 12, 12, 8, 12, 1, true, true, true);
 
+    /** Clinical Calm, page 4 of the sheets: warm sand under warm white cards, one deep green, 28dp roundness. */
+    static final int[] CLINICAL = {0xFFF3F2ED, 0xFFFAF9F4, 0xFF386B5A, 0xFF966A3D, 0xFF6B7F76, 0xFF181713, 0xFF6C6A62,
+            0xFFE1DED3, 0xFFE9E8E3, 0xFFE3ECE7, 0xFFEDEBE2, 0xFF2F7A5A, 0xFFB07A2E};
+    /** The same calm after dark: the sand goes to a warm near-black, the green lifts until it reads. */
+    static final int[] CLINICAL_NIGHT = {0xFF171A18, 0xFF1F2320, 0xFF7FBFA6, 0xFFC79067, 0xFF9AAAA2, 0xFFF1EFE7,
+            0xFFA8A79C, 0xFF2C322E, 0xFF232824, 0xFF1B2621, 0xFF1D211E, 0xFF6FBF9A, 0xFFD9A45E};
+    static final Metrics M_CLINICAL = new Metrics(12, 14, 16, 20, 28, 22, 1.35f, 28, 16, 999, 20, 20, 18, 12, 16, 1,
+            true, true, true);
+
     /**
      * The dark side of a direction is its own palette turned down, not inverted greys: the ground keeps the
      * direction's hue at low value, the card is one step above it, the accent is the same hue lifted until the
@@ -275,7 +287,9 @@ abstract class UiKit extends Activity {
         new Theme(CALM_GLASS, true, false, false, 0xFF306860, al(0x14, 0xFF306860), 0xFF24504A, 0xFFFFFFFF, M_CALM_GLASS),
         new Theme(PAPER, true, false, false, 0xFF214771, 0xFFE5ECF4, 0xFF1B3557, 0xFFFFFFFF, M_PAPER),
         new Theme(DASH, true, false, false, 0xFF235688, 0xFFE3EAF3, 0xFF1B4569, 0xFFFFFFFF, M_DASH),
-        new Theme(DASH_NIGHT, false, false, false, 0xFF6EA8E0, 0xFF1B2734, 0xFF9CC6EE, 0xFF0B1117, M_DASH)
+        new Theme(DASH_NIGHT, false, false, false, 0xFF6EA8E0, 0xFF1B2734, 0xFF9CC6EE, 0xFF0B1117, M_DASH),
+        new Theme(CLINICAL, true, false, false, 0xFF386B5A, 0xFFE3ECE7, 0xFF2A5446, 0xFFFFFFFF, M_CLINICAL),
+        new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL)
     };
 
     static int themeCount() { return THEME_TABLE.length; }

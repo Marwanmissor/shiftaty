@@ -28,6 +28,8 @@
   <item>ورق تحريري</item>
   <item>لوحة بيانات</item>
   <item>لوحة بيانات ليلاً</item>
+  <item>هدوء سريري</item>
+  <item>هدوء سريري ليلاً</item>
   </string-array>
   <string-array name="status_names">
     <item>حضر بدري</item><item>اتأخر</item><item>اتخصم لي</item><item>إجازة</item><item>غياب</item>
