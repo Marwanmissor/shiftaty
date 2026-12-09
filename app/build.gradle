@@ -9,6 +9,12 @@ def ksStore = ksProps.getProperty('storeFile') ?: System.getenv('SHIFTATY_STORE_
 def ksPass = ksProps.getProperty('storePassword') ?: System.getenv('SHIFTATY_STORE_PASSWORD')
 def ksAlias = ksProps.getProperty('keyAlias') ?: System.getenv('SHIFTATY_KEY_ALIAS')
 def ksKeyPass = ksProps.getProperty('keyPassword') ?: System.getenv('SHIFTATY_KEY_PASSWORD')
+// The build says which commit it is: the settings screen prints these next to the version, so a screenshot
+// of the phone can be matched to a commit instead of guessed at.
+def gitShortHash = { ->
+    try { return ['git', 'rev-parse', '--short', 'HEAD'].execute(null, rootProject.projectDir).text.trim() } catch (Exception e) { return 'nogit' }
+}()
+def buildStamp = new Date().format('yyyy-MM-dd HH:mm')
 def ksReady = ksStore != null && ksPass != null && ksAlias != null && ksKeyPass != null && new File(ksStore).isFile()
 
 android {
@@ -20,7 +26,10 @@ android {
         targetSdk 36
         versionCode 57
         versionName '4.4.3'
+        buildConfigField 'String', 'GIT_HASH', '"' + gitShortHash + '"'
+        buildConfigField 'String', 'BUILD_DATE', '"' + buildStamp + '"'
     }
+    buildFeatures { buildConfig true }
     signingConfigs {
         release {
             if (ksReady) {

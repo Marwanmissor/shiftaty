@@ -144,11 +144,21 @@ abstract class DataLayer extends UiKit {
         return Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2, R.string.unit_hour_few, R.string.unit_hour_many);
     }
 
+    /** A count of shifts with the word agreeing with it: «١٠ شيفتات», «١ شيفت», «١١٫٥ شيفت». */
+    String shiftsCount(double shifts) {
+        int n = shifts == Math.rint(shifts) ? (int) shifts : 11;
+        return duNum(shifts * 12.0) + " " + duUnit(n);
+    }
     static int shiftsFor(int hours, int unit) { return unit <= 0 ? hoursToShifts(hours) : (int) Math.round((double) hours / unit); }
     /** A number as he would type it: whole numbers plain, halves as 8.5. */
     static String num(double v) {
         if (Math.abs(v - Math.rint(v)) < 0.001) return String.valueOf((long) Math.rint(v));
         return String.format(java.util.Locale.US, "%.1f", v);
+    }
+    /** A number in the digits of the screen's language: «٥٫٥» in Arabic, «5.5» in English. */
+    static String numLoc(double v) {
+        String t = num(v);
+        return Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
     }
     int startDay() { return sp.getInt("startday", 1); }
     static String key(int y, int m, int d) { return String.format(java.util.Locale.US, "%04d-%02d-%02d", y, m + 1, d); }

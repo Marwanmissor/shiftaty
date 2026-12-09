@@ -5,6 +5,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Looper;
 import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.Calendar;
@@ -104,6 +106,60 @@ public class ShotTest {
         View v = a.getWindow().getDecorView();
         int w = v.getWidth() > 0 ? v.getWidth() : 1080;
         int h = v.getHeight() > 0 ? v.getHeight() : 2200;
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        FileOutputStream o = new FileOutputStream(new File(outDir(), name + ".png"));
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("SHOT " + name + " " + w + "x" + h);
+    }
+
+    /**
+     * The acceptance case for the type scale: ٥ against ٠ at every size the app prints, next to the other
+     * pairs that have been misread on his phone (٣ against ١٣, ١٠ against ١٥).
+     */
+    @Test public void renderGlyphSizes() throws Exception {
+        MainActivity a = open("ar", 1);
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setBackgroundColor(0xFF101014);
+        int[] sizes = {UiKit.T_MICRO, UiKit.T_SMALL, UiKit.T_BODY, UiKit.T_TITLE, UiKit.T_DISPLAY};
+        String[] names = {"micro", "small", "body", "title", "display"};
+        for (int i = 0; i < sizes.length; i++) {
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setPadding(a.dp(12), a.dp(8), a.dp(12), a.dp(8));
+            TextView lab = a.tv(names[i] + " " + sizes[i], 11, 0xFF9AA0A6, false);
+            row.addView(lab, new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(a.tv("٥ ٠", sizes[i], 0xFFFFFFFF, true));
+            row.addView(a.tv("  ١٥ ١٠", sizes[i], 0xFF6EE7B7, true));
+            row.addView(a.tv("  ٣ ١٣", sizes[i], 0xFFFFC46B, true));
+            col.addView(row);
+        }
+        a.setContentView(col);
+        View v = a.getWindow().getDecorView();
+        int w = 1080, h = 900;
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        FileOutputStream o = new FileOutputStream(new File(outDir(), "glyph-sizes-ar.png"));
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("SHOT glyph-sizes-ar " + w + "x" + h);
+    }
+
+    /** The whole page, not just the screen: settings pages are longer than a phone. */
+    static void shotTall(MainActivity a, String name, int h) throws Exception {
+        a.tabBar.setSelected(a.tab, false);
+        a.render();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));
+        View v = a.getWindow().getDecorView();
+        int w = v.getWidth() > 0 ? v.getWidth() : 1080;
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
@@ -267,6 +323,39 @@ public class ShotTest {
 
     /** Narrow phone (360dp), a normal phone and a tablet, so the responsive rules can be seen. */
     /** The states nobody photographs: a month with no roster at all, and a single hospital. */
+    /**
+     * His exact case from the 4:04 screenshot: two hospitals, targets of 10 and 17 shifts, worked 9 and 5.5.
+     * 9 shifts of 12h = 108h against 120h is 90%; 11 shifts of 6h = 66h against 204h is 32%.
+     */
+    @Test public void renderRingsCase() throws Exception {
+        MainActivity a = open("ar", 1);
+        Calendar c = (Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new java.util.ArrayList<int[]>()); c.add(Calendar.DAY_OF_MONTH, 1); }
+        a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).apply();
+        Calendar d = (Calendar) a.periodStart().clone();
+        for (int i = 0; i < 5; i++) {                       // hospital 0: five day shifts = 60h, as he has worked
+            java.util.List<int[]> l = new java.util.ArrayList<>();
+            l.add(new int[]{0, 0});
+            if (i < 5) l.add(new int[]{0, 1});               // hospital 1: five 12h shifts = 60h
+            if (i == 4) l.add(new int[]{5, 1});              // plus one 6h shift = 66h, i.e. 5.5 shifts
+            a.saveShifts(a.key(d), l);
+            d.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        a.tab = 0;
+        shot(a, "case-rings-ar");
+        a.openSettings();
+        a.settings.page = 1;
+        a.render();
+        shotTall(a, "case-roster-tall-ar", 3200);
+        a.settings.sel = 1;
+        a.render();
+        shot(a, "case-roster-h2-ar");
+        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
+        System.out.println("CASE hd0=" + g.hd[0] + " hh0=" + g.hh[0] + " hd1=" + g.hd[1] + " hh1=" + g.hh[1]
+            + " ht0=" + a.hTarget(0) + " ht1=" + a.hTarget(1) + " pct0=" + Math.round(100.0 * g.hd[0] / a.hTarget(0))
+            + " pct1=" + Math.round(100.0 * g.hd[1] / a.hTarget(1)));
+    }
+
     /** The states that break layouts: a hospital name far longer than the row, and targets in the thousands of hours. */
     @Test public void renderStress() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {

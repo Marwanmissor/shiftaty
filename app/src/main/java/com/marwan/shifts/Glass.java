@@ -91,17 +91,6 @@ final class Glass {
 
     interface Fmt { String f(double v); }
     /** Number that ticks up from zero. */
-    static void countUp(final TextView t, final double to, long delay, final Fmt fmt) {
-        t.setText(fmt.f(0));
-        ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
-        va.setDuration(1100); va.setStartDelay(delay); va.setInterpolator(new DecelerateInterpolator(2f));
-        va.addUpdateListener(a -> t.setText(fmt.f(to * (Float) a.getAnimatedValue())));
-        va.addListener(new android.animation.AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(android.animation.Animator x) { t.setText(fmt.f(to)); }
-            @Override public void onAnimationCancel(android.animation.Animator x) { t.setText(fmt.f(to)); }
-        });
-        va.start();
-    }
 
     // ---------- surfaces ----------
     /** Frosted glass panel. `accent` tints the caustic and the rim; `strength` 0..1 is how opaque it is. */
@@ -483,7 +472,7 @@ final class Glass {
             t.setColor(UiKit.TXT); t.setTypeface(Typeface.DEFAULT_BOLD);
             t.setTextSize(w * 0.21f);
             cv.drawText(label, w / 2f, h / 2f + w * (sub == null ? 0.07f : 0.03f), t);
-            if (sub != null) { t.setTypeface(Typeface.DEFAULT); t.setColor(UiKit.MUTED); t.setTextSize(w * 0.095f); cv.drawText(sub, w / 2f, h / 2f + w * 0.17f, t); }
+            if (sub != null) { t.setTypeface(Typeface.DEFAULT); t.setColor(UiKit.MUTED); t.setTextSize(Math.max(dp(UiKit.T_MICRO), w * 0.095f)); cv.drawText(sub, w / 2f, h / 2f + w * 0.17f, t); }
         }
     }
 

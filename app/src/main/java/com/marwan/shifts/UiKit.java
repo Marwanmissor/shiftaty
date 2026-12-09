@@ -273,6 +273,13 @@ abstract class UiKit extends Activity {
         if (stroke != 0) g.setStroke(dp(1), stroke);
         return g;
     }
+    /**
+     * The app's type scale: five sizes and nothing else. Every text on the board, the tools page and the
+     * settings pages picks one of these, so headings, values and captions sit on one ladder instead of the
+     * eleven sizes that had grown one at a time.
+     */
+    static final int T_MICRO = 11, T_SMALL = 13, T_BODY = 15, T_TITLE = 18, T_DISPLAY = 24;
+
     TextView tv(String t, int size, int color, boolean bold) {
         TextView v = new TextView(this);
         v.setText(t); v.setTextSize(size); v.setTextColor(color);
@@ -501,7 +508,7 @@ abstract class UiKit extends Activity {
     static String hrsEn(double h) { double r = Math.round(h * 10) / 10.0; return r == Math.floor(r) ? String.valueOf((int) r) : String.valueOf(r); }
     EditText field(String val, boolean num) {
         EditText e = new EditText(this);
-        e.setText(val); e.setTextColor(TXT); e.setTextSize(16);
+        e.setText(val); e.setTextColor(TXT); e.setTextSize(T_BODY);
         e.setTypeface(Fonts.ui(false));
         e.setSingleLine(true);
         e.setBackground(box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, FROST), 14));

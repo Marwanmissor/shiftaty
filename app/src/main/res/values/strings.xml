@@ -217,7 +217,7 @@
   <string name="col_start">"Start"</string>
   <string name="col_hours">"Hours"</string>
   <string name="shift_times">"Shift times"</string>
-  <string name="shift_times_hint">"Start hour (0-23) and hours counted per shift. Shifts that overlap get a warning."</string>
+  <string name="shift_times_hint">"Start hour (0-23) and the hours each shift counts. AC starts with A and BC with B, and both end at 08:00 next morning. Shifts that overlap get a warning."</string>
   <string name="s37">"↻ Repeat"</string>
   <string name="s38">"Done"</string>
   <string name="s39">"Today's shift changed"</string>
@@ -537,7 +537,7 @@
   <string name="sb_footer2">"Shiftaty %1$s · built by Marwan Maysour"</string>
   <string name="sb_target">"Target"</string>
   <string name="sb_cycle">"Cycle and shift times"</string>
-  <string name="sb_hours_value">"%1$s hours = %2$s shifts"</string>
+  <string name="sb_hours_value">"%1$s hours = %2$s"</string>
   <string name="sb_unset">"Not set"</string>
   <string name="sb_am">"AM"</string>
   <string name="sb_pm">"PM"</string>
@@ -551,7 +551,7 @@
   <string name="sh_message">"Shiftaty, the shift roster app:"</string>
   <string name="sh_tile">"Share the app"</string>
   <string name="sh_tile_sub">"Link and QR"</string>
-  <string name="sb_alerts_line">"%1$s of %2$s on"</string>
+  <string name="sb_alerts_line">"%1$s of %2$s alerts on"</string>
   <string name="sb_hour_before">"An hour before a shift"</string>
   <string name="sb_day_n">"Day %1$s"</string>
   <string name="sb_unnamed_n">"Hospital %1$s"</string>
@@ -577,4 +577,10 @@
   <string name="cmp_top_val">"%1$s (%2$s)"</string>
   <string name="cmp_leave_val">"leave %1$s • absent %2$s"</string>
   <string name="cmp_prev_val">"(previous: leave %1$s • absent %2$s)"</string>
+  <string name="sb_build">"build %1$s · %2$s"</string>
+  <string name="roster_start">"Starts"</string>
+  <string name="roster_hours">"Hours"</string>
+  <string name="roster_combo_note">"%1$s then the night"</string>
+  <string name="roster_start_of">"Start hour of %1$s"</string>
+  <string name="roster_hours_of">"Hours of %1$s"</string>
 </resources>
