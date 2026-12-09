@@ -551,4 +551,27 @@
   <string name="sh_message">"Shiftaty, the shift roster app:"</string>
   <string name="sh_tile">"Share the app"</string>
   <string name="sh_tile_sub">"Link and QR"</string>
+  <string name="sb_alerts_line">"%1$s of %2$s on"</string>
+  <string name="sb_hour_before">"An hour before a shift"</string>
+  <string name="sb_day_n">"Day %1$s"</string>
+  <string name="sb_unnamed_n">"Hospital %1$s"</string>
+  <string name="tc_today">"Your shift today"</string>
+  <string name="tc_next">"Your next shift"</string>
+  <string name="tc_off">"Off today"</string>
+  <string name="tc_rest">"Sleep in and rest"</string>
+  <string name="tc_ended">"Shift finished"</string>
+  <string name="tc_in">"Starts in %1$s"</string>
+  <string name="tc_none">"No shifts coming up"</string>
+  <string name="unit_shift_1">"shift"</string>
+  <string name="unit_shift_2">"shifts"</string>
+  <string name="unit_shift_few">"shifts"</string>
+  <string name="unit_shift_many">"shifts"</string>
+  <string name="unit_hour_1">"hour"</string>
+  <string name="unit_hour_2">"hours"</string>
+  <string name="unit_hour_few">"hours"</string>
+  <string name="unit_hour_many">"hours"</string>
+  <string name="day_1">"day"</string>
+  <string name="day_2">"days"</string>
+  <string name="day_few">"days"</string>
+  <string name="day_many">"days"</string>
 </resources>

@@ -320,7 +320,9 @@ class SettingsScreen {
         row.addView(rail, railLp);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        TextView name = txt(a.hospNameAr(hid).length() > 0 ? a.hospNameAr(hid) : Loc.s(R.string.sb_unnamed), 15, UiKit.TXT, true);
+        String nm = a.hospNameAr(hid).trim();
+        if (nm.length() == 0) nm = Loc.f(R.string.sb_unnamed_n, MainActivity.ar(a.hids().indexOf(hid) + 1));
+        TextView name = txt(nm, 15, UiKit.TXT, true);
         TextView en = txt(a.hospNameEnShown(hid), 10.5f, UiKit.MUTED, false);
         col.addView(name);
         col.addView(en);
@@ -469,7 +471,9 @@ class SettingsScreen {
         LinearLayout c = card();
         int on = a.alertCount();
         c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
-        c.addView(bigValue(MainActivity.ar(on), Loc.f(R.string.sb_of_four, MainActivity.ar(4)), null));
+        TextView count = txt(Loc.f(R.string.sb_alerts_line, MainActivity.ar(on), MainActivity.ar(4)), 15, UiKit.TXT, true);
+        count.setPadding(0, dp(6), 0, 0);
+        c.addView(count);
         LinearLayout dots = new LinearLayout(a);
         dots.setPadding(0, dp(6), 0, 0);
         boolean[] st = a.alertStates();
@@ -485,10 +489,12 @@ class SettingsScreen {
         }
         c.addView(dots);
         c.addView(divider());
-        c.addView(kv(Loc.s(R.string.sb_before_shift), Loc.f(R.string.sb_minutes, MainActivity.ar(a.sp.getInt("remindPreMin", 60)))));
-        c.addView(kv(Loc.s(R.string.sb_tomorrow), a.tvTime(a.sp.getInt("remindEvening", 20))));
-        c.addView(kv(Loc.s(R.string.sb_wishes), MainActivity.ar(a.sp.getInt("reqDay", 15))));
+        // the four switches the reminders page actually has, each with its own state
         c.addView(kv(Loc.s(R.string.sb_prev12), a.sp.getBoolean("remind", false) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
+        c.addView(kv(Loc.s(R.string.sb_hour_before), a.sp.getBoolean("remind1h", true) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
+        c.addView(kv(Loc.s(R.string.sb_tomorrow), a.sp.getBoolean("remindPre", false) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
+        c.addView(kv(Loc.s(R.string.sb_wishes), a.sp.getBoolean("remindReq", false)
+                ? Loc.f(R.string.sb_day_n, MainActivity.ar(a.sp.getInt("reqDay", 15))) : Loc.s(R.string.sb_off)));
         c.setOnClickListener(v -> openPage(PAGE_ALERTS));
         a.pressFx(c);
         return c;

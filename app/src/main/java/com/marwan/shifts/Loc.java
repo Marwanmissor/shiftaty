@@ -40,6 +40,15 @@ final class Loc {
         try { return res.getString(id, args); } catch (Exception e) { return ""; }
     }
 
+    /** Arabic count agreement: 0 and 1 take the singular, 2 the dual, 3-10 the plural, 11+ the singular again. */
+    static String plural(int n, int one, int two, int few, int many) {
+        int a = Math.abs(n) % 100;
+        if (a == 0 || a == 1) return s(one);
+        if (a == 2) return s(two);
+        if (a >= 3 && a <= 10) return s(few);
+        return s(many);
+    }
+
     /** Numbers: Arabic-Indic digits in Arabic, plain digits in English. */
     static String num(int n) { return en ? String.valueOf(n) : arabicDigits(String.valueOf(n)); }
 

@@ -129,9 +129,14 @@ abstract class DataLayer extends UiKit {
     /** Does he read his progress in shifts or in hours? Editable, defaults to shifts. */
     boolean inShifts() { return sp.getBoolean("inShifts", true); }
     /** A duration in the unit he picked: 84 hours or 7 shifts (12 hours each). */
-    String du(double hours) { return Loc.f(R.string.unit_fmt, duNum(hours), duUnit()); }
+    String du(double hours) { return Loc.f(R.string.unit_fmt, duNum(hours), duUnit((int) Math.round(hours))); }
     String duNum(double hours) { return inShifts() ? hrs(Math.round(hours / 12.0 * 10) / 10.0) : hrs(hours); }
-    String duUnit() { return Loc.s(inShifts() ? R.string.unit_shifts : R.string.unit_hours); }
+    String duUnit() { return duUnit(-1); }
+    /** The unit for a count: Arabic says ساعتين for two and ساعات for three to ten, so the number decides the word. */
+    String duUnit(int n) {
+        if (inShifts()) return Loc.plural(n, R.string.unit_shift_1, R.string.unit_shift_2, R.string.unit_shift_few, R.string.unit_shift_many);
+        return Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2, R.string.unit_hour_few, R.string.unit_hour_many);
+    }
 
     static int shiftsFor(int hours, int unit) { return unit <= 0 ? hoursToShifts(hours) : (int) Math.round((double) hours / unit); }
     /** A number as he would type it: whole numbers plain, halves as 8.5. */
