@@ -26,19 +26,12 @@ abstract class Screen {
     }
 
     /**
-     * The header he approved (اتجاه أ): the small line on the start side, the big date under it, the theme toggle and
-     * the screen's own round buttons, and an optional second date on the far end (the Hijri one on اليوم).
+     * The header he approved (اتجاه أ): the small line on the start side, the big date beside it, then the theme
+     * toggle and the screen's own round buttons, all centred on the same baseline. The date used to sit alone at
+     * 24sp under a 12sp greeting, which read as two unrelated rows. There used to be a third slot on the far end
+     * for a Hijri date; the header stopped showing one, so the slot and the calendar code behind it are gone.
      */
     View header(String small, String title, View... actions) {
-        return headerRow(small, title, null, actions);
-    }
-
-    /**
-     * The screen header on one line: greeting, date and Hijri date at one size scale, then the controls,
-     * all centred on the same baseline. The date used to sit alone at 24sp under a 12sp greeting, which read
-     * as two unrelated rows.
-     */
-    View headerRow(String small, String title, String end, View... actions) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(2), dp(4), dp(2), dp(4));
@@ -56,11 +49,6 @@ abstract class Screen {
             t.setAutoSizeTextTypeUniformWithConfiguration(13, a.narrow() ? 16 : 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         line.addView(s);
         line.addView(t);
-        if (end != null && end.length() > 0) {
-            TextView e = a.tv(end, 12, MainActivity.MUTED, false);
-            e.setMaxLines(1);
-            line.addView(e);
-        }
         col.addView(line);
         row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout ctl = new LinearLayout(a);
