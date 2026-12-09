@@ -401,6 +401,16 @@ abstract class UiKit extends Activity {
         v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(M.rule))));
         return v;
     }
+    /** A pale tint of a colour with its own hairline, the way the sheets draw a day cell: the colour marks the
+     *  cell, it does not flood it. A dashed hairline is what the sheet uses for today. */
+    GradientDrawable tinted(int colour, int radiusDp, boolean dashed) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(al(0x1E, colour));
+        g.setCornerRadius(dp(radiusDp));
+        if (dashed) g.setStroke(Math.max(1, dp(M.rule)), al(0xCC, colour), dp(4), dp(3));
+        else g.setStroke(Math.max(1, dp(M.rule)), al(0x59, colour));
+        return g;
+    }
     /** A chip: a pill at the theme's own radius, filled flat on the sheet themes and glassy on the old six. */
     TextView chip(String t, int fill, int ink, boolean bold) {
         TextView v = tv(t, T_MICRO, ink, bold);
