@@ -703,7 +703,7 @@ class SettingsScreen {
 
         LinearLayout cc = card();
         cc.addView(head(Glyphs.CYCLE, Loc.s(R.string.sb_cycle), null, UiKit.MUTED));
-        final EditText sd = a.field(String.valueOf(a.startDay()), true);
+        final EditText sd = a.field(MainActivity.ar(a.startDay()), true);
         cc.addView(a.valueRow(Loc.s(R.string.s58s), sd));
         sd.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
@@ -716,7 +716,9 @@ class SettingsScreen {
                 a.periodOffset = a.reqMode ? 1 : 0;
             }
         });
-        final EditText wl = a.field(String.valueOf(a.sp.getInt("weekLimit", 0)), true);
+        final int wl0 = a.sp.getInt("weekLimit", 0);
+        // empty means no weekly limit, which is what the board card calls مفتوح; a 0 in the box read like a real limit
+        final EditText wl = a.field(wl0 > 0 ? MainActivity.ar(wl0) : "", true);
         cc.addView(a.valueRow(Loc.s(R.string.s59s), wl));
         wl.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
@@ -742,7 +744,7 @@ class SettingsScreen {
             boolean combo = (k == ShiftTimes.AC || k == ShiftTimes.BC);
             if (!combo) {
                 final int kk = k;
-                final EditText e1 = a.field(String.valueOf(ShiftTimes.start(k) / 60), true);
+                final EditText e1 = a.field(MainActivity.ar(ShiftTimes.start(k) / 60), true);
                 e1.setContentDescription(MainActivity.KIND_NAME[k]);
                 LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(dp(52), -2);
                 lp1.setMarginEnd(dp(5));
@@ -760,7 +762,7 @@ class SettingsScreen {
                 rowT.addView(e1, lp1);
             }
             final int kk = k;
-            final EditText e2 = a.field(String.valueOf(ShiftTimes.hours(k)), true);
+            final EditText e2 = a.field(MainActivity.ar(ShiftTimes.hours(k)), true);
             e2.setContentDescription(MainActivity.KIND_NAME[k]);
             e2.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
