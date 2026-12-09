@@ -142,7 +142,15 @@ final class PatternLearn {
                     hosp[slot] = topHospN >= SLOT_CONFIDENCE * inSlot ? topHosp : -1;
                 }
                 int matched = 0;
-                for (int i : work) if (window[i].kind == kind[(i + off) % L]) matched++;
+                for (int i : work) {
+                    if (window[i].kind != kind[(i + off) % L]) continue;
+                    // the hospital counts too, when the pattern claims one: a month that alternates between two
+                    // hospitals was scoring a perfect match on the kind alone, and the fill then wrote the whole
+                    // month into one of them
+                    int h = hosp[(i + off) % L];
+                    if (h >= 0 && window[i].hosp != h) continue;
+                    matched++;
+                }
                 double ratio = work.isEmpty() ? 0 : matched / (double) work.size();
                 if (ratio > best + 1e-9 || (Math.abs(ratio - best) < 1e-9 && L < bestL)) {
                     best = ratio; bestL = L; bestOff = off; bestKind = kind; bestHosp = hosp;
