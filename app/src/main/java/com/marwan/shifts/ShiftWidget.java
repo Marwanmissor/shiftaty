@@ -12,11 +12,22 @@ import java.util.Calendar;
 import java.util.List;
 
 public class ShiftWidget extends AppWidgetProvider {
+    /**
+     * The system asks for this on the main thread, and building one widget costs about a tenth of a second: it
+     * reads forty-five days and lays out three lines of text. Measured, not guessed, in WidgetCostTest. So the
+     * build happens on its own thread and the main thread goes back to what it was doing.
+     */
     @Override
-    public void onUpdate(Context ctx, AppWidgetManager mgr, int[] ids) {
-        Loc.attach(ctx);   // the widget can run in a fresh process, so the tables must be loaded here
-        MainActivity.applyTimes(ctx.getSharedPreferences("shifts", Context.MODE_PRIVATE));
-        for (int id : ids) mgr.updateAppWidget(id, build(ctx));
+    public void onUpdate(final Context ctx, final AppWidgetManager mgr, final int[] ids) {
+        final Context app = ctx.getApplicationContext();
+        new Thread(() -> {
+            try {
+                Loc.attach(app);   // the widget can run in a fresh process, so the tables must be loaded here
+                MainActivity.applyTimes(app.getSharedPreferences("shifts", Context.MODE_PRIVATE));
+                RemoteViews rv = build(app);
+                for (int id : ids) mgr.updateAppWidget(id, rv);
+            } catch (Throwable ignored) {}
+        }, "widget").start();
     }
 
     static void refresh(Context ctx) {
