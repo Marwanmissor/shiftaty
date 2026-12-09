@@ -508,7 +508,7 @@
   <string name="sb_en_hint">"English name (optional)"</string>
   <string name="sb_shows_as">"Shows as: "</string>
   <string name="sb_roster">"Roster and target"</string>
-  <string name="sb_start_day">"Starts on day"</string>
+  <string name="sb_start_day">"Cycle start"</string>
   <string name="sb_of_month">"of the month"</string>
   <string name="sb_day">"Day"</string>
   <string name="sb_night">"Night"</string>
