@@ -651,7 +651,7 @@
   <string name="pat_not_now">"مش دلوقتي"</string>
   <string name="pat_label">"اقتراح النمط"</string>
   <string name="pat_preview">"معاينة وتطبيق"</string>
-  <string name="pat_week_line">"آخر ٣ شهور: %1$s يوم %2$s"</string>
+  <string name="pat_week_line">"آخر ٣ شهور: %1$s %2$s"</string>
   <string name="stat_mom">"شهر لشهر"</string>
   <string name="stat_leave">"الراحة المحسوبة"</string>
   <string name="stat_rest">"الراحة والإجهاد"</string>
