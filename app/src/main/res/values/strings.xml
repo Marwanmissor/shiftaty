@@ -26,6 +26,7 @@
   <string-array name="theme_names">
     <item>Matte dark</item><item>Matte light</item><item>Follow system</item><item>Monet dark</item><item>Monet light</item><item>AMOLED black</item><item>Calm Glass</item>
   <item>Paper Editorial</item>
+  <item>Data Dashboard</item>
   </string-array>
   <string-array name="status_names">
     <item>Arrived early</item><item>Late</item><item>Deducted</item><item>Leave</item><item>Absence</item>
@@ -629,7 +630,7 @@
   <string name="upd_mb">"%1$s MB"</string>
   <string name="upd_never">"never"</string>
   <string name="upd_size_date">"%1$s · %2$s"</string>
-  <string name="nap_card_title">"This shift's nap"</string>
+  <string name="nap_card_title">"The nap"</string>
   <string name="nap_none">"Off"</string>
   <string name="nap_note">"Saved for this shift only. Every day chooses for itself."</string>
   <string name="nap_marker">"nap %1$s"</string>
