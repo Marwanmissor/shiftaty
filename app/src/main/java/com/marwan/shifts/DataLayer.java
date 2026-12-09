@@ -130,11 +130,13 @@ abstract class DataLayer extends UiKit {
     boolean inShifts() { return sp.getBoolean("inShifts", true); }
     /** A duration in the unit he picked: 84 hours or 7 shifts (12 hours each). */
     String du(double hours) {
-        int n = inShifts() ? (int) Math.round(hours / 12.0) : (int) Math.round(hours);   // the word follows the number he sees
+        // the word follows the number he sees, and a fraction keeps the singular ("١٧٫٥ شيفت")
+        double v = inShifts() ? Math.round(hours / 12.0 * 2) / 2.0 : Math.round(hours);
+        int n = v == Math.rint(v) ? (int) v : 11;
         return Loc.f(R.string.unit_fmt, duNum(hours), duUnit(n));
     }
-    /** In shifts the number is a count of shifts, so it stays whole: no halves and no decimal separator. */
-    String duNum(double hours) { return inShifts() ? hrs(Math.round(hours / 12.0)) : hrs(hours); }
+    /** In shifts the number is a count of shifts and halves are real: a 6 hour shift is half a shift, BC is 1.5. */
+    String duNum(double hours) { return inShifts() ? hrs(Math.round(hours / 12.0 * 2) / 2.0) : hrs(hours); }
     String duUnit() { return duUnit(-1); }
     /** The unit for a count: Arabic says ساعتين for two and ساعات for three to ten, so the number decides the word. */
     String duUnit(int n) {

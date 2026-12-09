@@ -36,7 +36,10 @@ class CalendarScreen extends Screen {
         for (int i = 0; i < 7; i++) {
             TextView t = a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? MainActivity.AMBER : MainActivity.MUTED, true);
             t.setGravity(Gravity.CENTER);
-            hdr.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            // the same margins the day cells use, or the weekday row and the grid sit on two different grids
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
+            hp.setMargins(dp(2), dp(2), dp(2), dp(6));
+            hdr.addView(t, hp);
         }
         cal.addView(hdr);
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
