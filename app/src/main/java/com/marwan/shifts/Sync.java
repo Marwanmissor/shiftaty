@@ -28,6 +28,8 @@ final class Sync {
     static final String CH_PRAYER = "prayer", CH_UPDATE = "update";
     /** Test switch: no test may reach the network, so the whole trip is skipped while this is on. */
     static volatile boolean OFF;
+    /** One trip at a time: the two scheduled alarms and opening the app can all land together. */
+    private static final java.util.concurrent.atomic.AtomicBoolean RUNNING = new java.util.concurrent.atomic.AtomicBoolean(false);
     /** How stale the release check may get before opening the app is reason enough to run it again. */
     static final long MAX_AGE = 4 * 3600 * 1000L;
 
@@ -55,32 +57,42 @@ final class Sync {
         return monthKey(c);
     }
 
-    /** Both calls, on the caller's background thread. Safe to call when offline. */
+    /**
+     * Both calls, on the caller's background thread. Safe to call when offline, and a second caller while one trip
+     * is running returns at once instead of making the same three calls again.
+     */
     static void run(Context c) {
-        SharedPreferences sp = sp(c);
-        if (!Net.online(c)) {
-            sp.edit().putBoolean(A_ERR, true).putLong(A_AT, System.currentTimeMillis()).apply();
-            return;
-        }
-        check(c, sp, true);
-        fetch(c, sp, thisMonth());
-        fetch(c, sp, nextMonth());
+        if (!RUNNING.compareAndSet(false, true)) return;
+        try {
+            SharedPreferences sp = sp(c);
+            if (!Net.online(c)) {
+                // no connection is not a check that happened: A_AT stays where it was, so the next opening retries
+                sp.edit().putBoolean(A_ERR, true).apply();
+                return;
+            }
+            check(c, sp, true);
+            fetch(c, sp, thisMonth());
+            fetch(c, sp, nextMonth());
+        } finally { RUNNING.set(false); }
     }
 
     /** The release check. Returns true when the newest release is newer than the one running. */
     static boolean check(Context c, SharedPreferences sp, boolean notify) {
         Update.Info i = Update.parse(Net.get(Update.api()));
         if (i == null) {
-            sp.edit().putBoolean(A_ERR, true).putLong(A_AT, System.currentTimeMillis()).apply();
+            // nothing came back, so nothing was checked: writing A_AT here made the app wait four hours after a
+            // failed call before it tried again
+            sp.edit().putBoolean(A_ERR, true).apply();
             return false;
         }
         boolean found = Update.isNewer(i, BuildConfig.VERSION_NAME);
         sp.edit().putLong(A_AT, System.currentTimeMillis()).putBoolean(A_ERR, false).putBoolean(A_FOUND, found)
           .putString(A_TAG, i.tag).putString(A_NAME, i.name).putString(A_BODY, i.summary())
           .putString(A_APK, i.apkUrl).putString(A_PAGE, i.pageUrl).putLong(A_SIZE, i.size).apply();
+        // the tag is remembered only when the notification was really shown: a refused permission must not cost him
+        // the notice for this release forever
         if (found && notify && !i.tag.equals(sp.getString(A_NOTIFIED, ""))) {
-            sp.edit().putString(A_NOTIFIED, i.tag).apply();
-            notifyUpdate(c, i);
+            if (notifyUpdate(c, i)) sp.edit().putString(A_NOTIFIED, i.tag).apply();
         }
         return found;
     }
@@ -97,16 +109,19 @@ final class Sync {
     }
 
     /** A quiet note that a new release is on GitHub. The settings button stays the explicit path. */
-    static void notifyUpdate(Context c, Update.Info i) {
+    static boolean notifyUpdate(Context c, Update.Info i) {
         try {
+            if (!Reminder.canNotify(c)) return false;
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
+            if (nm == null) return false;
+            // the tables first: a channel takes its name once, when it is created, and keeps it for the life of the
+            // install. Creating it before the tables are loaded froze the name in the wrong language.
+            Loc.attach(c);
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = new NotificationChannel(CH_UPDATE, Loc.s(R.string.ch_update), NotificationManager.IMPORTANCE_LOW);
                 ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
             }
-            Loc.attach(c);
             Intent in = new Intent(Intent.ACTION_VIEW, Uri.parse(i.pageUrl));
             in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent pi = PendingIntent.getActivity(c, 9101, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -114,7 +129,8 @@ final class Sync {
             b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(Loc.s(R.string.upd_new_title))
              .setContentText(Loc.f(R.string.upd_new_line, Version.plain(i.tag))).setAutoCancel(true).setContentIntent(pi);
             nm.notify(9101, b.build());
-        } catch (Throwable ignored) {}
+            return true;
+        } catch (Throwable t) { return false; }
     }
 
     /**

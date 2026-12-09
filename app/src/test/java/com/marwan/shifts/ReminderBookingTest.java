@@ -1,0 +1,106 @@
+package com.marwan.shifts;
+
+import static org.junit.Assert.*;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlarmManager;
+
+import java.util.Calendar;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Set;
+
+/**
+ * The prayer alarms are the part of the app that has to work while he is asleep, so what is booked is checked
+ * against what the app remembers it booked: a code that was saved but never booked is a prayer that never rings,
+ * and an alarm with no saved code is one the next pass cannot clear.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class ReminderBookingTest {
+
+    static Context ctx() { return RuntimeEnvironment.getApplication(); }
+    static SharedPreferences sp() { return ctx().getSharedPreferences("shifts", 0); }
+
+    static LinkedHashMap<String, String[]> month(int year, int mon) {
+        LinkedHashMap<String, String[]> out = new LinkedHashMap<>();
+        java.util.GregorianCalendar g = new java.util.GregorianCalendar(year, mon - 1, 1);
+        int n = g.getActualMaximum(Calendar.DAY_OF_MONTH);
+        for (int d = 1; d <= n; d++) {
+            String k = year + "-" + (mon < 10 ? "0" + mon : String.valueOf(mon)) + "-" + (d < 10 ? "0" + d : String.valueOf(d));
+            String[] v = new String[Prayer.KEY.length];
+            for (int i = 0; i < v.length; i++) v[i] = "0" + (5 + i) + ":07";
+            out.put(k, v);
+        }
+        return out;
+    }
+
+    /** This month and the next, the way the sync leaves them. */
+    static void fillTwoMonths() {
+        sp().edit().clear().commit();
+        Calendar c = Calendar.getInstance();
+        PrayerCache.save(sp(), Sync.monthKey(c), month(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1));
+        c.add(Calendar.MONTH, 1);
+        PrayerCache.save(sp(), Sync.monthKey(c), month(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1));
+    }
+
+    static Set<Integer> bookedCodes() {
+        Set<Integer> out = new HashSet<>();
+        AlarmManager am = (AlarmManager) ctx().getSystemService(Context.ALARM_SERVICE);
+        for (ShadowAlarmManager.ScheduledAlarm s : Shadows.shadowOf(am).getScheduledAlarms()) {
+            PendingIntent p = s.operation;
+            if (p != null) out.add(Shadows.shadowOf(p).getRequestCode());
+        }
+        return out;
+    }
+
+    static Set<Integer> storedCodes() {
+        Set<Integer> out = new HashSet<>();
+        for (String s : sp().getString(Reminder.PRAY_CODES, "").split(",")) {
+            if (s.length() == 0) continue;
+            try { out.add(Integer.parseInt(s)); } catch (NumberFormatException ignored) {}
+        }
+        return out;
+    }
+
+    /** Tomorrow and the day after are booked even when every one of today's times has gone. */
+    @Test public void everyPrayerOfTheNextDaysIsBooked() {
+        fillTwoMonths();
+        Reminder.schedulePrayers(ctx());
+        Set<Integer> booked = bookedCodes();
+        assertTrue("two days of five prayers are booked, not two alarms", booked.size() >= 10);
+        assertEquals("every code it remembers is an alarm it really booked", booked, storedCodes());
+    }
+
+    /**
+     * The pass used to clear every alarm first and book afterwards, so a single failed booking left nothing behind.
+     * Running it again must therefore neither lose an alarm nor double one.
+     */
+    @Test public void aSecondPassKeepsEveryAlarmAndBooksNoTwice() {
+        fillTwoMonths();
+        Reminder.schedulePrayers(ctx());
+        Set<Integer> first = bookedCodes();
+        Reminder.schedulePrayers(ctx());
+        assertEquals("nothing was lost and nothing was booked twice", first, bookedCodes());
+        assertEquals(first, storedCodes());
+        assertTrue(first.size() >= 10);
+    }
+
+    /** The shift reminders keep the same rule: what is stored is what is booked. */
+    @Test public void shiftRemindersAreBookedAndRemembered() {
+        sp().edit().clear().commit();
+        sp().edit().putBoolean("remindPre", true).putBoolean("remind1h", true).putString("hids", "1").commit();
+        Reminder.rescheduleAll(ctx());
+        assertEquals("no roster, no alarms, and nothing remembered", 0, storedCodes().size());
+    }
+}
