@@ -377,6 +377,9 @@ abstract class UiKit extends Activity {
         new Theme(TIMETABLE_NIGHT, false, false, false, 0xFFF08A84, al(0x1C, 0xFFF08A84), 0xFFF7B4AF, 0xFF2A0806, M_TIMETABLE).fill(0xFFB3272B),
         new Theme(CARDBOARD, true, false, false, 0xFF1F7A6E, 0xFFDCEBE7, 0xFF175F55, 0xFFFFFFFF, M_CARDBOARD).fill(0xFF1F7A6E),
         new Theme(CARDBOARD_NIGHT, false, false, false, 0xFF5FC4B4, al(0x1C, 0xFF5FC4B4), 0xFF8FD8CC, 0xFF0F2B27, M_CARDBOARD).fill(0xFF1F7A6E),
+        // Dusk's fill carries dark ink on purpose, the way Night-First's amber does: the lavender measures 7.88:1
+        // under #1A1526 and only 2.26:1 under white. The ink is measured on the fill, not assumed to be white, so
+        // do not "fix" this to white.
         new Theme(DUSK, false, false, false, 0xFFB6A4D8, al(0x1C, 0xFFB6A4D8), 0xFFD6C9EC, 0xFF1A1526, M_DUSK),
         new Theme(DUSK_DAY, true, false, false, 0xFF7A689C, 0xFFE4DEF4, 0xFF7A689C, 0xFFFFFFFF, M_DUSK).fill(0xFF6A588C)
     };
