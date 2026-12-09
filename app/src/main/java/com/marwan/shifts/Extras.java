@@ -807,6 +807,11 @@ class Extras {
         final AlertDialog[] d = new AlertDialog[1];
         d[0] = a.styled(box);
         buildStory(box, d, new int[]{0}, new boolean[]{false});
+        // the preview is a half-size bitmap per rebuild, and nothing released the last one when the sheet closed
+        d[0].setOnDismissListener(x -> {
+            if (storyPrev != null && !storyPrev.isRecycled()) storyPrev.recycle();
+            storyPrev = null;
+        });
         d[0].show();
         d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
     }

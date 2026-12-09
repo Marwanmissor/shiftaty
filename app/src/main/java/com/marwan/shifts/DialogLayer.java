@@ -38,8 +38,8 @@ abstract class DialogLayer extends ExportLayer {
         final double[] hours = {Math.max(0, hTarget(h))};
         final double[] shifts = {unit[0] > 0 ? hours[0] / unit[0] : hours[0] / 12.0};
         final boolean[] busy = {false};
-        final EditText es = field(shifts[0] > 0 ? num(shifts[0]) : "", true);
-        final EditText ehE = field(hours[0] > 0 ? num(hours[0]) : "", true);
+        final EditText es = field(shifts[0] > 0 ? numLoc(shifts[0]) : "", true);
+        final EditText ehE = field(hours[0] > 0 ? numLoc(hours[0]) : "", true);
         box.addView(tv(Loc.s(R.string.target_shifts), 12, MUTED, false));
         box.addView(es, gap());
         box.addView(tv(Loc.s(R.string.target_unit), 12, MUTED, false));
@@ -54,7 +54,7 @@ abstract class DialogLayer extends ExportLayer {
                 for (int q = 0; q < 3; q++) setPillOn(ps[q], GREEN, ps[q] == v);
                 busy[0] = true;
                 shifts[0] = fu > 0 ? hours[0] / fu : 0;          // the hours stay, the shift count follows
-                es.setText(num(shifts[0]));
+                es.setText(numLoc(shifts[0]));
                 busy[0] = false;
             });
             ur.addView(p, weight());
@@ -73,7 +73,7 @@ abstract class DialogLayer extends ExportLayer {
                 shifts[0] = Math.max(0, v);
                 hours[0] = shifts[0] * unit[0];
                 busy[0] = true;
-                ehE.setText(hours[0] > 0 ? num(hours[0]) : "");
+                ehE.setText(hours[0] > 0 ? numLoc(hours[0]) : "");
                 busy[0] = false;
             }
         });
@@ -88,7 +88,7 @@ abstract class DialogLayer extends ExportLayer {
                 hours[0] = Math.max(0, v);
                 shifts[0] = unit[0] > 0 ? hours[0] / unit[0] : hours[0] / 12.0;
                 busy[0] = true;
-                es.setText(shifts[0] > 0 ? num(shifts[0]) : "");
+                es.setText(shifts[0] > 0 ? numLoc(shifts[0]) : "");
                 busy[0] = false;
             }
         });
