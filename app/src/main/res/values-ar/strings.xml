@@ -217,7 +217,7 @@
   <string name="col_start">"البداية"</string>
   <string name="col_hours">"الساعات"</string>
   <string name="shift_times">"مواعيد الشيفتات"</string>
-  <string name="shift_times_hint">"ساعة البداية (٠-٢٣) وعدد الساعات لكل شيفت. الشيفتات اللي تتقاطع بيطلع عليها تحذير."</string>
+  <string name="shift_times_hint">"ساعة البداية (٠-٢٣) وعدد الساعات لكل شيفت. AC تبدأ مع A و BC تبدأ مع B، وكلاهما يخلص ٨ الصبح. الشيفتات اللي تتقاطع بيطلع عليها تحذير."</string>
   <string name="s37">"↻ تكرار"</string>
   <string name="s38">"تم"</string>
   <string name="s39">"اتبدّل شيفت اليوم"</string>
@@ -537,7 +537,7 @@
   <string name="sb_footer2">"شيفتاتي %1$s · تطوير Marwan Maysour"</string>
   <string name="sb_target">"التارجت"</string>
   <string name="sb_cycle">"الدورة ومواعيد الشيفتات"</string>
-  <string name="sb_hours_value">"%1$s ساعة = %2$s شيفت"</string>
+  <string name="sb_hours_value">"%1$s ساعة = %2$s"</string>
   <string name="sb_unset">"مش متحدد"</string>
   <string name="sb_am">"صباحًا"</string>
   <string name="sb_pm">"مساءً"</string>
@@ -551,7 +551,7 @@
   <string name="sh_message">"شيفتاتي، تطبيق رستر الشيفتات:"</string>
   <string name="sh_tile">"شارك التطبيق"</string>
   <string name="sh_tile_sub">"لينك وQR"</string>
-  <string name="sb_alerts_line">"%1$s من %2$s مفعّل"</string>
+  <string name="sb_alerts_line">"%1$s تنبيه من %2$s مفعّل"</string>
   <string name="sb_hour_before">"قبل الشيفت ساعة"</string>
   <string name="sb_day_n">"يوم %1$s"</string>
   <string name="sb_unnamed_n">"مستشفى %1$s"</string>
@@ -577,4 +577,10 @@
   <string name="cmp_top_val">"%1$s (%2$s)"</string>
   <string name="cmp_leave_val">"إجازة %1$s • غياب %2$s"</string>
   <string name="cmp_prev_val">"(اللي فات: إجازة %1$s • غياب %2$s)"</string>
+  <string name="sb_build">"بناء %1$s · %2$s"</string>
+  <string name="roster_start">"تبدأ"</string>
+  <string name="roster_hours">"الساعات"</string>
+  <string name="roster_combo_note">"%1$s ثم النايت"</string>
+  <string name="roster_start_of">"ساعة بداية %1$s"</string>
+  <string name="roster_hours_of">"ساعات %1$s"</string>
 </resources>

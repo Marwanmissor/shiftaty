@@ -59,6 +59,20 @@ class SettingsScreen {
         return l;
     }
 
+    /** One column of the shift-time table: both boxes are the same width on every row. */
+    LinearLayout.LayoutParams colLp() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(54), -2);
+        p.setMarginEnd(dp(5));
+        return p;
+    }
+
+    /** The word over a shift-time column, so a box is never unlabelled. */
+    TextView colHead(String t) {
+        TextView v = txt(t, UiKit.T_MICRO, UiKit.MUTED, false);
+        v.setGravity(Gravity.CENTER);
+        return v;
+    }
+
     TextView txt(String t, float size, int color, boolean bold) {
         return a.tv(t, sp(size), color, bold);
     }
@@ -76,7 +90,7 @@ class SettingsScreen {
         row.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(dp(8));
-        row.addView(txt(title, 15, UiKit.TXT, true), tl);
+        row.addView(txt(title, UiKit.T_BODY, UiKit.TXT, true), tl);
         if (end != null && end.length() > 0) row.addView(txt(end, 10.5f, endColor, false));
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
         rl.topMargin = dp(10);
@@ -98,7 +112,7 @@ class SettingsScreen {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(dp(20));
-        r.addView(txt(k, 12.5f, UiKit.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(txt(k, UiKit.T_SMALL, UiKit.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
         r.addView(txt(v, 12.5f, UiKit.INK2, false));
         return r;
     }
@@ -116,7 +130,7 @@ class SettingsScreen {
         }
         col.addView(row);
         if (under != null) {
-            TextView un = txt(under, 13, UiKit.INK2, false);
+            TextView un = txt(under, UiKit.T_SMALL, UiKit.INK2, false);
             un.setPadding(0, dp(4), 0, 0);
             col.addView(un);
         }
@@ -151,8 +165,9 @@ class SettingsScreen {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         String t = title == null ? Loc.s(R.string.sb_title) : title;
-        col.addView(txt(t, 22, UiKit.TXT, true));
-        if (title == null) col.addView(txt(Loc.f(R.string.sb_sub, Loc.arabicDigits(a.ver()), a.langLabel()), 11, UiKit.MUTED, false));
+        col.addView(txt(t, UiKit.T_DISPLAY, UiKit.TXT, true));
+        if (title == null) col.addView(txt(Loc.f(R.string.sb_sub, Loc.arabicDigits(a.ver()), a.langLabel()), UiKit.T_MICRO, UiKit.MUTED, false));
+        if (title == null) col.addView(txt(Loc.f(R.string.sb_build, BuildConfig.GIT_HASH, BuildConfig.BUILD_DATE), UiKit.T_MICRO, UiKit.MUTED, false));
         row.addView(backButton(), new LinearLayout.LayoutParams(dp(32), dp(32)));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
         cl.setMarginStart(dp(10));
@@ -247,8 +262,8 @@ class SettingsScreen {
         h.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(dp(8));
-        h.addView(txt(Loc.s(R.string.sb_hospitals), 15, UiKit.TXT, true), tl);
-        TextView add = txt("+ " + Loc.s(R.string.sb_add), 11, UiKit.ACC, true);
+        h.addView(txt(Loc.s(R.string.sb_hospitals), UiKit.T_BODY, UiKit.TXT, true), tl);
+        TextView add = txt("+ " + Loc.s(R.string.sb_add), UiKit.T_MICRO, UiKit.ACC, true);
         add.setPadding(dp(8), dp(6), dp(2), dp(6));
         add.setOnClickListener(v -> addHospital());
         h.addView(add);
@@ -256,7 +271,7 @@ class SettingsScreen {
 
         final List<Integer> ids = a.hids();
         for (final int hid : ids) c.addView(hospRow(hid, ids.size() > 1));
-        if (ids.isEmpty()) c.addView(txt(Loc.s(R.string.sb_no_hosp), 11, UiKit.MUTED, false));
+        if (ids.isEmpty()) c.addView(txt(Loc.s(R.string.sb_no_hosp), UiKit.T_MICRO, UiKit.MUTED, false));
 
         if (sel >= 0 && ids.contains(sel)) {
             View div = divider();
@@ -321,7 +336,7 @@ class SettingsScreen {
         col.setOrientation(LinearLayout.VERTICAL);
         String nm = a.hospNameAr(hid).trim();
         if (nm.length() == 0) nm = Loc.f(R.string.sb_unnamed_n, MainActivity.ar(a.hids().indexOf(hid) + 1));
-        TextView name = txt(nm, 15, UiKit.TXT, true);
+        TextView name = txt(nm, UiKit.T_BODY, UiKit.TXT, true);
         TextView en = txt(a.hospNameEnShown(hid), 10.5f, UiKit.MUTED, false);
         col.addView(name);
         col.addView(en);
@@ -394,14 +409,14 @@ class SettingsScreen {
     void editHospital(final int hid) {
         LinearLayout box = a.dialogBox();
         final android.app.AlertDialog dlg = a.styled(box);
-        box.addView(a.tv(Loc.s(R.string.sb_hosp_name), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(R.string.sb_hosp_name), UiKit.T_TITLE, UiKit.TXT, true));
         final EditText ar = a.field(a.sp.getString("h" + hid, ""), false);
         ar.setHint(Loc.s(R.string.sb_ar_hint));
         final EditText en = a.field(a.sp.getString("he" + hid, ""), false);
         en.setHint(Loc.s(R.string.sb_en_hint));
         box.addView(ar, a.gap());
         box.addView(en, a.gap());
-        final TextView preview = a.tv("", 11, UiKit.MUTED, false);
+        final TextView preview = a.tv("", UiKit.T_MICRO, UiKit.MUTED, false);
         preview.setPadding(dp(2), 0, dp(2), dp(8));
         box.addView(preview);
         final Runnable upd = () -> {
@@ -419,7 +434,7 @@ class SettingsScreen {
         };
         ar.addTextChangedListener(tw);
         en.addTextChangedListener(tw);
-        TextView save = a.tv(Loc.s(R.string.s27), 15, UiKit.ON_ACC, true);
+        TextView save = a.tv(Loc.s(R.string.s27), UiKit.T_BODY, UiKit.ON_ACC, true);
         save.setGravity(Gravity.CENTER);
         GradientDrawable g = new GradientDrawable();
         g.setColor(UiKit.ACC);
@@ -451,7 +466,7 @@ class SettingsScreen {
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(4), 0, 0);
-            row.addView(txt(a.hospName(h), 12.5f, a.hospText(h), true), new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(txt(a.hospName(h), UiKit.T_SMALL, a.hospText(h), true), new LinearLayout.LayoutParams(0, -2, 1));
             String val = t <= 0 ? Loc.s(R.string.sb_unset)
                     : Loc.f(R.string.sb_hours_value, MainActivity.ar(t), MainActivity.ar(DataLayer.shiftsFor(t, unit)));
             row.addView(txt(val, 12.5f, UiKit.INK2, false));
@@ -476,7 +491,7 @@ class SettingsScreen {
         int on = 0;
         for (boolean b : st) if (b) on++;
         c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
-        TextView count = txt(Loc.f(R.string.sb_alerts_line, MainActivity.ar(on), MainActivity.ar(st.length)), 15, UiKit.TXT, true);
+        TextView count = txt(Loc.f(R.string.sb_alerts_line, MainActivity.ar(on), MainActivity.ar(st.length)), UiKit.T_BODY, UiKit.TXT, true);
         count.setPadding(0, dp(6), 0, 0);
         c.addView(count);
         LinearLayout dots = new LinearLayout(a);
@@ -544,7 +559,7 @@ class SettingsScreen {
                 preview.addView(bar, bl);
             }
             tile.addView(preview, new LinearLayout.LayoutParams(-1, dp(30)));
-            TextView lab = txt(UiKit.THEME_NAME[t], 10, on ? UiKit.ACC_INK : UiKit.MUTED, on);
+            TextView lab = txt(UiKit.THEME_NAME[t], UiKit.T_MICRO, on ? UiKit.ACC_INK : UiKit.MUTED, on);
             lab.setSingleLine(true);
             lab.setPadding(0, dp(4), 0, 0);
             tile.addView(lab);
@@ -580,7 +595,7 @@ class SettingsScreen {
         for (int i = 0; i < 3; i++) {
             final String mode = modes[i];
             boolean on = cur.equals(mode);
-            TextView t = txt(Loc.s(names[i]), 11, on ? UiKit.TXT : UiKit.MUTED, on);
+            TextView t = txt(Loc.s(names[i]), UiKit.T_MICRO, on ? UiKit.TXT : UiKit.MUTED, on);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, dp(7), 0, dp(7));
             t.setSingleLine(true);
@@ -613,7 +628,7 @@ class SettingsScreen {
         col.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
         clp.setMarginStart(dp(8));
-        TextView t = txt(Loc.s(R.string.sb_backup), 15, UiKit.TXT, true);
+        TextView t = txt(Loc.s(R.string.sb_backup), UiKit.T_BODY, UiKit.TXT, true);
         TextView sub = txt(a.backupLine(), 10.5f, UiKit.MUTED, false);
         col.addView(t);
         col.addView(sub);
@@ -644,31 +659,17 @@ class SettingsScreen {
         List<Integer> ids = a.hids();
         if (ids.isEmpty()) return;
         if (sel < 0 || !ids.contains(sel)) sel = ids.get(0);
-        LinearLayout who = card();
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        for (final int h : ids) {
-            TextView p = a.pill(a.hospName(h), a.hospColor(h), h == sel);
-            p.setTextSize(sp(11.5f));
-            p.setOnClickListener(v -> { sel = h; a.render(); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
-            row.addView(p, lp);
-        }
-        who.addView(row);
-        root.addView(who, fullLp());
-
         final int h = sel;
         final int unit0 = a.sp.getInt("htu_" + h, 12);
         final int hours0 = Math.max(0, a.hTarget(h));
         final double shifts0 = unit0 > 0 ? hours0 / (double) unit0 : hours0 / 12.0;
 
         LinearLayout tc = card();
-        tc.addView(head(Glyphs.TARGET, Loc.s(R.string.sb_target), null, UiKit.MUTED));
-        final EditText es = a.field(shifts0 > 0 ? DataLayer.num(shifts0) : "", true);
+        tc.addView(head(Glyphs.TARGET, Loc.s(R.string.sb_target), a.hospName(h), a.hospText(h)));
+        final EditText es = a.field(shifts0 > 0 ? DataLayer.numLoc(shifts0) : "", true);
         es.setContentDescription(Loc.s(R.string.target_shifts));
         tc.addView(es, a.gap());
-        final TextView hoursLabel = txt("", 12, UiKit.INK2, true);
+        final TextView hoursLabel = txt("", UiKit.T_SMALL, UiKit.INK2, true);
         hoursLabel.setPadding(0, dp(2), 0, dp(8));
         tc.addView(hoursLabel);
         final int[] unit = {unit0};
@@ -678,7 +679,7 @@ class SettingsScreen {
         for (int i = 0; i < 3; i++) {
             final int u = opts[i];
             final TextView p = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), UiKit.GREEN, unit[0] == u);
-            p.setTextSize(sp(11.5f));
+            p.setTextSize(sp(UiKit.T_SMALL));
             pills[i] = p;
             p.setOnClickListener(v -> {
                 unit[0] = u;
@@ -733,21 +734,40 @@ class SettingsScreen {
 
         LinearLayout sc = card();
         sc.addView(head(Glyphs.CLOCK, Loc.s(R.string.shift_times), null, UiKit.MUTED));
-        sc.addView(txt(Loc.s(R.string.shift_times_hint), 10.5f, UiKit.MUTED, false));
+        sc.addView(txt(Loc.s(R.string.shift_times_hint), UiKit.T_MICRO, UiKit.MUTED, false));
+        // one head over each column, so every box on the page says what it holds
+        LinearLayout hdr = new LinearLayout(a);
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        hdr.setPadding(0, dp(10), 0, 0);
+        hdr.addView(new android.view.View(a), new LinearLayout.LayoutParams(0, 1, 1));
+        hdr.addView(colHead(Loc.s(R.string.roster_start)), colLp());
+        hdr.addView(colHead(Loc.s(R.string.roster_hours)), colLp());
+        sc.addView(hdr);
         for (int k = 0; k < 10; k++) {
             if (!ShiftTimes.timed(k) || ShiftStore.retired(k)) continue;
+            final boolean combo = (k == ShiftTimes.AC || k == ShiftTimes.BC);
             LinearLayout rowT = new LinearLayout(a);
             rowT.setGravity(Gravity.CENTER_VERTICAL);
-            rowT.setPadding(0, dp(4), 0, 0);
-            TextView nm = txt(MainActivity.KIND_NAME[k], 12, UiKit.TXT, true);
-            rowT.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
-            boolean combo = (k == ShiftTimes.AC || k == ShiftTimes.BC);
-            if (!combo) {
+            rowT.setPadding(0, dp(6), 0, 0);
+            LinearLayout nameCol = new LinearLayout(a);
+            nameCol.setOrientation(LinearLayout.VERTICAL);
+            nameCol.addView(txt(MainActivity.KIND_NAME[k], UiKit.T_BODY, UiKit.TXT, true));
+            // AC is A then the night and BC is B then the night, so their start is the first half's start.
+            // The row says that instead of showing one box where the other rows show two.
+            final int first = combo ? (k == ShiftTimes.AC ? ShiftTimes.A : ShiftTimes.B) : -1;
+            if (combo) nameCol.addView(txt(Loc.f(R.string.roster_combo_note, MainActivity.KIND_NAME[first]), UiKit.T_MICRO, UiKit.MUTED, false));
+            // name at the leading edge, the two columns at the trailing edge, the slack in between: the same
+            // arrangement on every row whether or not the row has an editable start hour
+            rowT.addView(nameCol);
+            rowT.addView(new android.view.View(a), new LinearLayout.LayoutParams(0, 1, 1));
+            if (combo) {
+                TextView st = txt(TodayScreen.hhmm(ShiftTimes.start(first)), UiKit.T_BODY, UiKit.MUTED, false);
+                st.setGravity(Gravity.CENTER);
+                rowT.addView(st, colLp());
+            } else {
                 final int kk = k;
                 final EditText e1 = a.field(MainActivity.ar(ShiftTimes.start(k) / 60), true);
-                e1.setContentDescription(MainActivity.KIND_NAME[k]);
-                LinearLayout.LayoutParams lp1 = new LinearLayout.LayoutParams(dp(52), -2);
-                lp1.setMarginEnd(dp(5));
+                e1.setContentDescription(Loc.f(R.string.roster_start_of, MainActivity.KIND_NAME[k]));
                 e1.addTextChangedListener(new TextWatcher() {
                     public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
                     public void onTextChanged(CharSequence s, int st, int b, int c) {}
@@ -759,11 +779,11 @@ class SettingsScreen {
                         a.applyTimes(a.sp);
                     }
                 });
-                rowT.addView(e1, lp1);
+                rowT.addView(e1, colLp());
             }
             final int kk = k;
             final EditText e2 = a.field(MainActivity.ar(ShiftTimes.hours(k)), true);
-            e2.setContentDescription(MainActivity.KIND_NAME[k]);
+            e2.setContentDescription(Loc.f(R.string.roster_hours_of, MainActivity.KIND_NAME[k]));
             e2.addTextChangedListener(new TextWatcher() {
                 public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
                 public void onTextChanged(CharSequence s, int st, int b, int c) {}
@@ -775,7 +795,7 @@ class SettingsScreen {
                     a.applyTimes(a.sp);
                 }
             });
-            rowT.addView(e2, new LinearLayout.LayoutParams(dp(52), -2));
+            rowT.addView(e2, colLp());
             sc.addView(rowT);
         }
         root.addView(sc, fullLp());
@@ -800,7 +820,8 @@ class SettingsScreen {
     String hoursText(int h) {
         int unit = a.sp.getInt("htu_" + h, 12);
         int hours = a.sp.getInt("htl_" + h, 0);
-        return Loc.f(R.string.sb_hours_value, MainActivity.ar(hours), MainActivity.ar(DataLayer.shiftsFor(hours, unit)));
+        double shifts = unit > 0 ? hours / (double) unit : hours / 12.0;
+        return Loc.f(R.string.sb_hours_value, MainActivity.ar(hours), a.shiftsCount(shifts));
     }
 
     void saveTarget(int h, String shiftsText, int unit) {
@@ -877,7 +898,7 @@ class SettingsScreen {
             row.addView(dot, new LinearLayout.LayoutParams(dp(16), dp(16)));
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
             tl.setMarginStart(dp(9));
-            row.addView(txt(UiKit.THEME_NAME[t], 12, on ? UiKit.ACC_INK : UiKit.TXT, on), tl);
+            row.addView(txt(UiKit.THEME_NAME[t], UiKit.T_SMALL, on ? UiKit.ACC_INK : UiKit.TXT, on), tl);
             if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, UiKit.ACC), new LinearLayout.LayoutParams(dp(16), dp(16)));
             row.setOnClickListener(v -> {
                 a.themeLive(t);

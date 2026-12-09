@@ -59,10 +59,10 @@ class ToolsScreen extends Screen {
         android.widget.FrameLayout.LayoutParams il = new android.widget.FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER);
         box.addView(ic, il);
         t.addView(box, new LinearLayout.LayoutParams(dp(46), dp(46)));
-        TextView ti = a.tv(title, 15, MainActivity.TXT, true);
+        TextView ti = a.tv(title, UiKit.T_BODY, MainActivity.TXT, true);
         ti.setPadding(0, dp(12), 0, 0);
         t.addView(ti);
-        TextView su = a.tv(sub, 11, MainActivity.MUTED, false);
+        TextView su = a.tv(sub, UiKit.T_MICRO, MainActivity.MUTED, false);
         su.setPadding(0, dp(2), 0, 0);
         t.addView(su);
         t.setOnClickListener(v -> run.run());

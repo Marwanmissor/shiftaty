@@ -38,7 +38,7 @@ class TodayScreen extends Screen {
         LinearLayout pc = a.card(0);
         pc.setBackground(Glass.surface(32, MainActivity.GREEN, 1f));
         pc.setPadding(dp(18), dp(16), dp(18), dp(16));
-        TextView rg = a.tv(Loc.s(R.string.s266) + MainActivity.ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ps.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[pe.get(Calendar.MONTH)], 12, MainActivity.MUTED, false);
+        TextView rg = a.tv(Loc.s(R.string.s266) + MainActivity.ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ps.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[pe.get(Calendar.MONTH)], UiKit.T_SMALL, MainActivity.MUTED, false);
         pc.addView(rg);
         List<Integer> hs = a.hids();
         if (!hs.isEmpty()) {
@@ -54,7 +54,7 @@ class TodayScreen extends Screen {
             StringBuilder sb = new StringBuilder();
             if (g.leaveCnt > 0) sb.append(Loc.s(R.string.s274)).append(MainActivity.ar(g.leaveCnt));
             if (g.absentCnt > 0) { if (sb.length() > 0) sb.append("  •  "); sb.append(Loc.s(R.string.s275)).append(MainActivity.ar(g.absentCnt)); }
-            TextView t = a.tv(sb.toString(), 12, MainActivity.AMBER, true);
+            TextView t = a.tv(sb.toString(), UiKit.T_SMALL, MainActivity.AMBER, true);
             t.setPadding(0, dp(10), 0, 0);
             pc.addView(t);
         }
@@ -67,6 +67,9 @@ class TodayScreen extends Screen {
      */
     View hospBlock(PeriodAgg g, int h, Calendar td, Calendar pe) {
         final int ht = a.hTarget(h);
+        // every figure on this card is counted in this hospital's own shift length: the unit the target is
+        // taken in on the settings page. Mixing it with 12 hour shifts made the three numbers disagree
+        // (5 of 10 with 10 still to go), which is a card that cannot be true whatever the data is.
         double done = g.hd[h], planned = g.hh[h];
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -76,7 +79,7 @@ class TodayScreen extends Screen {
         Glass.Ring ring = new Glass.Ring(a, done, planned, Math.max(1, ht), false, ht > 0 ? Loc.f(R.string.k27, MainActivity.ar(pct)) : "", ht > 0 ? Loc.s(R.string.s267) : "");
         col.addView(ring, new LinearLayout.LayoutParams(dp(82), dp(82)));
         if (a.curAnim) ring.sweepIn(280);
-        TextView nm = a.tv("● " + a.hospName(h), 11, a.hospText(h), true);
+        TextView nm = a.tv("● " + a.hospName(h), UiKit.T_MICRO, a.hospText(h), true);
         nm.setGravity(Gravity.CENTER);
         nm.setSingleLine(true);
         nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -84,23 +87,31 @@ class TodayScreen extends Screen {
         col.addView(nm);
         LinearLayout big = new LinearLayout(a);
         big.setGravity(Gravity.CENTER);
-        final TextView bd = a.tv(a.duNum(done), 22, MainActivity.GREEN, true);
+        final TextView bd = a.tv(a.duNum(done), UiKit.T_DISPLAY, MainActivity.GREEN, true);
         big.addView(bd);
-        if (a.curAnim) Glass.countUp(bd, done, 280, v -> a.duNum(v));
-        big.addView(a.tv(ht > 0 ? Loc.s(R.string.s268) + a.du(ht) : " " + a.duUnit((int) Math.round(done)), 11, MainActivity.TXT, false));
+        // the unit word sits beside the worked figure so it is never read alone: ٥ and ٠ are a thick circle
+        // and a thin oval in this font, and a bare one of them is the defect he has been reporting all night
+        {
+            double ds = done / 12.0;
+            int dn = ds == Math.rint(ds) ? (int) ds : 11;
+            TextView un = a.tv(a.duUnit(dn), UiKit.T_BODY, MainActivity.GREEN, false);
+            un.setPadding(0, 0, dp(4), dp(3));
+            big.addView(un);
+        }
+        big.addView(a.tv(ht > 0 ? Loc.s(R.string.s268) + a.shiftsCount(ht / 12.0) : "", UiKit.T_MICRO, MainActivity.TXT, false));
         col.addView(big);
         TextView st;
         double rem = ht - done;   // the line under "worked" is about the worked hours, not the plan
-        if (ht <= 0) st = a.tv(Loc.s(R.string.s210), 11, MainActivity.MUTED, false);
-        else if (rem > 0) st = a.tv(Loc.s(R.string.s269) + a.du(rem), 11, MainActivity.AMBER, true);
-        else if (rem == 0) st = a.tv(Loc.s(R.string.s208), 11, MainActivity.GREEN, true);
-        else st = a.tv(Loc.s(R.string.overtarget) + a.du(-rem), 11, MainActivity.GREEN, true);
+        if (ht <= 0) st = a.tv(Loc.s(R.string.s210), UiKit.T_MICRO, MainActivity.MUTED, false);
+        else if (rem > 0) st = a.tv(Loc.s(R.string.s269) + a.shiftsCount(rem / 12.0), UiKit.T_MICRO, MainActivity.AMBER, true);
+        else if (rem == 0) st = a.tv(Loc.s(R.string.s208), UiKit.T_MICRO, MainActivity.GREEN, true);
+        else st = a.tv(Loc.s(R.string.overtarget) + a.shiftsCount(-rem / 12.0), UiKit.T_MICRO, MainActivity.GREEN, true);
         st.setGravity(Gravity.CENTER);
         st.setPadding(0, dp(3), 0, 0);
         col.addView(st);
         String fc = a.qk.forecast(td, pe, planned, ht);
         if (fc != null) {
-            TextView ft = a.tv(fc, 10, MainActivity.MUTED, false);
+            TextView ft = a.tv(fc, UiKit.T_MICRO, MainActivity.MUTED, false);
             ft.setGravity(Gravity.CENTER);
             ft.setPadding(0, dp(2), 0, 0);
             col.addView(ft);
@@ -161,13 +172,13 @@ class TodayScreen extends Screen {
     TextView dayLine(Calendar d, int days) {
         String w = days == 0 ? Loc.s(R.string.k81) : days == 1 ? Loc.s(R.string.k82)
                 : MainActivity.DAYS[(d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7];
-        TextView t = a.tv(w + " " + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[d.get(Calendar.MONTH)], 12, MainActivity.MUTED, false);
+        TextView t = a.tv(w + " " + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[d.get(Calendar.MONTH)], UiKit.T_SMALL, MainActivity.MUTED, false);
         t.setPadding(0, dp(4), 0, 0);
         return t;
     }
 
     TextView shiftName(int[] s) {
-        TextView t = a.tv(MainActivity.KIND_NAME[s[0]] + "  ·  " + a.hospName(s[1]), 20, a.hospText(s[1]), true);
+        TextView t = a.tv(MainActivity.KIND_NAME[s[0]] + "  ·  " + a.hospName(s[1]), UiKit.T_DISPLAY, a.hospText(s[1]), true);
         t.setPadding(0, dp(8), 0, 0);
         return t;
     }
@@ -180,7 +191,7 @@ class TodayScreen extends Screen {
         shownStart = 0;
         final long now = System.currentTimeMillis();
         LinearLayout c = a.card(0);
-        c.addView(a.tv(Loc.s(R.string.tc_today), 13, MainActivity.MUTED, true));
+        c.addView(a.tv(Loc.s(R.string.tc_today), UiKit.T_SMALL, MainActivity.MUTED, true));
         c.addView(dayLine(td, 0));
 
         int[] cur = null, soon = null, past = null;
@@ -200,30 +211,30 @@ class TodayScreen extends Screen {
         if (cur != null) {
             shownStart = cs;
             c.addView(shiftName(cur));
-            c.addView(a.tv(range(cur[0]), 12, MainActivity.MUTED, false));
+            c.addView(a.tv(range(cur[0]), UiKit.T_SMALL, MainActivity.MUTED, false));
             long total = Math.max(1, (ce - cs) / 60000L), done = Math.max(0, Math.min(total, (now - cs) / 60000L));
             c.addView(a.bar(done, done, (int) total));
             final long en = ce;
-            TextView st = a.tv("", 15, MainActivity.GREEN, true);
+            TextView st = a.tv("", UiKit.T_BODY, MainActivity.GREEN, true);
             live(st, () -> Loc.f(R.string.now_ends, left(Math.max(60000L, en - System.currentTimeMillis()))));
             c.addView(st);
         } else if (soon != null) {
             shownStart = ss;
             c.addView(shiftName(soon));
-            c.addView(a.tv(range(soon[0]), 12, MainActivity.MUTED, false));
+            c.addView(a.tv(range(soon[0]), UiKit.T_SMALL, MainActivity.MUTED, false));
             final long start = ss;
-            TextView st = a.tv("", 15, MainActivity.CYAN, true);
+            TextView st = a.tv("", UiKit.T_BODY, MainActivity.CYAN, true);
             live(st, () -> Loc.f(R.string.tc_in, left(Math.max(60000L, start - System.currentTimeMillis()))));
             c.addView(st);
         } else if (past != null) {
             c.addView(shiftName(past));
-            c.addView(a.tv(range(past[0]), 12, MainActivity.MUTED, false));
-            c.addView(a.tv(Loc.s(R.string.tc_ended), 15, MainActivity.MUTED, true));
+            c.addView(a.tv(range(past[0]), UiKit.T_SMALL, MainActivity.MUTED, false));
+            c.addView(a.tv(Loc.s(R.string.tc_ended), UiKit.T_BODY, MainActivity.MUTED, true));
         } else {
-            TextView off = a.tv(Loc.s(R.string.tc_off), 20, MainActivity.TXT, true);
+            TextView off = a.tv(Loc.s(R.string.tc_off), UiKit.T_DISPLAY, MainActivity.TXT, true);
             off.setPadding(0, dp(8), 0, 0);
             c.addView(off);
-            c.addView(a.tv(Loc.s(R.string.tc_rest), 14, MainActivity.MUTED, false));
+            c.addView(a.tv(Loc.s(R.string.tc_rest), UiKit.T_BODY, MainActivity.MUTED, false));
         }
         a.qk.attendance(c, td);
         return c;
@@ -233,7 +244,7 @@ class TodayScreen extends Screen {
     View nextCard(Calendar td) {
         final long now = System.currentTimeMillis();
         LinearLayout c = a.card(0);
-        c.addView(a.tv(Loc.s(R.string.tc_next), 13, MainActivity.MUTED, true));
+        c.addView(a.tv(Loc.s(R.string.tc_next), UiKit.T_SMALL, MainActivity.MUTED, true));
         Calendar d = (Calendar) td.clone();
         boolean found = false;
         for (int i = 0; i < 40 && !found; i++, d.add(Calendar.DAY_OF_MONTH, 1)) {
@@ -247,14 +258,14 @@ class TodayScreen extends Screen {
             found = true;
             c.addView(dayLine(d, i));
             c.addView(shiftName(bs));
-            c.addView(a.tv(range(bs[0]), 12, MainActivity.MUTED, false));
+            c.addView(a.tv(range(bs[0]), UiKit.T_SMALL, MainActivity.MUTED, false));
             final long start = best;
-            TextView st = a.tv("", 15, MainActivity.CYAN, true);
+            TextView st = a.tv("", UiKit.T_BODY, MainActivity.CYAN, true);
             live(st, () -> Loc.f(R.string.tc_in, left(Math.max(60000L, start - System.currentTimeMillis()))));
             c.addView(st);
         }
         if (!found) {
-            TextView t = a.tv(Loc.s(R.string.tc_none), 15, MainActivity.MUTED, false);
+            TextView t = a.tv(Loc.s(R.string.tc_none), UiKit.T_BODY, MainActivity.MUTED, false);
             t.setPadding(0, dp(8), 0, 0);
             c.addView(t);
         }
@@ -277,15 +288,15 @@ class TodayScreen extends Screen {
             c.setGravity(Gravity.CENTER);
             c.setPadding(0, dp(10), 0, dp(10));
             c.setBackground(i == 0 ? Glass.surface(20, MainActivity.CYAN, 1f) : Glass.faint(20));
-            TextView dn = a.tv(MainActivity.DAYS_SHORT[wd], 12, i == 0 ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.MUTED, true);
-            TextView num = a.tv(MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)), 17, MainActivity.TXT, true);
+            TextView dn = a.tv(MainActivity.DAYS_SHORT[wd], UiKit.T_SMALL, i == 0 ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.MUTED, true);
+            TextView num = a.tv(MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)), UiKit.T_TITLE, MainActivity.TXT, true);
             dn.setGravity(Gravity.CENTER); num.setGravity(Gravity.CENTER);
             c.addView(dn); c.addView(num);
             View mark;
-            if (l.isEmpty()) { TextView e = a.tv("–", 12, MainActivity.MUTED, false); e.setGravity(Gravity.CENTER); mark = e; }
+            if (l.isEmpty()) { TextView e = a.tv("–", UiKit.T_SMALL, MainActivity.MUTED, false); e.setGravity(Gravity.CENTER); mark = e; }
             else {
                 int[] s = l.get(0);
-                TextView m = a.tv(MainActivity.KIND_NAME[s[0]] + (l.size() > 1 ? "+" : ""), 11, a.inkOf(s), true);
+                TextView m = a.tv(MainActivity.KIND_NAME[s[0]] + (l.size() > 1 ? "+" : ""), UiKit.T_MICRO, a.inkOf(s), true);
                 m.setGravity(Gravity.CENTER); m.setPadding(dp(1), dp(2), dp(1), dp(2));
                 m.setSingleLine(true);
                 if (android.os.Build.VERSION.SDK_INT >= 26)
