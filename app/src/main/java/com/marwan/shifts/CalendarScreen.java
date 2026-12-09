@@ -361,8 +361,9 @@ class CalendarScreen extends Screen {
         LinearLayout row = new LinearLayout(a);
         row.setPadding(0, dp(11), 0, 0);
         row.addView(fig(Loc.s(R.string.pat_match), a.numLoc(Math.round(r.match * 100)) + "%"), a.weight());
-        row.addView(fig(Loc.s(R.string.pat_fill_days), Loc.plural(r.fill, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)), a.weight());
-        row.addView(fig(Loc.s(R.string.pat_unsure), Loc.plural(r.unsure, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)), a.weight());
+        // the number belongs with the word: «أيام» on its own says nothing, and this is the count he is agreeing to
+        row.addView(fig(Loc.s(R.string.pat_fill_days), a.numLoc(r.fill) + " " + Loc.plural(r.fill, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)), a.weight());
+        row.addView(fig(Loc.s(R.string.pat_unsure), a.numLoc(r.unsure) + " " + Loc.plural(r.unsure, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)), a.weight());
         box.addView(row);
         LinearLayout br = new LinearLayout(a);
         br.setPadding(0, dp(12), 0, 0);

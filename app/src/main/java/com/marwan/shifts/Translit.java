@@ -52,8 +52,9 @@ final class Translit {
             cap.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1));
         }
         String r = cap.toString();
+        // a digit counts: «6 أكتوبر» is a place, and its number is the whole point of the word
         boolean any = false;
-        for (char c : r.toCharArray()) if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) any = true;
+        for (char c : r.toCharArray()) if (Character.isLetterOrDigit(c)) any = true;
         return any ? r : "";
     }
 
@@ -69,7 +70,12 @@ final class Translit {
         for (; i < w.length(); i++) {
             char c = w.charAt(i);
             int k = index(c);
-            if (k < 0) continue;                    // diacritics, tatweel, anything not a letter
+            if (k < 0) {
+                // a digit or a Latin letter inside an Arabic name is part of the name: «مستشفى 6 أكتوبر» is a
+                // district, and dropping the 6 turned it into a hospital called Oktober
+                if (Character.isLetterOrDigit(c)) body.append(Character.toLowerCase(c));
+                continue;                           // diacritics, tatweel, punctuation
+            }
             if (c == '\u0648') { body.append(vowelNext(w, i) ? "w" : "u"); continue; }   // و
             if (c == '\u064a') {                                                            // ي
                 if (i == w.length() - 1) body.append("y");                                  // family-name ending: صيدناوي -> Sednawy
