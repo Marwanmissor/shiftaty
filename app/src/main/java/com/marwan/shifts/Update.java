@@ -13,7 +13,7 @@ final class Update {
 
     static final class Info {
         String tag = "", name = "", body = "", apkUrl = "", pageUrl = "";
-        long size = 0, published = 0;
+        long size = 0;
         int assetCount = 0;
 
         /** The first two lines of the release note, with the markdown taken out, for «إيش الجديد». */
@@ -49,7 +49,8 @@ final class Update {
             i.name = o.optString("name", "");
             i.body = o.optString("body", "");
             i.pageUrl = o.optString("html_url", "");
-            i.published = o.optLong("published_at", 0);
+            // no release date is read here: it was parsed into a field nothing ever displayed, and the value was
+            // always 0 because GitHub sends the date as text, not as a number
             if (i.tag.length() == 0) return null;
             JSONArray assets = o.optJSONArray("assets");
             String firstApk = "";
