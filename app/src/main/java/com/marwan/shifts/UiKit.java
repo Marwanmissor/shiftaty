@@ -516,7 +516,7 @@ abstract class UiKit extends Activity {
         // a direction rides the phone's night mode, unless he flipped the toggle by hand: the toggle stores the
         // row and records the side he asked for, so one tap no longer pins the look to that side for good
         int side = PICK[i] > 5 ? ctx.getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE)
-                .getInt("themeSide", 0) : 0;
+                .getInt("themeSide" + PICK[i], 0) : 0;
         if (side == 1) return PAIR_DAY[i];
         if (side == 2) return PAIR_NIGHT[i];
         boolean night = (ctx.getResources().getConfiguration().uiMode
