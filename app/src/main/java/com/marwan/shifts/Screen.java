@@ -126,6 +126,20 @@ abstract class Screen {
         return band;
     }
 
+    /** A moment written the way the app writes times: today's hours and minutes, otherwise the day and the time. */
+    String whenMs(long ms) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(ms);
+        java.util.Calendar td = java.util.Calendar.getInstance();
+        String hm = String.format(java.util.Locale.US, "%02d:%02d", c.get(java.util.Calendar.HOUR_OF_DAY),
+                c.get(java.util.Calendar.MINUTE));
+        if (!Loc.en) hm = Extras.arDigits(hm);
+        if (c.get(java.util.Calendar.YEAR) == td.get(java.util.Calendar.YEAR)
+                && c.get(java.util.Calendar.DAY_OF_YEAR) == td.get(java.util.Calendar.DAY_OF_YEAR))
+            return Loc.f(R.string.upd_today, hm);
+        return Extras.arDigits(c.get(java.util.Calendar.DAY_OF_MONTH) + "/" + (c.get(java.util.Calendar.MONTH) + 1)) + " " + hm;
+    }
+
     TextView sectionLabel(String t) {
         // on the sheet themes a section is a small spaced upper-case label, the same one the stats sections use
         TextView v = UiKit.M.flat ? a.label(t) : a.tv(t, 13, MainActivity.MUTED, true);

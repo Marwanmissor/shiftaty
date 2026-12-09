@@ -258,7 +258,8 @@ public class ShotTest {
                 a.tab = t;
                 a.render();
                 Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-                shot(a, tag + lang + "-tab" + t);
+                if (t == 3) shotTall(a, tag + lang + "-tab" + t + "-tall", 4600);
+                else shot(a, tag + lang + "-tab" + t);
             }
             // this month with nothing on it yet, over three months of one rhythm: the pattern card the sheet draws
             a.tab = 1;

@@ -13,24 +13,60 @@ class ToolsScreen extends Screen {
         root.addView(header(Loc.s(R.string.s280), Loc.s(R.string.k83),
                 iconBtnGlyph(Glyphs.GEAR, Loc.s(R.string.k76), v -> a.openSettings())));
         int delay = 0;
-        root.addView(sectionLabel(Loc.s(R.string.s281)));
+        // the sheet's module grid: each pair of tools sits under its module's eyebrow, «CALC // 01», so the page
+        // reads as numbered modules instead of one long list. Every tool that was here is still here, in its module.
+        root.addView(eyebrow(R.string.s281, 1));
         delay = row(root, delay, tile(Glyphs.CYCLE,Loc.s(R.string.k84),Loc.s(R.string.k85), UiKit.ACC, () -> a.qk.patternDialog()),
                   tile(Glyphs.COPY,Loc.s(R.string.k86),Loc.s(R.string.k87), UiKit.ACC, () -> a.ex.copyDialog()));
+        root.addView(eyebrow(R.string.s281, 2));
         delay = row(root, delay, tile(Glyphs.COMPARE,Loc.s(R.string.k88),Loc.s(R.string.k89), UiKit.ACC, () -> a.ex.compareDialog()),
                   tile(Glyphs.SWAP,Loc.s(R.string.k90),Loc.s(R.string.k91), UiKit.ACC, () -> a.ex.swapsDialog()));
-        root.addView(sectionLabel(Loc.s(R.string.s282)));
+        root.addView(eyebrow(R.string.s282, 3));
         delay = row(root, delay, tile(Glyphs.WALLET,Loc.s(R.string.k92),Loc.s(R.string.k93), UiKit.ACC, () -> a.ex.earningsDialog()),
                   tile(Glyphs.UMBRELLA,Loc.s(R.string.k94),Loc.s(R.string.k95), UiKit.ACC, () -> a.ex.leaveDialog()));
-        root.addView(sectionLabel(Loc.s(R.string.s283)));
+        root.addView(eyebrow(R.string.s283, 4));
         delay = row(root, delay, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), UiKit.ACC, () -> a.ex.reportPdf()),
                   tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), UiKit.ACC, () -> a.ex.storyDialog()));
+        root.addView(eyebrow(R.string.s283, 5));
         delay = row(root, delay, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), UiKit.ACC, () -> a.exportDialog()),
                   tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), UiKit.ACC, () -> a.ex.icsExport()));
+        root.addView(eyebrow(R.string.s283, 6));
         delay = row(root, delay, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), UiKit.ACC, () -> new ShareApp(a).open()),
                   tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), UiKit.ACC, () -> a.openSettings()));
-        root.addView(sectionLabel(Loc.s(R.string.s284)));
+        root.addView(eyebrow(R.string.s284, 7));
         row(root, delay, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), UiKit.ACC, () -> a.backup()),
                   tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), UiKit.ACC, () -> a.ex.themeDialog()));
+        root.addView(lastBackupCard());
+    }
+
+    /** The sheet's module eyebrow: the module's own name, then the module's number, over the pair it introduces. */
+    View eyebrow(int name, int n) {
+        TextView v = a.label(Loc.s(name) + " // " + (Loc.en ? String.format(java.util.Locale.US, "%02d", n)
+                : "\u0660" + MainActivity.ar(n)));
+        v.setPadding(dp(6), dp(16), dp(6), dp(2));
+        return v;
+    }
+
+    /** The foot of the page: when the last copy of the data was made, and the one action that makes another. */
+    View lastBackupCard() {
+        LinearLayout c = a.card(0);
+        LinearLayout top = new LinearLayout(a);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(a.label(Loc.s(R.string.tools_last_backup)), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView go = a.tv(Loc.s(R.string.tools_backup_now), UiKit.T_MICRO,
+                UiKit.lum(MainActivity.CYAN) ? 0xFF000000 : 0xFFFFFFFF, true);
+        go.setGravity(Gravity.CENTER);
+        go.setPadding(dp(11), dp(7), dp(11), dp(7));
+        go.setBackground(UiKit.M.flat ? a.box(MainActivity.CYAN, 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.CYAN));
+        go.setOnClickListener(v -> a.backup());
+        a.pressFx(go);
+        top.addView(go);
+        c.addView(top);
+        long last = Math.max(a.sp.getLong("lastAuto", 0L), a.sp.getLong("lastBackup", 0L));
+        TextView w = a.tv(last > 0 ? whenMs(last) : Loc.s(R.string.upd_never), UiKit.T_MICRO, MainActivity.MUTED, false);
+        w.setPadding(0, dp(6), 0, 0);
+        c.addView(w);
+        return c;
     }
 
     int row(LinearLayout root, int delay, View l, View r) {
