@@ -674,4 +674,11 @@
   <string name="tod_attend">"الحضور: %1$s"</string>
   <string name="tod_nap">"التشفت: %1$s (%2$s س)"</string>
   <string name="tod_rest">"رصيد الراحة: %1$s ساعات محسوبة من فترة النوم"</string>
+    <string name="st_row_look">المظهر واللغة</string>
+    <string name="st_row_hosp">المستشفيات والمستهدف</string>
+    <string name="st_row_shifts">تنبيهات النوبات</string>
+    <string name="st_row_prayer">تنبيهات الصلوات</string>
+    <string name="st_row_backup">النسخ الاحتياطي والخصوصية</string>
+    <string name="st_backup_sub">بياناتك محفوظة محليًا على جهازك</string>
+    <string name="st_at_adhan">قبل الأذان وعنده</string>
 </resources>

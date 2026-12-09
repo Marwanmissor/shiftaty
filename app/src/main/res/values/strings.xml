@@ -674,4 +674,11 @@
   <string name="tod_attend">"Attendance: %1$s"</string>
   <string name="tod_nap">"Nap: %1$s (%2$s h)"</string>
   <string name="tod_rest">"Rest balance: %1$s hours counted from the nap windows"</string>
+    <string name="st_row_look">Look and language</string>
+    <string name="st_row_hosp">Hospitals and target</string>
+    <string name="st_row_shifts">Shift alerts</string>
+    <string name="st_row_prayer">Prayer alerts</string>
+    <string name="st_row_backup">Backup and privacy</string>
+    <string name="st_backup_sub">Your data stays on your device</string>
+    <string name="st_at_adhan">before and at the call</string>
 </resources>

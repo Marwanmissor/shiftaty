@@ -125,7 +125,6 @@ class SettingsScreen {
         final String body = a.sp.getString(Sync.A_BODY, "");
         final long size = a.sp.getLong(Sync.A_SIZE, 0);
         c.addView(head(Glyphs.CYCLE, Loc.s(R.string.upd_title), a.updChecking ? Loc.s(R.string.upd_checking) : a.ver(), UiKit.MUTED));
-        c.addView(kv(Loc.s(R.string.upd_current), a.ver()));
         String state;
         int col;
         if (found && tag.length() > 0) { state = Loc.f(R.string.upd_available, Version.plain(tag)); col = MainActivity.GREEN; }
@@ -287,31 +286,178 @@ class SettingsScreen {
 
     void board(LinearLayout root) {
         topBar(root, null);
-        // the sheet's order: the look and the language first, then the hospitals and their targets, then the two
-        // reminder cards, then the backup, then the version
-        root.addView(lookCard(), fullLp());
-        root.addView(hospCard(), fullLp());
-        if (a.twoCol()) {
-            LinearLayout pair = new LinearLayout(a);
-            LinearLayout l = rosterCard(), r = alertsCard();
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1), rp = new LinearLayout.LayoutParams(0, -2, 1);
-            lp.setMarginEnd(dp(4)); rp.setMarginStart(dp(4));
-            pair.addView(l, lp);
-            pair.addView(r, rp);
-            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
-            pp.topMargin = dp(8);
-            pair.setLayoutParams(pp);
-            root.addView(pair);
-        } else {
-            root.addView(rosterCard(), fullLp());
-            root.addView(alertsCard(), fullLp());
+        // the sheet's list: one card, five rows, a hairline between them, the control at the far end
+        LinearLayout c = card();
+        c.setPadding(dp(14), dp(3), dp(14), dp(3));
+        final List<Integer> ids = a.hids();
+
+        String mode = UiKit.THEME_NAME[UiKit.norm(UiKit.stored(a.sp.getInt("theme", 0)))];
+        c.addView(sheetRow(Loc.s(R.string.st_row_look), a.langLabel() + " \u00b7 " + mode,
+                chip("\u0639\u0631\u0628\u064a / EN", () -> {
+                    a.switchLang(Loc.en ? "ar" : "en");
+                    a.animNext = false;
+                    a.render();
+                }),
+                () -> openPage(PAGE_LOOK)));
+
+        c.addView(rowLine());
+
+        StringBuilder hs = new StringBuilder();
+        for (int i = 0; i < ids.size() && i < 2; i++) {
+            if (i > 0) hs.append(" \u00b7 ");
+            int t = a.hTarget(ids.get(i));
+            hs.append(a.hospName(ids.get(i)));
+            if (t > 0) hs.append(" (").append(MainActivity.ar(t)).append(")");
         }
-        root.addView(backupCard(), fullLp());
-        TextView ul = txt(Loc.f(R.string.upd_new_section, Loc.en ? a.ver() : Extras.arDigits(a.ver())), 11, UiKit.MUTED, true);
-        ul.setPadding(dp(6), dp(14), dp(6), 0);
-        root.addView(ul);
+        if (ids.isEmpty()) hs.append(Loc.s(R.string.sb_no_hosp));
+        c.addView(sheetRow(Loc.s(R.string.st_row_hosp), hs.toString(), dotsFor(ids),
+                () -> openPage(PAGE_ROSTER)));
+
+        c.addView(rowLine());
+
+        final boolean[] shifts = {a.sp.getBoolean("remind", false)};
+        c.addView(sheetRow(Loc.s(R.string.st_row_shifts),
+                shifts[0] ? Loc.s(R.string.sb_hour_before) : Loc.s(R.string.sb_off),
+                toggle(shifts[0], on -> {
+                    shifts[0] = on;
+                    a.sp.edit().putBoolean("remind", on).apply();
+                    a.rescheduleReminders();
+                    a.animNext = false;
+                    a.render();
+                }),
+                () -> openPage(PAGE_ALERTS)));
+
+        c.addView(rowLine());
+
+        final boolean[] pray = {a.sp.getBoolean("prayOn", true)};
+        String city = a.sp.getString(PrayerCache.K_CITY, "");
+        c.addView(sheetRow(Loc.s(R.string.st_row_prayer) + (city.length() > 0 ? " \u00b7 " + city : ""),
+                pray[0] ? Loc.s(R.string.st_at_adhan) : Loc.s(R.string.sb_off),
+                toggle(pray[0], on -> {
+                    pray[0] = on;
+                    a.sp.edit().putBoolean("prayOn", on).apply();
+                    a.rescheduleReminders();
+                    a.animNext = false;
+                    a.render();
+                }),
+                () -> openPage(PAGE_ALERTS)));
+
+        c.addView(rowLine());
+
+        c.addView(sheetRow(Loc.s(R.string.st_row_backup), Loc.s(R.string.st_backup_sub), chevron(),
+                () -> openPage(PAGE_BACKUP)));
+
+        root.addView(c, fullLp());
         root.addView(updateCard(), fullLp());
-        root.addView(footer());
+    }
+
+    /** One row of the sheet's list: title and its current value on the reading edge, the control at the far end. */
+    LinearLayout sheetRow(String title, String sub, View control, Runnable tap) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(2), dp(14), dp(2), dp(14));
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(txt(title, UiKit.T_BODY, UiKit.TXT, true));
+        if (sub != null && sub.length() > 0) {
+            TextView v = txt(sub, UiKit.T_MICRO, UiKit.MUTED, false);
+            v.setPadding(0, dp(3), 0, 0);
+            col.addView(v);
+        }
+        row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+        if (control != null) {
+            // a control that knows its own size keeps it; the rest are measured to their content
+            LinearLayout.LayoutParams cl = control.getLayoutParams() instanceof LinearLayout.LayoutParams
+                    ? (LinearLayout.LayoutParams) control.getLayoutParams()
+                    : new LinearLayout.LayoutParams(-2, -2);
+            cl.setMarginStart(dp(10));
+            row.addView(control, cl);
+        }
+        if (tap != null) {
+            row.setOnClickListener(v -> tap.run());
+            a.pressFx(row);
+        }
+        return row;
+    }
+
+    /** The hairline between two rows of the list. */
+    View rowLine() {
+        View v = new View(a);
+        v.setBackgroundColor(UiKit.LINE);
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        return v;
+    }
+
+    /** The current value as a chip, and a tap that changes it. */
+    View chip(String t, Runnable tap) {
+        TextView v = txt(t, UiKit.T_MICRO, UiKit.ACC_INK, true);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(UiKit.ACC_SOFT);
+        g.setCornerRadius(dp(9));
+        v.setBackground(g);
+        v.setPadding(dp(9), dp(5), dp(9), dp(5));
+        if (tap != null) { v.setOnClickListener(x -> tap.run()); a.pressFx(v); }
+        return v;
+    }
+
+    /** The chevron that says this row opens a page. */
+    View chevron() {
+        // the glyph the bidi pass would mirror, so it is pinned: it points out of the row in either language
+        TextView v = txt(Loc.rtl ? "\u2039" : "\u203a", UiKit.T_TITLE, UiKit.MUTED, false);
+        v.setTextDirection(View.TEXT_DIRECTION_LTR);
+        v.setPadding(dp(6), 0, dp(2), 0);
+        return v;
+    }
+
+    /** One dot per hospital in its own colour, the way the sheet sums the row up at a glance. */
+    View dotsFor(List<Integer> ids) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < ids.size() && i < 4; i++) {
+            View d = new View(a);
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(a.hospColorRaw(ids.get(i)));
+            d.setBackground(g);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(9), dp(9));
+            lp.setMarginStart(i == 0 ? 0 : dp(4));
+            row.addView(d, lp);
+        }
+        return row;
+    }
+
+    /**
+     * The sheet's switch, drawn rather than themed: a 40x22 pill with a white thumb that sits at the far end when it
+     * is on, at the reading edge when it is off. The platform widget measures badly in the render and mirrors itself.
+     */
+    View toggle(boolean on, java.util.function.Consumer<Boolean> set) {
+        final boolean[] state = {on};
+        final android.widget.FrameLayout pill = new android.widget.FrameLayout(a);
+        final View track = new View(a);
+        final View thumb = new View(a);
+        GradientDrawable th = new GradientDrawable();
+        th.setShape(GradientDrawable.OVAL);
+        th.setColor(0xFFFFFFFF);
+        thumb.setBackground(th);
+        pill.addView(track, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        pill.addView(thumb, new android.widget.FrameLayout.LayoutParams(dp(16), dp(16)));
+        final Runnable paint = () -> {
+            GradientDrawable g = new GradientDrawable();
+            g.setCornerRadius(dp(11));
+            g.setColor(state[0] ? UiKit.ACC : UiKit.LINE);
+            track.setBackground(g);
+            android.widget.FrameLayout.LayoutParams tp = (android.widget.FrameLayout.LayoutParams) thumb.getLayoutParams();
+            boolean thumbAtEnd = state[0] != Loc.rtl;   // on: the far end of the pill, whichever way it reads
+            tp.gravity = (thumbAtEnd ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
+            tp.setMarginStart(dp(3)); tp.setMarginEnd(dp(3));
+            thumb.setLayoutParams(tp);
+        };
+        paint.run();
+        pill.setOnClickListener(v -> { state[0] = !state[0]; paint.run(); set.accept(state[0]); });
+        a.pressFx(pill);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(40), dp(22));
+        pill.setLayoutParams(lp);
+        return pill;
     }
 
     View footer() {
