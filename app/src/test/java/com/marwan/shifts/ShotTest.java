@@ -301,6 +301,11 @@ public class ShotTest {
 
     @Test public void renderDeepClinicalNight() throws Exception { renderAll("dcbn-", UiKit.THEME_DEEP_CLINICAL_NIGHT); }
 
+    /** Page 15: direction 10, High Contrast. */
+    @Test public void renderHighContrast() throws Exception { renderAll("hc-", UiKit.THEME_HIGH_CONTRAST); }
+
+    @Test public void renderHighContrastNight() throws Exception { renderAll("hcn-", UiKit.THEME_HIGH_CONTRAST_NIGHT); }
+
     /** Page 7: direction 2 again, drawn dark. */
     @Test public void renderPaperNight() throws Exception { renderAll("papern-", UiKit.THEME_PAPER_NIGHT); }
 

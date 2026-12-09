@@ -42,6 +42,8 @@
   <item>Dusk, day</item>
   <item>Deep Clinical Blue</item>
   <item>Deep Clinical Blue, night</item>
+  <item>High Contrast</item>
+  <item>High Contrast, night</item>
   </string-array>
   <string-array name="status_names">
     <item>Early</item><item>Late</item><item>Deduct</item><item>Leave</item><item>Absent</item>
