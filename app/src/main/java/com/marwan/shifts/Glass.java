@@ -571,7 +571,9 @@ final class Glass {
                 float bh = (float) (v[i] / max) * (bottom - top) * Math.max(0f, prog);
                 bh = Math.max(bh, v[i] > 0 ? dp(6) * Math.min(1f, Math.max(0f, prog)) : 0);
                 r.set(cx - bw / 2, bottom - bh, cx + bw / 2, bottom);
-                p.setShader(new LinearGradient(0, r.top, 0, r.bottom, mixWhite(color, 0.25f), deeper(color, 0.8f), Shader.TileMode.CLAMP));
+                // a flat direction prints a flat bar; the gradient belongs to the glass looks
+                if (UiKit.M.flat) { p.setShader(null); p.setColor(color); }
+                else p.setShader(new LinearGradient(0, r.top, 0, r.bottom, mixWhite(color, 0.25f), deeper(color, 0.8f), Shader.TileMode.CLAMP));
                 float br = UiKit.rr(0) == 0 ? 0 : bw / 2.4f; c.drawRoundRect(r, br, br, p);
                 p.setShader(null);
                 if (v[i] > 0) {
