@@ -645,6 +645,9 @@
   <string name="pat_suggest">"Suggest the pattern every month"</string>
   <string name="pat_fill">"Fill the roster"</string>
   <string name="pat_not_now">"Not now"</string>
+  <string name="pat_label">"Pattern suggestion"</string>
+  <string name="pat_preview">"Preview and apply"</string>
+  <string name="pat_week_line">"Last 3 months: lands on %1$s"</string>
   <string name="pat_undo_note">"It only fills when you tap, and undo is there any time"</string>
   <string name="pat_rest">"Off"</string>
   <string name="pat_none">"No clear pattern yet"</string>

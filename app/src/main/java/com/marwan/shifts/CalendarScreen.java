@@ -29,12 +29,24 @@ class CalendarScreen extends Screen {
         });
         root.addView(seg, lp(-1, dp(48), 10));
         root.addView(periodNav(ps, pe), lp(-1, -2, 10));
+        // the sheet's order: the tabs and the month strip, then the pattern suggestion, then the two hospitals'
+        // balance, and only then the grid
+        if (!a.reqMode) {
+            View pat = patternCard(td, ps);
+            if (pat != null) root.addView(pat);
+            root.addView(balanceRow(td));
+        }
 
         LinearLayout cal = a.card(0);
         cal.setPadding(dp(8), dp(12), dp(8), dp(10));
         LinearLayout hdr = new LinearLayout(a);
         for (int i = 0; i < 7; i++) {
-            TextView t = a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? MainActivity.AMBER : MainActivity.MUTED, true);
+            // the sheet names the days in full over the grid; the single letters stay on the glass themes, which
+            // were drawn with them
+            TextView t = UiKit.M.flat
+                ? a.tv(UiKit.DAYS[i], UiKit.T_MICRO, i == 6 ? MainActivity.AMBER : MainActivity.MUTED, true)
+                : a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? MainActivity.AMBER : MainActivity.MUTED, true);
+            t.setSingleLine(true);
             t.setGravity(Gravity.CENTER);
             // the same margins the day cells use, or the weekday row and the grid sit on two different grids
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -98,24 +110,78 @@ class CalendarScreen extends Screen {
         hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
         root.addView(hint);
         if (a.selMode) selectionBar();
-        if (!a.reqMode) maybePattern(td, ps);
+    }
+
+    // ---------- the month's two hospitals ----------
+
+    /**
+     * The month's two hospitals as the sheet draws them above the grid: a pale card each, the hours done over the
+     * hours planned, and a line filled to that ratio. A hospital with no target still gets its card, showing the
+     * hours worked alone.
+     */
+    View balanceRow(Calendar td) {
+        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
+        LinearLayout row = new LinearLayout(a);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.topMargin = dp(10);
+        row.setLayoutParams(rlp);
+        List<Integer> hs = a.hids();
+        for (int i = 0; i < hs.size() && i < 2; i++) {
+            int h = hs.get(i);
+            double done = g.hd[h], plan = g.hh[h];
+            LinearLayout c = new LinearLayout(a);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setBackground(UiKit.M.flat ? a.box(MainActivity.DEEP, MainActivity.LINE, UiKit.M.radius)
+                                         : Glass.surface(UiKit.M.radius, a.hospColor(h), 0.5f));
+            c.setPadding(dp(12), dp(10), dp(12), dp(12));
+            LinearLayout top = new LinearLayout(a);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            View dot = new View(a);
+            dot.setBackground(a.box(a.hospColor(h), 0, 999));
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(7), dp(7));
+            dlp.setMarginEnd(dp(5));
+            top.addView(dot, dlp);
+            TextView nm = a.tv(a.hospName(h), UiKit.T_MICRO, MainActivity.TXT, true);
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            top.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
+            c.addView(top);
+            // the hours carry their unit the way the rest of the app states them: a bare «٢٤ / ١٣٢» reads either
+            // way round in Arabic, and «من» says which number is which
+            String figTxt = plan > 0 ? Loc.f(R.string.tod_of, a.numLoc(done), a.numLoc(plan))
+                                     : Loc.f(R.string.k35, a.numLoc(done));
+            TextView fig = a.tv(figTxt, UiKit.T_MICRO, MainActivity.MUTED, true);
+            fig.setSingleLine(true);
+            fig.setPadding(0, dp(5), 0, 0);
+            c.addView(fig);
+            LinearLayout track = new LinearLayout(a);
+            track.setBackground(a.box(MainActivity.LINE, 0, 999));
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, dp(5));
+            tlp.topMargin = dp(8);
+            track.setLayoutParams(tlp);
+            double ratio = plan > 0 ? Math.max(0, Math.min(1, done / plan)) : 0;
+            if (ratio > 0) {
+                View fill = new View(a);
+                fill.setBackground(a.box(a.hospColor(h), 0, 999));
+                track.addView(fill, new LinearLayout.LayoutParams(0, -1, (float) ratio));
+                track.addView(new View(a), new LinearLayout.LayoutParams(0, -1, (float) Math.max(0.001, 1 - ratio)));
+            }
+            c.addView(track);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
+            clp.setMarginStart(dp(3));
+            clp.setMarginEnd(dp(3));
+            row.addView(c, clp);
+        }
+        return row;
     }
 
     // ---------- the learned pattern ----------
 
-    /** The month this screen has already offered in this session, so a rebuild cannot ask twice. */
-    String asked;
-
     /**
-     * Offers the learned pattern once, at the start of a month, over the month screen. It never writes anything on
-     * its own: the sheet is the only place that fills, and only when he taps.
+     * The learned cycle for this month, or null when there is nothing worth offering. It only reads: the fill
+     * happens in the preview sheet, and only when he taps.
      */
-    void maybePattern(Calendar td, Calendar ps) {
-        if (!a.sp.getBoolean("patOn", true)) return;
-        if (ps.get(Calendar.YEAR) != td.get(Calendar.YEAR) || ps.get(Calendar.MONTH) != td.get(Calendar.MONTH)) return;
-        final String mk = Sync.monthKey(ps);
-        if (mk.equals(a.sp.getString("patDismissMonth", "")) || mk.equals(asked)) return;
-        if (td.get(Calendar.DAY_OF_MONTH) > 10) return;          // the start of the month, not the middle of it
+    PatternLearn.Result learn(Calendar td, Calendar ps) {
         List<String> empty = new ArrayList<>();
         Calendar c = (Calendar) ps.clone();
         while (c.get(Calendar.MONTH) == ps.get(Calendar.MONTH) && c.get(Calendar.YEAR) == ps.get(Calendar.YEAR)) {
@@ -123,7 +189,8 @@ class CalendarScreen extends Screen {
             if (a.shiftsOnL("d_", k).isEmpty()) empty.add(k);
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
-        if (empty.isEmpty()) return;
+        if (empty.isEmpty()) return null;
+        String mk = Sync.monthKey(ps);
         String[] w = PatternLearn.window(mk);
         List<PatternLearn.Day> days = new ArrayList<>();
         Calendar wc = PatternLearn.cal(w[0]);
@@ -134,9 +201,77 @@ class CalendarScreen extends Screen {
                 if (!MainActivity.off(x[0])) days.add(new PatternLearn.Day(k, x[0], x[1], x.length > 2 ? x[2] : 0));
         }
         PatternLearn.Result r = PatternLearn.learn(days, mk, empty);
-        if (!r.ok || r.fill == 0) return;
-        asked = mk;
-        patternSheet(r, mk, ps);
+        return r.ok && r.fill > 0 ? r : null;
+    }
+
+    /**
+     * The sheet puts the suggestion on the month screen itself, above the hospital bars: one line saying what the
+     * last three months repeat, and the two buttons. «معاينة وتطبيق» opens the sheet that fills; the card writes
+     * nothing on its own.
+     */
+    View patternCard(Calendar td, Calendar ps) {
+        if (!a.sp.getBoolean("patOn", true)) return null;
+        if (ps.get(Calendar.YEAR) != td.get(Calendar.YEAR) || ps.get(Calendar.MONTH) != td.get(Calendar.MONTH)) return null;
+        final String mk = Sync.monthKey(ps);
+        if (mk.equals(a.sp.getString("patDismissMonth", ""))) return null;
+        final PatternLearn.Result r = learn(td, ps);
+        if (r == null) return null;
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(UiKit.M.flat
+            ? a.box(UiKit.al(0x1E, MainActivity.MAG), UiKit.al(0x59, MainActivity.MAG), UiKit.M.radius)
+            : Glass.surface(UiKit.M.radius, MainActivity.MAG, 0.55f));
+        box.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
+        blp.topMargin = dp(10);
+        box.setLayoutParams(blp);
+        box.addView(a.tv(Loc.s(R.string.pat_label), UiKit.T_MICRO, MainActivity.MAG, true));
+        TextView line = a.tv(patternLine(r), UiKit.T_SMALL, MainActivity.TXT, true);
+        line.setPadding(0, dp(5), 0, 0);
+        box.addView(line);
+        LinearLayout btns = new LinearLayout(a);
+        btns.setPadding(0, dp(11), 0, 0);
+        // white on the fill, not the darkened tone used for text on a pale background
+        TextView go = a.tv(Loc.s(R.string.pat_preview), UiKit.T_MICRO,
+                UiKit.lum(MainActivity.MAG) ? 0xFF000000 : 0xFFFFFFFF, true);
+        go.setGravity(Gravity.CENTER);
+        go.setPadding(dp(10), dp(9), dp(10), dp(9));
+        go.setBackground(UiKit.M.flat ? a.box(MainActivity.MAG, 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.MAG));
+        go.setOnClickListener(v -> patternSheet(r, mk, ps));
+        TextView no = a.tv(Loc.s(R.string.pat_not_now), UiKit.T_MICRO, MainActivity.MUTED, true);
+        no.setGravity(Gravity.CENTER);
+        no.setPadding(dp(10), dp(9), dp(10), dp(9));
+        no.setBackground(UiKit.M.flat ? a.box(0x00000000, MainActivity.LINE, UiKit.M.radiusPill) : a.chipOff());
+        no.setOnClickListener(v -> { a.sp.edit().putString("patDismissMonth", mk).apply(); a.render(); });
+        btns.addView(go, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
+        nlp.setMarginStart(dp(6));
+        btns.addView(no, nlp);
+        box.addView(btns);
+        return box;
+    }
+
+    /** «آخر ٣ شهور: نابت يوم الحد والاتنين» when the cycle is a week, otherwise the cycle itself. */
+    String patternLine(PatternLearn.Result r) {
+        if (r.cycle == 7) {
+            boolean[] hit = new boolean[7];
+            int any = 0;
+            for (java.util.Map.Entry<String, int[]> e : r.fills.entrySet()) {
+                if (ShiftStore.off(e.getValue()[0])) continue;
+                Calendar c = PatternLearn.cal(e.getKey());
+                int i = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+                if (!hit[i]) { hit[i] = true; any++; }
+            }
+            if (any > 0 && any < 7) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < 7; i++) if (hit[i]) {
+                    if (sb.length() > 0) sb.append(Loc.en ? ", " : " و");
+                    sb.append(UiKit.DAYS[i]);
+                }
+                return Loc.f(R.string.pat_week_line, sb.toString());
+            }
+        }
+        return Loc.f(R.string.pat_cycle, a.numLoc(r.cycle), r.start.length() > 0 ? dayShort(r.start) : "—");
     }
 
     /** «٣ ديسمبر» from a day key. */
@@ -282,18 +417,21 @@ class CalendarScreen extends Screen {
             // on the sheet themes a day is a pale tint with its own hairline, and today is the dashed one: the
             // colour marks the cell instead of flooding it, which is what keeps a month readable at a glance
             if (UiKit.M.flat) {
-                int sc = l.isEmpty() ? MainActivity.LINE : a.fillOf(l.get(0));
+                int sc = l.isEmpty() ? MainActivity.MUTED : a.fillOf(l.get(0));
                 bg = a.tinted(sc, 14, isToday);
                 if (!l.isEmpty()) ink = MainActivity.TXT;
             }
             c.setBackground(bg);
             c.setPadding(dp(1), dp(7), dp(1), dp(2));
             c.addView(a.cellText(dn, 17, ink, true));
-            if (l.isEmpty() && !a.reqMode && !hidAny) c.addView(a.cellText(Loc.s(R.string.s13), 11, MainActivity.al(0xCC, MainActivity.MUTED), false));
+            // a day with no record is blank on the sheet: printing «Off» under it says he is off on a day nothing
+            // has been written for, which is a different claim. A real Off day still shows its own code below.
+            if (l.isEmpty() && !a.reqMode && !hidAny && !UiKit.M.flat) c.addView(a.cellText(Loc.s(R.string.s13), 11, MainActivity.al(0xCC, MainActivity.MUTED), false));
             if (!l.isEmpty()) {
                 int[] x = l.get(0);
-                c.addView(a.cellText(a.kindLbl(x), 13, UiKit.M.flat ? a.txtOn(a.fillOf(x)) : ink, true));
-                if (!MainActivity.off(x[0]) && a.hids().size() > 1) c.addView(a.cellText(MainActivity.ar(x[1] + 1), 10, ink, false));
+                // the code carries the shift's own colour on the sheet, not white on the hospital's colour
+                c.addView(a.cellText(a.kindLbl(x), 13, UiKit.M.flat ? a.fillOf(x) : ink, true));
+                if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat) c.addView(a.cellText(MainActivity.ar(x[1] + 1), 10, ink, false));
             }
         } else {
             c.setBackground(Glass.surface(16, MainActivity.CYAN, 0.35f));
@@ -312,9 +450,11 @@ class CalendarScreen extends Screen {
             if (more > 0) c.addView(a.cellText("+" + MainActivity.ar(more), 11, MainActivity.TXT, true), new LinearLayout.LayoutParams(-1, 0, 0.6f));
         }
         if (sel) c.setBackground(ringed(c.getBackground(), MainActivity.TXT, 16, 2));
-        else if (isToday) c.setBackground(ringed(c.getBackground(), MainActivity.CYAN, 16, 2));
+        // on the sheet themes today is the dashed hairline and nothing else: a solid ring on top of it marks the
+        // same day twice, and a faded past day is not what the sheet draws either
+        else if (isToday && !UiKit.M.flat) c.setBackground(ringed(c.getBackground(), MainActivity.CYAN, 16, 2));
         a.pressFx(c);
-        if (past && !sel) c.setAlpha(0.62f);
+        if (past && !sel && !UiKit.M.flat) c.setAlpha(0.62f);
         if (isToday) {
             final android.animation.ObjectAnimator px = android.animation.ObjectAnimator.ofFloat(c, "scaleX", 1f, 1.05f);
             final android.animation.ObjectAnimator py = android.animation.ObjectAnimator.ofFloat(c, "scaleY", 1f, 1.05f);

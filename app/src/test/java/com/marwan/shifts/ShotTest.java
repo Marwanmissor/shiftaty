@@ -63,6 +63,20 @@ public class ShotTest {
         }
     }
 
+    /** Three months of one plain weekly rhythm, so the month screen has a pattern to offer. */
+    static void seedRhythm(MainActivity a) {
+        Calendar c = (Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) {
+            String k = a.key(c);
+            int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+            int kind = dow == 6 ? 3 : (dow % 2 == 0 ? 0 : 1);
+            List<int[]> l = a.shiftsOnL("d_", k);
+            a.putShift(k, l, kind, dow % 2);
+            a.saveShifts(k, l);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+    }
+
     static MainActivity open(String locale, int theme) { return open(locale, theme, false); }
 
     static MainActivity open(String locale, int theme, boolean names) {
@@ -238,6 +252,17 @@ public class ShotTest {
                 Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
                 shot(a, "calm-" + lang + "-tab" + t);
             }
+            // this month with nothing on it yet, over three months of one rhythm: the pattern card the sheet draws
+            a.tab = 1;
+            a.periodOffset = 0;
+            for (int off = -3; off <= -1; off++) { a.periodOffset = off; seedRhythm(a); }
+            a.periodOffset = 0;
+            Calendar nx = a.periodStart();
+            Calendar nxe = a.periodEnd();
+            while (!nx.after(nxe)) { a.saveShifts(MainActivity.key(nx), new java.util.ArrayList<int[]>()); nx.add(Calendar.DAY_OF_MONTH, 1); }
+            a.render();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            shot(a, "calm-" + lang + "-pattern");
             a.openSettings();
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
             shot(a, "calm-" + lang + "-settings");
