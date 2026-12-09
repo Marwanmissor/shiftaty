@@ -254,24 +254,53 @@ class CalendarScreen extends Screen {
         return box;
     }
 
+    /** The shift a pattern repeats, in words: «Night on Sun & Mon» reads, «N on Sun & Mon» does not. */
+    String patternKind(int k) {
+        if (k == 0) return Loc.en ? "Day" : "\u0646\u0647\u0627\u0631";
+        if (k == 1) return Loc.en ? "Night" : "\u0644\u064a\u0644";
+        return new String[]{"D", "N", "X", "AC", "BC"}[k];
+    }
+
     /** «آخر ٣ شهور: نابت يوم الحد والاتنين» when the cycle is a week, otherwise the cycle itself. */
     String patternLine(PatternLearn.Result r) {
         if (r.cycle == 7) {
             boolean[] hit = new boolean[7];
             int any = 0;
+            int[] tally = new int[5];
             for (java.util.Map.Entry<String, int[]> e : r.fills.entrySet()) {
-                if (ShiftStore.off(e.getValue()[0])) continue;
+                int[] sh = e.getValue();
+                if (ShiftStore.off(sh[0])) continue;
+                tally[sh[0]]++;
                 Calendar c = PatternLearn.cal(e.getKey());
                 int i = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
                 if (!hit[i]) { hit[i] = true; any++; }
             }
             if (any > 0 && any < 7) {
-                StringBuilder sb = new StringBuilder();
+                // the line names the pattern the way a colleague would say it: the shift, then the days it lands on
+                int best = 0;
+                for (int k = 1; k < tally.length; k++) if (tally[k] > tally[best]) best = k;
+                // three or more days running are a span, not a list: «Sat – Thu» names the pattern, six «&» do not
+                int first = -1, last = -1, n = 0;
+                boolean run = true;
                 for (int i = 0; i < 7; i++) if (hit[i]) {
-                    if (sb.length() > 0) sb.append(Loc.en ? ", " : " و");
-                    sb.append(UiKit.DAYS[i]);
+                    if (first < 0) first = i;
+                    else if (i != last + 1) run = false;
+                    last = i;
+                    n++;
                 }
-                return Loc.f(R.string.pat_week_line, sb.toString());
+                String days;
+                // the short names are Latin abbreviations, which Arabic does not abbreviate: it says «من السبت إلى الخميس»
+                String[] names = Loc.en ? UiKit.DAYS_SHORT : UiKit.DAYS;
+                if (n >= 3 && run) days = Loc.f(Loc.en ? R.string.pat_week_span : R.string.pat_week_span_ar, names[first], names[last]);
+                else {
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < 7; i++) if (hit[i]) {
+                        if (sb.length() > 0) sb.append(Loc.en ? " & " : " و");
+                        sb.append(names[i]);
+                    }
+                    days = sb.toString();
+                }
+                return Loc.f(R.string.pat_week_line, patternKind(best), days);
             }
         }
         return Loc.f(R.string.pat_cycle, a.numLoc(r.cycle), r.start.length() > 0 ? dayShort(r.start) : "—");
