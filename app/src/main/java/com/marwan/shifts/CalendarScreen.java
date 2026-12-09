@@ -75,37 +75,40 @@ class CalendarScreen extends Screen {
         }
         root.addView(cal);
 
-        // hospital filter chips
-        LinearLayout lg = new LinearLayout(a);
-        lg.setGravity(Gravity.CENTER);
-        lg.setPadding(0, dp(12), 0, 0);
-        for (int i : a.hids()) {
-            final int h0 = i;
-            boolean hidden = a.sp.getString("hfilt", "").indexOf((char) ('0' + i)) >= 0;
-            TextView t = a.tv((hidden ? "○ " : "● ") + a.hospName(i), 13, a.hospText(i), true);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(dp(14), dp(9), dp(14), dp(9));
-            t.setBackground(hidden ? Glass.faint(18) : Glass.surface(18, a.hospColor(i), 0.5f));
-            t.setAlpha(hidden ? 0.55f : 1f);
-            t.setOnClickListener(v -> {
-                String f = a.sp.getString("hfilt", "");
-                char ch = (char) ('0' + h0);
-                f = f.indexOf(ch) >= 0 ? f.replace(String.valueOf(ch), "") : f + ch;
-                a.sp.edit().putString("hfilt", f).apply();
-                a.render();
-            });
-            a.pressFx(t);
-            // the two chips share the row and shrink their text rather than the row: a long hospital name used to
-            // squeeze its neighbour to one character per line, which is a column of letters, not a name
-            t.setMaxLines(1);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            if (android.os.Build.VERSION.SDK_INT >= 26)
-                t.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-            p.setMargins(dp(4), 0, dp(4), 0);
-            lg.addView(t, p);
+        // hospital filter chips: two to a row, the name whole at whatever size fits, never an ellipsis
+        List<Integer> lids = a.hids();
+        for (int g = 0; g < lids.size(); g += 2) {
+            LinearLayout lg = new LinearLayout(a);
+            lg.setGravity(Gravity.CENTER);
+            lg.setPadding(0, dp(g == 0 ? 12 : 6), 0, 0);
+            for (int q = g; q < g + 2; q++) {
+                if (q >= lids.size()) { lg.addView(new View(a), new LinearLayout.LayoutParams(0, -2, 1)); continue; }
+                final int h0 = lids.get(q);
+                boolean hidden = a.sp.getString("hfilt", "").indexOf((char) ('0' + h0)) >= 0;
+                TextView t = a.tv((hidden ? "\u25cb " : "\u25cf ") + a.hospName(h0), 13, a.hospText(h0), true);
+                t.setGravity(Gravity.CENTER);
+                t.setPadding(dp(14), dp(9), dp(14), dp(9));
+                t.setBackground(hidden ? Glass.faint(18) : Glass.surface(18, a.hospColor(h0), 0.5f));
+                t.setAlpha(hidden ? 0.55f : 1f);
+                t.setOnClickListener(v -> {
+                    String f = a.sp.getString("hfilt", "");
+                    char ch = (char) ('0' + h0);
+                    f = f.indexOf(ch) >= 0 ? f.replace(String.valueOf(ch), "") : f + ch;
+                    a.sp.edit().putString("hfilt", f).apply();
+                    a.render();
+                });
+                a.pressFx(t);
+                // the name shrinks to fit its half of the row: a hospital name is never cut
+                t.setMaxLines(1);
+                t.setEllipsize(null);
+                if (android.os.Build.VERSION.SDK_INT >= 26)
+                    t.setAutoSizeTextTypeUniformWithConfiguration(8, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+                p.setMargins(dp(4), 0, dp(4), 0);
+                lg.addView(t, p);
+            }
+            root.addView(lg);
         }
-        root.addView(lg);
         TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, MainActivity.MUTED, false);
         hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
         root.addView(hint);
@@ -430,7 +433,7 @@ class CalendarScreen extends Screen {
             if (!l.isEmpty()) {
                 int[] x = l.get(0);
                 // the code carries the shift's own colour on the sheet, not white on the hospital's colour
-                c.addView(a.cellText(a.kindLbl(x), 13, UiKit.M.flat ? a.fillOf(x) : ink, true));
+                c.addView(a.cellText(MainActivity.off(x[0]) && x[0] == 3 && !Loc.en ? Loc.s(R.string.st_rest) : a.kindLbl(x), 13, UiKit.M.flat ? a.fillOf(x) : ink, true));
                 if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat) c.addView(a.cellText(MainActivity.ar(x[1] + 1), 10, ink, false));
             }
         } else {
