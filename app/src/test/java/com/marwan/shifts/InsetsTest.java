@@ -66,8 +66,10 @@ public class InsetsTest {
 
         // a cutout in landscape pushes the content in from the sides
         dispatch(a, STATUS, 0, GESTURE, 60, 60);
-        assertEquals(a.dp(16) + 60, a.root.getPaddingLeft());
-        assertEquals(a.dp(16) + 60, a.root.getPaddingRight());
+        // the side padding is the theme's own gutter now that a theme carries its dimensions, so the cutout has to
+        // add exactly its 60 on top of whatever that theme's gutter is
+        assertEquals(a.dp(UiKit.M.gutter) + 60, a.root.getPaddingLeft());
+        assertEquals(a.dp(UiKit.M.gutter) + 60, a.root.getPaddingRight());
 
         // the keyboard lifts the bar instead of covering it
         dispatch(a, STATUS, 900, GESTURE, 0, 0);
