@@ -418,11 +418,17 @@ abstract class ExportLayer extends DataLayer {
     }
 
     void applyBackup(org.json.JSONObject d) {
+        // what is on the phone right now. The roster goes in first and the settings after it, so a failure between
+        // the two used to leave him with the new roster and the old settings, and no way back.
+        java.util.Map<String, String> rosterBefore = null;
+        java.util.Map<String, ?> prefsBefore = null;
         try {
             final String langBefore = sp.getString("lang", "device");
             java.util.LinkedHashMap<String, Object> prefs = new java.util.LinkedHashMap<>();
             java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
             readBackup(d, prefs, roster);
+            try { rosterBefore = db().exportAll(); } catch (Throwable ignored) {}
+            try { prefsBefore = new java.util.HashMap<>(sp.getAll()); } catch (Throwable ignored) {}
             // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed
             db().replaceAll(roster); dbChanged();
             // 3. then the settings. Every setting a backup can carry is replaced; local ones (theme, backup folder, alarms) stay.
@@ -449,7 +455,28 @@ abstract class ExportLayer extends DataLayer {
             render();
             new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s99)).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         } catch (Exception e) {
+            // put back exactly what was there before this file was opened, roster first and then the settings
+            try { if (rosterBefore != null) { db().replaceAll(rosterBefore); dbChanged(); } } catch (Throwable ignored) {}
+            try { if (prefsBefore != null) restorePrefs(prefsBefore); } catch (Throwable ignored) {}
             new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         }
+    }
+
+    /** Writes a settings map back the way it was, which is what a restore that failed half way through needs. */
+    void restorePrefs(java.util.Map<String, ?> before) {
+        SharedPreferences.Editor ed = sp.edit();
+        ed.clear();
+        for (java.util.Map.Entry<String, ?> e : before.entrySet()) {
+            Object v = e.getValue();
+            if (v instanceof String) ed.putString(e.getKey(), (String) v);
+            else if (v instanceof Integer) ed.putInt(e.getKey(), (Integer) v);
+            else if (v instanceof Boolean) ed.putBoolean(e.getKey(), (Boolean) v);
+            else if (v instanceof Long) ed.putLong(e.getKey(), (Long) v);
+            else if (v instanceof Float) ed.putFloat(e.getKey(), (Float) v);
+            else if (v instanceof java.util.Set) ed.putStringSet(e.getKey(), (java.util.Set<String>) v);
+        }
+        ed.commit();
+        applyTimes(sp);
+        hidsC = null;
     }
 }
