@@ -315,10 +315,10 @@ class TodayScreen extends Screen {
             col.setGravity(Gravity.CENTER_HORIZONTAL);
             col.setPadding(dp(2), dp(7), dp(2), dp(7));
             // every column sits in its own soft pill, and the coming prayer is the one filled with the accent
-            if (UiKit.M.flat) col.setBackground(a.box(on ? MainActivity.CYAN : UiKit.al(0x0C, MainActivity.TXT), 0, UiKit.M.radiusSmall));
+            if (UiKit.M.flat) col.setBackground(a.box(on ? UiKit.solid(MainActivity.CYAN) : UiKit.al(0x0C, MainActivity.TXT), 0, UiKit.M.radiusSmall));
             else if (on) col.setBackground(Glass.surface(14, MainActivity.CYAN, 1f));
             // the filled chip is the one he looks for, so its label takes the ink that reads on the fill itself
-            int onInk = UiKit.inkOnSolid(MainActivity.CYAN);
+            int onInk = UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN));
             TextView nm = a.tv(Loc.s(Reminder.prayerName(i)), UiKit.T_MICRO, on ? onInk : MainActivity.MUTED, true);
             nm.setGravity(Gravity.CENTER);
             nm.setMaxLines(1);
