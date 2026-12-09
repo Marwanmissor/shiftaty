@@ -144,9 +144,12 @@ class CalendarScreen extends Screen {
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(7), dp(7));
             dlp.setMarginEnd(dp(5));
             top.addView(dot, dlp);
+            // a hospital name is never cut with dots: it gives up a point of size instead
             TextView nm = a.tv(a.hospName(h), UiKit.T_MICRO, MainActivity.TXT, true);
             nm.setMaxLines(1);
-            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            nm.setEllipsize(null);
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                nm.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             top.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
             c.addView(top);
             // the hours carry their unit the way the rest of the app states them: a bare «٢٤ / ١٣٢» reads either
