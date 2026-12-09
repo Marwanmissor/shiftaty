@@ -224,6 +224,8 @@ abstract class UiKit extends Activity {
     static final int THEME_CALM_GLASS = 6;
     /** Page 6 is direction 1 drawn again by the other tool, and it draws it dark: Calm Glass's night. */
     static final int THEME_CALM_GLASS_NIGHT = 14;
+    /** Page 7 is direction 2 again, drawn dark: Paper Editorial's night. */
+    static final int THEME_PAPER_NIGHT = 15;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
@@ -268,6 +270,14 @@ abstract class UiKit extends Activity {
     static final int[] PAPER = {0xFFE6E2D7, 0xFFF6F3EC, 0xFF214771, 0xFF84473E, 0xFF4F6070, 0xFF15130F, 0xFF7A766B,
             0xFFD8D1C2, 0xFFFAF9F4, 0xFFEFECE5, 0xFFE5ECF4, 0xFF3C6B4A, 0xFFA8762A};
     static final Metrics M_PAPER = new Metrics(10, 12, 15, 20, 28, 18, 1.22f, 10, 6, 8, 18, 14, 14, 10, 16, 1, true, true, true);
+
+    /**
+     * The same paper after dark, off page 7: the sand goes to a warm near-black #1B1A16 with the cards at #26231E,
+     * the navy lifts to #8FA9EA so it can be read as text, and the fill value is the sheet's own #1E3B8B, which
+     * carries white at 10.2:1. The measurements are the light row's, untouched.
+     */
+    static final int[] PAPER_NIGHT = {0xFF1B1A16, 0xFF26231E, 0xFF8FA9EA, 0xFFC79A8E, 0xFFA8A093, 0xFFF5F1E6,
+            0xFFA9A292, 0xFF3A362E, 0xFF2B2822, 0xFF14130F, 0xFF332F28, 0xFF6FC79A, 0xFFE0B05A};
 
     /** Page 3: cool grey ground, white cards, one blue, figures on an 8px grid with 1px rules. */
     static final int[] DASH = {0xFFEFF2F7, 0xFFFFFFFF, 0xFF235688, 0xFF5A7696, 0xFF8FA6BF, 0xFF16202B, 0xFF6B7280,
@@ -319,7 +329,8 @@ abstract class UiKit extends Activity {
         new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL).fill(0xFF476A5C),
         new Theme(NIGHTFIRST, false, false, false, 0xFFE5A54B, 0xFF1B1F26, 0xFFF0C079, 0xFF0B0C10, M_NIGHTFIRST).fill(0xFFE5A54B),
         new Theme(NIGHTFIRST_DAY, true, false, false, 0xFFB87A18, 0xFFF6EFE2, 0xFF8C5C10, 0xFFFFFFFF, M_NIGHTFIRST),
-        new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS).fill(0xFF306860)
+        new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS).fill(0xFF306860),
+        new Theme(PAPER_NIGHT, false, false, false, 0xFF8FA9EA, al(0x1C, 0xFF8FA9EA), 0xFFB7C8F2, 0xFF0D1830, M_PAPER).fill(0xFF1E3B8B)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
@@ -530,7 +541,7 @@ abstract class UiKit extends Activity {
     static int solid(int c) {
         if (LIGHT || CUR < THEME_CALM_GLASS) return c;
         Theme th = THEME_TABLE[norm(CUR)];
-        if (th.fill != 0 && c == th.pal[2]) return th.fill;
+        if (th.fill != 0 && (c == th.pal[2] || c == th.acc)) return th.fill;
         int r = Color.red(c), g = Color.green(c), b = Color.blue(c);
         for (float f = 0.92f; f > 0.1f; f -= 0.03f) {
             int t = Color.rgb((int) (r * f), (int) (g * f), (int) (b * f));

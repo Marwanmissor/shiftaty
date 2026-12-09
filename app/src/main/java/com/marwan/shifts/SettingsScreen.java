@@ -446,7 +446,8 @@ class SettingsScreen {
         final Runnable paint = () -> {
             GradientDrawable g = new GradientDrawable();
             g.setCornerRadius(dp(11));
-            g.setColor(state[0] ? UiKit.ACC : UiKit.LINE);
+            // the track is a fill: it carries the value its white thumb needs, not the lifted text accent
+            g.setColor(state[0] ? UiKit.solid(UiKit.ACC) : UiKit.LINE);
             track.setBackground(g);
             android.widget.FrameLayout.LayoutParams tp = (android.widget.FrameLayout.LayoutParams) thumb.getLayoutParams();
             boolean thumbAtEnd = state[0] != Loc.rtl;   // on: the far end of the pill, whichever way it reads
