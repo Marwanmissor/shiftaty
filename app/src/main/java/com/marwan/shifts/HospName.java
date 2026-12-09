@@ -81,6 +81,12 @@ final class HospName {
                 else body.add(hit[1]);
                 continue;
             }
+            // a bare number is part of the name («مستشفى 6 أكتوبر»): it is kept, in Latin digits, and not
+            // handed to the phonetic renderer, which has nothing to say about a digit on its own
+            if (w.matches("[0-9\u0660-\u0669\u06F0-\u06F9]+")) {
+                body.add(SettingsScreen.plainDigits(w));
+                continue;
+            }
             String ph = Translit.toLatin(ws[i]);
             if (ph.length() > 0) body.add(ph);
         }
