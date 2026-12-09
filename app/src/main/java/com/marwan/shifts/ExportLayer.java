@@ -35,6 +35,15 @@ abstract class ExportLayer extends DataLayer {
         return ShiftStore.countsAsLeave(x[0], x.length > 2 ? x[2] : 0) ? LEAVE_H : KIND_HOURS[x[0]];
     }
 
+    /**
+     * The same shift in hours actually worked. An absence stays in the plan - it was scheduled, and the month's
+     * planned total still carries it - but nobody worked those hours, so it adds none here. Counting it at the full
+     * length was the export disagreeing with the rest of the app about the same month.
+     */
+    static int workedHoursOf(int[] x) {
+        return ShiftStore.isAbsent(x.length > 2 ? x[2] : 0) ? 0 : hoursOf(x);
+    }
+
     String exportTitle() {
         Calendar ps = periodStart(), pe = periodEnd();
         String t = (reqMode ? Loc.s(com.marwan.shifts.R.string.s71) : Loc.s(com.marwan.shifts.R.string.s72));
@@ -130,7 +139,7 @@ abstract class ExportLayer extends DataLayer {
                             if (ShiftStore.isLeave(st)) k += "(" + Loc.s(com.marwan.shifts.R.string.word_leave) + ")";
                             else if (ShiftStore.isAbsent(st)) k += "(" + Loc.s(com.marwan.shifts.R.string.word_absent) + ")";
                             t = t.length() > 0 ? t + "+" + k : k;
-                            hh[h] += hoursOf(x);
+                            hh[h] += workedHoursOf(x);
                         }
                     }
                     if (t.length() > 0) {
@@ -148,7 +157,7 @@ abstract class ExportLayer extends DataLayer {
             fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k13), ncx, ty + totH / 2, nameW * 0.9f, 8 * u);
             for (int j = from; j < to; j++) {
                 double dh = 0;
-                for (int[] x : shiftsOn(key(days.get(j)))) dh += hoursOf(x);
+                for (int[] x : shiftsOn(key(days.get(j)))) dh += workedHoursOf(x);
                 if (dh > 0) {
                     float a = cL + dir * (j - from) * colW;
                     p.setFakeBoldText(false); p.setColor(0xFF374151);
@@ -257,7 +266,7 @@ abstract class ExportLayer extends DataLayer {
                 for (int i = 0; i < l.size(); i++) {
                     if (i > 0) sb.append(" + ");
                     sb.append(exportLabel(l.get(i)).replace(" ● ", " - "));
-                    if (!off(l.get(i)[0])) hh[l.get(i)[1]] += hoursOf(l.get(i));
+                    if (!off(l.get(i)[0])) hh[l.get(i)[1]] += workedHoursOf(l.get(i));
                 }
                 sb.append("\n");
             }
