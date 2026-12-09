@@ -127,7 +127,8 @@ class Extras {
      */
     static final java.util.HashMap<String, St> stCache = new java.util.HashMap<>();
     static String stKey(MainActivity a, int delta) {
-        return delta + ":" + a.periodOffset + ":" + a.startDay() + ":" + DataLayer.dataVer;
+        // the day is part of the key: without it, a screen opened after midnight served yesterday's numbers
+        return delta + ":" + a.periodOffset + ":" + a.startDay() + ":" + DataLayer.dataVer + ":" + MainActivity.key(a.today());
     }
     /** Stats of the period that is `delta` periods away from the one on screen (actual roster). */
     St stats(int delta) {
@@ -784,6 +785,10 @@ class Extras {
                     cv.drawRoundRect(new RectF(cx0, cy0, cx1, cy1), 30, 30, p);
                     p.setColor(MainActivity.lum(col) ? 0xFF0B1020 : Color.WHITE); p.setFakeBoldText(true);
                     String t = MainActivity.off(x[0]) ? MainActivity.KIND_NAME[x[0]] : MainActivity.KIND_NAME[x[0]] + " ● " + a.hospName(x[1]);
+                    // the story is a picture he forwards: a night he worked and a night he took as leave read the same
+                    int stx = x.length > 2 ? x[2] : 0;
+                    if (ShiftStore.isLeave(stx)) t += " (" + Loc.s(R.string.word_leave) + ")";
+                    else if (ShiftStore.isAbsent(stx)) t += " (" + Loc.s(R.string.word_absent) + ")";
                     a.fitText(cv, p, t, (cx0 + cx1) / 2, (cy0 + cy1) / 2, cx1 - cx0 - 24, horiz ? 40 : 34);
                 }
             }

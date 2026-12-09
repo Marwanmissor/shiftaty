@@ -56,6 +56,19 @@ abstract class UiKit extends Activity {
     static boolean RTL = true;
     /** A leave (إجازة) shift counts this many hours toward the period total (a normal 12h shift), but stays shown as leave. */
     static final int LEAVE_H = 12;
+    /**
+     * Opens the share sheet, and says so instead of crashing when the phone has nothing that can take the file.
+     * Three share taps called startActivity(createChooser) unguarded: a phone with no gallery and no mail app
+     * threw ActivityNotFoundException on the main thread and took the app down.
+     */
+    void chooser(android.content.Intent i, int titleRes) {
+        try {
+            startActivity(android.content.Intent.createChooser(i, Loc.s(titleRes)));
+        } catch (Throwable t) {
+            android.widget.Toast.makeText(this, Loc.s(R.string.share_none), android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     static final String[] KIND_NAME = new String[10];
     static final String[] KIND_FULL = new String[10];
     static final int[] KIND_HOURS = {12, 12, 24, 0, 0, 6, 6, 12, 18, 18};

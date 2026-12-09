@@ -113,7 +113,7 @@ class ShareApp {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("text/plain");
             i.putExtra(Intent.EXTRA_TEXT, Loc.s(R.string.sh_message) + "\n" + LINK);
-            a.startActivity(Intent.createChooser(i, Loc.s(R.string.sh_title)));
+            a.chooser(i, R.string.sh_title);
         });
         a.pressFx(send);
         LinearLayout.LayoutParams w1 = new LinearLayout.LayoutParams(0, -2, 1);

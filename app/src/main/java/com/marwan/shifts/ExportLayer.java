@@ -242,7 +242,7 @@ abstract class ExportLayer extends DataLayer {
             i.setType(pdf ? "application/pdf" : "image/png");
             i.putExtra(android.content.Intent.EXTRA_STREAM, u);
             i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s85)));
+            chooser(i, com.marwan.shifts.R.string.s85);
         });
     }
     void shareRoster() {
@@ -274,7 +274,7 @@ abstract class ExportLayer extends DataLayer {
         if (sl.length() > 0) sb.append("\n").append(sl);
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
         i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, sb.toString());
-        startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s91)));
+        chooser(i, com.marwan.shifts.R.string.s91);
     }
     // ---------- backup / restore ----------
     static char keyType(String k) { return BackupKeys.type(k); }
@@ -405,9 +405,10 @@ abstract class ExportLayer extends DataLayer {
                 if (want == 's') {
                     String v = x.optString("v", null);
                     if (v == null || v.length() > (k.equals("swaps") ? 60000 : 4000)) continue;
-                    // a day may carry the nap token ("10n1"), so digits, commas and at most one token are what
-                    // a day value may be; the old pattern refused the token and dropped the whole day with it
-                    if (k.matches("[dr]_.*") && !v.matches("[0-9,]*(n[0-9]+)?")) continue;
+                    // A day value is a list of shifts, each two or more digits with its own optional nap token:
+                    // "10n1,00" is a night with a nap plus a second shift. The pattern before this one allowed a
+                    // single token at the very end, so it dropped every day that held two shifts and a nap.
+                    if (k.matches("[dr]_.*") && !v.matches("([0-9]{2,}(n[0-9]+)?)(,[0-9]{2,}(n[0-9]+)?)*")) continue;
                     if (k.equals("hids") && !v.matches("[0-9](,[0-9])*")) continue;
                     if (k.equals("lang") && !v.matches("device|ar|en")) continue;
                     if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);
