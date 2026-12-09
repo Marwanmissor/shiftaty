@@ -38,6 +38,8 @@
   <item>Timetable, night</item>
   <item>Cardboard</item>
   <item>Cardboard, night</item>
+  <item>Dusk</item>
+  <item>Dusk, day</item>
   </string-array>
   <string-array name="status_names">
     <item>Early</item><item>Late</item><item>Deduct</item><item>Leave</item><item>Absent</item>

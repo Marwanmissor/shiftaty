@@ -231,6 +231,8 @@ abstract class UiKit extends Activity {
     static final int THEME_TIMETABLE_NIGHT = 17;
     static final int THEME_CARDBOARD = 18;
     static final int THEME_CARDBOARD_NIGHT = 19;
+    static final int THEME_DUSK = 20;
+    static final int THEME_DUSK_DAY = 21;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
@@ -329,6 +331,16 @@ abstract class UiKit extends Activity {
     static final int[] CARDBOARD_NIGHT = {0xFF221F1A, 0xFF2B2620, 0xFF5FC4B4, 0xFFD08A76, 0xFFD9B07E, 0xFFF4EFE7,
             0xFFA69C90, 0xFF3A342C, 0xFF332D26, 0xFF2A2520, 0xFF241F1B, 0xFF6FC79A, 0xFFD9A45E};
 
+    /** Page 13 of the sheets: direction 8, Dusk. Indigo-violet ground, stepped surfaces, a muted lavender. */
+    static final int[] DUSK = {0xFF181423, 0xFF201B31, 0xFFB6A4D8, 0xFFD0AABF, 0xFF8E7FC0, 0xFFFCFCFC,
+            0xFF9A93AE, 0xFF312A4B, 0xFF28223C, 0xFF241E36, 0xFF1C1729, 0xFF6FC79A, 0xFFD9A45E};
+    /** Dusk's day: the same violet hue at high value and low saturation, so it reads as the same family in
+     *  daylight, and the lavender keeps its hue and its chroma while its value drops until it carries ink. */
+    static final int[] DUSK_DAY = {0xFFE8E4F5, 0xFFF9F7FF, 0xFF7A689C, 0xFF7A3759, 0xFF6B5CA5, 0xFF14121A,
+            0xFF6D6A75, 0xFFC8C1DB, 0xFFEEEAF9, 0xFFDCD5ED, 0xFFEEEAF9, 0xFF2F7A5A, 0xFF8A5A16};
+    static final Metrics M_DUSK = new Metrics(11, 13, 15, 18, 26, 20, 1.24f, 20, 12, 999, 16, 16, 14, 10, 14, 1,
+            false, false, true);
+
     static final Metrics M_CLINICAL = new Metrics(12, 14, 16, 20, 28, 22, 1.35f, 28, 16, 999, 20, 20, 18, 12, 16, 1,
             true, true, true);
 
@@ -364,7 +376,9 @@ abstract class UiKit extends Activity {
         new Theme(TIMETABLE, true, false, false, 0xFFB3272B, 0xFFF3E4E3, 0xFF8C1D21, 0xFFFFFFFF, M_TIMETABLE),
         new Theme(TIMETABLE_NIGHT, false, false, false, 0xFFF08A84, al(0x1C, 0xFFF08A84), 0xFFF7B4AF, 0xFF2A0806, M_TIMETABLE).fill(0xFFB3272B),
         new Theme(CARDBOARD, true, false, false, 0xFF1F7A6E, 0xFFDCEBE7, 0xFF175F55, 0xFFFFFFFF, M_CARDBOARD).fill(0xFF1F7A6E),
-        new Theme(CARDBOARD_NIGHT, false, false, false, 0xFF5FC4B4, al(0x1C, 0xFF5FC4B4), 0xFF8FD8CC, 0xFF0F2B27, M_CARDBOARD).fill(0xFF1F7A6E)
+        new Theme(CARDBOARD_NIGHT, false, false, false, 0xFF5FC4B4, al(0x1C, 0xFF5FC4B4), 0xFF8FD8CC, 0xFF0F2B27, M_CARDBOARD).fill(0xFF1F7A6E),
+        new Theme(DUSK, false, false, false, 0xFFB6A4D8, al(0x1C, 0xFFB6A4D8), 0xFFD6C9EC, 0xFF1A1526, M_DUSK),
+        new Theme(DUSK_DAY, true, false, false, 0xFF7A689C, 0xFFE4DEF4, 0xFF7A689C, 0xFFFFFFFF, M_DUSK).fill(0xFF6A588C)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
