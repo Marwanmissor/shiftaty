@@ -13,11 +13,15 @@ final class PeriodCalc {
 
     /** First day of the period that contains "today", moved by offset periods. */
     static Calendar start(Calendar today, int startDay, int offset) {
+        // Calendar rolls 29 to 31 into the next month in February, and 0 or a negative day into the month before,
+        // which would move the whole period without saying so. The settings field closes the range at 28; a value
+        // saved by an older build does not, so it is closed here too.
+        int sd = Math.max(1, Math.min(28, startDay));
         Calendar c = midnight((Calendar) today.clone());
-        if (c.get(Calendar.DAY_OF_MONTH) < startDay) c.add(Calendar.MONTH, -1);
-        c.set(Calendar.DAY_OF_MONTH, startDay);
+        if (c.get(Calendar.DAY_OF_MONTH) < sd) c.add(Calendar.MONTH, -1);
+        c.set(Calendar.DAY_OF_MONTH, sd);
         c.add(Calendar.MONTH, offset);
-        c.set(Calendar.DAY_OF_MONTH, startDay);
+        c.set(Calendar.DAY_OF_MONTH, sd);
         return c;
     }
 

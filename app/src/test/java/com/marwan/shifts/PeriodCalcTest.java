@@ -28,4 +28,19 @@ public class PeriodCalcTest {
         assertEquals("2026-12-1", k(PeriodCalc.start(d(2026, 11, 27), 1, 1)));
         assertEquals("2026-10-1", k(PeriodCalc.start(d(2026, 11, 27), 1, -1)));
     }
+
+    /**
+     * A start day the calendar cannot honour used to move the whole period: 31 in a 28-day month rolled into the
+     * next month, and 0 or a negative day into the month before, both without a word.
+     */
+    @Test public void aStartDayTheCalendarCannotHonourIsClosedAt28And1() {
+        // 31 in a month with 28 days used to land on March 3 and move the period with it
+        assertEquals("2027-2-28", k(PeriodCalc.start(d(2027, 3, 10), 31, 0)));
+        assertEquals("2027-3-27", k(PeriodCalc.end(PeriodCalc.start(d(2027, 3, 10), 31, 0))));
+        // the period that holds Feb 10 with a start day of 28 is the one that began on Jan 28
+        assertEquals("2027-1-28", k(PeriodCalc.start(d(2027, 2, 10), 30, 0)));
+        assertEquals("2027-2-1", k(PeriodCalc.start(d(2027, 2, 10), 0, 0)));
+        assertEquals("2027-2-1", k(PeriodCalc.start(d(2027, 2, 10), -5, 0)));
+        assertEquals("2027-1-15", k(PeriodCalc.start(d(2027, 2, 10), 15, 0)));
+    }
 }

@@ -726,4 +726,5 @@
   <string name="batt_oem_row">"One more step on your phone"</string>
   <string name="batt_oem">"Your phone may keep its own autostart switch, and without it an alert can slip while the phone sleeps."</string>
   <string name="prep_roster">"Preparing your roster…"</string>
+  <string name="share_none">"No app on this phone can take a share"</string>
 </resources>

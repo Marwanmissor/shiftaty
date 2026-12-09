@@ -32,12 +32,22 @@ final class Loc {
         loadArrays();
     }
 
+    /**
+     * A string, or "" when it cannot be read. The empty answer keeps a missing key from crashing a screen, but it
+     * is logged at error level: an empty label is a bug, and silence is how it stayed one for a whole release.
+     */
     static String s(int id) {
-        try { return res.getString(id); } catch (Exception e) { return ""; }
+        try { return res.getString(id); } catch (Exception e) { return missing(id, e); }
     }
 
     static String f(int id, Object... args) {
-        try { return res.getString(id, args); } catch (Exception e) { return ""; }
+        try { return res.getString(id, args); } catch (Exception e) { return missing(id, e); }
+    }
+
+    private static String missing(int id, Exception e) {
+        try { android.util.Log.e("Shiftaty", "string " + (res == null ? "?" : res.getResourceEntryName(id)) + " could not be read: " + e); }
+        catch (Throwable ignored) {}
+        return "";
     }
 
     /** Arabic count agreement: 0 and 1 take the singular, 2 the dual, 3-10 the plural, 11+ the singular again. */

@@ -98,7 +98,13 @@ class Extras {
         i.setType(mime);
         i.putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse("content://" + a.getPackageName() + ".files/" + f.getName()));
         i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        a.startActivity(android.content.Intent.createChooser(i, title));
+        // a phone with nothing that can take an image is rare, not impossible, and backup() and the ics export
+        // already guard the same call. An uncaught ActivityNotFoundException here is a crash on a share tap.
+        try {
+            a.startActivity(android.content.Intent.createChooser(i, title));
+        } catch (Throwable t) {
+            android.widget.Toast.makeText(a, Loc.s(R.string.share_none), android.widget.Toast.LENGTH_LONG).show();
+        }
     }
     java.io.File exportDir() { java.io.File d = new java.io.File(a.getCacheDir(), "export"); d.mkdirs(); return d; }
     void err(Exception e) { new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(R.string.s23), null).show(); }

@@ -36,4 +36,12 @@ public class HospNameTest {
         assertEquals("", HospName.en(res(), ""));
         assertEquals("", HospName.en(res(), null));
     }
+
+    /** «مستشفى 6 أكتوبر» is a district, not a hospital called Oktober. The digit is part of the name. */
+    @Test public void aDigitInsideANameSurvives() {
+        String s = HospName.en(res(), "\u0645\u0633\u062a\u0634\u0641\u0649 6 \u0623\u0643\u062a\u0648\u0628\u0631");
+        System.out.println("DIGIT " + s);
+        assertTrue(s.contains("6"));
+        assertTrue(Translit.toLatin("6 \u0623\u0643\u062a\u0648\u0628\u0631").contains("6"));
+    }
 }
