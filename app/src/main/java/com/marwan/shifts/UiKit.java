@@ -420,6 +420,16 @@ abstract class UiKit extends Activity {
         v.setTypeface(Fonts.ui(bold));
         return v;
     }
+    /** A hospital name, never truncated: it gives up a point of size before it gives up a letter. */
+    TextView nameText(String t, float size, int color, boolean bold) {
+        TextView v = tv(t, Math.round(size), color, bold);
+        v.setMaxLines(1);
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            v.setAutoSizeTextTypeUniformWithConfiguration(9, Math.round(size), 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            v.setTextSize(size);
+        } else v.setTextSize(size * 0.85f);
+        return v;
+    }
     LinearLayout card(int stroke) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);

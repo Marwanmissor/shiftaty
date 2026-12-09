@@ -28,6 +28,14 @@ class InsightsScreen extends Screen {
         return c;
     }
 
+    /** Days with the word agreeing with the count, for the leave note. */
+    String daysWord(int n) {
+        // one day is said as a word, not as «١ يوم»
+        if (!Loc.en && n == 1) return "يوم واحد";
+        return MainActivity.ar(n) + " " + Loc.plural(n, R.string.day_1, R.string.day_2,
+                R.string.day_few, R.string.day_many);
+    }
+
     /** Hours with the word agreeing with the count: «٣ ساعات», «٢٧٫٥ ساعة». */
     String hoursWord(double h) {
         int n = Math.abs(h - Math.rint(h)) < 0.001 ? (int) Math.rint(h) : 11;
@@ -78,10 +86,44 @@ class InsightsScreen extends Screen {
             return;
         }
 
-        // the sheet's own three above the detail: this month against the last, the leave that counts toward the
-        // target, and the rest between shifts with its state
+        // the sheet's four above the detail: the page's shape and order, carrying our own figures
         Extras.St pv = a.ex.stats(-1);
         double dH = g.planned - pv.planned;
+
+        LinearLayout tc = a.card(0);
+        tc.addView(a.label(Loc.s(R.string.stat_targets)));
+        List<Integer> hsT = a.hids();
+        for (int q = 0; q < hsT.size(); q++) {
+            final int i = hsT.get(q);
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(q == 0 ? 10 : 7), 0, 0);
+            View dot = new View(a);
+            dot.setBackground(a.box(a.hospColor(i), 0, 999));
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(7), dp(7));
+            dlp.setMarginEnd(dp(6));
+            row.addView(dot, dlp);
+            row.addView(a.nameText(a.hospName(i), 13, MainActivity.TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
+            int tgt = a.hTarget(i);
+            // the shifts worked against the shifts the target asks for, then the hours: the sheet's one line a hospital
+            String fig = (tgt > 0 ? MainActivity.ar(s.hcnt[i]) + "/" + MainActivity.ar(Math.round(tgt / 12f)) + " · " : "")
+                    + a.hrs(s.hh[i]) + (Loc.en ? "h" : " " + Loc.s(R.string.unit_hour_1));
+            TextView fg = a.tv(fig, 13, MainActivity.MUTED, true);
+            fg.setGravity(Gravity.END);
+            fg.setMaxLines(1);
+            row.addView(fg);
+            row.setOnClickListener(v -> a.targetDialog(i));
+            a.pressFx(row);
+            tc.addView(row);
+        }
+        if (g.leaveCnt > 0) {
+            TextView tn = a.tv(Loc.f(R.string.stat_totals_note, daysWord(g.leaveCnt),
+                    hoursWord(g.leaveCnt * MainActivity.LEAVE_H)), UiKit.T_MICRO, MainActivity.MUTED, false);
+            tn.setPadding(0, dp(9), 0, 0);
+            tc.addView(tn);
+        }
+        root.addView(tc);
+
         LinearLayout two = new LinearLayout(a);
         LinearLayout.LayoutParams twoLp = new LinearLayout.LayoutParams(-1, -2);
         twoLp.topMargin = dp(10);
@@ -89,22 +131,37 @@ class InsightsScreen extends Screen {
         // with no last month to compare against, the card states the month itself rather than a delta from nothing
         two.addView(figCard(Loc.s(R.string.stat_mom),
                 pv.planned > 0 ? (dH >= 0 ? "+" : "−") + a.du(Math.abs(dH)) : a.du(g.planned),
-                pv.planned > 0 ? Loc.f(R.string.stat_vs, a.du(g.planned), a.du(pv.planned)) : Loc.s(R.string.k20s),
+                pv.planned > 0 ? a.du(pv.planned) + UiKit.arrow() + a.du(g.planned) : Loc.s(R.string.k20s),
                 pv.planned > 0 && dH < 0 ? MainActivity.MUTED : MainActivity.GREEN), a.weight());
+        double[] rf = restFatigue(ps, pe, td);
+        LinearLayout lc2 = new LinearLayout(a);
+        lc2.setOrientation(LinearLayout.VERTICAL);
+        lc2.setBackground(UiKit.M.flat ? a.box(MainActivity.DEEP, MainActivity.LINE, UiKit.M.radius)
+                                       : Glass.surface(UiKit.M.radius, MainActivity.CYAN, 0.45f));
+        lc2.setPadding(dp(12), dp(11), dp(12), dp(12));
+        lc2.addView(a.label(Loc.s(R.string.stat_leave_sleep)));
+        TextView lf = a.tv(MainActivity.ar(g.leaveCnt), UiKit.T_TITLE, MainActivity.TXT, true);
+        lf.setPadding(0, dp(6), 0, 0);
+        lc2.addView(lf);
+        lc2.addView(a.tv(Loc.s(R.string.stat_in_target), UiKit.T_MICRO, MainActivity.MUTED, false));
+        if (rf[1] > 0) {
+            TextView sl = a.tv(Loc.f(R.string.stat_sleep_in, hoursWord(rf[1])), UiKit.T_MICRO, MainActivity.MUTED, false);
+            sl.setPadding(0, dp(2), 0, 0);
+            lc2.addView(sl);
+        }
         LinearLayout.LayoutParams figLp = new LinearLayout.LayoutParams(0, -2, 1);
         figLp.setMarginStart(dp(8));
-        two.addView(figCard(Loc.s(R.string.stat_leave),
-                MainActivity.ar(g.leaveCnt),
-                Loc.s(R.string.stat_in_target), MainActivity.TXT), figLp);
+        two.addView(lc2, figLp);
         root.addView(two);
 
-        double[] rf = restFatigue(ps, pe, td);
         LinearLayout rc = a.card(0);
         LinearLayout rh = new LinearLayout(a);
         rh.setGravity(Gravity.CENTER_VERTICAL);
         rh.addView(a.label(Loc.s(R.string.stat_rest)), new LinearLayout.LayoutParams(0, -2, 1));
         boolean ok = rf[0] >= 12;
-        rh.addView(a.chip(Loc.s(ok ? R.string.stat_balanced : R.string.stat_tight),
+        // rest between shifts is a length of time, not a count of shifts, so the chip says hours whatever the setting
+        rh.addView(a.chip(Loc.s(ok ? R.string.stat_safe : R.string.stat_tight) + " · " + a.hrs(rf[0])
+                        + (Loc.en ? "h" : " " + Loc.s(R.string.unit_hour_1)),
                 UiKit.al(0x1E, ok ? MainActivity.GREEN : MainActivity.AMBER),
                 ok ? MainActivity.GREEN : MainActivity.AMBER, true));
         rc.addView(rh);
@@ -134,33 +191,6 @@ class InsightsScreen extends Screen {
         sc.addView(a.label(Loc.s(R.string.s205)));
         a.ex.statsInto(sc, s);
         root.addView(sc);
-
-        // per hospital targets
-        List<Integer> hs0 = a.hids();
-        LinearLayout hl = a.card(0);
-        hl.addView(a.label(Loc.s(R.string.s206)));
-        for (int q = 0; q < hs0.size(); q++) {
-            final int i = hs0.get(q);
-            LinearLayout h = new LinearLayout(a);
-            h.setOrientation(LinearLayout.VERTICAL);
-            h.setBackground(Glass.surface(18, a.hospColor(i), 0.4f));
-            h.setPadding(dp(14), dp(10), dp(14), dp(10));
-            h.addView(a.tv(a.hospName(i), 13, a.hospText(i), true));
-            int ht = a.hTarget(i);
-            h.addView(a.tv(a.du(g.hh[i]) + (ht > 0 ? " / " + a.du(ht) : ""), 19, MainActivity.TXT, true));
-            if (ht > 0) {
-                h.addView(a.bar(g.hd[i], g.hh[i], ht));
-                double r2 = ht - g.hh[i];
-                if (r2 > 0) h.addView(a.tv(Loc.s(R.string.s207) + a.du(r2), 12, MainActivity.AMBER, true));
-                else if (r2 == 0) h.addView(a.tv(Loc.s(R.string.s208), 12, MainActivity.GREEN, true));
-                else h.addView(a.tv(Loc.s(R.string.s209) + a.du(-r2), 12, MainActivity.GREEN, true));
-            } else h.addView(a.tv(Loc.s(R.string.s210), 12, MainActivity.MUTED, false));
-            h.addView(a.tv(a.du(g.hh[i]) + Loc.s(R.string.worked_sep) + a.du(g.hd[i]), 12, MainActivity.MUTED, false));
-            h.setOnClickListener(v -> a.targetDialog(i));
-            a.pressFx(h);
-            hl.addView(h, lp(-1, -2, 10));
-        }
-        root.addView(hl);
 
         // attendance log
         LinearLayout lc = a.card(0);
