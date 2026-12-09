@@ -221,6 +221,8 @@ abstract class UiKit extends Activity {
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
     static final int THEME_DASH = 8;
+    /** The same direction after dark. */
+    static final int THEME_DASH_NIGHT = 9;
 
     static final int[][] MATTE = {
         {0xFF0E1013, 0xFF171A20, 0xFF7FA6F5, 0xFFB69CEB, 0xFF7C8AA5, 0xFFECEFF4, 0xFF8B93A1, 0xFF2A2F39, 0xFFFFFFFF, 0xFF12151A, 0xFF1F232B, 0xFF4DB38A, 0xFFD9A441},
@@ -252,6 +254,14 @@ abstract class UiKit extends Activity {
     static final Metrics M_DASH = new Metrics(9, 11, 14, 18, 26, 20, 1.18f, 8, 4, 6, 14, 12, 12, 8, 12, 1, true, true, true);
 
     /**
+     * The dark side of a direction is its own palette turned down, not inverted greys: the ground keeps the
+     * direction's hue at low value, the card is one step above it, the accent is the same hue lifted until the
+     * figures still read, and the metrics are the light row's, untouched, so the shape never changes with the mode.
+     */
+    static final int[] DASH_NIGHT = {0xFF12161C, 0xFF1A2028, 0xFF6EA8E0, 0xFF8FA6BF, 0xFFA9BED6, 0xFFE8EDF4, 0xFF98A2AE,
+            0xFF262E38, 0xFF1E252E, 0xFF151B22, 0xFF1B232C, 0xFF5FBF95, 0xFFD9A45E};
+
+    /**
      * The rows, in id order. Every screen and every list indexes this table, so the number of themes is
      * THEME_TABLE.length and never a constant written down somewhere else.
      */
@@ -264,7 +274,8 @@ abstract class UiKit extends Activity {
         new Theme(AMOLED_PAL, false, true, false, 0xFF6FA9A1, 0xFF0E1C1A, 0xFFA6D0C9, 0xFF06100E),
         new Theme(CALM_GLASS, true, false, false, 0xFF306860, al(0x14, 0xFF306860), 0xFF24504A, 0xFFFFFFFF, M_CALM_GLASS),
         new Theme(PAPER, true, false, false, 0xFF214771, 0xFFE5ECF4, 0xFF1B3557, 0xFFFFFFFF, M_PAPER),
-        new Theme(DASH, true, false, false, 0xFF235688, 0xFFE3EAF3, 0xFF1B4569, 0xFFFFFFFF, M_DASH)
+        new Theme(DASH, true, false, false, 0xFF235688, 0xFFE3EAF3, 0xFF1B4569, 0xFFFFFFFF, M_DASH),
+        new Theme(DASH_NIGHT, false, false, false, 0xFF6EA8E0, 0xFF1B2734, 0xFF9CC6EE, 0xFF0B1117, M_DASH)
     };
 
     static int themeCount() { return THEME_TABLE.length; }

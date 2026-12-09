@@ -27,6 +27,7 @@
     <item>Matte dark</item><item>Matte light</item><item>Follow system</item><item>Monet dark</item><item>Monet light</item><item>AMOLED black</item><item>Calm Glass</item>
   <item>Paper Editorial</item>
   <item>Data Dashboard</item>
+  <item>Data Dashboard, night</item>
   </string-array>
   <string-array name="status_names">
     <item>Arrived early</item><item>Late</item><item>Deducted</item><item>Leave</item><item>Absence</item>
