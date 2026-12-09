@@ -648,6 +648,15 @@
   <string name="pat_label">"Pattern suggestion"</string>
   <string name="pat_preview">"Preview and apply"</string>
   <string name="pat_week_line">"Last 3 months: lands on %1$s"</string>
+  <string name="stat_mom">"Month over month"</string>
+  <string name="stat_leave">"Leave counted"</string>
+  <string name="stat_rest">"Rest &amp; fatigue balance"</string>
+  <string name="stat_vs">"%1$s vs. %2$s"</string>
+  <string name="stat_in_target">"Included in target total"</string>
+  <string name="stat_rest_avg">"Average rest between shifts: %1$s"</string>
+  <string name="stat_rest_note">"Includes %1$s of in-shift sleep"</string>
+  <string name="stat_balanced">"Balanced"</string>
+  <string name="stat_tight">"Tight"</string>
   <string name="pat_undo_note">"It only fills when you tap, and undo is there any time"</string>
   <string name="pat_rest">"Off"</string>
   <string name="pat_none">"No clear pattern yet"</string>

@@ -11,6 +11,55 @@ import java.util.List;
 class InsightsScreen extends Screen {
     InsightsScreen(MainActivity a) { super(a); }
 
+    /** A pale card with a small label, one big figure and a line under it: the sheet's unit for a single fact. */
+    View figCard(String label, String figure, String sub, int figureInk) {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(UiKit.M.flat ? a.box(MainActivity.DEEP, MainActivity.LINE, UiKit.M.radius)
+                                     : Glass.surface(UiKit.M.radius, MainActivity.CYAN, 0.45f));
+        c.setPadding(dp(12), dp(11), dp(12), dp(12));
+        c.addView(a.label(label));
+        TextView f = a.tv(figure, UiKit.T_TITLE, figureInk, true);
+        f.setPadding(0, dp(6), 0, 0);
+        c.addView(f);
+        TextView s2 = a.tv(sub, UiKit.T_MICRO, MainActivity.MUTED, false);
+        s2.setPadding(0, dp(3), 0, 0);
+        c.addView(s2);
+        return c;
+    }
+
+    /** Hours with the word agreeing with the count: «٣ ساعات», «٢٧٫٥ ساعة». */
+    String hoursWord(double h) {
+        int n = Math.abs(h - Math.rint(h)) < 0.001 ? (int) Math.rint(h) : 11;
+        return a.hrs(h) + " " + Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2,
+                R.string.unit_hour_few, R.string.unit_hour_many);
+    }
+
+    /**
+     * Average hours between one shift ending and the next starting, over the period, and the sleep the shift itself
+     * carries. A gap is measured on worked days only: an off day in between is still rest, so it counts in full.
+     */
+    double[] restFatigue(Calendar ps, Calendar pe, Calendar td) {
+        double gapSum = 0, nap = 0;
+        int gaps = 0;
+        long prevEnd = Long.MIN_VALUE;
+        Calendar c = (Calendar) ps.clone();
+        while (!c.after(pe)) {
+            String k = MainActivity.key(c);
+            for (int[] x : a.shiftsOnL("d_", k)) {
+                if (ShiftStore.off(x[0])) continue;
+                if (ShiftStore.napOf(x) >= 0) nap += ShiftStore.NAP_HOURS;
+                long st = TodayScreen.at(c, ShiftStore.START_MIN[x[0]]);
+                long en = TodayScreen.at(c, ShiftStore.END_MIN[x[0]]);
+                if (en <= st) en += 24 * 60 * 60 * 1000L;             // a night shift ends the next morning
+                if (prevEnd != Long.MIN_VALUE && st > prevEnd) { gapSum += (st - prevEnd) / 3600000.0; gaps++; }
+                if (en > prevEnd) prevEnd = en;
+            }
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return new double[]{gaps > 0 ? gapSum / gaps : 0, nap};
+    }
+
     @Override void build(LinearLayout root) {
         Calendar td = a.today(), ps = a.periodStart(), pe = a.periodEnd();
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
@@ -29,9 +78,49 @@ class InsightsScreen extends Screen {
             return;
         }
 
+        // the sheet's own three above the detail: this month against the last, the leave that counts toward the
+        // target, and the rest between shifts with its state
+        Extras.St pv = a.ex.stats(-1);
+        double dH = g.planned - pv.planned;
+        LinearLayout two = new LinearLayout(a);
+        LinearLayout.LayoutParams twoLp = new LinearLayout.LayoutParams(-1, -2);
+        twoLp.topMargin = dp(10);
+        two.setLayoutParams(twoLp);
+        // with no last month to compare against, the card states the month itself rather than a delta from nothing
+        two.addView(figCard(Loc.s(R.string.stat_mom),
+                pv.planned > 0 ? (dH >= 0 ? "+" : "−") + a.du(Math.abs(dH)) : a.du(g.planned),
+                pv.planned > 0 ? Loc.f(R.string.stat_vs, a.du(g.planned), a.du(pv.planned)) : Loc.s(R.string.k20s),
+                pv.planned > 0 && dH < 0 ? MainActivity.MUTED : MainActivity.GREEN), a.weight());
+        LinearLayout.LayoutParams figLp = new LinearLayout.LayoutParams(0, -2, 1);
+        figLp.setMarginStart(dp(8));
+        two.addView(figCard(Loc.s(R.string.stat_leave),
+                MainActivity.ar(g.leaveCnt),
+                Loc.s(R.string.stat_in_target), MainActivity.TXT), figLp);
+        root.addView(two);
+
+        double[] rf = restFatigue(ps, pe, td);
+        LinearLayout rc = a.card(0);
+        LinearLayout rh = new LinearLayout(a);
+        rh.setGravity(Gravity.CENTER_VERTICAL);
+        rh.addView(a.label(Loc.s(R.string.stat_rest)), new LinearLayout.LayoutParams(0, -2, 1));
+        boolean ok = rf[0] >= 12;
+        rh.addView(a.chip(Loc.s(ok ? R.string.stat_balanced : R.string.stat_tight),
+                UiKit.al(0x1E, ok ? MainActivity.GREEN : MainActivity.AMBER),
+                ok ? MainActivity.GREEN : MainActivity.AMBER, true));
+        rc.addView(rh);
+        TextView rl = a.tv(Loc.f(R.string.stat_rest_avg, hoursWord(rf[0])), UiKit.T_SMALL, MainActivity.TXT, true);
+        rl.setPadding(0, dp(7), 0, 0);
+        rc.addView(rl);
+        if (rf[1] > 0) {
+            TextView rn = a.tv(Loc.f(R.string.stat_rest_note, hoursWord(rf[1])), UiKit.T_MICRO, MainActivity.MUTED, false);
+            rn.setPadding(0, dp(4), 0, 0);
+            rc.addView(rn);
+        }
+        root.addView(rc);
+
         // hours per week, bars grow in
         LinearLayout wc = a.card(0);
-        wc.addView(a.tv(Loc.s(R.string.s201), 13, MainActivity.MUTED, true));
+        wc.addView(a.label(Loc.s(R.string.s201)));
         double[] wv = new double[g.weeks];
         String[] wl = new String[g.weeks];
         for (int i = 0; i < g.weeks; i++) { wv[i] = g.week[i]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); }
@@ -42,14 +131,14 @@ class InsightsScreen extends Screen {
 
         // shift types, weekend, streak ...
         LinearLayout sc = a.card(0);
-        sc.addView(a.tv(Loc.s(R.string.s205), 13, MainActivity.MUTED, true));
+        sc.addView(a.label(Loc.s(R.string.s205)));
         a.ex.statsInto(sc, s);
         root.addView(sc);
 
         // per hospital targets
         List<Integer> hs0 = a.hids();
         LinearLayout hl = a.card(0);
-        hl.addView(a.tv(Loc.s(R.string.s206), 13, MainActivity.MUTED, true));
+        hl.addView(a.label(Loc.s(R.string.s206)));
         for (int q = 0; q < hs0.size(); q++) {
             final int i = hs0.get(q);
             LinearLayout h = new LinearLayout(a);
