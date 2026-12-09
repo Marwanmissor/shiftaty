@@ -291,6 +291,11 @@ public class ShotTest {
 
     @Test public void renderCardboardNight() throws Exception { renderAll("cbn-", UiKit.THEME_CARDBOARD_NIGHT); }
 
+    /** Page 13: direction 8, Dusk, and the day side derived from it. */
+    @Test public void renderDusk() throws Exception { renderAll("dusk-", UiKit.THEME_DUSK); }
+
+    @Test public void renderDuskDay() throws Exception { renderAll("duskd-", UiKit.THEME_DUSK_DAY); }
+
     /** Page 7: direction 2 again, drawn dark. */
     @Test public void renderPaperNight() throws Exception { renderAll("papern-", UiKit.THEME_PAPER_NIGHT); }
 
