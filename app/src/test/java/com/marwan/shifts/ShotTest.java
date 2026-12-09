@@ -88,7 +88,7 @@ public class ShotTest {
         Sync.OFF = true;                 // no render may reach the network
         Context app = RuntimeEnvironment.getApplication();
         android.content.SharedPreferences.Editor ed = app.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
-                .putInt("theme", theme).putBoolean("sbg", true);
+                .putInt("theme", theme).putBoolean("sbg", true).putBoolean("themeIds", true);
         if (names) {
             // his two hospitals plus a third one he made up, all typed in Arabic only
             ed.putString("hids", "0,1,2")
@@ -237,10 +237,14 @@ public class ShotTest {
     }
 
     /** اتجاه ١: زجاج هادئ — the six screens the sheet draws, in both languages, on the theme row itself. */
-    @Test public void renderCalmGlass() throws Exception {
+    @Test public void renderCalmGlass() throws Exception { renderAll("calm-", UiKit.THEME_CALM_GLASS); }
+
+    @Test public void renderPaper() throws Exception { renderAll("paper-", UiKit.THEME_PAPER); }
+
+    void renderAll(final String tag, final int theme) throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
             String lang = loc.startsWith("ar") ? "ar" : "en";
-            MainActivity a = open(loc, UiKit.THEME_CALM_GLASS, true);
+            MainActivity a = open(loc, theme, true);
             seed(a);
             workToday(a);
             seedPrayer(a);
@@ -250,7 +254,7 @@ public class ShotTest {
                 a.tab = t;
                 a.render();
                 Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-                shot(a, "calm-" + lang + "-tab" + t);
+                shot(a, tag + lang + "-tab" + t);
             }
             // this month with nothing on it yet, over three months of one rhythm: the pattern card the sheet draws
             a.tab = 1;
@@ -262,13 +266,13 @@ public class ShotTest {
             while (!nx.after(nxe)) { a.saveShifts(MainActivity.key(nx), new java.util.ArrayList<int[]>()); nx.add(Calendar.DAY_OF_MONTH, 1); }
             a.render();
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-            shot(a, "calm-" + lang + "-pattern");
+            shot(a, tag + lang + "-pattern");
             a.openSettings();
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-            shot(a, "calm-" + lang + "-settings");
+            shot(a, tag + lang + "-settings");
 
             // the day sheet, over the day it belongs to
-            MainActivity b = open(loc, UiKit.THEME_CALM_GLASS);
+            MainActivity b = open(loc, theme);
             seed(b);
             Calendar d = (Calendar) b.today().clone();   // today carries a shift, so the sheet shows its blocks
             b.dayDialog(d);
@@ -294,10 +298,10 @@ public class ShotTest {
             cv.translate((w - dw) / 2f, (h - dh) / 2f);
             dv.draw(cv);
             cv.restore();
-            FileOutputStream o = new FileOutputStream(new File(outDir(), "calm-" + lang + "-daysheet.png"));
+            FileOutputStream o = new FileOutputStream(new File(outDir(), tag + lang + "-daysheet.png"));
             bm.compress(Bitmap.CompressFormat.PNG, 100, o);
             o.close();
-            System.out.println("SHOT calm-" + lang + "-daysheet dialogH=" + dh);
+            System.out.println("SHOT " + tag + lang + "-daysheet dialogH=" + dh);
         }
     }
 
