@@ -131,7 +131,7 @@ class CalendarScreen extends Screen {
     }
 
     LinearLayout.LayoutParams cellLp() {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(70), 1);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(56), 1);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
         return p;
     }
