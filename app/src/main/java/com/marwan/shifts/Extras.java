@@ -436,7 +436,7 @@ class Extras {
         box.addView(e, a.gap());
         TextView sv = a.pill(Loc.s(R.string.s150), MainActivity.GREEN, true);
         sv.setOnClickListener(v -> {
-            int t = 0; try { t = Integer.parseInt(e.getText().toString().trim()); } catch (Exception ignored) {}
+            int t = 0; try { t = Integer.parseInt(SettingsScreen.plainDigits(e.getText().toString()).trim()); } catch (Exception ignored) {}
             if (t < 0) t = 0; if (t > 365) t = 365;
             a.sp.edit().putInt("leaveTotal", t).apply();
             a.render();
@@ -787,7 +787,9 @@ class Extras {
         }
         p.setStyle(Paint.Style.FILL); p.setTextAlign(Paint.Align.CENTER);
         p.setColor(MainActivity.TXT); p.setFakeBoldText(true);
-        a.fitText(cv, p,Loc.f(R.string.k59, MainActivity.hrsEn(hours)), W / 2, 1750, 900, 52);
+        // the export is the plan and the story is what happened; the total is the same figure either way, so it
+        // says which roster it is counting rather than leaving the reader to guess
+        a.fitText(cv, p, Loc.f(R.string.k59, MainActivity.hrsEn(hours)) + " · " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual), W / 2, 1750, 900, 44);
         p.setColor(MainActivity.al(0xAA, MainActivity.MUTED)); p.setFakeBoldText(false);
         a.fitText(cv, p,Loc.s(R.string.k58), W / 2, 1830, 400, 32);
         return bm;
@@ -1046,7 +1048,7 @@ class Extras {
         final EditText nEt = a.field("3", true); box.addView(nEt, top(4));
         TextView go1 = a.pill(Loc.s(R.string.s191), MainActivity.CYAN, true);
         go1.setOnClickListener(v -> {
-            int n = 1; try { n = Integer.parseInt(nEt.getText().toString().trim()); } catch (Exception ignored) {}
+            int n = 1; try { n = Integer.parseInt(SettingsScreen.plainDigits(nEt.getText().toString()).trim()); } catch (Exception ignored) {}
             if (n < 1) n = 1; if (n > 6) n = 6;
             final int fn = n;
             d[0].dismiss();

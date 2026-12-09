@@ -727,4 +727,8 @@
   <string name="batt_oem">"Your phone may keep its own autostart switch, and without it an alert can slip while the phone sleeps."</string>
   <string name="prep_roster">"Preparing your roster…"</string>
   <string name="share_none">"No app on this phone can take a share"</string>
+  <string name="word_leave">"Leave"</string>
+  <string name="word_absent">"Absence"</string>
+  <string name="mode_actual">"Actual"</string>
+  <string name="mode_plan">"Planned"</string>
 </resources>

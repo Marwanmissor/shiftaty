@@ -727,4 +727,8 @@
   <string name="batt_oem">"موبايلك ممكن يكون ليه مفتاح تشغيل تلقائي لوحده، ومن غيره التنبيه ممكن يتأخر وهو نايم."</string>
   <string name="prep_roster">"بنجهّز بياناتك…"</string>
   <string name="share_none">"مفيش تطبيق على الموبايل يقدر يستقبل المشاركة"</string>
+  <string name="word_leave">"إجازة"</string>
+  <string name="word_absent">"غياب"</string>
+  <string name="mode_actual">"الفعلي"</string>
+  <string name="mode_plan">"المخطط"</string>
 </resources>
