@@ -754,9 +754,15 @@ class SettingsScreen {
         LinearLayout tiles = new LinearLayout(a);
         tiles.setPadding(0, dp(10), 0, 0);
         final int[] themes = {1, 0, UiKit.THEME_AMOLED};
+        // what is on screen now, which for a direction is one of its two sides rather than the row
+        final int drawn = UiKit.concrete(a, UiKit.stored(a.sp));
         for (int i = 0; i < themes.length; i++) {
             final int t = themes[i];
-            final boolean on = UiKit.norm(UiKit.stored(a.sp)) == t;
+            final int idx = i;
+            // a direction cannot be named by three fixed tiles, so the tile that is on is the side being drawn and
+            // pressing one switches inside the family instead of dropping the direction for a legacy look
+            final boolean on = drawn == UiKit.THEME_AMOLED ? i == 2
+                    : (i < 2 && (i == 0) == UiKit.themeAt(drawn).light);
             LinearLayout tile = new LinearLayout(a);
             tile.setOrientation(LinearLayout.VERTICAL);
             GradientDrawable bg = new GradientDrawable();
@@ -791,7 +797,8 @@ class SettingsScreen {
             lab.setPadding(0, dp(4), 0, 0);
             tile.addView(lab);
             tile.setOnClickListener(v -> {
-                a.themeLive(t);
+                if (idx == 2) { a.sp.edit().putInt("themeSide", 0).apply(); a.themeLive(UiKit.THEME_AMOLED); }
+                else a.themeLive(a.familyTheme(idx == 0));
             });
             a.pressFx(tile);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);

@@ -236,15 +236,16 @@ final class Glass {
             if (!dragging && (lensAnim == null || !lensAnim.isRunning())) lensX = cx(sel);
         }
         /** Rebuild the glass surfaces after a theme change: their gradients are cached per bounds. */
-        /** A direction with square corners draws its bar as a ruled strip of cells, not a floating glass pill. */
-        final boolean square = UiKit.squared();
+        /** A direction with square corners draws its bar as a ruled strip of cells, not a floating glass pill.
+         *  It is asked at draw time: a theme switched in place hands the same bar a different shape. */
+        boolean square() { return UiKit.squared(); }
         android.graphics.drawable.Drawable bar() {
             if (!UiKit.M.flat) {
                 if (!UiKit.M.bordered) return surface(34, UiKit.solid(UiKit.CYAN), 0.75f);
                 return solidBox(34, UiKit.CARD, UiKit.LINE, Math.max(1, UiKit.M.rule));
             }
             // a flat direction keeps its bar flat: paper, one rule, and the direction's own corner
-            return solidBox(square ? 0 : Math.min(34, UiKit.M.radius), UiKit.CARD, UiKit.LINE,
+            return solidBox(square() ? 0 : Math.min(34, UiKit.M.radius), UiKit.CARD, UiKit.LINE,
                     Math.max(1, UiKit.M.rule));
         }
 
@@ -335,14 +336,14 @@ final class Glass {
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             if (w == 0) return;
-            if (lens != null && !square) {
+            if (lens != null && !square()) {
                 c.save();
                 c.translate(lensX, h / 2f);
                 c.scale(stretch * (1f + 0.07f * grab), 1f + 0.05f * grab);
                 lens.draw(c);
                 c.restore();
             }
-            if (square) {
+            if (square()) {
                 // the ruled bar marks the open tab with a rule of the accent along its top edge, and a hairline
                 // between the cells, the way the sheet's printed strip does
                 float tw = tabW();
@@ -406,7 +407,7 @@ final class Glass {
         interface OnPick { void pick(int i); }
         final String[] labels; final int[] colors; final int n; int sel; final OnPick cb;
         float lensX; ValueAnimator anim;
-        final boolean square = UiKit.squared();
+        boolean square() { return UiKit.squared(); }
         final Paint fp = new Paint(Paint.ANTI_ALIAS_FLAG);
         final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
         Drawable lens;
@@ -414,7 +415,7 @@ final class Glass {
             super(c);
             this.labels = labels; this.colors = colors; this.n = labels.length; this.sel = sel; this.cb = cb;
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Typeface.DEFAULT_BOLD);
-            if (UiKit.M.flat) setBackground(solidBox(square ? 0 : Math.min(22, UiKit.M.radius), UiKit.CARD,
+            if (UiKit.M.flat) setBackground(solidBox(square() ? 0 : Math.min(22, UiKit.M.radius), UiKit.CARD,
                     UiKit.LINE, Math.max(1, UiKit.M.rule)));
             else setBackground(surface(22, UiKit.CYAN, 0.45f));
         }
@@ -458,7 +459,7 @@ final class Glass {
         }
         @Override protected void onDraw(Canvas c) {
             if (getWidth() == 0 || lens == null) return;
-            if (square) {
+            if (square()) {
                 // the sheet's two cells: the chosen one is a solid block of its colour, a hairline divides them
                 float tw = tabW();
                 fp.setStyle(Paint.Style.FILL);
