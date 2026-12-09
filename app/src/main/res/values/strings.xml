@@ -30,6 +30,8 @@
   <item>Data Dashboard, night</item>
   <item>Clinical Calm</item>
   <item>Clinical Calm, night</item>
+  <item>Night-First Dark</item>
+  <item>Night-First, day</item>
   </string-array>
   <string-array name="status_names">
     <item>Early</item><item>Late</item><item>Deduct</item><item>Leave</item><item>Absent</item>

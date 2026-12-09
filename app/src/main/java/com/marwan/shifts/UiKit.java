@@ -226,6 +226,9 @@ abstract class UiKit extends Activity {
     /** The sheet's fourth direction, and its night. */
     static final int THEME_CLINICAL = 10;
     static final int THEME_CLINICAL_NIGHT = 11;
+    /** The sheet's fifth direction is dark first, so its counterpart is the day. */
+    static final int THEME_NIGHTFIRST = 12;
+    static final int THEME_NIGHTFIRST_DAY = 13;
 
     static final int[][] MATTE = {
         {0xFF0E1013, 0xFF171A20, 0xFF7FA6F5, 0xFFB69CEB, 0xFF7C8AA5, 0xFFECEFF4, 0xFF8B93A1, 0xFF2A2F39, 0xFFFFFFFF, 0xFF12151A, 0xFF1F232B, 0xFF4DB38A, 0xFFD9A441},
@@ -262,6 +265,15 @@ abstract class UiKit extends Activity {
     /** The same calm after dark: the sand goes to a warm near-black, the green lifts until it reads. */
     static final int[] CLINICAL_NIGHT = {0xFF171A18, 0xFF1F2320, 0xFF7FBFA6, 0xFFC79067, 0xFF9AAAA2, 0xFFF1EFE7,
             0xFFA8A79C, 0xFF2C322E, 0xFF232824, 0xFF1B2621, 0xFF1D211E, 0xFF6FBF9A, 0xFFD9A45E};
+    /** Night-First Dark, page 5: near-black under a blue-dark card, amber kept for the night and what is urgent. */
+    static final int[] NIGHTFIRST = {0xFF0D0E12, 0xFF141821, 0xFFE5A54B, 0xFFD08A6A, 0xFF8FA0C0, 0xFFFCFCFC, 0xFF8A8F9C,
+            0xFF232833, 0xFF1C2029, 0xFF101319, 0xFF181C25, 0xFF6FBF9A, 0xFFE5A54B};
+    /** Its day: the same amber, darkened until it reads on paper, and the same cool cast in the greys. */
+    static final int[] NIGHTFIRST_DAY = {0xFFF2F3F7, 0xFFFFFFFF, 0xFFB87A18, 0xFFB07A5A, 0xFF6F7F9E, 0xFF14161C,
+            0xFF6B7180, 0xFFE1E4EB, 0xFFEDEFF4, 0xFFF7F8FA, 0xFFF0F2F6, 0xFF2F7A5A, 0xFFB87A18};
+    static final Metrics M_NIGHTFIRST = new Metrics(10, 12, 14, 17, 24, 18, 1.2f, 12, 8, 999, 14, 14, 12, 10, 12, 1,
+            true, true, true);
+
     static final Metrics M_CLINICAL = new Metrics(12, 14, 16, 20, 28, 22, 1.35f, 28, 16, 999, 20, 20, 18, 12, 16, 1,
             true, true, true);
 
@@ -289,7 +301,9 @@ abstract class UiKit extends Activity {
         new Theme(DASH, true, false, false, 0xFF235688, 0xFFE3EAF3, 0xFF1B4569, 0xFFFFFFFF, M_DASH),
         new Theme(DASH_NIGHT, false, false, false, 0xFF6EA8E0, 0xFF1B2734, 0xFF9CC6EE, 0xFF0B1117, M_DASH),
         new Theme(CLINICAL, true, false, false, 0xFF386B5A, 0xFFE3ECE7, 0xFF2A5446, 0xFFFFFFFF, M_CLINICAL),
-        new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL)
+        new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL),
+        new Theme(NIGHTFIRST, false, false, false, 0xFFE5A54B, 0xFF1B1F26, 0xFFF0C079, 0xFF0B0C10, M_NIGHTFIRST),
+        new Theme(NIGHTFIRST_DAY, true, false, false, 0xFFB87A18, 0xFFF6EFE2, 0xFF8C5C10, 0xFFFFFFFF, M_NIGHTFIRST)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
