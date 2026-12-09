@@ -289,6 +289,10 @@ public class ShotTest {
 
     @Test public void renderClinicalNight() throws Exception { renderAll("clinn-", UiKit.THEME_CLINICAL_NIGHT); }
 
+    @Test public void renderNightFirst() throws Exception { renderAll("night-", UiKit.THEME_NIGHTFIRST); }
+
+    @Test public void renderNightFirstDay() throws Exception { renderAll("nightd-", UiKit.THEME_NIGHTFIRST_DAY); }
+
     /** The month-over-month card with a real delta, then with none, in Arabic: the sign has to sit on its number. */
     @Test public void renderMomSigns() throws Exception {
         MainActivity a = open("ar-rEG", UiKit.THEME_DASH, true);
