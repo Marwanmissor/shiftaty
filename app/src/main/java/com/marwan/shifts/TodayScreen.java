@@ -93,7 +93,7 @@ class TodayScreen extends Screen {
         cap.addView(a.tv(Loc.s(running ? R.string.tc_today : R.string.tc_next), UiKit.T_MICRO, MainActivity.MUTED, true),
                 new LinearLayout.LayoutParams(0, -2, 1));
         TextView hp = a.tv("● " + a.hospName(s[1]), UiKit.T_MICRO, a.hospText(s[1]), true);
-        hp.setSingleLine(true);
+        hp.setMaxLines(1);
         hp.setEllipsize(android.text.TextUtils.TruncateAt.END);
         cap.addView(hp);
         TextView code = a.chip(MainActivity.KIND_NAME[s[0]] + " ●", UiKit.al(0x14, MainActivity.CYAN), MainActivity.TXT, true);
@@ -115,7 +115,7 @@ class TodayScreen extends Screen {
         big.setTypeface(Fonts.title());
         // one line that shrinks and then clips inside its own box: with a max-line count only, a long shift line
         // drew straight over the countdown beside it
-        big.setSingleLine(true);
+        big.setMaxLines(1);
         big.setEllipsize(android.text.TextUtils.TruncateAt.END);
         big.setIncludeFontPadding(false);
         if (android.os.Build.VERSION.SDK_INT >= 26)
@@ -192,13 +192,13 @@ class TodayScreen extends Screen {
             row.setGravity(Gravity.CENTER_VERTICAL);
             if (i > 0) row.setPadding(0, dp(5), 0, 0);
             TextView t = a.tv("● " + a.hospName(h), UiKit.T_SMALL, a.hospText(h), true);
-            t.setSingleLine(true);
+            t.setMaxLines(1);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
             // the figure carries its unit, and a hospital with no target shows only what is worked
             String num = plan > 0 ? Loc.f(R.string.tod_of, a.numLoc(done), a.numLoc(plan)) : Loc.f(R.string.k35, a.numLoc(done));
             TextView v = a.tv(num, UiKit.T_SMALL, MainActivity.TXT, true);
-            v.setSingleLine(true);
+            v.setMaxLines(1);
             row.addView(v);
             c.addView(row);
         }
@@ -320,12 +320,12 @@ class TodayScreen extends Screen {
             TextView nm = a.tv(Loc.s(Reminder.prayerName(i)), UiKit.T_MICRO,
                     on ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.MUTED, true);
             nm.setGravity(Gravity.CENTER);
-            nm.setSingleLine(true);
+            nm.setMaxLines(1);
             nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
             final String clock = "\u202A" + Extras.arDigits(t[i]) + "\u202C";
             TextView tm = a.tv(clock, UiKit.T_SMALL, on ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.TXT, true);
             tm.setGravity(Gravity.CENTER);
-            tm.setSingleLine(true);
+            tm.setMaxLines(1);
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 tm.setAutoSizeTextTypeUniformWithConfiguration(8, UiKit.T_SMALL, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             col.addView(nm);

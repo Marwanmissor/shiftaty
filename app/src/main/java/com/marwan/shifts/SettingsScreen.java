@@ -211,7 +211,7 @@ class SettingsScreen {
     TextView button(String label, boolean primary, final Runnable run) {
         TextView b = txt(label, 11.5f, primary ? UiKit.ON_ACC : UiKit.INK2, true);
         b.setGravity(Gravity.CENTER);
-        b.setSingleLine(true);
+        b.setMaxLines(1);
         b.setMinHeight(dp(33));
         b.setPadding(dp(12), dp(8), dp(12), dp(8));
         if (primary) {
@@ -786,7 +786,7 @@ class SettingsScreen {
             }
             tile.addView(preview, new LinearLayout.LayoutParams(-1, dp(30)));
             TextView lab = txt(UiKit.THEME_NAME[t], UiKit.T_MICRO, on ? UiKit.ACC_INK : UiKit.MUTED, on);
-            lab.setSingleLine(true);
+            lab.setMaxLines(1);
             lab.setPadding(0, dp(4), 0, 0);
             tile.addView(lab);
             tile.setOnClickListener(v -> {
@@ -824,7 +824,7 @@ class SettingsScreen {
             TextView t = txt(Loc.s(names[i]), UiKit.T_MICRO, on ? UiKit.TXT : UiKit.MUTED, on);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, dp(7), 0, dp(7));
-            t.setSingleLine(true);
+            t.setMaxLines(1);
             if (on) {
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(UiKit.CARD);
