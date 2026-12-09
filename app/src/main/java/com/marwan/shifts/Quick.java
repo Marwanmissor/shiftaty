@@ -93,25 +93,6 @@ class Quick {
         }
     }
 
-    // ---------- forecast ----------
-    /** One line about what is left of the current period, or null when it does not apply. */
-    String forecast(Calendar td, Calendar pe, double planned, int tg) {
-        if (a.reqMode || a.periodOffset != 0) return null;
-        double rem = tg - planned;
-        if (rem <= 0) return null;
-        int left = 0, free = 0, slots = 0;
-        Calendar c = (Calendar) td.clone(); c.add(Calendar.DAY_OF_MONTH, 1);
-        while (!c.after(pe)) {
-            left++;
-            int sz = a.shiftsOnL("d_", MainActivity.key(c)).size();
-            if (sz == 0) free++;
-            slots += Math.max(0, 2 - sz);
-            c.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        if (left == 0) return Loc.s(R.string.s218);
-        int need = (int) Math.ceil(rem / 12.0);
-        return Loc.s(R.string.s219) + MainActivity.ar(left) + Loc.s(R.string.s220) + MainActivity.ar(free) + Loc.s(R.string.s221) + MainActivity.ar(need) + Loc.s(R.string.s222) + (need > slots ? Loc.s(R.string.s223) : "");
-    }
 
     // ---------- empty period ----------
     /** Offer to copy the previous period when this one has nothing in it. */
