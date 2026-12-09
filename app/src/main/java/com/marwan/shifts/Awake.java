@@ -54,6 +54,10 @@ final class Awake {
                     {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"}};
         } else if (brandIs("vivo", "iqoo")) {
             table = new String[][]{{"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"}};
+        } else if (brandIs("huawei", "honor")) {
+            table = new String[][]{
+                    {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+                    {"com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}};
         } else if (brandIs("samsung")) {
             table = new String[][]{{"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"}};
         } else return null;
@@ -97,16 +101,32 @@ final class Awake {
         catch (Throwable ignored) { return false; }
     }
 
-    /** The system's one-tap dialog for this app, and the fallbacks when a phone will not show it. */
-    static boolean ask(Activity a) {
+    /** The request showed the system's own one-tap dialog. */
+    static final int ASKED = 0;
+    /** The phone would not show the dialog: a settings page opened instead, and he has to find the switch. */
+    static final int ASKED_MANUAL = 1;
+    /** Nothing opened at all. */
+    static final int ASKED_NOTHING = 2;
+
+    /**
+     * The system's one-tap dialog for this app, and the fallbacks when a phone will not show it. A fallback is not
+     * the same thing as the request: the exemption was not asked for, so the app says that instead of letting a
+     * settings page open in silence and leaving him to wonder what he agreed to.
+     */
+    static int ask(Activity a) {
         try {
             if (Build.VERSION.SDK_INT >= 23) {
                 a.startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                         Uri.parse("package:" + a.getPackageName())));
-                return true;
+                return ASKED;
             }
         } catch (Throwable ignored) {}
-        return open(a);
+        int r = open(a) ? ASKED_MANUAL : ASKED_NOTHING;
+        try {
+            android.widget.Toast.makeText(a, Loc.s(r == ASKED_MANUAL ? R.string.batt_manual : R.string.share_none),
+                    android.widget.Toast.LENGTH_LONG).show();
+        } catch (Throwable ignored) {}
+        return r;
     }
 
     /** The brand's own screen when the phone has one, the system's list otherwise. */
