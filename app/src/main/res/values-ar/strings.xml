@@ -602,4 +602,6 @@
   <string name="word_absent">"غياب"</string>
   <string name="mode_actual">"الفعلي"</string>
   <string name="mode_plan">"المخطط"</string>
+  <string name="exact_row">"اسمح بالمنبهات الدقيقة"</string>
+  <string name="exact_hint">"من غير الإذن ده أندرويد بيأخّر التنبيهات دقايق، وتنبيه الصلاة ممكن يجي متأخر. الإذن ده بتاع الموبايل ومحدش يقدر يديه غيرك."</string>
 </resources>

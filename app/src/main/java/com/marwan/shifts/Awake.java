@@ -79,6 +79,24 @@ final class Awake {
         return null;
     }
 
+    /** True when the phone will let an alarm be booked to the minute. */
+    static boolean exactOk(Context c) { return Reminder.exactOk(c); }
+
+    /**
+     * Asks the system for the exact-alarm permission, for our own package. From Android 12 the user can refuse it,
+     * and until it is granted every reminder is booked inexactly: the request is the only way to get it, and the
+     * app never asked before this.
+     */
+    static boolean askExact(Activity a) {
+        if (Build.VERSION.SDK_INT < 31) return false;
+        try {
+            a.startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + a.getPackageName())));
+            return true;
+        } catch (Throwable ignored) {}
+        try { a.startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)); return true; }
+        catch (Throwable ignored) { return false; }
+    }
+
     /** The system's one-tap dialog for this app, and the fallbacks when a phone will not show it. */
     static boolean ask(Activity a) {
         try {
