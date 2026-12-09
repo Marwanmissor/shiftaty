@@ -32,7 +32,14 @@ final class Prayer {
         int c = t.indexOf(':');
         if (c < 1 || c > 2) return -1;
         for (int i = 0; i < t.length(); i++) if (i != c && !ShiftStore.dig(t.charAt(i))) return -1;
-        int h = Integer.parseInt(t.substring(0, c)), m = Integer.parseInt(t.substring(c + 1));
+        // "05:" and "05:7" are not times. Parsing them threw, and the throw took the whole month with it
+        if (t.length() != c + 3) return -1;
+        int h, m;
+        try {
+            h = Integer.parseInt(t.substring(0, c)); m = Integer.parseInt(t.substring(c + 1));
+        } catch (NumberFormatException notATime) {
+            return -1;
+        }
         if (h < 0 || h > 23 || m < 0 || m > 59) return -1;
         return h * 60 + m;
     }
