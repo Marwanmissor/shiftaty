@@ -1098,7 +1098,9 @@ class SettingsScreen {
 
     void lookPage(LinearLayout root) {
         LinearLayout c = card();
-        c.addView(head(Glyphs.MOON, Loc.s(R.string.sb_look), null, UiKit.MUTED));
+        // the page is called Look, so this row says what the switch does instead of repeating the title
+        final boolean[] dark = {!UiKit.LIGHT};
+        c.addView(a.switchRow(Loc.s(R.string.look_daynight), dark, () -> a.switchTheme(!UiKit.LIGHT)));
         final int curRow = UiKit.pickRowOf(UiKit.norm(UiKit.stored(a.sp)));
         for (int ti = 0; ti < UiKit.PICK.length; ti++) {
             // the picker's rows: a direction is one choice, and its night side follows the phone

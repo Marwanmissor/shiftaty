@@ -137,8 +137,13 @@ class CalendarScreen extends Screen {
             double done = g.hd[h], plan = g.hh[h];
             LinearLayout c = new LinearLayout(a);
             c.setOrientation(LinearLayout.VERTICAL);
-            c.setBackground(UiKit.M.flat ? a.box(MainActivity.DEEP, MainActivity.LINE, UiKit.M.radius)
-                                         : Glass.surface(UiKit.M.radius, a.hospColor(h), 0.5f));
+            if (UiKit.M.flat) {
+                // a bordered direction frames these cards at its own rule weight, so a 3px page does not carry
+                // two 1px cards; the shared box helper stays as it is
+                android.graphics.drawable.GradientDrawable hb = a.box(MainActivity.DEEP, MainActivity.LINE, UiKit.M.radius);
+                hb.setStroke(Math.max(1, dp(UiKit.M.rule)), MainActivity.LINE);
+                c.setBackground(hb);
+            } else c.setBackground(Glass.surface(UiKit.M.radius, a.hospColor(h), 0.5f));
             c.setPadding(dp(12), dp(10), dp(12), dp(12));
             LinearLayout top = new LinearLayout(a);
             top.setGravity(Gravity.CENTER_VERTICAL);
@@ -230,13 +235,13 @@ class CalendarScreen extends Screen {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(UiKit.M.flat
-            ? a.box(UiKit.al(0x1E, MainActivity.MAG), UiKit.al(0x59, MainActivity.MAG), UiKit.M.radius)
-            : Glass.surface(UiKit.M.radius, MainActivity.MAG, 0.55f));
+            ? a.box(UiKit.al(0x1E, MainActivity.CYAN), UiKit.al(0x59, MainActivity.CYAN), UiKit.M.radius)
+            : Glass.surface(UiKit.M.radius, MainActivity.CYAN, 0.55f));
         box.setPadding(dp(14), dp(12), dp(14), dp(12));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
         blp.topMargin = dp(10);
         box.setLayoutParams(blp);
-        box.addView(a.tv(Loc.s(R.string.pat_label), UiKit.T_MICRO, MainActivity.MAG, true));
+        box.addView(a.tv(Loc.s(R.string.pat_label), UiKit.T_MICRO, MainActivity.CYAN, true));
         TextView line = a.tv(patternLine(r), UiKit.T_SMALL, MainActivity.TXT, true);
         line.setPadding(0, dp(5), 0, 0);
         box.addView(line);
@@ -244,10 +249,10 @@ class CalendarScreen extends Screen {
         btns.setPadding(0, dp(11), 0, 0);
         // white on the fill, not the darkened tone used for text on a pale background
         TextView go = a.tv(Loc.s(R.string.pat_preview), UiKit.T_MICRO,
-                UiKit.lum(MainActivity.MAG) ? 0xFF000000 : 0xFFFFFFFF, true);
+                UiKit.lum(MainActivity.CYAN) ? 0xFF000000 : 0xFFFFFFFF, true);
         go.setGravity(Gravity.CENTER);
         go.setPadding(dp(10), dp(9), dp(10), dp(9));
-        go.setBackground(UiKit.M.flat ? a.box(UiKit.solid(MainActivity.MAG), 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.MAG));
+        go.setBackground(UiKit.M.flat ? a.box(UiKit.solid(MainActivity.CYAN), 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.CYAN));
         go.setOnClickListener(v -> patternSheet(r, mk, ps));
         TextView no = a.tv(Loc.s(R.string.pat_not_now), UiKit.T_MICRO, MainActivity.MUTED, true);
         no.setGravity(Gravity.CENTER);
@@ -341,10 +346,10 @@ class CalendarScreen extends Screen {
         android.graphics.drawable.GradientDrawable sheet = new android.graphics.drawable.GradientDrawable();
         sheet.setColor(UiKit.CARD);
         sheet.setCornerRadius(dp(26));
-        sheet.setStroke(Math.max(1, dp(1)), MainActivity.MAG);
+        sheet.setStroke(Math.max(1, dp(1)), MainActivity.CYAN);
         box.setBackground(sheet);
         box.setPadding(dp(16), dp(14), dp(16), dp(14));
-        box.addView(a.tv(Loc.f(R.string.pat_title, MainActivity.MONTHS[ps.get(Calendar.MONTH)]), UiKit.T_TITLE, MainActivity.MAG, true));
+        box.addView(a.tv(Loc.f(R.string.pat_title, MainActivity.MONTHS[ps.get(Calendar.MONTH)]), UiKit.T_TITLE, MainActivity.CYAN, true));
         TextView learned = a.tv(Loc.s(R.string.pat_learned), UiKit.T_MICRO, MainActivity.MUTED, false);
         learned.setPadding(0, dp(3), 0, 0);
         box.addView(learned);
@@ -359,7 +364,7 @@ class CalendarScreen extends Screen {
         box.addView(row);
         LinearLayout br = new LinearLayout(a);
         br.setPadding(0, dp(12), 0, 0);
-        TextView fill = a.pill(Loc.s(R.string.pat_fill), MainActivity.GREEN, true);
+        TextView fill = a.pill(Loc.s(R.string.pat_fill), MainActivity.CYAN, true);
         fill.setMinimumHeight(dp(40));
         fill.setOnClickListener(v -> fillPattern(r, mk));
         TextView no = a.pill(Loc.s(R.string.pat_not_now), MainActivity.MUTED, false);

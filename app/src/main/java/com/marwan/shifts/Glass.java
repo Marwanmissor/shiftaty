@@ -346,11 +346,12 @@ final class Glass {
                 // the ruled bar marks the open tab with a rule of the accent along its top edge, and a hairline
                 // between the cells, the way the sheet's printed strip does
                 float tw = tabW();
-                int sel0 = Math.max(0, Math.min(n - 1, (int) ((getWidth() - lensX) / tw)));
                 android.graphics.Paint pr = ip;
                 pr.setStyle(android.graphics.Paint.Style.FILL);
                 pr.setColor(UiKit.solid(UiKit.CYAN));
-                c.drawRect(sel0 * tw, 0, (sel0 + 1) * tw, dp(3), pr);
+                // the rule sits on the lens centre, the same centre the icons light from, so it lands on the open
+                // tab in either reading direction; placing it by a left-to-right column put it one cell off in Arabic
+                c.drawRect(lensX - tw / 2f, 0, lensX + tw / 2f, dp(3), pr);
                 pr.setColor(UiKit.LINE);
                 for (int i = 1; i < n; i++) c.drawRect(i * tw, 0, i * tw + dp(1), h, pr);
                 pr.setStyle(android.graphics.Paint.Style.STROKE);
