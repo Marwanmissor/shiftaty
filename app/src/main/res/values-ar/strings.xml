@@ -24,7 +24,7 @@
     <item></item><item>AC صباحي + ليلي (١٨ ساعة)</item><item>BC (١٨ ساعة)</item>
   </string-array>
   <string-array name="theme_names">
-    <item>داكن هادي</item><item>فاتح هادي</item><item>حسب النظام</item><item>مونيت داكن</item><item>مونيت فاتح</item><item>أسود AMOLED</item>
+    <item>داكن هادي</item><item>فاتح هادي</item><item>حسب النظام</item><item>مونيت داكن</item><item>مونيت فاتح</item><item>أسود AMOLED</item><item>زجاج هادئ</item>
   </string-array>
   <string-array name="status_names">
     <item>حضر بدري</item><item>اتأخر</item><item>اتخصم لي</item><item>إجازة</item><item>غياب</item>
@@ -653,4 +653,12 @@
   <string name="pat_none_months">"محتاج شهرين كاملين على الأقل"</string>
   <string name="pat_filled">"اتملأ %1$s"</string>
   <string name="pat_open">"اقترح نمط الشهر"</string>
+  <string name="tod_duration">"مدة %1$s ساعة"</string>
+  <string name="tod_in">"تبدأ خلال"</string>
+  <string name="tod_unset">"مش محدد"</string>
+  <string name="tod_of">"%1$s من %2$s ساعة"</string>
+  <string name="tod_ends">"بتخلص خلال"</string>
+  <string name="tod_attend">"الحضور: %1$s"</string>
+  <string name="tod_nap">"التشفت: %1$s (%2$s س)"</string>
+  <string name="tod_rest">"رصيد الراحة: %1$s ساعات محسوبة من فترة النوم"</string>
 </resources>

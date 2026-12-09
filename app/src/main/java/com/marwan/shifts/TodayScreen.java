@@ -7,121 +7,207 @@ import android.widget.TextView;
 import java.util.Calendar;
 import java.util.List;
 
-/** Tab 1: what matters today. Greeting, progress ring, next shifts with one-tap attendance, the coming week, warnings. */
+/**
+ * Tab 1: what matters today, in the shape the direction sheets drew it.
+ *
+ * One card for the shift in hand (which shift, when it starts or ends, how long it is, and the two chips he
+ * reaches for: his attendance and the nap window), the prayer strip with the coming prayer lit, and one line
+ * for the two hospitals' balances. The week strip, the next-shift card and the fatigue card that 4.4.4 stacked
+ * here are gone from this screen because the sheets do not show them; the month, the stats and the day sheet
+ * still carry that information.
+ */
 class TodayScreen extends Screen {
     TodayScreen(MainActivity a) { super(a); }
 
     @Override void build(LinearLayout root) {
-        Calendar td = a.today(), ps = a.periodStart(), pe = a.periodEnd();
-        PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
-        int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        // the header's small line: a plain greeting, the way the approved render has it (no question, no emoji)
-        String greet = Loc.s(hr >= 17 ? R.string.s264 : R.string.s262);
-        String title = MainActivity.ar(td.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[td.get(Calendar.MONTH)]
-                + " " + MainActivity.ar(td.get(Calendar.YEAR));
-        root.addView(headerRow(greet, title, Hijri.label(td), iconBtnGlyph(Glyphs.GEAR, Loc.s(R.string.k76), v -> a.openSettings())));
-        root.addView(basmala(root));
+        Calendar td = a.today();
+        root.addView(topRow());
+        root.addView(heroCard(td));
         root.addView(prayerCard(td));
-        root.addView(hero(g, ps, pe, td));
-        root.addView(todayCard(td));
-        View nap = napCard(td);
-        if (nap != null) root.addView(nap);
-        root.addView(nextCard(td));
-        root.addView(weekStrip(td));
-        View ec = a.qk.emptyCard(pe, td, g.cnt);
-        if (ec != null) root.addView(ec);
-        View bn = a.qk.backupNudge();
-        if (bn != null) root.addView(bn);
-        View fw = a.ex.fatigueCard(ps, pe);
-        if (fw != null) root.addView(fw);
-        a.ex.addInfoCards(root);
+        root.addView(balanceCard(td));
     }
 
-    View hero(PeriodAgg g, Calendar ps, Calendar pe, Calendar td) {
-        LinearLayout pc = a.card(0);
-        pc.setBackground(Glass.surface(32, MainActivity.GREEN, 1f));
-        pc.setPadding(dp(18), dp(16), dp(18), dp(16));
-        TextView rg = a.tv(Loc.s(R.string.s266) + MainActivity.ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ps.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[pe.get(Calendar.MONTH)], UiKit.T_SMALL, MainActivity.MUTED, false);
-        pc.addView(rg);
-        List<Integer> hs = a.hids();
-        if (!hs.isEmpty()) {
-            LinearLayout rings = new LinearLayout(a);
-            rings.setGravity(Gravity.TOP);
-            for (int h : hs) {
-                LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(0, -2, 1);
-                rings.addView(hospBlock(g, h, td, pe), hl);
-            }
-            pc.addView(rings);
-        }
-        if (g.absentCnt > 0 || g.leaveCnt > 0) {
-            StringBuilder sb = new StringBuilder();
-            if (g.leaveCnt > 0) sb.append(Loc.s(R.string.s274)).append(MainActivity.ar(g.leaveCnt));
-            if (g.absentCnt > 0) { if (sb.length() > 0) sb.append("  •  "); sb.append(Loc.s(R.string.s275)).append(MainActivity.ar(g.absentCnt)); }
-            TextView t = a.tv(sb.toString(), UiKit.T_SMALL, MainActivity.AMBER, true);
-            t.setPadding(0, dp(10), 0, 0);
-            pc.addView(t);
-        }
-        return pc;
+    /** The screen's name at the title step, and the one round button that flips the look. */
+    View topRow() {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(2), dp(6), dp(2), dp(2));
+        TextView t = a.tv(Loc.s(R.string.k53), UiKit.T_TITLE, MainActivity.TXT, true);
+        t.setTypeface(Fonts.title());
+        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(38), dp(38)));
+        return row;
     }
 
     /**
-     * One hospital's own progress: its ring, its name, "3 من 15" and what is left. There is no combined figure
-     * on this screen any more: every number here belongs to exactly one hospital. Tapping it sets its target.
+     * The shift in hand: the one running now, or the next one to come. A day with nothing on it still gets the
+     * card, because "no shift today" is the answer he opens the app for.
      */
-    View hospBlock(PeriodAgg g, int h, Calendar td, Calendar pe) {
-        final int ht = a.hTarget(h);
-        // every figure on this card is counted in this hospital's own shift length: the unit the target is
-        // taken in on the settings page. Mixing it with 12 hour shifts made the three numbers disagree
-        // (5 of 10 with 10 still to go), which is a card that cannot be true whatever the data is.
-        double done = g.hd[h], planned = g.hh[h];
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
-        col.setPadding(dp(2), dp(10), dp(2), dp(2));
-        int pct = ht > 0 ? (int) Math.round(100.0 * done / ht) : 0;
-        Glass.Ring ring = new Glass.Ring(a, done, planned, Math.max(1, ht), false, ht > 0 ? Loc.f(R.string.k27, MainActivity.ar(pct)) : "", ht > 0 ? Loc.s(R.string.s267) : "");
-        col.addView(ring, new LinearLayout.LayoutParams(dp(82), dp(82)));
-        if (a.curAnim) ring.sweepIn(280);
-        TextView nm = a.tv("● " + a.hospName(h), UiKit.T_MICRO, a.hospText(h), true);
-        nm.setGravity(Gravity.CENTER);
-        nm.setSingleLine(true);
-        nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        nm.setPadding(0, dp(7), 0, 0);
-        col.addView(nm);
-        LinearLayout big = new LinearLayout(a);
-        big.setGravity(Gravity.CENTER);
-        final TextView bd = a.tv(a.duNum(done), UiKit.T_DISPLAY, MainActivity.GREEN, true);
-        big.addView(bd);
-        // the unit word sits beside the worked figure so it is never read alone: ٥ and ٠ are a thick circle
-        // and a thin oval in this font, and a bare one of them is the defect he has been reporting all night
-        {
-            double ds = done / 12.0;
-            int dn = ds == Math.rint(ds) ? (int) ds : 11;
-            TextView un = a.tv(a.duUnit(dn), UiKit.T_BODY, MainActivity.GREEN, false);
-            un.setPadding(0, 0, dp(4), dp(3));
-            big.addView(un);
+    View heroCard(Calendar td) {
+        final long now = System.currentTimeMillis();
+        int[] cur = null, soon = null;
+        long cs = 0, ce = 0, ss = 0;
+        Calendar soonDay = null;
+        Calendar y = (Calendar) td.clone();
+        y.add(Calendar.DAY_OF_MONTH, -1);
+        for (int[] s : work(y)) {                       // last night's shift, when it runs into this morning
+            long st = at(y, ShiftStore.START_MIN[s[0]]), en = at(y, ShiftStore.END_MIN[s[0]]);
+            if (st <= now && now < en) { cur = s; cs = st; ce = en; }
         }
-        big.addView(a.tv(ht > 0 ? Loc.s(R.string.s268) + a.shiftsCount(ht / 12.0) : "", UiKit.T_MICRO, MainActivity.TXT, false));
-        col.addView(big);
-        TextView st;
-        double rem = ht - done;   // the line under "worked" is about the worked hours, not the plan
-        if (ht <= 0) st = a.tv(Loc.s(R.string.s210), UiKit.T_MICRO, MainActivity.MUTED, false);
-        else if (rem > 0) st = a.tv(Loc.s(R.string.s269) + a.shiftsCount(rem / 12.0), UiKit.T_MICRO, MainActivity.AMBER, true);
-        else if (rem == 0) st = a.tv(Loc.s(R.string.s208), UiKit.T_MICRO, MainActivity.GREEN, true);
-        else st = a.tv(Loc.s(R.string.overtarget) + a.shiftsCount(-rem / 12.0), UiKit.T_MICRO, MainActivity.GREEN, true);
-        st.setGravity(Gravity.CENTER);
-        st.setPadding(0, dp(3), 0, 0);
-        col.addView(st);
-        String fc = a.qk.forecast(td, pe, planned, ht);
-        if (fc != null) {
-            TextView ft = a.tv(fc, UiKit.T_MICRO, MainActivity.MUTED, false);
-            ft.setGravity(Gravity.CENTER);
-            ft.setPadding(0, dp(2), 0, 0);
-            col.addView(ft);
+        for (int[] s : work(td)) {
+            long st = at(td, ShiftStore.START_MIN[s[0]]), en = at(td, ShiftStore.END_MIN[s[0]]);
+            if (st <= now && now < en) { if (cur == null || st > cs) { cur = s; cs = st; ce = en; } }
+            else if (st > now && (soon == null || st < ss)) { soon = s; ss = st; soonDay = td; }
         }
-        col.setOnClickListener(v -> a.targetDialog(h));
-        a.pressFx(col);
-        return col;
+        if (cur == null && soon == null) {              // nothing left today: the next shift inside the period
+            Calendar d = (Calendar) td.clone();
+            for (int i = 0; i < 40 && soon == null; i++, d.add(Calendar.DAY_OF_MONTH, 1)) {
+                long best = Long.MAX_VALUE;
+                for (int[] s : work(d)) {
+                    long st = at(d, ShiftStore.START_MIN[s[0]]);
+                    if (st > now && st < best) { best = st; soon = s; }
+                }
+                if (soon != null) { ss = best; soonDay = (Calendar) d.clone(); }
+            }
+        }
+
+        LinearLayout c = a.card(0);
+        if (cur == null && soon == null) {
+            c.addView(a.tv(Loc.s(R.string.tc_today), UiKit.T_MICRO, MainActivity.MUTED, true));
+            TextView off = a.tv(Loc.s(R.string.tc_off), UiKit.T_DISPLAY, MainActivity.TXT, true);
+            off.setTypeface(Fonts.title());
+            off.setPadding(0, dp(6), 0, dp(2));
+            c.addView(off);
+            c.addView(a.tv(Loc.s(R.string.tc_rest), UiKit.T_SMALL, MainActivity.MUTED, false));
+            return c;
+        }
+
+        final boolean running = cur != null;
+        final int[] s = running ? cur : soon;
+        final Calendar day = running ? td : (soonDay == null ? td : soonDay);
+        final long when = running ? ce : ss;
+
+        // the caption: whose shift this is, at the caption step
+        LinearLayout cap = new LinearLayout(a);
+        cap.setGravity(Gravity.CENTER_VERTICAL);
+        cap.addView(a.tv(Loc.s(running ? R.string.tc_today : R.string.tc_next), UiKit.T_MICRO, MainActivity.MUTED, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        TextView hp = a.tv("● " + a.hospName(s[1]), UiKit.T_MICRO, a.hospText(s[1]), true);
+        hp.setSingleLine(true);
+        hp.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        cap.addView(hp);
+        TextView code = a.chip(MainActivity.KIND_NAME[s[0]] + " ●", UiKit.al(0x14, MainActivity.CYAN), MainActivity.TXT, true);
+        LinearLayout.LayoutParams cp0 = new LinearLayout.LayoutParams(-2, -2);
+        cp0.setMarginStart(dp(10));
+        cap.addView(code, cp0);
+        c.addView(cap);
+
+        // the body: the shift itself on the start side, the countdown on the end side, the way the sheet sets it
+        LinearLayout body = new LinearLayout(a);
+        body.setGravity(Gravity.TOP);
+        body.setPadding(0, dp(8), 0, 0);
+        LinearLayout left = new LinearLayout(a);
+        left.setOrientation(LinearLayout.VERTICAL);
+        // the two clock times are wrapped in an LTR run: without it the Arabic paragraph reverses them and the
+        // shift reads 08:00 to 20:00 instead of 20:00 to 08:00
+        String times = "\u202A(" + hhmm(ShiftStore.START_MIN[s[0]]) + " – " + hhmm(ShiftStore.END_MIN[s[0]]) + ")\u202C";
+        TextView big = a.tv(MainActivity.KIND_NAME[s[0]] + "  " + times, UiKit.T_DISPLAY, MainActivity.TXT, true);
+        big.setTypeface(Fonts.title());
+        big.setMaxLines(1);
+        big.setIncludeFontPadding(false);
+        if (android.os.Build.VERSION.SDK_INT >= 26)
+            big.setAutoSizeTextTypeUniformWithConfiguration(Math.max(14, UiKit.T_TITLE - 6), UiKit.T_DISPLAY, 1,
+                    android.util.TypedValue.COMPLEX_UNIT_SP);
+        left.addView(big);
+        int wd = (day.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        String dl = MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH)) + " "
+                + MainActivity.MONTHS[day.get(Calendar.MONTH)] + "  ·  "
+                + Loc.f(R.string.tod_duration, a.numLoc(MainActivity.KIND_HOURS[s[0]]));
+        TextView sub = a.tv(dl, UiKit.T_SMALL, MainActivity.MUTED, false);
+        sub.setPadding(0, dp(4), 0, 0);
+        left.addView(sub);
+        body.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
+
+        // the countdown: a small label over the clock, kept current while the screen is open
+        LinearLayout right = new LinearLayout(a);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setGravity(Gravity.END);
+        TextView lab = a.tv(Loc.s(running ? R.string.tod_ends : R.string.tod_in), UiKit.T_MICRO, MainActivity.MUTED, false);
+        final TextView clock = a.tv("", UiKit.T_TITLE, running ? MainActivity.GREEN : MainActivity.CYAN, true);
+        clock.setIncludeFontPadding(false);
+        clock.setTypeface(Fonts.title());
+        live(clock, () -> countdown(when - System.currentTimeMillis()));
+        lab.setPadding(0, 0, 0, dp(2));
+        right.addView(lab);
+        right.addView(clock);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
+        rp.setMarginStart(dp(12));
+        body.addView(right, rp);
+        c.addView(body);
+
+        c.addView(a.rule());
+
+        // the two chips: his attendance, and the nap window when this shift has one
+        LinearLayout chips = new LinearLayout(a);
+        chips.setPadding(0, dp(8), 0, 0);
+        int stv = s.length > 2 ? s[2] : 0;
+        if (true) {
+            TextView ch = a.chip(Loc.f(R.string.tod_attend, stv != 0 ? MainActivity.stText(stv) : Loc.s(R.string.tod_unset)),
+                    stv != 0 ? UiKit.al(0x16, MainActivity.CYAN) : UiKit.al(0x0E, MainActivity.TXT), MainActivity.TXT, true);
+            ch.setOnClickListener(v -> a.dayDialog(day));
+            a.pressFx(ch);
+            chips.addView(ch);
+        }
+        final int nap = ShiftStore.napOf(s);
+        if (nap >= 0) {
+            String win = Loc.s(nap == 0 ? R.string.nap_window_1 : R.string.nap_window_2);
+            TextView ch = a.chip(Loc.f(R.string.tod_nap, win, a.numLoc(ShiftStore.NAP_HOURS)), UiKit.al(0x14, MainActivity.MAG), MainActivity.TXT, true);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.setMarginStart(dp(8));
+            ch.setOnClickListener(v -> a.dayDialog(day));
+            a.pressFx(ch);
+            chips.addView(ch, p);
+        }
+        if (chips.getChildCount() > 0) c.addView(chips);
+        return c;
+    }
+
+    /**
+     * The two hospitals' balances on one line, then the rest the nap windows have earned in this period. The
+     * figure is the same one the day sheet writes, counted the same way, so the two screens never disagree.
+     */
+    View balanceCard(Calendar td) {
+        LinearLayout c = a.card(0);
+        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
+        List<Integer> hs = a.hids();
+        for (int i = 0; i < hs.size() && i < 2; i++) {
+            int h = hs.get(i);
+            double done = g.hd[h], plan = g.hh[h];
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            if (i > 0) row.setPadding(0, dp(5), 0, 0);
+            TextView t = a.tv("● " + a.hospName(h), UiKit.T_SMALL, a.hospText(h), true);
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            // the figure carries its unit, and a hospital with no target shows only what is worked
+            String num = plan > 0 ? Loc.f(R.string.tod_of, a.numLoc(done), a.numLoc(plan)) : Loc.f(R.string.k35, a.numLoc(done));
+            TextView v = a.tv(num, UiKit.T_SMALL, MainActivity.TXT, true);
+            v.setSingleLine(true);
+            row.addView(v);
+            c.addView(row);
+        }
+        double napH = 0;
+        Calendar d = (Calendar) a.periodStart().clone();
+        while (!d.after(a.periodEnd())) {
+            for (int[] s : a.shiftsOnL("d_", MainActivity.key(d)))
+                if (ShiftStore.napOf(s) >= 0) napH += ShiftStore.NAP_HOURS;
+            d.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        TextView note = a.tv(Loc.f(R.string.tod_rest, (napH > 0 ? "+" : "") + a.hrs(napH)), UiKit.T_MICRO, MainActivity.MUTED, false);
+        note.setPadding(0, dp(6), 0, 0);
+        c.addView(note);
+        return c;
     }
 
     interface Txt { String get(); }
@@ -163,161 +249,20 @@ class TodayScreen extends Screen {
         return sb.toString();
     }
 
+    /** How long is left, as a clock: 00:45, and 1 ي 04:00 once it passes a day. */
+    String countdown(long ms) {
+        long mins = Math.max(0, ms / 60000L);
+        long d = mins / 1440, h = (mins % 1440) / 60, m = mins % 60;
+        String hm = Extras.arDigits((h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m);
+        return d > 0 ? a.ar((int) d) + (Loc.en ? "d " : "ي ") + hm : hm;
+    }
+
     /** Today's work shifts: leave and absence are on the roster but are not shifts he will work. */
     List<int[]> work(Calendar d) {
         List<int[]> out = new java.util.ArrayList<int[]>();
         for (int[] s : a.shiftsOnL("d_", MainActivity.key(d)))
             if (!MainActivity.off(s[0]) && !(s.length > 2 && ShiftStore.noWork(s[2]))) out.add(s);
         return out;
-    }
-
-    /** The small day line both cards open with, so the two read the same. */
-    TextView dayLine(Calendar d, int days) {
-        String w = days == 0 ? Loc.s(R.string.k81) : days == 1 ? Loc.s(R.string.k82)
-                : MainActivity.DAYS[(d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7];
-        TextView t = a.tv(w + " " + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[d.get(Calendar.MONTH)], UiKit.T_SMALL, MainActivity.MUTED, false);
-        t.setPadding(0, dp(4), 0, 0);
-        return t;
-    }
-
-    TextView shiftName(int[] s) {
-        TextView t = a.tv(MainActivity.KIND_NAME[s[0]] + "  ·  " + a.hospName(s[1]), UiKit.T_DISPLAY, a.hospText(s[1]), true);
-        t.setPadding(0, dp(8), 0, 0);
-        return t;
-    }
-
-    /** The shift the today card is showing, so the next card never repeats it. */
-    private long shownStart;
-
-    /** شيفتك النهاردة: today's own shift and where it stands right now (running, coming, finished, or a day off). */
-    View todayCard(Calendar td) {
-        shownStart = 0;
-        final long now = System.currentTimeMillis();
-        LinearLayout c = a.card(0);
-        c.addView(a.tv(Loc.s(R.string.tc_today), UiKit.T_SMALL, MainActivity.MUTED, true));
-        c.addView(dayLine(td, 0));
-
-        int[] cur = null, soon = null, past = null;
-        long cs = 0, ce = 0, ss = 0, pe = 0;
-        Calendar y = (Calendar) td.clone(); y.add(Calendar.DAY_OF_MONTH, -1);
-        for (int[] s : work(y)) {           // last night's shift, when it runs into this morning
-            long st = at(y, ShiftStore.START_MIN[s[0]]), en = at(y, ShiftStore.END_MIN[s[0]]);
-            if (st <= now && now < en) { cur = s; cs = st; ce = en; }
-        }
-        for (int[] s : work(td)) {
-            long st = at(td, ShiftStore.START_MIN[s[0]]), en = at(td, ShiftStore.END_MIN[s[0]]);
-            if (st <= now && now < en) { if (cur == null || st > cs) { cur = s; cs = st; ce = en; } }
-            else if (st > now) { if (soon == null || st < ss) { soon = s; ss = st; } }
-            else if (en <= now) { if (past == null || en > pe) { past = s; pe = en; } }
-        }
-
-        if (cur != null) {
-            shownStart = cs;
-            c.addView(shiftName(cur));
-            c.addView(a.tv(range(cur[0]), UiKit.T_SMALL, MainActivity.MUTED, false));
-            long total = Math.max(1, (ce - cs) / 60000L), done = Math.max(0, Math.min(total, (now - cs) / 60000L));
-            c.addView(a.bar(done, done, (int) total));
-            final long en = ce;
-            TextView st = a.tv("", UiKit.T_BODY, MainActivity.GREEN, true);
-            live(st, () -> Loc.f(R.string.now_ends, left(Math.max(60000L, en - System.currentTimeMillis()))));
-            c.addView(st);
-        } else if (soon != null) {
-            shownStart = ss;
-            c.addView(shiftName(soon));
-            c.addView(a.tv(range(soon[0]), UiKit.T_SMALL, MainActivity.MUTED, false));
-            final long start = ss;
-            TextView st = a.tv("", UiKit.T_BODY, MainActivity.CYAN, true);
-            live(st, () -> Loc.f(R.string.tc_in, left(Math.max(60000L, start - System.currentTimeMillis()))));
-            c.addView(st);
-        } else if (past != null) {
-            c.addView(shiftName(past));
-            c.addView(a.tv(range(past[0]), UiKit.T_SMALL, MainActivity.MUTED, false));
-            c.addView(a.tv(Loc.s(R.string.tc_ended), UiKit.T_BODY, MainActivity.MUTED, true));
-        } else {
-            TextView off = a.tv(Loc.s(R.string.tc_off), UiKit.T_DISPLAY, MainActivity.TXT, true);
-            off.setPadding(0, dp(8), 0, 0);
-            c.addView(off);
-            c.addView(a.tv(Loc.s(R.string.tc_rest), UiKit.T_BODY, MainActivity.MUTED, false));
-        }
-        a.qk.attendance(c, td);
-        return c;
-    }
-
-    /** شيفتك الجاي: the next shift still to come, in the same shape as today's card. */
-    View nextCard(Calendar td) {
-        final long now = System.currentTimeMillis();
-        LinearLayout c = a.card(0);
-        c.addView(a.tv(Loc.s(R.string.tc_next), UiKit.T_SMALL, MainActivity.MUTED, true));
-        Calendar d = (Calendar) td.clone();
-        boolean found = false;
-        for (int i = 0; i < 40 && !found; i++, d.add(Calendar.DAY_OF_MONTH, 1)) {
-            long best = Long.MAX_VALUE; int[] bs = null;
-            for (int[] s : work(d)) {
-                long st = at(d, ShiftStore.START_MIN[s[0]]);
-                if (st == shownStart) continue;   // already on the card above
-                if (st > now && st < best) { best = st; bs = s; }
-            }
-            if (bs == null) continue;
-            found = true;
-            c.addView(dayLine(d, i));
-            c.addView(shiftName(bs));
-            c.addView(a.tv(range(bs[0]), UiKit.T_SMALL, MainActivity.MUTED, false));
-            final long start = best;
-            TextView st = a.tv("", UiKit.T_BODY, MainActivity.CYAN, true);
-            live(st, () -> Loc.f(R.string.tc_in, left(Math.max(60000L, start - System.currentTimeMillis()))));
-            c.addView(st);
-        }
-        if (!found) {
-            TextView t = a.tv(Loc.s(R.string.tc_none), UiKit.T_BODY, MainActivity.MUTED, false);
-            t.setPadding(0, dp(8), 0, 0);
-            c.addView(t);
-        }
-        return c;
-    }
-
-    /** Seven glass capsules for the next seven days. */
-    View weekStrip(Calendar td) {
-        LinearLayout wrap = new LinearLayout(a);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.addView(sectionLabel(Loc.s(R.string.s279)));
-        LinearLayout row = new LinearLayout(a);
-        row.setPadding(0, dp(6), 0, 0);
-        for (int i = 0; i < 7; i++) {
-            final Calendar d = (Calendar) td.clone(); d.add(Calendar.DAY_OF_MONTH, i);
-            List<int[]> l = a.shiftsOn(MainActivity.key(d));
-            int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-            LinearLayout c = new LinearLayout(a);
-            c.setOrientation(LinearLayout.VERTICAL);
-            c.setGravity(Gravity.CENTER);
-            c.setPadding(0, dp(10), 0, dp(10));
-            c.setBackground(i == 0 ? Glass.surface(20, MainActivity.CYAN, 1f) : Glass.faint(20));
-            TextView dn = a.tv(MainActivity.DAYS_SHORT[wd], UiKit.T_SMALL, i == 0 ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.MUTED, true);
-            TextView num = a.tv(MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)), UiKit.T_TITLE, MainActivity.TXT, true);
-            dn.setGravity(Gravity.CENTER); num.setGravity(Gravity.CENTER);
-            c.addView(dn); c.addView(num);
-            View mark;
-            if (l.isEmpty()) { TextView e = a.tv("–", UiKit.T_SMALL, MainActivity.MUTED, false); e.setGravity(Gravity.CENTER); mark = e; }
-            else {
-                int[] s = l.get(0);
-                TextView m = a.tv(MainActivity.KIND_NAME[s[0]] + (l.size() > 1 ? "+" : ""), UiKit.T_MICRO, a.inkOf(s), true);
-                m.setGravity(Gravity.CENTER); m.setPadding(dp(1), dp(2), dp(1), dp(2));
-                m.setSingleLine(true);
-                if (android.os.Build.VERSION.SDK_INT >= 26)
-                    m.setAutoSizeTextTypeUniformWithConfiguration(7, 11, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-                m.setBackground(Glass.accent(8, a.fillOf(s)));
-                mark = m;
-            }
-            LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2); mp.setMargins(dp(5), dp(6), dp(5), 0);
-            c.addView(mark, mp);
-            c.setOnClickListener(v -> a.dayDialog(d));
-            c.setContentDescription(MainActivity.DAYS[wd] + " " + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + (l.isEmpty() ? Loc.s(R.string.s16) : Loc.s(R.string.s17) + a.shiftLabel(l.get(0)).replace(" ● ", " - ")));
-            a.pressFx(c);
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(88), 1); cp.setMargins(dp(3), 0, dp(3), 0);
-            row.addView(c, cp);
-            if (a.curAnim) Glass.pop(c, 380 + i * 55);
-        }
-        wrap.addView(row);
-        return wrap;
     }
 
     // ---------- prayer times ----------
@@ -341,7 +286,7 @@ class TodayScreen extends Screen {
         LinearLayout c = a.card(0);
         LinearLayout h = new LinearLayout(a);
         h.setGravity(Gravity.CENTER_VERTICAL);
-        h.addView(a.tv(Loc.s(R.string.pray_card_title), UiKit.T_SMALL, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
+        h.addView(a.tv(Loc.s(R.string.pray_card_title), UiKit.T_MICRO, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
         h.addView(a.tv(Loc.s(R.string.pray_city_cairo) + " · " + Loc.s(R.string.pray_method_eg), UiKit.T_MICRO, MainActivity.MUTED, false));
         c.addView(h);
         String[] t = PrayerCache.day(a.sp, PrayerCache.key(td));
@@ -363,16 +308,21 @@ class TodayScreen extends Screen {
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER_HORIZONTAL);
-            col.setPadding(dp(1), dp(7), dp(1), dp(7));
-            if (on) col.setBackground(Glass.surface(14, MainActivity.CYAN, 1f));
-            TextView nm = a.tv(Loc.s(Reminder.prayerName(i)), UiKit.T_MICRO, on ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.MUTED, true);
+            col.setPadding(dp(2), dp(7), dp(2), dp(7));
+            // every column sits in its own soft pill, and the coming prayer is the one filled with the accent
+            if (UiKit.M.flat) col.setBackground(a.box(on ? MainActivity.CYAN : UiKit.al(0x0C, MainActivity.TXT), 0, UiKit.M.radiusSmall));
+            else if (on) col.setBackground(Glass.surface(14, MainActivity.CYAN, 1f));
+            TextView nm = a.tv(Loc.s(Reminder.prayerName(i)), UiKit.T_MICRO,
+                    on ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.MUTED, true);
             nm.setGravity(Gravity.CENTER);
             nm.setSingleLine(true);
             nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            final String clock = Loc.en ? Prayer.fmt12(t[i], false) : Extras.arDigits(Prayer.fmt12(t[i], true));
-            TextView tm = a.tv(clock, UiKit.T_BODY, MainActivity.TXT, true);
+            final String clock = "\u202A" + Extras.arDigits(t[i]) + "\u202C";
+            TextView tm = a.tv(clock, UiKit.T_SMALL, on ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.TXT, true);
             tm.setGravity(Gravity.CENTER);
             tm.setSingleLine(true);
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                tm.setAutoSizeTextTypeUniformWithConfiguration(8, UiKit.T_SMALL, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             col.addView(nm);
             col.addView(tm);
             col.setContentDescription(Loc.s(Reminder.prayerName(i)) + " " + clock);
@@ -410,50 +360,6 @@ class TodayScreen extends Screen {
             .setView(box)
             .setPositiveButton(Loc.s(R.string.s38), null)
             .show();
-    }
-
-    // ---------- the nap ----------
-
-    /**
-     * التشفت: the three hour window inside a night shift, chosen for that one shift. Only a shift that runs into
-     * the night has one, and the card is not drawn at all on a day shift, so the option never appears where it
-     * cannot apply.
-     */
-    View napCard(Calendar td) {
-        Calendar d = null;
-        int[] s = null;
-        for (int[] x : a.shiftsOnL("d_", MainActivity.key(td)))
-            if (ShiftStore.napAllowed(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) { d = td; s = x; break; }
-        if (s == null) {                      // last night's shift, when it is still running into this morning
-            Calendar y = (Calendar) td.clone();
-            y.add(Calendar.DAY_OF_MONTH, -1);
-            for (int[] x : a.shiftsOnL("d_", MainActivity.key(y)))
-                if (ShiftStore.napAllowed(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) { d = y; s = x; break; }
-        }
-        if (s == null) return null;
-        final String k = MainActivity.key(d);
-        final int kind = s[0], hosp = s[1], cur = ShiftStore.napOf(s);
-        LinearLayout c = a.card(0);
-        LinearLayout h = new LinearLayout(a);
-        h.setGravity(Gravity.CENTER_VERTICAL);
-        h.addView(a.tv(Loc.s(R.string.nap_card_title), UiKit.T_SMALL, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
-        h.addView(a.tv(MainActivity.KIND_NAME[kind] + " · " + a.hospName(hosp), UiKit.T_MICRO, a.hospText(hosp), true));
-        c.addView(h);
-        Glass.Segment seg = new Glass.Segment(a,
-                new String[]{Loc.s(R.string.nap_none), Loc.s(R.string.nap_window_1), Loc.s(R.string.nap_window_2)},
-                new int[]{MainActivity.MUTED, MainActivity.MAG, MainActivity.MAG},
-                cur < 0 ? 0 : cur + 1, i -> setNap(k, kind, hosp, i - 1));
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, dp(30));
-        slp.topMargin = dp(10);
-        c.addView(seg, slp);
-        String tot = Loc.f(R.string.nap_total, a.numLoc(MainActivity.KIND_HOURS[kind]), a.numLoc(cur < 0 ? 0 : ShiftStore.NAP_HOURS));
-        TextView tl = a.tv(tot, UiKit.T_SMALL, cur < 0 ? MainActivity.MUTED : MainActivity.MAG, true);
-        tl.setPadding(0, dp(8), 0, 0);
-        c.addView(tl);
-        TextView note = a.tv(Loc.s(R.string.nap_note), UiKit.T_MICRO, MainActivity.MUTED, false);
-        note.setPadding(0, dp(3), 0, 0);
-        c.addView(note);
-        return c;
     }
 
     /** Writes the nap on that shift only; the rest of the day, and every other day, is untouched. */

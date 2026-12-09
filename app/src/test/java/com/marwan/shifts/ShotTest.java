@@ -222,6 +222,61 @@ public class ShotTest {
         }
     }
 
+    /** اتجاه ١: زجاج هادئ — the six screens the sheet draws, in both languages, on the theme row itself. */
+    @Test public void renderCalmGlass() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, UiKit.THEME_CALM_GLASS, true);
+            seed(a);
+            workToday(a);
+            seedPrayer(a);
+            nightToday(a, 0);
+            a.sp.edit().putInt("htl_0", 120).putInt("htu_0", 12).putInt("htl_1", 180).putInt("htu_1", 12).commit();
+            for (int t = 0; t < 4; t++) {
+                a.tab = t;
+                a.render();
+                Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+                shot(a, "calm-" + lang + "-tab" + t);
+            }
+            a.openSettings();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            shot(a, "calm-" + lang + "-settings");
+
+            // the day sheet, over the day it belongs to
+            MainActivity b = open(loc, UiKit.THEME_CALM_GLASS);
+            seed(b);
+            Calendar d = (Calendar) b.today().clone();
+            d.add(Calendar.DAY_OF_MONTH, -2);
+            b.dayDialog(d);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));
+            android.app.Dialog dl = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            View screen = b.getWindow().getDecorView();
+            int w = screen.getWidth() > 0 ? screen.getWidth() : 1080;
+            int h = screen.getHeight() > 0 ? screen.getHeight() : 2200;
+            screen.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            screen.layout(0, 0, w, h);
+            Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas cv = new Canvas(bm);
+            screen.draw(cv);
+            cv.drawColor(0x88000000);
+            View dv = dl.getWindow().getDecorView();
+            int dw = (int) (w * 0.92);
+            dv.measure(View.MeasureSpec.makeMeasureSpec(dw, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
+            int dh = dv.getMeasuredHeight();
+            dv.layout(0, 0, dw, dh);
+            cv.save();
+            cv.translate((w - dw) / 2f, (h - dh) / 2f);
+            dv.draw(cv);
+            cv.restore();
+            FileOutputStream o = new FileOutputStream(new File(outDir(), "calm-" + lang + "-daysheet.png"));
+            bm.compress(Bitmap.CompressFormat.PNG, 100, o);
+            o.close();
+            System.out.println("SHOT calm-" + lang + "-daysheet dialogH=" + dh);
+        }
+    }
+
     @Test public void renderExtras() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
             String lang = loc.startsWith("ar") ? "ar" : "en";
