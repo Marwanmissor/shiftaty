@@ -15,7 +15,7 @@
     <item>July</item><item>August</item><item>September</item><item>October</item><item>November</item><item>December</item>
   </string-array>
   <string-array name="kind_names">
-    <item>Day</item><item>Night</item><item>X</item><item>Off</item><item></item>
+    <item>D</item><item>N</item><item>X</item><item>Off</item><item></item>
     <item>A</item><item>B</item><item></item><item>AC</item><item>BC</item>
   </string-array>
   <string-array name="kind_full">
@@ -32,7 +32,7 @@
   <item>Clinical Calm, night</item>
   </string-array>
   <string-array name="status_names">
-    <item>Arrived early</item><item>Late</item><item>Deducted</item><item>Leave</item><item>Absence</item>
+    <item>Early</item><item>Late</item><item>Deduct</item><item>Leave</item><item>Absent</item>
   </string-array>
   <string name="k0">"Export"</string>
   <string name="k1">"Clear all wishes"</string>

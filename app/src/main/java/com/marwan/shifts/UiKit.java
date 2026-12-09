@@ -486,6 +486,10 @@ abstract class UiKit extends Activity {
         }
         return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
     }
+    /** The ink that reads on a solid fill: dark on a light accent, light on a dark one. */
+    static int inkOnSolid(int fill) {
+        return contrast(0xFF000000, fill) >= contrast(0xFFFFFFFF, fill) ? 0xFF000000 : 0xFFFFFFFF;
+    }
     static double contrast(int a, int b) {
         double la = relLum(a), lb = relLum(b);
         return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
