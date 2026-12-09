@@ -16,6 +16,11 @@ import java.util.List;
 
 public class Reminder extends BroadcastReceiver {
     static final String ACT_REMIND = "com.marwan.shifts.REMIND", ACT_PRE = "com.marwan.shifts.PRE", ACT_DAILY = "com.marwan.shifts.DAILY", ACT_MIDNIGHT = "com.marwan.shifts.MIDNIGHT";
+    static final String ACT_PRAYER = "com.marwan.shifts.PRAYER", ACT_SYNC = "com.marwan.shifts.SYNC";
+    /** The codes of the prayer alarms currently booked, so the next pass can clear the old ones. */
+    static final String PRAY_CODES = "pray_codes";
+    /** Half an hour before the prayer, which is the pre-adhan reminder. */
+    static final long PRAY_PRE_MS = 30 * 60 * 1000L;
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("shifts", Context.MODE_PRIVATE); }
 
@@ -130,6 +135,95 @@ public class Reminder extends BroadcastReceiver {
         } catch (Exception ignored) {}
     }
 
+    // ---- prayer alerts: five a day, each one its own switch, fired at the time the source gave ----
+    static boolean prayOn(SharedPreferences sp, int i) { return sp.getBoolean("prayOn" + i, true); }
+    static boolean prayPre(SharedPreferences sp, int i) { return sp.getBoolean("prayPre" + i, false); }
+
+    /**
+     * Books the next two days of prayer alerts from the stored times. A prayer whose time has already gone today is
+     * skipped, so this is safe to call as often as anything changes.
+     */
+    static synchronized void schedulePrayers(Context ctx) {
+        try {
+            SharedPreferences sp = sp(ctx);
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            for (String c : sp.getString(PRAY_CODES, "").split(",")) {
+                if (c.length() == 0) continue;
+                try {
+                    PendingIntent old = pi(ctx, Integer.parseInt(c), new Intent(ctx, Reminder.class).setAction(ACT_PRAYER), PendingIntent.FLAG_NO_CREATE);
+                    if (old != null) { am.cancel(old); old.cancel(); }
+                } catch (Exception ignored) {}
+            }
+            StringBuilder codes = new StringBuilder();
+            if (!sp.getBoolean("prayOn", true)) { sp.edit().putString(PRAY_CODES, "").apply(); return; }
+            java.util.Map<String, String[]> cache = PrayerCache.days(sp);
+            long now = System.currentTimeMillis();
+            Calendar day = Calendar.getInstance();
+            day.set(Calendar.HOUR_OF_DAY, 0); day.set(Calendar.MINUTE, 0); day.set(Calendar.SECOND, 0); day.set(Calendar.MILLISECOND, 0);
+            for (int d = 0; d < 2; d++, day.add(Calendar.DAY_OF_MONTH, 1)) {
+                String key = PrayerCache.key(day);
+                String[] t = cache.get(key);
+                if (t == null) continue;
+                for (int i = 0; i < t.length; i++) {
+                    if (!prayOn(sp, i)) continue;
+                    int m = Prayer.min(t[i]);
+                    if (m < 0) continue;
+                    long at = day.getTimeInMillis() + m * 60000L;
+                    Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRAYER).putExtra("idx", i).putExtra("day", key);
+                    if (at > now) {
+                        int code = 3000 + d * 20 + i * 2;
+                        PendingIntent p = pi(ctx, code, new Intent(in).putExtra("pre", false), PendingIntent.FLAG_UPDATE_CURRENT);
+                        if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+                        else am.set(AlarmManager.RTC_WAKEUP, at, p);
+                        if (codes.length() > 0) codes.append(',');
+                        codes.append(code);
+                    }
+                    if (prayPre(sp, i) && at - PRAY_PRE_MS > now) {
+                        int code = 3001 + d * 20 + i * 2;
+                        PendingIntent p = pi(ctx, code, new Intent(in).putExtra("pre", true), PendingIntent.FLAG_UPDATE_CURRENT);
+                        if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at - PRAY_PRE_MS, p);
+                        else am.set(AlarmManager.RTC_WAKEUP, at - PRAY_PRE_MS, p);
+                        if (codes.length() > 0) codes.append(',');
+                        codes.append(code);
+                    }
+                }
+            }
+            sp.edit().putString(PRAY_CODES, codes.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    /** The twice a day trip to the network, morning and evening. */
+    static void scheduleSync(Context ctx) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        for (int k = 0; k < Sync.HOURS.length; k++) {
+            PendingIntent pi = pi(ctx, 12 + k, new Intent(ctx, Reminder.class).setAction(ACT_SYNC), PendingIntent.FLAG_UPDATE_CURRENT);
+            am.cancel(pi);
+            Calendar c = Calendar.getInstance();
+            c.set(Calendar.HOUR_OF_DAY, Sync.HOURS[k]); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0);
+            if (c.getTimeInMillis() <= System.currentTimeMillis()) c.add(Calendar.DAY_OF_MONTH, 1);
+            am.setInexactRepeating(AlarmManager.RTC_WAKEUP, c.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pi);
+        }
+    }
+
+    static void notifyPrayer(Context ctx, int idx, boolean pre, String time) {
+        String name = Loc.s(prayerName(idx));
+        String when = Prayer.fmt12(time, !Loc.en);
+        if (!Loc.en) when = Extras.arDigits(when);
+        String title = pre ? Loc.s(R.string.pray_pre_title) : Loc.s(R.string.pray_title);
+        String text = pre ? Loc.f(R.string.pray_pre_line, name, when) : Loc.f(R.string.pray_now_line, name, when);
+        notifyMsg(ctx, "prayer", Loc.s(R.string.ch_prayer), 700 + idx, title, text, false);
+    }
+
+    static int prayerName(int idx) {
+        switch (idx) {
+            case 0: return R.string.pray_fajr;
+            case 1: return R.string.pray_dhuhr;
+            case 2: return R.string.pray_asr;
+            case 3: return R.string.pray_maghrib;
+            default: return R.string.pray_isha;
+        }
+    }
+
     static void notifyMsg(Context ctx, String chan, String chanName, int id, String title, String text, boolean openReq) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification.Builder b;
@@ -180,11 +274,27 @@ public class Reminder extends BroadcastReceiver {
             schedule(ctx, sp.getBoolean("remind", false));
             scheduleDaily(ctx);
             scheduleMidnight(ctx);
+            scheduleSync(ctx);
+            schedulePrayers(ctx);
             rescheduleAll(ctx);
             ShiftWidget.refresh(ctx);
             return;
         }
-        if (ACT_MIDNIGHT.equals(a)) { ShiftWidget.refresh(ctx); return; }
+        if (ACT_MIDNIGHT.equals(a)) { ShiftWidget.refresh(ctx); schedulePrayers(ctx); return; }
+        if (ACT_SYNC.equals(a)) {
+            new Thread(() -> { try { Sync.run(ctx); } catch (Throwable ignored) {} }, "sync").start();
+            return;
+        }
+        if (ACT_PRAYER.equals(a)) {
+            int idx = in.getIntExtra("idx", -1);
+            boolean pre = in.getBooleanExtra("pre", false);
+            if (idx < 0 || idx > 4 || !sp.getBoolean("prayOn", true) || !prayOn(sp, idx)) return;
+            if (pre && !prayPre(sp, idx)) return;
+            String[] t = PrayerCache.day(sp, in.getStringExtra("day"));
+            if (t == null || idx >= t.length) return;
+            notifyPrayer(ctx, idx, pre, t[idx]);
+            return;
+        }
         if (ACT_PRE.equals(a)) {
             String key = in.getStringExtra("k");
             int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), off = in.getIntExtra("off", 12);

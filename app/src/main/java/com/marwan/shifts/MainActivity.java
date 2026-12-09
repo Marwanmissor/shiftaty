@@ -164,6 +164,12 @@ public class MainActivity extends DialogLayer {
         WORK.execute(() -> {
             try { Reminder.scheduleDaily(appc); Reminder.rescheduleAll(appc); Reminder.scheduleMidnight(appc); ShiftWidget.refresh(appc); } catch (Exception ignored) {}
         });
+        // the twice a day trip to the network: the release check and the prayer month, off the main thread
+        WORK.execute(() -> {
+            if (!Sync.due(appc)) return;
+            try { Sync.run(appc); } catch (Throwable ignored) {}
+            runOnUiThread(this::render);
+        });
         if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(this::openSettings);
     }
 
@@ -565,6 +571,37 @@ public class MainActivity extends DialogLayer {
             }
         }
         return super.dispatchTouchEvent(e);
+    }
+
+    // ---------- updates ----------
+
+    /** True while a check or a download is running, so the card can say so and the button cannot be pressed twice. */
+    volatile boolean updChecking;
+
+    /** Asks GitHub for the newest release off the main thread, then redraws the card with what came back. */
+    void checkUpdates() {
+        if (updChecking) return;
+        updChecking = true;
+        render();
+        WORK.execute(() -> {
+            try { Sync.check(getApplicationContext(), sp, false); } catch (Throwable ignored) {}
+            updChecking = false;
+            runOnUiThread(this::render);
+        });
+    }
+
+    /** Downloads the release on file and hands it to Android's installer; the release page when that fails. */
+    void installUpdate() {
+        if (updChecking) return;
+        updChecking = true;
+        render();
+        WORK.execute(() -> {
+            boolean ok = false;
+            try { ok = Sync.downloadAndInstall(this); } catch (Throwable ignored) {}
+            final boolean done = ok;
+            updChecking = false;
+            runOnUiThread(() -> { if (!done) Sync.openPage(this); render(); });
+        });
     }
 
     // ---------- render ----------

@@ -71,6 +71,7 @@ public class ShotTest {
 
     static MainActivity openQ(String qualifiers, int theme, boolean names) {
         RuntimeEnvironment.setQualifiers(qualifiers);
+        Sync.OFF = true;                 // no render may reach the network
         Context app = RuntimeEnvironment.getApplication();
         android.content.SharedPreferences.Editor ed = app.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
                 .putInt("theme", theme).putBoolean("sbg", true);
@@ -535,6 +536,148 @@ public class ShotTest {
             b.compress(Bitmap.CompressFormat.PNG, 100, o);
             o.close();
             System.out.println("SHOT pattern-" + lang + " dialogH=" + dh);
+        }
+    }
+
+    // ---------- 4.4.4: the prayer times, the nap, the updater, the learned pattern ----------
+
+    /** A month of prayer times in the shape the source gives them, for the month on screen. */
+    static void seedPrayer(MainActivity a) {
+        java.util.LinkedHashMap<String, String[]> m = new java.util.LinkedHashMap<>();
+        Calendar c = (Calendar) a.today().clone();
+        c.set(Calendar.DAY_OF_MONTH, 1);
+        int days = c.getActualMaximum(Calendar.DAY_OF_MONTH);
+        for (int i = 0; i < days; i++, c.add(Calendar.DAY_OF_MONTH, 1))
+            m.put(PrayerCache.key(c), new String[]{"05:0" + (i % 10), "11:59", "15:0" + (i % 10), "17:3" + (i % 10), "19:0" + (i % 10)});
+        PrayerCache.save(a.sp, Sync.monthKey(a.today()), m);
+    }
+
+    /** Today holds a night shift with a nap when nap >= 0, so the nap card has a shift to belong to. */
+    static void nightToday(MainActivity a, int nap) {
+        String tk = a.key(a.today());
+        List<int[]> tl = a.shiftsOnL("d_", tk);
+        tl.clear();
+        tl.add(new int[]{1, 0, 0, nap});
+        a.saveShifts(tk, tl);
+    }
+
+    /** The whole window, drawn after scrolling, so a card below the fold can be looked at. */
+    static void shotAt(MainActivity a, String name, int scrollY) throws Exception {
+        a.tabBar.setSelected(a.tab, false);
+        a.render();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        if (a.sv != null) {
+            a.sv.scrollTo(0, scrollY);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(500));
+        }
+        View v = a.getWindow().getDecorView();
+        int w = v.getWidth() > 0 ? v.getWidth() : 1080;
+        int h = v.getHeight() > 0 ? v.getHeight() : 2200;
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        FileOutputStream o = new FileOutputStream(new File(outDir(), name + ".png"));
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("SHOT " + name + " " + w + "x" + h);
+    }
+
+    /** The prayer card and the nap card, in both languages and all three themes. */
+    @Test public void renderPrayerAndNap() throws Exception {
+        String[] locs = {"ar-rEG", "en-rUS"};
+        int[] themes = {0, 1, UiKit.THEME_AMOLED};
+        String[] names = {"dark", "light", "amoled"};
+        for (int li = 0; li < locs.length; li++) {
+            String lang = li == 0 ? "ar" : "en";
+            for (int ti = 0; ti < themes.length; ti++) {
+                MainActivity a = open(locs[li], themes[ti]);
+                seed(a);
+                seedPrayer(a);
+                nightToday(a, 1);
+                a.tab = 0;
+                shotAt(a, "prayer-" + lang + "-" + names[ti], 0);
+                shotAt(a, "nap-" + lang + "-" + names[ti], 700);
+            }
+        }
+    }
+
+    /** No times saved, and a check that could not reach the network: the two quiet states. */
+    @Test public void renderPrayerEmptyAndOffline() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, 1);
+            seed(a);
+            a.sp.edit().putBoolean(Sync.A_ERR, true).putLong(Sync.A_AT, System.currentTimeMillis()).commit();
+            a.tab = 0;
+            shot(a, "prayer-empty-" + lang);
+            a.openSettings();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            shotAt(a, "updates-offline-" + lang, 100000);
+        }
+    }
+
+    /** The updates card: an update waiting with its note, then the same card with nothing to do. */
+    @Test public void renderUpdatesCard() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, 1);
+            seed(a);
+            a.sp.edit()
+                .putBoolean(Sync.A_ERR, false)
+                .putBoolean(Sync.A_FOUND, true)
+                .putLong(Sync.A_AT, System.currentTimeMillis())
+                .putString(Sync.A_TAG, "v4.4.5")
+                .putString(Sync.A_NAME, "Shiftaty 4.4.5")
+                .putString(Sync.A_BODY, "\u0645\u0627 \u062a\u063a\u064a\u0631\n\u0661. \u0643\u0634\u0648\u0641\u0627\u062a \u0623\u0635\u062d\u0627\u0628\u0643\n\u0662. \u062b\u064a\u0645\u0627\u062a \u0625\u0636\u0627\u0641\u064a\u0629")
+                .putString(Sync.A_APK, "https://example.test/x.apk")
+                .putString(Sync.A_PAGE, "https://example.test/page")
+                .putLong(Sync.A_SIZE, 824591).commit();
+            a.openSettings();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            shotAt(a, "updates-found-" + lang, 100000);
+            a.sp.edit().putBoolean(Sync.A_FOUND, false).putString(Sync.A_TAG, "").commit();
+            shotAt(a, "updates-latest-" + lang, 100000);
+        }
+    }
+
+    /** The day dialog on a night shift: the three nap choices under the attendance marks. */
+    @Test public void renderNapDialog() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, 0);
+            seed(a);
+            nightToday(a, 0);
+            a.dayDialog(a.today());
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            dialogShot(a, "nap-dialog-" + lang);
+        }
+    }
+
+    /** Three months of roster and an empty month: the pattern sheet the calendar offers at the start of a month. */
+    @Test public void renderPatternSheet() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            for (int th : new int[]{0, 1}) {
+                String mode = th == 1 ? "light" : "dark";
+                MainActivity a = open(loc, th);
+                String mk = Sync.monthKey(a.today());
+                String[] w = PatternLearn.window(mk);
+                int[] cycle = {0, 1, 3, 1, 0};
+                Calendar c = PatternLearn.cal(w[0]);
+                int n = PatternLearn.daysBetween(w[0], w[1]);
+                for (int i = 0; i <= n; i++, c.add(Calendar.DAY_OF_MONTH, 1)) {
+                    String k = a.key(c);
+                    int slot = i % cycle.length;
+                    List<int[]> l = a.shiftsOnL("d_", k);
+                    l.clear();
+                    a.putShift(k, l, cycle[slot], cycle[slot] == 3 ? 0 : (slot == 0 || slot == 3 ? 0 : 1));
+                    a.saveShifts(k, l);
+                }
+                a.tab = 1;
+                shot(a, "pattern-sheet-" + lang + "-" + mode);
+            }
         }
     }
 }

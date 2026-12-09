@@ -85,16 +85,23 @@ final class ShiftStore {
         return a;
     }
 
-    /** Reads the status field: one digit is the old single-choice code, two digits are the bit mask. */
+    /** Reads the status field of a whole entry (kind, hospital, then the status digits and any nap token). */
     static int parseStatus(String p) {
-        int rest = p.length() - 2;
-        if (rest <= 0) return 0;
-        if (rest == 1) {
-            int d = p.charAt(2) - '0';
+        if (p == null || p.length() <= 2) return 0;
+        String d = p.substring(2);
+        int n = d.indexOf('n');
+        return parseStatusDigits(n >= 0 ? d.substring(0, n) : d);
+    }
+
+    /** Reads the status digits: one digit is the old single-choice code, two digits are the bit mask. */
+    static int parseStatusDigits(String digits) {
+        if (digits == null || digits.length() == 0) return 0;
+        if (digits.length() == 1) {
+            int d = digits.charAt(0) - '0';
             // old code 4 meant "left fine", which 4.2.2 dropped: it reads back as a plain attended shift
             return (d >= 1 && d <= 4 ? (1 << (d - 1)) : 0) & ~ST_LEFT;
         }
-        int d = (p.charAt(2) - '0') * 10 + (p.charAt(3) - '0');
+        int d = (digits.charAt(0) - '0') * 10 + (digits.charAt(1) - '0');
         return (d & 63) & ~ST_LEFT;
     }
 
@@ -119,6 +126,7 @@ final class ShiftStore {
         for (String p : s.split(",")) {
             if (p.length() < 2 || !dig(p.charAt(0)) || !dig(p.charAt(1))) continue;
             int raw = p.charAt(0) - '0', h = p.charAt(1) - '0';
+            int nap = parseNap(p);
             int k = normKind(raw), st = normStatus(raw, parseStatus(p));
             if (!off(k) && !active[h]) continue;
             // C became the night and leave became an off day, so this entry may now name a shift the day already
@@ -129,8 +137,8 @@ final class ShiftStore {
                 int[] x = r.get(i);
                 if (x[0] == k && x[1] == h && (retired(raw) || remapped.get(i))) { same = i; break; }
             }
-            if (same >= 0) { r.get(same)[2] |= st; continue; }
-            r.add(new int[]{k, h, st});
+            if (same >= 0) { r.get(same)[2] |= st; if (nap >= 0) r.get(same)[3] = nap; continue; }
+            r.add(new int[]{k, h, st, nap});
             remapped.add(retired(raw));
         }
         return r;
@@ -143,8 +151,41 @@ final class ShiftStore {
             sb.append(s[0]).append(s[1]);
             int st = s.length > 2 ? (s[2] & 63) : 0;
             if (st > 0) sb.append(st < 10 ? "0" + st : String.valueOf(st));
+            // the nap is the optional fourth token: n0 and n1 are the two halves of the night, and nothing at all
+            // means it is off, so a day written by 4.4.3 and older still reads exactly as it did
+            int nap = s.length > 3 ? s[3] : -1;
+            if (nap >= 0) sb.append('n').append(nap);
         }
         return sb.toString();
+    }
+
+    // ---- the nap («التشفت»): a three hour window inside a night shift, chosen per shift ----
+    /** nap 0 is 12 to 3, nap 1 is 3 to 6, -1 is off. */
+    static final int NAP_HOURS = 3;
+
+    /** The nap token of one entry, or -1 when it has none. */
+    static int parseNap(String p) {
+        if (p == null) return -1;
+        int n = p.indexOf('n', 2);
+        if (n < 0 || n + 1 >= p.length() || !dig(p.charAt(n + 1))) return -1;
+        int v = p.charAt(n + 1) - '0';
+        return v == 0 || v == 1 ? v : -1;
+    }
+
+    static int napOf(int[] s) { return s != null && s.length > 3 ? s[3] : -1; }
+
+    /** Only a shift that runs into the night has a nap: night, X, AC and BC. Day, A, B and off do not. */
+    static boolean napAllowed(int kind) { return nightType(kind); }
+
+    /** Minutes past the shift day's midnight when the nap starts: 12 to 3 is 1440 to 1620, 3 to 6 is 1620 to 1800. */
+    static int napStartMin(int nap) { return 1440 + (nap == 1 ? 180 : 0); }
+
+    static int napEndMin(int nap) { return napStartMin(nap) + NAP_HOURS * 60; }
+
+    /** The nap as it is written on a day: the entry with its nap set, or a fresh entry when it has none yet. */
+    static int[] withNap(int[] s, int nap) {
+        int[] out = new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, nap};
+        return out;
     }
 
     /**

@@ -114,4 +114,27 @@ public class MigrationTest {
         db.putDay("d_", "2026-12-09", "2004");
         assertEquals("2004", db.getDay("d_", "2026-12-09"));
     }
+
+    /** A 4.4.3 database has no nap column: opening it adds one, and every row it already holds reads as "no nap". */
+    @Test public void theNapColumnIsAddedWithoutTouchingARow() {
+        Context c = RuntimeEnvironment.getApplication();
+        RosterDb.reset();
+        File f = c.getDatabasePath("roster.db");
+        if (f.getParentFile() != null) f.getParentFile().mkdirs();
+        SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(f, null);
+        db.execSQL("CREATE TABLE shifts(id INTEGER PRIMARY KEY AUTOINCREMENT, layer TEXT NOT NULL, date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0)");
+        db.execSQL("CREATE INDEX shifts_day ON shifts(layer, date)");
+        db.execSQL("CREATE TABLE notes(date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(date, kind, hosp))");
+        db.execSQL("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)");
+        db.execSQL("INSERT INTO shifts(layer,date,kind,hosp,status) VALUES('d','2026-12-07',1,0,4)");
+        db.execSQL("INSERT INTO meta(k,v) VALUES('migrated_v1','1')");
+        db.setVersion(3);
+        db.close();
+        RosterDb r = RosterDb.get(c);
+        assertNull(RosterDb.migrationError);
+        assertEquals("1004", r.getDay("d_", "2026-12-07"));        // an old row has no nap, and says so
+        r.putDay("d_", "2026-12-07", "1004n1");                     // a new one is kept, and survives the backup too
+        assertEquals("1004n1", r.getDay("d_", "2026-12-07"));
+        assertEquals("1004n1", r.exportAll().get("d_2026-12-07"));
+    }
 }

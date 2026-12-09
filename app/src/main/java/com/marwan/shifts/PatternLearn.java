@@ -1,0 +1,186 @@
+package com.marwan.shifts;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TimeZone;
+
+/**
+ * Reads the roster he already wrote and finds the cycle in it: a run of day/night/off that repeats. Nothing here
+ * touches Android, the database or the screen, so the arithmetic can be tested on its own.
+ *
+ * The rule the whole feature rests on: this only ever proposes. It fills days that are empty, never overwrites a
+ * shift that exists, and never deletes one.
+ */
+final class PatternLearn {
+    private PatternLearn() {}
+
+    static final int MIN_CYCLE = 2, MAX_CYCLE = 8;
+    /** Below this there is not enough roster to call anything a pattern. */
+    static final int MIN_DAYS = 60;
+    /** A cycle has to explain this much of the roster before it is offered. */
+    static final double MIN_MATCH = 0.7;
+    /** A slot counts as a kind only when that kind holds this much of the slot. */
+    static final double SLOT_CONFIDENCE = 0.7;
+
+    /** One day of the roster as the learner sees it. */
+    static final class Day {
+        final String key; final int kind, hosp, status;
+        Day(String key, int kind, int hosp, int status) { this.key = key; this.kind = kind; this.hosp = hosp; this.status = status; }
+        /** A day he actually worked or was scheduled for: leave and absence are not shifts of the pattern. */
+        boolean worked() { return !ShiftStore.off(kind) && !ShiftStore.noWork(status); }
+    }
+
+    static final class Result {
+        boolean ok;
+        /** Why it was refused: "days", "months" or "match". Empty when ok. */
+        String why = "";
+        int cycle, offset;
+        int[] slotKind = new int[0], slotHosp = new int[0];
+        double match;
+        int fill, unsure;
+        /** The first day of the target month that lands on the start of the cycle. */
+        String start = "";
+        int learnedDays;
+        /** Day key to {kind, hospital} for the empty days the sheet would write. */
+        final LinkedHashMap<String, int[]> fills = new LinkedHashMap<>();
+    }
+
+    // ---- small date arithmetic, in UTC so a daylight saving change can never move a day ----
+    static Calendar cal(String key) {
+        String[] p = key.split("-");
+        Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        c.clear();
+        c.set(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[2]));
+        return c;
+    }
+
+    static String key(Calendar c) {
+        int y = c.get(Calendar.YEAR), m = c.get(Calendar.MONTH) + 1, d = c.get(Calendar.DAY_OF_MONTH);
+        return y + "-" + (m < 10 ? "0" + m : String.valueOf(m)) + "-" + (d < 10 ? "0" + d : String.valueOf(d));
+    }
+
+    static String addDays(String key, int n) {
+        Calendar c = cal(key);
+        c.add(Calendar.DAY_OF_MONTH, n);
+        return key(c);
+    }
+
+    static String addMonths(String key, int n) {
+        Calendar c = cal(key);
+        c.add(Calendar.MONTH, n);
+        return key(c);
+    }
+
+    /** Number of days from a to b (b - a). */
+    static int daysBetween(String a, String b) {
+        return (int) ((cal(b).getTimeInMillis() - cal(a).getTimeInMillis()) / 86400000L);
+    }
+
+    /** The window the learner reads: the three calendar months before the month being filled. */
+    static String[] window(String monthKey) {
+        String first = addMonths(monthKey + "-01", -3);
+        String last = addDays(monthKey + "-01", -1);
+        return new String[]{first, last};
+    }
+
+    /**
+     * @param days     the roster rows for the window, any order
+     * @param monthKey the month being filled, "2026-12"
+     * @param empty    the day keys of that month that hold nothing yet (the only days it may propose for)
+     */
+    static Result learn(List<Day> days, String monthKey, List<String> empty) {
+        Result r = new Result();
+        String[] w = window(monthKey);
+        Map<String, Day> byKey = new HashMap<>();
+        for (Day d : days) if (d != null && d.key != null) byKey.put(d.key, d);
+
+        // one index per day of the window, so a slot is a position in time and not a position in a sparse list
+        int n = daysBetween(w[0], w[1]) + 1;
+        Day[] window = new Day[n];
+        int learned = 0;
+        for (int i = 0; i < n; i++) {
+            window[i] = byKey.get(addDays(w[0], i));
+            if (window[i] != null) learned++;
+        }
+        r.learnedDays = learned;
+
+        List<Integer> work = new ArrayList<>();
+        for (int i = 0; i < n; i++) if (window[i] != null && window[i].worked()) work.add(i);
+        if (learned < MIN_DAYS || work.size() < MIN_DAYS / 2) { r.why = "days"; return r; }
+        if (fullMonths(byKey, w[0], w[1]) < 2) { r.why = "months"; return r; }
+
+        double best = -1;
+        int bestL = 0, bestOff = 0;
+        int[] bestKind = null, bestHosp = null;
+        for (int L = MIN_CYCLE; L <= MAX_CYCLE; L++) {
+            for (int off = 0; off < L; off++) {
+                int[] kind = new int[L], hosp = new int[L];
+                for (int slot = 0; slot < L; slot++) {
+                    // the kind that holds this slot, if one holds it clearly enough
+                    int[] kindCount = new int[10], hospCount = new int[10];
+                    int inSlot = 0;
+                    for (int i : work) {
+                        if ((i + off) % L != slot) continue;
+                        inSlot++;
+                        kindCount[window[i].kind]++;
+                        hospCount[window[i].hosp]++;
+                    }
+                    if (inSlot == 0) { kind[slot] = -1; hosp[slot] = -1; continue; }
+                    int topKind = -1, topKindN = 0;
+                    for (int k = 0; k < 10; k++) if (kindCount[k] > topKindN) { topKindN = kindCount[k]; topKind = k; }
+                    if (topKindN < SLOT_CONFIDENCE * inSlot) { kind[slot] = -1; hosp[slot] = -1; continue; }
+                    int topHosp = -1, topHospN = 0;
+                    for (int h = 0; h < 10; h++) if (hospCount[h] > topHospN) { topHospN = hospCount[h]; topHosp = h; }
+                    kind[slot] = topKind;
+                    hosp[slot] = topHosp;
+                }
+                int matched = 0;
+                for (int i : work) if (window[i].kind == kind[(i + off) % L]) matched++;
+                double ratio = work.isEmpty() ? 0 : matched / (double) work.size();
+                if (ratio > best + 1e-9 || (Math.abs(ratio - best) < 1e-9 && L < bestL)) {
+                    best = ratio; bestL = L; bestOff = off; bestKind = kind; bestHosp = hosp;
+                }
+            }
+        }
+        if (bestL == 0) { r.why = "match"; return r; }
+        r.cycle = bestL; r.offset = bestOff; r.match = best; r.slotKind = bestKind; r.slotHosp = bestHosp;
+        if (best < MIN_MATCH) { r.why = "match"; return r; }
+
+        int unsure = 0;
+        for (int i : work) if (window[i].kind != bestKind[(i + bestOff) % bestL]) unsure++;
+        r.unsure = unsure;
+        r.ok = true;
+
+        // what the sheet would write: empty days of the month only, and only where the cycle names a shift
+        String monthFirst = monthKey + "-01";
+        int base = daysBetween(w[0], monthFirst);        // the month's first day, as an index in the window
+        if (empty != null) for (String k : empty) {
+            if (k == null || !k.startsWith(monthKey)) continue;
+            int i = base + daysBetween(monthFirst, k);
+            int slot = ((i + bestOff) % bestL + bestL) % bestL;
+            int kind = bestKind[slot], hosp = bestHosp[slot];
+            if (kind < 0 || ShiftStore.off(kind) || hosp < 0) continue;
+            r.fills.put(k, new int[]{kind, hosp});
+            if (r.start.length() == 0) r.start = k;
+        }
+        r.fill = r.fills.size();
+        return r;
+    }
+
+    /** How many of the window's calendar months hold at least 20 days of roster: one month is not a pattern. */
+    static int fullMonths(Map<String, Day> byKey, String from, String to) {
+        Map<String, Integer> per = new HashMap<>();
+        for (Map.Entry<String, Day> e : byKey.entrySet()) {
+            if (e.getKey().compareTo(from) < 0 || e.getKey().compareTo(to) > 0) continue;
+            String m = Prayer.monthOf(e.getKey());
+            per.put(m, per.containsKey(m) ? per.get(m) + 1 : 1);
+        }
+        int full = 0;
+        for (int c : per.values()) if (c >= 20) full++;
+        return full;
+    }
+}

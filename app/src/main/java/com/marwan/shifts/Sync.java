@@ -1,0 +1,168 @@
+package com.marwan.shifts;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import java.io.File;
+import java.util.Calendar;
+import java.util.LinkedHashMap;
+
+/**
+ * The twice a day trip to the network: the release check and the prayer month, in that order, on a background
+ * thread. Both are skipped when there is no connection, and neither runs more often than the schedule says.
+ */
+final class Sync {
+    private Sync() {}
+
+    static final String A_AT = "updAt", A_TAG = "updTag", A_NAME = "updName", A_BODY = "updBod",
+            A_APK = "updApk", A_PAGE = "updPage", A_SIZE = "updSize", A_FOUND = "updFound",
+            A_ERR = "updErr", A_NOTIFIED = "updNotified", A_FILE = "updFile";
+    /** The hours the check runs at, local time, morning and evening. */
+    static final int[] HOURS = {8, 20};
+    static final String CH_PRAYER = "prayer", CH_UPDATE = "update";
+    /** Test switch: no test may reach the network, so the whole trip is skipped while this is on. */
+    static volatile boolean OFF;
+    /** How stale the release check may get before opening the app is reason enough to run it again. */
+    static final long MAX_AGE = 4 * 3600 * 1000L;
+
+    /** True when something is worth a trip: a month of times we do not hold, or the check has not run for hours. */
+    static boolean due(Context c) {
+        if (OFF) return false;
+        SharedPreferences sp = sp(c);
+        if (!PrayerCache.covers(sp, thisMonth())) return true;
+        long last = sp.getLong(A_AT, 0);
+        return System.currentTimeMillis() - last > MAX_AGE;
+    }
+
+    static SharedPreferences sp(Context c) { return c.getSharedPreferences("shifts", Context.MODE_PRIVATE); }
+
+    static String monthKey(Calendar c) {
+        int m = c.get(Calendar.MONTH) + 1;
+        return c.get(Calendar.YEAR) + "-" + (m < 10 ? "0" + m : String.valueOf(m));
+    }
+
+    static String thisMonth() { return monthKey(Calendar.getInstance()); }
+
+    static String nextMonth() {
+        Calendar c = Calendar.getInstance();
+        c.add(Calendar.MONTH, 1);
+        return monthKey(c);
+    }
+
+    /** Both calls, on the caller's background thread. Safe to call when offline. */
+    static void run(Context c) {
+        SharedPreferences sp = sp(c);
+        if (!Net.online(c)) {
+            sp.edit().putBoolean(A_ERR, true).putLong(A_AT, System.currentTimeMillis()).apply();
+            return;
+        }
+        check(c, sp, true);
+        fetch(c, sp, thisMonth());
+        fetch(c, sp, nextMonth());
+    }
+
+    /** The release check. Returns true when the newest release is newer than the one running. */
+    static boolean check(Context c, SharedPreferences sp, boolean notify) {
+        Update.Info i = Update.parse(Net.get(Update.api()));
+        if (i == null) {
+            sp.edit().putBoolean(A_ERR, true).putLong(A_AT, System.currentTimeMillis()).apply();
+            return false;
+        }
+        boolean found = Update.isNewer(i, BuildConfig.VERSION_NAME);
+        sp.edit().putLong(A_AT, System.currentTimeMillis()).putBoolean(A_ERR, false).putBoolean(A_FOUND, found)
+          .putString(A_TAG, i.tag).putString(A_NAME, i.name).putString(A_BODY, i.summary())
+          .putString(A_APK, i.apkUrl).putString(A_PAGE, i.pageUrl).putLong(A_SIZE, i.size).apply();
+        if (found && notify && !i.tag.equals(sp.getString(A_NOTIFIED, ""))) {
+            sp.edit().putString(A_NOTIFIED, i.tag).apply();
+            notifyUpdate(c, i);
+        }
+        return found;
+    }
+
+    /** One month of prayer times, only when it is not already stored. */
+    static boolean fetch(Context c, SharedPreferences sp, String month) {
+        if (month == null || month.length() < 7) return false;
+        if (PrayerCache.covers(sp, month)) return true;
+        LinkedHashMap<String, String[]> m = Prayer.parseMonth(Net.get(PrayerCache.url(month)));
+        if (m.isEmpty()) return false;
+        PrayerCache.save(sp, month, m);
+        Reminder.schedulePrayers(c);
+        return true;
+    }
+
+    /** A quiet note that a new release is on GitHub. The settings button stays the explicit path. */
+    static void notifyUpdate(Context c, Update.Info i) {
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(CH_UPDATE, Loc.s(R.string.ch_update), NotificationManager.IMPORTANCE_LOW);
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+            }
+            Loc.attach(c);
+            Intent in = new Intent(Intent.ACTION_VIEW, Uri.parse(i.pageUrl));
+            in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent pi = PendingIntent.getActivity(c, 9101, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH_UPDATE) : new Notification.Builder(c);
+            b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(Loc.s(R.string.upd_new_title))
+             .setContentText(Loc.f(R.string.upd_new_line, Version.plain(i.tag))).setAutoCancel(true).setContentIntent(pi);
+            nm.notify(9101, b.build());
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Fetches the APK of the release on file and hands it to Android's installer. Returns true when the installer
+     * was opened; the caller falls back to the release page when it is not.
+     */
+    static boolean downloadAndInstall(final MainActivity a) {
+        final SharedPreferences sp = a.sp;
+        final String url = sp.getString(A_APK, "");
+        if (url.length() == 0) return false;
+        File dir = new File(a.getCacheDir(), "export");
+        dir.mkdirs();
+        final File out = new File(dir, "shiftaty-update.apk");
+        try { if (out.exists()) out.delete(); } catch (Throwable ignored) {}
+        long n = Net.download(url, out);
+        if (n <= 0 || !out.isFile() || out.length() == 0) { try { out.delete(); } catch (Throwable ignored) {} return false; }
+        // the file must be this app, signed the same, and newer than what is running: never install something else
+        try {
+            android.content.pm.PackageInfo pi = a.getPackageManager().getPackageArchiveInfo(out.getAbsolutePath(), 0);
+            if (pi == null || !a.getPackageName().equals(pi.packageName)) { out.delete(); return false; }
+            long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+            if (code <= BuildConfig.VERSION_CODE) { out.delete(); return false; }
+        } catch (Throwable t) { return false; }
+        sp.edit().putString(A_FILE, out.getAbsolutePath()).apply();
+        return install(a, out);
+    }
+
+    /** Opens the system installer for the downloaded file. */
+    static boolean install(MainActivity a, File apk) {
+        try {
+            Uri u = Uri.parse("content://" + a.getPackageName() + ".files/" + apk.getName());
+            Intent in = new Intent(Intent.ACTION_VIEW);
+            in.setDataAndType(u, "application/vnd.android.package-archive");
+            in.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            a.startActivity(in);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** The release page, for when the installer cannot be opened. */
+    static void openPage(MainActivity a) {
+        try {
+            String page = a.sp.getString(A_PAGE, "");
+            if (page.length() == 0) page = "https://github.com/" + BuildConfig.UPDATE_REPO + "/releases/latest";
+            Intent in = new Intent(Intent.ACTION_VIEW, Uri.parse(page));
+            a.startActivity(in);
+        } catch (Throwable ignored) {}
+    }
+}

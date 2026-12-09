@@ -22,7 +22,7 @@ public class FileProv extends ContentProvider {
         c.addRow(new Object[]{x.getName(), x.length()});
         return c;
     }
-    @Override public String getType(Uri u) { String n = u.getLastPathSegment(); return n.endsWith(".pdf") ? "application/pdf" : n.endsWith(".json") ? "application/json" : n.endsWith(".ics") ? "text/calendar" : "image/png"; }
+    @Override public String getType(Uri u) { String n = u.getLastPathSegment(); return n.endsWith(".apk") ? "application/vnd.android.package-archive" : n.endsWith(".pdf") ? "application/pdf" : n.endsWith(".json") ? "application/json" : n.endsWith(".ics") ? "text/calendar" : "image/png"; }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }
     @Override public int delete(Uri u, String s, String[] a) { return 0; }
     @Override public int update(Uri u, ContentValues v, String s, String[] a) { return 0; }
