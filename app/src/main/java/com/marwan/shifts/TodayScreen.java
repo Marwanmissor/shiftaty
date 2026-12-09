@@ -15,12 +15,14 @@ class TodayScreen extends Screen {
         Calendar td = a.today(), ps = a.periodStart(), pe = a.periodEnd();
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
         int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        String greet = hr < 5 ? Loc.s(R.string.s261) : hr < 12 ? Loc.s(R.string.s262) : hr < 17 ? Loc.s(R.string.s263) : hr < 21 ? Loc.s(R.string.s264) : Loc.s(R.string.s265);
+        // the header's small line: a plain greeting, the way the approved render has it (no question, no emoji)
+        String greet = Loc.s(hr >= 5 && hr < 17 ? R.string.s262 : R.string.s264);
         String title = MainActivity.ar(td.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[td.get(Calendar.MONTH)]
                 + " " + MainActivity.ar(td.get(Calendar.YEAR));
         root.addView(headerRow(greet, title, Hijri.label(td), iconBtnGlyph(Glyphs.GEAR, Loc.s(R.string.k76), v -> a.openSettings())));
         root.addView(basmala(root));
         root.addView(hero(g, ps, pe, td));
+        root.addView(todayCard(td));
         root.addView(nextCard(td));
         root.addView(weekStrip(td));
         View ec = a.qk.emptyCard(pe, td, g.cnt);
@@ -73,7 +75,7 @@ class TodayScreen extends Screen {
         final TextView bd = a.tv(a.duNum(done), 34, MainActivity.GREEN, true);
         big.addView(bd);
         if (a.curAnim) Glass.countUp(bd, done, 280, v -> a.duNum(Math.floor(v * 2) / 2.0));
-        big.addView(a.tv(ht > 0 ? Loc.s(R.string.s268) + a.du(ht) : " " + a.duUnit(), 14, MainActivity.TXT, false));
+        big.addView(a.tv(ht > 0 ? Loc.s(R.string.s268) + a.du(ht) : " " + a.duUnit((int) Math.round(done)), 14, MainActivity.TXT, false));
         col.addView(big);
         TextView st;
         double rem = ht - done;   // the line under "worked" is about the worked hours, not the plan
@@ -122,106 +124,124 @@ class TodayScreen extends Screen {
 
     String left(long ms) {
         long mins = Math.max(1, ms / 60000L);
-        long h = mins / 60, m = mins % 60;
-        return (h > 0 ? a.ar((int) h) + Loc.s(R.string.cd_h) : "") + (m > 0 ? (h > 0 ? " " : "") + a.ar((int) m) + Loc.s(R.string.cd_m) : "");
+        long d = mins / 1440, h = (mins % 1440) / 60, m = mins % 60;
+        StringBuilder sb = new StringBuilder();
+        if (d > 0) sb.append(Loc.plural((int) d, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many));
+        if (h > 0) sb.append(sb.length() > 0 ? (Loc.en ? " " : " و") : "").append(a.ar((int) h)).append(Loc.s(R.string.cd_h));
+        if (m > 0 || sb.length() == 0) sb.append(sb.length() > 0 ? " " : "").append(a.ar((int) m)).append(Loc.s(R.string.cd_m));
+        return sb.toString();
     }
 
-    /** The shift running right now (with how long is left), or else the next one that has not started. Null when none in 8 days. */
-    View countdown() {
+    /** Today's work shifts: leave and absence are on the roster but are not shifts he will work. */
+    List<int[]> work(Calendar d) {
+        List<int[]> out = new java.util.ArrayList<int[]>();
+        for (int[] s : a.shiftsOnL("d_", MainActivity.key(d)))
+            if (!MainActivity.off(s[0]) && !(s.length > 2 && ShiftStore.noWork(s[2]))) out.add(s);
+        return out;
+    }
+
+    /** The small day line both cards open with, so the two read the same. */
+    TextView dayLine(Calendar d, int days) {
+        String w = days == 0 ? Loc.s(R.string.k81) : days == 1 ? Loc.s(R.string.k82)
+                : MainActivity.DAYS[(d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7];
+        TextView t = a.tv(w + " " + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[d.get(Calendar.MONTH)], 12, MainActivity.MUTED, false);
+        t.setPadding(0, dp(4), 0, 0);
+        return t;
+    }
+
+    TextView shiftName(int[] s) {
+        TextView t = a.tv(MainActivity.KIND_NAME[s[0]] + "  ·  " + a.hospName(s[1]), 20, a.hospText(s[1]), true);
+        t.setPadding(0, dp(8), 0, 0);
+        return t;
+    }
+
+    /** The shift the today card is showing, so the next card never repeats it. */
+    private long shownStart;
+
+    /** شيفتك النهاردة: today's own shift and where it stands right now (running, coming, finished, or a day off). */
+    View todayCard(Calendar td) {
+        shownStart = 0;
         final long now = System.currentTimeMillis();
-        // a shift that is on right now, including last night's one that runs into this morning
-        for (int back = 1; back >= 0; back--) {
-            Calendar d = a.today(); d.add(Calendar.DAY_OF_MONTH, -back);
-            for (int[] s : a.shiftsOnL("d_", MainActivity.key(d))) {
-                if (MainActivity.off(s[0]) || (s.length > 2 && ShiftStore.noWork(s[2]))) continue;
-                long st = at(d, ShiftStore.START_MIN[s[0]]), en = at(d, ShiftStore.END_MIN[s[0]]);
-                if (st <= now && now < en) return runningBlock(s, st, en);
-            }
+        LinearLayout c = a.card(0);
+        c.addView(a.tv(Loc.s(R.string.tc_today), 13, MainActivity.MUTED, true));
+        c.addView(dayLine(td, 0));
+
+        int[] cur = null, soon = null, past = null;
+        long cs = 0, ce = 0, ss = 0, pe = 0;
+        Calendar y = (Calendar) td.clone(); y.add(Calendar.DAY_OF_MONTH, -1);
+        for (int[] s : work(y)) {           // last night's shift, when it runs into this morning
+            long st = at(y, ShiftStore.START_MIN[s[0]]), en = at(y, ShiftStore.END_MIN[s[0]]);
+            if (st <= now && now < en) { cur = s; cs = st; ce = en; }
         }
-        Calendar d = a.today();
-        for (int i = 0; i < 8; i++, d.add(Calendar.DAY_OF_MONTH, 1)) {
-            long best = Long.MAX_VALUE; int[] bs = null;
-            for (int[] s : a.shiftsOnL("d_", MainActivity.key(d))) {
-                if (MainActivity.off(s[0]) || (s.length > 2 && ShiftStore.noWork(s[2]))) continue;   // leave or absence: not worked
-                long t = at(d, ShiftStore.START_MIN[s[0]]);
-                if (t > now && t < best) { best = t; bs = s; }
-            }
-            if (bs != null) return nextBlock(bs, best);
+        for (int[] s : work(td)) {
+            long st = at(td, ShiftStore.START_MIN[s[0]]), en = at(td, ShiftStore.END_MIN[s[0]]);
+            if (st <= now && now < en) { if (cur == null || st > cs) { cur = s; cs = st; ce = en; } }
+            else if (st > now) { if (soon == null || st < ss) { soon = s; ss = st; } }
+            else if (en <= now) { if (past == null || en > pe) { past = s; pe = en; } }
         }
-        return null;
+
+        if (cur != null) {
+            shownStart = cs;
+            c.addView(shiftName(cur));
+            c.addView(a.tv(range(cur[0]), 12, MainActivity.MUTED, false));
+            long total = Math.max(1, (ce - cs) / 60000L), done = Math.max(0, Math.min(total, (now - cs) / 60000L));
+            c.addView(a.bar(done, done, (int) total));
+            final long en = ce;
+            TextView st = a.tv("", 15, MainActivity.GREEN, true);
+            live(st, () -> Loc.f(R.string.now_ends, left(Math.max(60000L, en - System.currentTimeMillis()))));
+            c.addView(st);
+        } else if (soon != null) {
+            shownStart = ss;
+            c.addView(shiftName(soon));
+            c.addView(a.tv(range(soon[0]), 12, MainActivity.MUTED, false));
+            final long start = ss;
+            TextView st = a.tv("", 15, MainActivity.CYAN, true);
+            live(st, () -> Loc.f(R.string.tc_in, left(Math.max(60000L, start - System.currentTimeMillis()))));
+            c.addView(st);
+        } else if (past != null) {
+            c.addView(shiftName(past));
+            c.addView(a.tv(range(past[0]), 12, MainActivity.MUTED, false));
+            c.addView(a.tv(Loc.s(R.string.tc_ended), 15, MainActivity.MUTED, true));
+        } else {
+            TextView off = a.tv(Loc.s(R.string.tc_off), 20, MainActivity.TXT, true);
+            off.setPadding(0, dp(8), 0, 0);
+            c.addView(off);
+            c.addView(a.tv(Loc.s(R.string.tc_rest), 14, MainActivity.MUTED, false));
+        }
+        a.qk.attendance(c, td);
+        return c;
     }
 
-    View runningBlock(int[] s, final long st, final long en) {
-        LinearLayout b = new LinearLayout(a);
-        b.setOrientation(LinearLayout.VERTICAL);
-        b.setPadding(0, dp(8), 0, dp(2));
-        b.addView(a.tv("● " + Loc.s(R.string.now_title), 12, MainActivity.GREEN, true));
-        TextView ti = a.tv(MainActivity.KIND_NAME[s[0]] + "  ·  " + a.hospName(s[1]), 20, a.hospText(s[1]), true);
-        ti.setPadding(0, dp(4), 0, 0);
-        b.addView(ti);
-        b.addView(a.tv(range(s[0]), 12, MainActivity.MUTED, false));
-        long total = Math.max(1, (en - st) / 60000L), done = Math.max(0, Math.min(total, (System.currentTimeMillis() - st) / 60000L));
-        b.addView(a.bar(done, done, (int) total));
-        TextView ends = a.tv("", 14, MainActivity.GREEN, true);
-        live(ends, () -> Loc.f(R.string.now_ends, left(Math.max(60000L, en - System.currentTimeMillis()))));
-        b.addView(ends);
-        return b;
-    }
-
-    View nextBlock(int[] s, final long start) {
-        LinearLayout b = new LinearLayout(a);
-        b.setOrientation(LinearLayout.VERTICAL);
-        b.setPadding(0, dp(8), 0, dp(2));
-        TextView t = a.tv("", 20, MainActivity.CYAN, true);
-        live(t, () -> Loc.f(R.string.cd_fmt, left(Math.max(60000L, start - System.currentTimeMillis()))));
-        b.addView(t);
-        TextView w = a.tv(MainActivity.KIND_NAME[s[0]] + "  ·  " + a.hospName(s[1]), 14, a.hospText(s[1]), true);
-        w.setPadding(0, dp(3), 0, 0);
-        b.addView(w);
-        b.addView(a.tv(range(s[0]), 12, MainActivity.MUTED, false));
-        return b;
-    }
-
+    /** شيفتك الجاي: the next shift still to come, in the same shape as today's card. */
     View nextCard(Calendar td) {
-        LinearLayout nc = a.card(0);
-        nc.addView(a.tv(Loc.s(R.string.s278), 13, MainActivity.MUTED, true));
-        View cdn = countdown();
-        if (cdn != null) nc.addView(cdn);
-        String[] lbl = {Loc.s(R.string.k81),Loc.s(R.string.k82)};
-        for (int i = 0; i < 2; i++) {
-            Calendar d = (Calendar) td.clone(); d.add(Calendar.DAY_OF_MONTH, i);
-            List<int[]> l = a.shiftsOnL("d_", MainActivity.key(d));
-            LinearLayout row = new LinearLayout(a);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(i == 0 ? 10 : 12), 0, 0);
-            TextView dl = a.tv(lbl[i], 15, MainActivity.TXT, true);
-            row.addView(dl, new LinearLayout.LayoutParams(dp(76), -2));
-            if (l.isEmpty()) row.addView(a.tv(Loc.s(R.string.s13), 15, MainActivity.MUTED, false));
-            else {
-                LinearLayout col = new LinearLayout(a);
-                col.setOrientation(LinearLayout.VERTICAL);
-                for (int[] s : l) { LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2); bp.bottomMargin = dp(4); col.addView(badge(s, true), bp); }
-                row.addView(col);
+        final long now = System.currentTimeMillis();
+        LinearLayout c = a.card(0);
+        c.addView(a.tv(Loc.s(R.string.tc_next), 13, MainActivity.MUTED, true));
+        Calendar d = (Calendar) td.clone();
+        boolean found = false;
+        for (int i = 0; i < 40 && !found; i++, d.add(Calendar.DAY_OF_MONTH, 1)) {
+            long best = Long.MAX_VALUE; int[] bs = null;
+            for (int[] s : work(d)) {
+                long st = at(d, ShiftStore.START_MIN[s[0]]);
+                if (st == shownStart) continue;   // already on the card above
+                if (st > now && st < best) { best = st; bs = s; }
             }
-            nc.addView(row);
-            if (i == 0) a.qk.attendance(nc, d);
+            if (bs == null) continue;
+            found = true;
+            c.addView(dayLine(d, i));
+            c.addView(shiftName(bs));
+            c.addView(a.tv(range(bs[0]), 12, MainActivity.MUTED, false));
+            final long start = best;
+            TextView st = a.tv("", 15, MainActivity.CYAN, true);
+            live(st, () -> Loc.f(R.string.tc_in, left(Math.max(60000L, start - System.currentTimeMillis()))));
+            c.addView(st);
         }
-        Calendar nx0 = (Calendar) td.clone(); nx0.add(Calendar.DAY_OF_MONTH, 2);
-        for (int q = 0; q < 40; q++, nx0.add(Calendar.DAY_OF_MONTH, 1)) {
-            List<int[]> ql = a.shiftsOnL("d_", MainActivity.key(nx0));
-            boolean wk = false;
-            for (int[] x : ql) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) wk = true;
-            if (wk) {
-                int wdn = (nx0.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-                StringBuilder sb2 = new StringBuilder();
-                for (int[] x : ql) { if (sb2.length() > 0) sb2.append(" + "); sb2.append(a.shiftLabel(x)); }
-                TextView nt = a.tv(Loc.s(R.string.s260) + MainActivity.DAYS[wdn] + " " + MainActivity.ar(nx0.get(Calendar.DAY_OF_MONTH)) + " — " + sb2, 13, MainActivity.MUTED, false);
-                nt.setPadding(0, dp(6), 0, 0);
-                nc.addView(nt);
-                break;
-            }
+        if (!found) {
+            TextView t = a.tv(Loc.s(R.string.tc_none), 15, MainActivity.MUTED, false);
+            t.setPadding(0, dp(8), 0, 0);
+            c.addView(t);
         }
-        return nc;
+        return c;
     }
 
     /** Seven glass capsules for the next seven days. */
