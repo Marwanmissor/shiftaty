@@ -68,4 +68,34 @@ public class StringKeyTest {
             while (m.find()) out.add(m.group(1));
         }
     }
+
+    /** The same walk over the resources: a string a layout or the manifest names is used, not dead. */
+    static void collectRes(File dir, Set<String> out) throws Exception {
+        File[] fs = dir.listFiles();
+        if (fs == null) return;
+        for (File f : fs) {
+            if (f.isDirectory()) { collectRes(f, out); continue; }
+            if (!f.getName().endsWith(".xml")) continue;
+            String s = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            Matcher m = Pattern.compile("@string/([A-Za-z0-9_]+)").matcher(s);
+            while (m.find()) out.add(m.group(1));
+        }
+    }
+
+    /**
+     * A string nobody asks for is dead weight that still gets translated, and the two-language check above cannot see
+     * it: it only compares the files with each other. This one asks whether anything in the app or its resources still
+     * names the key.
+     */
+    @Test public void everyDeclaredStringIsUsed() throws Exception {
+        File app = module();
+        Set<String> declared = names(new File(app, "src/main/res/values/strings.xml"));
+        Set<String> used = new LinkedHashSet<>();
+        collect(new File(app, "src/main/java"), used);
+        collectRes(new File(app, "src/main/res"), used);
+        collectRes(new File(app, "src/main"), used);
+        Set<String> dead = new TreeSet<>(declared);
+        dead.removeAll(used);
+        assertTrue("declared and never asked for: " + dead, dead.isEmpty());
+    }
 }
