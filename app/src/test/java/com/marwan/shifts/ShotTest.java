@@ -63,6 +63,25 @@ public class ShotTest {
         }
     }
 
+    /** The period before this one, so the month-over-month card has something to compare against in both languages. */
+    static void seedPrev(MainActivity a) {
+        int keep = a.periodOffset;
+        a.periodOffset = keep - 1;
+        Calendar ps = a.periodStart(), pe = a.periodEnd();
+        a.periodOffset = keep;
+        Calendar c = (Calendar) ps.clone();
+        int i = 0;
+        while (!c.after(pe)) {
+            String k = a.key(c);
+            int kind = i % 4 == 1 ? 3 : (i % 3 == 0 ? 0 : 1);
+            List<int[]> l = a.shiftsOnL("d_", k);
+            a.putShift(k, l, kind, i % 2);
+            a.saveShifts(k, l);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+            i++;
+        }
+    }
+
     /** Three months of one plain weekly rhythm, so the month screen has a pattern to offer. */
     static void seedRhythm(MainActivity a) {
         Calendar c = (Calendar) a.periodStart().clone();
@@ -201,6 +220,7 @@ public class ShotTest {
             String lang = loc.startsWith("ar") ? "ar" : "en";
             MainActivity a = open(loc, UiKit.THEME_AMOLED);
             seed(a);
+            seedPrev(a);
             workToday(a);
             for (int t = 0; t < 4; t++) {
                 a.tab = t;
@@ -250,6 +270,7 @@ public class ShotTest {
             String lang = loc.startsWith("ar") ? "ar" : "en";
             MainActivity a = open(loc, theme, true);
             seed(a);
+            seedPrev(a);
             workToday(a);
             seedPrayer(a);
             nightToday(a, 0);

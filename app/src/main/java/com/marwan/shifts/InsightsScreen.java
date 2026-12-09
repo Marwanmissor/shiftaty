@@ -28,6 +28,9 @@ class InsightsScreen extends Screen {
         return c;
     }
 
+    /** A figure with its sign, or a range, kept in reading order inside an Arabic paragraph. */
+    String ltr(String t) { return Loc.en ? t : "\u202A" + t + "\u202C"; }
+
     /** Days with the word agreeing with the count, for the leave note. */
     String daysWord(int n) {
         // one day is said as a word, not as «١ يوم»
@@ -129,9 +132,10 @@ class InsightsScreen extends Screen {
         twoLp.topMargin = dp(10);
         two.setLayoutParams(twoLp);
         // with no last month to compare against, the card states the month itself rather than a delta from nothing
+        // a signed figure and a range of figures read left to right even in Arabic, so they carry an isolate
         two.addView(figCard(Loc.s(R.string.stat_mom),
-                pv.planned > 0 ? (dH >= 0 ? "+" : "−") + a.du(Math.abs(dH)) : a.du(g.planned),
-                pv.planned > 0 ? a.du(pv.planned) + UiKit.arrow() + a.du(g.planned) : Loc.s(R.string.k20s),
+                ltr(pv.planned > 0 ? (dH >= 0 ? "+" : "−") + a.du(Math.abs(dH)) : a.du(g.planned)),
+                ltr(pv.planned > 0 ? a.du(pv.planned) + UiKit.arrow() + a.du(g.planned) : Loc.s(R.string.k20s)),
                 pv.planned > 0 && dH < 0 ? MainActivity.MUTED : MainActivity.GREEN), a.weight());
         double[] rf = restFatigue(ps, pe, td);
         LinearLayout lc2 = new LinearLayout(a);
