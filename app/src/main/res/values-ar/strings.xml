@@ -645,6 +645,9 @@
   <string name="pat_suggest">"اقترح النمط كل شهر"</string>
   <string name="pat_fill">"املأ الروستر"</string>
   <string name="pat_not_now">"مش دلوقتي"</string>
+  <string name="pat_label">"اقتراح النمط"</string>
+  <string name="pat_preview">"معاينة وتطبيق"</string>
+  <string name="pat_week_line">"آخر ٣ شهور: نابت يوم %1$s"</string>
   <string name="pat_undo_note">"بيملأ بس لما تدوس — وترجع بـ«تراجع» في أي وقت"</string>
   <string name="pat_rest">"راحة"</string>
   <string name="pat_none">"مفيش نمط واضح لسه"</string>
