@@ -136,7 +136,10 @@ final class PatternLearn {
                     int topHosp = -1, topHospN = 0;
                     for (int h = 0; h < 10; h++) if (hospCount[h] > topHospN) { topHospN = hospCount[h]; topHosp = h; }
                     kind[slot] = topKind;
-                    hosp[slot] = topHosp;
+                    // The hospital needs the same floor the kind has. A fixed kind with a hospital that changes
+                    // half the time gives match 1.0 and a hospital that is right half the time, and the fill
+                    // writes a whole month in the wrong one. No hospital it is sure of means no fill for that day.
+                    hosp[slot] = topHospN >= SLOT_CONFIDENCE * inSlot ? topHosp : -1;
                 }
                 int matched = 0;
                 for (int i : work) if (window[i].kind == kind[(i + off) % L]) matched++;
