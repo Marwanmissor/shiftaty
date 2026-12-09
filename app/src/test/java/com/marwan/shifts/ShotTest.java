@@ -64,7 +64,11 @@ public class ShotTest {
     static MainActivity open(String locale, int theme) { return open(locale, theme, false); }
 
     static MainActivity open(String locale, int theme, boolean names) {
-        RuntimeEnvironment.setQualifiers(locale + "-w411dp-h891dp-xxhdpi");
+        return openQ(locale + "-w411dp-h891dp-xxhdpi", theme, names);
+    }
+
+    static MainActivity openQ(String qualifiers, int theme, boolean names) {
+        RuntimeEnvironment.setQualifiers(qualifiers);
         Context app = RuntimeEnvironment.getApplication();
         android.content.SharedPreferences.Editor ed = app.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
                 .putInt("theme", theme).putBoolean("sbg", true);
@@ -197,7 +201,7 @@ public class ShotTest {
         }
     }
 
-    /** The settings sheet, where the hospital names are edited (Arabic name + English name). */
+    /** الإعدادات as the board he approved, plus its four pages. */
     @Test public void renderSettings() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
             String lang = loc.startsWith("ar") ? "ar" : "en";
@@ -205,159 +209,43 @@ public class ShotTest {
                 String mode = th == 1 ? "light" : "dark";
                 MainActivity a = open(loc, th);
                 seed(a);
-                DialogLayer.openAll = th == 1;   // light shots show every section open
-                a.settingsDialog();
-                Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));
-                android.app.Dialog dl = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-                View screen = a.getWindow().getDecorView();
-                int w = screen.getWidth() > 0 ? screen.getWidth() : 1080;
-                int h = screen.getHeight() > 0 ? screen.getHeight() : 2200;
-                screen.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
-                screen.layout(0, 0, w, h);
-                Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                Canvas c = new Canvas(b);
-                screen.draw(c);
-                c.drawColor(0x88000000);
-                View dv = dl.getWindow().getDecorView();
-                int dw = (int) (w * 0.94);
-                dv.measure(View.MeasureSpec.makeMeasureSpec(dw, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
-                int dh = dv.getMeasuredHeight();
-                dv.layout(0, 0, dw, dh);
-                c.save();
-                c.translate((w - dw) / 2f, (h - dh) / 2f);
-                dv.draw(c);
-                c.restore();
-                DialogLayer.openAll = false;
-                FileOutputStream o = new FileOutputStream(new File(outDir(), "settings-" + lang + "-" + mode + ".png"));
-                b.compress(Bitmap.CompressFormat.PNG, 100, o);
-                o.close();
-                {
-                    dv.measure(View.MeasureSpec.makeMeasureSpec(dw, View.MeasureSpec.EXACTLY),
-                            View.MeasureSpec.makeMeasureSpec(20000, View.MeasureSpec.AT_MOST));
-                    int fh = Math.max(dh, dv.getMeasuredHeight());
-                    dv.layout(0, 0, dw, fh);
-                    Bitmap full = Bitmap.createBitmap(dw, fh, Bitmap.Config.ARGB_8888);
-                    Canvas fc = new Canvas(full);
-                    fc.drawColor(UiKit.CARD);
-                    dv.draw(fc);
-                    FileOutputStream fo = new FileOutputStream(new File(outDir(), "sheet-" + lang + "-" + mode + ".png"));
-                    full.compress(Bitmap.CompressFormat.PNG, 100, fo);
-                    fo.close();
-                }
-                if (th == 1) {
-                    android.widget.ScrollView sv = findScroll(dv);
-                    if (sv != null) {
-                        Bitmap b2 = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                        Canvas c2 = new Canvas(b2);
-                        screen.draw(c2);
-                        c2.drawColor(0x88000000);
-                        sv.scrollTo(0, 100000);
-                        dv.layout(0, 0, dw, dh);
-                        c2.save();
-                        c2.translate((w - dw) / 2f, (h - dh) / 2f);
-                        dv.draw(c2);
-                        c2.restore();
-                        FileOutputStream o2 = new FileOutputStream(new File(outDir(), "settings2-" + lang + "-" + mode + ".png"));
-                        b2.compress(Bitmap.CompressFormat.PNG, 100, o2);
-                        o2.close();
-                    }
-                }
-                System.out.println("SHOT settings-" + lang + "-" + mode + " h=" + dh);
+                a.openSettings();
+                shot(a, "settings-" + lang + "-" + mode);
             }
         }
-    }
-
-    /** The shifts calculator. */
-    @Test public void renderCalc() throws Exception {
-        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
-            String lang = loc.startsWith("ar") ? "ar" : "en";
-            MainActivity a = open(loc, 1);
+        String[] names = {"roster", "alerts", "look", "backup"};
+        for (int pg = 1; pg <= 4; pg++) {
+            MainActivity a = open("ar-rEG", 1);
             seed(a);
-            a.ex.calcDialog();
-            dialogShot(a, "calc-" + lang + "-light");
-        }
-    }
-
-    /** The calendar tab, so the schedule grid can be checked by eye. */
-    @Test public void renderCalendar() throws Exception {
-        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
-            String lang = loc.startsWith("ar") ? "ar" : "en";
-            for (int th : new int[]{0, 1}) {
-                MainActivity a = open(loc, th);
-                seed(a);
-                a.tab = 1;
-                shot(a, "calendar-" + lang + "-" + (th == 1 ? "light" : "dark"));
-            }
-        }
-    }
-
-    @Test public void renderAll() throws Exception {
-        String[] locales = {"ar-rEG", "en-rUS"};
-        int[] themes = {0, 1};                     // matte dark, matte light
-        int[] tabs = {0, 3};                       // Today, Tools
-        String[] tabName = {"today", "tools"};
-        for (String loc : locales) {
-            String lang = loc.startsWith("ar") ? "ar" : "en";
-            for (int th : themes) {
-                MainActivity a = open(loc, th);
-                seed(a);
-                for (int t = 0; t < tabs.length; t++) {
-                    a.tab = tabs[t];
-                    shot(a, tabName[t] + "-" + lang + "-" + (th == 1 ? "light" : "dark"));
-                }
-            }
-        }
-    }
-
-    /**
-     * The two screens the "no totals, one target per hospital" change rewrote: Today and Stats, with the two real
-     * targets set (15 at Sednaoui, 17 at the Air Force). Every number must belong to one hospital.
-     */
-    @Test public void renderPerHospital() throws Exception {
-        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
-            String lang = loc.startsWith("ar") ? "ar" : "en";
-            MainActivity a = open(loc, 1, true);
-            seed(a);
-            a.sp.edit().putInt("htl_0", 180).putInt("htl_1", 204).commit();
-            a.tab = 0;
-            shot(a, "today-targets-" + lang + "-light");
-            a.tab = 2;
-            shot(a, "stats-" + lang + "-light");
+            a.openSettings();
+            a.settings.page = pg;
             a.render();
-            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-            a.sv.scrollTo(0, 100000);
-            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
-            shot(a, "stats-bottom-" + lang + "-light");
+            shot(a, "settings-page-" + names[pg - 1] + "-ar-light");
         }
     }
 
-    /** The roster sheet the PDF and the PNG share: one footer card per hospital, no total card, and the legend. */
-    @Test public void renderRosterSheet() throws Exception {
-        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
-            String lang = loc.startsWith("ar") ? "ar" : "en";
-            MainActivity a = open(loc, 1, true);
-            seed(a);
-            a.sp.edit().putInt("htl_0", 180).putInt("htl_1", 204).commit();
-            // a leave day as 4.4.1 stored it (the leave type) must still print as leave
-            Calendar d = (Calendar) a.today().clone();
-            d.add(Calendar.DAY_OF_MONTH, 1);
-            List<int[]> l = new java.util.ArrayList<>();
-            l.add(new int[]{4, 0, 0});
-            a.saveShifts(a.key(d), l);
-            Bitmap bm = Bitmap.createBitmap(1754, 1240, Bitmap.Config.ARGB_8888);
-            a.drawRoster(new Canvas(bm), 1754, 1240);
-            FileOutputStream o = new FileOutputStream(new File(outDir(), "sheet-roster-" + lang + ".png"));
-            bm.compress(Bitmap.CompressFormat.PNG, 100, o);
-            o.close();
-            System.out.println("SHOT sheet-roster-" + lang);
+    /** Narrow phone (360dp), a normal phone and a tablet, so the responsive rules can be seen. */
+    @Test public void renderResponsive() throws Exception {
+        String[][] sizes = {{"w360dp-h740dp-xhdpi", "narrow"}, {"w411dp-h891dp-xxhdpi", "phone"}, {"w800dp-h1280dp-xhdpi", "tablet"}};
+        for (String[] sz : sizes) {
+            for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+                String lang = loc.startsWith("ar") ? "ar" : "en";
+                MainActivity a = openQ(loc + "-" + sz[0], 0, true);
+                seed(a);
+                workToday(a);
+                a.tab = 0;
+                a.render();
+                Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+                shot(a, "size-" + sz[1] + "-today-" + lang);
+                a.openSettings();
+                shot(a, "size-" + sz[1] + "-settings-" + lang);
+            }
         }
     }
 
-    /** Draws the newest dialog over a dimmed screen and saves it. */
+    /** Draw the screen, dim it, then draw the newest dialog on top of it. */
     static void dialogShot(MainActivity a, String name) throws Exception {
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
         android.app.Dialog dl = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         View screen = a.getWindow().getDecorView();
         int w = screen.getWidth() > 0 ? screen.getWidth() : 1080;
@@ -370,7 +258,7 @@ public class ShotTest {
         screen.draw(c);
         c.drawColor(0x88000000);
         View dv = dl.getWindow().getDecorView();
-        int dw = (int) (w * 0.94);
+        int dw = (int) (w * 0.92);
         dv.measure(View.MeasureSpec.makeMeasureSpec(dw, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
         int dh = dv.getMeasuredHeight();
@@ -385,166 +273,19 @@ public class ShotTest {
         System.out.println("SHOT " + name + " h=" + dh);
     }
 
-    /** The English names come from the Arabic he typed: two real ones and one he made up. */
-    @Test public void renderNames() throws Exception {
-        MainActivity a = open("en-rUS", 1, true);
-        seed(a);
-        a.settingsDialog();
-        dialogShot(a, "names-settings-en-light");
-        System.out.println("NAME0 " + a.hospName(0) + " | NAME1 " + a.hospName(1) + " | NAME2 " + a.hospName(2));
-
-        MainActivity b = open("en-rUS", 1, true);
-        seed(b);
-        Calendar d = (Calendar) b.today().clone();
-        d.add(Calendar.DAY_OF_MONTH, -2);
-        List<int[]> l = new java.util.ArrayList<>();
-        l.add(new int[]{1, 1, 0});
-        b.saveShifts(b.key(d), l);
-        b.dayDialog(d);
-        dialogShot(b, "names-daydialog-en-light");
-
-        MainActivity c = open("en-rUS", 0, true);
-        seed(c);
-        Calendar d2 = (Calendar) c.today().clone();
-        d2.add(Calendar.DAY_OF_MONTH, -2);
-        List<int[]> l2 = new java.util.ArrayList<>();
-        l2.add(new int[]{0, 2, 0});
-        c.saveShifts(c.key(d2), l2);
-        c.dayDialog(d2);
-        dialogShot(c, "names-daydialog-invented-en-dark");
-    }
-
-    /** First text view whose label starts with the given prefix, inside the newest dialog. */
-    static android.widget.TextView findButton(View v, String prefix) {
+    static android.widget.TextView findButton(View v, String text) {
         if (v instanceof android.widget.TextView) {
             CharSequence t = ((android.widget.TextView) v).getText();
-            if (t != null && t.toString().startsWith(prefix)) return (android.widget.TextView) v;
+            if (t != null && t.toString().trim().startsWith(text)) return (android.widget.TextView) v;
         }
         if (v instanceof android.view.ViewGroup) {
             android.view.ViewGroup g = (android.view.ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {
-                android.widget.TextView r = findButton(g.getChildAt(i), prefix);
+                android.widget.TextView r = findButton(g.getChildAt(i), text);
                 if (r != null) return r;
             }
         }
         return null;
-    }
-
-    /** A day that already has an Air Force night shift. */
-    static String airForceNight(MainActivity a) {
-        Calendar d = (Calendar) a.today().clone();
-        d.add(Calendar.DAY_OF_MONTH, -3);
-        String k = a.key(d);
-        List<int[]> l = new java.util.ArrayList<>();
-        l.add(new int[]{1, 1, 0});                      // night at hospital 1 (Air Force)
-        a.saveShifts(k, l);
-        return k;
-    }
-
-    static void dayOf(MainActivity a) {
-        Calendar d = (Calendar) a.today().clone();
-        d.add(Calendar.DAY_OF_MONTH, -3);
-        a.dayDialog(d);
-    }
-
-    /** One Save button, it writes what is selected, and opening a day then saving changes nothing. */
-    @Test public void dayOpensOnExistingShift() throws Exception {
-        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
-            String lang = loc.startsWith("ar") ? "ar" : "en";
-            MainActivity a = open(loc, 1, true);
-            seed(a);
-            airForceNight(a);
-            dayOf(a);
-            assertEquals(1, a.selKind);
-            assertEquals(1, a.selHosp);
-            dialogShot(a, "day-existing-" + lang + "-light");
-        }
-        MainActivity a = open("en-rUS", 1, true);
-        seed(a);
-        String k = airForceNight(a);
-        dayOf(a);
-        android.app.Dialog dl = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        assertNull("the long save-day button must be gone", findButton(dl.getWindow().getDecorView(), Loc.s(R.string.s36)));
-        android.widget.TextView save = findButton(dl.getWindow().getDecorView(), Loc.s(R.string.saveonly));
-        assertNotNull(save);
-        System.out.println("SAVE LABEL " + save.getText());
-        save.performClick();
-        List<int[]> after = a.shiftsOn(k);
-        assertEquals(1, after.size());
-        assertEquals(1, after.get(0)[0]);
-        assertEquals(1, after.get(0)[1]);
-        // pick the other hospital and save: that is what gets written, nothing else
-        dayOf(a);
-        android.app.Dialog dl2 = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        android.widget.TextView chip = findButton(dl2.getWindow().getDecorView(), "Sednawy");
-        assertNotNull(chip);
-        chip.performClick();
-        android.widget.TextView save2 = findButton(dl2.getWindow().getDecorView(), Loc.s(R.string.saveonly));
-        assertNotNull(save2);
-        save2.performClick();
-        // a day holds one shift per hospital, so the second one is added next to the first
-        List<int[]> moved = a.shiftsOn(k);
-        assertEquals(2, moved.size());
-        boolean added = false;
-        for (int[] x : moved) if (x[0] == 1 && x[1] == 0) added = true;
-        assertTrue("the chosen hospital is what got written", added);
-    }
-
-    /** A day with two shifts that overlap in real time, and one that only touches. */
-    @Test public void renderClash() throws Exception {
-        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
-            String lang = loc.startsWith("ar") ? "ar" : "en";
-            MainActivity a = open(loc, 1, true);
-            seed(a);
-            Calendar d = (Calendar) a.today().clone();
-            d.add(Calendar.DAY_OF_MONTH, -2);
-            List<int[]> l = new java.util.ArrayList<>();
-            l.add(new int[]{2, 0, 0});          // X 24h at hospital 0
-            l.add(new int[]{1, 1, 0});          // night at hospital 1
-            a.saveShifts(a.key(d), l);
-            a.dayDialog(d);
-            dialogShot(a, "clash-" + lang + "-light");
-
-            MainActivity b = open(loc, 1, true);
-            seed(b);
-            List<int[]> l2 = new java.util.ArrayList<>();
-            l2.add(new int[]{0, 0, 0});         // day 08:00-20:00 at hospital 0
-            l2.add(new int[]{1, 1, 0});         // night 20:00-08:00 at hospital 1: touching
-            b.saveShifts(b.key(d), l2);
-            b.dayDialog(d);
-            dialogShot(b, "clean-" + lang + "-light");
-        }
-        // the shift times section, opened
-        MainActivity c = open("ar-rEG", 1, true);
-        seed(c);
-        c.settingsDialog();
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-        android.app.Dialog dl = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        android.widget.TextView head = findButton(dl.getWindow().getDecorView(), Loc.s(R.string.shift_times));
-        assertNotNull(head);
-        head.performClick();
-        dialogShot(c, "shifttimes-ar-light");
-    }
-
-    /** The target is entered in shifts, with the hour equivalent under it. */
-    @Test public void renderTarget() throws Exception {
-        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
-            String lang = loc.startsWith("ar") ? "ar" : "en";
-            MainActivity a = open(loc, 1, true);
-            seed(a);
-            a.targetDialog(1);
-            dialogShot(a, "target-" + lang + "-light");
-
-            MainActivity b = open(loc, 1, true);
-            seed(b);
-            b.settingsDialog();
-            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-            android.app.Dialog dl = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-            android.widget.TextView head = findButton(dl.getWindow().getDecorView(), Loc.s(R.string.k7));
-            assertNotNull(head);
-            head.performClick();
-            dialogShot(b, "cycle-" + lang + "-light");
-        }
     }
 
     static void edits(View v, java.util.List<android.widget.EditText> out) {

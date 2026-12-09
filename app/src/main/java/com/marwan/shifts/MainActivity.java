@@ -21,6 +21,9 @@ public class MainActivity extends DialogLayer {
     ScrollView sv;
     Screen[] screens;
     String renderedDay = "";
+    /** الإعدادات is a full screen of its own now (the board plus four pages), not a sheet over the tabs. */
+    SettingsScreen settings;
+    boolean settingsOpen = false;
 
     @Override protected void onPause() { super.onPause(); if (aurora != null) aurora.stop(); }
     @Override protected void onResume() {
@@ -54,6 +57,7 @@ public class MainActivity extends DialogLayer {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Loc.attach(this);
+        Fonts.load(this);
         Glass.D = getResources().getDisplayMetrics().density;
         sp = getSharedPreferences("shifts", MODE_PRIVATE);
         RosterDb.get(this);
@@ -113,7 +117,7 @@ public class MainActivity extends DialogLayer {
             h.setTranslationY(y * 0.35f);
             h.setAlpha(Math.max(0f, 1f - y / (float) dp(130)));
         });
-        tabBar = new Glass.TabBar(this, new String[]{Loc.s(R.string.k53),Loc.s(R.string.k2),Loc.s(R.string.k66),Loc.s(R.string.k67)}, tab, i -> goTab(i));
+        tabBar = new Glass.TabBar(this, tabLabels(), tab, i -> goTab(i));
         tabBar.onReselect = () -> { if (sv != null) sv.smoothScrollTo(0, 0); };
         int tw = Math.min(dp(400), getResources().getDisplayMetrics().widthPixels - dp(32));
         android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(tw, dp(68), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
@@ -151,7 +155,7 @@ public class MainActivity extends DialogLayer {
         WORK.execute(() -> {
             try { Reminder.scheduleDaily(appc); Reminder.rescheduleAll(appc); Reminder.scheduleMidnight(appc); ShiftWidget.refresh(appc); } catch (Exception ignored) {}
         });
-        if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(() -> settingsDialog());
+        if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(this::openSettings);
     }
 
     /** One small sun/moon icon (sun in light mode, moon in dark). Tap flips the theme in place. */
@@ -234,12 +238,17 @@ public class MainActivity extends DialogLayer {
 
     /** Height the docked tab bar takes at the bottom, so the scrolling column ends above it instead of under it. */
     int barSpace() { return dp(68) + dp(14); }
+    /** A little air under the last row, so nothing ends flush against the floating bar. */
+    int barGap() { return dp(8); }
     void applyInsets() {
         if (root == null) return;
-        root.setPadding(dp(16) + insetSide, insetTop + dp(10), dp(16) + insetSide, dp(14));
+        // a tablet keeps a readable column instead of stretching to the glass, and the bottom padding leaves the
+        // last row clear of the floating tab bar even on phones whose gesture bar is tall
+        int side = Math.max(dp(16), (getResources().getDisplayMetrics().widthPixels - dp(840)) / 2);
+        root.setPadding(side + insetSide, insetTop + dp(10), side + insetSide, dp(24));
         if (sv != null && sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
             android.widget.FrameLayout.LayoutParams sl = (android.widget.FrameLayout.LayoutParams) sv.getLayoutParams();
-            sl.bottomMargin = insetBottom + barSpace();
+            sl.bottomMargin = insetBottom + barSpace() + barGap();
             sv.setLayoutParams(sl);
         }
         if (tabBar != null && tabBar.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
@@ -247,6 +256,135 @@ public class MainActivity extends DialogLayer {
             tl.bottomMargin = insetBottom + dp(14);
             tabBar.setLayoutParams(tl);
         }
+    }
+
+    // ---------- settings, language, layout ----------
+    String[] tabLabels() {
+        return new String[]{Loc.s(R.string.k53), Loc.s(R.string.k2), Loc.s(R.string.k66), Loc.s(R.string.k67)};
+    }
+
+    void openSettings() {
+        if (settings == null) settings = new SettingsScreen(this);
+        settings.page = SettingsScreen.PAGE_BOARD;
+        settingsOpen = true;
+        animNext = true;
+        if (sv != null) sv.scrollTo(0, 0);
+        render();
+    }
+
+    void settingsBack() {
+        if (settings != null && settings.page != SettingsScreen.PAGE_BOARD) {
+            settings.page = SettingsScreen.PAGE_BOARD;
+            animNext = true;
+            if (sv != null) sv.scrollTo(0, 0);
+            render();
+            return;
+        }
+        settingsOpen = false;
+        animNext = true;
+        if (sv != null) sv.scrollTo(0, 0);
+        render();
+    }
+
+    /**
+     * The language changes in place: the resources are re-read through a language-wrapped context, the theme is
+     * re-applied, the tab bar gets its new labels and the column is rebuilt. No restart.
+     */
+    void switchLang(String mode) {
+        if (mode == null || mode.length() == 0) mode = "device";
+        sp.edit().putString("lang", mode).apply();
+        Loc.attach(this);
+        applyTheme(this, sp.getInt("theme", 0));
+        Glass.D = getResources().getDisplayMetrics().density;
+        if (fl != null) fl.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        if (tabBar != null) tabBar.setLabels(tabLabels());
+        bars(getWindow());
+        getWindow().setBackgroundDrawable(new ColorDrawable(BG));
+        if (fl != null) fl.setBackgroundColor(BG);
+        if (aurora != null) aurora.stop();
+        animNext = true;
+        render();
+        if (aurora != null) aurora.start();
+        WORK.execute(() -> {
+            try { Reminder.scheduleDaily(getApplicationContext()); Reminder.rescheduleAll(getApplicationContext()); ShiftWidget.refresh(getApplicationContext()); } catch (Exception ignored) {}
+        });
+    }
+
+    int wDp() { return getResources().getConfiguration().screenWidthDp; }
+    boolean narrow() { return wDp() <= 360; }
+    boolean twoCol() { return wDp() > 360; }
+    boolean tablet() { return wDp() >= 600; }
+
+    String verName;
+    String ver() {
+        if (verName == null) {
+            try { verName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { verName = ""; }
+        }
+        return verName == null ? "" : verName;
+    }
+
+    String langLabel() {
+        String m = sp.getString("lang", "device");
+        return Loc.s(m.equals("ar") ? R.string.lang_ar : m.equals("en") ? R.string.lang_en : R.string.lang_dev);
+    }
+
+    /** The colour he picked for a hospital, before the matte pass, so the palette can show the chosen dot. */
+    int hospColorRaw(int h) { return sp.getInt("hc" + h, PALETTE[h % PALETTE.length]); }
+
+    /** The English name the app will actually write for a hospital: what he typed, or the derived one. */
+    String hospNameEnShown(int h) {
+        String en = hospNameEn(h).trim();
+        if (en.length() > 0) return en;
+        String ar = hospNameAr(h).trim();
+        if (ar.length() == 0) return "";
+        return HospName.en(getResources(), ar);
+    }
+
+    /** "8am - 8pm" for one shift type, using the times he set. */
+    String shiftRange(int kind) {
+        return Loc.f(R.string.range_fmt, TodayScreen.hhmm(ShiftStore.START_MIN[kind]), TodayScreen.hhmm(ShiftStore.END_MIN[kind]));
+    }
+
+    /** The four reminder switches, in the order the board lists them. */
+    boolean[] alertStates() {
+        return new boolean[]{sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true),
+                sp.getBoolean("remindReq", false), sp.getBoolean("remind", false)};
+    }
+
+    int alertCount() {
+        int n = 0;
+        for (boolean b : alertStates()) if (b) n++;
+        return n;
+    }
+
+    /** "8 PM" for an hour of the day. */
+    String tvTime(int hour) {
+        int h12 = hour % 12 == 0 ? 12 : hour % 12;
+        return ar(h12) + " " + Loc.s(hour < 12 ? R.string.sb_am : R.string.sb_pm);
+    }
+
+    /** Where and when the last backup went. */
+    String backupLine() {
+        long last = Math.max(sp.getLong("lastAuto", 0L), sp.getLong("lastBackup", 0L));
+        String when = last <= 0 ? Loc.s(R.string.sb_never) : dayLabel(last);
+        String where = sp.getBoolean("autoBackup", false) ? Loc.s(R.string.sb_drive) : Loc.s(R.string.sb_manual);
+        return Loc.f(R.string.sb_backup_sub, where, when);
+    }
+
+    String dayLabel(long ms) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ms);
+        return ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[c.get(Calendar.MONTH)];
+    }
+
+    void rescheduleReminders() {
+        try {
+            Reminder.schedule(this, sp.getBoolean("remind", false));
+            if ((sp.getBoolean("remind", false) || sp.getBoolean("remindPre", false) || sp.getBoolean("remindReq", false))
+                    && android.os.Build.VERSION.SDK_INT >= 33)
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        } catch (Exception ignored) {}
+        animNext = false;
     }
 
     // ---------- navigation ----------
@@ -262,6 +400,7 @@ public class MainActivity extends DialogLayer {
     /** Switch tab with a slide-and-fade; the lens on the tab bar and the background blobs move with it. */
     void goTab(final int t) {
         if (t == tab || sv == null) return;
+        if (settingsOpen) { settingsOpen = false; if (tabBar != null) tabBar.setVisibility(View.VISIBLE); }
         final int dir = t > tab ? 1 : -1;
         saveTabState();
         tab = t;
@@ -299,6 +438,7 @@ public class MainActivity extends DialogLayer {
         if (i.getBooleanExtra("req", false)) openWishes();
     }
     @Override public void onBackPressed() {
+        if (settingsOpen) { settingsBack(); return; }
         if (root != null && selMode) { selMode = false; selected.clear(); render(); }
         else if (root != null && tab != TAB_TODAY) goTab(TAB_TODAY);
         else super.onBackPressed();
@@ -320,7 +460,7 @@ public class MainActivity extends DialogLayer {
         if (root == null) return super.dispatchTouchEvent(e);
         int a = e.getActionMasked();
         if (a == android.view.MotionEvent.ACTION_DOWN) { tx0 = e.getX(); ty0 = e.getY(); tt0 = e.getEventTime(); return super.dispatchTouchEvent(e); }
-        if (a != android.view.MotionEvent.ACTION_UP || selMode || overlay != null) return super.dispatchTouchEvent(e);
+        if (a != android.view.MotionEvent.ACTION_UP || selMode || overlay != null || settingsOpen) return super.dispatchTouchEvent(e);
         float dx = e.getX() - tx0, dy = e.getY() - ty0;
         boolean onBar = tabBar != null && ty0 > tabBar.getTop() - dp(10);
         boolean quick = e.getEventTime() - tt0 < 600;
@@ -362,7 +502,13 @@ public class MainActivity extends DialogLayer {
         Calendar nf1 = (Calendar) td.clone(); nf1.add(Calendar.DAY_OF_MONTH, 45);
         prefetch(pre(), pf0, pf1);
         prefetch("d_", pf0.before(td) ? pf0 : td, pf1.after(nf1) ? pf1 : nf1);
-        screens[tab].build(root);
+        if (settingsOpen) {
+            if (settings == null) settings = new SettingsScreen(this);
+            settings.build(root);
+        } else {
+            screens[tab].build(root);
+        }
+        if (tabBar != null) tabBar.setVisibility(settingsOpen ? View.GONE : View.VISIBLE);
         if (curAnim) for (int q = 0; q < root.getChildCount(); q++) Glass.enter(root.getChildAt(q), q * 65);
     }
 

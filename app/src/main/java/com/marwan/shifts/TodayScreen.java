@@ -16,9 +16,10 @@ class TodayScreen extends Screen {
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
         int hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         String greet = hr < 5 ? Loc.s(R.string.s261) : hr < 12 ? Loc.s(R.string.s262) : hr < 17 ? Loc.s(R.string.s263) : hr < 21 ? Loc.s(R.string.s264) : Loc.s(R.string.s265);
-        int wd = (td.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        String title = MainActivity.DAYS[wd] + " " + MainActivity.ar(td.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[td.get(Calendar.MONTH)];
-        root.addView(header(greet, title, iconBtn("⚙",Loc.s(R.string.k76), v -> a.settingsDialog())));
+        String title = MainActivity.ar(td.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[td.get(Calendar.MONTH)]
+                + " " + MainActivity.ar(td.get(Calendar.YEAR));
+        root.addView(headerRow(greet, title, Hijri.label(td), iconBtnGlyph(Glyphs.GEAR, Loc.s(R.string.k76), v -> a.openSettings())));
+        root.addView(basmala(root));
         root.addView(hero(g, ps, pe, td));
         root.addView(nextCard(td));
         root.addView(weekStrip(td));

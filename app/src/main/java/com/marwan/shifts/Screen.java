@@ -25,25 +25,58 @@ abstract class Screen {
         return p;
     }
 
-    /** Big screen title with a small line above it and round glass buttons on the far side. */
+    /**
+     * The header he approved (اتجاه أ): the small line on the start side, the big date under it, the theme toggle and
+     * the screen's own round buttons, and an optional second date on the far end (the Hijri one on اليوم).
+     */
     View header(String small, String title, View... actions) {
+        return headerRow(small, title, null, actions);
+    }
+
+    View headerRow(String small, String title, String end, View... actions) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(4), dp(4), dp(4), dp(2));
+        row.setPadding(dp(2), dp(2), dp(2), dp(2));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(a.tv(small, 13, MainActivity.MUTED, false));
-        TextView t = a.tv(title, 30, MainActivity.TXT, true);
+        col.addView(a.tv(small, a.narrow() ? 11 : 12, MainActivity.MUTED, false));
+        boolean both = end != null && end.length() > 0;
+        TextView t = a.tv(title, both ? (a.narrow() ? 21 : 24) : (a.narrow() ? 25 : 29), MainActivity.TXT, true);
+        t.setTypeface(Fonts.title());
+        t.setSingleLine(true);
         t.setPadding(0, dp(2), 0, 0);
+        if (both && android.os.Build.VERSION.SDK_INT >= 26) {
+            // the two dates share the row, so the big one shrinks rather than wrapping onto a second line
+            t.setAutoSizeTextTypeUniformWithConfiguration(15, a.narrow() ? 21 : 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        }
         col.addView(t);
         row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(40), dp(40)));
+        row.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(38), dp(38)));
         for (View v : actions) {
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(46), dp(46));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(40), dp(40));
             p.setMargins(dp(4), 0, dp(4), 0);
             row.addView(v, p);
         }
+        if (end != null && end.length() > 0) {
+            TextView e = a.tv(end, a.narrow() ? 12 : 13, MainActivity.TXT, true);
+            e.setTypeface(Fonts.title());
+            e.setSingleLine(true);
+            e.setPadding(dp(6), dp(2), dp(2), 0);
+            row.addView(e);
+        }
         return row;
+    }
+
+    /** A round glass button with a drawn line icon, so no screen has to lean on a text glyph. */
+    View iconBtnGlyph(int glyph, String desc, View.OnClickListener c) {
+        android.widget.FrameLayout box = new android.widget.FrameLayout(a);
+        box.setBackground(Glass.surface(20, MainActivity.CYAN, 0.5f));
+        box.addView(new Glyphs.Icon(a, glyph, MainActivity.TXT),
+                new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+        box.setContentDescription(desc);
+        box.setOnClickListener(c);
+        a.pressFx(box);
+        return box;
     }
 
     /** Round glass button holding one glyph. */
@@ -55,6 +88,34 @@ abstract class Screen {
         v.setOnClickListener(c);
         a.pressFx(v);
         return v;
+    }
+
+    /**
+     * The basmala band: Scheherazade New with its full tashkeel, between two hairlines that run the full width of the
+     * screen (the column is padded, so the band bleeds back out to the glass).
+     */
+    View basmala(LinearLayout root) {
+        LinearLayout band = new LinearLayout(a);
+        band.setOrientation(LinearLayout.VERTICAL);
+        View top = new View(a);
+        top.setBackgroundColor(MainActivity.LINE);
+        band.addView(top, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        TextView b = a.tv(Loc.s(R.string.basmala), a.narrow() ? 26 : 31, MainActivity.TXT, false);
+        b.setTypeface(Fonts.basmala());
+        b.setGravity(Gravity.CENTER);
+        b.setIncludeFontPadding(false);
+        b.setPadding(0, dp(a.narrow() ? 8 : 10), 0, dp(a.narrow() ? 10 : 12));
+        band.addView(b, new LinearLayout.LayoutParams(-1, -2));
+        View bot = new View(a);
+        bot.setBackgroundColor(MainActivity.LINE);
+        band.addView(bot, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(10);
+        lp.bottomMargin = dp(2);
+        lp.setMarginStart(-root.getPaddingLeft());
+        lp.setMarginEnd(-root.getPaddingRight());
+        band.setLayoutParams(lp);
+        return band;
     }
 
     TextView sectionLabel(String t) {

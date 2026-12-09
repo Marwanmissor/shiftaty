@@ -15,7 +15,8 @@ final class Glyphs {
     private Glyphs() {}
 
     static final int CYCLE = 0, COPY = 1, COMPARE = 2, SWAP = 3, WALLET = 4, UMBRELLA = 5,
-            DOC = 6, PHONE = 7, SHARE = 8, SAVE = 9, PALETTE = 10, GEAR = 11, BUILDING = 12, CALENDAR = 13;
+            DOC = 6, PHONE = 7, SHARE = 8, SAVE = 9, PALETTE = 10, GEAR = 11, BUILDING = 12, CALENDAR = 13,
+            TARGET = 14, BELL = 15, DATABASE = 16, TRASH = 17, BACK = 18, CHECK = 19, CLOCK = 20, MOON = 21, PLUS = 22;
 
     static class Icon extends View {
         final int kind, color;
@@ -158,6 +159,88 @@ final class Glyphs {
                     cv.drawCircle(14.5f * u, 9f * u, 1.3f * u, p);
                     cv.drawCircle(9.5f * u, 14.5f * u, 1.3f * u, p);
                     p.setStyle(Paint.Style.STROKE);
+                    break;
+                }
+                case TARGET: {
+                    cv.drawCircle(12 * u, 12 * u, 7.4f * u, p);
+                    cv.drawCircle(12 * u, 12 * u, 2.9f * u, p);
+                    cv.drawLine(12 * u, 2.6f * u, 12 * u, 5.4f * u, p);
+                    cv.drawLine(12 * u, 18.6f * u, 12 * u, 21.4f * u, p);
+                    cv.drawLine(2.6f * u, 12 * u, 5.4f * u, 12 * u, p);
+                    cv.drawLine(18.6f * u, 12 * u, 21.4f * u, 12 * u, p);
+                    break;
+                }
+                case BELL: {
+                    path.reset();
+                    path.moveTo(5.5f * u, 17 * u);
+                    path.lineTo(18.5f * u, 17 * u);
+                    path.cubicTo(16.4f * u, 15f * u, 16.2f * u, 13f * u, 16.2f * u, 10.4f * u);
+                    path.cubicTo(16.2f * u, 7.7f * u, 14.3f * u, 5.6f * u, 12 * u, 5.6f * u);
+                    path.cubicTo(9.7f * u, 5.6f * u, 7.8f * u, 7.7f * u, 7.8f * u, 10.4f * u);
+                    path.cubicTo(7.8f * u, 13f * u, 7.6f * u, 15f * u, 5.5f * u, 17 * u);
+                    cv.drawPath(path, p);
+                    cv.drawLine(12 * u, 3.4f * u, 12 * u, 5.6f * u, p);
+                    r.set(10.2f * u, 18.6f * u, 13.8f * u, 21.4f * u);
+                    cv.drawArc(r, 0, 180, false, p);
+                    break;
+                }
+                case DATABASE: {
+                    r.set(4.5f * u, 3.6f * u, 19.5f * u, 8.6f * u);
+                    cv.drawOval(r, p);
+                    r.set(4.5f * u, 6.1f * u, 19.5f * u, 11.1f * u);
+                    cv.drawArc(r, 0, 180, false, p);
+                    r.set(4.5f * u, 11.1f * u, 19.5f * u, 16.1f * u);
+                    cv.drawArc(r, 0, 180, false, p);
+                    cv.drawLine(4.5f * u, 8.6f * u, 4.5f * u, 16.1f * u, p);
+                    cv.drawLine(19.5f * u, 8.6f * u, 19.5f * u, 16.1f * u, p);
+                    r.set(4.5f * u, 16.1f * u, 19.5f * u, 21.1f * u);
+                    cv.drawArc(r, 0, 180, false, p);
+                    break;
+                }
+                case TRASH: {
+                    cv.drawLine(4 * u, 7 * u, 20 * u, 7 * u, p);
+                    path.reset();
+                    path.moveTo(9.5f * u, 7 * u); path.lineTo(9.5f * u, 5.2f * u);
+                    path.lineTo(14.5f * u, 5.2f * u); path.lineTo(14.5f * u, 7 * u);
+                    cv.drawPath(path, p);
+                    path.reset();
+                    path.moveTo(6.5f * u, 7 * u); path.lineTo(7.6f * u, 20 * u);
+                    path.lineTo(16.4f * u, 20 * u); path.lineTo(17.5f * u, 7 * u);
+                    cv.drawPath(path, p);
+                    cv.drawLine(10.5f * u, 10.5f * u, 10.5f * u, 16.5f * u, p);
+                    cv.drawLine(13.5f * u, 10.5f * u, 13.5f * u, 16.5f * u, p);
+                    break;
+                }
+                case BACK: {
+                    path.reset();
+                    path.moveTo(9 * u, 5.5f * u); path.lineTo(15.5f * u, 12 * u); path.lineTo(9 * u, 18.5f * u);
+                    cv.drawPath(path, p);
+                    break;
+                }
+                case CHECK: {
+                    path.reset();
+                    path.moveTo(4.5f * u, 12.5f * u); path.lineTo(9.5f * u, 17.5f * u); path.lineTo(19.5f * u, 6.5f * u);
+                    cv.drawPath(path, p);
+                    break;
+                }
+                case CLOCK: {
+                    cv.drawCircle(12 * u, 12 * u, 8.4f * u, p);
+                    cv.drawLine(12 * u, 7.2f * u, 12 * u, 12 * u, p);
+                    cv.drawLine(12 * u, 12 * u, 15.6f * u, 14.2f * u, p);
+                    break;
+                }
+                case MOON: {
+                    path.reset();
+                    path.addCircle(12 * u, 12 * u, 7.6f * u, android.graphics.Path.Direction.CW);
+                    Path cut = new Path();
+                    cut.addCircle(15.2f * u, 9.2f * u, 6.4f * u, android.graphics.Path.Direction.CW);
+                    path.op(cut, android.graphics.Path.Op.DIFFERENCE);
+                    cv.drawPath(path, p);
+                    break;
+                }
+                case PLUS: {
+                    cv.drawLine(12 * u, 5 * u, 12 * u, 19 * u, p);
+                    cv.drawLine(5 * u, 12 * u, 19 * u, 12 * u, p);
                     break;
                 }
                 default: { // GEAR

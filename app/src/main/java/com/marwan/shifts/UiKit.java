@@ -42,6 +42,9 @@ abstract class UiKit extends Activity {
         for (int i = 0; i < ST_MARK.length; i++) if (ShiftStore.has(st, ShiftStore.ST_BIT[i])) sb.append(ST_MARK[i]);
         return sb.toString();
     }
+    /** Board tokens: the second surface, a matte accent, its wash and the ink that reads on it (no neon anywhere). */
+    static int S2 = 0xFF141618, ACC = 0xFF6FA9A1, ACC_SOFT = 0x1F6FA9A1, ACC_INK = 0xFFA6D0C9,
+            INK2 = 0xFFC6CACD, ON_ACC = 0xFF06100E;
     static int BG = 0xFF070B14, CARD = 0xFF0E1626, CYAN = 0xFF00F0FF, MAG = 0xFFFF2BD6, AUR3 = 0xFF7C5CFF,
             TXT = 0xFFE6F1FF, MUTED = 0xFF7A8BA8, LINE = 0xFF1B2A44, FROST = 0xFFFFFFFF, DEEP = 0xFF0A1220, HDR = 0xFF16233A, GREEN = 0xFF39FF88, AMBER = 0xFFFFB020;
     static boolean LIGHT = false;
@@ -185,6 +188,12 @@ abstract class UiKit extends Activity {
         RTL = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         ST_COL[0] = GREEN; ST_COL[1] = AMBER; ST_COL[2] = LIGHT ? 0xFFC2403F : 0xFFD9605E;
         ST_COL[3] = MAG; ST_COL[4] = LIGHT ? 0xFF6B7280 : 0xFF9AA3B2;
+        // the settings board's own tokens, derived from the theme so nothing is hardcoded per screen
+        S2 = blend(CARD, BG, 0.55f);
+        INK2 = blend(TXT, MUTED, 0.3f);
+        if (t == THEME_AMOLED) { ACC = 0xFF6FA9A1; ACC_SOFT = 0xFF0E1C1A; ACC_INK = 0xFFA6D0C9; ON_ACC = 0xFF06100E; }
+        else if (LIGHT) { ACC = isMonet(t) ? CYAN : 0xFF2E6A62; ACC_SOFT = al(0x14, ACC); ACC_INK = 0xFF1F4E48; ON_ACC = 0xFFFFFFFF; }
+        else { ACC = isMonet(t) ? CYAN : 0xFF6FA9A1; ACC_SOFT = al(0x1C, ACC); ACC_INK = 0xFFA6D0C9; ON_ACC = 0xFF06100E; }
     }
     /** Palette colours for the theme chooser swatches. */
     static int[] previewOf(int t) {
@@ -267,7 +276,7 @@ abstract class UiKit extends Activity {
     TextView tv(String t, int size, int color, boolean bold) {
         TextView v = new TextView(this);
         v.setText(t); v.setTextSize(size); v.setTextColor(color);
-        if (bold) v.setTypeface(Typeface.DEFAULT_BOLD);
+        v.setTypeface(Fonts.ui(bold));
         return v;
     }
     LinearLayout card(int stroke) {
@@ -493,6 +502,7 @@ abstract class UiKit extends Activity {
     EditText field(String val, boolean num) {
         EditText e = new EditText(this);
         e.setText(val); e.setTextColor(TXT); e.setTextSize(16);
+        e.setTypeface(Fonts.ui(false));
         e.setSingleLine(true);
         e.setBackground(box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, FROST), 14));
         e.setHintTextColor(MUTED);
@@ -504,7 +514,8 @@ abstract class UiKit extends Activity {
     LinearLayout.LayoutParams rtl2() { LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, -2); q.bottomMargin = dp(10); return q; }
 
     /** A settings row: label on one side, a small switch on the other. One line, aligned with the rest. */
-    LinearLayout switchRow(final String label, final boolean[] st) {
+    LinearLayout switchRow(final String label, final boolean[] st) { return switchRow(label, st, null); }
+    LinearLayout switchRow(final String label, final boolean[] st, final Runnable onChange) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(46));
@@ -527,6 +538,7 @@ abstract class UiKit extends Activity {
             q.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
             knob.setLayoutParams(q);
             track.setBackground(st[0] ? Glass.accent(11, GREEN) : trackOff());
+            if (onChange != null) onChange.run();
         });
         pressFx(row);
         return row;
