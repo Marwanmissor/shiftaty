@@ -69,6 +69,10 @@ public class Reminder extends BroadcastReceiver {
     /**
      * Books one alarm at a wall-clock minute. Exactly when the system allows it, because a prayer at 4am and a
      * shift reminder are only useful at their minute; otherwise as close as the system will come.
+     *
+     * Deliberately not setAlarmClock: it is the only call Doze never throttles, but it puts a permanent alarm icon
+     * in his status bar, and the thing it would buy is a nine-minute slip between two alarms that are thirty
+     * minutes apart and only when the app is already in Doze. Considered and refused, not overlooked.
      */
     static void setAt(Context ctx, long at, PendingIntent p) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
