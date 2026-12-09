@@ -287,6 +287,9 @@ class SettingsScreen {
 
     void board(LinearLayout root) {
         topBar(root, null);
+        // the sheet's order: the look and the language first, then the hospitals and their targets, then the two
+        // reminder cards, then the backup, then the version
+        root.addView(lookCard(), fullLp());
         root.addView(hospCard(), fullLp());
         if (a.twoCol()) {
             LinearLayout pair = new LinearLayout(a);
@@ -303,7 +306,6 @@ class SettingsScreen {
             root.addView(rosterCard(), fullLp());
             root.addView(alertsCard(), fullLp());
         }
-        root.addView(lookCard(), fullLp());
         root.addView(backupCard(), fullLp());
         TextView ul = txt(Loc.f(R.string.upd_new_section, Loc.en ? a.ver() : Extras.arDigits(a.ver())), 11, UiKit.MUTED, true);
         ul.setPadding(dp(6), dp(14), dp(6), 0);
