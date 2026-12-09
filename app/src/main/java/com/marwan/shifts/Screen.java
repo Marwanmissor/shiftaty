@@ -47,10 +47,10 @@ abstract class Screen {
         LinearLayout line = new LinearLayout(a);
         line.setGravity(Gravity.CENTER_VERTICAL);
         TextView s = a.tv(small, 12, MainActivity.MUTED, false);
-        s.setSingleLine(true);
+        s.setMaxLines(1);
         TextView t = a.tv(title, a.narrow() ? 16 : 17, MainActivity.TXT, true);
         t.setTypeface(Fonts.title());
-        t.setSingleLine(true);
+        t.setMaxLines(1);
         t.setPadding(dp(7), 0, dp(7), 0);
         if (android.os.Build.VERSION.SDK_INT >= 26)
             t.setAutoSizeTextTypeUniformWithConfiguration(13, a.narrow() ? 16 : 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -58,7 +58,7 @@ abstract class Screen {
         line.addView(t);
         if (end != null && end.length() > 0) {
             TextView e = a.tv(end, 12, MainActivity.MUTED, false);
-            e.setSingleLine(true);
+            e.setMaxLines(1);
             line.addView(e);
         }
         col.addView(line);

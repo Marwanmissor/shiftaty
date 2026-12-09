@@ -46,7 +46,7 @@ class CalendarScreen extends Screen {
             TextView t = UiKit.M.flat
                 ? a.tv(UiKit.DAYS[i], UiKit.T_MICRO, i == 6 ? MainActivity.AMBER : MainActivity.MUTED, true)
                 : a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? MainActivity.AMBER : MainActivity.MUTED, true);
-            t.setSingleLine(true);
+            t.setMaxLines(1);
             t.setGravity(Gravity.CENTER);
             // the same margins the day cells use, or the weekday row and the grid sit on two different grids
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -97,7 +97,7 @@ class CalendarScreen extends Screen {
             a.pressFx(t);
             // the two chips share the row and shrink their text rather than the row: a long hospital name used to
             // squeeze its neighbour to one character per line, which is a column of letters, not a name
-            t.setSingleLine(true);
+            t.setMaxLines(1);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 t.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -142,7 +142,7 @@ class CalendarScreen extends Screen {
             dlp.setMarginEnd(dp(5));
             top.addView(dot, dlp);
             TextView nm = a.tv(a.hospName(h), UiKit.T_MICRO, MainActivity.TXT, true);
-            nm.setSingleLine(true);
+            nm.setMaxLines(1);
             nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
             top.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
             c.addView(top);
@@ -151,7 +151,7 @@ class CalendarScreen extends Screen {
             String figTxt = plan > 0 ? Loc.f(R.string.tod_of, a.numLoc(done), a.numLoc(plan))
                                      : Loc.f(R.string.k35, a.numLoc(done));
             TextView fig = a.tv(figTxt, UiKit.T_MICRO, MainActivity.MUTED, true);
-            fig.setSingleLine(true);
+            fig.setMaxLines(1);
             fig.setPadding(0, dp(5), 0, 0);
             c.addView(fig);
             LinearLayout track = new LinearLayout(a);

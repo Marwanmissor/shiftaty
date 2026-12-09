@@ -168,21 +168,28 @@ abstract class DialogLayer extends ExportLayer {
             box.addView(ub, ulp);
         }
 
-        // the hospitals as chips, the one being written filled and the others outlined
+        // the hospitals as chips, two to a row and the type shrunk to fit, so a long name is never cut
         if (!off(selKind) && !hids().isEmpty()) {
             List<Integer> hs1 = hids();
             if (!hs1.contains(selHosp)) selHosp = hs1.get(0);
-            LinearLayout hr = new LinearLayout(this);
-            hr.setPadding(0, dp(12), 0, 0);
-            for (int q = 0; q < hs1.size() && q < 3; q++) {
-                final int fi = hs1.get(q);
-                TextView p = sheetChip("\u25cf " + hospName(fi), selHosp == fi, hospColor(fi));
-                p.setOnClickListener(v -> { selHosp = fi; picked = true; buildDay(box, d, k, dlg); });
-                LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, -2, 1);
-                lp2.setMarginStart(dp(4)); lp2.setMarginEnd(dp(4));
-                hr.addView(p, lp2);
+            int shown = Math.min(hs1.size(), 3);
+            int half = (getResources().getDisplayMetrics().widthPixels - dp(36)) / 2 - dp(20);
+            for (int g = 0; g < shown; g += 2) {
+                LinearLayout hr = new LinearLayout(this);
+                hr.setPadding(0, dp(12), 0, 0);
+                for (int q = g; q < g + 2; q++) {
+                    if (q >= shown) { hr.addView(new View(this), weight()); continue; }
+                    final int fi = hs1.get(q);
+                    TextView p = sheetChip("\u25cf " + hospName(fi), selHosp == fi, hospColor(fi));
+                    p.setEllipsize(null);
+                    p.setTextSize(Math.min(T_MICRO, fitSize(p.getText().toString(), half)));
+                    p.setOnClickListener(v -> { selHosp = fi; picked = true; buildDay(box, d, k, dlg); });
+                    LinearLayout.LayoutParams lp2 = new LinearLayout.LayoutParams(0, -2, 1);
+                    lp2.setMarginStart(dp(4)); lp2.setMarginEnd(dp(4));
+                    hr.addView(p, lp2);
+                }
+                box.addView(hr);
             }
-            box.addView(hr);
         }
 
         // «رمز النوبة»: the codes in two rows of four, the chosen one outlined in its own colour
@@ -213,7 +220,7 @@ abstract class DialogLayer extends ExportLayer {
                 tr.setPadding(0, dp(14), 0, 0);
                 String times = "\u202A" + TodayScreen.hhmm(ShiftStore.START_MIN[s0[0]]) + " \u2013 " + TodayScreen.hhmm(ShiftStore.END_MIN[s0[0]]) + "\u202C";
                 TextView tt = tv(Loc.s(R.string.day_time) + times, T_SMALL, TXT, true);
-                tt.setSingleLine(true);
+                tt.setMaxLines(1);
                 tr.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
                 TextView del = tv(Loc.s(R.string.s31), T_MICRO, 0xFFFF5470, true);
                 del.setPadding(dp(10), dp(8), dp(4), dp(8));
@@ -307,11 +314,24 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     /** A chip on the sheet themes: the chosen one is a pale tint with its own hairline, the rest are outlined. */
+    /** The largest size at or under the chip's own that still fits the string in one line, so nothing is truncated. */
+    float fitSize(String t, int maxPx) {
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(Fonts.ui(true));
+        float size = T_MICRO;
+        p.setTextSize(size * getResources().getDisplayMetrics().scaledDensity);
+        while (size > 9 && p.measureText(t) > maxPx) {
+            size -= 0.5f;
+            p.setTextSize(size * getResources().getDisplayMetrics().scaledDensity);
+        }
+        return size;
+    }
+
     TextView sheetChip(String t, boolean on, int colour) {
         TextView v = tv(t, T_MICRO, on ? colour : MUTED, true);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(8), dp(9), dp(8), dp(9));
-        v.setSingleLine(true);
+        v.setMaxLines(1);
         v.setEllipsize(android.text.TextUtils.TruncateAt.END);
         v.setBackground(on ? tinted(colour, M.radiusPill, false) : box(0x00000000, LINE, M.radiusPill));
         return v;

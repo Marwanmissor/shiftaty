@@ -422,7 +422,7 @@ abstract class UiKit extends Activity {
         TextView v = tv(t, T_MICRO, ink, bold);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(11), dp(6), dp(11), dp(6));
-        v.setSingleLine(true);
+        v.setMaxLines(1);
         v.setBackground(M.flat ? box(fill, 0, M.radiusPill) : Glass.accent(12, fill));
         return v;
     }
@@ -468,7 +468,7 @@ abstract class UiKit extends Activity {
     }
     TextView cellText(String t, int size, int color, boolean bold) {
         TextView v = tv(t, size, color, bold);
-        v.setGravity(Gravity.CENTER); v.setSingleLine(true);
+        v.setGravity(Gravity.CENTER); v.setMaxLines(1);
         return v;
     }
     // ---------- dialogs ----------
@@ -640,7 +640,7 @@ abstract class UiKit extends Activity {
         EditText e = new EditText(this);
         e.setText(val); e.setTextColor(TXT); e.setTextSize(T_BODY);
         e.setTypeface(Fonts.ui(false));
-        e.setSingleLine(true);
+        e.setMaxLines(1);
         e.setBackground(box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, FROST), 14));
         e.setHintTextColor(MUTED);
         e.setPadding(dp(14), dp(12), dp(14), dp(12));
