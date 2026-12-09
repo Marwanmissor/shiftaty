@@ -127,7 +127,8 @@ abstract class Screen {
     }
 
     TextView sectionLabel(String t) {
-        TextView v = a.tv(t, 13, MainActivity.MUTED, true);
+        // on the sheet themes a section is a small spaced upper-case label, the same one the stats sections use
+        TextView v = UiKit.M.flat ? a.label(t) : a.tv(t, 13, MainActivity.MUTED, true);
         v.setPadding(dp(6), dp(18), dp(6), dp(2));
         return v;
     }

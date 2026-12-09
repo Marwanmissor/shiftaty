@@ -47,13 +47,17 @@ class ToolsScreen extends Screen {
     View tile(int glyph, String title, String sub, int color, final Runnable run) {
         LinearLayout t = new LinearLayout(a);
         t.setOrientation(LinearLayout.VERTICAL);
-        t.setBackground(Glass.surface(26, color, 0.55f));
+        // the sheet's tool is a flat card with a hairline, not a floating pane
+        t.setBackground(UiKit.M.flat ? a.box(UiKit.CARD, MainActivity.LINE, UiKit.M.radius)
+                                     : Glass.surface(26, color, 0.55f));
         t.setPadding(dp(14), dp(14), dp(14), dp(14));
+        // start, not centre: the sheet puts the icon and the title on the reading edge in both languages
+        t.setGravity(Gravity.START);
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(MainActivity.al(MainActivity.LIGHT ? 0x14 : 0x1F, color));
-        g.setCornerRadius(dp(14));
-        g.setStroke(dp(1), MainActivity.al(0x40, color));
+        g.setColor(MainActivity.al(UiKit.M.flat ? 0x1E : (MainActivity.LIGHT ? 0x14 : 0x1F), color));
+        g.setCornerRadius(dp(UiKit.M.flat ? UiKit.M.radiusSmall : 14));
+        g.setStroke(dp(1), MainActivity.al(UiKit.M.flat ? 0x59 : 0x40, color));
         box.setBackground(g);
         Glyphs.Icon ic = new Glyphs.Icon(a, glyph, MainActivity.LIGHT ? a.txtOn(color) : color);
         android.widget.FrameLayout.LayoutParams il = new android.widget.FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER);
