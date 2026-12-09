@@ -167,7 +167,9 @@ abstract class ExportLayer extends DataLayer {
             p.setFakeBoldText(true); p.setColor(0xFF374151);
             fitText(cv, p, hospName(hs.get(q)), (x0 + x1) / 2, fy + 12 * u, cwid - 10 * u, 10 * u);
             p.setColor(0xFF111827);
-            fitText(cv, p, hrsEn(hours / 12.0) + (tg > 0 ? " / " + num(tg / 12.0) : "") + Loc.s(com.marwan.shifts.R.string.s78), (x0 + x1) / 2, fy + 28 * u, cwid - 10 * u, 14 * u);
+            // the shifts in the picture are the hours over this hospital's own shift length
+            int unit = sp.getInt("htu_" + hs.get(q), 12);
+            fitText(cv, p, hrsEn(hours / (double) unit) + (tg > 0 ? " / " + num(shiftsFor(tg, unit)) : "") + Loc.s(com.marwan.shifts.R.string.s78), (x0 + x1) / 2, fy + 28 * u, cwid - 10 * u, 14 * u);
             p.setFakeBoldText(false); p.setColor(0xFF6B7280);
             fitText(cv, p, en((int) hours) + Loc.s(com.marwan.shifts.R.string.s77), (x0 + x1) / 2, fy + 42 * u, cwid - 10 * u, 9 * u);
         }
@@ -367,12 +369,14 @@ abstract class ExportLayer extends DataLayer {
             new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s98) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         }
     }
-    void applyBackup(org.json.JSONObject d) {
-        try {
-            final String langBefore = sp.getString("lang", "device");
+    /**
+     * Reads and checks a backup document into the values a restore would write, touching nothing. Pure on purpose:
+     * a round trip through the real writer and this reader is what a test can hold on to, and its absence is why a
+     * nap day and a real hour target could be lost on the way back in.
+     */
+    static void readBackup(org.json.JSONObject d, java.util.LinkedHashMap<String, Object> prefs,
+                           java.util.LinkedHashMap<String, String> roster) throws Exception {
             // 1. read and check the whole file first; nothing is touched until all of it is valid
-            java.util.LinkedHashMap<String, Object> prefs = new java.util.LinkedHashMap<>();
-            java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
             java.util.Iterator<String> it = d.keys();
             while (it.hasNext()) {
                 String k = it.next();
@@ -383,13 +387,23 @@ abstract class ExportLayer extends DataLayer {
                 if (want == 's') {
                     String v = x.optString("v", null);
                     if (v == null || v.length() > (k.equals("swaps") ? 60000 : 4000)) continue;
-                    if (k.matches("[dr]_.*") && !v.matches("[0-9,]*")) continue;
+                    // a day may carry the nap token ("10n1"), so digits, commas and at most one token are what
+                    // a day value may be; the old pattern refused the token and dropped the whole day with it
+                    if (k.matches("[dr]_.*") && !v.matches("[0-9,]*(n[0-9]+)?")) continue;
                     if (k.equals("hids") && !v.matches("[0-9](,[0-9])*")) continue;
                     if (k.equals("lang") && !v.matches("device|ar|en")) continue;
                     if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);
                 } else if (want == 'i') prefs.put(k, clampInt(k, x.getInt("v")));
                 else prefs.put(k, x.getBoolean("v"));
             }
+    }
+
+    void applyBackup(org.json.JSONObject d) {
+        try {
+            final String langBefore = sp.getString("lang", "device");
+            java.util.LinkedHashMap<String, Object> prefs = new java.util.LinkedHashMap<>();
+            java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
+            readBackup(d, prefs, roster);
             // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed
             db().replaceAll(roster); dbChanged();
             // 3. then the settings. Every setting a backup can carry is replaced; local ones (theme, backup folder, alarms) stay.
@@ -404,7 +418,10 @@ abstract class ExportLayer extends DataLayer {
             }
             ed.commit();
             hidsC = null; migrate();
-            migrateTargets(true);       // a backup from an older version carries targets in shifts
+            // only a backup from before 4.4.3 carries targets in shifts. A current one says so with ht_hours,
+            // and forcing the migration on it multiplied real hour targets by twelve
+            boolean shiftsInFile = !Boolean.TRUE.equals(prefs.get("ht_hours"));
+            migrateTargets(shiftsInFile);
             applyTimes(sp);
             periodOffset = 0; animNext = true; reqMode = false; calReq = false; calOff = 0; stOff = 0;
             Reminder.schedule(this, sp.getBoolean("remind", false));

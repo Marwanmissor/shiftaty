@@ -12,7 +12,9 @@ final class BackupKeys {
         if (k == null) return 0;
         if (k.matches("[dr]_\\d{4}-\\d{2}-\\d{2}|n_\\d{4}-\\d{2}-\\d{2}_\\d+|h\\d|he\\d|hids|hfilt|swaps|recent|pattern|rate|rate_\\d|lang")) return 's';
         if (k.matches("hc\\d|ht_\\d_\\d{4}-\\d{2}-\\d{2}|htl_\\d|htu_\\d|target|tgtUnit|startday|reqDay|lasthosp|theme|leaveTotal|rateMode|weekLimit|st_\\d|sh_\\d")) return 'i';
-        if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|inShifts")) return 'b';
+        // ht_hours is the marker that says the targets in this file are hours, not shifts: a restore needs it, or
+        // it cannot tell a real 24-hour target from an old 24-shift one
+        if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|inShifts|ht_hours")) return 'b';
         return 0;
     }
 
@@ -21,7 +23,8 @@ final class BackupKeys {
     /** Keeps a restored number inside what the screens can show. */
     static int clamp(String k, int v) {
         if (k.equals("startday") || k.equals("reqDay")) return Math.max(1, Math.min(28, v));
-        if (k.equals("target")) return Math.max(12, Math.min(2000, v));
+        // 0 is a real value: no target at all. Clamping it up to 12 handed every hospital 144 hours on restore
+        if (k.equals("target")) return Math.max(0, Math.min(2000, v));
         if (k.equals("tgtUnit") || k.startsWith("htu_")) return v == 18 || v == 24 ? v : 12;
         if (k.startsWith("st_")) return Math.max(0, Math.min(1439, v));
         if (k.startsWith("sh_")) return Math.max(1, Math.min(24, v));
