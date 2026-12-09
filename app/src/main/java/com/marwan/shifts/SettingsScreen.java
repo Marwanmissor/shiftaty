@@ -598,14 +598,14 @@ class SettingsScreen {
     // ---------- look ----------
     LinearLayout lookCard() {
         LinearLayout c = card();
-        String cur = UiKit.THEME_NAME[UiKit.norm(a.sp.getInt("theme", 0))];
+        String cur = UiKit.THEME_NAME[UiKit.norm(UiKit.stored(a.sp.getInt("theme", 0)))];
         c.addView(head(Glyphs.MOON, Loc.s(R.string.sb_look), cur, UiKit.ACC));
         LinearLayout tiles = new LinearLayout(a);
         tiles.setPadding(0, dp(10), 0, 0);
         final int[] themes = {1, 0, UiKit.THEME_AMOLED};
         for (int i = 0; i < themes.length; i++) {
             final int t = themes[i];
-            final boolean on = UiKit.norm(a.sp.getInt("theme", 0)) == t;
+            final boolean on = UiKit.norm(UiKit.stored(a.sp.getInt("theme", 0))) == t;
             LinearLayout tile = new LinearLayout(a);
             tile.setOrientation(LinearLayout.VERTICAL);
             GradientDrawable bg = new GradientDrawable();
@@ -950,7 +950,7 @@ class SettingsScreen {
         c.addView(head(Glyphs.MOON, Loc.s(R.string.sb_look), null, UiKit.MUTED));
         for (int ti = 0; ti < UiKit.themeCount(); ti++) {
             final int t = ti;   // the whole table, so a theme added to it appears here with nothing else to change
-            final boolean on = UiKit.norm(a.sp.getInt("theme", 0)) == t;
+            final boolean on = UiKit.norm(UiKit.stored(a.sp.getInt("theme", 0))) == t;
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setMinimumHeight(dp(40));

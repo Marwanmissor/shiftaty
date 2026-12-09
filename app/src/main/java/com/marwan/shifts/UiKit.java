@@ -159,19 +159,55 @@ abstract class UiKit extends Activity {
      *
      * Palette order: BG, CARD, CYAN (primary), MAG (secondary), AUR3, TXT, MUTED, LINE, FROST, DEEP, HDR, GREEN, AMBER.
      */
+    /**
+     * The other half of a look: the dimensions. A theme is a palette and a set of measurements and both live in the
+     * same row, so no screen ever branches on which theme is on. These are the numbers read off the direction
+     * sheets: the type ladder in sp, the line height as a multiple of the size, the corners and the rhythm in dp,
+     * and how a card is built (a flat fill with a hairline, or the glass surface 4.4.4 used).
+     */
+    static final class Metrics {
+        final int micro, small, body, title, display;
+        final float lineMul;
+        final int radius, radiusSmall, radiusPill;
+        final int gutter, cardPad, cardPadY, cardGap, sectionGap, rule;
+        final boolean rules, bordered, flat;
+        Metrics(int micro, int small, int body, int title, int display, float lineMul,
+                int radius, int radiusSmall, int radiusPill, int gutter, int cardPad, int cardPadY,
+                int cardGap, int sectionGap, int rule, boolean rules, boolean bordered, boolean flat) {
+            this.micro = micro; this.small = small; this.body = body; this.title = title; this.display = display;
+            this.lineMul = lineMul;
+            this.radius = radius; this.radiusSmall = radiusSmall; this.radiusPill = radiusPill;
+            this.gutter = gutter; this.cardPad = cardPad; this.cardPadY = cardPadY;
+            this.cardGap = cardGap; this.sectionGap = sectionGap; this.rule = rule;
+            this.rules = rules; this.bordered = bordered; this.flat = flat;
+        }
+    }
+
+    /** 4.4.4's own dimensions, kept for the six rows that shipped with them: the glass surface, 26dp corners. */
+    static final Metrics M_GLASS = new Metrics(11, 13, 15, 18, 24, 1.15f, 26, 14, 999, 18, 16, 14, 12, 14, 1, false, false, false);
+    /** The dimensions of the theme on screen. */
+    static Metrics M = M_GLASS;
+
     static final class Theme {
         final int[] pal;
         /** The settings board's accent set. acc 0 means "take it from the palette's primary", which is what Material You does. */
         final int acc, accSoft, accInk, onAcc;
         final boolean light, amoled, dynamic;
+        /** The row's dimensions: type ladder, corners, rhythm, how a card is built. */
+        final Metrics m;
         Theme(int[] pal, boolean light, boolean amoled, boolean dynamic, int acc, int accSoft, int accInk, int onAcc) {
+            this(pal, light, amoled, dynamic, acc, accSoft, accInk, onAcc, M_GLASS);
+        }
+        Theme(int[] pal, boolean light, boolean amoled, boolean dynamic, int acc, int accSoft, int accInk, int onAcc, Metrics m) {
             this.pal = pal; this.light = light; this.amoled = amoled; this.dynamic = dynamic;
-            this.acc = acc; this.accSoft = accSoft; this.accInk = accInk; this.onAcc = onAcc;
+            this.acc = acc; this.accSoft = accSoft; this.accInk = accInk; this.onAcc = onAcc; this.m = m;
         }
     }
 
     /** The ids are what SharedPreferences has stored since 4.2: they keep their number for ever, whatever is added. */
     static final int THEME_DARK = 0, THEME_LIGHT = 1, THEME_SYSTEM = 2, THEME_MONET_DARK = 3, THEME_MONET_LIGHT = 4, THEME_AMOLED = 5;
+    /** The direction sheets' own rows, in the order of the PDF: 6 is page 1. */
+    static final int THEME_CALM_GLASS = 6;
 
     static final int[][] MATTE = {
         {0xFF0E1013, 0xFF171A20, 0xFF7FA6F5, 0xFFB69CEB, 0xFF7C8AA5, 0xFFECEFF4, 0xFF8B93A1, 0xFF2A2F39, 0xFFFFFFFF, 0xFF12151A, 0xFF1F232B, 0xFF4DB38A, 0xFFD9A441},
@@ -184,6 +220,15 @@ abstract class UiKit extends Activity {
     static final int[] AMOLED_PAL = {0xFF000000, 0xFF0D0E11, 0xFF8AB4FF, 0xFFC4A8FF, 0xFF5E6B88, 0xFFF4F6FA, 0xFF8C93A0, 0xFF22252C, 0xFFFFFFFF, 0xFF050506, 0xFF16181D, 0xFF52C79A, 0xFFE3B04B};
 
     /**
+     * اتجاه ١: زجاج هادئ / Calm Glass, measured off page 1 of the sheets: a cool paper ground, white cards, one deep
+     * teal accent, 20dp corners, hairlines instead of shadows, and a ladder that runs from a 10sp caption to a 26sp
+     * screen title and a 32sp display.
+     */
+    static final int[] CALM_GLASS = {0xFFF2F6F7, 0xFFFDFDFD, 0xFF306860, 0xFF4A7A73, 0xFF6E9A93, 0xFF1B2422, 0xFF5F6B6A,
+            0xFFDCE4E4, 0xFFFFFFFF, 0xFFE7EBEA, 0xFFEBF1F1, 0xFF2F6B4F, 0xFFA8762A};
+    static final Metrics M_CALM_GLASS = new Metrics(10, 12, 15, 20, 30, 1.28f, 20, 12, 999, 16, 16, 16, 10, 14, 1, true, false, true);
+
+    /**
      * The rows, in id order. Every screen and every list indexes this table, so the number of themes is
      * THEME_TABLE.length and never a constant written down somewhere else.
      */
@@ -193,7 +238,8 @@ abstract class UiKit extends Activity {
         new Theme(MATTE[0], false, false, false, 0xFF6FA9A1, al(0x1C, 0xFF6FA9A1), 0xFFA6D0C9, 0xFF06100E),
         new Theme(MONET_FALLBACK[0], false, false, true, 0, 0, 0xFFA6D0C9, 0xFF06100E),
         new Theme(MONET_FALLBACK[1], true, false, true, 0, 0, 0xFF1F4E48, 0xFFFFFFFF),
-        new Theme(AMOLED_PAL, false, true, false, 0xFF6FA9A1, 0xFF0E1C1A, 0xFFA6D0C9, 0xFF06100E)
+        new Theme(AMOLED_PAL, false, true, false, 0xFF6FA9A1, 0xFF0E1C1A, 0xFFA6D0C9, 0xFF06100E),
+        new Theme(CALM_GLASS, true, false, false, 0xFF306860, al(0x14, 0xFF306860), 0xFF24504A, 0xFFFFFFFF, M_CALM_GLASS)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
@@ -201,7 +247,12 @@ abstract class UiKit extends Activity {
     /** Theme names, filled from res/array/theme_names at the same index as the table. */
     static final String[] THEME_NAME = new String[THEME_TABLE.length];
 
-    static int norm(int t) { return t == 7 || t == 10 ? 1 : (t >= 0 && t < THEME_TABLE.length) ? t : 0; }
+    static int norm(int t) { return t >= 0 && t < THEME_TABLE.length ? t : 0; }
+    /**
+     * 4.2 stored 7 and 10 to mean the light look. Those numbers are real directions now, so the old value is
+     * translated once, where the setting is read, instead of reserving two ids for ever.
+     */
+    static int stored(int t) { return t == 7 || t == 10 ? THEME_LIGHT : t; }
     static boolean isMonet(int t) { return themeAt(t).dynamic; }
     /** The thirteen colours actually drawn: the row's own palette, or the phone's wallpaper colours for Material You. */
     static int[] palette(Context ctx, int t) {
@@ -222,6 +273,8 @@ abstract class UiKit extends Activity {
         Theme th = themeAt(t);
         int[] x = palette(ctx, t);
         BG = x[0]; CARD = x[1]; CYAN = x[2]; MAG = x[3]; AUR3 = x[4]; TXT = x[5]; MUTED = x[6]; LINE = x[7]; FROST = x[8]; DEEP = x[9]; HDR = x[10]; GREEN = x[11]; AMBER = x[12];
+        M = th.m;
+        T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display;
         LIGHT = th.light;
         AMOLED = th.amoled;
         RTL = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
@@ -310,11 +363,11 @@ abstract class UiKit extends Activity {
         return g;
     }
     /**
-     * The app's type scale: five sizes and nothing else. Every text on the board, the tools page and the
-     * settings pages picks one of these, so headings, values and captions sit on one ladder instead of the
-     * eleven sizes that had grown one at a time.
+     * The type ladder: five named steps, and the numbers behind them come from the active theme's row, because
+     * each direction on the sheets has its own scale. Screens name a step and never a size, so a look that runs a
+     * 26sp screen title and a 32sp display against a 10sp caption changes every screen by changing one row.
      */
-    static final int T_MICRO = 11, T_SMALL = 13, T_BODY = 15, T_TITLE = 18, T_DISPLAY = 24;
+    static int T_MICRO = 11, T_SMALL = 13, T_BODY = 15, T_TITLE = 18, T_DISPLAY = 24;
 
     TextView tv(String t, int size, int color, boolean bold) {
         TextView v = new TextView(this);
@@ -325,12 +378,28 @@ abstract class UiKit extends Activity {
     LinearLayout card(int stroke) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackground(Glass.surface(26, CYAN, 0.55f));
-        l.setPadding(dp(16), dp(14), dp(16), dp(14));
+        l.setBackground(M.flat ? box(CARD, M.bordered ? LINE : 0, M.radius) : Glass.surface(M.radius, CYAN, 0.55f));
+        l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.topMargin = dp(12);
+        p.topMargin = dp(M.cardGap);
         l.setLayoutParams(p);
         return l;
+    }
+    /** A drawn rule at the theme's own weight: the sheets use a line where 4.4.4 used a shadow. */
+    View rule() {
+        View v = new View(this);
+        v.setBackgroundColor(LINE);
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(M.rule))));
+        return v;
+    }
+    /** A chip: a pill at the theme's own radius, filled flat on the sheet themes and glassy on the old six. */
+    TextView chip(String t, int fill, int ink, boolean bold) {
+        TextView v = tv(t, T_MICRO, ink, bold);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(dp(11), dp(6), dp(11), dp(6));
+        v.setSingleLine(true);
+        v.setBackground(M.flat ? box(fill, 0, M.radiusPill) : Glass.accent(12, fill));
+        return v;
     }
     static String ar(int n) { return Loc.num(n); }
     /** Between the two ends of a date range: the arrow points the way the language reads. */

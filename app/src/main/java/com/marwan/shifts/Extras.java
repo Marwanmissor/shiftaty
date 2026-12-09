@@ -547,7 +547,7 @@ class Extras {
         box.addView(a.tv(Loc.s(R.string.s161), 18, MainActivity.CYAN, true));
         box.addView(a.tv(Loc.s(R.string.s162), 12, MainActivity.MUTED, false));
         box.addView(a.tv(Loc.s(R.string.s163), 11, MainActivity.MUTED, false));
-        final int cur = MainActivity.norm(a.sp.getInt("theme", 0));
+        final int cur = MainActivity.norm(UiKit.stored(a.sp.getInt("theme", 0)));
         final AlertDialog[] d = new AlertDialog[1];
         for (int i = 0; i < MainActivity.THEME_NAME.length; i++) {
             final int fi = i; int[] t = MainActivity.previewOf(i);

@@ -24,7 +24,7 @@
     <item></item><item>AC morning + night (18h)</item><item>BC (18h)</item>
   </string-array>
   <string-array name="theme_names">
-    <item>Matte dark</item><item>Matte light</item><item>Follow system</item><item>Monet dark</item><item>Monet light</item><item>AMOLED black</item>
+    <item>Matte dark</item><item>Matte light</item><item>Follow system</item><item>Monet dark</item><item>Monet light</item><item>AMOLED black</item><item>Calm Glass</item>
   </string-array>
   <string-array name="status_names">
     <item>Arrived early</item><item>Late</item><item>Deducted</item><item>Leave</item><item>Absence</item>
@@ -653,4 +653,12 @@
   <string name="pat_none_months">"It needs at least two full months"</string>
   <string name="pat_filled">"Filled %1$s"</string>
   <string name="pat_open">"Suggest this month's pattern"</string>
+  <string name="tod_duration">"%1$s hours"</string>
+  <string name="tod_in">"Starts in"</string>
+  <string name="tod_unset">"Not set"</string>
+  <string name="tod_of">"%1$s of %2$s hours"</string>
+  <string name="tod_ends">"Ends in"</string>
+  <string name="tod_attend">"Attendance: %1$s"</string>
+  <string name="tod_nap">"Nap: %1$s (%2$s h)"</string>
+  <string name="tod_rest">"Rest balance: %1$s hours counted from the nap windows"</string>
 </resources>

@@ -74,8 +74,11 @@ public class ThemeTest {
         assertTrue(UiKit.themeAt(5).amoled);
         assertEquals("true black", 0xFF000000, UiKit.themeAt(5).pal[0]);
         // an old stored value still lands on the theme it meant
-        assertEquals(1, UiKit.norm(7));
-        assertEquals(1, UiKit.norm(10));
+        // 4.2 stored 7 and 10 to mean the light look; those numbers are real directions now, so the old value
+        // is translated where the setting is read, and the table itself stays positional
+        assertEquals(1, UiKit.stored(7));
+        assertEquals(1, UiKit.stored(10));
+        assertEquals(6, UiKit.stored(6));
         assertEquals(0, UiKit.norm(999));
         assertEquals(0, UiKit.norm(-3));
         for (int t = 0; t < UiKit.themeCount(); t++) assertEquals(t, UiKit.norm(t));

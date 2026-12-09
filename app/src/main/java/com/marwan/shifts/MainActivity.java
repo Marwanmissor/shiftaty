@@ -70,7 +70,7 @@ public class MainActivity extends DialogLayer {
         sp = getSharedPreferences("shifts", MODE_PRIVATE);
         RosterDb.get(this);
         if (RosterDb.migrationError != null) {
-            applyTheme(this, sp.getInt("theme", 0));
+            applyTheme(this, UiKit.stored(sp.getInt("theme", 0)));
             getWindow().setBackgroundDrawable(new ColorDrawable(BG));
             new AlertDialog.Builder(this).setCancelable(false)
                 .setMessage(Loc.s(R.string.s213) + RosterDb.migrationError)
@@ -80,7 +80,7 @@ public class MainActivity extends DialogLayer {
         }
         cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
-        applyTheme(this, sp.getInt("theme", 0));
+        applyTheme(this, UiKit.stored(sp.getInt("theme", 0)));
         ex = new Extras(this);
         qk = new Quick(this, ex);
         screens = new Screen[]{new TodayScreen(this), new CalendarScreen(this), new InsightsScreen(this), new ToolsScreen(this)};
@@ -189,7 +189,7 @@ public class MainActivity extends DialogLayer {
     void switchTheme(boolean toLight) {
         if (fl == null || fl.getWidth() == 0) return;
         // stay inside the family the user picked: monet dark <-> monet light, matte or AMOLED dark <-> matte light
-        int cur = norm(sp.getInt("theme", 0));
+        int cur = norm(UiKit.stored(sp.getInt("theme", 0)));
         int t;
         if (toLight) {
             if (!LIGHT) sp.edit().putInt("lastDark", cur == THEME_AMOLED ? THEME_AMOLED : 0).apply();
@@ -271,7 +271,7 @@ public class MainActivity extends DialogLayer {
         if (root == null) return;
         // a tablet keeps a readable column instead of stretching to the glass, and the bottom padding leaves the
         // last row clear of the floating tab bar even on phones whose gesture bar is tall
-        int side = Math.max(dp(16), (getResources().getDisplayMetrics().widthPixels - dp(840)) / 2);
+        int side = Math.max(dp(M.gutter), (getResources().getDisplayMetrics().widthPixels - dp(840)) / 2);
         root.setPadding(side + insetSide, insetTop + dp(10), side + insetSide, dp(24));
         if (sv != null && sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
             android.widget.FrameLayout.LayoutParams sl = (android.widget.FrameLayout.LayoutParams) sv.getLayoutParams();
@@ -386,7 +386,7 @@ public class MainActivity extends DialogLayer {
         if (mode == null || mode.length() == 0) mode = "device";
         sp.edit().putString("lang", mode).apply();
         Loc.attach(this);
-        applyTheme(this, sp.getInt("theme", 0));
+        applyTheme(this, UiKit.stored(sp.getInt("theme", 0)));
         Glass.D = getResources().getDisplayMetrics().density;
         if (fl != null) fl.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         if (tabBar != null) tabBar.setLabels(tabLabels());
