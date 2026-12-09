@@ -279,6 +279,9 @@ public class ShotTest {
     /** اتجاه ١: زجاج هادئ — the six screens the sheet draws, in both languages, on the theme row itself. */
     @Test public void renderCalmGlass() throws Exception { renderAll("calm-", UiKit.THEME_CALM_GLASS); }
 
+    /** Page 6: direction 1 again, drawn dark. The night side Calm Glass was missing. */
+    @Test public void renderCalmGlassNight() throws Exception { renderAll("calmn-", UiKit.THEME_CALM_GLASS_NIGHT); }
+
     @Test public void renderPaper() throws Exception { renderAll("paper-", UiKit.THEME_PAPER); }
 
     @Test public void renderDash() throws Exception { renderAll("dash-", UiKit.THEME_DASH); }

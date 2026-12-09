@@ -217,6 +217,8 @@ abstract class UiKit extends Activity {
     static final int THEME_DARK = 0, THEME_LIGHT = 1, THEME_SYSTEM = 2, THEME_MONET_DARK = 3, THEME_MONET_LIGHT = 4, THEME_AMOLED = 5;
     /** The direction sheets' own rows, in the order of the PDF: 6 is page 1. */
     static final int THEME_CALM_GLASS = 6;
+    /** Page 6 is direction 1 drawn again by the other tool, and it draws it dark: Calm Glass's night. */
+    static final int THEME_CALM_GLASS_NIGHT = 14;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
@@ -248,6 +250,14 @@ abstract class UiKit extends Activity {
     static final int[] CALM_GLASS = {0xFFF2F6F7, 0xFFFDFDFD, 0xFF306860, 0xFF4A7A73, 0xFF6E9A93, 0xFF1B2422, 0xFF5F6B6A,
             0xFFDCE4E4, 0xFFFFFFFF, 0xFFE7EBEA, 0xFFEBF1F1, 0xFF2F6B4F, 0xFFA8762A};
     static final Metrics M_CALM_GLASS = new Metrics(10, 12, 15, 26, 32, 20, 1.28f, 20, 12, 999, 16, 16, 16, 10, 14, 1, true, false, true);
+
+    /**
+     * The same direction after dark, taken off page 6 of the sheets: the cool paper goes to a blue-black #151C24, the
+     * white cards to #222931, and the one teal is the same hue lifted until the figures read on it (2.7:1 becomes
+     * 6.7:1). The measurements are the light row's, untouched, so the shape never changes with the mode.
+     */
+    static final int[] CALM_GLASS_NIGHT = {0xFF151C24, 0xFF222931, 0xFF5FBFAF, 0xFF7FA9A3, 0xFF8FA8A6, 0xFFECF0EF,
+            0xFF98A6A4, 0xFF2C333C, 0xFF1B222A, 0xFF10161C, 0xFF1E262E, 0xFF6FCFA8, 0xFFE0A44F};
 
     /** Page 2: warm sand ground, paper cards, navy accent, ink text. Flat, 1px rules, 8-10dp corners. */
     static final int[] PAPER = {0xFFE6E2D7, 0xFFF6F3EC, 0xFF214771, 0xFF84473E, 0xFF4F6070, 0xFF15130F, 0xFF7A766B,
@@ -303,7 +313,8 @@ abstract class UiKit extends Activity {
         new Theme(CLINICAL, true, false, false, 0xFF386B5A, 0xFFE3ECE7, 0xFF2A5446, 0xFFFFFFFF, M_CLINICAL),
         new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL),
         new Theme(NIGHTFIRST, false, false, false, 0xFFE5A54B, 0xFF1B1F26, 0xFFF0C079, 0xFF0B0C10, M_NIGHTFIRST),
-        new Theme(NIGHTFIRST_DAY, true, false, false, 0xFFB87A18, 0xFFF6EFE2, 0xFF8C5C10, 0xFFFFFFFF, M_NIGHTFIRST)
+        new Theme(NIGHTFIRST_DAY, true, false, false, 0xFFB87A18, 0xFFF6EFE2, 0xFF8C5C10, 0xFFFFFFFF, M_NIGHTFIRST),
+        new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
