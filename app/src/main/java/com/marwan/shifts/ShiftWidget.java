@@ -13,31 +13,46 @@ import java.util.List;
 
 public class ShiftWidget extends AppWidgetProvider {
     /**
-     * The system asks for this on the main thread, and building one widget costs about a tenth of a second: it
-     * reads forty-five days and lays out three lines of text. Measured, not guessed, in WidgetCostTest. So the
-     * build happens on its own thread and the main thread goes back to what it was doing.
+     * One build at a time, on one thread. A thread per onUpdate stacked up whenever the system asked twice in a
+     * row, and refresh() built on whatever thread called it - the app's main thread among them - so two builds
+     * could read and write the same views at once.
      */
+    private static final java.util.concurrent.ExecutorService WORKER =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "widget");
+                t.setPriority(Thread.MIN_PRIORITY);
+                return t;
+            });
+    /** A build already queued is enough: the next one would read the same roster and draw the same thing. */
+    private static final java.util.concurrent.atomic.AtomicBoolean QUEUED =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
     @Override
     public void onUpdate(final Context ctx, final AppWidgetManager mgr, final int[] ids) {
-        final Context app = ctx.getApplicationContext();
-        new Thread(() -> {
+        // the system asks for this on the main thread, and building one widget costs about a tenth of a second:
+        // it reads forty-five days and lays out three lines of text. Measured, not guessed, in WidgetCostTest.
+        post(ctx.getApplicationContext(), ids);
+    }
+
+    /** Rebuilds every widget on the home screen. Safe from any thread: the build itself is queued. */
+    static void refresh(Context ctx) { post(ctx.getApplicationContext(), null); }
+
+    private static void post(final Context app, final int[] only) {
+        if (!QUEUED.compareAndSet(false, true)) return;
+        WORKER.execute(() -> {
             try {
                 Loc.attach(app);   // the widget can run in a fresh process, so the tables must be loaded here
                 MainActivity.applyTimes(app.getSharedPreferences("shifts", Context.MODE_PRIVATE));
+                AppWidgetManager m = AppWidgetManager.getInstance(app);
+                int[] ids = only != null ? only : m.getAppWidgetIds(new ComponentName(app, ShiftWidget.class));
+                if (ids == null || ids.length == 0) return;
                 RemoteViews rv = build(app);
-                for (int id : ids) mgr.updateAppWidget(id, rv);
-            } catch (Throwable ignored) {}
-        }, "widget").start();
-    }
-
-    static void refresh(Context ctx) {
-        try {
-            AppWidgetManager m = AppWidgetManager.getInstance(ctx);
-            int[] ids = m.getAppWidgetIds(new ComponentName(ctx, ShiftWidget.class));
-            if (ids.length == 0) return;
-            RemoteViews rv = build(ctx);
-            for (int id : ids) m.updateAppWidget(id, rv);
-        } catch (Exception ignored) {}
+                for (int id : ids) m.updateAppWidget(id, rv);
+            } catch (Throwable ignored) {
+            } finally {
+                QUEUED.set(false);
+            }
+        });
     }
 
     static String clock(int h) { return MainActivity.ar(h % 12 == 0 ? 12 : h % 12) + (h < 12 ? Loc.s(R.string.s255) : Loc.s(R.string.s256)); }

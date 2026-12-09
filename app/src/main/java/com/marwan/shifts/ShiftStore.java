@@ -101,6 +101,9 @@ final class ShiftStore {
             // old code 4 meant "left fine", which 4.2.2 dropped: it reads back as a plain attended shift
             return (d >= 1 && d <= 4 ? (1 << (d - 1)) : 0) & ~ST_LEFT;
         }
+        // two digits, and only digits: anything else in the field is a value this build does not understand, and
+        // reading it as a number turned "00ab" into a shift that had been attended
+        for (int i = 0; i < 2; i++) if (digits.charAt(i) < '0' || digits.charAt(i) > '9') return 0;
         int d = (digits.charAt(0) - '0') * 10 + (digits.charAt(1) - '0');
         return (d & 63) & ~ST_LEFT;
     }
