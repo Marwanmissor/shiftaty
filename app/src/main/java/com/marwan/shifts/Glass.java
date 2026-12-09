@@ -200,7 +200,7 @@ final class Glass {
             ip.setStyle(Paint.Style.STROKE); ip.setStrokeCap(Paint.Cap.ROUND); ip.setStrokeJoin(Paint.Join.ROUND); ip.setStrokeWidth(dp(2));
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(10.5f));
             tp.setTypeface(Fonts.ui(true));
-            setBackground(surface(34, UiKit.CYAN, 0.75f));
+            setBackground(surface(34, UiKit.solid(UiKit.CYAN), 0.75f));
             setContentDescription(Loc.s(R.string.s198));
         }
         /** New labels in place, for a language switch that must not restart the app. */
@@ -215,17 +215,17 @@ final class Glass {
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             super.onSizeChanged(w, h, ow, oh);
             float lw = tabW() * 0.94f, lh = h - dp(10);
-            lens = surface(28, UiKit.CYAN, 0.2f);
+            lens = surface(28, UiKit.solid(UiKit.CYAN), 0.2f);
             lens.setBounds((int) (-lw / 2), (int) (-lh / 2), (int) (lw / 2), (int) (lh / 2));
             if (!dragging && (lensAnim == null || !lensAnim.isRunning())) lensX = cx(sel);
         }
         /** Rebuild the glass surfaces after a theme change: their gradients are cached per bounds. */
         void refresh() {
-            setBackground(surface(34, UiKit.CYAN, 0.75f));
+            setBackground(surface(34, UiKit.solid(UiKit.CYAN), 0.75f));
             int w = getWidth(), h = getHeight();
             if (w > 0 && h > 0) {
                 float lw = tabW() * 0.94f, lh = h - dp(10);
-                lens = surface(28, UiKit.CYAN, 0.2f);
+                lens = surface(28, UiKit.solid(UiKit.CYAN), 0.2f);
                 lens.setBounds((int) (-lw / 2), (int) (-lh / 2), (int) (lw / 2), (int) (lh / 2));
                 lensX = cx(sel);
             }
@@ -376,7 +376,7 @@ final class Glass {
         float cx(int i) { return getWidth() - (i + 0.5f) * tabW(); }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             super.onSizeChanged(w, h, ow, oh);
-            lens = accent(19, colors[sel]);
+            lens = accent(19, UiKit.solid(colors[sel]));
             lens.setBounds((int) (-(tabW() - dp(6)) / 2), (int) (-(h - dp(6)) / 2f), (int) ((tabW() - dp(6)) / 2), (int) ((h - dp(6)) / 2f));
             lensX = cx(sel);
         }
@@ -386,7 +386,7 @@ final class Glass {
                 if (i != sel) {
                     sel = i;
                     performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                    lens = accent(19, colors[i]);
+                    lens = accent(19, UiKit.solid(colors[i]));
                     lens.setBounds((int) (-(tabW() - dp(6)) / 2), (int) (-(getHeight() - dp(6)) / 2f), (int) ((tabW() - dp(6)) / 2), (int) ((getHeight() - dp(6)) / 2f));
                     final float from = lensX, to = cx(i);
                     if (anim != null) anim.cancel();

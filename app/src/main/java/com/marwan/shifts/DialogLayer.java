@@ -342,10 +342,11 @@ abstract class DialogLayer extends ExportLayer {
 
     /** The one action at the foot of the sheet: a solid block of the accent colour. */
     TextView sheetSave(String t) {
-        TextView v = tv(t, T_SMALL, lum(CYAN) ? 0xFF000000 : 0xFFFFFFFF, true);
+        int fill = solid(CYAN);
+        TextView v = tv(t, T_SMALL, inkOnSolid(fill), true);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(10), dp(14), dp(10), dp(14));
-        v.setBackground(box(CYAN, 0, M.radius));
+        v.setBackground(box(fill, 0, M.radius));
         return v;
     }
 

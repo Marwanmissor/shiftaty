@@ -239,7 +239,7 @@ class CalendarScreen extends Screen {
                 UiKit.lum(MainActivity.MAG) ? 0xFF000000 : 0xFFFFFFFF, true);
         go.setGravity(Gravity.CENTER);
         go.setPadding(dp(10), dp(9), dp(10), dp(9));
-        go.setBackground(UiKit.M.flat ? a.box(MainActivity.MAG, 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.MAG));
+        go.setBackground(UiKit.M.flat ? a.box(UiKit.solid(MainActivity.MAG), 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.MAG));
         go.setOnClickListener(v -> patternSheet(r, mk, ps));
         TextView no = a.tv(Loc.s(R.string.pat_not_now), UiKit.T_MICRO, MainActivity.MUTED, true);
         no.setGravity(Gravity.CENTER);
@@ -400,7 +400,7 @@ class CalendarScreen extends Screen {
     void selectionBar() {
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackground(Glass.surface(28, MainActivity.CYAN, 1f));
+        bar.setBackground(Glass.surface(28, UiKit.solid(MainActivity.CYAN), 1f));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
         TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) + Loc.s(R.string.s10), MainActivity.CYAN, true);
         add.setOnClickListener(v -> { if (a.selected.isEmpty()) return; a.bulkDialog(); });
