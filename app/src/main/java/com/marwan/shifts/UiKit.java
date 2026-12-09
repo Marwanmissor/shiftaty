@@ -152,11 +152,28 @@ abstract class UiKit extends Activity {
     }
     static int al(int a, int c) { return (a << 24) | (c & 0xFFFFFF); }
     static int hi(int c, float f) { return Color.rgb(Math.min(255, (int) (Color.red(c) * f) + 4), Math.min(255, (int) (Color.green(c) * f) + 6), Math.min(255, (int) (Color.blue(c) * f) + 10)); }
-    /** 0 matte dark, 1 matte light, 2 follow system, 3 monet dark, 4 monet light, 5 AMOLED black. */
-    static final String[] THEME_NAME = new String[6];
-    static final int THEME_MONET_DARK = 3, THEME_MONET_LIGHT = 4, THEME_AMOLED = 5;
-    // BG, CARD, CYAN(primary), MAG(secondary), AUR3, TXT, MUTED, LINE, FROST, DEEP, HDR, GREEN, AMBER
-    static final int[][] THEMES = {
+    /**
+     * The theme table. One row per theme, and a theme is never a branch inside a screen: everything a screen needs
+     * comes from its row. Adding a theme is adding one row here and one name in res/array/theme_names, in both
+     * languages, and nothing else.
+     *
+     * Palette order: BG, CARD, CYAN (primary), MAG (secondary), AUR3, TXT, MUTED, LINE, FROST, DEEP, HDR, GREEN, AMBER.
+     */
+    static final class Theme {
+        final int[] pal;
+        /** The settings board's accent set. acc 0 means "take it from the palette's primary", which is what Material You does. */
+        final int acc, accSoft, accInk, onAcc;
+        final boolean light, amoled, dynamic;
+        Theme(int[] pal, boolean light, boolean amoled, boolean dynamic, int acc, int accSoft, int accInk, int onAcc) {
+            this.pal = pal; this.light = light; this.amoled = amoled; this.dynamic = dynamic;
+            this.acc = acc; this.accSoft = accSoft; this.accInk = accInk; this.onAcc = onAcc;
+        }
+    }
+
+    /** The ids are what SharedPreferences has stored since 4.2: they keep their number for ever, whatever is added. */
+    static final int THEME_DARK = 0, THEME_LIGHT = 1, THEME_SYSTEM = 2, THEME_MONET_DARK = 3, THEME_MONET_LIGHT = 4, THEME_AMOLED = 5;
+
+    static final int[][] MATTE = {
         {0xFF0E1013, 0xFF171A20, 0xFF7FA6F5, 0xFFB69CEB, 0xFF7C8AA5, 0xFFECEFF4, 0xFF8B93A1, 0xFF2A2F39, 0xFFFFFFFF, 0xFF12151A, 0xFF1F232B, 0xFF4DB38A, 0xFFD9A441},
         {0xFFF3F4F6, 0xFFFFFFFF, 0xFF2F5AD0, 0xFF6B45C8, 0xFF64748B, 0xFF14181F, 0xFF5B6472, 0xFFDDE1E7, 0xFF000000, 0xFFEBEDF0, 0xFFE3E6EA, 0xFF1C8A5C, 0xFFB5740C}};
     /** Fixed fallback when the phone has no Material You palette (Android 11 and below, or a stripped ROM). */
@@ -165,8 +182,32 @@ abstract class UiKit extends Activity {
         {0xFFFDF7FF, 0xFFFFFFFF, 0xFF6750A4, 0xFF625B71, 0xFF7D5260, 0xFF1D1B20, 0xFF5A5563, 0xFFCAC4D0, 0xFF000000, 0xFFF2ECF4, 0xFFEDE6EF, 0xFF1C8A5C, 0xFFB5740C}};
     /** True black: surfaces barely lift off the background and the hairlines do the work; accents are bright but not neon. */
     static final int[] AMOLED_PAL = {0xFF000000, 0xFF0D0E11, 0xFF8AB4FF, 0xFFC4A8FF, 0xFF5E6B88, 0xFFF4F6FA, 0xFF8C93A0, 0xFF22252C, 0xFFFFFFFF, 0xFF050506, 0xFF16181D, 0xFF52C79A, 0xFFE3B04B};
-    static int norm(int t) { return t == 7 || t == 10 ? 1 : (t >= 0 && t <= 5) ? t : 0; }
-    static boolean isMonet(int t) { t = norm(t); return t == THEME_MONET_DARK || t == THEME_MONET_LIGHT; }
+
+    /**
+     * The rows, in id order. Every screen and every list indexes this table, so the number of themes is
+     * THEME_TABLE.length and never a constant written down somewhere else.
+     */
+    static final Theme[] THEME_TABLE = {
+        new Theme(MATTE[0], false, false, false, 0xFF6FA9A1, al(0x1C, 0xFF6FA9A1), 0xFFA6D0C9, 0xFF06100E),
+        new Theme(MATTE[1], true, false, false, 0xFF2E6A62, al(0x14, 0xFF2E6A62), 0xFF1F4E48, 0xFFFFFFFF),
+        new Theme(MATTE[0], false, false, false, 0xFF6FA9A1, al(0x1C, 0xFF6FA9A1), 0xFFA6D0C9, 0xFF06100E),
+        new Theme(MONET_FALLBACK[0], false, false, true, 0, 0, 0xFFA6D0C9, 0xFF06100E),
+        new Theme(MONET_FALLBACK[1], true, false, true, 0, 0, 0xFF1F4E48, 0xFFFFFFFF),
+        new Theme(AMOLED_PAL, false, true, false, 0xFF6FA9A1, 0xFF0E1C1A, 0xFFA6D0C9, 0xFF06100E)
+    };
+
+    static int themeCount() { return THEME_TABLE.length; }
+    static Theme themeAt(int t) { return THEME_TABLE[norm(t)]; }
+    /** Theme names, filled from res/array/theme_names at the same index as the table. */
+    static final String[] THEME_NAME = new String[THEME_TABLE.length];
+
+    static int norm(int t) { return t == 7 || t == 10 ? 1 : (t >= 0 && t < THEME_TABLE.length) ? t : 0; }
+    static boolean isMonet(int t) { return themeAt(t).dynamic; }
+    /** The thirteen colours actually drawn: the row's own palette, or the phone's wallpaper colours for Material You. */
+    static int[] palette(Context ctx, int t) {
+        Theme th = themeAt(t);
+        return th.dynamic ? monet(ctx, th.light) : th.pal;
+    }
     /** The theme actually drawn: system resolves to dark/light, monet keeps its own two variants. */
     static int resolve(Context ctx, int t) {
         t = norm(t);
@@ -178,29 +219,24 @@ abstract class UiKit extends Activity {
     }
     static void applyTheme(Context ctx, int t) {
         t = resolve(ctx, t);
-        int[] x;
-        if (t == THEME_MONET_DARK || t == THEME_MONET_LIGHT) x = monet(ctx, t == THEME_MONET_LIGHT);
-        else if (t == THEME_AMOLED) x = AMOLED_PAL;
-        else x = THEMES[t];
+        Theme th = themeAt(t);
+        int[] x = palette(ctx, t);
         BG = x[0]; CARD = x[1]; CYAN = x[2]; MAG = x[3]; AUR3 = x[4]; TXT = x[5]; MUTED = x[6]; LINE = x[7]; FROST = x[8]; DEEP = x[9]; HDR = x[10]; GREEN = x[11]; AMBER = x[12];
-        LIGHT = t == 1 || t == THEME_MONET_LIGHT;
-        AMOLED = t == THEME_AMOLED;
+        LIGHT = th.light;
+        AMOLED = th.amoled;
         RTL = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         ST_COL[0] = GREEN; ST_COL[1] = AMBER; ST_COL[2] = LIGHT ? 0xFFC2403F : 0xFFD9605E;
         ST_COL[3] = MAG; ST_COL[4] = LIGHT ? 0xFF6B7280 : 0xFF9AA3B2;
         // the settings board's own tokens, derived from the theme so nothing is hardcoded per screen
         S2 = blend(CARD, BG, 0.55f);
         INK2 = blend(TXT, MUTED, 0.3f);
-        if (t == THEME_AMOLED) { ACC = 0xFF6FA9A1; ACC_SOFT = 0xFF0E1C1A; ACC_INK = 0xFFA6D0C9; ON_ACC = 0xFF06100E; }
-        else if (LIGHT) { ACC = isMonet(t) ? CYAN : 0xFF2E6A62; ACC_SOFT = al(0x14, ACC); ACC_INK = 0xFF1F4E48; ON_ACC = 0xFFFFFFFF; }
-        else { ACC = isMonet(t) ? CYAN : 0xFF6FA9A1; ACC_SOFT = al(0x1C, ACC); ACC_INK = 0xFFA6D0C9; ON_ACC = 0xFF06100E; }
+        if (th.acc != 0) { ACC = th.acc; ACC_SOFT = th.accSoft; ACC_INK = th.accInk; ON_ACC = th.onAcc; }
+        else { ACC = CYAN; ACC_SOFT = al(th.light ? 0x14 : 0x1C, ACC); ACC_INK = th.accInk; ON_ACC = th.onAcc; }
     }
     /** Palette colours for the theme chooser swatches. */
     static int[] previewOf(int t) {
-        t = norm(t);
-        if (t == THEME_MONET_DARK) { int[] m = MONET_FALLBACK[0]; return new int[]{m[0], m[2], m[3], m[4]}; }
-        if (t == THEME_MONET_LIGHT) { int[] m = MONET_FALLBACK[1]; return new int[]{m[0], m[2], m[3], m[4]}; }
-        int[] x = t == THEME_AMOLED ? AMOLED_PAL : THEMES[t == 2 ? 0 : t];
+        Theme th = themeAt(t);
+        int[] x = th.dynamic ? (th.light ? MONET_FALLBACK[1] : MONET_FALLBACK[0]) : th.pal;
         return new int[]{x[0], x[2], x[3], x[4]};
     }
     static int blend(int a, int b, float t) {

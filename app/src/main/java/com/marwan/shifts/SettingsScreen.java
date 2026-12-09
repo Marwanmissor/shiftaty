@@ -948,7 +948,8 @@ class SettingsScreen {
     void lookPage(LinearLayout root) {
         LinearLayout c = card();
         c.addView(head(Glyphs.MOON, Loc.s(R.string.sb_look), null, UiKit.MUTED));
-        for (final int t : new int[]{0, 1, 2, 3, 4, UiKit.THEME_AMOLED}) {
+        for (int ti = 0; ti < UiKit.themeCount(); ti++) {
+            final int t = ti;   // the whole table, so a theme added to it appears here with nothing else to change
             final boolean on = UiKit.norm(a.sp.getInt("theme", 0)) == t;
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
