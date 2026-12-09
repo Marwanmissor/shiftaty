@@ -811,9 +811,10 @@ class Extras {
         LinearLayout c = a.card(0);
         c.addView(a.tv(Loc.s(R.string.cmp_title), 13, MainActivity.MUTED, true));
         c.addView(cmpRow(Loc.s(R.string.cmp_avg), a.du(tot / n), MainActivity.CYAN));
-        int best = -1, bc = 0;
-        for (int h : a.hids()) if (s.hcnt[h] > bc) { bc = s.hcnt[h]; best = h; }
-        if (best >= 0) c.addView(cmpRow(Loc.s(R.string.cmp_top), Loc.f(R.string.cmp_top_val, a.hospName(best), MainActivity.ar(bc)), a.hospText(best)));
+        // the same figure the workload tiles show: shifts of 12 hours for that hospital, halves included
+        int best = -1; double bc = 0;
+        for (int h : a.hids()) if (s.hh[h] > bc) { bc = s.hh[h]; best = h; }
+        if (best >= 0) c.addView(cmpRow(Loc.s(R.string.cmp_top), Loc.f(R.string.cmp_top_val, a.hospName(best), a.duNum(bc)), a.hospText(best)));
         // each count says what it is: a bare "2 / 0" flips its meaning in a right-to-left line
         String la = Loc.f(R.string.cmp_leave_val, MainActivity.ar(s.leave), MainActivity.ar(s.absent));
         if (pv.leave + pv.absent > 0) la += "  " + Loc.f(R.string.cmp_prev_val, MainActivity.ar(pv.leave), MainActivity.ar(pv.absent));
