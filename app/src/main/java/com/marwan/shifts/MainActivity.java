@@ -202,7 +202,6 @@ public class MainActivity extends DialogLayer {
     void offerAwake() {
         try {
             if (Awake.exempt(this) || sp.getBoolean("battAsked", false)) return;
-            sp.edit().putBoolean("battAsked", true).apply();
             LinearLayout box = dialogBox();
             final AlertDialog dlg = styled(box);
             box.addView(tv(Loc.s(R.string.batt_row), 19, CYAN, true));
@@ -212,12 +211,14 @@ public class MainActivity extends DialogLayer {
             android.widget.TextView later = tv(Loc.s(R.string.batt_later), 15, MUTED, false);
             later.setGravity(Gravity.CENTER);
             later.setPadding(dp(8), dp(14), dp(8), dp(14));
-            later.setOnClickListener(v -> dlg.dismiss());
+            // the offer is spent when he answers it: dismissing the dialog without a choice used to spend it too,
+            // so the one offer he never saw was the last one he got
+            later.setOnClickListener(v -> { sp.edit().putBoolean("battAsked", true).apply(); dlg.dismiss(); });
             android.widget.TextView allow = tv(Loc.s(R.string.batt_allow), 15, android.graphics.Color.BLACK, true);
             allow.setGravity(Gravity.CENTER);
             allow.setBackground(btn(CYAN));
             allow.setPadding(dp(8), dp(14), dp(8), dp(14));
-            allow.setOnClickListener(v -> { dlg.dismiss(); Awake.ask(this); });
+            allow.setOnClickListener(v -> { sp.edit().putBoolean("battAsked", true).apply(); dlg.dismiss(); Awake.ask(this); });
             row.addView(later, new LinearLayout.LayoutParams(0, -2, 1));
             row.addView(allow, new LinearLayout.LayoutParams(0, -2, 1));
             box.addView(row);
@@ -256,17 +257,32 @@ public class MainActivity extends DialogLayer {
     int familyTheme(boolean toLight) {
         int cur = norm(UiKit.stored(sp));
         int row = UiKit.pickRowOf(cur);
+        // The System row is following the phone. Flipping the toggle from it used to pin a fixed light or dark
+        // look and quietly drop the following; it stays on the System row instead.
+        if (cur == THEME_SYSTEM) return THEME_SYSTEM;
         if (row >= 0 && cur > 5) {
-            sp.edit().putInt("themeSide", toLight ? 1 : 2).apply();
+            // the side is remembered per direction: one global value gave a newly picked direction the side he
+            // had chosen for the one before it
+            sp.edit().putInt("themeSide" + UiKit.PICK[row], toLight ? 1 : 2).apply();
             return UiKit.PICK[row];
         }
-        sp.edit().putInt("themeSide", 0).apply();
+        // a plain look has no side to remember, and any side he chose inside a direction goes with it
+        clearThemeSides();
         if (toLight) {
             if (!LIGHT) sp.edit().putInt("lastDark", cur == THEME_AMOLED ? THEME_AMOLED : 0).apply();
             return isMonet(cur) ? THEME_MONET_LIGHT : 1;
         }
         return isMonet(cur) ? THEME_MONET_DARK : sp.getInt("lastDark", 0) == THEME_AMOLED ? THEME_AMOLED : 0;
     }
+    /** Forgets every direction's chosen side, so the next look follows the phone again. */
+    void clearThemeSides() {
+        try {
+            android.content.SharedPreferences.Editor ed = sp.edit();
+            for (String k : new java.util.ArrayList<>(sp.getAll().keySet())) if (k.startsWith("themeSide")) ed.remove(k);
+            ed.apply();
+        } catch (Throwable ignored) {}
+    }
+
     /** Switch dark/light in place: the old screen fades out over the new one. */
     void switchTheme(boolean toLight) {
         if (fl == null || fl.getWidth() == 0) return;

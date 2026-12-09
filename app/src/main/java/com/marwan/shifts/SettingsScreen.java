@@ -798,7 +798,7 @@ class SettingsScreen {
             lab.setPadding(0, dp(4), 0, 0);
             tile.addView(lab);
             tile.setOnClickListener(v -> {
-                if (idx == 2) { a.sp.edit().putInt("themeSide", 0).apply(); a.themeLive(UiKit.THEME_AMOLED); }
+                if (idx == 2) { a.clearThemeSides(); a.themeLive(UiKit.THEME_AMOLED); }
                 else a.themeLive(a.familyTheme(idx == 0));
             });
             a.pressFx(tile);
