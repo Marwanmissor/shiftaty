@@ -458,7 +458,9 @@ class CalendarScreen extends Screen {
             if (UiKit.M.flat) {
                 boolean rest = !l.isEmpty() && MainActivity.off(l.get(0)[0]) && l.get(0)[0] == 3;
                 int sc = l.isEmpty() ? MainActivity.MUTED : rest ? MainActivity.MUTED : a.fillOf(l.get(0));
-                bg = a.tinted(sc, UiKit.rr(14), isToday);
+                // the tint is the day's own colour and the ring is the theme's accent, which is how the sheets mark
+                // today on every direction
+                bg = isToday ? a.todayCell(sc, UiKit.rr(14)) : a.tinted(sc, UiKit.rr(14), false);
                 if (!l.isEmpty()) ink = MainActivity.TXT;
             }
             c.setBackground(bg);

@@ -530,6 +530,30 @@ abstract class UiKit extends Activity {
     }
     /** A pale tint of a colour with its own hairline, the way the sheets draw a day cell: the colour marks the
      *  cell, it does not flood it. A dashed hairline is what the sheet uses for today. */
+    /**
+     * The today mark: the theme's accent as a dashed hairline over the day's own tint, with a hairline of the card
+     * colour between them when the accent sits too close to the day's colour to read as a border.
+     */
+    android.graphics.drawable.Drawable todayCell(int tint, int radiusDp) {
+        int ring = CYAN;
+        boolean gap = contrast(ring, blend(CARD, tint, 0.12f)) < 3.0;
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor(al(0x1E, tint));
+        fill.setCornerRadius(dp(radiusDp));
+        GradientDrawable line = new GradientDrawable();
+        line.setColor(0);
+        line.setCornerRadius(dp(radiusDp));
+        line.setStroke(Math.max(1, dp(M.rule)), al(0xCC, ring), dp(4), dp(3));
+        if (!gap) return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{fill, line});
+        GradientDrawable sep = new GradientDrawable();
+        sep.setColor(0);
+        sep.setCornerRadius(dp(radiusDp));
+        sep.setStroke(Math.max(1, dp(M.rule)), CARD);
+        android.graphics.drawable.LayerDrawable l =
+            new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{fill, sep, line});
+        l.setLayerInset(1, dp(1), dp(1), dp(1), dp(1));
+        return l;
+    }
     GradientDrawable tinted(int colour, int radiusDp, boolean dashed) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(al(0x1E, colour));
