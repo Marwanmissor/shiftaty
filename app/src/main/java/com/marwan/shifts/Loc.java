@@ -45,9 +45,13 @@ final class Loc {
     }
 
     private static String missing(int id, Exception e) {
-        try { android.util.Log.e("Shiftaty", "string " + (res == null ? "?" : res.getResourceEntryName(id)) + " could not be read: " + e); }
+        String name = "?";
+        try { name = res == null ? "?" : res.getResourceEntryName(id); } catch (Throwable ignored) {}
+        try { android.util.Log.e("Shiftaty", "string " + name + " could not be read: " + e); }
         catch (Throwable ignored) {}
-        return "";
+        // an empty string leaves a gap in the screen and nothing to search for. A build under development shows the
+        // key that is missing instead, and a release build keeps the gap rather than printing a key at him.
+        return BuildConfig.DEBUG ? "[" + name + "]" : "";
     }
 
     /** Arabic count agreement: 0 and 1 take the singular, 2 the dual, 3-10 the plural, 11+ the singular again. */

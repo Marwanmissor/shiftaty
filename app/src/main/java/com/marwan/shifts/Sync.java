@@ -146,7 +146,17 @@ final class Sync {
      * Fetches the APK of the release on file and hands it to Android's installer. Returns true when the installer
      * was opened; the caller falls back to the release page when it is not.
      */
+    /** One download at a time: the tap is guarded on the screen, but a second caller would have run the same file
+     *  twice over itself. */
+    private static final java.util.concurrent.atomic.AtomicBoolean INSTALLING =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
     static boolean downloadAndInstall(final MainActivity a) {
+        if (!INSTALLING.compareAndSet(false, true)) return false;
+        try { return downloadAndInstall0(a); } finally { INSTALLING.set(false); }
+    }
+
+    private static boolean downloadAndInstall0(final MainActivity a) {
         final SharedPreferences sp = a.sp;
         final String url = sp.getString(A_APK, "");
         if (url.length() == 0) return false;
