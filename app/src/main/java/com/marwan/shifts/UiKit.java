@@ -453,6 +453,26 @@ abstract class UiKit extends Activity {
         else g.setStroke(Math.max(1, dp(M.rule)), al(0x59, colour));
         return g;
     }
+    static double relLum(int c) {
+        double[] v = new double[3];
+        int[] ch = {Color.red(c), Color.green(c), Color.blue(c)};
+        for (int i = 0; i < 3; i++) {
+            double x = ch[i] / 255.0;
+            v[i] = x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    }
+    static double contrast(int a, int b) {
+        double la = relLum(a), lb = relLum(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+    /** A label written on a tint of its own colour. The colour keeps the label when it holds on that tint; when it
+     *  does not, the ink that reads on it takes over, so a label never sits at the ground's own value. */
+    int readableOn(int colour) {
+        int fill = blend(CARD, colour, 0.12f);
+        if (contrast(colour, fill) >= 3.0) return colour;
+        return contrast(TXT, fill) >= contrast(MUTED, fill) ? TXT : MUTED;
+    }
     /** A chip: a pill at the theme's own radius, filled flat on the sheet themes and glassy on the old six. */
     TextView chip(String t, int fill, int ink, boolean bold) {
         TextView v = tv(t, T_MICRO, ink, bold);
