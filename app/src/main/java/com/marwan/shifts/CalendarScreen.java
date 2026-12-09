@@ -279,7 +279,7 @@ class CalendarScreen extends Screen {
         if (r.cycle == 7) {
             boolean[] hit = new boolean[7];
             int any = 0;
-            int[] tally = new int[5];
+            int[] tally = new int[10];   // one slot per shift kind: A, B, AC and BC are 5, 6, 8 and 9
             for (java.util.Map.Entry<String, int[]> e : r.fills.entrySet()) {
                 int[] sh = e.getValue();
                 if (ShiftStore.off(sh[0])) continue;

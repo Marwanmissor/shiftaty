@@ -99,6 +99,12 @@ public class MainActivity extends DialogLayer {
             calReq = b.getBoolean("calReq", calReq); calOff = b.getInt("calOff", calOff); stOff = b.getInt("stOff", stOff);
             selMode = b.getBoolean("sel", false);
             String[] sk = b.getStringArray("selk"); if (sk != null) for (String q : sk) selected.add(q);
+            String[] nv = b.getStringArray("nav"); if (nv != null) nav.restore(nv);
+            if (b.getBoolean("setOpen", false)) {
+                settingsOpen = true;
+                if (settings == null) settings = new SettingsScreen(this);
+                settings.page = b.getInt("setPage", SettingsScreen.PAGE_BOARD);
+            }
         }
         loadTabState();
 
@@ -181,35 +187,50 @@ public class MainActivity extends DialogLayer {
             final boolean toLight = !LIGHT;
             tgb.flip(toLight);
             v.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
-            v.postDelayed(() -> switchTheme(toLight), 200);
+            v.postDelayed(() -> { if (isFinishing() || isDestroyed()) return; switchTheme(toLight); }, 200);
         });
         return tgb;
+    }
+    /**
+     * The theme the day/night switch lands on. It stays inside the family he picked: a direction keeps its row and
+     * only the side he asked for is recorded, so the look goes back to following the phone when he asks again.
+     */
+    int familyTheme(boolean toLight) {
+        int cur = norm(UiKit.stored(sp));
+        int row = UiKit.pickRowOf(cur);
+        if (row >= 0 && cur > 5) {
+            sp.edit().putInt("themeSide", toLight ? 1 : 2).apply();
+            return UiKit.PICK[row];
+        }
+        sp.edit().putInt("themeSide", 0).apply();
+        if (toLight) {
+            if (!LIGHT) sp.edit().putInt("lastDark", cur == THEME_AMOLED ? THEME_AMOLED : 0).apply();
+            return isMonet(cur) ? THEME_MONET_LIGHT : 1;
+        }
+        return isMonet(cur) ? THEME_MONET_DARK : sp.getInt("lastDark", 0) == THEME_AMOLED ? THEME_AMOLED : 0;
     }
     /** Switch dark/light in place: the old screen fades out over the new one. */
     void switchTheme(boolean toLight) {
         if (fl == null || fl.getWidth() == 0) return;
-        // stay inside the family the user picked: monet dark <-> monet light, matte or AMOLED dark <-> matte light
-        int cur = norm(UiKit.stored(sp));
-        int row = UiKit.pickRowOf(cur);
-        int t;
-        if (row >= 0 && cur > 5) {
-            // a direction keeps its own two sides: the toggle moves inside the direction the user picked instead
-            // of dropping the look for a legacy one
-            t = toLight ? UiKit.PAIR_DAY[row] : UiKit.PAIR_NIGHT[row];
-        } else if (toLight) {
-            if (!LIGHT) sp.edit().putInt("lastDark", cur == THEME_AMOLED ? THEME_AMOLED : 0).apply();
-            t = isMonet(cur) ? THEME_MONET_LIGHT : 1;
-        } else {
-            t = isMonet(cur) ? THEME_MONET_DARK : sp.getInt("lastDark", 0) == THEME_AMOLED ? THEME_AMOLED : 0;
+        int t = familyTheme(toLight);
+        // the fading snapshot is a nicety, not the theme: a phone that cannot spare ten megabytes gets the switch
+        // without the crossfade instead of a crash, and the bitmap is handed back as soon as it has faded
+        android.graphics.Bitmap bmp = null;
+        try {
+            bmp = android.graphics.Bitmap.createBitmap(fl.getWidth(), fl.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+            fl.draw(new android.graphics.Canvas(bmp));
+        } catch (Throwable oom) {
+            if (bmp != null) bmp.recycle();
+            bmp = null;
         }
-        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(fl.getWidth(), fl.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
-        fl.draw(new android.graphics.Canvas(bmp));
-        final android.widget.ImageView ov = new android.widget.ImageView(this);
-        ov.setImageBitmap(bmp);
         themeLive(t);
+        if (bmp == null) return;
+        final android.graphics.Bitmap shot = bmp;
+        final android.widget.ImageView ov = new android.widget.ImageView(this);
+        ov.setImageBitmap(shot);
         fl.addView(ov, new android.widget.FrameLayout.LayoutParams(-1, -1));
         ov.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setDuration(520).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
-            .withEndAction(() -> fl.removeView(ov)).start();
+            .withEndAction(() -> { fl.removeView(ov); shot.recycle(); }).start();
     }
 
     /**
@@ -234,6 +255,8 @@ public class MainActivity extends DialogLayer {
             aurora.start();
         }
         animNext = true;
+        // the gutter is the theme's own, so the insets have to be re-applied or the old theme's side padding stays
+        applyInsets();
         render();
         if (tabBar != null) tabBar.refresh();
     }
@@ -529,6 +552,10 @@ public class MainActivity extends DialogLayer {
         o.putInt("tab", tab); o.putBoolean("calReq", calReq); o.putInt("calOff", calOff); o.putInt("stOff", stOff);
         o.putBoolean("sel", selMode);
         o.putStringArray("selk", selected.toArray(new String[0]));
+        // rotating inside الإعدادات has to come back to the page he was on, not to اليوم
+        o.putBoolean("setOpen", settingsOpen);
+        o.putStringArray("nav", nav.snapshot());
+        o.putInt("setPage", settings == null ? SettingsScreen.PAGE_BOARD : settings.page);
     }
     @Override protected void onNewIntent(android.content.Intent i) {
         super.onNewIntent(i);

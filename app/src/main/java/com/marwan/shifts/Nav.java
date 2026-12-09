@@ -36,4 +36,11 @@ final class Nav {
     int depth() { return stack.size(); }
 
     String[] snapshot() { return stack.toArray(new String[0]); }
+
+    /** Put the stack back the way a saved instance left it, so a rotation does not close the pages he opened. */
+    void restore(String[] s) {
+        stack.clear();
+        if (s == null) return;
+        for (String k : s) push(k);
+    }
 }
