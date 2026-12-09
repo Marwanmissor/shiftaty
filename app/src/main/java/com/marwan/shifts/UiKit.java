@@ -166,7 +166,9 @@ abstract class UiKit extends Activity {
      * and how a card is built (a flat fill with a hairline, or the glass surface 4.4.4 used).
      */
     static final class Metrics {
-        final int micro, small, body, title, display;
+        /** micro..display are the five named steps; num is the step a figure inside content uses (a day number in
+         *  the month grid, a value on a card), so a look can run a 26sp screen title without the grid growing. */
+        final int micro, small, body, title, display, num;
         final float lineMul;
         final int radius, radiusSmall, radiusPill;
         final int gutter, cardPad, cardPadY, cardGap, sectionGap, rule;
@@ -174,7 +176,14 @@ abstract class UiKit extends Activity {
         Metrics(int micro, int small, int body, int title, int display, float lineMul,
                 int radius, int radiusSmall, int radiusPill, int gutter, int cardPad, int cardPadY,
                 int cardGap, int sectionGap, int rule, boolean rules, boolean bordered, boolean flat) {
+            this(micro, small, body, title, display, title, lineMul, radius, radiusSmall, radiusPill, gutter,
+                    cardPad, cardPadY, cardGap, sectionGap, rule, rules, bordered, flat);
+        }
+        Metrics(int micro, int small, int body, int title, int display, int num, float lineMul,
+                int radius, int radiusSmall, int radiusPill, int gutter, int cardPad, int cardPadY,
+                int cardGap, int sectionGap, int rule, boolean rules, boolean bordered, boolean flat) {
             this.micro = micro; this.small = small; this.body = body; this.title = title; this.display = display;
+            this.num = num;
             this.lineMul = lineMul;
             this.radius = radius; this.radiusSmall = radiusSmall; this.radiusPill = radiusPill;
             this.gutter = gutter; this.cardPad = cardPad; this.cardPadY = cardPadY;
@@ -226,7 +235,7 @@ abstract class UiKit extends Activity {
      */
     static final int[] CALM_GLASS = {0xFFF2F6F7, 0xFFFDFDFD, 0xFF306860, 0xFF4A7A73, 0xFF6E9A93, 0xFF1B2422, 0xFF5F6B6A,
             0xFFDCE4E4, 0xFFFFFFFF, 0xFFE7EBEA, 0xFFEBF1F1, 0xFF2F6B4F, 0xFFA8762A};
-    static final Metrics M_CALM_GLASS = new Metrics(10, 12, 15, 20, 30, 1.28f, 20, 12, 999, 16, 16, 16, 10, 14, 1, true, false, true);
+    static final Metrics M_CALM_GLASS = new Metrics(10, 12, 15, 26, 32, 20, 1.28f, 20, 12, 999, 16, 16, 16, 10, 14, 1, true, false, true);
 
     /**
      * The rows, in id order. Every screen and every list indexes this table, so the number of themes is
@@ -274,7 +283,7 @@ abstract class UiKit extends Activity {
         int[] x = palette(ctx, t);
         BG = x[0]; CARD = x[1]; CYAN = x[2]; MAG = x[3]; AUR3 = x[4]; TXT = x[5]; MUTED = x[6]; LINE = x[7]; FROST = x[8]; DEEP = x[9]; HDR = x[10]; GREEN = x[11]; AMBER = x[12];
         M = th.m;
-        T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display;
+        T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display; T_NUM = M.num;
         LIGHT = th.light;
         AMOLED = th.amoled;
         RTL = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
@@ -367,7 +376,7 @@ abstract class UiKit extends Activity {
      * each direction on the sheets has its own scale. Screens name a step and never a size, so a look that runs a
      * 26sp screen title and a 32sp display against a 10sp caption changes every screen by changing one row.
      */
-    static int T_MICRO = 11, T_SMALL = 13, T_BODY = 15, T_TITLE = 18, T_DISPLAY = 24;
+    static int T_MICRO = 11, T_SMALL = 13, T_BODY = 15, T_TITLE = 18, T_DISPLAY = 24, T_NUM = 18;
 
     TextView tv(String t, int size, int color, boolean bold) {
         TextView v = new TextView(this);

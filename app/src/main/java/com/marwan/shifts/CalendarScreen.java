@@ -83,7 +83,12 @@ class CalendarScreen extends Screen {
                 a.render();
             });
             a.pressFx(t);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            // the two chips share the row and shrink their text rather than the row: a long hospital name used to
+            // squeeze its neighbour to one character per line, which is a column of letters, not a name
+            t.setSingleLine(true);
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                t.setAutoSizeTextTypeUniformWithConfiguration(9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
             p.setMargins(dp(4), 0, dp(4), 0);
             lg.addView(t, p);
         }

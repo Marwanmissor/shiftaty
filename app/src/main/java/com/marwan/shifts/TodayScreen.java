@@ -113,7 +113,10 @@ class TodayScreen extends Screen {
         String times = "\u202A(" + hhmm(ShiftStore.START_MIN[s[0]]) + " – " + hhmm(ShiftStore.END_MIN[s[0]]) + ")\u202C";
         TextView big = a.tv(MainActivity.KIND_NAME[s[0]] + "  " + times, UiKit.T_DISPLAY, MainActivity.TXT, true);
         big.setTypeface(Fonts.title());
-        big.setMaxLines(1);
+        // one line that shrinks and then clips inside its own box: with a max-line count only, a long shift line
+        // drew straight over the countdown beside it
+        big.setSingleLine(true);
+        big.setEllipsize(android.text.TextUtils.TruncateAt.END);
         big.setIncludeFontPadding(false);
         if (android.os.Build.VERSION.SDK_INT >= 26)
             big.setAutoSizeTextTypeUniformWithConfiguration(Math.max(14, UiKit.T_TITLE - 6), UiKit.T_DISPLAY, 1,
@@ -143,7 +146,9 @@ class TodayScreen extends Screen {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
         rp.setMarginStart(dp(12));
         body.addView(right, rp);
-        c.addView(body);
+        // the row is told to fill the card: left to wrap, it measured wider than the card and drew the countdown
+        // past the card's own padding, so the clock sat on the edge
+        c.addView(body, new LinearLayout.LayoutParams(-1, -2));
 
         c.addView(a.rule());
 
