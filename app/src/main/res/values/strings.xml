@@ -602,4 +602,6 @@
   <string name="word_absent">"Absence"</string>
   <string name="mode_actual">"Actual"</string>
   <string name="mode_plan">"Planned"</string>
+  <string name="exact_row">"Allow exact alarms"</string>
+  <string name="exact_hint">"Without this Android holds alerts back by a few minutes, and a prayer alert can arrive late. The permission is the phone's to give and only you can grant it."</string>
 </resources>

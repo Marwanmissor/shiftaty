@@ -41,6 +41,8 @@ public class MainActivity extends DialogLayer {
         if (aurora != null) aurora.start();
         // the day changed while the app was in the background
         if (root != null && renderedDay.length() > 0 && !renderedDay.equals(key(today()))) render();
+        // and the phone may have granted or taken away exact alarms while he was away in its settings
+        try { if (Reminder.rebookIfExactChanged(this, sp)) rescheduleReminders(); } catch (Throwable ignored) {}
     }
 
     @Override

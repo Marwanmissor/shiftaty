@@ -1123,6 +1123,24 @@ class SettingsScreen {
             battLp.topMargin = a.dp(14);
             c.addView(batt, battLp);
         }
+        // A second, separate answer the phone owes us: exact alarms. Without it every reminder is booked
+        // inexactly, so the row is there while the permission is missing and gone once it is granted.
+        if (!Awake.exactOk(a)) {
+            LinearLayout ex = new LinearLayout(a);
+            ex.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout el = new LinearLayout(a);
+            el.setGravity(Gravity.CENTER_VERTICAL);
+            el.setMinimumHeight(a.dp(46));
+            el.addView(a.tv(Loc.s(R.string.exact_row), 14, UiKit.TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
+            el.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, UiKit.MUTED, false));
+            ex.addView(el);
+            ex.addView(a.note(Loc.s(R.string.exact_hint)));
+            ex.setOnClickListener(v -> { if (!Awake.askExact(a)) Awake.open(a); });
+            a.pressFx(ex);
+            LinearLayout.LayoutParams exLp = new LinearLayout.LayoutParams(-1, -2);
+            exLp.topMargin = a.dp(10);
+            c.addView(ex, exLp);
+        }
         root.addView(c, fullLp());
     }
 

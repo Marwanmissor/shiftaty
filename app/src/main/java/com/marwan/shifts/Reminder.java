@@ -349,6 +349,19 @@ public class Reminder extends BroadcastReceiver {
     }
 
     /** Everything a fresh install, a reboot, an update or a clock change needs re-booked. Each step stands alone. */
+    /**
+     * Exact alarms can be granted or taken away while the app is closed, and every alarm booked before that stays
+     * inexact. This remembers what the phone last said and re-books the lot when the answer changes.
+     */
+    static boolean rebookIfExactChanged(Context ctx, SharedPreferences sp) {
+        boolean now = exactOk(ctx);
+        if (!sp.contains("exactWas")) { sp.edit().putBoolean("exactWas", now).apply(); return false; }
+        if (sp.getBoolean("exactWas", now) == now) return false;
+        sp.edit().putBoolean("exactWas", now).apply();
+        try { refreshAll(ctx); } catch (Throwable ignored) {}
+        return true;
+    }
+
     static void refreshAll(Context ctx) {
         SharedPreferences sp = sp(ctx);
         try { MainActivity.applyTimes(sp); } catch (Throwable ignored) {}
@@ -386,7 +399,10 @@ public class Reminder extends BroadcastReceiver {
         String a = in.getAction();
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)
                 || Intent.ACTION_TIME_CHANGED.equals(a) || Intent.ACTION_TIMEZONE_CHANGED.equals(a)
-                || Intent.ACTION_LOCALE_CHANGED.equals(a)) {
+                || Intent.ACTION_LOCALE_CHANGED.equals(a)
+                // Android 13 tells the app the moment the exact-alarm permission changes; every alarm booked
+                // under the old answer is still inexact, so the whole set is booked again
+                || "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(a)) {
             inBackground(this, ctx, () -> refreshAll(ctx), 2 * WAKE_MS, "reschedule");
             return;
         }
