@@ -33,6 +33,7 @@
   <item>ليلي أولاً</item>
   <item>ليلي أولاً نهاراً</item>
   <item>زجاج هادئ ليلاً</item>
+  <item>ورق تحريري ليلاً</item>
   </string-array>
   <string-array name="status_names">
     <item>حضر بدري</item><item>اتأخر</item><item>اتخصم لي</item><item>إجازة</item><item>غياب</item>
