@@ -55,7 +55,13 @@ public class ThemeTest {
             assertTrue("row " + t + ": text on a card " + contrast(txt, card), contrast(txt, card) >= 4.5);
             assertTrue("row " + t + ": muted text " + contrast(muted, bg), contrast(muted, bg) >= 3.0);
             assertTrue("row " + t + ": the accent reads on the background " + contrast(accent, bg), contrast(accent, bg) >= 3.0);
-            assertNotEquals("row " + t + ": a card has to lift off the background", bg, card);
+            // a card has to be perceivable, not necessarily lighter: it lifts off the ground, or the theme draws
+            // a rule round it that reads at 3:1 against both the ground and the card's own interior
+            boolean lifts = bg != card;
+            boolean outlined = th.m.bordered && contrast(th.pal[7], bg) >= 3.0 && contrast(th.pal[7], card) >= 3.0;
+            assertTrue("row " + t + ": a card has to be perceivable, by lifting off the background or by a rule "
+                    + "round it that reads (rule " + contrast(th.pal[7], bg) + " on the ground, "
+                    + contrast(th.pal[7], card) + " on the card)", lifts || outlined);
         }
     }
 

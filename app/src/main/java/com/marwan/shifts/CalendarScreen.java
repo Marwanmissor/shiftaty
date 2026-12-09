@@ -47,6 +47,9 @@ class CalendarScreen extends Screen {
                 ? a.tv(UiKit.DAYS[i], UiKit.T_MICRO, i == 6 ? MainActivity.AMBER : MainActivity.MUTED, true)
                 : a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? MainActivity.AMBER : MainActivity.MUTED, true);
             t.setMaxLines(1);
+            // a weekday name is never cut: it gives up a point of size instead, the way a hospital name does
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                t.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             t.setGravity(Gravity.CENTER);
             // the same margins the day cells use, or the weekday row and the grid sit on two different grids
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);

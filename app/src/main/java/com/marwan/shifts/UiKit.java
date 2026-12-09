@@ -235,6 +235,8 @@ abstract class UiKit extends Activity {
     static final int THEME_DUSK_DAY = 21;
     static final int THEME_DEEP_CLINICAL = 22;
     static final int THEME_DEEP_CLINICAL_NIGHT = 23;
+    static final int THEME_HIGH_CONTRAST = 24;
+    static final int THEME_HIGH_CONTRAST_NIGHT = 25;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
@@ -353,6 +355,16 @@ abstract class UiKit extends Activity {
     static final Metrics M_DEEP_CLINICAL = new Metrics(10, 12, 15, 17, 24, 18, 1.2f, 10, 6, 999, 14, 14, 12, 8, 12, 1,
             true, true, true);
 
+    /** Page 15 of the sheets: direction 10, High Contrast. White cards on white, separated by a 2px black rule. */
+    static final int[] HIGH_CONTRAST = {0xFFFFFFFF, 0xFFFFFFFF, 0xFF0246FF, 0xFF000000, 0xFF4A4A4A, 0xFF000000,
+            0xFF4A4A4A, 0xFF000000, 0xFFD9D9D9, 0xFFF2F2F2, 0xFFD9D9D9, 0xFF006B3C, 0xFF8A4B00};
+    /** Its night is a true inversion: black ground, white ink, the same rules doing the separating. The blue stays a
+     *  flat fill carrying white and is never drawn as a glow. */
+    static final int[] HIGH_CONTRAST_NIGHT = {0xFF000000, 0xFF000000, 0xFF6E9BFF, 0xFFFFFFFF, 0xFFC8C8C8, 0xFFFFFFFF,
+            0xFFC8C8C8, 0xFFFFFFFF, 0xFF1A1A1A, 0xFF141414, 0xFF1A1A1A, 0xFF3FD68A, 0xFFFFB74D};
+    static final Metrics M_HIGH_CONTRAST = new Metrics(12, 14, 16, 20, 28, 20, 1.3f, 6, 4, 6, 16, 16, 14, 10, 14, 2,
+            true, true, true);
+
     static final Metrics M_CLINICAL = new Metrics(12, 14, 16, 20, 28, 22, 1.35f, 28, 16, 999, 20, 20, 18, 12, 16, 1,
             true, true, true);
 
@@ -395,7 +407,9 @@ abstract class UiKit extends Activity {
         new Theme(DUSK, false, false, false, 0xFFB6A4D8, al(0x1C, 0xFFB6A4D8), 0xFFD6C9EC, 0xFF1A1526, M_DUSK),
         new Theme(DUSK_DAY, true, false, false, 0xFF7A689C, 0xFFE4DEF4, 0xFF7A689C, 0xFFFFFFFF, M_DUSK).fill(0xFF6A588C),
         new Theme(DEEP_CLINICAL, true, false, false, 0xFF0B5FFF, 0xFFDCE8FF, 0xFF0B5FFF, 0xFFFFFFFF, M_DEEP_CLINICAL),
-        new Theme(DEEP_CLINICAL_NIGHT, false, false, false, 0xFF6B9BFF, al(0x1C, 0xFF6B9BFF), 0xFF9DBBFF, 0xFF06121E, M_DEEP_CLINICAL).fill(0xFF0B5FFF)
+        new Theme(DEEP_CLINICAL_NIGHT, false, false, false, 0xFF6B9BFF, al(0x1C, 0xFF6B9BFF), 0xFF9DBBFF, 0xFF06121E, M_DEEP_CLINICAL).fill(0xFF0B5FFF),
+        new Theme(HIGH_CONTRAST, true, false, false, 0xFF0246FF, 0xFFD9E3FF, 0xFF0246FF, 0xFFFFFFFF, M_HIGH_CONTRAST),
+        new Theme(HIGH_CONTRAST_NIGHT, false, false, false, 0xFF6E9BFF, al(0x22, 0xFF6E9BFF), 0xFF9DBBFF, 0xFF000000, M_HIGH_CONTRAST).fill(0xFF0246FF)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
