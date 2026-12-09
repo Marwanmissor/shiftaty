@@ -649,11 +649,7 @@ class SettingsScreen {
     }
 
     // ---------- pages ----------
-    void openPage(int p) {
-        page = p;
-        a.animNext = true;
-        a.render();
-    }
+    void openPage(int p) { a.openPage(p); }
 
     void rosterPage(LinearLayout root) {
         List<Integer> ids = a.hids();
