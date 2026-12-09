@@ -194,7 +194,12 @@ class Extras {
             } else run = 0;
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
-        synchronized (stCache) { stCache.put(ck, st); }
+        // every edit bumps dataVer and adds an entry, and nothing ever took one out: a few edits on a small phone
+        // left a St (with its whole period list) per edit for the life of the process
+        synchronized (stCache) {
+            if (stCache.size() > 8) stCache.clear();
+            stCache.put(ck, st);
+        }
         return st;
     }
 
