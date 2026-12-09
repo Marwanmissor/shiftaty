@@ -1,0 +1,1063 @@
+package com.marwan.shifts;
+
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+
+class Extras {
+    final MainActivity a;
+    Extras(MainActivity a) { this.a = a; }
+
+    static final int RED = 0xFFFF5470;
+
+    // ---------- helpers ----------
+    static String en(int n) { return String.valueOf(n); }
+    static String money(double v) {
+        long r = Math.round(v);
+        String s = String.valueOf(Math.abs(r)); StringBuilder o = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) { if (i > 0 && (s.length() - i) % 3 == 0) o.append(Loc.en ? ',' : '٬'); o.append(s.charAt(i)); }
+        return arDigits((r < 0 ? "-" : "") + o);
+    }
+    static String arDigits(String s) {
+        if (Loc.en) return s;
+        StringBuilder o = new StringBuilder();
+        for (char ch : s.toCharArray()) o.append(ch >= '0' && ch <= '9' ? (char) ('٠' + ch - '0') : ch);
+        return o.toString();
+    }
+    String dlabel(Calendar c) {
+        int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        return MainActivity.DAYS[dow] + " " + MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)];
+    }
+    String dlabelEn(Calendar c) {
+        int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        return MainActivity.DAYS[dow] + " " + c.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)];
+    }
+    Calendar parseKey(String k) {
+        Calendar c = a.today();
+        try { c.set(Integer.parseInt(k.substring(0, 4)), Integer.parseInt(k.substring(5, 7)) - 1, Integer.parseInt(k.substring(8, 10))); } catch (Exception ignored) {}
+        return c;
+    }
+    String periodLabel() {
+        Calendar ps = a.periodStart(), pe = a.periodEnd();
+        return MainActivity.ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ps.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[pe.get(Calendar.MONTH)] + " " + MainActivity.ar(pe.get(Calendar.YEAR));
+    }
+    AlertDialog show(LinearLayout box) {
+        AlertDialog d = a.styled(box);
+        d.show();
+        d.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        return d;
+    }
+    LinearLayout.LayoutParams top(int dpv) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = a.dp(dpv); return p; }
+    TextView line(String t, int size, int color, boolean bold, int padTop) {
+        TextView v = a.tv(t, size, color, bold); v.setPadding(0, a.dp(padTop), 0, 0); return v;
+    }
+    LinearLayout chip(String val, String label, int color) {
+        LinearLayout b = new LinearLayout(a); b.setOrientation(LinearLayout.VERTICAL); b.setGravity(Gravity.CENTER);
+        b.setBackground(a.box(MainActivity.al(0x22, color), MainActivity.al(0x66, color), 12)); b.setPadding(a.dp(4), a.dp(8), a.dp(4), a.dp(8));
+        TextView x = a.tv(val, 18, color, true); x.setGravity(Gravity.CENTER);
+        TextView l = a.tv(label, 10, MainActivity.MUTED, false); l.setGravity(Gravity.CENTER);
+        b.addView(x); b.addView(l);
+        return b;
+    }
+    void chips(LinearLayout box, String[][] items, int[] cols) {
+        LinearLayout row = null;
+        for (int i = 0; i < items.length; i++) {
+            if (i % 3 == 0) { row = new LinearLayout(a); box.addView(row, top(6)); }
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1); p.setMargins(a.dp(3), 0, a.dp(3), 0);
+            row.addView(chip(items[i][0], items[i][1], cols[i % cols.length]), p);
+        }
+        if (items.length % 3 != 0) for (int i = items.length % 3; i < 3; i++) row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1));
+    }
+    TextView closeBtn(final AlertDialog[] d) {
+        TextView t = a.pill(Loc.s(R.string.s23), MainActivity.CYAN, true);
+        t.setOnClickListener(v -> d[0].dismiss());
+        return t;
+    }
+    void share(java.io.File f, String mime, String title) {
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+        i.setType(mime);
+        i.putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse("content://" + a.getPackageName() + ".files/" + f.getName()));
+        i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        a.startActivity(android.content.Intent.createChooser(i, title));
+    }
+    java.io.File exportDir() { java.io.File d = new java.io.File(a.getCacheDir(), "export"); d.mkdirs(); return d; }
+    void err(Exception e) { new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(R.string.s23), null).show(); }
+
+    // ---------- stats ----------
+    static class St {
+        int workDays, off, leave, absent, dayC, nightC, xC, abC, mixC, fri, sat, streak, shifts;
+        String streakTxt = "";
+        double planned, done;
+        double[] hh = new double[10], hd = new double[10];
+        int[] hcnt = new int[10];
+        /** Counts per status, in ShiftStore.ST_BIT order. */
+        int[] stc = new int[6];
+        List<String[]> lates = new ArrayList<>(), deds = new ArrayList<>(), all = new ArrayList<>();
+    }
+    St stats() { return stats(0); }
+    /** Stats of the period that is `delta` periods away from the one on screen (actual roster). */
+    St stats(int delta) {
+        St st = new St();
+        Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset + delta), pe = PeriodCalc.end(ps), td = a.today();
+        a.prefetch("d_", ps, pe);
+        java.util.Map<String, String> notes = a.db().getNotesBetween(MainActivity.key(ps), MainActivity.key(pe));
+        Calendar c = (Calendar) ps.clone(), runStart = null;
+        int run = 0;
+        while (!c.after(pe)) {
+            String k = MainActivity.key(c);
+            List<int[]> l = a.shiftsOnL("d_", k);
+            boolean work = false;
+            if (l.isEmpty()) st.off++;
+            for (int[] x : l) {
+                int kd = x[0];
+                int stt = x.length > 2 ? x[2] : 0;
+                boolean leave = ShiftStore.isLeave(stt);   // leave is a mark on an off day now, not a type
+                if (kd == 3 && !leave) { st.off++; continue; }
+                String nt = notes.get(k + "_" + kd + x[1]);
+                if (nt == null) nt = "";
+                String[] rec = {dlabelEn(c), a.hospName(x[1]), MainActivity.KIND_NAME[kd], ShiftStore.any(stt) ? MainActivity.stText(stt) : "", nt};
+                if (leave) {
+                    // a leave day, or a scheduled shift taken as leave: still counts 12h toward the total
+                    st.leave++; st.shifts++; st.planned += MainActivity.LEAVE_H;
+                    if (!c.after(td)) st.done += MainActivity.LEAVE_H;
+                    if (ShiftStore.any(stt)) countStatus(st, stt, rec);
+                    st.all.add(rec);
+                    continue;
+                }
+                int h = MainActivity.KIND_HOURS[kd];
+                st.shifts++;
+                st.planned += h; st.hh[x[1]] += h; st.hcnt[x[1]]++;
+                if (ShiftStore.isAbsent(stt)) {
+                    // scheduled but not worked: keeps its scheduled hours, adds nothing to what he attended
+                    st.absent++;
+                } else {
+                    work = true;
+                    if (!c.after(td)) { st.done += h; st.hd[x[1]] += h; }
+                    if (kd == 0 || kd == 5 || kd == 6) st.dayC++; else if (kd == 1) st.nightC++; else if (kd == 2) st.xC++; else st.mixC++;
+                }
+                if (ShiftStore.any(stt)) countStatus(st, stt, rec);
+                st.all.add(rec);
+            }
+            if (work) {
+                st.workDays++;
+                int dw = c.get(Calendar.DAY_OF_WEEK);
+                if (dw == Calendar.FRIDAY) st.fri++;
+                if (dw == Calendar.SATURDAY) st.sat++;
+                run++;
+                if (run == 1) runStart = (Calendar) c.clone();
+                if (run > st.streak) { st.streak = run; st.streakTxt =Loc.f(R.string.k15, dlabel(runStart), dlabel(c)); }
+            } else run = 0;
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return st;
+    }
+
+    /** Counts one shift's status bits; a shift can be both حضر بدري and مشي تمام. */
+    void countStatus(St st, int stt, String[] rec) {
+        for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(stt, ShiftStore.ST_BIT[q])) st.stc[q]++;
+        if (ShiftStore.has(stt, ShiftStore.ST_LATE)) st.lates.add(rec);
+        if (ShiftStore.has(stt, ShiftStore.ST_DEDUCT)) st.deds.add(rec);
+    }
+
+    /** The numbers of one period (shift types, weekend, streak, hospitals, attendance, change vs last period). */
+    void statsInto(LinearLayout box, St s) {
+        if (s.shifts == 0) {
+            box.addView(line(Loc.s(R.string.s100), 14, MainActivity.AMBER, false, 12));
+        } else {
+            chips(box, new String[][]{
+                {MainActivity.ar(s.nightC),Loc.s(R.string.k16)}, {MainActivity.ar(s.dayC),Loc.s(R.string.k17)}, {MainActivity.ar(s.xC),Loc.s(R.string.k18)},
+                {MainActivity.ar(s.mixC), "AC / BC"}, {MainActivity.ar(s.workDays),Loc.s(R.string.k19)}, {a.du(s.planned),Loc.s(R.string.k20s)},
+                {MainActivity.ar(s.off),Loc.s(R.string.k21)}, {MainActivity.ar(s.leave),Loc.s(R.string.k22)}, {MainActivity.ar(s.absent),Loc.s(R.string.k23)}, {MainActivity.ar(s.fri + s.sat),Loc.s(R.string.k24)}},
+                new int[]{MainActivity.MAG, MainActivity.CYAN, MainActivity.GREEN});
+            St pv = stats(-1);
+            if (pv.shifts > 0) {
+                double dh = s.planned - pv.planned; int dsh = s.shifts - pv.shifts;
+                String sg = dh > 0 ? "+" : dh < 0 ? "−" : "";
+                String sg2 = dsh > 0 ? "+" : dsh < 0 ? "−" : "";
+                String delta = dh == 0 ? Loc.s(R.string.s103) : sg + a.du(Math.abs(dh));
+                String cmpLine = Loc.s(R.string.s101) + a.du(pv.planned) + Loc.s(R.string.cmp_close) + delta
+                    + (a.inShifts() ? "" : " • " + (dsh == 0 ? Loc.s(R.string.s104) : sg2 + MainActivity.ar(Math.abs(dsh)) + Loc.s(R.string.s78)));
+                box.addView(line(cmpLine, 13, dh > 0 ? MainActivity.GREEN : MainActivity.MUTED, false, 12));
+            }
+            box.addView(line(Loc.s(R.string.s105)+ MainActivity.ar(s.fri) + Loc.s(R.string.s106) + MainActivity.ar(s.sat), 14, MainActivity.TXT, true, 14));
+            box.addView(line(Loc.s(R.string.s107) + MainActivity.ar(s.streak) + (s.streak == 1 ? Loc.s(R.string.s10) : s.streak == 2 ? Loc.s(R.string.s108) : s.streak <= 10 ? Loc.s(R.string.s109) : Loc.s(R.string.s10)) + (s.streakTxt.length() > 0 ? "\n" + s.streakTxt : ""), 14, MainActivity.AMBER, true, 10));
+            box.addView(line(Loc.s(R.string.s110), 12, MainActivity.MUTED, false, 14));
+            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + MainActivity.ar(s.hcnt[h]) + Loc.s(R.string.s111) + a.du(s.hh[h]), 14, a.hospText(h), true, 4));
+            box.addView(line(Loc.s(R.string.s112) + MainActivity.ar(s.stc[0]) + Loc.s(R.string.s113) + MainActivity.ar(s.stc[1]) + Loc.s(R.string.s114) + MainActivity.ar(s.stc[2]) + Loc.s(R.string.s116) + MainActivity.ar(s.stc[3]) + Loc.s(R.string.s117) + MainActivity.ar(s.stc[4]), 12, MainActivity.MUTED, false, 12));
+        }
+    }
+    void statsDialog() {
+        St s = stats();
+        LinearLayout box = a.dialogBox();
+        box.addView(a.tv(Loc.s(R.string.s118), 19, MainActivity.CYAN, true));
+        box.addView(a.tv(periodLabel() + Loc.s(R.string.s119), 12, MainActivity.MUTED, false));
+        statsInto(box, s);
+        final AlertDialog[] d = new AlertDialog[1];
+        box.addView(closeBtn(d), top(14));
+        d[0] = show(box);
+    }
+
+    // ---------- compare requests vs actual ----------
+    String labelOf(int[] x) { return a.shiftLabel(x); }
+    void compareDialog() {
+        Calendar ps = a.periodStart(), pe = a.periodEnd();
+        LinearLayout box = a.dialogBox();
+        box.addView(a.tv(Loc.s(R.string.s120), 18, MainActivity.MAG, true));
+        box.addView(a.tv(periodLabel(), 12, MainActivity.MUTED, false));
+        List<String[]> rows = new ArrayList<>();
+        int req = 0, ok = 0, extra = 0; boolean anyActual = false;
+        Calendar c = (Calendar) ps.clone();
+        while (!c.after(pe)) {
+            String k = MainActivity.key(c);
+            List<int[]> rl = a.shiftsOnL("r_", k), al = a.shiftsOnL("d_", k);
+            if (!al.isEmpty()) anyActual = true;
+            for (int[] r : rl) {
+                req++;
+                boolean m = false;
+                for (int[] x : al) if (x[0] == r[0] && (MainActivity.off(r[0]) || x[1] == r[1])) m = true;
+                StringBuilder ab = new StringBuilder();
+                for (int[] x : al) { if (ab.length() > 0) ab.append(" + "); ab.append(labelOf(x)); }
+                if (m) ok++;
+                rows.add(new String[]{m ? "1" : "0", dlabel(c), labelOf(r), ab.length() > 0 ? ab.toString() : Loc.s(R.string.s121)});
+            }
+            for (int[] x : al) {
+                if (MainActivity.off(x[0])) continue;
+                boolean asked = false;
+                for (int[] r : rl) if (r[0] == x[0] && r[1] == x[1]) asked = true;
+                if (!asked) extra++;
+            }
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        if (req == 0) {
+            box.addView(line(Loc.s(R.string.s122), 14, MainActivity.AMBER, false, 12));
+        } else if (!anyActual) {
+            box.addView(line(Loc.s(R.string.s123) + MainActivity.ar(req) + ")", 14, MainActivity.AMBER, false, 12));
+        } else {
+            int pct = Math.round(100f * ok / req);
+            chips(box, new String[][]{{MainActivity.ar(ok),Loc.s(R.string.k25)}, {MainActivity.ar(req - ok),Loc.s(R.string.k26)}, {Loc.f(R.string.k27, MainActivity.ar(pct)),Loc.s(R.string.k28)}},
+                new int[]{MainActivity.GREEN, RED, MainActivity.CYAN});
+            if (extra > 0) box.addView(line(Loc.s(R.string.s124) + MainActivity.ar(extra) + Loc.s(R.string.s125), 12, MainActivity.MUTED, false, 10));
+            for (String[] r : rows) {
+                boolean good = r[0].equals("1");
+                LinearLayout row = new LinearLayout(a); row.setOrientation(LinearLayout.VERTICAL);
+                row.setBackground(a.box(MainActivity.al(0x18, good ? MainActivity.GREEN : RED), 0, 10)); row.setPadding(a.dp(10), a.dp(6), a.dp(10), a.dp(6));
+                row.addView(a.tv((good ? "✓ " : "✗ ") + r[1], 13, good ? MainActivity.GREEN : RED, true));
+                row.addView(a.tv(Loc.s(R.string.s126) + r[2], 12, MainActivity.TXT, false));
+                if (!good) row.addView(a.tv(Loc.s(R.string.s127) + r[3], 12, MainActivity.MUTED, false));
+                box.addView(row, top(6));
+            }
+        }
+        final AlertDialog[] d = new AlertDialog[1];
+        box.addView(closeBtn(d), top(14));
+        d[0] = show(box);
+    }
+
+    // ---------- swaps ----------
+    org.json.JSONArray swaps() {
+        try { return new org.json.JSONArray(a.sp.getString("swaps", "[]")); } catch (Exception e) { return new org.json.JSONArray(); }
+    }
+    void swapsDialog() {
+        final LinearLayout box = a.dialogBox();
+        final AlertDialog[] d = new AlertDialog[1];
+        d[0] = a.styled(box);
+        buildSwaps(box, d, new int[]{0}, new String[]{MainActivity.key(a.today())});
+        d[0].show();
+        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+    }
+    void buildSwaps(final LinearLayout box, final AlertDialog[] d, final int[] dir, final String[] date) {
+        box.removeAllViews();
+        box.addView(a.tv(Loc.s(R.string.s128), 18, MainActivity.CYAN, true));
+        final org.json.JSONArray arr = swaps();
+        java.util.TreeMap<String, Integer> bal = new java.util.TreeMap<>();
+        for (int i = 0; i < arr.length(); i++) {
+            org.json.JSONArray e = arr.optJSONArray(i); if (e == null) continue;
+            String who = e.optString(2, "").trim();
+            if (who.length() == 0) who = "—";
+            Integer cur = bal.get(who);
+            bal.put(who, (cur == null ? 0 : cur) + (e.optInt(0) == 0 ? 1 : -1));
+        }
+        for (java.util.Map.Entry<String, Integer> e : bal.entrySet()) {
+            int v = e.getValue();
+            if (v == 0) continue;
+            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + Loc.s(R.string.s10) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + Loc.s(R.string.s10), 13, v > 0 ? MainActivity.GREEN : MainActivity.AMBER, true, 6));
+        }
+        LinearLayout dr = new LinearLayout(a);
+        final TextView p0 = a.pill(Loc.s(R.string.s132), MainActivity.CYAN, dir[0] == 0), p1 = a.pill(Loc.s(R.string.s133), MainActivity.MAG, dir[0] == 1);
+        dr.addView(p0, a.weight()); dr.addView(p1, a.weight());
+        box.addView(dr, top(10));
+        final EditText who = a.field("", false); who.setHint(Loc.s(R.string.s134)); who.setHintTextColor(MainActivity.MUTED);
+        final EditText note = a.field("", false); note.setHint(Loc.s(R.string.s135)); note.setHintTextColor(MainActivity.MUTED);
+        box.addView(who, top(8)); box.addView(note, top(6));
+        Calendar dc = parseKey(date[0]);
+        final TextView dt = a.pill("📅 " + dlabel(dc), MainActivity.CYAN, false);
+        dt.setOnClickListener(v -> {
+            Calendar q = parseKey(date[0]);
+            new android.app.DatePickerDialog(a, (vw, y, m, dd) -> { date[0] = MainActivity.key(y, m, dd); dt.setText("📅 " + dlabel(parseKey(date[0]))); }, q.get(Calendar.YEAR), q.get(Calendar.MONTH), q.get(Calendar.DAY_OF_MONTH)).show();
+        });
+        box.addView(dt, top(6));
+        p0.setOnClickListener(v -> { dir[0] = 0; a.setPillOn(p0, MainActivity.CYAN, true); a.setPillOn(p1, MainActivity.MAG, false); });
+        p1.setOnClickListener(v -> { dir[0] = 1; a.setPillOn(p1, MainActivity.MAG, true); a.setPillOn(p0, MainActivity.CYAN, false); });
+        TextView add = a.tv(Loc.s(R.string.s136), 15, Color.BLACK, true);
+        add.setGravity(Gravity.CENTER); add.setBackground(a.btn(MainActivity.GREEN)); add.setPadding(a.dp(8), a.dp(11), a.dp(8), a.dp(11));
+        add.setOnClickListener(v -> {
+            String w = who.getText().toString().trim(); if (w.length() > 40) w = w.substring(0, 40);
+            String n = note.getText().toString().trim(); if (n.length() > 80) n = n.substring(0, 80);
+            if (w.length() == 0) { who.setError(Loc.s(R.string.s137)); return; }
+            try {
+                org.json.JSONArray e = new org.json.JSONArray(); e.put(dir[0]).put(date[0]).put(w).put(n);
+                List<org.json.JSONArray> l = new ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) if (arr.optJSONArray(i) != null) l.add(arr.optJSONArray(i));
+                l.add(e);
+                java.util.Collections.sort(l, (x, y) -> x.optString(1).compareTo(y.optString(1)));
+                while (l.size() > 300) l.remove(0);
+                org.json.JSONArray out = new org.json.JSONArray(); for (org.json.JSONArray z : l) out.put(z);
+                a.sp.edit().putString("swaps", out.toString()).apply();
+            } catch (Exception ex) { err(ex); return; }
+            buildSwaps(box, d, dir, date);
+        });
+        box.addView(add, top(8));
+        box.addView(line(Loc.s(R.string.s138), 12, MainActivity.MUTED, false, 14));
+        if (arr.length() == 0) box.addView(line(Loc.s(R.string.s139), 13, MainActivity.MUTED, false, 6));
+        for (int i = arr.length() - 1; i >= 0; i--) {
+            final int fi = i;
+            org.json.JSONArray e = arr.optJSONArray(i); if (e == null) continue;
+            boolean took = e.optInt(0) == 0;
+            LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(a.box(MainActivity.al(0x18, took ? MainActivity.CYAN : MainActivity.MAG), 0, 10)); row.setPadding(a.dp(10), a.dp(6), a.dp(6), a.dp(6));
+            LinearLayout col = new LinearLayout(a); col.setOrientation(LinearLayout.VERTICAL);
+            col.addView(a.tv((took ? Loc.s(R.string.s140) : Loc.s(R.string.s141)) + e.optString(2), 14, took ? MainActivity.CYAN : MainActivity.MAG, true));
+            String sub = dlabel(parseKey(e.optString(1))) + (e.optString(3).length() > 0 ? " • " + e.optString(3) : "");
+            col.addView(a.tv(sub, 11, MainActivity.MUTED, false));
+            row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView x = a.tv("✕", 16, RED, true); x.setPadding(a.dp(10), a.dp(4), a.dp(10), a.dp(4));
+            x.setOnClickListener(v -> new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s142)).setPositiveButton(Loc.s(R.string.s55), (dd, w2) -> {
+                try {
+                    org.json.JSONArray out = new org.json.JSONArray();
+                    for (int q = 0; q < arr.length(); q++) if (q != fi) out.put(arr.get(q));
+                    a.sp.edit().putString("swaps", out.toString()).apply();
+                } catch (Exception ex) { err(ex); }
+                buildSwaps(box, d, dir, date);
+            }).setNegativeButton(Loc.s(R.string.s8), null).show());
+            row.addView(x);
+            box.addView(row, top(6));
+        }
+        box.addView(closeBtn(d), top(14));
+    }
+
+    // ---------- leave ----------
+    int leaveUsed(int year, List<String> dates) {
+        int n = 0;
+        for (String k : a.db().leaveDates(year)) { n++; if (dates != null) dates.add(k); }
+        return n;
+    }
+    int leaveTotal() { return a.sp.getInt("leaveTotal", 0); }
+    void leaveDialog() {
+        final LinearLayout box = a.dialogBox();
+        final AlertDialog[] d = new AlertDialog[1];
+        d[0] = a.styled(box);
+        buildLeave(box, d, new int[]{a.today().get(Calendar.YEAR)});
+        d[0].show();
+        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+    }
+    void buildLeave(final LinearLayout box, final AlertDialog[] d, final int[] yr) {
+        box.removeAllViews();
+        box.addView(a.tv(Loc.s(R.string.s143), 18, MainActivity.AMBER, true));
+        LinearLayout nav = new LinearLayout(a); nav.setGravity(Gravity.CENTER_VERTICAL);
+        TextView pv = a.tv("‹", 26, MainActivity.CYAN, true); pv.setPadding(a.dp(14), 0, a.dp(14), 0);
+        TextView nx = a.tv("›", 26, MainActivity.CYAN, true); nx.setPadding(a.dp(14), 0, a.dp(14), 0);
+        pv.setOnClickListener(v -> { yr[0]--; buildLeave(box, d, yr); });
+        nx.setOnClickListener(v -> { yr[0]++; buildLeave(box, d, yr); });
+        TextView ylab = a.tv(Loc.s(R.string.s144) + MainActivity.ar(yr[0]), 16, MainActivity.TXT, true); ylab.setGravity(Gravity.CENTER);
+        nav.addView(pv); nav.addView(ylab, new LinearLayout.LayoutParams(0, -2, 1)); nav.addView(nx);
+        box.addView(nav, top(6));
+        List<String> dates = new ArrayList<>();
+        int used = leaveUsed(yr[0], dates), tot = leaveTotal();
+        if (tot > 0) {
+            int rem = tot - used;
+            chips(box, new String[][]{{MainActivity.ar(tot),Loc.s(R.string.k29)}, {MainActivity.ar(used),Loc.s(R.string.k30)}, {MainActivity.ar(rem), rem < 0 ? Loc.s(R.string.s145) : Loc.s(R.string.s146)}},
+                new int[]{MainActivity.CYAN, MainActivity.AMBER, rem < 0 ? RED : MainActivity.GREEN});
+            box.addView(a.bar(used, used, tot));
+        } else {
+            box.addView(line(Loc.s(R.string.s147) + MainActivity.ar(used) + Loc.s(R.string.s148), 13, MainActivity.MUTED, false, 8));
+        }
+        box.addView(line(Loc.s(R.string.s149), 12, MainActivity.MUTED, false, 10));
+        final EditText e = a.field(tot > 0 ? String.valueOf(tot) : "", true);
+        box.addView(e, a.gap());
+        TextView sv = a.pill(Loc.s(R.string.s150), MainActivity.GREEN, true);
+        sv.setOnClickListener(v -> {
+            int t = 0; try { t = Integer.parseInt(e.getText().toString().trim()); } catch (Exception ignored) {}
+            if (t < 0) t = 0; if (t > 365) t = 365;
+            a.sp.edit().putInt("leaveTotal", t).apply();
+            a.render();
+            buildLeave(box, d, yr);
+        });
+        box.addView(sv);
+        if (!dates.isEmpty()) {
+            box.addView(line(Loc.s(R.string.s151), 12, MainActivity.MUTED, false, 12));
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < dates.size(); i++) { if (i > 0) sb.append(" • "); Calendar c = parseKey(dates.get(i)); sb.append(MainActivity.ar(c.get(Calendar.DAY_OF_MONTH))).append(" ").append(MainActivity.MONTHS[c.get(Calendar.MONTH)]); }
+            box.addView(line(sb.toString(), 13, MainActivity.TXT, false, 4));
+        }
+        box.addView(closeBtn(d), top(14));
+    }
+
+    // ---------- earnings ----------
+    double rateOf(String key) { try { return Double.parseDouble(a.sp.getString(key, "").trim()); } catch (Exception e) { return 0; } }
+    double perHour(int h) {
+        double r = rateOf("rate_" + h); if (r <= 0) r = rateOf("rate");
+        return a.sp.getInt("rateMode", 0) == 1 ? r / Math.max(1, MainActivity.KIND_HOURS[0]) : r;
+    }
+    boolean hasRates() {
+        if (rateOf("rate") > 0) return true;
+        for (int h : a.hids()) if (rateOf("rate_" + h) > 0) return true;
+        return false;
+    }
+    double[] earn(St s) {
+        double plan = 0, done = 0;
+        for (int h : a.hids()) { double r = perHour(h); plan += s.hh[h] * r; done += s.hd[h] * r; }
+        return new double[]{plan, done};
+    }
+    void earningsDialog() {
+        final LinearLayout box = a.dialogBox();
+        final AlertDialog[] d = new AlertDialog[1];
+        d[0] = a.styled(box);
+        buildEarn(box, d);
+        d[0].show();
+        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+    }
+    EditText decField(String v) {
+        EditText e = a.field(v, false);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        return e;
+    }
+    void buildEarn(final LinearLayout box, final AlertDialog[] d) {
+        box.removeAllViews();
+        box.addView(a.tv(Loc.s(R.string.s152), 18, MainActivity.GREEN, true));
+        box.addView(a.tv(Loc.s(R.string.s153), 12, MainActivity.MUTED, false));
+        final int[] mode = {a.sp.getInt("rateMode", 0)};
+        LinearLayout mr = new LinearLayout(a);
+        final TextView m0 = a.pill(Loc.s(R.string.s154), MainActivity.CYAN, mode[0] == 0), m1 = a.pill(Loc.s(R.string.s155), MainActivity.MAG, mode[0] == 1);
+        mr.addView(m0, a.weight()); mr.addView(m1, a.weight());
+        box.addView(mr, top(8));
+        m0.setOnClickListener(v -> { mode[0] = 0; a.setPillOn(m0, MainActivity.CYAN, true); a.setPillOn(m1, MainActivity.MAG, false); });
+        m1.setOnClickListener(v -> { mode[0] = 1; a.setPillOn(m1, MainActivity.MAG, true); a.setPillOn(m0, MainActivity.CYAN, false); });
+        box.addView(line(Loc.s(R.string.s156), 12, MainActivity.MUTED, false, 10));
+        final EditText g = decField(a.sp.getString("rate", "")); box.addView(g, a.gap());
+        box.addView(line(Loc.s(R.string.s157), 12, MainActivity.MUTED, false, 4));
+        final EditText[] he = new EditText[10];
+        for (int h : a.hids()) {
+            box.addView(line(a.hospName(h), 12, a.hospText(h), true, 4));
+            he[h] = decField(a.sp.getString("rate_" + h, "")); box.addView(he[h], a.gap());
+        }
+        TextView sv = a.pill(Loc.s(R.string.s27), MainActivity.GREEN, true);
+        sv.setOnClickListener(v -> {
+            SharedPreferences.Editor ed = a.sp.edit();
+            ed.putInt("rateMode", mode[0]);
+            String gv = cleanNum(g.getText().toString());
+            if (gv.length() == 0) ed.remove("rate"); else ed.putString("rate", gv);
+            for (int h : a.hids()) {
+                String hv = cleanNum(he[h].getText().toString());
+                if (hv.length() == 0) ed.remove("rate_" + h); else ed.putString("rate_" + h, hv);
+            }
+            ed.apply();
+            a.render();
+            buildEarn(box, d);
+        });
+        box.addView(sv, top(4));
+        if (hasRates()) {
+            St s = stats(); double[] e = earn(s);
+            box.addView(line(Loc.s(R.string.s158) + periodLabel(), 12, MainActivity.MUTED, false, 14));
+            chips(box, new String[][]{{money(e[0]),Loc.s(R.string.k31)}, {money(e[1]),Loc.s(R.string.k32)}}, new int[]{MainActivity.GREEN, MainActivity.CYAN});
+            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + MainActivity.hrs(s.hh[h]) + Loc.s(R.string.s159) + arDigits(trim(perHour(h))) + " = " + money(s.hh[h] * perHour(h)) + Loc.s(R.string.s160), 13, a.hospText(h), true, 6));
+        }
+        box.addView(closeBtn(d), top(14));
+    }
+    static String trim(double v) { return v == Math.floor(v) ? String.valueOf((long) v) : String.format(java.util.Locale.US, "%.2f", v); }
+    static String cleanNum(String s) {
+        double v = parseNum(s);
+        if (Double.isNaN(v) || v <= 0 || v > 1000000) return "";
+        return trim(v);
+    }
+
+    // ---------- calendar (.ics) ----------
+    /** Sends this period and the next to the phone's calendar app: one event per worked stretch, all-day events for leave. */
+    void icsExport() {
+        try {
+            Calendar ps = PeriodCalc.start(a.today(), a.startDay(), 0), pe = PeriodCalc.end(PeriodCalc.start(a.today(), a.startDay(), 1));
+            a.prefetch("d_", ps, pe);
+            String now = new java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(new java.util.Date());
+            Ics.Builder b = new Ics.Builder(Loc.s(R.string.app_name), now);
+            Calendar c = (Calendar) ps.clone();
+            while (!c.after(pe)) {
+                String k = MainActivity.key(c);
+                for (int[] x : a.shiftsOnL("d_", k)) {
+                    int st = x.length > 2 ? x[2] : 0;
+                    if (ShiftStore.isLeave(st)) { b.allDay(k, MainActivity.ST_NAME[3]); continue; }   // leave stays in the calendar
+                    if (x[0] == 3 || ShiftStore.isAbsent(st)) continue;
+                    String summary = MainActivity.KIND_NAME[x[0]] + " • " + a.hospName(x[1]);
+                    String note = a.note(k, x);
+                    for (long[] sp : ShiftTimes.spans(x[0], 0)) b.timed(k, (int) sp[0], (int) sp[1], summary, note);
+                }
+                c.add(Calendar.DAY_OF_MONTH, 1);
+            }
+            if (b.count() == 0) { Toast.makeText(a, Loc.s(R.string.ics_empty), Toast.LENGTH_LONG).show(); return; }
+            java.io.File f = new java.io.File(exportDir(), "roster-calendar.ics");
+            java.io.FileOutputStream os = new java.io.FileOutputStream(f);
+            os.write(b.build().getBytes("UTF-8")); os.close();
+            share(f, "text/calendar", Loc.s(R.string.ics_share));
+        } catch (Exception e) { err(e); }
+    }
+
+    // ---------- themes ----------
+    void themeDialog() {
+        LinearLayout box = a.dialogBox();
+        box.addView(a.tv(Loc.s(R.string.s161), 18, MainActivity.CYAN, true));
+        box.addView(a.tv(Loc.s(R.string.s162), 12, MainActivity.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.s163), 11, MainActivity.MUTED, false));
+        final int cur = MainActivity.norm(a.sp.getInt("theme", 0));
+        final AlertDialog[] d = new AlertDialog[1];
+        for (int i = 0; i < MainActivity.THEME_NAME.length; i++) {
+            final int fi = i; int[] t = MainActivity.previewOf(i);
+            LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(a.box(t[0], i == cur ? t[1] : MainActivity.al(0x55, t[1]), 14)); row.setPadding(a.dp(12), a.dp(10), a.dp(12), a.dp(10));
+            row.addView(a.tv((i == cur ? "✓ " : "") + MainActivity.THEME_NAME[i], 16, t[1], true), new LinearLayout.LayoutParams(0, -2, 1));
+            for (int q = 1; q <= 3; q++) {
+                View dot = new View(a); android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setShape(android.graphics.drawable.GradientDrawable.OVAL); g.setColor(t[q]); dot.setBackground(g);
+                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(a.dp(22), a.dp(22)); dl.setMargins(a.dp(3), 0, a.dp(3), 0);
+                row.addView(dot, dl);
+            }
+            row.setOnClickListener(v -> {
+                a.sp.edit().putInt("theme", fi).apply();
+                MainActivity.applyTheme(a, fi);
+                d[0].dismiss();
+                a.recreate();
+            });
+            a.pressFx(row);
+            box.addView(row, top(8));
+        }
+        box.addView(closeBtn(d), top(14));
+        d[0] = show(box);
+    }
+
+    // ---------- report PDF ----------
+    class Doc {
+        final android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
+        android.graphics.pdf.PdfDocument.Page pg; Canvas cv; float y; int no = 0;
+        final float W = 595, H = 842, m = 36;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        void page() {
+            if (pg != null) { footer(); doc.finishPage(pg); }
+            no++;
+            pg = doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, no).create());
+            cv = pg.getCanvas(); cv.drawColor(Color.WHITE); y = m;
+        }
+        void footer() {
+            p.setStyle(Paint.Style.FILL); p.setFakeBoldText(false); p.setColor(0xFF9CA3AF); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(8);
+            cv.drawText(Loc.s(R.string.s164) + no, W / 2, H - 18, p);
+        }
+        void ensure(float h) { if (y + h > H - m - 6) page(); }
+        void text(String t, float size, int color, boolean bold, Paint.Align al, float gapAfter) {
+            ensure(size * 1.4f);
+            p.setStyle(Paint.Style.FILL); p.setFakeBoldText(bold); p.setColor(color); p.setTextAlign(al);
+            float x = al == Paint.Align.CENTER ? W / 2 : al == Paint.Align.RIGHT ? W - m : m;
+            float s = size; p.setTextSize(s);
+            while (p.measureText(t) > W - 2 * m && s > 5) { s -= 0.5f; p.setTextSize(s); }
+            cv.drawText(t, x, y + size, p);
+            y += size * 1.35f + gapAfter;
+        }
+        void row(String[] cells, float[] w, float h, int fill, int color, boolean bold) {
+            ensure(h);
+            float tw = W - 2 * m, x = W - m;
+            if (fill != 0) { p.setStyle(Paint.Style.FILL); p.setColor(fill); cv.drawRect(m, y, W - m, y + h, p); }
+            for (int i = 0; i < cells.length; i++) {
+                float cw = tw * w[i];
+                p.setStyle(Paint.Style.FILL); p.setFakeBoldText(bold); p.setColor(color);
+                p.setTextAlign(i == 0 ? Paint.Align.RIGHT : Paint.Align.CENTER);
+                float s = 9; p.setTextSize(s);
+                String t = cells[i] == null ? "" : cells[i];
+                while (p.measureText(t) > cw - 8 && s > 5) { s -= 0.5f; p.setTextSize(s); }
+                cv.drawText(t, i == 0 ? x - 5 : x - cw / 2, y + h / 2 + s * 0.35f, p);
+                x -= cw;
+            }
+            p.setColor(0xFFE5E7EB); p.setStyle(Paint.Style.FILL); cv.drawRect(m, y + h - 0.6f, W - m, y + h, p);
+            y += h;
+        }
+    }
+
+    void reportPdf() {
+        a.work(() -> reportPdfBuild(), r -> share((java.io.File) r, "application/pdf", Loc.s(R.string.s165)));
+    }
+    java.io.File reportPdfBuild() throws Exception {
+        {
+            St s = stats();
+            Doc D = new Doc(); D.page();
+            Calendar ps = a.periodStart();
+            String title =Loc.f(R.string.k33, MainActivity.MONTHS[ps.get(Calendar.MONTH)], ps.get(Calendar.YEAR));
+            D.text(title, 22, 0xFF101828, true, Paint.Align.CENTER, 2);
+            D.text(periodLabel().replace(MainActivity.arrow(), Loc.s(R.string.s166)).replace("→", Loc.s(R.string.s166)), 10, 0xFF6B7280, false, Paint.Align.CENTER, 8);
+            float bw = 120f / Math.max(1, a.hids().size());
+            for (int i = 0; i < a.hids().size(); i++) { D.p.setColor(a.hospColor(a.hids().get(i))); D.p.setStyle(Paint.Style.FILL); D.cv.drawRect(D.W / 2 - 60 + i * bw, D.y, D.W / 2 - 60 + (i + 1) * bw, D.y + 3, D.p); }
+            D.y += 16;
+            float[] sw = {0.6f, 0.4f};
+            D.text(Loc.s(R.string.s167), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
+            D.row(new String[]{Loc.s(R.string.k39), s.nightC + " / " + s.dayC + " / " + s.xC + " / " + s.mixC}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.s(R.string.k40), s.fri + " / " + s.sat}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.s(R.string.k41), String.valueOf(s.streak)}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.s(R.string.k42), s.off + " / " + s.leave + " / " + s.absent}, sw, 20, 0, 0xFF111827, false);
+            D.y += 10;
+            boolean money = hasRates();
+            D.text(Loc.s(R.string.s110), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
+            String[] hh = money ? new String[]{Loc.s(R.string.k12),Loc.s(R.string.k43),Loc.s(R.string.k20),Loc.s(R.string.k44),Loc.s(R.string.k45)} : new String[]{Loc.s(R.string.k12),Loc.s(R.string.k43),Loc.s(R.string.k20),Loc.s(R.string.k44)};
+            float[] hw = money ? new float[]{0.28f, 0.14f, 0.19f, 0.19f, 0.20f} : new float[]{0.34f, 0.18f, 0.24f, 0.24f};
+            D.row(hh, hw, 22, 0xFFF3F4F6, 0xFF374151, true);
+            double totPlan = 0;
+            for (int h : a.hids()) {
+                String[] r = money ? new String[]{a.hospName(h), en(s.hcnt[h]), MainActivity.hrsEn(s.hh[h]), MainActivity.hrsEn(s.hd[h]), money2(s.hh[h] * perHour(h))}
+                    : new String[]{a.hospName(h), en(s.hcnt[h]), MainActivity.hrsEn(s.hh[h]), MainActivity.hrsEn(s.hd[h])};
+                D.row(r, hw, 22, a.mix(a.hospColor(h), 0.85f), 0xFF111827, false);
+                totPlan += s.hh[h] * perHour(h);
+            }
+            String[] tr = money ? new String[]{Loc.s(R.string.k46), en(s.shifts), MainActivity.hrsEn(s.planned), MainActivity.hrsEn(s.done), money2(totPlan)} : new String[]{Loc.s(R.string.k46), en(s.shifts), MainActivity.hrsEn(s.planned), MainActivity.hrsEn(s.done)};
+            D.row(tr, hw, 22, 0xFFF3F4F6, 0xFF111827, true);
+            D.y += 10;
+            D.text(Loc.s(R.string.s168), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
+            float[] q3 = {1f / 3f, 1f / 3f, 1f / 3f};
+            D.row(new String[]{Loc.s(R.string.k47),Loc.s(R.string.k48),Loc.s(R.string.k49)}, q3, 20, 0xFFF3F4F6, 0xFF374151, true);
+            D.row(new String[]{en(s.stc[0]), en(s.stc[1]), en(s.stc[2])}, q3, 22, 0, 0xFF111827, true);
+            float[] q2 = {0.5f, 0.5f};
+            D.row(new String[]{Loc.s(R.string.k51),Loc.s(R.string.k52)}, q2, 20, 0xFFF3F4F6, 0xFF374151, true);
+            D.row(new String[]{en(s.stc[3]), en(s.stc[4])}, q2, 22, 0, 0xFF111827, true);
+            D.y += 10;
+            float[] lw = {0.28f, 0.24f, 0.14f, 0.34f};
+            D.text(Loc.s(R.string.s169) + s.lates.size() + ")", 13, 0xFFB45309, true, Paint.Align.RIGHT, 2);
+            if (s.lates.isEmpty()) D.text(Loc.s(R.string.s170), 10, 0xFF6B7280, false, Paint.Align.RIGHT, 2);
+            else { D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k55)}, lw, 20, 0xFFFEF3C7, 0xFF78350F, true); for (String[] r : s.lates) D.row(new String[]{r[0], r[1], r[2], r[4]}, lw, 20, 0, 0xFF111827, false); }
+            D.y += 10;
+            D.text(Loc.s(R.string.s171) + s.deds.size() + ")", 13, 0xFFB91C1C, true, Paint.Align.RIGHT, 2);
+            if (s.deds.isEmpty()) D.text(Loc.s(R.string.s172), 10, 0xFF6B7280, false, Paint.Align.RIGHT, 2);
+            else { D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k56)}, lw, 20, 0xFFFEE2E2, 0xFF7F1D1D, true); for (String[] r : s.deds) D.row(new String[]{r[0], r[1], r[2], r[4]}, lw, 20, 0, 0xFF111827, false); }
+            D.y += 10;
+            D.ensure(60);
+            D.text(Loc.s(R.string.s173), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
+            D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k57)}, lw, 20, 0xFFF3F4F6, 0xFF374151, true);
+            for (String[] r : s.all) D.row(new String[]{r[0], r[1], r[2], r[3]}, lw, 19, 0, 0xFF111827, false);
+            D.footer(); D.doc.finishPage(D.pg);
+            java.io.File f = new java.io.File(exportDir(), "report-" + ps.get(Calendar.YEAR) + "-" + (ps.get(Calendar.MONTH) + 1) + ".pdf");
+            java.io.FileOutputStream o = new java.io.FileOutputStream(f); D.doc.writeTo(o); o.close(); D.doc.close();
+            return f;
+        }
+    }
+    String money2(double v) { return String.valueOf(Math.round(v)); }
+
+    // ---------- story ----------
+    Calendar weekStart(int off) {
+        Calendar c = a.today();
+        c.add(Calendar.DAY_OF_MONTH, -((c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7) + off * 7);
+        return c;
+    }
+    Bitmap storyBitmap(int off, boolean req, float scale) {
+        int W = 1080, H = 1920;
+        Bitmap bm = Bitmap.createBitmap((int) (W * scale), (int) (H * scale), Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        cv.scale(scale, scale);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        cv.drawColor(MainActivity.BG);
+        int[] gc = {MainActivity.CYAN, MainActivity.MAG, MainActivity.AUR3};
+        float[][] gp = {{120, 160, 760}, {1000, 900, 700}, {200, 1750, 800}};
+        for (int i = 0; i < 3; i++) {
+            int c = gc[i] & 0xFFFFFF;
+            p.setShader(new android.graphics.RadialGradient(gp[i][0], gp[i][1], gp[i][2], (0x55 << 24) | c, c, android.graphics.Shader.TileMode.CLAMP));
+            cv.drawCircle(gp[i][0], gp[i][1], gp[i][2], p);
+        }
+        p.setShader(null);
+        Calendar ws = weekStart(off), we = (Calendar) ws.clone(); we.add(Calendar.DAY_OF_MONTH, 6);
+        p.setTextAlign(Paint.Align.CENTER); p.setStyle(Paint.Style.FILL); p.setFakeBoldText(true);
+        p.setShader(new android.graphics.LinearGradient(W / 2 - 220, 0, W / 2 + 220, 0, new int[]{MainActivity.CYAN, 0xFFB388FF, MainActivity.MAG}, null, android.graphics.Shader.TileMode.CLAMP));
+        a.fitText(cv, p,Loc.s(R.string.k58), W / 2, 150, 700, 110);
+        p.setShader(null);
+        p.setColor(MainActivity.TXT); p.setFakeBoldText(true);
+        a.fitText(cv, p, req ? Loc.s(R.string.s174) : Loc.s(R.string.s175), W / 2, 245, 800, 54);
+        p.setColor(MainActivity.MUTED); p.setFakeBoldText(false);
+        a.fitText(cv, p, ws.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[ws.get(Calendar.MONTH)] + MainActivity.arrow() + we.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[we.get(Calendar.MONTH)], W / 2, 315, 800, 38);
+        Calendar td = a.today();
+        String pf = req ? "r_" : "d_";
+        float y0 = 380, rowH = 182, gap = 14; double hours = 0;
+        for (int i = 0; i < 7; i++) {
+            Calendar c = (Calendar) ws.clone(); c.add(Calendar.DAY_OF_MONTH, i);
+            List<int[]> l = a.shiftsOnL(pf, MainActivity.key(c));
+            boolean isToday = MainActivity.key(c).equals(MainActivity.key(td));
+            float top = y0 + i * (rowH + gap);
+            RectF r = new RectF(60, top, W - 60, top + rowH);
+            p.setStyle(Paint.Style.FILL); p.setColor(MainActivity.al(0xBB, MainActivity.CARD));
+            cv.drawRoundRect(r, 44, 44, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(isToday ? 5 : 2); p.setColor(isToday ? MainActivity.CYAN : MainActivity.al(0x44, MainActivity.CYAN));
+            cv.drawRoundRect(r, 44, 44, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setFakeBoldText(true); p.setColor(isToday ? MainActivity.CYAN : MainActivity.TXT);
+            float dx = W - 60 - 130;
+            a.fitText(cv, p, MainActivity.DAYS[i], dx, top + 68, 230, 52);
+            p.setFakeBoldText(false); p.setColor(MainActivity.MUTED);
+            a.fitText(cv, p, c.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)], dx, top + 125, 230, 34);
+            float ax0 = 90, ax1 = W - 60 - 270;
+            int n = l.size();
+            if (n == 0) {
+                p.setColor(MainActivity.al(0x88, MainActivity.MUTED)); p.setFakeBoldText(false);
+                a.fitText(cv, p, req ? "—" : Loc.s(R.string.s13), (ax0 + ax1) / 2, top + rowH / 2, 200, 50);
+            } else {
+                boolean horiz = n <= 2;
+                for (int q = 0; q < n; q++) {
+                    int[] x = l.get(q);
+                    if (x[0] == 4 || (x.length > 2 && ShiftStore.isLeave(x[2]))) hours += MainActivity.LEAVE_H;
+                    else if (!(x.length > 2 && !req && ShiftStore.isAbsent(x[2]))) hours += MainActivity.KIND_HOURS[x[0]];
+                    float cx0, cx1, cy0, cy1;
+                    if (horiz) { float cw = (ax1 - ax0 - (n - 1) * 14) / n; cx1 = ax1 - q * (cw + 14); cx0 = cx1 - cw; cy0 = top + 28; cy1 = top + rowH - 28; }
+                    else { float ch = (rowH - 24 - (n - 1) * 8) / n; cx0 = ax0; cx1 = ax1; cy0 = top + 12 + q * (ch + 8); cy1 = cy0 + ch; }
+                    int col = a.sc(x);
+                    p.setStyle(Paint.Style.FILL); p.setColor(col);
+                    cv.drawRoundRect(new RectF(cx0, cy0, cx1, cy1), 30, 30, p);
+                    p.setColor(MainActivity.lum(col) ? 0xFF0B1020 : Color.WHITE); p.setFakeBoldText(true);
+                    String t = MainActivity.off(x[0]) ? MainActivity.KIND_NAME[x[0]] : MainActivity.KIND_NAME[x[0]] + " ● " + a.hospName(x[1]);
+                    a.fitText(cv, p, t, (cx0 + cx1) / 2, (cy0 + cy1) / 2, cx1 - cx0 - 24, horiz ? 40 : 34);
+                }
+            }
+        }
+        p.setStyle(Paint.Style.FILL); p.setTextAlign(Paint.Align.CENTER);
+        p.setColor(MainActivity.TXT); p.setFakeBoldText(true);
+        a.fitText(cv, p,Loc.f(R.string.k59, MainActivity.hrsEn(hours)), W / 2, 1750, 900, 52);
+        p.setColor(MainActivity.al(0xAA, MainActivity.MUTED)); p.setFakeBoldText(false);
+        a.fitText(cv, p,Loc.s(R.string.k58), W / 2, 1830, 400, 32);
+        return bm;
+    }
+    void storyDialog() {
+        final LinearLayout box = a.dialogBox();
+        final AlertDialog[] d = new AlertDialog[1];
+        d[0] = a.styled(box);
+        buildStory(box, d, new int[]{0}, new boolean[]{false});
+        d[0].show();
+        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+    }
+    void buildStory(final LinearLayout box, final AlertDialog[] d, final int[] off, final boolean[] req) {
+        box.removeAllViews();
+        box.addView(a.tv(Loc.s(R.string.s176), 18, MainActivity.MAG, true));
+        LinearLayout nav = new LinearLayout(a); nav.setGravity(Gravity.CENTER_VERTICAL);
+        TextView pv = a.tv("‹", 28, MainActivity.CYAN, true); pv.setPadding(a.dp(16), 0, a.dp(16), 0);
+        TextView nx = a.tv("›", 28, MainActivity.CYAN, true); nx.setPadding(a.dp(16), 0, a.dp(16), 0);
+        pv.setOnClickListener(v -> { off[0]--; buildStory(box, d, off, req); });
+        nx.setOnClickListener(v -> { off[0]++; buildStory(box, d, off, req); });
+        Calendar ws = weekStart(off[0]), we = (Calendar) ws.clone(); we.add(Calendar.DAY_OF_MONTH, 6);
+        TextView lab = a.tv(MainActivity.ar(ws.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ws.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(we.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[we.get(Calendar.MONTH)], 14, MainActivity.TXT, true);
+        lab.setGravity(Gravity.CENTER);
+        nav.addView(pv); nav.addView(lab, new LinearLayout.LayoutParams(0, -2, 1)); nav.addView(nx);
+        box.addView(nav, top(4));
+        LinearLayout tg = new LinearLayout(a);
+        TextView t1 = a.pill(Loc.s(R.string.s3), MainActivity.CYAN, !req[0]), t2 = a.pill(Loc.s(R.string.s177), MainActivity.MAG, req[0]);
+        t1.setOnClickListener(v -> { req[0] = false; buildStory(box, d, off, req); });
+        t2.setOnClickListener(v -> { req[0] = true; buildStory(box, d, off, req); });
+        tg.addView(t1, a.weight()); tg.addView(t2, a.weight());
+        box.addView(tg, top(4));
+        try {
+            final Bitmap bm = storyBitmap(off[0], req[0], 0.5f);
+            final int so = off[0]; final boolean sr = req[0];
+            ImageView iv = new ImageView(a);
+            iv.setImageBitmap(bm); iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            int hpx = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.55f);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, hpx); ip.topMargin = a.dp(8);
+            box.addView(iv, ip);
+            TextView sh = a.pill(Loc.s(R.string.s178), MainActivity.GREEN, true);
+            sh.setOnClickListener(v -> {
+                a.work(() -> {
+                    Bitmap full = storyBitmap(so, sr, 1f);
+                    java.io.File f = new java.io.File(exportDir(), "story-" + MainActivity.key(a.today()) + ".png");
+                    java.io.FileOutputStream o = new java.io.FileOutputStream(f); full.compress(Bitmap.CompressFormat.PNG, 100, o); o.close();
+                    full.recycle();
+                    return f;
+                }, r -> share((java.io.File) r, "image/png", Loc.s(R.string.s179)));
+            });
+            box.addView(sh, top(8));
+        } catch (Throwable e) {
+            box.addView(line(Loc.s(R.string.s180) + e.getMessage(), 13, RED, false, 8));
+        }
+        box.addView(closeBtn(d), top(8));
+    }
+
+    // ---------- home ----------
+    /** Money and leave summaries, shown on the Today screen when they are set up. */
+    /** Comparison card: average shifts per cycle, the hospital used most, leave and absence. */
+    View compareCard() {
+        St s = stats(), pv = stats(-1), p2 = stats(-2);
+        int n = 0; double tot = 0;
+        for (St x : new St[]{s, pv, p2}) if (x.shifts > 0) { n++; tot += x.planned; }
+        if (n == 0) return null;
+        LinearLayout c = a.card(0);
+        c.addView(a.tv(Loc.s(R.string.cmp_title), 13, MainActivity.MUTED, true));
+        c.addView(cmpRow(Loc.s(R.string.cmp_avg), a.du(tot / n), MainActivity.CYAN));
+        int best = -1, bc = 0;
+        for (int h : a.hids()) if (s.hcnt[h] > bc) { bc = s.hcnt[h]; best = h; }
+        if (best >= 0) c.addView(cmpRow(Loc.s(R.string.cmp_top), a.hospName(best) + " • " + MainActivity.ar(bc), a.hospText(best)));
+        String la = MainActivity.ar(s.leave) + " / " + MainActivity.ar(s.absent);
+        if (pv.leave + pv.absent > 0) la += "  (" + Loc.s(R.string.cmp_prev) + " " + MainActivity.ar(pv.leave) + " / " + MainActivity.ar(pv.absent) + ")";
+        c.addView(cmpRow(Loc.s(R.string.cmp_leave), la, MainActivity.TXT));
+        c.addView(a.note(Loc.s(R.string.cmp_tap)));
+        c.setOnClickListener(v -> calcDialog());
+        a.pressFx(c);
+        return c;
+    }
+
+    /** Shifts calculator: what leave days or a swapped shift do to the target. */
+    void calcDialog() {
+        LinearLayout box = a.dialogBox();
+        final AlertDialog dlg = a.styled(box);
+        box.addView(a.tv(Loc.s(R.string.calc_title), 19, MainActivity.CYAN, true));
+        Extras.St st0 = stats();
+        final double[] done = new double[10];
+        for (int h : a.hids()) done[h] = st0.hd[h];
+        final EditText leave = a.field("0", true);
+        final EditText swap = a.field("0", true);
+        box.addView(a.valueRow(Loc.s(R.string.calc_leave), leave));
+        box.addView(a.note(Loc.s(R.string.calc_leave_hint)));
+        box.addView(a.valueRow(Loc.s(R.string.calc_swap), swap));
+        box.addView(a.note(Loc.s(R.string.calc_swap_hint)));
+        final TextView out = a.tv("", 14, MainActivity.TXT, false);
+        out.setPadding(0, a.dp(10), 0, a.dp(6));
+        box.addView(out);
+        final Runnable calc = () -> {
+            double lv = num(leave), sw = num(swap);
+            StringBuilder line = new StringBuilder();
+            // one answer per hospital: each target is its own, so there is no single number to compare against
+            for (int h : a.hids()) {
+                int ht = a.hTarget(h);
+                if (ht <= 0) continue;
+                double after = done[h] + lv * MainActivity.LEAVE_H;          // a leave day still counts 12 h
+                double left = ht - after;
+                if (line.length() > 0) line.append("\n\n");
+                line.append("● ").append(a.hospName(h)).append("\n");
+                line.append(Loc.f(R.string.calc_after, a.du(after), a.du(ht)));
+                line.append("\n").append(left > 0 ? Loc.f(R.string.calc_left, a.du(left)) : Loc.s(R.string.calc_met));
+            }
+            if (line.length() == 0) line.append(Loc.s(R.string.s210));
+            if (sw > 0) line.append("\n").append(Loc.s(R.string.calc_swap_hint));
+            out.setText(line.toString());
+        };
+        android.text.TextWatcher w = new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s1, int i1, int i2, int i3) {}
+            public void onTextChanged(CharSequence s1, int i1, int i2, int i3) {}
+            public void afterTextChanged(android.text.Editable e1) { calc.run(); }
+        };
+        leave.addTextChangedListener(w);
+        swap.addTextChangedListener(w);
+        calc.run();
+        TextView close = a.tv(Loc.s(R.string.s23), 15, Color.BLACK, true);
+        close.setGravity(Gravity.CENTER);
+        close.setBackground(a.btn(MainActivity.CYAN));
+        close.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
+        close.setOnClickListener(v -> dlg.dismiss());
+        box.addView(close);
+        dlg.show();
+        dlg.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+    }
+
+    /** A number typed with Arabic-Indic digits or a decimal comma still parses. NaN-safe: bad input is NaN. */
+    static double parseNum(String s) {
+        StringBuilder o = new StringBuilder();
+        for (char ch : s.trim().toCharArray()) {
+            if (ch >= '\u0660' && ch <= '\u0669') o.append((char) ('0' + ch - '\u0660'));
+            else if (ch >= '\u06F0' && ch <= '\u06F9') o.append((char) ('0' + ch - '\u06F0'));
+            else if (ch == '\u066B' || ch == ',') o.append('.');
+            else if (ch != '\u066C' && ch != ' ') o.append(ch);
+        }
+        try { return Double.parseDouble(o.toString()); } catch (Exception e) { return Double.NaN; }
+    }
+
+    private double num(EditText e) {
+        double v = parseNum(e.getText().toString());
+        return Double.isNaN(v) ? 0 : Math.max(0, v);
+    }
+
+    private View cmpRow(String label, String value, int color) {
+        LinearLayout r = new LinearLayout(a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, a.dp(8), 0, 0);
+        r.addView(a.tv(label, 13, MainActivity.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(a.tv(value, 14, color, true));
+        return r;
+    }
+
+    void addInfoCards(LinearLayout root) {
+        View cmp = compareCard();
+        if (cmp != null) root.addView(cmp);
+        if (hasRates() && !a.reqMode) {
+            St s = stats(); double[] e = earn(s);
+            LinearLayout c = a.card(0);
+            c.addView(a.tv(Loc.s(R.string.s181), 12, MainActivity.MUTED, false));
+            LinearLayout r = new LinearLayout(a); r.setPadding(0, a.dp(6), 0, 0); r.setGravity(Gravity.CENTER_VERTICAL);
+            r.addView(a.tv(money(e[0]) + Loc.s(R.string.s160), 24, MainActivity.GREEN, true), new LinearLayout.LayoutParams(0, -2, 1));
+            r.addView(a.tv(Loc.s(R.string.s182) + money(e[1]) + Loc.s(R.string.s160), 12, MainActivity.MUTED, false));
+            c.addView(r);
+            c.setOnClickListener(v -> earningsDialog()); a.pressFx(c);
+            root.addView(c);
+        }
+        if (leaveTotal() > 0 && !a.reqMode) {
+            int yr = a.today().get(Calendar.YEAR);
+            int used = leaveUsed(yr, null), rem = leaveTotal() - used;
+            LinearLayout c = a.card(0);
+            c.addView(a.tv(Loc.s(R.string.s183) + MainActivity.ar(yr) + Loc.s(R.string.s184) + MainActivity.ar(rem) + Loc.s(R.string.s185) + MainActivity.ar(leaveTotal()), 14, rem < 0 ? RED : MainActivity.AMBER, true));
+            c.setOnClickListener(v -> leaveDialog()); a.pressFx(c);
+            root.addView(c);
+        }
+    }
+
+    // ---------- fatigue warnings ----------
+    static boolean fatOpen = false;
+    static boolean nightType(int kind) { return ShiftStore.nightType(kind); }
+    String dl(Calendar c) { return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)]; }
+    View fatigueCard(Calendar ps, Calendar pe) {
+        if (a.reqMode) return null;
+        List<String> w = new ArrayList<>();
+        Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
+        List<List<int[]>> days = new ArrayList<>();
+        List<Calendar> cals = new ArrayList<>();
+        Calendar c = (Calendar) from.clone();
+        while (!c.after(pe)) {
+            List<int[]> l = new ArrayList<>();
+            for (int[] x : a.shiftsOnL("d_", MainActivity.key(c))) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) l.add(x);
+            days.add(l); cals.add((Calendar) c.clone());
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        for (Fatigue.Warn f : Fatigue.analyze(days)) {
+            if (f.type == Fatigue.REST && f.from == f.to) w.add(Loc.f(R.string.k200, MainActivity.ar(Math.max(f.value, 0)), dl(cals.get(f.from)), MainActivity.ar(Fatigue.MIN_REST)));
+            else if (f.type == Fatigue.REST) w.add(Loc.f(R.string.k201, MainActivity.ar(Math.max(f.value, 0)), dl(cals.get(f.from)), dl(cals.get(f.to)), MainActivity.ar(Fatigue.MIN_REST)));
+            else w.add(Loc.f(R.string.k202, MainActivity.ar(f.value), dl(cals.get(f.from)), dl(cals.get(f.to))));
+        }
+        int clashDays = 0;
+        Calendar cc = (Calendar) ps.clone();
+        while (!cc.after(pe)) { if (a.clashOn(MainActivity.key(cc))) clashDays++; cc.add(Calendar.DAY_OF_MONTH, 1); }
+        if (clashDays > 0) w.add(Loc.s(R.string.clash) + " (" + MainActivity.ar(clashDays) + ")");
+        int lim = a.sp.getInt("weekLimit", 0);
+        if (lim > 0) {
+            Calendar ws = (Calendar) ps.clone();
+            ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
+            while (!ws.after(pe)) {
+                double h = 0;
+                Calendar d = (Calendar) ws.clone();
+                for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
+                    for (int[] x : a.shiftsOnL("d_", MainActivity.key(d))) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) h += MainActivity.KIND_HOURS[x[0]];
+                if (h > lim) w.add(Loc.f(R.string.k203, dl(ws), MainActivity.hrsEn(h), MainActivity.ar(lim)));
+                ws.add(Calendar.DAY_OF_MONTH, 7);
+            }
+        }
+        if (w.isEmpty()) return null;
+        final LinearLayout card = a.card(MainActivity.AMBER);
+        final TextView head = a.tv("", 14, MainActivity.AMBER, true);
+        head.setMinimumHeight(a.dp(48)); head.setGravity(Gravity.CENTER_VERTICAL);
+        final LinearLayout body = new LinearLayout(a); body.setOrientation(LinearLayout.VERTICAL);
+        for (String s : w) { TextView t = a.tv("• " + s, 13, MainActivity.TXT, false); t.setPadding(0, a.dp(3), 0, a.dp(3)); body.addView(t); }
+        final String title =Loc.f(R.string.k62, MainActivity.ar(w.size()));
+        head.setText(title + (fatOpen ? "  ▴" : "  ▾"));
+        body.setVisibility(fatOpen ? View.VISIBLE : View.GONE);
+        head.setOnClickListener(v -> { fatOpen = !fatOpen; body.setVisibility(fatOpen ? View.VISIBLE : View.GONE); head.setText(title + (fatOpen ? "  ▴" : "  ▾")); });
+        card.addView(head); card.addView(body);
+        return card;
+    }
+
+    // ---------- copy ----------
+    void copyDialog() {
+        final LinearLayout box = a.dialogBox();
+        final AlertDialog[] d = new AlertDialog[1];
+        d[0] = a.styled(box);
+        box.addView(a.tv(Loc.s(R.string.s186), 18, MainActivity.MAG, true));
+        box.addView(a.tv(Loc.s(R.string.s187) + (a.reqMode ? Loc.s(R.string.s177) : Loc.s(R.string.s3)) + Loc.s(R.string.s188), 12, MainActivity.MUTED, false));
+        Calendar ps = a.periodStart(), pe = a.periodEnd(), td = a.today();
+        Calendar ws = (!td.before(ps) && !td.after(pe)) ? (Calendar) td.clone() : (Calendar) ps.clone();
+        ws.add(Calendar.DAY_OF_MONTH, -((ws.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
+        final Calendar src = ws;
+        Calendar we = (Calendar) ws.clone(); we.add(Calendar.DAY_OF_MONTH, 6);
+        box.addView(a.tv(Loc.s(R.string.s189) + dl(ws) + Loc.s(R.string.s88) + dl(we) + Loc.s(R.string.s190), 13, MainActivity.TXT, true), top(12));
+        final EditText nEt = a.field("3", true); box.addView(nEt, top(4));
+        TextView go1 = a.pill(Loc.s(R.string.s191), MainActivity.CYAN, true);
+        go1.setOnClickListener(v -> {
+            int n = 1; try { n = Integer.parseInt(nEt.getText().toString().trim()); } catch (Exception ignored) {}
+            if (n < 1) n = 1; if (n > 6) n = 6;
+            final int fn = n;
+            d[0].dismiss();
+            new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s192) + MainActivity.ar(fn) + Loc.s(R.string.s193))
+                .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> copyWeek(src, fn)).setNegativeButton(Loc.s(R.string.s8), null).show();
+        });
+        box.addView(go1, top(6));
+        box.addView(a.tv(Loc.s(R.string.s195), 13, MainActivity.TXT, true), top(14));
+        TextView go2 = a.pill(Loc.s(R.string.s196), MainActivity.MAG, true);
+        go2.setOnClickListener(v -> {
+            d[0].dismiss();
+            new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s197))
+                .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> copyPrev()).setNegativeButton(Loc.s(R.string.s8), null).show();
+        });
+        box.addView(go2, top(6));
+        box.addView(closeBtn(d), top(10));
+        d[0].show();
+        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+    }
+    // pairs of (source key, target key); applies and offers undo
+    void applyCopy(List<String[]> pairs, String msg) {
+        List<String> touched = new ArrayList<>();
+        for (String[] p : pairs) touched.add(p[1]);
+        if (touched.isEmpty()) { Toast.makeText(a,Loc.s(R.string.k63), Toast.LENGTH_SHORT).show(); return; }
+        final java.util.LinkedHashMap<String, String> snap = a.snapDays(touched);
+        final List<String> days = touched;
+        a.beginBatch();
+        try { for (String[] p : pairs) {
+            List<int[]> l = a.shiftsOn(p[0]);
+            for (int[] x : a.shiftsOn(p[1])) a.delNote(p[1], x);
+            for (int[] x : l) x[2] = 0;
+            a.saveShifts(p[1], l, false);
+        } } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
+        a.syncOut(); a.render();
+        a.showUndo(msg, () -> a.restoreSnap(snap, days));
+    }
+    // past days of the actual roster hold recorded attendance and deductions: copying never touches them
+    boolean locked(Calendar t) { return !a.reqMode && t.before(a.today()); }
+    void copyWeek(Calendar src, int n) {
+        Calendar pe = a.periodEnd();
+        List<String[]> pairs = new ArrayList<>();
+        for (int j = 1; j <= n; j++)
+            for (int i = 0; i < 7; i++) {
+                Calendar s = (Calendar) src.clone(); s.add(Calendar.DAY_OF_MONTH, i);
+                Calendar t = (Calendar) s.clone(); t.add(Calendar.DAY_OF_MONTH, 7 * j);
+                if (t.after(pe) || locked(t)) continue;
+                if (a.shiftsOn(MainActivity.key(s)).isEmpty()) continue;
+                pairs.add(new String[]{MainActivity.key(s), MainActivity.key(t)});
+            }
+        applyCopy(pairs,Loc.f(R.string.k204, MainActivity.ar(pairs.size())));
+    }
+    void copyPrev() {
+        Calendar cur = a.periodStart(), curEnd = a.periodEnd();
+        Calendar prev = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
+        List<String[]> pairs = new ArrayList<>();
+        Calendar t = (Calendar) cur.clone(), s = (Calendar) prev.clone(), prevEnd = PeriodCalc.end(prev);
+        while (!t.after(curEnd) && !s.after(prevEnd)) {
+            if (!locked(t) && !a.shiftsOn(MainActivity.key(s)).isEmpty()) pairs.add(new String[]{MainActivity.key(s), MainActivity.key(t)});
+            t.add(Calendar.DAY_OF_MONTH, 1); s.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        applyCopy(pairs,Loc.f(R.string.k205, MainActivity.ar(pairs.size())));
+    }
+}

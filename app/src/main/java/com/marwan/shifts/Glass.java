@@ -1,0 +1,521 @@
+package com.marwan.shifts;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
+import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.SweepGradient;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
+import android.widget.TextView;
+
+/**
+ * "Liquid glass" design system: translucent surfaces with a lit rim, a soft coloured caustic and a top
+ * highlight, spring motion, and a few custom views (tab bar with a draggable lens, segmented control,
+ * progress ring, bar chart). Everything is drawn with plain Canvas calls, no libraries.
+ */
+final class Glass {
+    private Glass() {}
+
+    static float D = 3f;
+    static int dp(float v) { return (int) (v * D + 0.5f); }
+    static int al(int a, int c) { return (a << 24) | (c & 0xFFFFFF); }
+    static int scaleA(int c, float f) { return al(Math.max(0, Math.min(255, Math.round(Color.alpha(c) * f))), c); }
+    static int mixWhite(int c, float t) { return Color.rgb((int) (Color.red(c) * (1 - t) + 255 * t), (int) (Color.green(c) * (1 - t) + 255 * t), (int) (Color.blue(c) * (1 - t) + 255 * t)); }
+    static int deeper(int c, float f) { return Color.rgb((int) (Color.red(c) * f), (int) (Color.green(c) * f), (int) (Color.blue(c) * f)); }
+
+    // ---------- motion ----------
+    /** Damped oscillation that settles on 1: gives the springy, liquid overshoot. */
+    static class Spring implements android.animation.TimeInterpolator {
+        final float damp, freq;
+        Spring(float damp, float freq) { this.damp = damp; this.freq = freq; }
+        @Override public float getInterpolation(float t) {
+            if (t <= 0f) return 0f;
+            if (t >= 1f) return 1f;
+            return (float) (1.0 - Math.exp(-damp * t) * Math.cos(2.0 * Math.PI * freq * t));
+        }
+    }
+    static final Spring SPRING = new Spring(6.5f, 1.4f);
+    static final Spring SOFT = new Spring(8f, 0.9f);
+
+    /** Press feedback: shrinks on touch, springs back on release. Does not consume the touch. */
+    static void press(final View v) {
+        v.setOnTouchListener((x, e) -> {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) {
+                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                v.animate().cancel();
+                v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90).setInterpolator(new DecelerateInterpolator()).start();
+            } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                v.animate().cancel();
+                v.animate().scaleX(1f).scaleY(1f).setDuration(460).setInterpolator(SPRING).start();
+            }
+            return false;
+        });
+    }
+
+    /** Rise-and-settle entrance used for cards and rows. */
+    static void enter(View v, int delay) {
+        final float a0 = v.getAlpha();
+        v.setAlpha(0f); v.setTranslationY(dp(28)); v.setScaleX(0.95f); v.setScaleY(0.95f);
+        v.animate().alpha(a0).translationY(0).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(620).setInterpolator(SPRING).withLayer().start();
+    }
+    /** Pop-in for small items such as calendar cells. */
+    static void pop(View v, int delay) {
+        final float a0 = v.getAlpha();
+        v.setAlpha(0f); v.setScaleX(0.55f); v.setScaleY(0.55f);
+        v.animate().alpha(a0).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(520).setInterpolator(SPRING).withLayer().start();
+    }
+    /** A quick swell and settle: confirms that a cell or card just changed. */
+    static void bump(final View v) {
+        if (v == null) return;
+        v.animate().cancel();
+        v.setScaleX(1f); v.setScaleY(1f);
+        v.animate().scaleX(1.14f).scaleY(1.14f).setDuration(110).setInterpolator(new DecelerateInterpolator()).withEndAction(() ->
+            v.animate().scaleX(1f).scaleY(1f).setDuration(520).setInterpolator(SPRING).start()).start();
+        v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+    }
+
+    interface Fmt { String f(double v); }
+    /** Number that ticks up from zero. */
+    static void countUp(final TextView t, final double to, long delay, final Fmt fmt) {
+        t.setText(fmt.f(0));
+        ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
+        va.setDuration(1100); va.setStartDelay(delay); va.setInterpolator(new DecelerateInterpolator(2f));
+        va.addUpdateListener(a -> t.setText(fmt.f(to * (Float) a.getAnimatedValue())));
+        va.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(android.animation.Animator x) { t.setText(fmt.f(to)); }
+            @Override public void onAnimationCancel(android.animation.Animator x) { t.setText(fmt.f(to)); }
+        });
+        va.start();
+    }
+
+    // ---------- surfaces ----------
+    /** Frosted glass panel. `accent` tints the caustic and the rim; `strength` 0..1 is how opaque it is. */
+    static class Surface extends Drawable {
+        final float r; final int accent; final float strength;
+        final Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG), pc = new Paint(Paint.ANTI_ALIAS_FLAG), pgf = new Paint(Paint.ANTI_ALIAS_FLAG),
+                pr = new Paint(Paint.ANTI_ALIAS_FLAG), pg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final RectF rf = new RectF();
+        final float sw = dp(1);
+        Surface(float rPx, int accent, float strength) {
+            this.r = rPx; this.accent = accent; this.strength = strength;
+            pr.setStyle(Paint.Style.STROKE); pr.setStrokeWidth(sw);
+            pg.setStyle(Paint.Style.STROKE); pg.setStrokeWidth(sw * 1.5f);
+        }
+        @Override protected void onBoundsChange(Rect b) {
+            float w = b.width(), h = b.height();
+            if (w <= 0 || h <= 0) return;
+            boolean light = UiKit.LIGHT;
+            int base = UiKit.CARD;
+            int top, bot;
+            if (light) {
+                top = al(Math.round(0x90 + 0x60 * strength), 0xFFFFFF);
+                bot = al(Math.round(0x60 + 0x70 * strength), 0xFFFFFF);
+            } else {
+                if (UiKit.AMOLED) { top = mixWhite(base, 0.10f) | 0xFF000000; bot = base | 0xFF000000; }   // opaque: nothing moves behind it
+                else {
+                    top = al(Math.round(0x78 + 0x7A * strength), mixWhite(base, 0.13f));
+                    bot = al(Math.round(0x50 + 0x80 * strength), base);
+                }
+            }
+            pf.setShader(new LinearGradient(0, b.top, 0, b.bottom, top, bot, Shader.TileMode.CLAMP));
+            int ca = light ? 0x0C : UiKit.AMOLED ? 0x08 : 0x12; // faint tint, no glow
+            pc.setShader(new RadialGradient(b.right - w * 0.12f, b.bottom, Math.max(w, h) * 0.8f, al(ca, accent), al(0, accent), Shader.TileMode.CLAMP));
+            pgf.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.55f, light ? 0x80FFFFFF : 0x2BFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            int w1 = light ? 0xFFFFFFFF : 0x99FFFFFF, w2 = light ? 0x1F5B6B84 : 0x14FFFFFF, w3 = light ? 0x14000000 : al(0x30, accent), w4 = light ? 0xE6FFFFFF : 0x66FFFFFF;
+            pr.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom, new int[]{w1, w2, w3, w4}, new float[]{0f, 0.35f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+            pg.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.42f, light ? 0xFFFFFFFF : 0xB0FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        }
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            rf.set(b.left + sw / 2, b.top + sw / 2, b.right - sw / 2, b.bottom - sw / 2);
+            c.drawRoundRect(rf, r, r, pf);
+            c.drawRoundRect(rf, r, r, pc);
+            c.drawRoundRect(rf, r, r, pgf);
+            c.drawRoundRect(rf, r, r, pr);
+            c.drawRoundRect(rf, r, r, pg);
+        }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    /** Solid, glossy "liquid" colour (selected pills, shift cells): gradient body, top gloss, lit rim, soft bottom shade. */
+    static class Accent extends Drawable {
+        final float r; final int color;
+        final Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG), pgl = new Paint(Paint.ANTI_ALIAS_FLAG), pr = new Paint(Paint.ANTI_ALIAS_FLAG), ps = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final RectF rf = new RectF();
+        final float sw = dp(1);
+        Accent(float rPx, int color) {
+            this.r = rPx; this.color = color;
+            pr.setStyle(Paint.Style.STROKE); pr.setStrokeWidth(sw);
+            ps.setStyle(Paint.Style.STROKE); ps.setStrokeWidth(sw * 2f);
+        }
+        @Override protected void onBoundsChange(Rect b) {
+            float w = b.width(), h = b.height();
+            if (w <= 0 || h <= 0) return;
+            pf.setShader(new LinearGradient(b.left, b.top, b.right * 0.9f + b.left * 0.1f, b.bottom, new int[]{mixWhite(color, 0.22f), color, deeper(color, 0.78f)}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            pgl.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.58f, 0x22FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            pr.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom, new int[]{0xB3FFFFFF, 0x26FFFFFF, 0x4DFFFFFF}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+            ps.setShader(new LinearGradient(0, b.bottom - h * 0.35f, 0, b.bottom, 0x00000000, 0x33000000, Shader.TileMode.CLAMP));
+        }
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            rf.set(b.left + sw / 2, b.top + sw / 2, b.right - sw / 2, b.bottom - sw / 2);
+            c.drawRoundRect(rf, r, r, pf);
+            c.drawRoundRect(rf, r, r, pgl);
+            c.drawRoundRect(rf, r, r, ps);
+            c.drawRoundRect(rf, r, r, pr);
+        }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    static Drawable surface(int radiusDp, int accent, float strength) { return new Surface(dp(radiusDp), accent, strength); }
+    static Drawable accent(int radiusDp, int color) { return new Accent(dp(radiusDp), color); }
+    /** Very faint glass for empty calendar cells and list rows. */
+    static Drawable faint(int radiusDp) { return new Surface(dp(radiusDp), UiKit.FROST, 0f); }
+
+    // ---------- tab bar with a lens you can drag ----------
+    static class TabBar extends View {
+        interface OnTab { void pick(int i); }
+        final String[] labels; final int n; int sel; final OnTab cb;
+        Runnable onReselect;
+        float lensX, stretch = 1f, grab = 0f;
+        float startX; boolean dragging;
+        ValueAnimator lensAnim, grabAnim;
+        final float[] bounce = new float[8];
+        final Paint ip = new Paint(Paint.ANTI_ALIAS_FLAG), tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final RectF rt = new RectF();
+        Drawable lens;
+        TabBar(Context c, String[] labels, int sel, OnTab cb) {
+            super(c);
+            this.labels = labels; this.n = labels.length; this.sel = sel; this.cb = cb;
+            ip.setStyle(Paint.Style.STROKE); ip.setStrokeCap(Paint.Cap.ROUND); ip.setStrokeJoin(Paint.Join.ROUND); ip.setStrokeWidth(dp(2));
+            tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(10.5f));
+            setBackground(surface(34, UiKit.CYAN, 0.75f));
+            setContentDescription(Loc.s(R.string.s198));
+        }
+        float tabW() { return getWidth() / (float) n; }
+        /** First tab is on the right (RTL). */
+        float cx(int i) { return getWidth() - (i + 0.5f) * tabW(); }
+        int idxAt(float x) { int i = (int) ((getWidth() - x) / tabW()); return Math.max(0, Math.min(n - 1, i)); }
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+            super.onSizeChanged(w, h, ow, oh);
+            float lw = tabW() * 0.94f, lh = h - dp(10);
+            lens = surface(28, UiKit.CYAN, 0.2f);
+            lens.setBounds((int) (-lw / 2), (int) (-lh / 2), (int) (lw / 2), (int) (lh / 2));
+            if (!dragging && (lensAnim == null || !lensAnim.isRunning())) lensX = cx(sel);
+        }
+        /** Rebuild the glass surfaces after a theme change: their gradients are cached per bounds. */
+        void refresh() {
+            setBackground(surface(34, UiKit.CYAN, 0.75f));
+            int w = getWidth(), h = getHeight();
+            if (w > 0 && h > 0) {
+                float lw = tabW() * 0.94f, lh = h - dp(10);
+                lens = surface(28, UiKit.CYAN, 0.2f);
+                lens.setBounds((int) (-lw / 2), (int) (-lh / 2), (int) (lw / 2), (int) (lh / 2));
+                lensX = cx(sel);
+            }
+            invalidate();
+        }
+        void setSelected(int i, boolean animate) {
+            if (i == sel && !dragging) return;
+            sel = i;
+            bump(i);
+            if (animate) animateLens(cx(i)); else { lensX = cx(i); invalidate(); }
+        }
+        void bump(final int i) {
+            ValueAnimator b = ValueAnimator.ofFloat(0.3f, 0f);
+            b.setDuration(560); b.setInterpolator(SPRING);
+            b.addUpdateListener(a -> { bounce[i] = (Float) a.getAnimatedValue(); invalidate(); });
+            b.start();
+        }
+        void animateLens(final float to) {
+            if (lensAnim != null) lensAnim.cancel();
+            final float from = lensX;
+            lensAnim = ValueAnimator.ofFloat(0f, 1f);
+            lensAnim.setDuration(620); lensAnim.setInterpolator(SPRING);
+            lensAnim.addUpdateListener(a -> {
+                float f = (Float) a.getAnimatedValue();
+                lensX = from + (to - from) * f;
+                stretch = 1f + 0.18f * Math.min(1f, Math.abs(to - lensX) / Math.max(1f, tabW()));
+                invalidate();
+            });
+            lensAnim.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(android.animation.Animator x) { lensX = to; stretch = 1f; invalidate(); }
+            });
+            lensAnim.start();
+        }
+        void grab(float to) {
+            if (grabAnim != null) grabAnim.cancel();
+            grabAnim = ValueAnimator.ofFloat(grab, to);
+            grabAnim.setDuration(to > grab ? 160 : 420); grabAnim.setInterpolator(to > grab ? new DecelerateInterpolator() : SPRING);
+            grabAnim.addUpdateListener(a -> { grab = (Float) a.getAnimatedValue(); invalidate(); });
+            grabAnim.start();
+        }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            int a = e.getActionMasked();
+            float x = e.getX();
+            if (a == MotionEvent.ACTION_DOWN) {
+                startX = x; dragging = false;
+                getParent().requestDisallowInterceptTouchEvent(true);
+                grab(1f);
+                performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                return true;
+            } else if (a == MotionEvent.ACTION_MOVE) {
+                if (!dragging && Math.abs(x - startX) > dp(8)) { dragging = true; if (lensAnim != null) lensAnim.cancel(); }
+                if (dragging) {
+                    float lo = tabW() / 2, hi = getWidth() - tabW() / 2;
+                    lensX = Math.max(lo, Math.min(hi, x));
+                    stretch = 1.1f;
+                    invalidate();
+                }
+                return true;
+            } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                int i = a == MotionEvent.ACTION_CANCEL ? sel : idxAt(dragging ? lensX : x);
+                dragging = false;
+                grab(0f);
+                if (i != sel) {
+                    sel = i; bump(i);
+                    performHapticFeedback(android.os.Build.VERSION.SDK_INT >= 21 ? HapticFeedbackConstants.CLOCK_TICK : HapticFeedbackConstants.VIRTUAL_KEY);
+                    cb.pick(i);
+                } else if (a == MotionEvent.ACTION_UP) { performClick(); if (onReselect != null) onReselect.run(); }
+                animateLens(cx(sel));
+                return true;
+            }
+            return true;
+        }
+        @Override public boolean performClick() { return super.performClick(); }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight();
+            if (w == 0) return;
+            if (lens != null) {
+                c.save();
+                c.translate(lensX, h / 2f);
+                c.scale(stretch * (1f + 0.07f * grab), 1f + 0.05f * grab);
+                lens.draw(c);
+                c.restore();
+            }
+            int active = UiKit.LIGHT ? UiKit.txtOn(UiKit.CYAN) : UiKit.CYAN;
+            for (int i = 0; i < n; i++) {
+                // the tab nearest the lens lights up, so the icon follows the finger while dragging
+                boolean on = Math.abs(lensX - cx(i)) < tabW() * 0.5f;
+                float s = dp(22) * (1f + bounce[i]) * (on ? 1.06f : 1f);
+                int col = on ? active : UiKit.MUTED;
+                ip.setColor(col);
+                float cx = cx(i), cy = h * 0.37f;
+                icon(c, i, cx, cy, s);
+                tp.setColor(col);
+                tp.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                c.drawText(labels[i], cx, h * 0.8f, tp);
+            }
+        }
+        void icon(Canvas c, int i, float cx, float cy, float s) {
+            float r = s / 2f;
+            switch (i) {
+                case 0: // today: clock
+                    c.drawCircle(cx, cy, r, ip);
+                    c.drawLine(cx, cy, cx, cy - r * 0.55f, ip);
+                    c.drawLine(cx, cy, cx + r * 0.42f, cy + r * 0.22f, ip);
+                    break;
+                case 1: // calendar
+                    rt.set(cx - r, cy - r * 0.8f, cx + r, cy + r);
+                    c.drawRoundRect(rt, r * 0.3f, r * 0.3f, ip);
+                    c.drawLine(cx - r, cy - r * 0.15f, cx + r, cy - r * 0.15f, ip);
+                    c.drawLine(cx - r * 0.5f, cy - r * 1.1f, cx - r * 0.5f, cy - r * 0.55f, ip);
+                    c.drawLine(cx + r * 0.5f, cy - r * 1.1f, cx + r * 0.5f, cy - r * 0.55f, ip);
+                    break;
+                case 2: // bars
+                    c.drawLine(cx - r * 0.65f, cy + r * 0.9f, cx - r * 0.65f, cy + r * 0.1f, ip);
+                    c.drawLine(cx, cy + r * 0.9f, cx, cy - r * 0.9f, ip);
+                    c.drawLine(cx + r * 0.65f, cy + r * 0.9f, cx + r * 0.65f, cy - r * 0.35f, ip);
+                    break;
+                default: // tools: 2x2 rounded squares
+                    float g = r * 0.12f, q = r * 0.34f;
+                    for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) {
+                        float x0 = cx + (a == 0 ? -r + g : g), y0 = cy + (b == 0 ? -r + g : g);
+                        rt.set(x0, y0, x0 + r - g, y0 + r - g);
+                        c.drawRoundRect(rt, q, q, ip);
+                    }
+            }
+        }
+    }
+
+    // ---------- segmented control ----------
+    static class Segment extends View {
+        interface OnPick { void pick(int i); }
+        final String[] labels; final int[] colors; final int n; int sel; final OnPick cb;
+        float lensX; ValueAnimator anim;
+        final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Drawable lens;
+        Segment(Context c, String[] labels, int[] colors, int sel, OnPick cb) {
+            super(c);
+            this.labels = labels; this.colors = colors; this.n = labels.length; this.sel = sel; this.cb = cb;
+            tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Typeface.DEFAULT_BOLD);
+            setBackground(surface(22, UiKit.CYAN, 0.45f));
+        }
+        float tabW() { return getWidth() / (float) n; }
+        float cx(int i) { return getWidth() - (i + 0.5f) * tabW(); }
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+            super.onSizeChanged(w, h, ow, oh);
+            lens = accent(19, colors[sel]);
+            lens.setBounds((int) (-(tabW() - dp(6)) / 2), (int) (-(h - dp(6)) / 2f), (int) ((tabW() - dp(6)) / 2), (int) ((h - dp(6)) / 2f));
+            lensX = cx(sel);
+        }
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                int i = Math.max(0, Math.min(n - 1, (int) ((getWidth() - e.getX()) / tabW())));
+                if (i != sel) {
+                    sel = i;
+                    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+                    lens = accent(19, colors[i]);
+                    lens.setBounds((int) (-(tabW() - dp(6)) / 2), (int) (-(getHeight() - dp(6)) / 2f), (int) ((tabW() - dp(6)) / 2), (int) ((getHeight() - dp(6)) / 2f));
+                    final float from = lensX, to = cx(i);
+                    if (anim != null) anim.cancel();
+                    anim = ValueAnimator.ofFloat(0f, 1f);
+                    anim.setDuration(560); anim.setInterpolator(SPRING);
+                    anim.addUpdateListener(a -> { lensX = from + (to - from) * (Float) a.getAnimatedValue(); invalidate(); });
+                    anim.start();
+                    cb.pick(i);
+                } else performClick();
+            }
+            return true;
+        }
+        @Override public boolean performClick() { return super.performClick(); }
+        @Override protected void onDraw(Canvas c) {
+            if (getWidth() == 0 || lens == null) return;
+            c.save(); c.translate(lensX, getHeight() / 2f); lens.draw(c); c.restore();
+            for (int i = 0; i < n; i++) {
+                boolean on = i == sel;
+                tp.setColor(on ? (UiKit.lum(colors[i]) ? Color.BLACK : Color.WHITE) : UiKit.MUTED);
+                c.drawText(labels[i], cx(i), getHeight() / 2f + tp.getTextSize() * 0.35f, tp);
+            }
+        }
+    }
+
+    // ---------- progress ring ----------
+    static class Ring extends View {
+        double done, planned; int tg; boolean req; String label, sub; float prog = 1f, pulse = 0f;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final RectF r = new RectF();
+        ValueAnimator pulseAnim;
+        SweepGradient sweep; int sweepFor = 0; float sweepSize = 0;
+        Ring(Context c, double done, double planned, int tg, boolean req, String label, String sub) {
+            super(c);
+            this.done = done; this.planned = planned; this.tg = tg; this.req = req; this.label = label; this.sub = sub;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+            t.setTextAlign(Paint.Align.CENTER);
+        }
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (pulseAnim == null) {
+                pulseAnim = ValueAnimator.ofFloat(0f, 1f);
+                pulseAnim.setDuration(1800); pulseAnim.setRepeatCount(ValueAnimator.INFINITE); pulseAnim.setRepeatMode(ValueAnimator.REVERSE);
+                pulseAnim.addUpdateListener(a -> { pulse = (Float) a.getAnimatedValue(); if (prog >= 1f) invalidate(); });
+                pulseAnim.start();
+            }
+        }
+        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); if (pulseAnim != null) { pulseAnim.cancel(); pulseAnim = null; } }
+        void sweepIn(long delay) {
+            prog = 0f;
+            ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
+            va.setDuration(1300); va.setStartDelay(delay); va.setInterpolator(new DecelerateInterpolator(2.2f));
+            va.addUpdateListener(a -> { prog = (Float) a.getAnimatedValue(); invalidate(); });
+            va.start();
+        }
+        @Override protected void onDraw(Canvas cv) {
+            float w = getWidth(), h = getHeight(), sw = w * 0.115f, pad = sw * 1.2f;
+            r.set(pad, pad, w - pad, h - pad);
+            int main = req ? UiKit.MAG : UiKit.GREEN, alt = req ? UiKit.AUR3 : UiKit.CYAN;
+            p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(sw);
+            p.setColor(al(UiKit.LIGHT ? 0x18 : 0x1F, UiKit.LIGHT ? 0x000000 : 0xFFFFFF));
+            cv.drawArc(r, 0, 360, false, p);
+            float tt = Math.max(1, tg);
+            float pa = (float) Math.min(1.0, planned / tt) * 360f * prog, da = (float) Math.min(1.0, (req ? planned : done) / tt) * 360f * prog;
+            if (!req && pa > 0) { p.setColor(al(0x55, alt)); cv.drawArc(r, -90, pa, false, p); }
+            if (da > 0) {
+                if (sweep == null || sweepFor != main || sweepSize != w) {
+                    sweep = new SweepGradient(w / 2f, h / 2f, new int[]{alt, main, mixWhite(main, 0.35f)}, new float[]{0f, 0.6f, 1f});
+                    sweepFor = main; sweepSize = w;
+                }
+                cv.save();
+                cv.rotate(-90, w / 2f, h / 2f);
+                p.setShader(null);
+                p.setShader(sweep); p.setStrokeWidth(sw);
+                cv.drawArc(r, 0, da, false, p);
+                cv.restore();
+                p.setShader(null);
+                // bright head dot
+                double ang = Math.toRadians(-90 + da);
+                float hx = (float) (w / 2f + r.width() / 2f * Math.cos(ang)), hy = (float) (h / 2f + r.height() / 2f * Math.sin(ang));
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFFFFFFFF); cv.drawCircle(hx, hy, sw * 0.32f, p);
+            }
+            t.setColor(UiKit.TXT); t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setTextSize(w * 0.21f);
+            cv.drawText(label, w / 2f, h / 2f + w * (sub == null ? 0.07f : 0.03f), t);
+            if (sub != null) { t.setTypeface(Typeface.DEFAULT); t.setColor(UiKit.MUTED); t.setTextSize(w * 0.095f); cv.drawText(sub, w / 2f, h / 2f + w * 0.17f, t); }
+        }
+    }
+
+    // ---------- bars ----------
+    static class Bars extends View {
+        final double[] v; final String[] lab; final int color; double max; float prog = 1f;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final RectF r = new RectF();
+        Bars(Context c, double[] v, String[] lab, int color) {
+            super(c);
+            this.v = v; this.lab = lab; this.color = color;
+            for (double x : v) max = Math.max(max, x);
+            if (max <= 0) max = 1;
+            t.setTextAlign(Paint.Align.CENTER);
+        }
+        void growIn(long delay) {
+            prog = 0f;
+            ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
+            va.setDuration(900); va.setStartDelay(delay); va.setInterpolator(SPRING);
+            va.addUpdateListener(a -> { prog = (Float) a.getAnimatedValue(); invalidate(); });
+            va.start();
+        }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight();
+            int n = v.length;
+            if (n == 0 || w == 0) return;
+            float slot = w / n, bw = slot * 0.56f, top = dp(18), bottom = h - dp(18);
+            for (int i = 0; i < n; i++) {
+                // first bar on the right (RTL)
+                float cx = w - (i + 0.5f) * slot;
+                float bh = (float) (v[i] / max) * (bottom - top) * Math.max(0f, prog);
+                bh = Math.max(bh, v[i] > 0 ? dp(6) * Math.min(1f, Math.max(0f, prog)) : 0);
+                r.set(cx - bw / 2, bottom - bh, cx + bw / 2, bottom);
+                p.setShader(new LinearGradient(0, r.top, 0, r.bottom, mixWhite(color, 0.25f), deeper(color, 0.8f), Shader.TileMode.CLAMP));
+                c.drawRoundRect(r, bw / 2.4f, bw / 2.4f, p);
+                p.setShader(null);
+                if (v[i] > 0) {
+                    t.setColor(UiKit.TXT); t.setTextSize(dp(11)); t.setTypeface(Typeface.DEFAULT_BOLD);
+                    c.drawText(UiKit.hrs(v[i]), cx, Math.max(dp(12), bottom - bh - dp(5)), t);
+                }
+                t.setColor(UiKit.MUTED); t.setTextSize(dp(10)); t.setTypeface(Typeface.DEFAULT);
+                c.drawText(lab[i], cx, h - dp(3), t);
+            }
+        }
+    }
+}

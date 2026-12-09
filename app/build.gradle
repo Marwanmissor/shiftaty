@@ -1,0 +1,53 @@
+plugins { id 'com.android.application' }
+
+// Signing: keystore.properties at the repo root (git-ignored) or SHIFTATY_* env vars.
+// When neither is present the release build is unsigned, so a fresh clone still compiles.
+def ksProps = new Properties()
+def ksFile = rootProject.file('keystore.properties')
+if (ksFile.exists()) ksFile.withInputStream { ksProps.load(it) }
+def ksStore = ksProps.getProperty('storeFile') ?: System.getenv('SHIFTATY_STORE_FILE')
+def ksPass = ksProps.getProperty('storePassword') ?: System.getenv('SHIFTATY_STORE_PASSWORD')
+def ksAlias = ksProps.getProperty('keyAlias') ?: System.getenv('SHIFTATY_KEY_ALIAS')
+def ksKeyPass = ksProps.getProperty('keyPassword') ?: System.getenv('SHIFTATY_KEY_PASSWORD')
+def ksReady = ksStore != null && ksPass != null && ksAlias != null && ksKeyPass != null && new File(ksStore).isFile()
+
+android {
+    namespace 'com.marwan.shifts'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.marwan.shifts.v31'
+        minSdk 21
+        targetSdk 36
+        versionCode 56
+        versionName '4.4.2'
+    }
+    signingConfigs {
+        release {
+            if (ksReady) {
+                storeFile new File(ksStore)
+                storePassword ksPass
+                keyAlias ksAlias
+                keyPassword ksKeyPass
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ksReady) signingConfig signingConfigs.release
+        }
+    }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all { maxHeapSize = '1280m' }   // the screenshot renders need room for full-size bitmaps
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+// unit tests only (pure logic: ShiftStore, PeriodCalc). The app itself still uses no libraries.
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    // screenshots: Robolectric renders the real views off-device with native graphics
+    testImplementation 'org.robolectric:robolectric:4.13'
+}
