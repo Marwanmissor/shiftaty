@@ -208,6 +208,8 @@ class CalendarScreen extends Screen {
         if (empty.isEmpty()) return null;
         String mk = Sync.monthKey(ps);
         String[] w = PatternLearn.window(mk);
+        // the window is about three months: one range read fills the cache instead of ninety single-day reads
+        a.prefetch("d_", PatternLearn.cal(w[0]), PatternLearn.cal(w[1]));
         List<PatternLearn.Day> days = new ArrayList<>();
         Calendar wc = PatternLearn.cal(w[0]);
         int n = PatternLearn.daysBetween(w[0], w[1]);

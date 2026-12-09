@@ -115,8 +115,18 @@ class Extras {
         List<String[]> lates = new ArrayList<>(), deds = new ArrayList<>(), all = new ArrayList<>();
     }
     St stats() { return stats(0); }
+    /**
+     * The period totals, remembered until the roster, the hospitals or the period itself change. A screen asks for
+     * the same three periods several times while it draws, and each answer is a query and a full walk of the month.
+     */
+    static final java.util.HashMap<String, St> stCache = new java.util.HashMap<>();
+    static String stKey(MainActivity a, int delta) {
+        return delta + ":" + a.periodOffset + ":" + a.startDay() + ":" + DataLayer.dataVer;
+    }
     /** Stats of the period that is `delta` periods away from the one on screen (actual roster). */
     St stats(int delta) {
+        String ck = stKey(a, delta);
+        synchronized (stCache) { St hit = stCache.get(ck); if (hit != null) return hit; }
         St st = new St();
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset + delta), pe = PeriodCalc.end(ps), td = a.today();
         a.prefetch("d_", ps, pe);
@@ -177,6 +187,7 @@ class Extras {
             } else run = 0;
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
+        synchronized (stCache) { stCache.put(ck, st); }
         return st;
     }
 
@@ -699,6 +710,8 @@ class Extras {
         c.add(Calendar.DAY_OF_MONTH, -((c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7) + off * 7);
         return c;
     }
+    /** The half-scale preview on screen. Held so the last one can be released before the next is drawn. */
+    Bitmap storyPrev;
     Bitmap storyBitmap(int off, boolean req, float scale) {
         int W = 1080, H = 1920;
         Bitmap bm = Bitmap.createBitmap((int) (W * scale), (int) (H * scale), Bitmap.Config.ARGB_8888);
@@ -801,7 +814,11 @@ class Extras {
         tg.addView(t1, a.weight()); tg.addView(t2, a.weight());
         box.addView(tg, top(4));
         try {
+            // the dialog is rebuilt on every arrow and every toggle: release the preview it replaces, or a few
+            // taps leave a handful of half-size bitmaps waiting for the collector
+            if (storyPrev != null && !storyPrev.isRecycled()) storyPrev.recycle();
             final Bitmap bm = storyBitmap(off[0], req[0], 0.5f);
+            storyPrev = bm;
             final int so = off[0]; final boolean sr = req[0];
             ImageView iv = new ImageView(a);
             iv.setImageBitmap(bm); iv.setScaleType(ImageView.ScaleType.FIT_CENTER);

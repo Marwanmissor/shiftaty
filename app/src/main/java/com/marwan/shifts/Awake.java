@@ -43,8 +43,8 @@ final class Awake {
         return false;
     }
 
-    /** The maker's own autostart screen on the phones that keep one, or null where the path is not known. */
-    static Intent autostart(Context c) {
+    /** The maker's own autostart screen on the phones whose path is known, or null where it is not. */
+    static Intent makerAutostart(Context c) {
         String[][] table;
         if (brandIs("xiaomi", "redmi", "poco")) {
             table = new String[][]{{"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"}};
@@ -64,6 +64,21 @@ final class Awake {
         return null;
     }
 
+    /**
+     * The second step, on any phone that has one: the maker's own screen where the path is known, the system's
+     * battery list otherwise, and nothing at all when neither resolves. By capability, not by brand: the list of
+     * makers that keep a second switch is a guess, and a phone that is not on it can still have the switch.
+     */
+    static Intent secondStep(Context c) {
+        Intent m = makerAutostart(c);
+        if (m != null) return m;
+        try {
+            Intent list = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+            if (c.getPackageManager().resolveActivity(list, 0) != null) return list;
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
     /** The system's one-tap dialog for this app, and the fallbacks when a phone will not show it. */
     static boolean ask(Activity a) {
         try {
@@ -78,7 +93,7 @@ final class Awake {
 
     /** The brand's own screen when the phone has one, the system's list otherwise. */
     static boolean open(Activity a) {
-        Intent s = autostart(a);
+        Intent s = makerAutostart(a);
         if (s != null) { try { a.startActivity(s); return true; } catch (Throwable ignored) {} }
         try { a.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); return true; } catch (Throwable ignored) {}
         try { a.startActivity(new Intent(Settings.ACTION_SETTINGS)); return true; } catch (Throwable ignored) {}

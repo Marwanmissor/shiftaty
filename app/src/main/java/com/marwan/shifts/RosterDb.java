@@ -29,6 +29,18 @@ final class RosterDb extends SQLiteOpenHelper {
         inst = null; migrationError = null;
     }
 
+    /**
+     * True when the old SharedPreferences roster is still there, which is the only case where the one-time move
+     * has work to do. A plain key scan: no database is opened to answer it.
+     */
+    static boolean pendingMigration(Context c) {
+        try {
+            SharedPreferences sp = c.getSharedPreferences("shifts", Context.MODE_PRIVATE);
+            for (String k : sp.getAll().keySet()) if (isRosterKey(k)) return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     static synchronized RosterDb get(Context c) {
         if (inst == null) {
             RosterDb d = new RosterDb(c.getApplicationContext());

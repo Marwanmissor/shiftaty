@@ -202,7 +202,14 @@ abstract class DataLayer extends UiKit {
         String k = "ht_" + h + "_" + key(periodStart());
         return sp.contains(k) ? sp.getInt(k, 0) : sp.getInt("htl_" + h, 0);
     }
-    final java.util.HashMap<String, List<int[]>> parseCache = new java.util.HashMap<>();
+    /**
+     * Days already parsed. Static on purpose: it is a plain map from a date to that date's shifts, it is cleared
+     * on every change, and keeping it across a rotation is the difference between reading the roster again on the
+     * main thread and not.
+     */
+    static final java.util.HashMap<String, List<int[]>> parseCache = new java.util.HashMap<>();
+    /** Bumped on every change to the roster or its settings, so a cached period total knows it is stale. */
+    static int dataVer = 0;
     SharedPreferences.OnSharedPreferenceChangeListener cacheL;
     SharedPreferences.Editor batch;
     RosterDb db() { return RosterDb.get(this); }
@@ -214,7 +221,7 @@ abstract class DataLayer extends UiKit {
         if (batchTx) { batchTx = false; db().end(batchOk); }
         dbChanged();
     }
-    void dbChanged() { synchronized (parseCache) { parseCache.clear(); } }
+    void dbChanged() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
     /** Load a range of days into the parse cache with one query instead of one query per day. */
     void prefetch(String pf, Calendar from, Calendar to) {
         boolean need = false;
