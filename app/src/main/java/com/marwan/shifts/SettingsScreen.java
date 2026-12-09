@@ -413,6 +413,8 @@ class SettingsScreen {
     View dotsFor(List<Integer> ids) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        // the dots read in the same order as the names in the line above them, in either language
+        row.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         for (int i = 0; i < ids.size() && i < 4; i++) {
             View d = new View(a);
             GradientDrawable g = new GradientDrawable();
