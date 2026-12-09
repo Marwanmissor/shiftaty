@@ -64,8 +64,14 @@ abstract class UiKit extends Activity {
     void chooser(android.content.Intent i, int titleRes) {
         try {
             startActivity(android.content.Intent.createChooser(i, Loc.s(titleRes)));
-        } catch (Throwable t) {
+        } catch (android.content.ActivityNotFoundException none) {
+            android.util.Log.w("shiftaty", "share: no app takes " + i.getType(), none);
             android.widget.Toast.makeText(this, Loc.s(R.string.share_none), android.widget.Toast.LENGTH_LONG).show();
+        } catch (Throwable t) {
+            // a SecurityException on the URI or a file too big for the sheet is not "no app installed", and telling
+            // him that sent him looking for a gallery he already has
+            android.util.Log.w("shiftaty", "share failed", t);
+            android.widget.Toast.makeText(this, Loc.s(R.string.share_failed), android.widget.Toast.LENGTH_LONG).show();
         }
     }
 

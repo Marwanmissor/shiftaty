@@ -416,7 +416,7 @@ public class Reminder extends BroadcastReceiver {
         // Android 13 tells the app the moment the exact-alarm answer changes, and every alarm booked under the
         // old answer is still inexact. This goes through the same compare-and-rebook the app uses on open, so
         // the remembered answer is updated here instead of going stale until the next time he opens the app.
-        if ("android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(a)) {
+        if (android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(a)) {
             inBackground(this, ctx, () -> rebookIfExactChanged(ctx, sp(ctx)), 2 * WAKE_MS, "exact");
             return;
         }
