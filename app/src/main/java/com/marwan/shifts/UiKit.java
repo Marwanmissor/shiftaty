@@ -219,6 +219,8 @@ abstract class UiKit extends Activity {
     static final int THEME_CALM_GLASS = 6;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
+    /** Page 3 of the sheets: Data Dashboard. */
+    static final int THEME_DASH = 8;
 
     static final int[][] MATTE = {
         {0xFF0E1013, 0xFF171A20, 0xFF7FA6F5, 0xFFB69CEB, 0xFF7C8AA5, 0xFFECEFF4, 0xFF8B93A1, 0xFF2A2F39, 0xFFFFFFFF, 0xFF12151A, 0xFF1F232B, 0xFF4DB38A, 0xFFD9A441},
@@ -244,6 +246,11 @@ abstract class UiKit extends Activity {
             0xFFD8D1C2, 0xFFFAF9F4, 0xFFEFECE5, 0xFFE5ECF4, 0xFF3C6B4A, 0xFFA8762A};
     static final Metrics M_PAPER = new Metrics(10, 12, 15, 20, 28, 18, 1.22f, 10, 6, 8, 18, 14, 14, 10, 16, 1, true, true, true);
 
+    /** Page 3: cool grey ground, white cards, one blue, figures on an 8px grid with 1px rules. */
+    static final int[] DASH = {0xFFEFF2F7, 0xFFFFFFFF, 0xFF235688, 0xFF5A7696, 0xFF8FA6BF, 0xFF16202B, 0xFF6B7280,
+            0xFFE3E6EB, 0xFFF7F8FC, 0xFFE8EDF4, 0xFFEDF1F7, 0xFF2C7A5B, 0xFFB4762A};
+    static final Metrics M_DASH = new Metrics(9, 11, 14, 18, 26, 20, 1.18f, 8, 4, 6, 14, 12, 12, 8, 12, 1, true, true, true);
+
     /**
      * The rows, in id order. Every screen and every list indexes this table, so the number of themes is
      * THEME_TABLE.length and never a constant written down somewhere else.
@@ -256,7 +263,8 @@ abstract class UiKit extends Activity {
         new Theme(MONET_FALLBACK[1], true, false, true, 0, 0, 0xFF1F4E48, 0xFFFFFFFF),
         new Theme(AMOLED_PAL, false, true, false, 0xFF6FA9A1, 0xFF0E1C1A, 0xFFA6D0C9, 0xFF06100E),
         new Theme(CALM_GLASS, true, false, false, 0xFF306860, al(0x14, 0xFF306860), 0xFF24504A, 0xFFFFFFFF, M_CALM_GLASS),
-        new Theme(PAPER, true, false, false, 0xFF214771, 0xFFE5ECF4, 0xFF1B3557, 0xFFFFFFFF, M_PAPER)
+        new Theme(PAPER, true, false, false, 0xFF214771, 0xFFE5ECF4, 0xFF1B3557, 0xFFFFFFFF, M_PAPER),
+        new Theme(DASH, true, false, false, 0xFF235688, 0xFFE3EAF3, 0xFF1B4569, 0xFFFFFFFF, M_DASH)
     };
 
     static int themeCount() { return THEME_TABLE.length; }

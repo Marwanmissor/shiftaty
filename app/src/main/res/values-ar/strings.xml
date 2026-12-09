@@ -26,6 +26,7 @@
   <string-array name="theme_names">
     <item>داكن هادي</item><item>فاتح هادي</item><item>حسب النظام</item><item>مونيت داكن</item><item>مونيت فاتح</item><item>أسود AMOLED</item><item>زجاج هادئ</item>
   <item>ورق تحريري</item>
+  <item>لوحة بيانات</item>
   </string-array>
   <string-array name="status_names">
     <item>حضر بدري</item><item>اتأخر</item><item>اتخصم لي</item><item>إجازة</item><item>غياب</item>
@@ -629,7 +630,7 @@
   <string name="upd_mb">"%1$s م.ب"</string>
   <string name="upd_never">"ولا مرة"</string>
   <string name="upd_size_date">"%1$s · %2$s"</string>
-  <string name="nap_card_title">"تشفت الشيفت ده"</string>
+  <string name="nap_card_title">"التشفت"</string>
   <string name="nap_none">"مقفول"</string>
   <string name="nap_note">"بيتحفظ على شيفت النهاردة بس — كل يوم بيختار لوحده"</string>
   <string name="nap_marker">"تشفت %1$s"</string>
