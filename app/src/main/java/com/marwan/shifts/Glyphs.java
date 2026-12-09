@@ -16,7 +16,7 @@ final class Glyphs {
 
     static final int CYCLE = 0, COPY = 1, COMPARE = 2, SWAP = 3, WALLET = 4, UMBRELLA = 5,
             DOC = 6, PHONE = 7, SHARE = 8, SAVE = 9, PALETTE = 10, GEAR = 11, BUILDING = 12, CALENDAR = 13,
-            TARGET = 14, BELL = 15, DATABASE = 16, TRASH = 17, BACK = 18, CHECK = 19, CLOCK = 20, MOON = 21, PLUS = 22;
+            TARGET = 14, BELL = 15, DATABASE = 16, TRASH = 17, BACK = 18, CHECK = 19, CLOCK = 20, MOON = 21, PLUS = 22, QR = 23;
 
     static class Icon extends View {
         final int kind, color;
@@ -236,6 +236,17 @@ final class Glyphs {
                     cut.addCircle(15.2f * u, 9.2f * u, 6.4f * u, android.graphics.Path.Direction.CW);
                     path.op(cut, android.graphics.Path.Op.DIFFERENCE);
                     cv.drawPath(path, p);
+                    break;
+                }
+                case QR: {
+                    for (int q = 0; q < 3; q++) {
+                        float cx = (q == 1 ? 15 : 5) * u, cy = (q == 2 ? 15 : 5) * u;
+                        cv.drawRect(cx - 3 * u, cy - 3 * u, cx + 3 * u, cy + 3 * u, p);
+                        cv.drawRect(cx - 1.4f * u, cy - 1.4f * u, cx + 1.4f * u, cy + 1.4f * u, p);
+                    }
+                    p.setStyle(android.graphics.Paint.Style.FILL);
+                    cv.drawCircle(15 * u, 15 * u, 1.6f * u, p);
+                    p.setStyle(android.graphics.Paint.Style.STROKE);
                     break;
                 }
                 case PLUS: {
