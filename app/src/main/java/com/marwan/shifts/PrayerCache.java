@@ -51,10 +51,15 @@ final class PrayerCache {
         return days(sp).get(dayKey);
     }
 
-    /** Writes one month in, dropping any month that is neither this one nor the next. */
+    /**
+     * Writes one month in, keeping the month before it and the month after it. Keeping only this month and the next
+     * one lost the month on screen: the sync fetches this month and then the next one, and the second save dropped
+     * the first, so the strip went empty and the alarms had nothing to schedule from.
+     */
     static void save(SharedPreferences sp, String month, LinkedHashMap<String, String[]> fresh) {
         if (month == null || fresh == null || fresh.isEmpty()) return;
         String next = PatternLearn.addMonths(month + "-01", 1).substring(0, 7);
+        String prev = PatternLearn.addMonths(month + "-01", -1).substring(0, 7);
         LinkedHashMap<String, String[]> keep = days(sp);
         try {
             JSONObject root = new JSONObject();
@@ -65,12 +70,13 @@ final class PrayerCache {
                 m.put(e.getKey(), a);
             }
             root.put(month, m);
-            // the month after it, if it was already fetched, stays: a month starting offline still has times
+            // the months either side of this one, if they were already fetched, stay: a month starting offline still
+            // has times, and saving the next month no longer throws away the one he is looking at
             for (Map.Entry<String, String[]> e : keep.entrySet()) {
                 String mk = Prayer.monthOf(e.getKey());
-                if (!mk.equals(next)) continue;
-                JSONObject other = root.optJSONObject(next);
-                if (other == null) { other = new JSONObject(); root.put(next, other); }
+                if (!mk.equals(next) && !mk.equals(prev)) continue;
+                JSONObject other = root.optJSONObject(mk);
+                if (other == null) { other = new JSONObject(); root.put(mk, other); }
                 org.json.JSONArray a = new org.json.JSONArray();
                 for (String t : e.getValue()) a.put(t);
                 other.put(e.getKey(), a);
@@ -89,9 +95,22 @@ final class PrayerCache {
     /** The month the cache was last filled for, "2026-12", or "" when it never was. */
     static String month(SharedPreferences sp) { return sp.getString(K_MONTH, ""); }
 
+    /**
+     * A month is covered only when the whole month is there. Trusting the first day meant a month that arrived
+     * half-written was never fetched again, and the days it was missing had no times and no alarms.
+     */
     static boolean covers(SharedPreferences sp, String monthKey) {
-        String[] t = day(sp, monthKey + "-01");
-        return t != null;
+        if (monthKey == null || monthKey.length() < 7) return false;
+        int need, have = 0;
+        try {
+            int y = Integer.parseInt(monthKey.substring(0, 4)), m = Integer.parseInt(monthKey.substring(5, 7));
+            java.util.GregorianCalendar g = new java.util.GregorianCalendar(y, m - 1, 1);
+            need = g.getActualMaximum(java.util.Calendar.DAY_OF_MONTH);
+        } catch (RuntimeException bad) {
+            return false;
+        }
+        for (String k : days(sp).keySet()) if (k.startsWith(monthKey + "-")) have++;
+        return have >= need;
     }
 
     /** The source for a month, exactly as verified: no key, method 5, the city's own clock. */
