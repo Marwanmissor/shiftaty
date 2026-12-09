@@ -63,17 +63,37 @@ public class ShotTest {
         }
     }
 
-    /** The period before this one, so the month-over-month card has something to compare against in both languages. */
-    static void seedPrev(MainActivity a) {
-        int keep = a.periodOffset;
-        a.periodOffset = keep - 1;
-        Calendar ps = a.periodStart(), pe = a.periodEnd();
-        a.periodOffset = keep;
+    /**
+     * The period before this one, from the same fixture the current period uses, so the two languages compare the
+     * same two months. It reads the dates straight from the period maths instead of moving the activity's offset,
+     * which is cached by then and would have written these days into the month on screen.
+     */
+    static void seedPrev(MainActivity a, int skipEvery) {
+        Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), pe = PeriodCalc.end(ps);
         Calendar c = (Calendar) ps.clone();
         int i = 0;
         while (!c.after(pe)) {
             String k = a.key(c);
-            int kind = i % 4 == 1 ? 3 : (i % 3 == 0 ? 0 : 1);
+            int kind = skipEvery > 0 && i % skipEvery == 0 ? 3 : (i % 3 == 0 ? 0 : 1);
+            List<int[]> l = a.shiftsOnL("d_", k);
+            a.putShift(k, l, kind, i % 2);
+            a.saveShifts(k, l);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+            i++;
+        }
+    }
+
+    /** The month before this one, seeded from the same rhythm as this one. */
+    static void seedPrev(MainActivity a) { seedPrev(a, 0); }
+
+    /** The month before this one with this month's own rhythm, so the delta is exactly zero. */
+    static void seedPrevSame(MainActivity a) {
+        Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), pe = PeriodCalc.end(ps);
+        Calendar c = (Calendar) ps.clone();
+        int i = 0;
+        while (!c.after(pe)) {
+            String k = a.key(c);
+            int kind = (i % 5 == 2 || i % 7 == 6) ? 3 : (i % 3 == 0 ? 0 : 1);
             List<int[]> l = a.shiftsOnL("d_", k);
             a.putShift(k, l, kind, i % 2);
             a.saveShifts(k, l);
@@ -264,6 +284,20 @@ public class ShotTest {
     @Test public void renderDash() throws Exception { renderAll("dash-", UiKit.THEME_DASH); }
 
     @Test public void renderDashNight() throws Exception { renderAll("dashn-", UiKit.THEME_DASH_NIGHT); }
+
+    /** The month-over-month card with a real delta, then with none, in Arabic: the sign has to sit on its number. */
+    @Test public void renderMomSigns() throws Exception {
+        MainActivity a = open("ar-rEG", UiKit.THEME_DASH, true);
+        seed(a);
+        seedPrev(a);
+        a.tab = 2;
+        shot(a, "mom-ar-negative");
+        MainActivity b = open("ar-rEG", UiKit.THEME_DASH, true);
+        seed(b);
+        seedPrevSame(b);
+        b.tab = 2;
+        shot(b, "mom-ar-zero");
+    }
 
     void renderAll(final String tag, final int theme) throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
