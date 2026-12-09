@@ -129,14 +129,24 @@ abstract class DataLayer extends UiKit {
     /** Does he read his progress in shifts or in hours? Editable, defaults to shifts. */
     boolean inShifts() { return sp.getBoolean("inShifts", true); }
     /** A duration in the unit he picked: 84 hours or 7 shifts (12 hours each). */
-    String du(double hours) {
+    String du(double hours) { return du(hours, 12); }
+    /**
+     * The same for one hospital's own shift length. A hospital whose shift is 18 hours reads its progress in 18-hour
+     * shifts, which is what its target already counts in: dividing by a fixed twelve showed it two numbers that
+     * disagreed about the same month.
+     */
+    String du(double hours, int unit) {
         // the word follows the number he sees, and a fraction keeps the singular ("١٧٫٥ شيفت")
-        double v = inShifts() ? Math.round(hours / 12.0 * 2) / 2.0 : Math.round(hours);
+        double v = inShifts() ? Math.round(hours / Math.max(1, unit) * 2) / 2.0 : Math.round(hours);
         int n = v == Math.rint(v) ? (int) v : 11;
-        return Loc.f(R.string.unit_fmt, duNum(hours), duUnit(n));
+        return Loc.f(R.string.unit_fmt, duNum(hours, unit), duUnit(n));
     }
     /** In shifts the number is a count of shifts and halves are real: a 6 hour shift is half a shift, BC is 1.5. */
-    String duNum(double hours) { return inShifts() ? hrs(Math.round(hours / 12.0 * 2) / 2.0) : hrs(hours); }
+    String duNum(double hours) { return duNum(hours, 12); }
+    /** The same figure at one hospital's own shift length. */
+    String duNum(double hours, int unit) {
+        return inShifts() ? hrs(Math.round(hours / Math.max(1, unit) * 2) / 2.0) : hrs(hours);
+    }
     String duUnit() { return duUnit(-1); }
     /** The unit for a count: Arabic says ساعتين for two and ساعات for three to ten, so the number decides the word. */
     String duUnit(int n) {

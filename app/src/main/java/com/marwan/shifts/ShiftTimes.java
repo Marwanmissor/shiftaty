@@ -48,6 +48,9 @@ final class ShiftTimes {
             int st, sh;
             try { st = sp.getInt("st_" + k, START_DEF[k]); sh = sp.getInt("sh_" + k, HOURS_DEF[k]); }
             catch (ClassCastException e) { st = START_DEF[k]; sh = HOURS_DEF[k]; }
+            // A start is a real time of day and a length is a real length; nothing else is judged here. A shift is
+            // allowed to run past midnight - 8pm to 8am is one shift, and it stays on the day it started for every
+            // count - so a rule that start plus hours has to fit inside one day would clamp a legitimate night shift.
             START[k] = st < 0 || st >= 1440 ? START_DEF[k] : st;
             HOURS[k] = sh < 1 || sh > 24 ? HOURS_DEF[k] : sh;
         }
