@@ -563,7 +563,7 @@
   <string name="tc_in">"يبدأ بعد %1$s"</string>
   <string name="tc_none">"مفيش شيفتات جاية"</string>
   <string name="unit_shift_1">"شيفت"</string>
-  <string name="unit_shift_2">"شيفتين"</string>
+  <string name="unit_shift_2">"شيفتتين"</string>
   <string name="unit_shift_few">"شيفتات"</string>
   <string name="unit_shift_many">"شيفت"</string>
   <string name="unit_hour_1">"ساعة"</string>
