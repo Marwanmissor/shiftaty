@@ -296,6 +296,11 @@ public class ShotTest {
 
     @Test public void renderDuskDay() throws Exception { renderAll("duskd-", UiKit.THEME_DUSK_DAY); }
 
+    /** Page 14: direction 9, Deep Clinical Blue. */
+    @Test public void renderDeepClinical() throws Exception { renderAll("dcb-", UiKit.THEME_DEEP_CLINICAL); }
+
+    @Test public void renderDeepClinicalNight() throws Exception { renderAll("dcbn-", UiKit.THEME_DEEP_CLINICAL_NIGHT); }
+
     /** Page 7: direction 2 again, drawn dark. */
     @Test public void renderPaperNight() throws Exception { renderAll("papern-", UiKit.THEME_PAPER_NIGHT); }
 

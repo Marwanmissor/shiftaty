@@ -233,6 +233,8 @@ abstract class UiKit extends Activity {
     static final int THEME_CARDBOARD_NIGHT = 19;
     static final int THEME_DUSK = 20;
     static final int THEME_DUSK_DAY = 21;
+    static final int THEME_DEEP_CLINICAL = 22;
+    static final int THEME_DEEP_CLINICAL_NIGHT = 23;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
@@ -341,6 +343,16 @@ abstract class UiKit extends Activity {
     static final Metrics M_DUSK = new Metrics(11, 13, 15, 18, 26, 20, 1.24f, 20, 12, 999, 16, 16, 14, 10, 14, 1,
             false, false, true);
 
+    /** Page 14 of the sheets: direction 9, Deep Clinical Blue. White cards on a pale blue-grey, one strong blue. */
+    static final int[] DEEP_CLINICAL = {0xFFE8EDF1, 0xFFFFFFFF, 0xFF0B5FFF, 0xFF0D2237, 0xFF4F7090, 0xFF0D2237,
+            0xFF6B7C8C, 0xFFD7E0E7, 0xFFF1F5F8, 0xFFF7FAFC, 0xFFEAF0F4, 0xFF1F7A5C, 0xFFA8762A};
+    /** After dark the navy takes the ground and the blue lifts until it reads as text; the fill stays #0B5FFF,
+     *  which carries white at 5.13:1 on either side. */
+    static final int[] DEEP_CLINICAL_NIGHT = {0xFF081827, 0xFF0D2237, 0xFF6B9BFF, 0xFFA8C4E8, 0xFF7FA0C0, 0xFFFFFFFF,
+            0xFF8FA3B5, 0xFF1B3348, 0xFF112C44, 0xFF0F2739, 0xFF0B1F30, 0xFF5FBF95, 0xFFD9A45E};
+    static final Metrics M_DEEP_CLINICAL = new Metrics(10, 12, 15, 17, 24, 18, 1.2f, 10, 6, 999, 14, 14, 12, 8, 12, 1,
+            true, true, true);
+
     static final Metrics M_CLINICAL = new Metrics(12, 14, 16, 20, 28, 22, 1.35f, 28, 16, 999, 20, 20, 18, 12, 16, 1,
             true, true, true);
 
@@ -381,7 +393,9 @@ abstract class UiKit extends Activity {
         // under #1A1526 and only 2.26:1 under white. The ink is measured on the fill, not assumed to be white, so
         // do not "fix" this to white.
         new Theme(DUSK, false, false, false, 0xFFB6A4D8, al(0x1C, 0xFFB6A4D8), 0xFFD6C9EC, 0xFF1A1526, M_DUSK),
-        new Theme(DUSK_DAY, true, false, false, 0xFF7A689C, 0xFFE4DEF4, 0xFF7A689C, 0xFFFFFFFF, M_DUSK).fill(0xFF6A588C)
+        new Theme(DUSK_DAY, true, false, false, 0xFF7A689C, 0xFFE4DEF4, 0xFF7A689C, 0xFFFFFFFF, M_DUSK).fill(0xFF6A588C),
+        new Theme(DEEP_CLINICAL, true, false, false, 0xFF0B5FFF, 0xFFDCE8FF, 0xFF0B5FFF, 0xFFFFFFFF, M_DEEP_CLINICAL),
+        new Theme(DEEP_CLINICAL_NIGHT, false, false, false, 0xFF6B9BFF, al(0x1C, 0xFF6B9BFF), 0xFF9DBBFF, 0xFF06121E, M_DEEP_CLINICAL).fill(0xFF0B5FFF)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
