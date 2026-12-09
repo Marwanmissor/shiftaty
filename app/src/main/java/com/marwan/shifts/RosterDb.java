@@ -54,9 +54,11 @@ final class RosterDb extends SQLiteOpenHelper {
     private RosterDb(Context c) { super(c, "roster.db", null, DB_VERSION); }
 
     /** Schema version. Bump it and add one additive step in upgradeTo() for every future schema change. */
-    static final int DB_VERSION = 4;
+    static final int DB_VERSION = 5;
 
     private static final String SQL_SHIFTS = "CREATE TABLE IF NOT EXISTS shifts(id INTEGER PRIMARY KEY AUTOINCREMENT, layer TEXT NOT NULL, date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0, nap INTEGER NOT NULL DEFAULT -1)";
+    /** One shift per day per kind per hospital: the row the app writes, and the only one it can write. */
+    private static final String SQL_SHIFTS_UNIQUE = "CREATE UNIQUE INDEX IF NOT EXISTS shifts_unique ON shifts(layer, date, kind, hosp)";
     private static final String SQL_NOTES = "CREATE TABLE IF NOT EXISTS notes(date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(date, kind, hosp))";
     private static final String SQL_META = "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)";
 
@@ -64,6 +66,7 @@ final class RosterDb extends SQLiteOpenHelper {
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL(SQL_SHIFTS);
         db.execSQL("CREATE INDEX IF NOT EXISTS shifts_day ON shifts(layer, date)");
+        db.execSQL(SQL_SHIFTS_UNIQUE);
         db.execSQL(SQL_NOTES);
         db.execSQL(SQL_META);
     }
@@ -86,6 +89,7 @@ final class RosterDb extends SQLiteOpenHelper {
             case 2: upgradeTo2(db); break;
             case 3: upgradeTo3(db); break;
             case 4: upgradeTo4(db); break;
+            case 5: upgradeTo5(db); break;
             default: break;   // a version this build does not know: leave the data untouched
         }
     }
@@ -106,6 +110,41 @@ final class RosterDb extends SQLiteOpenHelper {
             v.put("status", (int) f[1]);
             db.update("shifts", v, "id=?", new String[]{"" + f[0]});
         }
+    }
+
+    /**
+     * 4 -> 5: one row per shift per day. Nothing in the app ever wanted two rows for the same layer, day, kind and
+     * hospital: a restore that ran twice, or an old build writing the same shift twice, drew the shift twice in the
+     * month and counted its hours twice. The copies are folded into the first row - the status flags are OR-ed and a
+     * nap is kept if any copy had one - and only then does the unique index go on, because it cannot be created over
+     * a table that still holds duplicates. Safe to run twice.
+     */
+    static void upgradeTo5(SQLiteDatabase db) {
+        LinkedHashMap<String, long[]> first = new LinkedHashMap<>();   // key -> {id, status, nap}
+        List<long[]> dup = new ArrayList<>(), merged = new ArrayList<>();
+        Cursor c = db.rawQuery("SELECT id,layer,date,kind,hosp,status,nap FROM shifts ORDER BY id", null);
+        try {
+            while (c.moveToNext()) {
+                String key = c.getString(1) + "|" + c.getString(2) + "|" + c.getInt(3) + "|" + c.getInt(4);
+                long[] seen = first.get(key);
+                if (seen == null) {
+                    first.put(key, new long[]{c.getLong(0), c.getInt(5), c.getInt(6)});
+                } else {
+                    seen[1] |= c.getInt(5);
+                    if (seen[2] < 0) seen[2] = c.getInt(6);
+                    merged.add(seen);
+                    dup.add(new long[]{c.getLong(0)});
+                }
+            }
+        } finally { c.close(); }
+        for (long[] d : dup) db.delete("shifts", "id=?", new String[]{"" + d[0]});
+        for (long[] s : merged) {
+            ContentValues v = new ContentValues();
+            v.put("status", (int) s[1] & 63);
+            v.put("nap", (int) s[2]);
+            db.update("shifts", v, "id=?", new String[]{"" + s[0]});
+        }
+        db.execSQL(SQL_SHIFTS_UNIQUE);
     }
 
     /** An older build opening a newer database keeps working: never throw, never wipe (the default would). */
@@ -184,7 +223,9 @@ final class RosterDb extends SQLiteOpenHelper {
             v.put("layer", layer); v.put("date", date);
             v.put("kind", s[0]); v.put("hosp", s[1]); v.put("status", s.length > 2 ? s[2] : 0);
             v.put("nap", ShiftStore.napOf(s));
-            db.insert("shifts", null, v);
+            // the table holds one row per shift now, and a day string that names the same shift twice is a day
+            // that says one thing twice: the later copy wins instead of the insert throwing
+            db.insertWithOnConflict("shifts", null, v, SQLiteDatabase.CONFLICT_REPLACE);
         }
     }
 
