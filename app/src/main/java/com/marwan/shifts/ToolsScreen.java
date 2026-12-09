@@ -14,23 +14,23 @@ class ToolsScreen extends Screen {
                 iconBtnGlyph(Glyphs.GEAR, Loc.s(R.string.k76), v -> a.openSettings())));
         int delay = 0;
         root.addView(sectionLabel(Loc.s(R.string.s281)));
-        delay = row(root, delay, tile(Glyphs.CYCLE,Loc.s(R.string.k84),Loc.s(R.string.k85), MainActivity.CYAN, () -> a.qk.patternDialog()),
-                  tile(Glyphs.COPY,Loc.s(R.string.k86),Loc.s(R.string.k87), MainActivity.MAG, () -> a.ex.copyDialog()));
-        delay = row(root, delay, tile(Glyphs.COMPARE,Loc.s(R.string.k88),Loc.s(R.string.k89), MainActivity.AUR3, () -> a.ex.compareDialog()),
-                  tile(Glyphs.SWAP,Loc.s(R.string.k90),Loc.s(R.string.k91), MainActivity.CYAN, () -> a.ex.swapsDialog()));
+        delay = row(root, delay, tile(Glyphs.CYCLE,Loc.s(R.string.k84),Loc.s(R.string.k85), UiKit.ACC, () -> a.qk.patternDialog()),
+                  tile(Glyphs.COPY,Loc.s(R.string.k86),Loc.s(R.string.k87), UiKit.ACC, () -> a.ex.copyDialog()));
+        delay = row(root, delay, tile(Glyphs.COMPARE,Loc.s(R.string.k88),Loc.s(R.string.k89), UiKit.ACC, () -> a.ex.compareDialog()),
+                  tile(Glyphs.SWAP,Loc.s(R.string.k90),Loc.s(R.string.k91), UiKit.ACC, () -> a.ex.swapsDialog()));
         root.addView(sectionLabel(Loc.s(R.string.s282)));
-        delay = row(root, delay, tile(Glyphs.WALLET,Loc.s(R.string.k92),Loc.s(R.string.k93), MainActivity.GREEN, () -> a.ex.earningsDialog()),
-                  tile(Glyphs.UMBRELLA,Loc.s(R.string.k94),Loc.s(R.string.k95), MainActivity.AMBER, () -> a.ex.leaveDialog()));
+        delay = row(root, delay, tile(Glyphs.WALLET,Loc.s(R.string.k92),Loc.s(R.string.k93), UiKit.ACC, () -> a.ex.earningsDialog()),
+                  tile(Glyphs.UMBRELLA,Loc.s(R.string.k94),Loc.s(R.string.k95), UiKit.ACC, () -> a.ex.leaveDialog()));
         root.addView(sectionLabel(Loc.s(R.string.s283)));
-        delay = row(root, delay, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), MainActivity.GREEN, () -> a.ex.reportPdf()),
-                  tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), MainActivity.MAG, () -> a.ex.storyDialog()));
-        delay = row(root, delay, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), MainActivity.CYAN, () -> a.exportDialog()),
-                  tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), MainActivity.GREEN, () -> a.ex.icsExport()));
-        delay = row(root, delay, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), MainActivity.CYAN, () -> new ShareApp(a).open()),
-                  tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), MainActivity.AUR3, () -> a.openSettings()));
+        delay = row(root, delay, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), UiKit.ACC, () -> a.ex.reportPdf()),
+                  tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), UiKit.ACC, () -> a.ex.storyDialog()));
+        delay = row(root, delay, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), UiKit.ACC, () -> a.exportDialog()),
+                  tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), UiKit.ACC, () -> a.ex.icsExport()));
+        delay = row(root, delay, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), UiKit.ACC, () -> new ShareApp(a).open()),
+                  tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), UiKit.ACC, () -> a.openSettings()));
         root.addView(sectionLabel(Loc.s(R.string.s284)));
-        row(root, delay, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), MainActivity.AMBER, () -> a.backup()),
-                  tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), MainActivity.MAG, () -> a.ex.themeDialog()));
+        row(root, delay, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), UiKit.ACC, () -> a.backup()),
+                  tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), UiKit.ACC, () -> a.ex.themeDialog()));
     }
 
     int row(LinearLayout root, int delay, View l, View r) {

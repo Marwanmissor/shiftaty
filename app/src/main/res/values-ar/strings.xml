@@ -46,8 +46,8 @@
   <string name="k14">"D ٨ص-٨م  •  N ٨م-٨ص  •  A ٨ص-٢م  •  B ٢م-٨م  •  X ٢٤ ساعة  •  AC / BC ١٨ ساعة"</string>
   <string name="k15">"من %1$s لـ %2$s"</string>
   <string name="k16">"N"</string>
-  <string name="k17">"D (D + A + B)"</string>
-  <string name="k18">"شيفت ٢٤ (X)"</string>
+  <string name="k17">"D"</string>
+  <string name="k18">"X"</string>
   <string name="k19">"أيام شغل"</string>
   <string name="lang_label">"اللغة"</string>
   <string name="lang_ar">"العربية"</string>

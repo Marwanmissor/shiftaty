@@ -32,6 +32,9 @@ final class PeriodAgg {
             for (int[] s : a.shiftsOn(k)) {
                 if (s[0] == 4) { g.planned += MainActivity.LEAVE_H; g.week[wk] += MainActivity.LEAVE_H; g.cnt++; g.leaveCnt++; if (!c.after(td)) g.done += MainActivity.LEAVE_H; continue; }
                 int st = s.length > 2 ? s[2] : 0;
+                // an off day is not a shift: it used to add one to cnt, so this card said 31 shifts while the
+                // stats card said 29 for the same month. Leave on an off day still counts as leave below.
+                if (ShiftStore.off(s[0]) && !ShiftStore.isLeave(st)) continue;
                 int h = MainActivity.KIND_HOURS[s[0]];
                 boolean past = !c.after(td);
                 if (ShiftStore.isLeave(st)) {

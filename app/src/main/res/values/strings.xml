@@ -46,8 +46,8 @@
   <string name="k14">"Day 8am-8pm  •  Night 8pm-8am  •  A 8am-2pm  •  B 2pm-8pm  •  X 24h  •  AC / BC 18h"</string>
   <string name="k15">"from %1$s to %2$s"</string>
   <string name="k16">"Night"</string>
-  <string name="k17">"Day (Day + A + B)"</string>
-  <string name="k18">"24h shift (X)"</string>
+  <string name="k17">"D"</string>
+  <string name="k18">"X"</string>
   <string name="k19">"Work days"</string>
   <string name="lang_label">"Language"</string>
   <string name="lang_ar">"العربية"</string>

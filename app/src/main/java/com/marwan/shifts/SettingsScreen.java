@@ -442,17 +442,19 @@ class SettingsScreen {
     LinearLayout rosterCard() {
         LinearLayout c = card();
         c.addView(head(Glyphs.TARGET, Loc.s(R.string.sb_roster), null, UiKit.MUTED));
+        // the hospital selected at the top is this card's context: one hospital's roster and target, not both
         final List<Integer> ids = a.hids();
-        for (int h : ids) {
+        int h = ids.isEmpty() ? -1 : (ids.contains(sel) ? sel : ids.get(0));
+        if (h >= 0) {
             int t = a.hTarget(h);
             int unit = a.sp.getInt("htu_" + h, 12);
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(4), 0, 0);
-            row.addView(txt(a.hospName(h), 11.5f, a.hospText(h), false), new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(txt(a.hospName(h), 12.5f, a.hospText(h), true), new LinearLayout.LayoutParams(0, -2, 1));
             String val = t <= 0 ? Loc.s(R.string.sb_unset)
                     : Loc.f(R.string.sb_hours_value, MainActivity.ar(t), MainActivity.ar(DataLayer.shiftsFor(t, unit)));
-            row.addView(txt(val, 11.5f, UiKit.INK2, false));
+            row.addView(txt(val, 12.5f, UiKit.INK2, false));
             c.addView(row);
         }
         c.addView(divider());
