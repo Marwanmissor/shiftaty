@@ -116,7 +116,9 @@ class InsightsScreen extends Screen {
             row.addView(a.nameText(a.hospName(i), 13, MainActivity.TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
             int tgt = a.hTarget(i);
             // the shifts worked against the shifts the target asks for, then the hours: the sheet's one line a hospital
-            String fig = (tgt > 0 ? MainActivity.ar(s.hcnt[i]) + "/" + MainActivity.ar(Math.round(tgt / 12f)) + " · " : "")
+            // the target in shifts is the hours over this hospital's own shift length, which is not always twelve
+            int unit = a.sp.getInt("htu_" + i, 12);
+            String fig = (tgt > 0 ? MainActivity.ar(s.hcnt[i]) + "/" + MainActivity.ar(DataLayer.shiftsFor(tgt, unit)) + " · " : "")
                     + a.hrs(s.hh[i]) + (Loc.en ? "h" : " " + Loc.s(R.string.unit_hour_1));
             TextView fg = a.tv(fig, 13, MainActivity.MUTED, true);
             fg.setGravity(Gravity.END);

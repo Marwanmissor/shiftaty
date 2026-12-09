@@ -143,6 +143,8 @@ class Extras {
                     st.leave++; st.shifts++; st.planned += MainActivity.LEAVE_H;
                     if (ShiftStore.any(stt) && !ShiftStore.off(kd)) {
                         st.hh[x[1]] += MainActivity.LEAVE_H;
+                        // PeriodAgg counts the shift as well as its hours, so the two agree on the shift count
+                        st.hcnt[x[1]]++;
                         if (!c.after(td)) st.hd[x[1]] += MainActivity.LEAVE_H;
                     }
                     if (!c.after(td)) st.done += MainActivity.LEAVE_H;
@@ -854,8 +856,10 @@ class Extras {
         final AlertDialog dlg = a.styled(box);
         box.addView(a.tv(Loc.s(R.string.calc_title), 19, MainActivity.CYAN, true));
         Extras.St st0 = stats();
+        // the question is what the period will come to, not what it has come to: the hours already scheduled
+        // ahead of today count, or halfway through the period it says he is short when he is not
         final double[] done = new double[10];
-        for (int h : a.hids()) done[h] = st0.hd[h];
+        for (int h : a.hids()) done[h] = st0.hh[h];
         final EditText leave = a.field("0", true);
         final EditText swap = a.field("0", true);
         box.addView(a.valueRow(Loc.s(R.string.calc_leave), leave));
