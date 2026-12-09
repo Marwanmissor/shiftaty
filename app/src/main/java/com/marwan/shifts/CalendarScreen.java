@@ -273,7 +273,14 @@ class CalendarScreen extends Screen {
     String patternKind(int k) {
         if (k == 0) return Loc.en ? "Day" : "\u0646\u0647\u0627\u0631";
         if (k == 1) return Loc.en ? "Night" : "\u0644\u064a\u0644";
-        return new String[]{"D", "N", "X", "AC", "BC"}[k];
+        // A, B, AC and BC are kinds 5, 6, 8 and 9: a five-entry table threw ArrayIndexOutOfBounds on a week led by
+        // any of them and took the whole month screen down with it. The names come from the same table the rest of
+        // the app prints, and an index outside it is answered rather than thrown.
+        if (k >= 0 && k < MainActivity.KIND_NAME.length) {
+            String n = MainActivity.KIND_NAME[k];
+            if (n != null && n.length() > 0) return n;
+        }
+        return MainActivity.KIND_NAME[0];
     }
 
     /** «آخر ٣ شهور: نابت يوم الحد والاتنين» when the cycle is a week, otherwise the cycle itself. */
