@@ -147,4 +147,34 @@ public class PatternLearnTest {
         assertEquals("2026-11-30", w[1]);
         assertEquals(91, PatternLearn.daysBetween(w[0], w[1]) + 1);
     }
+
+    /** The same cycle, with the hospital changing every time: the kind is certain, the hospital is a coin toss. */
+    static List<PatternLearn.Day> alternatingHospital(int days, String endKey) {
+        List<PatternLearn.Day> out = new ArrayList<>();
+        Calendar c = PatternLearn.cal(PatternLearn.addDays(endKey, -(days - 1)));
+        for (int i = 0; i < days; i++, c.add(Calendar.DAY_OF_MONTH, 1)) {
+            int kind = CYCLE[i % CYCLE.length];
+            int hosp = kind == OFF ? 0 : (i % 2);
+            out.add(new PatternLearn.Day(PatternLearn.key(c), kind, hosp, 0));
+        }
+        return out;
+    }
+
+    /**
+     * A month is a lot to write on a guess. When the kind is certain but the hospital is not, the suggestion may
+     * still be offered, but it fills nothing: the wrong hospital for a whole month is worse than no fill.
+     */
+    @Test public void aHospitalItIsNotSureOfFillsNothing() {
+        PatternLearn.Result r = PatternLearn.learn(alternatingHospital(91, "2026-11-30"), "2026-12", monthDays("2026-12"));
+        assertTrue("the kind is still certain, so the cycle is found", r.ok || "match".equals(r.why));
+        assertEquals("and it writes nothing at all", 0, r.fill);
+        assertTrue(r.fills.isEmpty());
+    }
+
+    /** And with a hospital that holds, it fills as before. */
+    @Test public void aHospitalThatHoldsIsStillFilled() {
+        PatternLearn.Result r = PatternLearn.learn(history(91, "2026-11-30"), "2026-12", monthDays("2026-12"));
+        assertTrue(r.why, r.ok);
+        assertTrue("the steady roster still fills", r.fill > 0);
+    }
 }
