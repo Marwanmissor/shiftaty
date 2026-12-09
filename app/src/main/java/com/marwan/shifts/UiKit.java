@@ -229,6 +229,8 @@ abstract class UiKit extends Activity {
     /** Page 11: the first direction that is new rather than a second take, a printed timetable. */
     static final int THEME_TIMETABLE = 16;
     static final int THEME_TIMETABLE_NIGHT = 17;
+    static final int THEME_CARDBOARD = 18;
+    static final int THEME_CARDBOARD_NIGHT = 19;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
@@ -316,6 +318,17 @@ abstract class UiKit extends Activity {
     static final int[] TIMETABLE_NIGHT = {0xFF131313, 0xFF1A1C19, 0xFFF08A84, 0xFF7FA0EE, 0xFF63C4B2, 0xFFF3F2ED,
             0xFF9A9A93, 0xFF3A3A38, 0xFF1F211E, 0xFF0E0F0D, 0xFF242622, 0xFF6FC79A, 0xFFD9A45E};
 
+    /** Page 12 of the sheets: direction 7, Cardboard. Muted sand paper, a muted teal, soft corners. */
+    static final int[] CARDBOARD = {0xFFF4EFEB, 0xFFFAF7F0, 0xFF1F7A6E, 0xFFAE523C, 0xFFCAA46C, 0xFF221F1A, 0xFF7A7268,
+            0xFFE4DBD2, 0xFFEFE8E2, 0xFFF7F2EC, 0xFFEFE8E2, 0xFF2F7A5A, 0xFF8A5A16};
+    /** 18dp corners and 16dp padding: the sheet's cards are the softest on the block bar Timetable's rules. */
+    static final Metrics M_CARDBOARD = new Metrics(11, 13, 15, 18, 26, 18, 1.25f, 18, 12, 999, 16, 16, 14, 10, 14, 1,
+            false, false, true);
+    /** Cardboard after dark: the sand goes to a warm near-black and the teal lifts until it reads as text; the fill
+     *  value stays the deeper teal, which carries white at 5.2:1. */
+    static final int[] CARDBOARD_NIGHT = {0xFF221F1A, 0xFF2B2620, 0xFF5FC4B4, 0xFFD08A76, 0xFFD9B07E, 0xFFF4EFE7,
+            0xFFA69C90, 0xFF3A342C, 0xFF332D26, 0xFF2A2520, 0xFF241F1B, 0xFF6FC79A, 0xFFD9A45E};
+
     static final Metrics M_CLINICAL = new Metrics(12, 14, 16, 20, 28, 22, 1.35f, 28, 16, 999, 20, 20, 18, 12, 16, 1,
             true, true, true);
 
@@ -349,7 +362,9 @@ abstract class UiKit extends Activity {
         new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS).fill(0xFF306860),
         new Theme(PAPER_NIGHT, false, false, false, 0xFF8FA9EA, al(0x1C, 0xFF8FA9EA), 0xFFB7C8F2, 0xFF0D1830, M_PAPER).fill(0xFF1E3B8B),
         new Theme(TIMETABLE, true, false, false, 0xFFB3272B, 0xFFF3E4E3, 0xFF8C1D21, 0xFFFFFFFF, M_TIMETABLE),
-        new Theme(TIMETABLE_NIGHT, false, false, false, 0xFFF08A84, al(0x1C, 0xFFF08A84), 0xFFF7B4AF, 0xFF2A0806, M_TIMETABLE).fill(0xFFB3272B)
+        new Theme(TIMETABLE_NIGHT, false, false, false, 0xFFF08A84, al(0x1C, 0xFFF08A84), 0xFFF7B4AF, 0xFF2A0806, M_TIMETABLE).fill(0xFFB3272B),
+        new Theme(CARDBOARD, true, false, false, 0xFF1F7A6E, 0xFFDCEBE7, 0xFF175F55, 0xFFFFFFFF, M_CARDBOARD).fill(0xFF1F7A6E),
+        new Theme(CARDBOARD_NIGHT, false, false, false, 0xFF5FC4B4, al(0x1C, 0xFF5FC4B4), 0xFF8FD8CC, 0xFF0F2B27, M_CARDBOARD).fill(0xFF1F7A6E)
     };
 
     static int themeCount() { return THEME_TABLE.length; }

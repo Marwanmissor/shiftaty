@@ -286,6 +286,11 @@ public class ShotTest {
     @Test public void renderTimetable() throws Exception { renderAll("tt-", UiKit.THEME_TIMETABLE); }
     @Test public void renderTimetableNight() throws Exception { renderAll("ttn-", UiKit.THEME_TIMETABLE_NIGHT); }
 
+    /** Page 12: direction 7, Cardboard. */
+    @Test public void renderCardboard() throws Exception { renderAll("cb-", UiKit.THEME_CARDBOARD); }
+
+    @Test public void renderCardboardNight() throws Exception { renderAll("cbn-", UiKit.THEME_CARDBOARD_NIGHT); }
+
     /** Page 7: direction 2 again, drawn dark. */
     @Test public void renderPaperNight() throws Exception { renderAll("papern-", UiKit.THEME_PAPER_NIGHT); }
 
