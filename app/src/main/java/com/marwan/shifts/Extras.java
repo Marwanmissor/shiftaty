@@ -132,8 +132,14 @@ class Extras {
                 if (nt == null) nt = "";
                 String[] rec = {dlabelEn(c), a.hospName(x[1]), MainActivity.KIND_NAME[kd], ShiftStore.any(stt) ? MainActivity.stText(stt) : "", nt};
                 if (leave) {
-                    // a leave day, or a scheduled shift taken as leave: still counts 12h toward the total
+                    // a leave day, or a scheduled shift taken as leave: still counts 12h toward the total.
+                    // A shift taken as leave also stays on that hospital's target (PeriodAgg does the same);
+                    // a plain leave day belongs to no hospital.
                     st.leave++; st.shifts++; st.planned += MainActivity.LEAVE_H;
+                    if (ShiftStore.any(stt) && !ShiftStore.off(kd)) {
+                        st.hh[x[1]] += MainActivity.LEAVE_H;
+                        if (!c.after(td)) st.hd[x[1]] += MainActivity.LEAVE_H;
+                    }
                     if (!c.after(td)) st.done += MainActivity.LEAVE_H;
                     if (ShiftStore.any(stt)) countStatus(st, stt, rec);
                     st.all.add(rec);
