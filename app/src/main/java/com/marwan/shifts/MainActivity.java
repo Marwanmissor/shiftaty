@@ -186,23 +186,35 @@ public class MainActivity extends DialogLayer {
         fl.draw(new android.graphics.Canvas(bmp));
         final android.widget.ImageView ov = new android.widget.ImageView(this);
         ov.setImageBitmap(bmp);
+        themeLive(t);
+        fl.addView(ov, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        ov.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setDuration(520).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
+            .withEndAction(() -> fl.removeView(ov)).start();
+    }
+
+    /**
+     * One place that switches the theme, because a theme shows up in more than the colours the screens read: the
+     * system bar icons, the window and root backgrounds behind the screens, and the aurora. A control that only
+     * re-read the palette left the page white behind white text and the status bar clock white on white.
+     */
+    void themeLive(int t) {
         sp.edit().putInt("theme", t).apply();
         applyTheme(this, t);
         Window w = getWindow();
         bars(w);
         w.setBackgroundDrawable(new ColorDrawable(BG));
-        fl.setBackgroundColor(BG);
-        int ai = fl.indexOfChild(aurora);
-        fl.removeView(aurora); aurora.stop();
-        aurora = new AuroraView(this);
-        aurora.shift = tab * 0.2f;
-        fl.addView(aurora, Math.max(0, ai), new android.widget.FrameLayout.LayoutParams(-1, -1));
+        if (fl != null) fl.setBackgroundColor(BG);
+        if (aurora != null) {
+            int ai = fl.indexOfChild(aurora);
+            fl.removeView(aurora); aurora.stop();
+            aurora = new AuroraView(this);
+            aurora.shift = tab * 0.2f;
+            fl.addView(aurora, Math.max(0, ai), new android.widget.FrameLayout.LayoutParams(-1, -1));
+            aurora.start();
+        }
         animNext = true;
         render();
         if (tabBar != null) tabBar.refresh();
-        fl.addView(ov, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        ov.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setDuration(520).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
-            .withEndAction(() -> fl.removeView(ov)).start();
     }
 
     /**

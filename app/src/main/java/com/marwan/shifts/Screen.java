@@ -33,37 +33,45 @@ abstract class Screen {
         return headerRow(small, title, null, actions);
     }
 
+    /**
+     * The screen header on one line: greeting, date and Hijri date at one size scale, then the controls,
+     * all centred on the same baseline. The date used to sit alone at 24sp under a 12sp greeting, which read
+     * as two unrelated rows.
+     */
     View headerRow(String small, String title, String end, View... actions) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(2), dp(2), dp(2), dp(2));
+        row.setPadding(dp(2), dp(4), dp(2), dp(4));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(a.tv(small, a.narrow() ? 11 : 12, MainActivity.MUTED, false));
-        boolean both = end != null && end.length() > 0;
-        TextView t = a.tv(title, both ? (a.narrow() ? 21 : 24) : (a.narrow() ? 25 : 29), MainActivity.TXT, true);
+        LinearLayout line = new LinearLayout(a);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        TextView s = a.tv(small, 12, MainActivity.MUTED, false);
+        s.setSingleLine(true);
+        TextView t = a.tv(title, a.narrow() ? 16 : 17, MainActivity.TXT, true);
         t.setTypeface(Fonts.title());
         t.setSingleLine(true);
-        t.setPadding(0, dp(2), 0, 0);
-        if (both && android.os.Build.VERSION.SDK_INT >= 26) {
-            // the two dates share the row, so the big one shrinks rather than wrapping onto a second line
-            t.setAutoSizeTextTypeUniformWithConfiguration(15, a.narrow() ? 21 : 24, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        }
-        col.addView(t);
-        row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(38), dp(38)));
-        for (View v : actions) {
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(40), dp(40));
-            p.setMargins(dp(4), 0, dp(4), 0);
-            row.addView(v, p);
-        }
+        t.setPadding(dp(7), 0, dp(7), 0);
+        if (android.os.Build.VERSION.SDK_INT >= 26)
+            t.setAutoSizeTextTypeUniformWithConfiguration(13, a.narrow() ? 16 : 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        line.addView(s);
+        line.addView(t);
         if (end != null && end.length() > 0) {
-            TextView e = a.tv(end, a.narrow() ? 12 : 13, MainActivity.TXT, true);
-            e.setTypeface(Fonts.title());
+            TextView e = a.tv(end, 12, MainActivity.MUTED, false);
             e.setSingleLine(true);
-            e.setPadding(dp(6), dp(2), dp(2), 0);
-            row.addView(e);
+            line.addView(e);
         }
+        col.addView(line);
+        row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout ctl = new LinearLayout(a);
+        ctl.setGravity(Gravity.CENTER_VERTICAL);
+        ctl.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(34), dp(34)));
+        for (View v : actions) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(34), dp(34));
+            p.setMargins(dp(5), 0, 0, 0);
+            ctl.addView(v, p);
+        }
+        row.addView(ctl);
         return row;
     }
 
