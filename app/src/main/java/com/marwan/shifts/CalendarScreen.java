@@ -419,8 +419,11 @@ class CalendarScreen extends Screen {
             android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(16, MainActivity.AMBER, 0f) : Glass.faint(16)) : Glass.accent(16, a.fillOf(l.get(0)));
             // on the sheet themes a day is a pale tint with its own hairline, and today is the dashed one: the
             // colour marks the cell instead of flooding it, which is what keeps a month readable at a glance
+            // a rest cell has no colour of its own, so it is tinted from the muted ink: tinted from the header
+            // colour it would be the card's own value, and the word on it would read as an empty cell
             if (UiKit.M.flat) {
-                int sc = l.isEmpty() ? MainActivity.MUTED : a.fillOf(l.get(0));
+                boolean rest = !l.isEmpty() && MainActivity.off(l.get(0)[0]) && l.get(0)[0] == 3;
+                int sc = l.isEmpty() ? MainActivity.MUTED : rest ? MainActivity.MUTED : a.fillOf(l.get(0));
                 bg = a.tinted(sc, 14, isToday);
                 if (!l.isEmpty()) ink = MainActivity.TXT;
             }
@@ -433,7 +436,9 @@ class CalendarScreen extends Screen {
             if (!l.isEmpty()) {
                 int[] x = l.get(0);
                 // the code carries the shift's own colour on the sheet, not white on the hospital's colour
-                c.addView(a.cellText(MainActivity.off(x[0]) && x[0] == 3 && !Loc.en ? Loc.s(R.string.st_rest) : a.kindLbl(x), 13, UiKit.M.flat ? a.fillOf(x) : ink, true));
+                boolean rest = MainActivity.off(x[0]) && x[0] == 3;
+                c.addView(a.cellText(rest && !Loc.en ? Loc.s(R.string.st_rest) : a.kindLbl(x), 13,
+                        UiKit.M.flat ? (rest ? a.readableOn(MainActivity.MUTED) : a.fillOf(x)) : ink, true));
                 if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat) c.addView(a.cellText(MainActivity.ar(x[1] + 1), 10, ink, false));
             }
         } else {
