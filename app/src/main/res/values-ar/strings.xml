@@ -224,6 +224,7 @@
   <string name="s40">"المستشفى"</string>
   <string name="s41">"نوع الشيفت"</string>
   <string name="s42">"سبب الخصم"</string>
+  <string name="day_time">"الوقت: "</string>
   <string name="s43">"تكرار الشيفت"</string>
   <string name="s44">"كرر كل"</string>
   <string name="s45">"يوم لحد آخر الدورة"</string>

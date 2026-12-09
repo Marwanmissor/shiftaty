@@ -270,8 +270,7 @@ public class ShotTest {
             // the day sheet, over the day it belongs to
             MainActivity b = open(loc, UiKit.THEME_CALM_GLASS);
             seed(b);
-            Calendar d = (Calendar) b.today().clone();
-            d.add(Calendar.DAY_OF_MONTH, -2);
+            Calendar d = (Calendar) b.today().clone();   // today carries a shift, so the sheet shows its blocks
             b.dayDialog(d);
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));
             android.app.Dialog dl = org.robolectric.shadows.ShadowDialog.getLatestDialog();

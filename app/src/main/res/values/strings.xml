@@ -224,6 +224,7 @@
   <string name="s40">"Hospital"</string>
   <string name="s41">"Shift type"</string>
   <string name="s42">"Deduction reason"</string>
+  <string name="day_time">"Time: "</string>
   <string name="s43">"Repeat shift"</string>
   <string name="s44">"Repeat every"</string>
   <string name="s45">"days until the end of the cycle"</string>
