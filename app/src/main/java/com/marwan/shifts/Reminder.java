@@ -370,8 +370,11 @@ public class Reminder extends BroadcastReceiver {
         boolean now = exactOk(ctx);
         if (!sp.contains("exactWas")) { sp.edit().putBoolean("exactWas", now).apply(); return false; }
         if (sp.getBoolean("exactWas", now) == now) return false;
-        sp.edit().putBoolean("exactWas", now).apply();
-        try { refreshAll(ctx); } catch (Throwable ignored) {}
+        // the answer is only remembered once the alarms were actually booked again: a pass that threw must be
+        // retried on the next open instead of leaving the app believing the whole set is already exact
+        boolean booked = true;
+        try { refreshAll(ctx); } catch (Throwable t) { booked = false; }
+        if (booked) sp.edit().putBoolean("exactWas", now).apply();
         return true;
     }
 
@@ -410,12 +413,16 @@ public class Reminder extends BroadcastReceiver {
         final SharedPreferences sp = sp(ctx);
         MainActivity.applyTimes(sp);
         String a = in.getAction();
+        // Android 13 tells the app the moment the exact-alarm answer changes, and every alarm booked under the
+        // old answer is still inexact. This goes through the same compare-and-rebook the app uses on open, so
+        // the remembered answer is updated here instead of going stale until the next time he opens the app.
+        if ("android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(a)) {
+            inBackground(this, ctx, () -> rebookIfExactChanged(ctx, sp(ctx)), 2 * WAKE_MS, "exact");
+            return;
+        }
         if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)
                 || Intent.ACTION_TIME_CHANGED.equals(a) || Intent.ACTION_TIMEZONE_CHANGED.equals(a)
-                || Intent.ACTION_LOCALE_CHANGED.equals(a)
-                // Android 13 tells the app the moment the exact-alarm permission changes; every alarm booked
-                // under the old answer is still inexact, so the whole set is booked again
-                || "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED".equals(a)) {
+                || Intent.ACTION_LOCALE_CHANGED.equals(a)) {
             inBackground(this, ctx, () -> refreshAll(ctx), 2 * WAKE_MS, "reschedule");
             return;
         }

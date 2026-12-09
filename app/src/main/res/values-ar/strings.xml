@@ -603,6 +603,9 @@
   <string name="mode_actual">"الفعلي"</string>
   <string name="mode_plan">"المخطط"</string>
   <string name="exact_row">"اسمح بالمنبهات الدقيقة"</string>
+  <string name="exact_no_page">"الموبايل ده مفيهوش صفحة لإذن المنبهات الدقيقة، فمش هينفع نطلبه من هنا."</string>
+  <string name="notif_row">"اسمح بالإشعارات"</string>
+  <string name="notif_hint">"من غير الإذن ده المنبه بيضرب ومبيقولش حاجة خالص. الإذن بتاع الموبايل ومحدش يقدر يديه غيرك."</string>
   <string name="exact_hint">"من غير الإذن ده أندرويد بيأخّر التنبيهات دقايق، وتنبيه الصلاة ممكن يجي متأخر. الإذن ده بتاع الموبايل ومحدش يقدر يديه غيرك."</string>
   <string name="batt_manual">"الموبايل ده مش بيعرض حوار الضغطة الواحدة. الصفحة اللي هتفتح فيها إعداد البطارية لشفتاتي: اقفله من هناك."</string>
 </resources>

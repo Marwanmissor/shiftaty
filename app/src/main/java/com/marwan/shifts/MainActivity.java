@@ -42,7 +42,11 @@ public class MainActivity extends DialogLayer {
         // the day changed while the app was in the background
         if (root != null && renderedDay.length() > 0 && !renderedDay.equals(key(today()))) render();
         // and the phone may have granted or taken away exact alarms while he was away in its settings
-        try { if (Reminder.rebookIfExactChanged(this, sp)) rescheduleReminders(); } catch (Throwable ignored) {}
+        try {
+            // granted or taken away while he was in the phone's settings: re-book, then redraw so the alerts page
+            // stops offering a permission the phone has already given
+            if (Reminder.rebookIfExactChanged(this, sp)) { rescheduleReminders(); render(); }
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -192,7 +196,9 @@ public class MainActivity extends DialogLayer {
             runOnUiThread(this::render);
         });
         if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(this::openSettings);
-        sv.post(this::offerAwake);   // once, and only while there is something to grant
+        // Two answers the phone owes us before a reminder can be trusted to arrive: notifications, and exact
+        // alarms. The battery offer comes first because it is the app's own question; the phone's two follow it.
+        sv.post(() -> { if (!offerAwake()) sv.postDelayed(this::firstRunGates, 600); });
         // the day sheet comes back where he left it, on the same shift, after a rotation
         if (b != null && b.getString("openDay") != null) {
             final String dk = b.getString("openDay");
@@ -210,9 +216,9 @@ public class MainActivity extends DialogLayer {
      * One offer, once, on the first run after install. Android will not lift battery saving for an app without a
      * tap from him, so the app asks in its own words at the moment it is worth something, and never again.
      */
-    void offerAwake() {
+    boolean offerAwake() {
         try {
-            if (Awake.exempt(this) || sp.getBoolean("battAsked", false)) return;
+            if (Awake.exempt(this) || sp.getBoolean("battAsked", false)) return false;
             LinearLayout box = dialogBox();
             final AlertDialog dlg = styled(box);
             box.addView(tv(Loc.s(R.string.batt_row), 19, CYAN, true));
@@ -224,7 +230,8 @@ public class MainActivity extends DialogLayer {
             later.setPadding(dp(8), dp(14), dp(8), dp(14));
             // the offer is spent when he answers it: dismissing the dialog without a choice used to spend it too,
             // so the one offer he never saw was the last one he got
-            later.setOnClickListener(v -> { sp.edit().putBoolean("battAsked", true).apply(); dlg.dismiss(); });
+            later.setOnClickListener(v -> { sp.edit().putBoolean("battAsked", true).apply(); dlg.dismiss();
+                sv.postDelayed(this::firstRunGates, 400); });
             android.widget.TextView allow = tv(Loc.s(R.string.batt_allow), 15, android.graphics.Color.BLACK, true);
             allow.setGravity(Gravity.CENTER);
             allow.setBackground(btn(CYAN));
@@ -234,6 +241,34 @@ public class MainActivity extends DialogLayer {
             row.addView(allow, new LinearLayout.LayoutParams(0, -2, 1));
             box.addView(row);
             dlg.show();
+            return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    /**
+     * The two permissions a reminder cannot work without, asked once on the first run: a refused notification
+     * permission means an alarm fires and says nothing, and without exact alarms it can slip by minutes. Each
+     * ask is one-time; the alerts page shows the state afterwards and its rows are the way back to both.
+     */
+    void firstRunGates() {
+        askNotifications();
+        try {
+            if (!Awake.exactOk(this) && !sp.getBoolean("exactAsked", false)) {
+                sp.edit().putBoolean("exactAsked", true).apply();
+                Awake.askExact(this);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** Android 13 and up can refuse notifications outright, and a refused one is a silent alarm. */
+    void askNotifications() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 33) return;
+            if (checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+            sp.edit().putBoolean("notifAsked", true).apply();
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         } catch (Throwable ignored) {}
     }
 
@@ -268,9 +303,8 @@ public class MainActivity extends DialogLayer {
     int familyTheme(boolean toLight) {
         int cur = norm(UiKit.stored(sp));
         int row = UiKit.pickRowOf(cur);
-        // The System row is following the phone. Flipping the toggle from it used to pin a fixed light or dark
-        // look and quietly drop the following; it stays on the System row instead.
-        if (cur == THEME_SYSTEM) return THEME_SYSTEM;
+        // Following the phone is a look, not a mode a toggle can flip: a flip from it lands on the plain light or
+        // dark look, which is a change he can see, and the System row in the picker is the way back to following.
         if (row >= 0 && cur > 5) {
             // the side is remembered per direction: one global value gave a newly picked direction the side he
             // had chosen for the one before it
@@ -326,6 +360,9 @@ public class MainActivity extends DialogLayer {
     void themeLive(int t) {
         // the row is what gets stored; what gets drawn is the side the phone is in
         sp.edit().putInt("theme", t).apply();
+        // picking a direction is picking the direction, not a side: a side he had pinned inside it goes, so the
+        // look follows the phone again instead of coming back with the side it happened to have before
+        if (UiKit.pickIndex(UiKit.norm(t)) >= 0) sp.edit().remove("themeSide" + UiKit.norm(t)).apply();
         applyTheme(this, UiKit.concrete(this, t));
         Window w = getWindow();
         bars(w);

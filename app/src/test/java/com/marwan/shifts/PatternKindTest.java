@@ -13,8 +13,8 @@ import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 
 /**
- * The three things the 4.4.6 review found still taking the app down or losing data: a week pattern led by a half
- * shift, a share tap on a phone with nothing to share to, and a day that holds two shifts and a nap.
+ * The week-pattern kind table: every stored kind has a name, and a pattern led by a half shift draws and reads
+ * back without taking the calendar down. The share and backup cases live in ShareChooserTest and BackupDayTest.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
@@ -70,29 +70,4 @@ public class PatternKindTest {
     }
 
     /** A share tap on a phone that can take nothing says so instead of throwing. */
-    @Test public void aShareWithNoAppDoesNotCrash() {
-        MainActivity a = open();
-        Shadows.shadowOf(RuntimeEnvironment.getApplication()).checkActivities(true);
-        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
-        i.setType("image/png");
-        a.chooser(i, R.string.s85);            // must not throw
-        a.chooser(new android.content.Intent(android.content.Intent.ACTION_SEND), R.string.s91);
-        // reaching here without an exception is the whole test: the old code threw ActivityNotFoundException
-    }
-
-    /** A day carrying two shifts and a nap survives the restore check instead of being dropped. */
-    @Test public void aDayWithTwoShiftsAndANapSurvivesTheBackup() throws Exception {
-        JSONObject d = new JSONObject();
-        d.put("d_2026-12-07", new JSONObject().put("t", "s").put("v", "10n1,00"));
-        d.put("d_2026-12-08", new JSONObject().put("t", "s").put("v", "10"));
-        d.put("d_2026-12-09", new JSONObject().put("t", "s").put("v", "!!"));
-        LinkedHashMap<String, Object> prefs = new LinkedHashMap<>();
-        LinkedHashMap<String, String> roster = new LinkedHashMap<>();
-        ExportLayer.readBackup(d, prefs, roster);
-        assertEquals("10n1,00", roster.get("d_2026-12-07"));
-        assertEquals("10", roster.get("d_2026-12-08"));
-        assertNull("a day value that is not shifts is still refused", roster.get("d_2026-12-09"));
-        // and the app reads it back as the two shifts it is
-        assertEquals(2, ShiftStore.parseAll("10n1,00").size());
-    }
 }

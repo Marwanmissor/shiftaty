@@ -1067,6 +1067,24 @@ class SettingsScreen {
     void alertsPage(LinearLayout root) {
         LinearLayout c = card();
         c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
+        // A refused notification permission is a reminder that fires and says nothing at all, so the page says
+        // that plainly while it is missing instead of leaving the switches below looking like they work.
+        if (!Reminder.canNotify(a) && android.os.Build.VERSION.SDK_INT >= 33) {
+            LinearLayout ntf = new LinearLayout(a);
+            ntf.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout nl = new LinearLayout(a);
+            nl.setGravity(Gravity.CENTER_VERTICAL);
+            nl.setMinimumHeight(a.dp(46));
+            nl.addView(a.tv(Loc.s(R.string.notif_row), 14, UiKit.TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
+            nl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, UiKit.MUTED, false));
+            ntf.addView(nl);
+            ntf.addView(a.note(Loc.s(R.string.notif_hint)));
+            ntf.setOnClickListener(v -> a.askNotifications());
+            a.pressFx(ntf);
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-1, -2);
+            nlp.topMargin = a.dp(10);
+            c.addView(ntf, nlp);
+        }
         final Runnable save = () -> a.rescheduleReminders();
         final boolean[] pre = {a.sp.getBoolean("remindPre", false)};
         c.addView(a.switchRow(Loc.s(R.string.s61), pre, () -> {
@@ -1135,7 +1153,12 @@ class SettingsScreen {
             el.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, UiKit.MUTED, false));
             ex.addView(el);
             ex.addView(a.note(Loc.s(R.string.exact_hint)));
-            ex.setOnClickListener(v -> { if (!Awake.askExact(a)) Awake.open(a); });
+            // a phone with no exact-alarm page gets told so: opening the battery page instead let him believe
+            // he had granted exact alarms when all he had granted was a battery exemption
+            ex.setOnClickListener(v -> {
+                if (Awake.askExact(a)) return;
+                android.widget.Toast.makeText(a, Loc.s(R.string.exact_no_page), android.widget.Toast.LENGTH_LONG).show();
+            });
             a.pressFx(ex);
             LinearLayout.LayoutParams exLp = new LinearLayout.LayoutParams(-1, -2);
             exLp.topMargin = a.dp(10);

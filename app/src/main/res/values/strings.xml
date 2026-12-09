@@ -603,6 +603,9 @@
   <string name="mode_actual">"Actual"</string>
   <string name="mode_plan">"Planned"</string>
   <string name="exact_row">"Allow exact alarms"</string>
+  <string name="exact_no_page">"This phone has no page for exact alarms, so the permission can't be asked for here."</string>
+  <string name="notif_row">"Allow notifications"</string>
+  <string name="notif_hint">"Without it a reminder fires and says nothing at all. Only you can grant it, from the phone."</string>
   <string name="exact_hint">"Without this Android holds alerts back by a few minutes, and a prayer alert can arrive late. The permission is the phone's to give and only you can grant it."</string>
   <string name="batt_manual">"This phone does not show the one-tap dialog. The page that opens has the battery setting for Shiftaty: turn it off there."</string>
 </resources>
