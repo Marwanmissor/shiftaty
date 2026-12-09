@@ -687,4 +687,9 @@
     <string name="st_rest">Off</string>
   <string name="pat_week_span">"%1$s \u2013 %2$s"</string>
   <string name="pat_week_span_ar">"%1$s \u2013 %2$s"</string>
+  <string name="stat_targets">"Hours &amp; shifts vs. targets"</string>
+  <string name="stat_totals_note">"Total includes %1$s (%2$s counted)"</string>
+  <string name="stat_leave_sleep">"Leave &amp; sleep"</string>
+  <string name="stat_safe">"Safe"</string>
+  <string name="stat_sleep_in">"Sleep in shift: %1$s"</string>
 </resources>
