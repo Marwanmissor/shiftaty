@@ -861,16 +861,16 @@ class Extras {
         final double[] done = new double[10];
         for (int h : a.hids()) done[h] = st0.hh[h];
         final EditText leave = a.field("0", true);
-        final EditText swap = a.field("0", true);
         box.addView(a.valueRow(Loc.s(R.string.calc_leave), leave));
         box.addView(a.note(Loc.s(R.string.calc_leave_hint)));
-        box.addView(a.valueRow(Loc.s(R.string.calc_swap), swap));
+        // a swap was an input here that changed nothing: it was read and never used, because a swap keeps the
+        // hours it started with. It says that as a line now instead of asking for a number that does not move.
         box.addView(a.note(Loc.s(R.string.calc_swap_hint)));
         final TextView out = a.tv("", 14, MainActivity.TXT, false);
         out.setPadding(0, a.dp(10), 0, a.dp(6));
         box.addView(out);
         final Runnable calc = () -> {
-            double lv = num(leave), sw = num(swap);
+            double lv = num(leave);
             StringBuilder line = new StringBuilder();
             // one answer per hospital: each target is its own, so there is no single number to compare against
             for (int h : a.hids()) {
@@ -884,7 +884,6 @@ class Extras {
                 line.append("\n").append(left > 0 ? Loc.f(R.string.calc_left, a.du(left)) : Loc.s(R.string.calc_met));
             }
             if (line.length() == 0) line.append(Loc.s(R.string.s210));
-            if (sw > 0) line.append("\n").append(Loc.s(R.string.calc_swap_hint));
             out.setText(line.toString());
         };
         android.text.TextWatcher w = new android.text.TextWatcher() {
@@ -893,7 +892,6 @@ class Extras {
             public void afterTextChanged(android.text.Editable e1) { calc.run(); }
         };
         leave.addTextChangedListener(w);
-        swap.addTextChangedListener(w);
         calc.run();
         TextView close = a.tv(Loc.s(R.string.s23), 15, Color.BLACK, true);
         close.setGravity(Gravity.CENTER);

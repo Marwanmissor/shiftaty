@@ -18,6 +18,11 @@ final class PeriodAgg {
     int cnt, workedCnt, leaveCnt, absentCnt;
     /** Hours per week of the period, first week = the week that holds the first day. */
     final double[] week = new double[7];
+    /**
+     * The same weeks, counting only hours actually worked: leave and absence are out. This is the number the
+     * weekly limit is about, and the only one the week chart shows, so the chart and the warning agree.
+     */
+    final double[] wkWork = new double[7];
     int weeks;
 
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) {
@@ -50,6 +55,7 @@ final class PeriodAgg {
                     g.absentCnt++;
                 } else {
                     g.workedCnt++;
+                    g.wkWork[wk] += h;
                     if (past) { g.done += h; g.hd[s[1]] += h; }
                 }
                 if (!a.reqMode && ShiftStore.any(st)) {
