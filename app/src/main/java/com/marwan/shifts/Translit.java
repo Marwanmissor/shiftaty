@@ -52,9 +52,15 @@ final class Translit {
             cap.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1));
         }
         String r = cap.toString();
-        // a digit counts: «6 أكتوبر» is a place, and its number is the whole point of the word
+        // a digit counts only beside Arabic letters: «6 أكتوبر» is a place and its number is the whole point of the
+        // word, while a field holding nothing but digits has no name to render and stays empty
         boolean any = false;
-        for (char c : r.toCharArray()) if (Character.isLetterOrDigit(c)) any = true;
+        for (char c : r.toCharArray()) if (Character.isLetter(c)) any = true;
+        if (!any) {
+            boolean arabic = false;
+            for (char c : s.toCharArray()) if (index(c) >= 0) arabic = true;
+            if (arabic) for (char c : r.toCharArray()) if (Character.isDigit(c)) any = true;
+        }
         return any ? r : "";
     }
 
@@ -99,6 +105,16 @@ final class Translit {
 
     /** Arabic writes no short vowels, so break runs of three or more consonants with an "e". */
     static String clusters(String s) {
+        // a digit is part of the name, not a consonant: «6 أكتوبر» keeps its 6 and takes no vowel beside it
+        if (s.matches(".*\\d.*")) {
+            StringBuilder o = new StringBuilder();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d+|\\D+").matcher(s);
+            while (m.find()) {
+                String g = m.group();
+                o.append(Character.isDigit(g.charAt(0)) ? g : clusters(g));
+            }
+            return o.toString();
+        }
         String[] units = units(s);
         StringBuilder o = new StringBuilder();
         int i = 0;
