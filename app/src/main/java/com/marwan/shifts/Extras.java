@@ -743,6 +743,9 @@ class Extras {
         p.setColor(MainActivity.MUTED); p.setFakeBoldText(false);
         a.fitText(cv, p, ws.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[ws.get(Calendar.MONTH)] + MainActivity.arrow() + we.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[we.get(Calendar.MONTH)], W / 2, 315, 800, 38);
         Calendar td = a.today();
+        // the day name leads the row in the app's own reading direction: on the right in Arabic, on the left in
+        // English, with the shift cards filling the rest
+        boolean rtl = Loc.rtl;
         String pf = req ? "r_" : "d_";
         float y0 = 380, rowH = 182, gap = 14; double hours = 0;
         for (int i = 0; i < 7; i++) {
@@ -758,11 +761,11 @@ class Extras {
             p.setStyle(Paint.Style.FILL);
             p.setTextAlign(Paint.Align.CENTER);
             p.setFakeBoldText(true); p.setColor(isToday ? MainActivity.CYAN : MainActivity.TXT);
-            float dx = W - 60 - 130;
+            float dx = rtl ? W - 60 - 130 : 60 + 130;
             a.fitText(cv, p, MainActivity.DAYS[i], dx, top + 68, 230, 52);
             p.setFakeBoldText(false); p.setColor(MainActivity.MUTED);
             a.fitText(cv, p, c.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)], dx, top + 125, 230, 34);
-            float ax0 = 90, ax1 = W - 60 - 270;
+            float ax0 = rtl ? 90 : 60 + 270, ax1 = rtl ? W - 60 - 270 : W - 90;
             int n = l.size();
             if (n == 0) {
                 p.setColor(MainActivity.al(0x88, MainActivity.MUTED)); p.setFakeBoldText(false);
@@ -774,7 +777,7 @@ class Extras {
                     if (x[0] == 4 || (x.length > 2 && ShiftStore.isLeave(x[2]))) hours += MainActivity.LEAVE_H;
                     else if (!(x.length > 2 && !req && ShiftStore.isAbsent(x[2]))) hours += MainActivity.KIND_HOURS[x[0]];
                     float cx0, cx1, cy0, cy1;
-                    if (horiz) { float cw = (ax1 - ax0 - (n - 1) * 14) / n; cx1 = ax1 - q * (cw + 14); cx0 = cx1 - cw; cy0 = top + 28; cy1 = top + rowH - 28; }
+                    if (horiz) { float cw = (ax1 - ax0 - (n - 1) * 14) / n; cx0 = rtl ? ax1 - q * (cw + 14) - cw : ax0 + q * (cw + 14); cx1 = cx0 + cw; cy0 = top + 28; cy1 = top + rowH - 28; }
                     else { float ch = (rowH - 24 - (n - 1) * 8) / n; cx0 = ax0; cx1 = ax1; cy0 = top + 12 + q * (ch + 8); cy1 = cy0 + ch; }
                     int col = a.sc(x);
                     p.setStyle(Paint.Style.FILL); p.setColor(col);
