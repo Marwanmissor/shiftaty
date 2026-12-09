@@ -266,6 +266,49 @@ public class ShotTest {
     }
 
     /** Narrow phone (360dp), a normal phone and a tablet, so the responsive rules can be seen. */
+    /** The states nobody photographs: a month with no roster at all, and a single hospital. */
+    /** The states that break layouts: a hospital name far longer than the row, and targets in the thousands of hours. */
+    @Test public void renderStress() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, 0, true);
+            String longName = lang.equals("ar")
+                ? "\u0627\u0644\u0645\u0633\u062a\u0634\u0641\u0649 \u0627\u0644\u062c\u0627\u0645\u0639\u064a \u0627\u0644\u062a\u062e\u0635\u0635\u064a \u0644\u0644\u0637\u0648\u0627\u0631\u0626 \u0648\u0627\u0644\u062d\u0631\u0648\u0642 \u0648\u0627\u0644\u062c\u0631\u0627\u062d\u0627\u062a \u0627\u0644\u062f\u0642\u064a\u0642\u0629 \u0628\u0645\u062f\u064a\u0646\u0629 \u0646\u0635\u0631"
+                : "University Specialized Hospital for Emergency, Burns and Microsurgery, Nasr City Branch";
+            a.sp.edit().putString("h0", longName).putInt("htl_0", 9999).putInt("htl_1", 1200).apply();
+            seed(a);
+            workToday(a);
+            for (int t = 0; t <= 3; t++) { a.tab = t; shot(a, "stress-tab" + t + "-" + lang); }
+            a.openSettings();
+            shot(a, "stress-settings-" + lang);
+            a.settings.page = 1;
+            shot(a, "stress-roster-" + lang);
+        }
+    }
+
+    @Test public void renderEmptyStates() throws Exception {
+        for (int theme : new int[]{0, UiKit.THEME_AMOLED}) {
+            for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+                String lang = loc.startsWith("ar") ? "ar" : "en";
+                String tail = lang + (theme == 0 ? "" : "-amoled");
+                MainActivity a = open(loc, theme);
+                Calendar c = (Calendar) a.periodStart().clone();
+                while (!c.after(a.periodEnd())) {
+                    a.saveShifts(a.key(c), new java.util.ArrayList<int[]>());
+                    c.add(Calendar.DAY_OF_MONTH, 1);
+                }
+                for (int t = 0; t <= 3; t++) { a.tab = t; shot(a, "empty-tab" + t + "-" + tail); }
+                a.openSettings();
+                shot(a, "empty-settings-" + tail);
+                a.sp.edit().putString("hids", "0").apply();
+                a.tab = 0;
+                shot(a, "onehosp-tab0-" + tail);
+                a.openSettings();
+                shot(a, "onehosp-settings-" + tail);
+            }
+        }
+    }
+
     @Test public void renderResponsive() throws Exception {
         String[][] sizes = {{"w360dp-h740dp-xhdpi", "narrow"}, {"w411dp-h891dp-xxhdpi", "phone"}, {"w800dp-h1280dp-xhdpi", "tablet"}};
         for (String[] sz : sizes) {
