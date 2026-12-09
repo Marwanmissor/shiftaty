@@ -225,6 +225,22 @@ public class ShotTest {
         System.out.println("SHOT " + name + " " + w + "x" + h);
     }
 
+    /** A dialog lives in its own window, so the activity shot never shows it: measure and draw that window. */
+    static void shotDialog(android.app.Dialog d, String name) throws Exception {
+        View v = d.getWindow().getDecorView();
+        int w = 1080;
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int h = Math.max(1, v.getMeasuredHeight());
+        v.layout(0, 0, w, h);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        FileOutputStream o = new FileOutputStream(new File(outDir(), name + ".png"));
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("SHOT " + name + " " + w + "x" + h);
+    }
+
     /** Today has an off day in the seeded cycle; give it a worked shift so the attendance row shows. */
     static void workToday(MainActivity a) {
         String tk = a.key(a.today());
@@ -254,6 +270,36 @@ public class ShotTest {
             a.settings.page = SettingsScreen.PAGE_ROSTER;
             shot(a, "amoled-" + lang + "-roster");
         }
+    }
+
+    /**
+     * The battery offer as he will meet it: the row at the end of the Alerts card, and the one-time dialog that
+     * Android's own exemption needs a tap for. Both languages, and the maker's autostart path on a Xiaomi build.
+     */
+    @Test public void renderAwakeOffer() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, UiKit.THEME_INK);
+            seed(a);
+            seedPrev(a);
+            a.openSettings();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            a.settings.page = SettingsScreen.PAGE_ALERTS;
+            a.render();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            shotTall(a, "awake-" + lang, 2400);
+        }
+        MainActivity d = open("ar-rEG", UiKit.THEME_INK);
+        seed(d);
+        seedPrev(d);
+        d.offerAwake();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        android.app.AlertDialog latest = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("the one-time offer is a dialog he has to answer", latest);
+        shotDialog(latest, "awake-ar-dialog");
+        org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "MANUFACTURER", "Xiaomi");
+        org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "BRAND", "Redmi");
+        assertTrue("the brand is read without a permission", Awake.brandIs("xiaomi", "redmi", "poco"));
     }
 
     /** Every tab in the light theme, both languages: the screens that were only ever looked at in the dark. */

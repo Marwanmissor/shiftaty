@@ -177,6 +177,37 @@ public class MainActivity extends DialogLayer {
             runOnUiThread(this::render);
         });
         if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(this::openSettings);
+        sv.post(this::offerAwake);   // once, and only while there is something to grant
+    }
+
+    /**
+     * One offer, once, on the first run after install. Android will not lift battery saving for an app without a
+     * tap from him, so the app asks in its own words at the moment it is worth something, and never again.
+     */
+    void offerAwake() {
+        try {
+            if (Awake.exempt(this) || sp.getBoolean("battAsked", false)) return;
+            sp.edit().putBoolean("battAsked", true).apply();
+            LinearLayout box = dialogBox();
+            final AlertDialog dlg = styled(box);
+            box.addView(tv(Loc.s(R.string.batt_row), 19, CYAN, true));
+            box.addView(note(Loc.s(R.string.batt_hint)));
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            android.widget.TextView later = tv(Loc.s(R.string.batt_later), 15, MUTED, false);
+            later.setGravity(Gravity.CENTER);
+            later.setPadding(dp(8), dp(14), dp(8), dp(14));
+            later.setOnClickListener(v -> dlg.dismiss());
+            android.widget.TextView allow = tv(Loc.s(R.string.batt_allow), 15, android.graphics.Color.BLACK, true);
+            allow.setGravity(Gravity.CENTER);
+            allow.setBackground(btn(CYAN));
+            allow.setPadding(dp(8), dp(14), dp(8), dp(14));
+            allow.setOnClickListener(v -> { dlg.dismiss(); Awake.ask(this); });
+            row.addView(later, new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(allow, new LinearLayout.LayoutParams(0, -2, 1));
+            box.addView(row);
+            dlg.show();
+        } catch (Throwable ignored) {}
     }
 
     /** One small sun/moon icon (sun in light mode, moon in dark). Tap flips the theme in place. */

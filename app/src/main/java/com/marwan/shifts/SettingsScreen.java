@@ -1,5 +1,6 @@
 package com.marwan.shifts;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -1063,6 +1064,16 @@ class SettingsScreen {
         a.animNext = false;
     }
 
+    /** True on the makers that keep a second autostart switch outside Android's battery-saving list. */
+    static boolean oemAutoStart() {
+        try {
+            String m = (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).toLowerCase(java.util.Locale.US);
+            for (String k : new String[]{"xiaomi", "redmi", "poco", "oppo", "realme", "oneplus", "vivo", "iqoo", "samsung"})
+                if (m.contains(k)) return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     void alertsPage(LinearLayout root) {
         LinearLayout c = card();
         c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
@@ -1100,6 +1111,27 @@ class SettingsScreen {
                 a.rescheduleReminders();
             }
         });
+        // The phone's own battery saving is what actually kills alarms, and no app can lift it without a tap.
+        // The offer is only there while there is something to do: once the app is exempt it goes, and on a phone
+        // that keeps its own autostart switch the row becomes that step instead of repeating the first one.
+        boolean askExempt = !Awake.exempt(a);
+        Intent maker = askExempt ? null : Awake.autostart(a);
+        if (askExempt || maker != null) {
+            LinearLayout batt = new LinearLayout(a);
+            batt.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout bl = new LinearLayout(a);
+            bl.setGravity(Gravity.CENTER_VERTICAL);
+            bl.setMinimumHeight(a.dp(46));
+            bl.addView(a.tv(Loc.s(askExempt ? R.string.batt_row : R.string.batt_oem_row), 14, UiKit.TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
+            bl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, UiKit.MUTED, false));
+            batt.addView(bl);
+            batt.addView(a.note(Loc.s(askExempt ? R.string.batt_hint : R.string.batt_oem)));
+            batt.setOnClickListener(v -> { if (askExempt) Awake.ask(a); else Awake.open(a); });
+            a.pressFx(batt);
+            LinearLayout.LayoutParams battLp = new LinearLayout.LayoutParams(-1, -2);
+            battLp.topMargin = a.dp(14);
+            c.addView(batt, battLp);
+        }
         root.addView(c, fullLp());
     }
 

@@ -719,4 +719,10 @@
   <string name="tools_last_backup">"آخر نسخة احتياطية"</string>
   <string name="tools_backup_now">"احفظ نسخة الآن"</string>
   <string name="look_daynight">النهار والليل</string>
+  <string name="batt_row">"خلّي التطبيق صاحي عشان التنبيهات توصل في معادها"</string>
+  <string name="batt_hint">"أندرويد مش بيسيب التطبيق ياخد الاستثناء لوحده، فالضغطة عليك: دوس اسمح، وشفتاتي هيفضل شغال في الخلفية وتنبيه الصلاة مش هيتأخر."</string>
+  <string name="batt_allow">"اسمح"</string>
+  <string name="batt_later">"بعدين"</string>
+  <string name="batt_oem_row">"خطوة كمان على موبايلك: التشغيل التلقائي"</string>
+  <string name="batt_oem">"موبايلك ليه مفتاح تشغيل تلقائي لوحده، ومن غيره التنبيه ممكن يتأخر وهو نايم."</string>
 </resources>
