@@ -193,6 +193,17 @@ public class MainActivity extends DialogLayer {
         });
         if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(this::openSettings);
         sv.post(this::offerAwake);   // once, and only while there is something to grant
+        // the day sheet comes back where he left it, on the same shift, after a rotation
+        if (b != null && b.getString("openDay") != null) {
+            final String dk = b.getString("openDay");
+            final int dkind = b.getInt("openDayKind", -1), dhosp = b.getInt("openDayHosp", 0);
+            sv.post(() -> {
+                try {
+                    Calendar dd = PatternLearn.cal(dk);
+                    if (dd != null) dayDialog(dd, dkind, dhosp);
+                } catch (Throwable ignored) {}
+            });
+        }
     }
 
     /**
@@ -630,6 +641,12 @@ public class MainActivity extends DialogLayer {
         o.putBoolean("setOpen", settingsOpen);
         o.putStringArray("nav", nav.snapshot());
         o.putInt("setPage", settings == null ? SettingsScreen.PAGE_BOARD : settings.page);
+        // a day sheet that was open, with the shift he had picked in it: rotating used to throw both away
+        if (openDayKey != null) {
+            o.putString("openDay", openDayKey);
+            o.putInt("openDayKind", selKind);
+            o.putInt("openDayHosp", selHosp);
+        }
     }
     @Override protected void onNewIntent(android.content.Intent i) {
         super.onNewIntent(i);

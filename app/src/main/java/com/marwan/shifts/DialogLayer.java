@@ -113,12 +113,22 @@ abstract class DialogLayer extends ExportLayer {
         if (ShiftStore.replaces(l, kind, hosp)) armUndo(k); else undoSnap = null;
         putShift(k, l, kind, hosp);
     }
-    void dayDialog(final Calendar d) {
+    /** The day key of the open day sheet, or null. A rotation rebuilds the activity, and the sheet comes back. */
+    String openDayKey;
+
+    void dayDialog(final Calendar d) { dayDialog(d, -1, -1); }
+
+    /**
+     * The day sheet. rKind and rHosp are the shift it should open on when it is being put back after a rotation;
+     * -1 means "whatever the day already holds".
+     */
+    void dayDialog(final Calendar d, final int rKind, final int rHosp) {
         final String k = key(d);
         selKind = 0; selHosp = sp.getInt("lasthosp", 0); picked = false;
         // open on the shift that is already on that day, so opening a day and pressing Save changes nothing
         List<int[]> ex = shiftsOn(k);
         if (!ex.isEmpty()) { selKind = ex.get(0)[0]; selHosp = off(selKind) ? 0 : ex.get(0)[1]; }
+        if (rKind >= 0) { selKind = rKind; selHosp = off(rKind) ? 0 : Math.max(0, rHosp); }
         final LinearLayout box = dialogBox();
         // the sheet draws the day as a bottom sheet, not a floating card: the screen's full width, docked at the
         // foot, and rounded at the top corners only
@@ -130,6 +140,9 @@ abstract class DialogLayer extends ExportLayer {
         box.setPadding(dp(18), dp(14), dp(18), dp(18) + insetBottom);
         final AlertDialog dlg = styledZoom(box, k);
         buildDay(box, d, k, dlg);
+        // a rotation must not leave the app believing a sheet is open when it is not
+        openDayKey = k;
+        dlg.setOnDismissListener(x -> { if (k.equals(openDayKey)) openDayKey = null; });
         dlg.show();
         android.view.Window w = dlg.getWindow();
         w.setGravity(Gravity.BOTTOM);
