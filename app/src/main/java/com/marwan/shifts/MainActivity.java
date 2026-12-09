@@ -168,7 +168,7 @@ public class MainActivity extends DialogLayer {
         render();
         final Context appc = getApplicationContext();
         WORK.execute(() -> {
-            try { Reminder.scheduleDaily(appc); Reminder.rescheduleAll(appc); Reminder.scheduleMidnight(appc); ShiftWidget.refresh(appc); } catch (Exception ignored) {}
+            try { Reminder.scheduleDaily(appc); Reminder.schedulePrayers(appc); Reminder.rescheduleAll(appc); Reminder.scheduleMidnight(appc); ShiftWidget.refresh(appc); } catch (Exception ignored) {}
         });
         // the twice a day trip to the network: the release check and the prayer month, off the main thread
         WORK.execute(() -> {

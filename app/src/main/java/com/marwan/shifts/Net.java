@@ -25,8 +25,15 @@ final class Net {
         try {
             ConnectivityManager cm = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
             if (cm == null) return false;
-            NetworkInfo n = cm.getActiveNetworkInfo();
-            return n != null && n.isConnected();
+            // getActiveNetworkInfo and NetworkInfo are deprecated since API 29; the capability check is the live one
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                android.net.Network n = cm.getActiveNetwork();
+                if (n == null) return false;
+                android.net.NetworkCapabilities cap = cm.getNetworkCapabilities(n);
+                return cap != null && cap.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            }
+            NetworkInfo ni = cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected();
         } catch (Throwable t) { return false; }
     }
 
