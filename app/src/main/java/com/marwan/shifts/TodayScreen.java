@@ -21,8 +21,11 @@ class TodayScreen extends Screen {
                 + " " + MainActivity.ar(td.get(Calendar.YEAR));
         root.addView(headerRow(greet, title, Hijri.label(td), iconBtnGlyph(Glyphs.GEAR, Loc.s(R.string.k76), v -> a.openSettings())));
         root.addView(basmala(root));
+        root.addView(prayerCard(td));
         root.addView(hero(g, ps, pe, td));
         root.addView(todayCard(td));
+        View nap = napCard(td);
+        if (nap != null) root.addView(nap);
         root.addView(nextCard(td));
         root.addView(weekStrip(td));
         View ec = a.qk.emptyCard(pe, td, g.cnt);
@@ -315,5 +318,154 @@ class TodayScreen extends Screen {
         }
         wrap.addView(row);
         return wrap;
+    }
+
+    // ---------- prayer times ----------
+
+    /** "9-12-2026" as he reads a date: «٩ ديسمبر». */
+    String fetched(String dmy) {
+        String[] p = dmy.split("-");
+        if (p.length < 3) return dmy;
+        try {
+            int d = Integer.parseInt(p[0]), m = Integer.parseInt(p[1]) - 1;
+            if (m < 0 || m > 11) return dmy;
+            return MainActivity.ar(d) + " " + MainActivity.MONTHS[m];
+        } catch (RuntimeException e) { return dmy; }
+    }
+
+    /**
+     * مواقيت الصلاة: the five times of the day the screen is showing, the next one lit, and one plain line
+     * saying how fresh they are. The times are never computed on the phone: they are the ones the source gave.
+     */
+    View prayerCard(Calendar td) {
+        LinearLayout c = a.card(0);
+        LinearLayout h = new LinearLayout(a);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.addView(a.tv(Loc.s(R.string.pray_card_title), UiKit.T_SMALL, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
+        h.addView(a.tv(Loc.s(R.string.pray_city_cairo) + " · " + Loc.s(R.string.pray_method_eg), UiKit.T_MICRO, MainActivity.MUTED, false));
+        c.addView(h);
+        String[] t = PrayerCache.day(a.sp, PrayerCache.key(td));
+        if (t == null) {
+            TextView n = a.tv(Loc.s(R.string.pray_none), UiKit.T_SMALL, MainActivity.MUTED, false);
+            n.setPadding(0, dp(8), 0, dp(2));
+            c.addView(n);
+            return c;
+        }
+        Calendar now = Calendar.getInstance();
+        int nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        boolean isToday = MainActivity.key(td).equals(MainActivity.key(a.today()));
+        int nx = isToday ? Prayer.next(t, nowMin) : -1;
+        LinearLayout row = new LinearLayout(a);
+        row.setPadding(0, dp(9), 0, 0);
+        for (int i = 0; i < t.length; i++) {
+            final int pi = i;
+            boolean on = i == nx;
+            LinearLayout col = new LinearLayout(a);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_HORIZONTAL);
+            col.setPadding(dp(1), dp(7), dp(1), dp(7));
+            if (on) col.setBackground(Glass.surface(14, MainActivity.CYAN, 1f));
+            TextView nm = a.tv(Loc.s(Reminder.prayerName(i)), UiKit.T_MICRO, on ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.MUTED, true);
+            nm.setGravity(Gravity.CENTER);
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            final String clock = Loc.en ? Prayer.fmt12(t[i], false) : Extras.arDigits(Prayer.fmt12(t[i], true));
+            TextView tm = a.tv(clock, UiKit.T_BODY, MainActivity.TXT, true);
+            tm.setGravity(Gravity.CENTER);
+            tm.setSingleLine(true);
+            col.addView(nm);
+            col.addView(tm);
+            col.setContentDescription(Loc.s(Reminder.prayerName(i)) + " " + clock);
+            col.setOnClickListener(v -> prayerAlert(pi));
+            a.pressFx(col);
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1);
+            cp.setMargins(dp(2), 0, dp(2), 0);
+            row.addView(col, cp);
+        }
+        c.addView(row);
+        String upd = a.sp.getString(PrayerCache.K_UPDATED, "");
+        TextView f = a.tv(upd.length() == 0 ? Loc.s(R.string.pray_none) : Loc.f(R.string.pray_updated, fetched(upd)), UiKit.T_MICRO, MainActivity.MUTED, false);
+        f.setPadding(0, dp(7), 0, 0);
+        c.addView(f);
+        return c;
+    }
+
+    /** One prayer's two choices: the alert at its time, and the optional half hour before it. */
+    void prayerAlert(final int i) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(4), dp(2), dp(4), 0);
+        final boolean[] on = {Reminder.prayOn(a.sp, i)};
+        box.addView(a.switchRow(Loc.s(R.string.pray_alert_at), on, () -> {
+            a.sp.edit().putBoolean("prayOn" + i, on[0]).apply();
+            a.rescheduleReminders();
+        }));
+        final boolean[] pre = {Reminder.prayPre(a.sp, i)};
+        box.addView(a.switchRow(Loc.s(R.string.pray_alert_pre), pre, () -> {
+            a.sp.edit().putBoolean("prayPre" + i, pre[0]).apply();
+            a.rescheduleReminders();
+        }));
+        new android.app.AlertDialog.Builder(a)
+            .setTitle(Loc.f(R.string.pray_alert_title, Loc.s(Reminder.prayerName(i))))
+            .setView(box)
+            .setPositiveButton(Loc.s(R.string.s38), null)
+            .show();
+    }
+
+    // ---------- the nap ----------
+
+    /**
+     * التشفت: the three hour window inside a night shift, chosen for that one shift. Only a shift that runs into
+     * the night has one, and the card is not drawn at all on a day shift, so the option never appears where it
+     * cannot apply.
+     */
+    View napCard(Calendar td) {
+        Calendar d = null;
+        int[] s = null;
+        for (int[] x : a.shiftsOnL("d_", MainActivity.key(td)))
+            if (ShiftStore.napAllowed(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) { d = td; s = x; break; }
+        if (s == null) {                      // last night's shift, when it is still running into this morning
+            Calendar y = (Calendar) td.clone();
+            y.add(Calendar.DAY_OF_MONTH, -1);
+            for (int[] x : a.shiftsOnL("d_", MainActivity.key(y)))
+                if (ShiftStore.napAllowed(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) { d = y; s = x; break; }
+        }
+        if (s == null) return null;
+        final String k = MainActivity.key(d);
+        final int kind = s[0], hosp = s[1], cur = ShiftStore.napOf(s);
+        LinearLayout c = a.card(0);
+        LinearLayout h = new LinearLayout(a);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.addView(a.tv(Loc.s(R.string.nap_card_title), UiKit.T_SMALL, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
+        h.addView(a.tv(MainActivity.KIND_NAME[kind] + " · " + a.hospName(hosp), UiKit.T_MICRO, a.hospText(hosp), true));
+        c.addView(h);
+        Glass.Segment seg = new Glass.Segment(a,
+                new String[]{Loc.s(R.string.nap_none), Loc.s(R.string.nap_window_1), Loc.s(R.string.nap_window_2)},
+                new int[]{MainActivity.MUTED, MainActivity.MAG, MainActivity.MAG},
+                cur < 0 ? 0 : cur + 1, i -> setNap(k, kind, hosp, i - 1));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, dp(30));
+        slp.topMargin = dp(10);
+        c.addView(seg, slp);
+        String tot = Loc.f(R.string.nap_total, a.numLoc(MainActivity.KIND_HOURS[kind]), a.numLoc(cur < 0 ? 0 : ShiftStore.NAP_HOURS));
+        TextView tl = a.tv(tot, UiKit.T_SMALL, cur < 0 ? MainActivity.MUTED : MainActivity.MAG, true);
+        tl.setPadding(0, dp(8), 0, 0);
+        c.addView(tl);
+        TextView note = a.tv(Loc.s(R.string.nap_note), UiKit.T_MICRO, MainActivity.MUTED, false);
+        note.setPadding(0, dp(3), 0, 0);
+        c.addView(note);
+        return c;
+    }
+
+    /** Writes the nap on that shift only; the rest of the day, and every other day, is untouched. */
+    void setNap(String k, int kind, int hosp, int nap) {
+        List<int[]> l = a.shiftsOnL("d_", k);
+        for (int i = 0; i < l.size(); i++) {
+            int[] x = l.get(i);
+            if (x[0] != kind || x[1] != hosp) continue;
+            l.set(i, ShiftStore.withNap(x, nap));
+            a.saveShifts(k, l);
+            a.render();
+            return;
+        }
     }
 }

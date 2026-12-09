@@ -179,7 +179,7 @@ abstract class DialogLayer extends ExportLayer {
                         sb3.setContentDescription(ST_NAME[q]);
                         sb3.setOnClickListener(v -> {
                             int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
-                            l.set(fi, new int[]{s[0], s[1], nq});
+                            l.set(fi, new int[]{s[0], s[1], nq, s.length > 3 ? s[3] : -1});
                             saveShifts(k, l);
                             render();
                             if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s[0], s[1], nq}); }
@@ -188,6 +188,27 @@ abstract class DialogLayer extends ExportLayer {
                         sr.addView(sb3, weight());
                     }
                     box.addView(sr);
+                }
+                // التشفت: the same three choices the card on اليوم offers, on the day being edited
+                if (ShiftStore.napAllowed(s[0])) {
+                    String[] nl = {Loc.s(R.string.nap_none), Loc.s(R.string.nap_window_1), Loc.s(R.string.nap_window_2)};
+                    final int cn = ShiftStore.napOf(s);
+                    LinearLayout nr = new LinearLayout(this);
+                    for (int q = 0; q < 3; q++) {
+                        final int nq2 = q - 1;
+                        TextView nb = pill(nl[q], nq2 < 0 ? MUTED : MAG, cn == nq2 || (cn < 0 && nq2 < 0));
+                        nb.setTextSize(12); nb.setPadding(dp(2), dp(6), dp(2), dp(6)); nb.setMinimumHeight(dp(44));
+                        nb.setContentDescription(nl[q]);
+                        nb.setOnClickListener(v -> {
+                            l.set(fi, ShiftStore.withNap(s, nq2));
+                            saveShifts(k, l); render(); buildDay(box, d, k, dlg);
+                        });
+                        nr.addView(nb, weight());
+                    }
+                    TextView nlab = tv(Loc.s(R.string.nap_card_title), 12, MUTED, false);
+                    nlab.setPadding(0, dp(6), 0, 0);
+                    box.addView(nlab);
+                    box.addView(nr);
                 }
             }
         }

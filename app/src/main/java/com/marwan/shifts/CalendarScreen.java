@@ -92,6 +92,124 @@ class CalendarScreen extends Screen {
         hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
         root.addView(hint);
         if (a.selMode) selectionBar();
+        if (!a.reqMode) maybePattern(td, ps);
+    }
+
+    // ---------- the learned pattern ----------
+
+    /** The month this screen has already offered in this session, so a rebuild cannot ask twice. */
+    String asked;
+
+    /**
+     * Offers the learned pattern once, at the start of a month, over the month screen. It never writes anything on
+     * its own: the sheet is the only place that fills, and only when he taps.
+     */
+    void maybePattern(Calendar td, Calendar ps) {
+        if (!a.sp.getBoolean("patOn", true)) return;
+        if (ps.get(Calendar.YEAR) != td.get(Calendar.YEAR) || ps.get(Calendar.MONTH) != td.get(Calendar.MONTH)) return;
+        final String mk = Sync.monthKey(ps);
+        if (mk.equals(a.sp.getString("patDismissMonth", "")) || mk.equals(asked)) return;
+        if (td.get(Calendar.DAY_OF_MONTH) > 10) return;          // the start of the month, not the middle of it
+        List<String> empty = new ArrayList<>();
+        Calendar c = (Calendar) ps.clone();
+        while (c.get(Calendar.MONTH) == ps.get(Calendar.MONTH) && c.get(Calendar.YEAR) == ps.get(Calendar.YEAR)) {
+            String k = MainActivity.key(c);
+            if (a.shiftsOnL("d_", k).isEmpty()) empty.add(k);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        if (empty.isEmpty()) return;
+        String[] w = PatternLearn.window(mk);
+        List<PatternLearn.Day> days = new ArrayList<>();
+        Calendar wc = PatternLearn.cal(w[0]);
+        int n = PatternLearn.daysBetween(w[0], w[1]);
+        for (int i = 0; i <= n; i++, wc.add(Calendar.DAY_OF_MONTH, 1)) {
+            String k = PatternLearn.key(wc);
+            for (int[] x : a.shiftsOnL("d_", k))
+                if (!MainActivity.off(x[0])) days.add(new PatternLearn.Day(k, x[0], x[1], x.length > 2 ? x[2] : 0));
+        }
+        PatternLearn.Result r = PatternLearn.learn(days, mk, empty);
+        if (!r.ok || r.fill == 0) return;
+        asked = mk;
+        patternSheet(r, mk, ps);
+    }
+
+    /** «٣ ديسمبر» from a day key. */
+    String dayShort(String k) {
+        String[] p = k.split("-");
+        if (p.length < 3) return k;
+        try { return MainActivity.ar(Integer.parseInt(p[2])) + " " + MainActivity.MONTHS[Integer.parseInt(p[1]) - 1]; }
+        catch (RuntimeException e) { return k; }
+    }
+
+    View fig(String label, String value) {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView v = a.tv(value, UiKit.T_TITLE, MainActivity.TXT, true);
+        v.setGravity(Gravity.CENTER);
+        TextView l = a.tv(label, UiKit.T_MICRO, MainActivity.MUTED, false);
+        l.setGravity(Gravity.CENTER);
+        col.addView(v);
+        col.addView(l);
+        return col;
+    }
+
+    void patternSheet(final PatternLearn.Result r, final String mk, Calendar ps) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        android.graphics.drawable.GradientDrawable sheet = new android.graphics.drawable.GradientDrawable();
+        sheet.setColor(UiKit.CARD);
+        sheet.setCornerRadius(dp(26));
+        sheet.setStroke(Math.max(1, dp(1)), MainActivity.MAG);
+        box.setBackground(sheet);
+        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        box.addView(a.tv(Loc.f(R.string.pat_title, MainActivity.MONTHS[ps.get(Calendar.MONTH)]), UiKit.T_TITLE, MainActivity.MAG, true));
+        TextView learned = a.tv(Loc.s(R.string.pat_learned), UiKit.T_MICRO, MainActivity.MUTED, false);
+        learned.setPadding(0, dp(3), 0, 0);
+        box.addView(learned);
+        TextView cy = a.tv(Loc.f(R.string.pat_cycle, a.numLoc(r.cycle), r.start.length() > 0 ? dayShort(r.start) : "—"), UiKit.T_SMALL, MainActivity.TXT, false);
+        cy.setPadding(0, dp(9), 0, 0);
+        box.addView(cy);
+        LinearLayout row = new LinearLayout(a);
+        row.setPadding(0, dp(11), 0, 0);
+        row.addView(fig(Loc.s(R.string.pat_match), a.numLoc(Math.round(r.match * 100)) + "%"), a.weight());
+        row.addView(fig(Loc.s(R.string.pat_fill_days), Loc.plural(r.fill, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)), a.weight());
+        row.addView(fig(Loc.s(R.string.pat_unsure), Loc.plural(r.unsure, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)), a.weight());
+        box.addView(row);
+        LinearLayout br = new LinearLayout(a);
+        br.setPadding(0, dp(12), 0, 0);
+        TextView fill = a.pill(Loc.s(R.string.pat_fill), MainActivity.GREEN, true);
+        fill.setMinimumHeight(dp(40));
+        fill.setOnClickListener(v -> fillPattern(r, mk));
+        TextView no = a.pill(Loc.s(R.string.pat_not_now), MainActivity.MUTED, false);
+        no.setMinimumHeight(dp(40));
+        no.setOnClickListener(v -> { a.sp.edit().putString("patDismissMonth", mk).apply(); a.render(); });
+        br.addView(fill, a.weight());
+        br.addView(no, a.weight());
+        box.addView(br);
+        TextView note = a.tv(Loc.s(R.string.pat_undo_note), UiKit.T_MICRO, MainActivity.MUTED, false);
+        note.setPadding(0, dp(8), 0, 0);
+        box.addView(note);
+        a.setOverlay(box, 74);
+    }
+
+    /** Writes the empty days the cycle names, as one change, with the whole month restorable in one tap. */
+    void fillPattern(final PatternLearn.Result r, final String mk) {
+        final List<String> days0 = new ArrayList<>(r.fills.keySet());
+        final java.util.LinkedHashMap<String, String> snap = a.snapDays(days0);
+        a.beginBatch();
+        try {
+            for (java.util.Map.Entry<String, int[]> e : r.fills.entrySet()) {
+                List<int[]> l = a.shiftsOnL("d_", e.getKey());
+                a.putShift(e.getKey(), l, e.getValue()[0], e.getValue()[1]);
+                a.saveShifts(e.getKey(), l, false);
+            }
+        } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
+        a.syncOut();
+        a.sp.edit().putString("patDismissMonth", mk).apply();
+        a.render();
+        a.showUndo(Loc.f(R.string.pat_filled, Loc.plural(days0.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)),
+                () -> a.restoreSnap(snap, days0));
     }
 
     void clearWishes() {

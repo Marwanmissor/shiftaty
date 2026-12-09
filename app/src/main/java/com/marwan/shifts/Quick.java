@@ -85,7 +85,7 @@ class Quick {
             if (x[0] != kind || x[1] != hosp) continue;
             int cur = x.length > 2 ? x[2] : 0;
             int next = ShiftStore.toggle(cur, bit);
-            l.set(i, new int[]{kind, hosp, next});
+            l.set(i, new int[]{kind, hosp, next, x.length > 3 ? x[3] : -1});
             a.saveShifts(k, l);
             a.render();
             if (ShiftStore.has(next, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) a.noteDialog(d, k, new int[]{kind, hosp, next});

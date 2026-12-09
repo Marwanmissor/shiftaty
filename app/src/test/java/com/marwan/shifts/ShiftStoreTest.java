@@ -15,20 +15,20 @@ public class ShiftStoreTest {
     @Test public void parseDropsInactiveHospitalsButKeepsOff() {
         List<int[]> r = ShiftStore.parse("00,13,41", act("0"));   // day@0, night@1 (inactive), leave
         assertEquals(2, r.size());
-        assertArrayEquals(new int[]{0, 0, 0}, r.get(0));
+        assertArrayEquals(new int[]{0, 0, 0, -1}, r.get(0));
         // the leave type is gone in 4.4.2: the day reads as off and keeps the leave mark
-        assertArrayEquals(new int[]{3, 1, ShiftStore.ST_LEAVE}, r.get(1));
+        assertArrayEquals(new int[]{3, 1, ShiftStore.ST_LEAVE, -1}, r.get(1));
     }
 
     @Test public void parseReadsStatusAndClampsBadStatus() {
         // old one-digit status: 3 used to mean deducted and now maps to its bit (4)
         List<int[]> r = ShiftStore.parse("003,019", act("0,1"));
-        assertArrayEquals(new int[]{0, 0, ShiftStore.ST_DEDUCT}, r.get(0));
-        assertArrayEquals(new int[]{0, 1, 0}, r.get(1));   // old status 9 is invalid -> 0
+        assertArrayEquals(new int[]{0, 0, ShiftStore.ST_DEDUCT, -1}, r.get(0));
+        assertArrayEquals(new int[]{0, 1, 0, -1}, r.get(1));   // old status 9 is invalid -> 0
         // new two-digit mask: 17 = arrived early + leave is read as written
         List<int[]> n = ShiftStore.parse("0017,0032", act("0"));
-        assertArrayEquals(new int[]{0, 0, 17}, n.get(0));
-        assertArrayEquals(new int[]{0, 0, ShiftStore.ST_ABSENT}, n.get(1));
+        assertArrayEquals(new int[]{0, 0, 17, -1}, n.get(0));
+        assertArrayEquals(new int[]{0, 0, ShiftStore.ST_ABSENT, -1}, n.get(1));
     }
 
     @Test public void statusTogglesAndDroppedLeftFine() {

@@ -11,6 +11,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 
 /**
@@ -96,6 +97,77 @@ class SettingsScreen {
         rl.topMargin = dp(10);
         row.setLayoutParams(rl);
         return row;
+    }
+
+    /** A stored millisecond stamp as he reads a time: «النهاردة ٠٨:١٠», or the day and the time. */
+    String when(long ms) {
+        if (ms <= 0) return Loc.s(R.string.upd_never);
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ms);
+        Calendar td = Calendar.getInstance();
+        String hm = String.format(java.util.Locale.US, "%02d:%02d", c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE));
+        if (!Loc.en) hm = Extras.arDigits(hm);
+        if (c.get(Calendar.YEAR) == td.get(Calendar.YEAR) && c.get(Calendar.DAY_OF_YEAR) == td.get(Calendar.DAY_OF_YEAR))
+            return Loc.f(R.string.upd_today, hm);
+        return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)] + " · " + hm;
+    }
+
+    /**
+     * التحديثات: the version running, what the last check found, and the one button that acts on it. Nothing here
+     * talks to the network on the main thread, and nothing installs anything without him tapping.
+     */
+    LinearLayout updateCard() {
+        LinearLayout c = card();
+        final boolean err = a.sp.getBoolean(Sync.A_ERR, false);
+        final boolean found = a.sp.getBoolean(Sync.A_FOUND, false);
+        final long at = a.sp.getLong(Sync.A_AT, 0);
+        final String tag = a.sp.getString(Sync.A_TAG, "");
+        final String body = a.sp.getString(Sync.A_BODY, "");
+        final long size = a.sp.getLong(Sync.A_SIZE, 0);
+        c.addView(head(Glyphs.CYCLE, Loc.s(R.string.upd_title), a.updChecking ? Loc.s(R.string.upd_checking) : a.ver(), UiKit.MUTED));
+        c.addView(kv(Loc.s(R.string.upd_current), a.ver()));
+        String state;
+        int col;
+        if (found && tag.length() > 0) { state = Loc.f(R.string.upd_available, Version.plain(tag)); col = MainActivity.GREEN; }
+        else if (err) { state = Loc.s(R.string.upd_offline); col = MainActivity.AMBER; }
+        else if (at > 0) { state = Loc.s(R.string.upd_latest); col = MainActivity.GREEN; }
+        else { state = Loc.s(R.string.upd_checking); col = UiKit.MUTED; }
+        TextView st = txt(state, UiKit.T_SMALL, col, true);
+        st.setPadding(dp(2), dp(7), dp(2), 0);
+        c.addView(st);
+        if (err && at > 0) {
+            TextView h = txt(Loc.s(R.string.upd_offline_hint), 10.5f, UiKit.MUTED, false);
+            h.setPadding(dp(2), dp(2), dp(2), 0);
+            c.addView(h);
+        }
+        if (found && body.length() > 0) {
+            TextView w = txt(Loc.s(R.string.upd_whatsnew), 10.5f, UiKit.MUTED, true);
+            w.setPadding(dp(2), dp(9), dp(2), 0);
+            c.addView(w);
+            TextView bd = txt(body, UiKit.T_SMALL, UiKit.TXT, false);
+            bd.setPadding(dp(2), dp(2), dp(2), 0);
+            c.addView(bd);
+        }
+        if (found && size > 0) {
+            TextView sz = txt(Loc.f(R.string.upd_mb, a.numLoc(Math.round(size / 10485.76) / 100.0)), 10.5f, UiKit.MUTED, false);
+            sz.setPadding(dp(2), dp(4), dp(2), 0);
+            c.addView(sz);
+        }
+        LinearLayout br = new LinearLayout(a);
+        br.setPadding(0, dp(10), 0, 0);
+        TextView go = a.pill(a.updChecking ? Loc.s(R.string.upd_checking) : Loc.s(found ? R.string.upd_download : R.string.upd_check),
+                found ? MainActivity.GREEN : MainActivity.CYAN, true);
+        go.setMinimumHeight(dp(38));
+        go.setOnClickListener(v -> {
+            if (a.updChecking) return;
+            if (found) a.installUpdate(); else a.checkUpdates();
+        });
+        br.addView(go, a.weight());
+        c.addView(br);
+        TextView lc = txt(Loc.f(R.string.upd_last_check, when(at)), 10.5f, UiKit.MUTED, false);
+        lc.setPadding(dp(2), dp(7), dp(2), 0);
+        c.addView(lc);
+        return c;
     }
 
     View divider() {
@@ -233,6 +305,10 @@ class SettingsScreen {
         }
         root.addView(lookCard(), fullLp());
         root.addView(backupCard(), fullLp());
+        TextView ul = txt(Loc.f(R.string.upd_new_section, Loc.en ? a.ver() : Extras.arDigits(a.ver())), 11, UiKit.MUTED, true);
+        ul.setPadding(dp(6), dp(14), dp(6), 0);
+        root.addView(ul);
+        root.addView(updateCard(), fullLp());
         root.addView(footer());
     }
 
