@@ -57,7 +57,7 @@ class ToolsScreen extends Screen {
                 UiKit.lum(MainActivity.CYAN) ? 0xFF000000 : 0xFFFFFFFF, true);
         go.setGravity(Gravity.CENTER);
         go.setPadding(dp(11), dp(7), dp(11), dp(7));
-        go.setBackground(UiKit.M.flat ? a.box(MainActivity.CYAN, 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.CYAN));
+        go.setBackground(UiKit.M.flat ? a.box(UiKit.solid(MainActivity.CYAN), 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.CYAN));
         go.setOnClickListener(v -> a.backup());
         a.pressFx(go);
         top.addView(go);

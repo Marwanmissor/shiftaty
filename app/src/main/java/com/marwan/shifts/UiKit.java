@@ -48,6 +48,8 @@ abstract class UiKit extends Activity {
     static int BG = 0xFF070B14, CARD = 0xFF0E1626, CYAN = 0xFF00F0FF, MAG = 0xFFFF2BD6, AUR3 = 0xFF7C5CFF,
             TXT = 0xFFE6F1FF, MUTED = 0xFF7A8BA8, LINE = 0xFF1B2A44, FROST = 0xFFFFFFFF, DEEP = 0xFF0A1220, HDR = 0xFF16233A, GREEN = 0xFF39FF88, AMBER = 0xFFFFB020;
     static boolean LIGHT = false;
+    /** The theme on screen: a helper has to tell a direction's night side from one of the old dark rows. */
+    static int CUR = 0;
     /** True black theme: pure #000 surfaces so OLED pixels switch off, and no moving background. */
     static boolean AMOLED = false;
     /** True when the phone (and so the app) is laid out right to left. */
@@ -360,6 +362,7 @@ abstract class UiKit extends Activity {
         M = th.m;
         T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display; T_NUM = M.num;
         LIGHT = th.light;
+        CUR = t;
         AMOLED = th.amoled;
         RTL = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         ST_COL[0] = GREEN; ST_COL[1] = AMBER; ST_COL[2] = LIGHT ? 0xFFC2403F : 0xFFD9605E;
@@ -515,6 +518,22 @@ abstract class UiKit extends Activity {
     static int inkOnSolid(int fill) {
         return contrast(0xFF000000, fill) >= contrast(0xFFFFFFFF, fill) ? 0xFF000000 : 0xFFFFFFFF;
     }
+    /**
+     * The accent used as a fill. A direction's night side lifts its accent until it can be read as text, and a fill
+     * of that lifted value goes pale with dark ink on it, which is a second look rather than the same one after dark.
+     * A fill keeps the hue at the value white ink needs, so both sides of a direction fill with the same colour, and
+     * the lifted value stays for the thin jobs: text, a hairline, a bar, an outline.
+     */
+    static int solid(int c) {
+        if (LIGHT || CUR < THEME_CALM_GLASS) return c;
+        int r = Color.red(c), g = Color.green(c), b = Color.blue(c);
+        for (float f = 0.92f; f > 0.1f; f -= 0.03f) {
+            int t = Color.rgb((int) (r * f), (int) (g * f), (int) (b * f));
+            if (contrast(t, 0xFFFFFFFF) >= 6.0) return t;
+        }
+        return c;
+    }
+
     static double contrast(int a, int b) {
         double la = relLum(a), lb = relLum(b);
         return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
@@ -706,11 +725,12 @@ abstract class UiKit extends Activity {
         return v;
     }
     /** Primary action button background: glossy solid colour. */
-    android.graphics.drawable.Drawable btn(int color) { return Glass.accent(16, color); }
+    android.graphics.drawable.Drawable btn(int color) { return Glass.accent(16, solid(color)); }
     /** Selected pills are solid glossy colour, unselected ones are clear glass with coloured text. */
     void setPillOn(TextView v, int color, boolean on) {
-        v.setBackground(on ? Glass.accent(16, color) : chipOff());
-        v.setTextColor(on ? (lum(color) ? Color.BLACK : Color.WHITE) : txtOn(color));
+        int fill = solid(color);
+        v.setBackground(on ? Glass.accent(16, fill) : chipOff());
+        v.setTextColor(on ? inkOnSolid(fill) : txtOn(color));
     }
     /** Off-state chip and switch track: a plain matte grey that stays visible on the light theme too. */
     android.graphics.drawable.Drawable chipOff() {
@@ -776,14 +796,14 @@ abstract class UiKit extends Activity {
         kp.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
         kp.setMargins(dp(2), 0, dp(2), 0);
         track.addView(knob, kp);
-        track.setBackground(st[0] ? Glass.accent(11, GREEN) : trackOff());
+        track.setBackground(st[0] ? Glass.accent(11, solid(GREEN)) : trackOff());
         row.addView(track, new LinearLayout.LayoutParams(dp(40), dp(22)));
         row.setOnClickListener(v -> {
             st[0] = !st[0];
             android.widget.FrameLayout.LayoutParams q = (android.widget.FrameLayout.LayoutParams) knob.getLayoutParams();
             q.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
             knob.setLayoutParams(q);
-            track.setBackground(st[0] ? Glass.accent(11, GREEN) : trackOff());
+            track.setBackground(st[0] ? Glass.accent(11, solid(GREEN)) : trackOff());
             if (onChange != null) onChange.run();
         });
         pressFx(row);
