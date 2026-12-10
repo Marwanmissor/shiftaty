@@ -124,20 +124,28 @@ class TodayScreen extends Screen {
         body.setPadding(0, dp(8), 0, 0);
         LinearLayout left = new LinearLayout(a);
         left.setOrientation(LinearLayout.VERTICAL);
-        // the two clock times are wrapped in an LTR run: without it the Arabic paragraph reverses them and the
-        // shift reads 08:00 to 20:00 instead of 20:00 to 08:00
-        String times = "\u202A(" + hhmm(ShiftStore.START_MIN[s[0]]) + " – " + hhmm(ShiftStore.END_MIN[s[0]]) + ")\u202C";
-        TextView big = a.tv(MainActivity.KIND_NAME[s[0]] + "  " + times, UiKit.T_DISPLAY, MainActivity.TXT, true);
-        big.setTypeface(Fonts.title());
-        // one line that shrinks and then clips inside its own box: with a max-line count only, a long shift line
-        // drew straight over the countdown beside it
-        big.setMaxLines(1);
-        big.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        big.setIncludeFontPadding(false);
-        if (android.os.Build.VERSION.SDK_INT >= 26)
-            big.setAutoSizeTextTypeUniformWithConfiguration(Math.max(14, UiKit.T_TITLE - 6), UiKit.T_DISPLAY, 1,
-                    android.util.TypedValue.COMPLEX_UNIT_SP);
-        left.addView(big);
+        // the two clock times get a box of their own set left to right: the isolate wrapped around them inside an
+        // Arabic paragraph is not honoured on his phone, so a shift running 20:00 to 08:00 printed as
+        // "(08:00 - 20:00)" while the countdown beside it ended at 08:00. The name keeps the paragraph direction
+        // of the screen; only the numbers are pinned.
+        LinearLayout shiftLine = new LinearLayout(a);
+        shiftLine.setGravity(Gravity.CENTER_VERTICAL);
+        TextView kindTv = a.tv(MainActivity.KIND_NAME[s[0]], UiKit.T_DISPLAY, MainActivity.TXT, true);
+        kindTv.setTypeface(Fonts.title());
+        kindTv.setMaxLines(1);
+        kindTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        kindTv.setIncludeFontPadding(false);
+        shiftLine.addView(kindTv);
+        TextView timesTv = a.tv("(" + hhmm(ShiftStore.START_MIN[s[0]]) + " – " + hhmm(ShiftStore.END_MIN[s[0]]) + ")",
+                UiKit.T_TITLE, MainActivity.MUTED, false);
+        timesTv.setTextDirection(View.TEXT_DIRECTION_LTR);
+        timesTv.setGravity(Gravity.CENTER_VERTICAL);
+        timesTv.setMaxLines(1);
+        timesTv.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+        tlp.setMarginStart(dp(10));
+        shiftLine.addView(timesTv, tlp);
+        left.addView(shiftLine);
         int wd = (day.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         String dl = MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH)) + " "
                 + MainActivity.MONTHS[day.get(Calendar.MONTH)] + "  ·  "
