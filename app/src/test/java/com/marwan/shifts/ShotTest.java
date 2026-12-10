@@ -1016,6 +1016,17 @@ public class ShotTest {
             a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12)
                     .putInt("htl_1", 120).putInt("htu_1", 12).commit();
             nightToday(a, -1);
+            if (variant == 4) {
+                // the panel is where the attendance chips live, and a selected one is the state he reported as
+                // unreadable in dark mode: the render carries one so the label can be checked in pixels
+                String tk = a.key(a.today());
+                List<int[]> tl = a.shiftsOnL("d_", tk);
+                if (!tl.isEmpty()) {
+                    int[] s0 = tl.get(0);
+                    tl.set(0, new int[]{s0[0], s0[1], ShiftStore.ST_EARLY, s0.length > 3 ? s0[3] : -1});
+                    a.saveShifts(tk, tl);
+                }
+            }
             a.tab = 0;
             shot(a, name);
         } finally {
