@@ -582,7 +582,7 @@
   <string name="pat_week_line">"آخر ٣ شهور: %1$s %2$s"</string>
   <string name="stat_mom">"شهر لشهر"</string>
   <string name="stat_rest">"الراحة والإجهاد"</string>
-  <string name="stat_in_target">"محسوبة في الإجمالي"</string>
+  <string name="stat_in_target">"محسوبة في المجدول"</string>
   <string name="stat_rest_avg">"متوسط الراحة بين الشيفتات: %1$s"</string>
   <string name="stat_rest_note">"منها %1$s نوم داخل الشيفت"</string>
   <string name="stat_tight">"مشدود"</string>
@@ -600,7 +600,8 @@
   <string name="pat_week_span">"%1$s \u2013 %2$s"</string>
   <string name="pat_week_span_ar">"\u0645\u0646 %1$s \u0625\u0644\u0649 %2$s"</string>
   <string name="stat_targets">"الساعات والشيفتات مقابل المستهدف"</string>
-  <string name="stat_totals_note">"الإجمالي شامل %1$s (%2$s محسوبة)"</string>
+  <string name="stat_totals_note">"الإجازات محسوبة في ساعات المجدول لكل مستشفى · شامل %1$s"</string>
+  <string name="stat_hour_scheduled">"ساعة مجدولة"</string>
   <string name="stat_leave_sleep">"الإجازة والنوم"</string>
   <string name="stat_safe">"آمن"</string>
   <string name="stat_sleep_in">"نوم داخل الشيفت: %1$s"</string>

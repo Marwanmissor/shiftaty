@@ -36,24 +36,34 @@ class InsightsScreen extends Screen {
         // the month over month figure is hours, not units: it is a mean across every hospital he worked, and a
         // mean cannot be stated in one hospital's unit when two of them count different lengths
         int n = (int) Math.round(Math.abs(h));
+        // two hours is the dual, which carries its own two: «+٢ ساعتين» would say it twice
+        if (!Loc.en && Math.abs(n) == 2) return ltr(h >= 0 ? "+" : "\u2212") + " " + Loc.s(R.string.unit_hour_2);
         return ltr((h >= 0 ? "+" : "\u2212") + a.numLoc(n)) + " " + hourWord(n);
     }
 
     /** Days with the word agreeing with the count, for the leave note. */
     String daysWord(int n) {
-        // one day is said as a word, not as «١ يوم»
-        if (!Loc.en && n == 1) return "يوم واحد";
-        return MainActivity.ar(n) + " " + Loc.plural(n, R.string.day_1, R.string.day_2,
+        // one day is said as a word, not as «١ يوم», and the dual already says two, so it takes no digit either:
+        // «٢ يومين» was the bug he caught on the Statistics line
+        if (Loc.en) return MainActivity.ar(n) + " " + Loc.plural(n, R.string.day_1, R.string.day_2,
                 R.string.day_few, R.string.day_many);
+        int m = Math.abs(n) % 100;
+        if (n == 1) return "يوم واحد";
+        if (n == 2) return Loc.s(R.string.day_2);
+        return MainActivity.ar(n) + " " + Loc.s(m >= 3 && m <= 10 ? R.string.day_few : R.string.day_many);
     }
 
     /** Hours with the word agreeing with the count: «٣ ساعات», «٢٧٫٥ ساعة». */
-    String hoursWord(double h) { return a.hrs(h) + " " + hourWord(h); }
+    String hoursWord(double h) { return a.hoursTxt(h); }
     /** The word alone, for a line that carries its own figures. */
     String hourWord(double h) {
         int n = Math.abs(h - Math.rint(h)) < 0.001 ? (int) Math.rint(h) : 11;
-        return Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2,
+        if (Loc.en) return Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2,
                 R.string.unit_hour_few, R.string.unit_hour_many);
+        int m = Math.abs(n) % 100;
+        if (n == 2) return Loc.s(R.string.unit_hour_2);
+        if (n == 1) return Loc.s(R.string.unit_hour_1);
+        return Loc.s(m >= 3 && m <= 10 ? R.string.unit_hour_few : R.string.unit_hour_many);
     }
 
     /**
@@ -131,8 +141,11 @@ class InsightsScreen extends Screen {
             tc.addView(row);
         }
         if (g.leaveCnt > 0) {
-            TextView tn = a.tv(Loc.f(R.string.stat_totals_note, daysWord(g.leaveCnt),
-                    hoursWord(g.leaveHours)), UiKit.T_MICRO, MainActivity.MUTED, false);
+            // this line used to add both hospitals' leave hours into one figure and call it «الإجمالي», which reads
+            // as a total of his targets. A leave day sits inside its own hospital's scheduled hours, so the line says
+            // that in plain words and counts only the days, which are not a sum of shifts or of targets.
+            TextView tn = a.tv(Loc.f(R.string.stat_totals_note, daysWord(g.leaveCnt)),
+                    UiKit.T_MICRO, MainActivity.MUTED, false);
             tn.setPadding(0, dp(9), 0, 0);
             tc.addView(tn);
         }
@@ -144,10 +157,13 @@ class InsightsScreen extends Screen {
         two.setLayoutParams(twoLp);
         // with no last month to compare against, the card states the month itself rather than a delta from nothing
         // a signed figure and a range of figures read left to right even in Arabic, so they carry an isolate
+        // with no last month the card states the month's own hours: the figure alone, and the unit under it as a
+        // phrase. It used to print the label and the hour word one after the other, which read «المجدول ساعة».
         two.addView(figCard(Loc.s(R.string.stat_mom),
-                pv.planned > 0 ? signed(dH) : a.numLoc((int) Math.round(g.planned)) + " " + hourWord(g.planned),
-                ltr(pv.planned > 0 ? a.numLoc((int) Math.round(pv.planned)) + UiKit.arrow() + a.numLoc((int) Math.round(g.planned))
-                        : Loc.s(R.string.k20s)) + " " + hourWord(g.planned),
+                pv.planned > 0 ? signed(dH) : a.numLoc((int) Math.round(g.planned)),
+                pv.planned > 0 ? ltr(a.numLoc((int) Math.round(pv.planned)) + UiKit.arrow() + a.numLoc((int) Math.round(g.planned)))
+                        + " " + hourWord(g.planned)
+                        : Loc.s(R.string.stat_hour_scheduled),
                 pv.planned > 0 && dH < 0 ? MainActivity.MUTED : MainActivity.GREEN), a.weight());
         double[] rf = restFatigue(ps, pe, td);
         LinearLayout lc2 = new LinearLayout(a);
