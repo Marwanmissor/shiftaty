@@ -662,6 +662,76 @@ public class ShotTest {
             + " pct1=" + Math.round(100.0 * g.hd[1] / a.hTarget(1)));
     }
 
+    /** Empties the period on screen, so a case can write exactly the days it needs and nothing else. */
+    static void clearPeriod(MainActivity a) {
+        Calendar c = (Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) {
+            a.saveShifts(a.key(c), new java.util.ArrayList<int[]>());
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+    }
+
+    /**
+     * The line under the hero figure in the three states it has to say in words: nothing attended yet, exactly on
+     * target, and past the target. The third carries his own December - fifteen 12-hour shifts at صيدناوي against a
+     * target of fifteen, and twenty-one at الجوي against seventeen - where the old figure printed ٠ and -٤.
+     */
+    @Test public void renderHeroRemainder() throws Exception {
+        {   // nothing attended: the roster runs ahead of today and no day has been worked yet
+            MainActivity a = open("ar", UiKit.THEME_LIGHT, true);
+            clearPeriod(a);
+            a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).commit();
+            Calendar c = (Calendar) a.today().clone();
+            c.add(Calendar.DAY_OF_MONTH, 1);
+            while (!c.after(a.periodEnd())) {
+                List<int[]> l = new java.util.ArrayList<>();
+                a.putShift(a.key(c), l, 0, 0);
+                a.saveShifts(a.key(c), l);
+                c.add(Calendar.DAY_OF_MONTH, 1);
+            }
+            a.tab = 0;
+            shot(a, "hero-none-ar");
+        }
+        {   // exactly on target: fifteen 12-hour shifts against a target of fifteen, in a month that has ended
+            MainActivity a = open("ar", UiKit.THEME_LIGHT, true);
+            a.periodOffset = -1;
+            clearPeriod(a);
+            a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 0).putInt("htu_1", 12).commit();
+            Calendar c = (Calendar) a.periodStart().clone();
+            for (int i = 0; i < 15; i++) {
+                List<int[]> l = a.shiftsOnL("d_", a.key(c));
+                a.putShift(a.key(c), l, 0, 0);
+                a.saveShifts(a.key(c), l);
+                c.add(Calendar.DAY_OF_MONTH, 1);
+            }
+            a.tab = 0;
+            shot(a, "hero-met-ar");
+        }
+        {   // past the target, and his December's two targets on one screen
+            MainActivity a = open("ar", UiKit.THEME_LIGHT, true);
+            a.periodOffset = -1;
+            clearPeriod(a);
+            a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).commit();
+            Calendar c = (Calendar) a.periodStart().clone();
+            for (int i = 0; i < 15; i++) {          // صيدناوي: fifteen 12-hour shifts, exactly its target
+                List<int[]> l = a.shiftsOnL("d_", a.key(c));
+                a.putShift(a.key(c), l, 0, 0);
+                a.saveShifts(a.key(c), l);
+                c.add(Calendar.DAY_OF_MONTH, 1);
+            }
+            c = (Calendar) a.periodStart().clone();
+            c.add(Calendar.DAY_OF_MONTH, 9);
+            for (int i = 0; i < 21; i++) {          // الجوي: twenty-one, four past its target of seventeen
+                List<int[]> l = a.shiftsOnL("d_", a.key(c));
+                a.putShift(a.key(c), l, 0, 1);
+                a.saveShifts(a.key(c), l);
+                c.add(Calendar.DAY_OF_MONTH, 1);
+            }
+            a.tab = 0;
+            shot(a, "hero-over-ar");
+        }
+    }
+
     /** The states that break layouts: a hospital name far longer than the row, and targets in the thousands of hours. */
     /** A day carrying a shift at each hospital: the cell that used to spill out of its own height. */
     @Test public void renderCalendarTwoHospitals() throws Exception {

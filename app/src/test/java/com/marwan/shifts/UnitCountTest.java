@@ -84,6 +84,22 @@ public class UnitCountTest {
                 "\u0661\u066B\u0663", DataLayer.unitNum(DataLayer.unitsOf(24, 18)));
     }
 
+    /** The hero reads the attended units the aggregate already holds: it must not divide them by the unit again. */
+    @Test public void theHeroReadsTheAttendedUnitsAsTheyAre() {
+        MainActivity a = bare(18, 12, 180, 0);
+        put(a, 0, 0, 0, 0);
+        put(a, 1, 0, 0, 0);
+        put(a, 2, 5, 0, 0);
+        put(a, 3, 1, 0, ShiftStore.ST_LEAVE);
+        put(a, 4, 2, 0, 0);
+        put(a, 5, 0, 0, 0);
+        put(a, 6, 0, 0, ShiftStore.ST_ABSENT);
+        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), day(a, 4));
+        TodayScreen t = (TodayScreen) a.screens[0];
+        assertEquals("three units attended, not three divided by eighteen", 3.0, t.unitsWorkedAt(g, 0), 0.0001);
+        assertEquals("180 hours at eighteen is a target of ten units", 10.0, t.unitsTargetAt(0), 0.0001);
+    }
+
     /** The same seven entries at a twelve hour hospital: the same hours are worth a different count. */
     @Test public void theConstructedRosterAtTwelve() {
         MainActivity a = bare(12, 12, 180, 0);
