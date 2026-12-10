@@ -327,6 +327,18 @@ public class MainActivity extends DialogLayer {
         }
         return isMonet(cur) ? THEME_MONET_DARK : sp.getInt("lastDark", 0) == THEME_AMOLED ? THEME_AMOLED : 0;
     }
+    /**
+     * Picking a direction in the picker. Picking the direction is not picking a side, so a side he had pinned inside
+     * it goes and the look follows the phone again. This lives here and not in themeLive, because the day/night
+     * switch writes the side and then calls themeLive: clearing it there erased the choice the switch had just made.
+     */
+    void pickTheme(int t) {
+        try {
+            if (UiKit.pickIndex(UiKit.norm(t)) >= 0) sp.edit().remove("themeSide" + UiKit.norm(t)).apply();
+        } catch (Throwable ignored) {}
+        themeLive(t);
+    }
+
     /** Forgets every direction's chosen side, so the next look follows the phone again. */
     void clearThemeSides() {
         try {
@@ -368,9 +380,6 @@ public class MainActivity extends DialogLayer {
     void themeLive(int t) {
         // the row is what gets stored; what gets drawn is the side the phone is in
         sp.edit().putInt("theme", t).apply();
-        // picking a direction is picking the direction, not a side: a side he had pinned inside it goes, so the
-        // look follows the phone again instead of coming back with the side it happened to have before
-        if (UiKit.pickIndex(UiKit.norm(t)) >= 0) sp.edit().remove("themeSide" + UiKit.norm(t)).apply();
         applyTheme(this, UiKit.concrete(this, t));
         Window w = getWindow();
         bars(w);

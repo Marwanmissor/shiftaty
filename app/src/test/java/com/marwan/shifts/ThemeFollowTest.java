@@ -29,9 +29,26 @@ public class ThemeFollowTest {
         int dir = 7;                       // a direction with a light and a night side
         a.sp.edit().putInt("themeSide" + dir, 1).apply();
         assertEquals(UiKit.PAIR_DAY[UiKit.pickIndex(dir)], UiKit.concrete(a, dir));
-        a.themeLive(dir);
+        a.pickTheme(dir);
         assertEquals("picking the direction lets it follow the phone again", -1,
                 a.sp.getInt("themeSide" + dir, -1));
+    }
+
+    /**
+     * The combined path Muse caught: the day/night switch writes the side and then draws the look through themeLive.
+     * Clearing the side inside themeLive erased the choice the switch had just made, so tapping light on a dark phone
+     * did nothing at all.
+     */
+    @Test public void theDayNightSwitchKeepsTheSideItJustChose() {
+        MainActivity a = open();
+        int dir = 7;
+        a.sp.edit().putInt("theme", dir).remove("themeSide" + dir).commit();
+        int light = a.familyTheme(true);          // he tapped light while the phone is dark
+        assertEquals("the switch stays on the direction's row", dir, light);
+        a.themeLive(light);                        // and the look is drawn the way the switch does it
+        assertEquals("the side he chose survives the redraw", 1, a.sp.getInt("themeSide" + dir, -1));
+        assertEquals("and the look really is the light side of that direction",
+                UiKit.PAIR_DAY[UiKit.pickIndex(dir)], UiKit.concrete(a, dir));
     }
 
     @Test public void theDayNightSwitchFromSystemLandsOnAVisibleLook() {

@@ -1199,9 +1199,7 @@ class SettingsScreen {
             tl.setMarginStart(dp(9));
             row.addView(txt(UiKit.THEME_NAME[t], UiKit.T_SMALL, on ? UiKit.ACC_INK : UiKit.TXT, on), tl);
             if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, UiKit.ACC), new LinearLayout.LayoutParams(dp(16), dp(16)));
-            row.setOnClickListener(v -> {
-                a.themeLive(t);
-            });
+            row.setOnClickListener(v -> a.pickTheme(t));
             a.pressFx(row);
             c.addView(row);
         }
