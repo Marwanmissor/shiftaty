@@ -85,8 +85,8 @@ public class StatsAgreementTest {
         assertEquals("BC is a shift and a half", 18, MainActivity.KIND_HOURS[8]);
 
         // a fraction prints with the Arabic decimal separator, a whole number prints without one
-        assertTrue("6.5 hours: " + a0().du(6.5), a0().du(6.5).contains("\u066B"));
-        assertFalse("a whole number carries no fraction: " + a0().du(12), a0().du(12).contains("\u066B"));
+        assertTrue("6.5 hours: " + a0().duAt(6.5, 0), a0().duAt(6.5, 0).contains("\u066B"));
+        assertFalse("a whole number carries no fraction: " + a0().duAt(12, 0), a0().duAt(12, 0).contains("\u066B"));
     }
 
     /** One six hour shift on the first day of the period is six hours, not a rounded twelve. */
@@ -101,8 +101,8 @@ public class StatsAgreementTest {
         assertEquals(6.0, s.planned, 0.0001);
         assertEquals(6.0, s.hh[0], 0.0001);
         assertEquals(1, s.hcnt[0]);
-        assertEquals("six hours is half a shift", "\u0660\u066B\u0665", a.duNum(s.planned));
-        assertEquals("BC is a shift and a half", "\u0661\u066B\u0665", a.duNum(18));
+        assertEquals("six hours is half a shift", "\u0660\u066B\u0665", a.duNumAt(s.planned, 0));
+        assertEquals("BC is a shift and a half", "\u0661\u066B\u0665", a.duNumAt(18, 0));
     }
 
     static MainActivity a0() {
