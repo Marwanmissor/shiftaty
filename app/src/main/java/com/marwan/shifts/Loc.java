@@ -33,8 +33,9 @@ final class Loc {
     }
 
     /**
-     * A string, or "" when it cannot be read. The empty answer keeps a missing key from crashing a screen, but it
-     * is logged at error level: an empty label is a bug, and silence is how it stayed one for a whole release.
+     * A string, or the key's own name in brackets when it cannot be read. The bracketed name keeps a missing key
+     * from crashing a screen and keeps it from disappearing: an empty label is a bug, and a blank space is how it
+     * stayed one for a whole release, because a release build had nothing to show for it but the gap.
      */
     static String s(int id) {
         try { return res.getString(id); } catch (Exception e) { return missing(id, e); }
@@ -49,9 +50,10 @@ final class Loc {
         try { name = res == null ? "?" : res.getResourceEntryName(id); } catch (Throwable ignored) {}
         try { android.util.Log.e("Shiftaty", "string " + name + " could not be read: " + e); }
         catch (Throwable ignored) {}
-        // an empty string leaves a gap in the screen and nothing to search for. A build under development shows the
-        // key that is missing instead, and a release build keeps the gap rather than printing a key at him.
-        return BuildConfig.DEBUG ? "[" + name + "]" : "";
+        // the name of the missing key, in every build: it is what the screen shows instead of a silent gap, and it
+        // is what he can search the source for. A gap in a release build hid the bug from the only person who
+        // could see the screen.
+        return "[" + name + "]";
     }
 
     /** Arabic count agreement: 0 and 1 take the singular, 2 the dual, 3-10 the plural, 11+ the singular again. */
