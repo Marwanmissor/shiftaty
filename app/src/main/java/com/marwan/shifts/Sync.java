@@ -221,7 +221,12 @@ final class Sync {
             android.content.pm.PackageInfo pi = pm.getPackageArchiveInfo(out.getAbsolutePath(), signerFlags());
             if (pi == null || !a.getPackageName().equals(pi.packageName)) { out.delete(); return false; }
             long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
-            if (code <= BuildConfig.VERSION_CODE) { out.delete(); return false; }
+            if (code <= BuildConfig.VERSION_CODE) {
+                // the file is this app but not newer than the build running: say so instead of failing with no word
+                out.delete();
+                say(a, com.marwan.shifts.R.string.upd_latest);
+                return false;
+            }
             // the signature is what decides whether Android will take the update at all, and a file signed with
             // another key is not this app however it names itself: it is compared before anything is installed,
             // and a file that does not carry our certificate is refused with a word to him, not installed
