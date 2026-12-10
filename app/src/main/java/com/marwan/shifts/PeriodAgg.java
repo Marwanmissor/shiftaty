@@ -32,11 +32,8 @@ final class PeriodAgg {
      */
     final double[] hu = new double[10], huPast = new double[10];
     /** Units worked on days that have come, added up over the hospitals; only meaningful when they share a unit. */
-    double workedPastUnits;
     /** Units of every entry in the period, added up over the hospitals, a leave day with no hospital included. */
-    double units;
     /** Hours the period's leave entries add: each one's own hours, never a flat twelve. */
-    double leaveHours;
     /**
      * How much of the period's calendar has gone, 0 to 1: the days up to and including today over all its days.
      * It lives here so the ring on Today and the stats tab cannot disagree about it.
@@ -76,7 +73,7 @@ final class PeriodAgg {
                 int st = s.length > 2 ? s[2] : 0;
                 if (s[0] == 4) {
                     int lh = a.leaveHours(s[0], s[1]);
-                    g.planned += lh; g.week[wk] += lh; g.leaveHours += lh; g.units += DataLayer.unitsOf(lh, a.unitOf(s[1]));
+                    g.planned += lh; g.week[wk] += lh;
                     g.cnt++; g.leaveCnt++;
                     // a leave day is on the roster and counts toward the target, but nobody attended it
                     if (!c.after(td)) g.pastCnt++;
@@ -91,7 +88,7 @@ final class PeriodAgg {
                 if (ShiftStore.isLeave(st)) {
                     int lh = a.leaveHours(s[0], s[1]);
                     double lu = DataLayer.unitsOf(lh, a.unitOf(s[1]));
-                    g.planned += lh; g.week[wk] += lh; g.leaveHours += lh; g.units += lu; g.cnt++; g.leaveCnt++;
+                    g.planned += lh; g.week[wk] += lh; g.cnt++; g.leaveCnt++;
                     // a shift taken as leave still counts toward that hospital, which is the only target left;
                     // a plain leave day belongs to no hospital, so it adds to the period only
                     if (!ShiftStore.off(s[0])) { g.hh[s[1]] += lh; g.hc[s[1]]++; g.hu[s[1]] += lu; }
@@ -103,13 +100,13 @@ final class PeriodAgg {
                 }
                 g.planned += h; g.hh[s[1]] += h; g.cnt++; g.hc[s[1]]++; g.week[wk] += h;
                 double u = DataLayer.unitsOf(h, a.unitOf(s[1]));
-                g.units += u; g.hu[s[1]] += u;
+                g.hu[s[1]] += u;
                 if (past) g.pastCnt++;
                 if (ShiftStore.isAbsent(st)) {
                     g.absentCnt++;
                 } else {
                     g.workedCnt++;
-                    if (past) { g.workedPast++; g.workedPastUnits += u; g.huPast[s[1]] += u; }
+                    if (past) { g.workedPast++; g.huPast[s[1]] += u; }
                     g.wkWork[wk] += h;
                     if (past) { g.wkWorkPast[wk] += h; g.done += h; g.hd[s[1]] += h; }
                 }
