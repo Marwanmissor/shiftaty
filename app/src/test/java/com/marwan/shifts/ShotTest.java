@@ -662,6 +662,21 @@ public class ShotTest {
     }
 
     /** The states that break layouts: a hospital name far longer than the row, and targets in the thousands of hours. */
+    /** A day carrying a shift at each hospital: the cell that used to spill out of its own height. */
+    @Test public void renderCalendarTwoHospitals() throws Exception {
+        MainActivity a = open("ar", UiKit.THEME_LIGHT, true);
+        seed(a);
+        seedPrayer(a);
+        a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).commit();
+        String k = MainActivity.key(a.today());
+        java.util.List<int[]> l = new java.util.ArrayList<>(a.shiftsOnL("d_", k));
+        l.add(new int[]{0, 1});
+        l.add(new int[]{4, 0});
+        a.saveShifts(k, l);
+        a.tab = 1;
+        shot(a, "cal-two");
+    }
+
     @Test public void renderStress() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
             String lang = loc.startsWith("ar") ? "ar" : "en";
@@ -1012,9 +1027,10 @@ public class ShotTest {
             MainActivity a = open(loc, theme, true);
             seed(a);
             seedPrayer(a);
-            // a month's target for each hospital, so the ring and the remaining figure have something to measure
+            // his own two targets, so a render can be checked against the footer of his roster PDF at a glance:
+            // 180 hours is 15 shifts at صيدناوي and 204 is 17 at الجوي
             a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12)
-                    .putInt("htl_1", 120).putInt("htu_1", 12).commit();
+                    .putInt("htl_1", 204).putInt("htu_1", 12).commit();
             nightToday(a, -1);
             if (variant == 4) {
                 // the panel is where the attendance chips live, and a selected one is the state he reported as
@@ -1043,7 +1059,7 @@ public class ShotTest {
                 seed(a);
                 seedPrayer(a);
                 a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12)
-                        .putInt("htl_1", 120).putInt("htu_1", 12).commit();
+                        .putInt("htl_1", 204).putInt("htu_1", 12).commit();
                 nightToday(a, -1);
                 a.tab = 0;
                 shot(a, "app-" + loc + (th == UiKit.THEME_DARK ? "-dark" : "-light"));
