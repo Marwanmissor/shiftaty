@@ -582,7 +582,7 @@
   <string name="pat_week_line">"Last 3 months: %1$s on %2$s"</string>
   <string name="stat_mom">"Month over month"</string>
   <string name="stat_rest">"Rest &amp; fatigue balance"</string>
-  <string name="stat_in_target">"Included in target total"</string>
+  <string name="stat_in_target">"Counted in scheduled"</string>
   <string name="stat_rest_avg">"Average rest between shifts: %1$s"</string>
   <string name="stat_rest_note">"Includes %1$s of in-shift sleep"</string>
   <string name="stat_tight">"Tight"</string>
@@ -600,7 +600,8 @@
   <string name="pat_week_span">"%1$s \u2013 %2$s"</string>
   <string name="pat_week_span_ar">"%1$s \u2013 %2$s"</string>
   <string name="stat_targets">"Hours &amp; shifts vs. targets"</string>
-  <string name="stat_totals_note">"Total includes %1$s (%2$s counted)"</string>
+  <string name="stat_totals_note">"Leave days sit inside each hospital's own scheduled hours, including %1$s"</string>
+  <string name="stat_hour_scheduled">"scheduled hours"</string>
   <string name="stat_leave_sleep">"Leave &amp; sleep"</string>
   <string name="stat_safe">"Safe"</string>
   <string name="stat_sleep_in">"Sleep in shift: %1$s"</string>
