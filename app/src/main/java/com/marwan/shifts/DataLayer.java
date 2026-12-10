@@ -57,6 +57,30 @@ abstract class DataLayer extends UiKit {
         }
         return a.length() > 0 ? a : (e.length() > 0 ? e : Loc.s(R.string.s18) + ar(i + 1));
     }
+    /**
+     * The name cut to what tells one hospital from another: the words every hospital shares (hospital,
+     * specialized, general) are dropped and at most two words are kept, so the split line stays one line.
+     * Falls back to the whole name when nothing would be left.
+     */
+    String hospNameShort(int i) {
+        String full = hospName(i).trim();
+        StringBuilder sb = new StringBuilder();
+        int keep = 0;
+        for (String w : full.split("\\s+")) {
+            if (w.length() == 0 || SHARED_NAME_WORDS.contains(w.toLowerCase(java.util.Locale.ROOT))) continue;
+            if (keep == 2) break;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(w);
+            keep++;
+        }
+        return sb.length() == 0 ? full : sb.toString();
+    }
+
+    /** The words that name a kind of place rather than a place: dropped before a name is shortened. */
+    private static final java.util.List<String> SHARED_NAME_WORDS = java.util.Arrays.asList(
+            "hospital", "hospitals", "specialized", "specialised", "general", "center", "centre", "clinic",
+            "medical", "مستشفى", "المستشفى", "التخصصي", "العام");
+
     String hospNameAr(int i) { return sp.getString("h" + i, ""); }
     String hospNameEn(int i) { return sp.getString("he" + i, ""); }
     /** v4.2.2 shipped two prefilled English names; he does not want any fixed names, so clear exactly those. */
