@@ -26,6 +26,8 @@ class TodayScreen extends Screen {
         root.addView(nextCard(td));
         root.addView(weekStrip(td));
         root.addView(prayerCard(td));
+        View tail = new View(a);
+        root.addView(tail, new LinearLayout.LayoutParams(-1, dp(28)));
     }
 
     /**
@@ -98,7 +100,7 @@ class TodayScreen extends Screen {
         Glass.Ring ring = new Glass.Ring(a, g.elapsed * 100, 0, 100, false,
                 a.numLoc(pct) + "%", Loc.s(R.string.tod_of_history));
         ring.arcColor = 0xFF3B6FD4;
-        top.addView(ring, new LinearLayout.LayoutParams(dp(96), dp(96)));
+        top.addView(ring, new LinearLayout.LayoutParams(dp(72), dp(72)));
         c.addView(top);
 
         for (int h = 0; h < 10; h++) {
@@ -218,12 +220,6 @@ class TodayScreen extends Screen {
         shiftLine.addView(timesRow, tlp);
         c.addView(shiftLine);
 
-        int wd = (day.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        TextView sub = a.tv(MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH)) + " "
-                + MainActivity.MONTHS[day.get(Calendar.MONTH)] + "  ·  "
-                + Loc.f(R.string.tod_duration, a.numLoc(MainActivity.KIND_HOURS[s[0]])), UiKit.T_SMALL, MainActivity.MUTED, false);
-        sub.setPadding(0, dp(2), 0, dp(6));
-        c.addView(sub);
 
         dayRow(c, running ? Loc.s(R.string.tc_today) : Loc.s(R.string.tc_today), s);
         int stv = s.length > 2 ? s[2] : 0;
@@ -303,9 +299,8 @@ class TodayScreen extends Screen {
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
             cell.setBackground(Glass.faint(12));
-            cell.setPadding(0, dp(3), 0, dp(3));
+            cell.setPadding(0, dp(2), 0, dp(2));
             cell.addView(a.tv(MainActivity.DAYS[wd].substring(0, 1), UiKit.T_MICRO, MainActivity.MUTED, false));
-            cell.addView(a.tv(a.numLoc(d.get(Calendar.DAY_OF_MONTH)), UiKit.T_SMALL, MainActivity.TXT, true));
             List<int[]> w = work(d);
             cell.addView(a.tv(w.isEmpty() ? "·" : kindWord(w.get(0)[0]).substring(0, 1), UiKit.T_MICRO,
                     w.isEmpty() ? MainActivity.MUTED : MainActivity.CYAN, true));
