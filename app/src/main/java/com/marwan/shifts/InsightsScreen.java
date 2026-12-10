@@ -33,8 +33,10 @@ class InsightsScreen extends Screen {
 
     /** A signed figure: the sign and the number are one run so Arabic keeps them together, the unit follows. */
     String signed(double h) {
-        int n = a.inShifts() ? DataLayer.unitWord(DataLayer.unitsOf(h, DataLayer.UNIT_H)) : (int) Math.round(h);
-        return ltr((h >= 0 ? "+" : "\u2212") + a.duNum(Math.abs(h))) + " " + a.duUnit(n);
+        // the month over month figure is hours, not units: it is a mean across every hospital he worked, and a
+        // mean cannot be stated in one hospital's unit when two of them count different lengths
+        int n = (int) Math.round(Math.abs(h));
+        return ltr((h >= 0 ? "+" : "\u2212") + a.numLoc(n)) + " " + hoursWord(n);
     }
 
     /** Days with the word agreeing with the count, for the leave note. */
@@ -141,8 +143,9 @@ class InsightsScreen extends Screen {
         // with no last month to compare against, the card states the month itself rather than a delta from nothing
         // a signed figure and a range of figures read left to right even in Arabic, so they carry an isolate
         two.addView(figCard(Loc.s(R.string.stat_mom),
-                pv.planned > 0 ? signed(dH) : ltr(a.du(g.planned)),
-                ltr(pv.planned > 0 ? a.du(pv.planned) + UiKit.arrow() + a.du(g.planned) : Loc.s(R.string.k20s)),
+                pv.planned > 0 ? signed(dH) : ltr(a.numLoc((int) Math.round(g.planned))) + " " + hoursWord((int) Math.round(g.planned)),
+                ltr(pv.planned > 0 ? a.numLoc((int) Math.round(pv.planned)) + UiKit.arrow() + a.numLoc((int) Math.round(g.planned))
+                        : Loc.s(R.string.k20s)) + " " + hoursWord((int) Math.round(g.planned)),
                 pv.planned > 0 && dH < 0 ? MainActivity.MUTED : MainActivity.GREEN), a.weight());
         double[] rf = restFatigue(ps, pe, td);
         LinearLayout lc2 = new LinearLayout(a);
