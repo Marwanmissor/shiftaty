@@ -225,7 +225,8 @@ class Extras {
         } else {
             chips(box, new String[][]{
                 {MainActivity.ar(s.nightC),Loc.s(R.string.k16)}, {MainActivity.ar(s.dayC),Loc.s(R.string.k17)}, {MainActivity.ar(s.xC),Loc.s(R.string.k18)},
-                {MainActivity.ar(s.mixC), "AC / BC"}, {MainActivity.ar(s.workDays),Loc.s(R.string.k19)}, {a.du(s.planned),Loc.s(R.string.k20s)},
+                {MainActivity.ar(s.mixC), "AC / BC"}, {MainActivity.ar(s.workDays),Loc.s(R.string.k19)}, // a count of shifts is a count, never the planned hours over twelve: the type cells beside it are counts
+                {a.inShifts() ? MainActivity.ar(s.shifts) : a.du(s.planned),Loc.s(R.string.k20s)},
                 {MainActivity.ar(s.off),Loc.s(R.string.k21)}, {MainActivity.ar(s.leave),Loc.s(R.string.k22)}, {MainActivity.ar(s.absent),Loc.s(R.string.k23)}, {MainActivity.ar(s.fri + s.sat),Loc.s(R.string.k24)}},
                 // one tint per meaning, in the order above: worked, scheduled and weekend counts are neutral,
                 // days off and leave are muted, an absence is the only one that carries a warning colour
@@ -237,15 +238,22 @@ class Extras {
                 double dh = s.planned - pv.planned; int dsh = s.shifts - pv.shifts;
                 String sg = dh > 0 ? "+" : dh < 0 ? "−" : "";
                 String sg2 = dsh > 0 ? "+" : dsh < 0 ? "−" : "";
-                String delta = dh == 0 ? Loc.s(R.string.s103) : sg + a.du(Math.abs(dh));
-                String cmpLine = Loc.s(R.string.s101) + a.du(pv.planned) + Loc.s(R.string.cmp_close) + delta
-                    + (a.inShifts() ? "" : " • " + (dsh == 0 ? Loc.s(R.string.s104) : sg2 + MainActivity.ar(Math.abs(dsh)) + Loc.s(R.string.s78)));
+                // in shifts the comparison is shifts, from the shift counts on both sides: the hours difference over
+                // twelve printed a fractional shift count that no roster can have
+                String delta = a.inShifts()
+                        ? (dsh == 0 ? Loc.s(R.string.s104) : sg2 + a.shiftsCount(Math.abs(dsh)))
+                        : (dh == 0 ? Loc.s(R.string.s103) : sg + a.du(Math.abs(dh)));
+                String prevTxt = a.inShifts() ? a.shiftsCount(pv.shifts) : a.du(pv.planned);
+                String cmpLine = Loc.s(R.string.s101) + prevTxt + Loc.s(R.string.cmp_close) + delta;
                 box.addView(line(cmpLine, 13, dh > 0 ? MainActivity.GREEN : MainActivity.MUTED, false, 12));
             }
             box.addView(line(Loc.s(R.string.s105)+ MainActivity.ar(s.fri) + Loc.s(R.string.s106) + MainActivity.ar(s.sat), 14, MainActivity.TXT, true, 14));
             box.addView(line(Loc.s(R.string.s107) + MainActivity.ar(s.streak) + (s.streak == 1 ? Loc.s(R.string.s10) : s.streak == 2 ? Loc.s(R.string.s108) : s.streak <= 10 ? Loc.s(R.string.s109) : Loc.s(R.string.s10)) + (s.streakTxt.length() > 0 ? "\n" + s.streakTxt : ""), 14, MainActivity.AMBER, true, 10));
             box.addView(line(Loc.s(R.string.s110), 12, MainActivity.MUTED, false, 14));
-            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + MainActivity.ar(s.hcnt[h]) + Loc.s(R.string.s111) + a.du(s.hh[h]), 14, a.hospText(h), true, 4));
+            // the count first, then the hours that hospital actually carries: du() would turn the hours into a
+            // second shift count for the same hospital, which is the number that disagreed with its own count
+            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + MainActivity.ar(s.hcnt[h]) + Loc.s(R.string.s111)
+                    + a.hrs(s.hh[h]) + (Loc.en ? "h" : " " + Loc.s(R.string.unit_hour_1)), 14, a.hospText(h), true, 4));
             box.addView(line(Loc.s(R.string.s112) + MainActivity.ar(s.stc[0]) + Loc.s(R.string.s113) + MainActivity.ar(s.stc[1]) + Loc.s(R.string.s114) + MainActivity.ar(s.stc[2]) + Loc.s(R.string.s116) + MainActivity.ar(s.stc[3]) + Loc.s(R.string.s117) + MainActivity.ar(s.stc[4]), 12, MainActivity.MUTED, false, 12));
         }
     }
