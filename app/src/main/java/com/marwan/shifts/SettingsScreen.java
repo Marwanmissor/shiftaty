@@ -696,7 +696,7 @@ class SettingsScreen {
             row.setPadding(0, dp(4), 0, 0);
             row.addView(txt(a.hospName(h), UiKit.T_SMALL, a.hospText(h), true), new LinearLayout.LayoutParams(0, -2, 1));
             String val = t <= 0 ? Loc.s(R.string.sb_unset)
-                    : Loc.f(R.string.sb_hours_value, MainActivity.ar(t), MainActivity.ar(DataLayer.shiftsFor(t, unit)));
+                    : Loc.f(R.string.sb_hours_value, MainActivity.ar(t), a.unitNum(DataLayer.unitsOf(t, unit)));
             row.addView(txt(val, 12.5f, UiKit.INK2, false));
             c.addView(row);
         }
@@ -1048,11 +1048,15 @@ class SettingsScreen {
         try { return Integer.parseInt(plainDigits(s).trim()); } catch (Exception e) { return dflt; }
     }
 
+    /**
+     * The hours under the shift field. It reads the same value the field does, this period's target, so the two
+     * cannot describe two different targets: it used to read the last value saved for any period, which is why the
+     * line and the box above it could disagree after a period rolled over.
+     */
     String hoursText(int h) {
-        int unit = a.sp.getInt("htu_" + h, 12);
-        int hours = a.sp.getInt("htl_" + h, 0);
-        double shifts = unit > 0 ? hours / (double) unit : hours / 12.0;
-        return Loc.f(R.string.sb_hours_value, MainActivity.ar(hours), a.shiftsCount(shifts));
+        int hours = Math.max(0, a.hTarget(h));
+        return Loc.f(R.string.sb_hours_value, MainActivity.ar(hours),
+                a.unitNum(DataLayer.unitsOf(hours, a.unitOf(h))));
     }
 
     void saveTarget(int h, String shiftsText, int unit) {

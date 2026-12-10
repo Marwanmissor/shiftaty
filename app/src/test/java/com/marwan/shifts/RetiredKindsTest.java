@@ -37,8 +37,9 @@ public class RetiredKindsTest {
         // a leave day that already carried another mark keeps it
         assertTrue(ShiftStore.isLeave(ShiftStore.parseAll("4001").get(0)[2]));
         assertTrue(ShiftStore.has(ShiftStore.parseAll("4001").get(0)[2], ShiftStore.ST_EARLY));
-        // and it still counts 12 hours, which is what makes a leave day count toward the month
-        assertEquals(UiKit.LEAVE_H, ExportLayer.hoursOf(ShiftStore.parseAll("40").get(0)));
+        // and it still counts toward the month: one shift at the hospital it names, which is that hospital's unit
+        assertEquals(12, ExportLayer.hoursOf(ShiftStore.parseAll("40").get(0), 12));
+        assertEquals(18, ExportLayer.hoursOf(ShiftStore.parseAll("40").get(0), 18));
     }
 
     @Test public void neitherTypeCanBePickedAnyMore() {
