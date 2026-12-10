@@ -1046,6 +1046,22 @@ public class ShotTest {
         }
     }
 
+    /** The day screen as the app now draws it, in the four states he checks: both languages, both sides. */
+    @Test public void renderAppStates() throws Exception {
+        for (String loc : new String[]{"ar", "en"})
+            for (int th : new int[]{UiKit.THEME_LIGHT, UiKit.THEME_DARK}) {
+                TodayScreen.VARIANT = 0;
+                MainActivity a = open(loc, th, true);
+                seed(a);
+                seedPrayer(a);
+                a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12)
+                        .putInt("htl_1", 120).putInt("htu_1", 12).commit();
+                nightToday(a, -1);
+                a.tab = 0;
+                shot(a, "app-" + loc + (th == UiKit.THEME_DARK ? "-dark" : "-light"));
+            }
+    }
+
     @Test public void renderFocusAr() throws Exception { variantShot(1, UiKit.THEME_LIGHT, "ar", "focus-ar"); }
     @Test public void renderFocusEn() throws Exception { variantShot(1, UiKit.THEME_LIGHT, "en", "focus-en"); }
     @Test public void renderFocusDarkAr() throws Exception { variantShot(1, UiKit.THEME_DARK, "ar", "focus-dark-ar"); }
