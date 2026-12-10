@@ -124,7 +124,7 @@ class TodayScreen extends Screen {
             double tgt = unitsTargetAt(h), got = unitsWorkedAt(g, h);
             LinearLayout r = new LinearLayout(a);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            if (i > 0) r.setPadding(0, dp(8), 0, 0);
+            if (i > 0) r.setPadding(0, dp(6), 0, 0);
             LinearLayout text = new LinearLayout(a);
             text.setOrientation(LinearLayout.VERTICAL);
             text.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
@@ -134,16 +134,19 @@ class TodayScreen extends Screen {
             text.addView(big);
             text.addView(f(a.unitNum(got) + " " + Loc.s(R.string.tod_out_of) + " " + a.unitNum(tgt),
                     F_MICRO, MainActivity.MUTED, false));
-            r.addView(text, new LinearLayout.LayoutParams(-2, -2));
+            // the name and the figure stay at the row's right edge, the ring anchors the left edge, and the row
+            // spans the card: two ends of one dashboard row, not two islands with a dead band between them
+            text.setGravity(Gravity.END);
+            r.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
             if (rings) {
                 int pct = (int) Math.round(100.0 * got / tgt);
                 Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%",
                         hs.length == 1 ? ringHint : "");
                 ring.arcColor = 0xFF3B6FD4;
-                // the ring sits beside the figure, not at the far edge of the card: one row reads as one thing
-                LinearLayout.LayoutParams rgp = new LinearLayout.LayoutParams(dp(ringDp), dp(ringDp));
-                rgp.setMarginStart(dp(12));
-                r.addView(ring, rgp);
+                // with more than one hospital the ring is the row's anchor, so it is drawn larger than the single
+                // hospital's, where the figure and the ring already share one centred group
+                int d = hs.length == 1 ? ringDp : Math.max(72, ringDp);
+                r.addView(ring, new LinearLayout.LayoutParams(dp(d), dp(d)));
             }
             col.addView(r, new LinearLayout.LayoutParams(-1, -2));
         }
