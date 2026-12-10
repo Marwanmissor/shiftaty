@@ -27,14 +27,7 @@ class TodayScreen extends Screen {
         if (VARIANT == 1) { buildFocus(root, td); return; }
         if (VARIANT == 2) { buildRoster(root, td); return; }
         if (VARIANT == 3) { buildWeek(root, td); return; }
-        if (VARIANT == 4) { buildPanel(root, td); return; }
-        root.addView(topRow(td));
-        root.addView(statsCard(td));
-        root.addView(nextCard(td));
-        root.addView(weekStrip(td));
-        root.addView(prayerCard(td));
-        View tail = new View(a);
-        root.addView(tail, new LinearLayout.LayoutParams(-1, dp(28)));
+        buildPanel(root, td);
     }
 
     /**
