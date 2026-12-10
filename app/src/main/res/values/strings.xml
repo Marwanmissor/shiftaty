@@ -141,7 +141,7 @@
   <string name="kw_d">"Day"</string>
   <string name="kw_n">"Night"</string>
   <string name="tod_shift">"shifts"</string>
-  <string name="tod_left">"still missing"</string>
+  <string name="tod_left">"still missing for the target"</string>
   <string name="st_early">"Came early"</string>
   <string name="st_late">"Came late"</string>
   <string name="st_deduct">"Deducted"</string>

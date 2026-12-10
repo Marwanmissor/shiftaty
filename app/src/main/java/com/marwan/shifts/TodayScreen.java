@@ -80,7 +80,7 @@ class TodayScreen extends Screen {
 
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(0, dp(10), 0, 0);
+        top.setPadding(0, dp(6), 0, 0);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(a.tv(Loc.s(R.string.tod_attended), UiKit.T_MICRO, MainActivity.MUTED, false));
@@ -97,6 +97,7 @@ class TodayScreen extends Screen {
         int pct = (int) Math.round(g.elapsed * 100);
         Glass.Ring ring = new Glass.Ring(a, g.elapsed * 100, 0, 100, false,
                 a.numLoc(pct) + "%", Loc.s(R.string.tod_of_history));
+        ring.arcColor = 0xFF3B6FD4;
         top.addView(ring, new LinearLayout.LayoutParams(dp(96), dp(96)));
         c.addView(top);
 
@@ -104,7 +105,7 @@ class TodayScreen extends Screen {
             if (g.hc[h] == 0) continue;
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(6), 0, 0);
+            row.setPadding(0, dp(3), 0, 0);
             row.addView(a.tv(a.numLoc(g.hc[h]) + " " + Loc.s(R.string.tod_shift), UiKit.T_SMALL, MainActivity.TXT, true),
                     new LinearLayout.LayoutParams(0, -2, 1));
             row.addView(a.tv("● " + a.hospName(h), UiKit.T_SMALL, a.hospText(h), true));
@@ -118,7 +119,7 @@ class TodayScreen extends Screen {
         }
 
         LinearLayout pills = new LinearLayout(a);
-        pills.setPadding(0, dp(12), 0, 0);
+        pills.setPadding(0, dp(8), 0, 0);
         pill(pills, Loc.s(R.string.tod_scheduled), a.numLoc(g.cnt));
         pill(pills, Loc.s(R.string.tod_dated), a.numLoc(g.pastCnt));
         pill(pills, Loc.s(R.string.tod_rest_of), a.numLoc(Math.max(0, g.cnt - g.pastCnt)));
@@ -221,7 +222,7 @@ class TodayScreen extends Screen {
         TextView sub = a.tv(MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH)) + " "
                 + MainActivity.MONTHS[day.get(Calendar.MONTH)] + "  ·  "
                 + Loc.f(R.string.tod_duration, a.numLoc(MainActivity.KIND_HOURS[s[0]])), UiKit.T_SMALL, MainActivity.MUTED, false);
-        sub.setPadding(0, dp(4), 0, dp(10));
+        sub.setPadding(0, dp(2), 0, dp(6));
         c.addView(sub);
 
         dayRow(c, running ? Loc.s(R.string.tc_today) : Loc.s(R.string.tc_today), s);
@@ -255,7 +256,7 @@ class TodayScreen extends Screen {
             int[] n = w.get(0);
             int wdn = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
             TextView nx = a.tv(Loc.s(R.string.tod_after) + ": " + MainActivity.DAYS[wdn] + " "
-                    + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + " — " + kindWord(n[0]) + "  ● " + a.hospName(n[1]),
+                    + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + " — " + kindWord(n[0]) + "  " + "● " + a.hospName(n[1]),
                     UiKit.T_SMALL, MainActivity.MUTED, false);
             nx.setPadding(0, dp(6), 0, 0);
             c.addView(nx);
@@ -280,7 +281,7 @@ class TodayScreen extends Screen {
         boolean sel = (stv & bit) != 0;
         TextView ch = a.tv(t, UiKit.T_SMALL, sel ? MainActivity.txtOn(on) : MainActivity.TXT, sel);
         ch.setGravity(Gravity.CENTER);
-        ch.setPadding(dp(6), dp(9), dp(6), dp(9));
+        ch.setPadding(dp(6), dp(7), dp(6), dp(7));
         ch.setBackground(sel ? Glass.solidBox(14, on, 0, 0)
                 : Glass.solidBox(14, 0, UiKit.al(0x30, MainActivity.MUTED), 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
