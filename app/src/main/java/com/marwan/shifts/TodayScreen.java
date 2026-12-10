@@ -67,6 +67,14 @@ class TodayScreen extends Screen {
         return n;
     }
 
+    /** The short code the roster uses for a kind: د and ن for day and night, the shift's own letter otherwise. */
+    static String kindCode(int k) {
+        String n = MainActivity.KIND_NAME[k];
+        if ("D".equals(n)) return "د";
+        if ("N".equals(n)) return "ن";
+        return n;
+    }
+
     /**
      * The period so far: how much of its calendar has gone, how many shifts he has been in out of the ones the
      * roster holds, what is left, the two hospitals' counts, the leave and absence pair, and the three totals.
@@ -285,12 +293,19 @@ class TodayScreen extends Screen {
         row.addView(ch, lp);
     }
 
-    /** The coming week, one cell a day, the way the sheet sets it under the cards. */
+    /**
+     * The coming week: seven equal cells, the weekday letter over the shift code. Each cell gets a fixed width
+     * worked out from the screen rather than a weight, because a weighted cell measured inside a card that is
+     * itself measured with an unspecified width collapsed to a sliver.
+     */
     View weekStrip(Calendar td) {
         LinearLayout c = a.card(0);
         c.addView(a.tv(Loc.s(R.string.tod_week_next), UiKit.T_SMALL, MainActivity.MUTED, true));
+        int gap = dp(4);
+        int sw = a.getResources().getDisplayMetrics().widthPixels;
+        int cw = (sw - dp(2 * UiKit.M.cardPad) - dp(16) - gap * 6) / 7;
         LinearLayout row = new LinearLayout(a);
-        row.setPadding(0, dp(8), 0, 0);
+        row.setPadding(0, dp(6), 0, 0);
         for (int i = 0; i < 7; i++) {
             Calendar d = (Calendar) td.clone();
             d.add(Calendar.DAY_OF_MONTH, i);
@@ -299,16 +314,21 @@ class TodayScreen extends Screen {
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
             cell.setBackground(Glass.faint(12));
-            cell.setPadding(0, dp(2), 0, dp(2));
-            cell.addView(a.tv(MainActivity.DAYS[wd].substring(0, 1), UiKit.T_MICRO, MainActivity.MUTED, false));
             List<int[]> w = work(d);
-            cell.addView(a.tv(w.isEmpty() ? "·" : kindWord(w.get(0)[0]).substring(0, 1), UiKit.T_MICRO,
-                    w.isEmpty() ? MainActivity.MUTED : MainActivity.CYAN, true));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            lp.setMarginEnd(dp(4));
+            TextView top = a.tv(MainActivity.DAYS[wd].substring(0, 1), UiKit.T_MICRO, MainActivity.MUTED, false);
+            top.setGravity(Gravity.CENTER);
+            cell.addView(top, new LinearLayout.LayoutParams(-1, -2));
+            TextView code = a.tv(w.isEmpty() ? "—" : kindCode(w.get(0)[0]), UiKit.T_SMALL,
+                    w.isEmpty() ? MainActivity.MUTED : MainActivity.CYAN, true);
+            code.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+            clp.topMargin = dp(2);
+            cell.addView(code, clp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cw, dp(56));
+            if (i > 0) lp.setMarginStart(gap);
             row.addView(cell, lp);
         }
-        c.addView(row);
+        c.addView(row, new LinearLayout.LayoutParams(cw * 7 + gap * 6, -2));
         return c;
     }
 
