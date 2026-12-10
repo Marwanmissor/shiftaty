@@ -49,6 +49,12 @@ final class PeriodAgg {
      * weekly limit is about, and the only one the week chart shows, so the chart and the warning agree.
      */
     final double[] wkWork = new double[7];
+    /**
+     * The same weeks over the days that have come. The chart draws this one: a week still ahead is not work he
+     * has done, and a bar that counts it reads as though the week had already been worked. The weekly limit keeps
+     * reading the scheduled figure, because a limit is about what he is down to work, not what he has finished.
+     */
+    final double[] wkWorkPast = new double[7];
     int weeks;
 
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) {
@@ -95,7 +101,7 @@ final class PeriodAgg {
                     g.workedCnt++;
                     if (past) { g.workedPast++; g.workedPastUnits += u; g.huPast[s[1]] += u; }
                     g.wkWork[wk] += h;
-                    if (past) { g.done += h; g.hd[s[1]] += h; }
+                    if (past) { g.wkWorkPast[wk] += h; g.done += h; g.hd[s[1]] += h; }
                 }
                 if (!a.reqMode && ShiftStore.any(st)) {
                     for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(st, ShiftStore.ST_BIT[q])) g.stc[q]++;
