@@ -70,6 +70,9 @@ public class ShiftWidget extends AppWidgetProvider {
         if (l.isEmpty()) return Loc.s(R.string.s121);
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
         for (int[] x : l) {
+            // a leave or absence day sits on the roster but is not a shift he works: the widget printed its clock
+            // and its hospital as if he were going in
+            if (x.length > 2 && ShiftStore.noWork(x[2])) continue;
             if (sb.length() > 0) sb.append("  +  ");
             if (!MainActivity.off(x[0])) {
                 int hc = MainActivity.matte(sp.getInt("hc" + x[1], MainActivity.PALETTE[x[1] % MainActivity.PALETTE.length]));
@@ -81,7 +84,7 @@ public class ShiftWidget extends AppWidgetProvider {
             sb.append(MainActivity.KIND_NAME[x[0]]);
             if (!MainActivity.off(x[0])) sb.append(" ").append(clockMin(ShiftStore.START_MIN[x[0]])).append(" - ").append(Reminder.hname(sp, x[1]));
         }
-        return sb;
+        return sb.length() == 0 ? Loc.s(R.string.s121) : sb;
     }
 
     static List<int[]> at(java.util.Map<String, List<int[]>> m, String k) {
