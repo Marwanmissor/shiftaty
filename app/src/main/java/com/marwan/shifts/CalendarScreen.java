@@ -140,8 +140,10 @@ class CalendarScreen extends Screen {
             int h = hs.get(i);
             // what he attended at this hospital, on the days that have come: leave and absence are not work,
             // and a day still ahead is not work yet. The plan keeps the leave day, because the target is set
-            // against the shifts he was scheduled for.
-            double done = g.huPast[h], plan = g.hh[h];
+            // against the shifts he was scheduled for. Both sides are hours: the attended figure here used to be
+            // units, so a card reading «٢ من ١٣٢ ساعة» put a count of shifts beside a count of hours and drew
+            // a two per cent bar for a day and a half of work.
+            double done = g.hd[h], plan = g.hh[h];
             LinearLayout c = new LinearLayout(a);
             c.setOrientation(LinearLayout.VERTICAL);
             if (UiKit.M.flat) {

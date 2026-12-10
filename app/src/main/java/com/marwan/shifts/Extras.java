@@ -718,7 +718,9 @@ class Extras {
                 D.row(r, hw, 22, a.mix(a.hospColor(h), 0.85f), 0xFF111827, false);
                 totPlan += s.hh[h] * perHour(h);
             }
-            String[] tr = money ? new String[]{Loc.s(R.string.k46), en(s.shifts), MainActivity.hrsEn(s.planned), MainActivity.hrsEn(s.done), money2(totPlan)} : new String[]{Loc.s(R.string.k46), en(s.shifts), MainActivity.hrsEn(s.planned), MainActivity.hrsEn(s.done)};
+            // the total row adds the hospitals, so the one column that cannot be added is left blank: a count of
+            // shifts under a column headed «شيفتات» was twenty-one at one hospital plus fifteen at the other
+            String[] tr = money ? new String[]{Loc.s(R.string.k46), "—", MainActivity.hrsEn(s.planned), MainActivity.hrsEn(s.done), money2(totPlan)} : new String[]{Loc.s(R.string.k46), "—", MainActivity.hrsEn(s.planned), MainActivity.hrsEn(s.done)};
             D.row(tr, hw, 22, 0xFFF3F4F6, 0xFF111827, true);
             D.y += 10;
             D.text(Loc.s(R.string.s168), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
