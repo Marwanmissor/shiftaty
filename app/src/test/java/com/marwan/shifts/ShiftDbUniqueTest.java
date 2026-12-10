@@ -61,6 +61,36 @@ public class ShiftDbUniqueTest {
         assertEquals(2, count(db, "SELECT COUNT(*) FROM shifts"));
     }
 
+    /**
+     * A nap is one value, so the newest copy wins it: keeping only the first copy's nap threw a real nap window away
+     * when the first copy happened to hold a different one.
+     */
+    @Test public void theNewestNapSurvivesTheFold() {
+        SQLiteDatabase db = v4WithDuplicates();
+        db.execSQL("INSERT INTO shifts(layer,date,kind,hosp,status,nap) VALUES('d','2026-12-07',0,1,0,2)");
+        RosterDb.upgradeTo5(db);
+        Cursor c = db.rawQuery("SELECT nap FROM shifts WHERE hosp=1", null);
+        try {
+            assertTrue(c.moveToFirst());
+            assertEquals("the last copy's nap is the one kept", 2, c.getInt(0));
+        } finally { c.close(); }
+    }
+
+    /** Leave and absence on the same shift: the absence is the stronger statement and must not be swallowed. */
+    @Test public void anAbsenceIsNotSwallowedByALeaveMark() {
+        SQLiteDatabase db = v4WithDuplicates();
+        db.execSQL("INSERT INTO shifts(layer,date,kind,hosp,status,nap) VALUES('d','2026-12-08',0,1," + ShiftStore.ST_LEAVE + ",-1)");
+        db.execSQL("INSERT INTO shifts(layer,date,kind,hosp,status,nap) VALUES('d','2026-12-08',0,1," + ShiftStore.ST_ABSENT + ",-1)");
+        RosterDb.upgradeTo5(db);
+        Cursor c = db.rawQuery("SELECT status FROM shifts WHERE date='2026-12-08'", null);
+        try {
+            assertTrue(c.moveToFirst());
+            int st = c.getInt(0);
+            assertEquals("the absence is kept", ShiftStore.ST_ABSENT, st & ShiftStore.ST_ABSENT);
+            assertEquals("and the leave mark does not sit beside it", 0, st & ShiftStore.ST_LEAVE);
+        } finally { c.close(); }
+    }
+
     static int count(SQLiteDatabase db, String sql) {
         Cursor c = db.rawQuery(sql, null);
         try { return c.moveToFirst() ? c.getInt(0) : -1; } finally { c.close(); }
