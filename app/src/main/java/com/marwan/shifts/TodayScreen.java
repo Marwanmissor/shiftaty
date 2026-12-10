@@ -91,18 +91,79 @@ class TodayScreen extends Screen {
         row.addView(ch, lp);
     }
 
+    /** The hospitals that carry a target, in the order the app lists them. */
+    int[] targetHospitals() {
+        int n = 0;
+        for (int h = 0; h < 10; h++) if (a.hTarget(h) > 0) n++;
+        int[] r = new int[n];
+        n = 0;
+        for (int h = 0; h < 10; h++) if (a.hTarget(h) > 0) r[n++] = h;
+        return r;
+    }
+
+    /** One hospital's target in its own units: its stored hours over the unit he picked for it. */
+    double unitsTargetAt(int h) { return DataLayer.unitsOf(a.hTarget(h), a.unitOf(h)); }
+
+    /** What he attended at one hospital, in that hospital's own units, on the days that have come. */
+    double unitsWorkedAt(PeriodAgg g, int h) { return DataLayer.unitsOf(g.huPast[h], a.unitOf(h)); }
+
     /**
-     * The target the day is measured against, in shift units: every hospital's stored hours over its own unit,
-     * the one he picked in the target editor. At an eighteen-hour hospital 180 hours is ten units, and an X
-     * worked there is one and a third of them.
+     * The figure the screen is about, once per hospital that has a target. A unit is the length of that hospital's
+     * own shift, so two hospitals' units are two different lengths and there is no honest number that adds them:
+     * each hospital reads its own remainder over its own target, and nothing here is a sum across hospitals.
      */
-    double targetUnits() {
-        double t = 0;
-        for (int h = 0; h < 10; h++) {
-            int tg = a.hTarget(h);
-            if (tg > 0) t += DataLayer.unitsOf(tg, a.unitOf(h));
+    LinearLayout perHospital(PeriodAgg g, int step) {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        int[] hs = targetHospitals();
+        for (int i = 0; i < hs.length; i++) {
+            int h = hs[i];
+            double tgt = unitsTargetAt(h), got = unitsWorkedAt(g, h);
+            LinearLayout r = new LinearLayout(a);
+            r.setOrientation(LinearLayout.VERTICAL);
+            if (i > 0) r.setPadding(0, dp(8), 0, 0);
+            r.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
+            TextView big = f(a.unitNum(Math.max(0, tgt - got)), step, MainActivity.TXT, true);
+            big.setTypeface(Fonts.title());
+            big.setIncludeFontPadding(false);
+            r.addView(big);
+            r.addView(f(a.unitNum(got) + " " + Loc.s(R.string.tod_out_of) + " " + a.unitNum(tgt),
+                    F_MICRO, MainActivity.MUTED, false));
+            col.addView(r, new LinearLayout.LayoutParams(-1, -2));
         }
-        return t;
+        return col;
+    }
+
+    /**
+     * The block the four directions share: a row per hospital, and the ring only when a single hospital carries a
+     * target, because a ring over two hospitals would be the summed figure again under another shape.
+     */
+    LinearLayout heroRow(PeriodAgg g, int ringDp, String ringHint) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int[] hs = targetHospitals();
+        if (hs.length == 0) {
+            LinearLayout col = new LinearLayout(a);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.addView(f(Loc.s(R.string.tod_attended), F_BODY, MainActivity.MUTED, false));
+            TextView only = f(a.unitNum(g.workedPastUnits), F_HERO, MainActivity.TXT, true);
+            only.setTypeface(Fonts.title());
+            only.setIncludeFontPadding(false);
+            col.addView(only);
+            TextView set = f(Loc.s(R.string.tod_no_target), F_BODY, MainActivity.CYAN, true);
+            set.setOnClickListener(v -> a.targetDialog(0));
+            col.addView(set);
+            row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+            return row;
+        }
+        row.addView(perHospital(g, hs.length == 1 ? F_HERO : F_TITLE), new LinearLayout.LayoutParams(0, -2, 1));
+        if (hs.length == 1) {
+            int pct = (int) Math.round(100.0 * unitsWorkedAt(g, hs[0]) / unitsTargetAt(hs[0]));
+            Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%", ringHint);
+            ring.arcColor = 0xFF3B6FD4;
+            row.addView(ring, new LinearLayout.LayoutParams(dp(ringDp), dp(ringDp)));
+        }
+        return row;
     }
 
     /** The moon and its hint beside the sun, as the sheet's header has them. */
@@ -156,26 +217,11 @@ class TodayScreen extends Screen {
      * If shortening ever made two hospitals look alike, both go back to their full names rather than confuse them.
      */
     String splitLine(PeriodAgg g) {
-        String[] name = new String[10];
-        boolean alike = false;
-        for (int h = 0; h < 10; h++) {
-            if (g.hc[h] == 0) continue;
-            name[h] = a.hospNameShort(h);
-            for (int k = 0; k < h; k++) if (g.hc[k] > 0 && name[h].equals(name[k])) alike = true;
-        }
-        StringBuilder sb = new StringBuilder();
-        for (int h = 0; h < 10; h++) {
-            if (g.hc[h] == 0) continue;
-            if (sb.length() > 0) sb.append("  ·  ");
-            sb.append(alike ? a.hospName(h) : name[h]).append(" ").append(a.unitNum(g.huPast[h]));
-        }
-        if (g.leaveCnt > 0 || g.absentCnt > 0) {
-            // the leave and absence sit on their own line, so a wrapped dot never starts a line
-            if (sb.length() > 0) sb.append("\n");
-            sb.append(Loc.s(R.string.tod_leave)).append(" ").append(a.numLoc(g.leaveCnt)).append("  ·  ")
-                    .append(Loc.s(R.string.tod_absent)).append(" ").append(a.numLoc(g.absentCnt));
-        }
-        return sb.toString();
+        // the hospitals' own counts are the block above's job now; what is left here is the two things that are
+        // neither attended nor scheduled, so nothing on the line is a sum across hospitals
+        if (g.leaveCnt == 0 && g.absentCnt == 0) return "";
+        return Loc.s(R.string.tod_leave) + " " + a.numLoc(g.leaveCnt) + "  ·  "
+                + Loc.s(R.string.tod_absent) + " " + a.numLoc(g.absentCnt);
     }
 
     /** A figure in tabular form, so a column of numbers scans down instead of wandering. */
@@ -317,47 +363,11 @@ class TodayScreen extends Screen {
 
     void buildFocus(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
-        final double target = targetUnits(), attended = g.workedPastUnits;
-        final double left = Math.max(0, target - attended);
 
         root.addView(headBlock(td, false));
 
-        LinearLayout hero = new LinearLayout(a);
-        hero.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout hero = heroRow(g, 84, Loc.s(R.string.tod_of_target));
         hero.setPadding(dp(4), dp(4), dp(4), dp(2));
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        if (target > 0) {
-            col.addView(f(cap(Loc.s(R.string.tod_left)), F_BODY, MainActivity.MUTED, false));
-            TextView big = f(a.unitNum(left), F_HERO, MainActivity.TXT, true);
-            big.setTypeface(Fonts.title());
-            big.setIncludeFontPadding(false);
-            big.setPadding(0, dp(2), 0, dp(2));
-            col.addView(big);
-            col.addView(f(a.unitNum(attended) + " " + Loc.s(R.string.tod_shift) + " "
-                    + Loc.s(R.string.tod_out_of) + " " + a.unitNum(target) + " · "
-                    + Loc.s(R.string.tod_scheduled) + " " + a.unitNum(g.units), F_BODY, MainActivity.MUTED, false));
-            TextView split = f(splitLine(g), F_MICRO, MainActivity.MUTED, false);
-            split.setPadding(0, dp(3), 0, 0);
-            col.addView(split, new LinearLayout.LayoutParams(-1, -2));
-        } else {
-            col.addView(f(Loc.s(R.string.tod_attended), F_BODY, MainActivity.MUTED, false));
-            TextView only = f(a.unitNum(attended), F_HERO, MainActivity.TXT, true);
-            only.setTypeface(Fonts.title());
-            only.setIncludeFontPadding(false);
-            col.addView(only);
-            TextView set = f(Loc.s(R.string.tod_no_target), F_BODY, MainActivity.CYAN, true);
-            set.setOnClickListener(v -> a.targetDialog(0));
-            col.addView(set);
-        }
-        hero.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-        if (target > 0) {
-            int pct = (int) Math.round(100.0 * attended / target);
-            Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%",
-                    Loc.s(R.string.tod_of_target));
-            ring.arcColor = 0xFF3B6FD4;
-            hero.addView(ring, new LinearLayout.LayoutParams(dp(84), dp(84)));
-        }
         root.addView(hero);
 
         View accent = new View(a);
@@ -513,8 +523,6 @@ class TodayScreen extends Screen {
 
     void buildRoster(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
-        final double target = targetUnits(), attended = g.workedPastUnits;
-        final double left = Math.max(0, target - attended);
 
         LinearLayout band = headBlock(td, true);
         band.setPadding(dp(14), dp(2), dp(14), dp(2));
@@ -526,29 +534,28 @@ class TodayScreen extends Screen {
         LinearLayout tbl = new LinearLayout(a);
         tbl.setOrientation(LinearLayout.VERTICAL);
         tbl.setPadding(dp(14), 0, dp(14), 0);
-        tbl.addView(sheetRow(Loc.s(R.string.tod_attended), a.unitNum(attended), MainActivity.TXT, F_TITLE));
-        tbl.addView(a.rule());
-        tbl.addView(sheetRow(Loc.s(R.string.tod_scheduled), a.unitNum(g.units), MainActivity.TXT, F_TITLE));
-        if (target > 0) {
+        int[] hs = targetHospitals();
+        for (int h : hs) {
+            double tgt = unitsTargetAt(h), got = unitsWorkedAt(g, h);
+            tbl.addView(sheetRow(a.hospNameShort(h), a.unitNum(got) + " " + Loc.s(R.string.tod_out_of) + " "
+                    + a.unitNum(tgt) + "  \u00b7  " + cap(Loc.s(R.string.tod_left)) + " "
+                    + a.unitNum(Math.max(0, tgt - got)), MainActivity.TXT, F_TITLE));
             tbl.addView(a.rule());
-            tbl.addView(sheetRow(Loc.s(R.string.tod_target), a.unitNum(target), MainActivity.TXT, F_TITLE));
-            tbl.addView(a.rule());
-            tbl.addView(sheetRow(cap(Loc.s(R.string.tod_left)), a.unitNum(left), MainActivity.TXT, F_TITLE));
         }
-        if (target > 0) {
+        if (hs.length == 1) {
             tbl.addView(a.rule());
             LinearLayout rr = new LinearLayout(a);
             rr.setGravity(Gravity.CENTER_VERTICAL);
             rr.setPadding(0, dp(1), 0, dp(1));
             rr.addView(f(Loc.s(R.string.tod_of_target), F_BODY, MainActivity.MUTED, false));
             rr.addView(leader(), leaderParams());
-            int pct = (int) Math.round(100.0 * attended / target);
+            int pct = (int) Math.round(100.0 * unitsWorkedAt(g, hs[0]) / unitsTargetAt(hs[0]));
             Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%", "");
             ring.arcColor = 0xFF3B6FD4;
             rr.addView(ring, new LinearLayout.LayoutParams(dp(46), dp(46)));
             tbl.addView(rr);
         }
-        if (target == 0) {
+        if (hs.length == 0) {
             TextView set = f(Loc.s(R.string.tod_no_target), F_BODY, MainActivity.CYAN, true);
             set.setPadding(0, dp(10), 0, dp(10));
             set.setOnClickListener(v -> a.targetDialog(0));
@@ -821,31 +828,12 @@ class TodayScreen extends Screen {
 
     void buildWeek(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
-        final double target = targetUnits(), attended = g.workedPastUnits;
-        final double left = Math.max(0, target - attended);
 
         root.addView(headBlock(td, false));
 
         // the summary, one line of its own so the week below it owns the page
-        LinearLayout sum = new LinearLayout(a);
-        sum.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout sum = heroRow(g, 64, "");
         sum.setPadding(dp(4), dp(8), dp(4), dp(4));
-        sum.addView(f(a.unitNum(target > 0 ? left : attended), F_HERO, MainActivity.TXT, true));
-        LinearLayout notes = new LinearLayout(a);
-        notes.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
-        nlp.setMarginStart(dp(10));
-        notes.addView(f(cap(Loc.s(R.string.tod_left)), F_BODY, MainActivity.MUTED, false));
-        notes.addView(f(a.unitNum(attended) + " " + Loc.s(R.string.tod_shift) + " " + Loc.s(R.string.tod_out_of) + " "
-                + a.unitNum(target) + " \u00b7 " + Loc.s(R.string.tod_scheduled) + " " + a.unitNum(g.units),
-                F_MICRO, MainActivity.MUTED, false));
-        sum.addView(notes, nlp);
-        if (target > 0) {
-            int pct = (int) Math.round(100.0 * attended / target);
-            Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%", "");
-            ring.arcColor = 0xFF3B6FD4;
-            sum.addView(ring, new LinearLayout.LayoutParams(dp(64), dp(64)));
-        }
         root.addView(sum);
         TextView split = f(splitLine(g), F_MICRO, MainActivity.MUTED, false);
         split.setPadding(dp(4), 0, dp(4), dp(8));
@@ -1000,8 +988,6 @@ class TodayScreen extends Screen {
 
     void buildPanel(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
-        final double target = targetUnits(), attended = g.workedPastUnits;
-        final double left = Math.max(0, target - attended);
 
         root.addView(headBlock(td, false));
 
@@ -1013,33 +999,7 @@ class TodayScreen extends Screen {
         plp.topMargin = dp(10);
         panel.setLayoutParams(plp);
 
-        LinearLayout figs = new LinearLayout(a);
-        figs.setGravity(Gravity.CENTER_VERTICAL);
-        figs.addView(f(a.unitNum(target > 0 ? left : attended), F_HERO, MainActivity.TXT, true));
-        LinearLayout notes = new LinearLayout(a);
-        notes.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
-        nlp.setMarginStart(dp(10));
-        if (target > 0) {
-            notes.addView(f(cap(Loc.s(R.string.tod_left)), F_BODY, MainActivity.MUTED, false));
-            notes.addView(f(a.unitNum(attended) + " " + Loc.s(R.string.tod_shift) + " " + Loc.s(R.string.tod_out_of) + " "
-                    + a.unitNum(target) + " \u00b7 " + Loc.s(R.string.tod_scheduled) + " " + a.unitNum(g.units),
-                    F_MICRO, MainActivity.MUTED, false));
-        } else {
-            // no target set: the big number is what he attended, and it must say so instead of "left"
-            notes.addView(f(Loc.s(R.string.tod_attended), F_BODY, MainActivity.MUTED, false));
-            TextView set = f(Loc.s(R.string.tod_no_target), F_MICRO, MainActivity.CYAN, true);
-            set.setOnClickListener(v -> a.targetDialog(0));
-            notes.addView(set);
-        }
-        figs.addView(notes, nlp);
-        if (target > 0) {
-            int pct = (int) Math.round(100.0 * attended / target);
-            Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%", "");
-            ring.arcColor = 0xFF3B6FD4;
-            figs.addView(ring, new LinearLayout.LayoutParams(dp(58), dp(58)));
-        }
-        panel.addView(figs);
+        panel.addView(heroRow(g, 58, ""));
         TextView split = f(splitLine(g), F_MICRO, MainActivity.MUTED, false);
         split.setPadding(0, dp(6), 0, 0);
         panel.addView(split, new LinearLayout.LayoutParams(-1, -2));
