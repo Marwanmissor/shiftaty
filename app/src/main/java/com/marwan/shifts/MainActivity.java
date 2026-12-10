@@ -248,6 +248,8 @@ public class MainActivity extends DialogLayer {
             row.addView(later, new LinearLayout.LayoutParams(0, -2, 1));
             row.addView(allow, new LinearLayout.LayoutParams(0, -2, 1));
             box.addView(row);
+            // cancelling the dialog is not an answer either: the two asks still have to happen
+            dlg.setOnCancelListener(d -> sv.postDelayed(this::firstRunGates, 400));
             dlg.show();
             return true;
         } catch (Throwable ignored) {}
@@ -260,12 +262,36 @@ public class MainActivity extends DialogLayer {
      * ask is one-time; the alerts page shows the state afterwards and its rows are the way back to both.
      */
     void firstRunGates() {
-        askNotifications();
+        boolean asked = false;
         try {
-            if (!Awake.exactOk(this) && !sp.getBoolean("exactAsked", false)) {
-                sp.edit().putBoolean("exactAsked", true).apply();
-                Awake.askExact(this);
+            // one ask per install: the key is read here so a cold start does not put the dialog back every time
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !sp.getBoolean("notifAsked", false)
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                sp.edit().putBoolean("notifAsked", true).apply();
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+                asked = true;
             }
+        } catch (Throwable ignored) {}
+        // the exact-alarm page would open on top of the notification dialog the system just put up, so it waits for
+        // the answer to that dialog instead of fighting it
+        if (asked) { pendingExactAsk = true; return; }
+        askExactOnce();
+    }
+
+    /** Set while the notification dialog is up, so the exact-alarm ask follows it rather than landing on top of it. */
+    boolean pendingExactAsk = false;
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == 1 && pendingExactAsk) { pendingExactAsk = false; sv.postDelayed(this::askExactOnce, 400); }
+    }
+
+    /** The exact-alarm ask, spent only when a page actually opened: a failed call has not asked anything. */
+    void askExactOnce() {
+        try {
+            if (Awake.exactOk(this) || sp.getBoolean("exactAsked", false)) return;
+            if (Awake.askExact(this)) sp.edit().putBoolean("exactAsked", true).apply();
         } catch (Throwable ignored) {}
     }
 
