@@ -130,8 +130,14 @@ final class RosterDb extends SQLiteOpenHelper {
                 if (seen == null) {
                     first.put(key, new long[]{c.getLong(0), c.getInt(5), c.getInt(6)});
                 } else {
-                    seen[1] |= c.getInt(5);
-                    if (seen[2] < 0) seen[2] = c.getInt(6);
+                    // the marks accumulate, but leave and absence must not swallow each other: a copy that says he
+                    // was absent is the stronger statement about that shift, so absence wins and the leave mark goes
+                    int st = c.getInt(5);
+                    if ((st & ShiftStore.ST_ABSENT) != 0) seen[1] = (seen[1] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
+                    else if ((seen[1] & ShiftStore.ST_ABSENT) == 0) seen[1] |= st;
+                    // the nap is one value, not flags, so the newest copy wins: keeping only the first copy's nap
+                    // threw away a real nap window when the first copy happened to hold a different one
+                    seen[2] = c.getInt(6);
                     merged.add(seen);
                     dup.add(new long[]{c.getLong(0)});
                 }
@@ -218,13 +224,24 @@ final class RosterDb extends SQLiteOpenHelper {
         if (raw == null) return;
         // parseAll is the one place that reads an old day: it maps a retired kind onto the one that replaced it,
         // so what is stored is always in the current spelling
+        // one row per shift, and a day string that names the same shift twice is a day that says one thing twice:
+        // the marks are merged the way the migration merges them instead of the last copy simply replacing the row
+        LinkedHashMap<String, int[]> one = new LinkedHashMap<>();
         for (int[] s : ShiftStore.parseAll(raw)) {
+            String key = s[0] + "|" + s[1];
+            int[] seen = one.get(key);
+            int st = s.length > 2 ? s[2] : 0, nap = ShiftStore.napOf(s);
+            if (seen == null) one.put(key, new int[]{s[0], s[1], st, nap});
+            else {
+                if ((st & ShiftStore.ST_ABSENT) != 0) seen[2] = (seen[2] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
+                else if ((seen[2] & ShiftStore.ST_ABSENT) == 0) seen[2] |= st;
+                seen[3] = nap;
+            }
+        }
+        for (int[] v0 : one.values()) {
             ContentValues v = new ContentValues();
             v.put("layer", layer); v.put("date", date);
-            v.put("kind", s[0]); v.put("hosp", s[1]); v.put("status", s.length > 2 ? s[2] : 0);
-            v.put("nap", ShiftStore.napOf(s));
-            // the table holds one row per shift now, and a day string that names the same shift twice is a day
-            // that says one thing twice: the later copy wins instead of the insert throwing
+            v.put("kind", v0[0]); v.put("hosp", v0[1]); v.put("status", v0[2] & 63); v.put("nap", v0[3]);
             db.insertWithOnConflict("shifts", null, v, SQLiteDatabase.CONFLICT_REPLACE);
         }
     }
