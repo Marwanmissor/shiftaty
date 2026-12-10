@@ -125,7 +125,6 @@
   <string name="tod_attended">"Attended"</string>
   <string name="tod_leave">"Leave"</string>
   <string name="tod_absent">"Absent"</string>
-  <string name="tod_scheduled">"Scheduled"</string>
   <string name="tod_coming">"Coming up"</string>
   <string name="tod_ends_in">"Shift ends in"</string>
   <string name="tod_starts_in">"Next shift in"</string>
@@ -142,7 +141,6 @@
   <string name="st_absent">"Absent"</string>
   <string name="awake_hint">"Still up?"</string>
   <string name="tod_of_target">"of target"</string>
-  <string name="tod_target">"Target"</string>
   <string name="tod_out_of">"of"</string>
   <string name="tod_no_target">"No target set yet - tap to set one"</string>
   <string name="bismillah">"In the name of God, the Most Gracious, the Most Merciful"</string>

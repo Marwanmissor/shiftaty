@@ -125,7 +125,6 @@
   <string name="tod_attended">"حضرت"</string>
   <string name="tod_leave">"إجازة"</string>
   <string name="tod_absent">"غياب"</string>
-  <string name="tod_scheduled">"مجدول"</string>
   <string name="tod_coming">"جاي عليك"</string>
   <string name="tod_ends_in">"باقي على الشيفت"</string>
   <string name="tod_starts_in">"الشيفت الجاي بعد"</string>
@@ -142,7 +141,6 @@
   <string name="st_absent">"غياب"</string>
   <string name="awake_hint">"سهران؟"</string>
   <string name="tod_of_target">"من التارجت"</string>
-  <string name="tod_target">"التارجت"</string>
   <string name="tod_out_of">"من"</string>
   <string name="tod_no_target">"لسه محددتش تارجت — اضغط تحدده"</string>
   <string name="bismillah">"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"</string>
