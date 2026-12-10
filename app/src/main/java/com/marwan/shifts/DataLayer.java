@@ -194,15 +194,27 @@ abstract class DataLayer extends UiKit {
     }
     /** The count a plural word agrees with: a fraction takes the "many" form. */
     static int unitWord(double units) { return Math.abs(units - Math.rint(units)) < 0.001 ? (int) Math.rint(units) : 11; }
-    /** A duration in the unit he picked: 84 hours, or 7 units of twelve hours. */
-    String du(double hours) {
-        return Loc.f(R.string.unit_fmt, duNum(hours),
-                duUnit(inShifts() ? unitWord(unitsOf(hours, UNIT_H)) : (int) Math.round(hours)));
-    }
-    /** The number alone, in the unit he picked. */
-    String duNum(double hours) { return inShifts() ? unitNum(unitsOf(hours, UNIT_H)) : hrs(hours); }
     /** The same number at one hospital's own unit: the count that hospital's own target is measured in. */
     String duNumAt(double hours, int h) { return inShifts() ? unitNum(unitsOf(hours, unitOf(h))) : hrs(hours); }
+    /** The same count with its unit word, at one hospital's own unit: the form a per-hospital line prints. */
+    String duAt(double hours, int h) {
+        return Loc.f(R.string.unit_fmt, duNumAt(hours, h),
+                duUnit(inShifts() ? unitWord(unitsOf(hours, unitOf(h))) : (int) Math.round(hours)));
+    }
+    /**
+     * Hours said as hours, whatever unit he reads targets in, with a word that agrees with the count: «٤٣٢ ساعة»,
+     * «ساعتين», «٣ ساعات». This is the only figure a line may carry when it covers more than one hospital: units
+     * are two different lengths there and their sum belongs to neither, while hours add up honestly.
+     */
+    String hoursTxt(double h) {
+        int n = Math.abs(h - Math.rint(h)) < 0.001 ? (int) Math.rint(h) : 11;   // a fraction takes the many form
+        if (Loc.en) return hrs(h) + " " + Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2,
+                R.string.unit_hour_few, R.string.unit_hour_many);
+        int m = Math.abs(n) % 100;
+        if (n == 2) return Loc.s(R.string.unit_hour_2);                        // the dual says two on its own
+        if (n == 1) return hrs(h) + " " + Loc.s(R.string.unit_hour_1);
+        return hrs(h) + " " + Loc.s(m >= 3 && m <= 10 ? R.string.unit_hour_few : R.string.unit_hour_many);
+    }
     String duUnit() { return duUnit(-1); }
     /** The unit for a count: Arabic says ساعتين for two and ساعات for three to ten, so the number decides the word. */
     String duUnit(int n) {

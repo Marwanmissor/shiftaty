@@ -253,15 +253,12 @@ class Extras {
             St pv = stats(-1);
             if (pv.shifts > 0) {
                 double dh = s.planned - pv.planned;
-                // both sides are the same hours, so the difference in units comes from those hours: counting the
-                // entries on each side put an X and a day shift on the same footing
-                double dsh = DataLayer.unitsOf(dh, DataLayer.UNIT_H);
+                // both sides are every hospital's hours added up, and hours are the one thing two hospitals add
+                // in. Turning that total into shifts divided it by a fixed twelve, so the line read 36 shifts for
+                // 21 at one hospital plus 15 at the other: a count that belongs to neither hospital.
                 String sg = dh > 0 ? "+" : dh < 0 ? "−" : "";
-                String sg2 = dsh > 0 ? "+" : dsh < 0 ? "−" : "";
-                String delta = a.inShifts()
-                        ? (Math.abs(dsh) < 0.001 ? Loc.s(R.string.s104) : sg2 + a.shiftsCount(Math.abs(dsh)))
-                        : (dh == 0 ? Loc.s(R.string.s103) : sg + a.du(Math.abs(dh)));
-                String prevTxt = a.inShifts() ? a.shiftsCount(DataLayer.unitsOf(pv.planned, DataLayer.UNIT_H)) : a.du(pv.planned);
+                String delta = dh == 0 ? Loc.s(R.string.s103) : sg + a.hoursTxt(Math.abs(dh));
+                String prevTxt = a.hoursTxt(pv.planned);
                 String cmpLine = Loc.s(R.string.s101) + prevTxt + Loc.s(R.string.cmp_close) + delta;
                 box.addView(line(cmpLine, 13, dh > 0 ? MainActivity.GREEN : MainActivity.MUTED, false, 12));
             }
@@ -916,7 +913,9 @@ class Extras {
         if (n == 0) return null;
         LinearLayout c = a.card(0);
         c.addView(a.tv(Loc.s(R.string.cmp_title), 13, MainActivity.MUTED, true));
-        c.addView(cmpRow(Loc.s(R.string.cmp_avg), a.du(tot / n), MainActivity.CYAN));
+        // the average is hours over every hospital, so it says hours: as a count of shifts it divided a two-hospital
+        // total by twelve, which is the same number that belongs to neither hospital
+        c.addView(cmpRow(Loc.s(R.string.cmp_avg), a.hoursTxt(tot / n), MainActivity.CYAN));
         // the same figure the workload tiles show: shifts of 12 hours for that hospital, halves included
         int best = -1; double bc = 0;
         for (int h : a.hids()) if (s.hh[h] > bc) { bc = s.hh[h]; best = h; }
@@ -961,8 +960,10 @@ class Extras {
                 double left = ht - after;
                 if (line.length() > 0) line.append("\n\n");
                 line.append("● ").append(a.hospName(h)).append("\n");
-                line.append(Loc.f(R.string.calc_after, a.du(after), a.du(ht)));
-                line.append("\n").append(left > 0 ? Loc.f(R.string.calc_left, a.du(left)) : Loc.s(R.string.calc_met));
+                // every line here is one hospital's own target, so the count is that hospital's unit and never a
+                // fixed twelve: an eighteen-hour hospital was reading its target through the wrong length
+                line.append(Loc.f(R.string.calc_after, a.duAt(after, h), a.duAt(ht, h)));
+                line.append("\n").append(left > 0 ? Loc.f(R.string.calc_left, a.duAt(left, h)) : Loc.s(R.string.calc_met));
             }
             if (line.length() == 0) line.append(Loc.s(R.string.s210));
             out.setText(line.toString());

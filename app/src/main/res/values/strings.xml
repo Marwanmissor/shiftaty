@@ -88,7 +88,7 @@
   <string name="calc_met">"Target reached"</string>
   <string name="cmp_tap">"Tap for the calculator"</string>
   <string name="cmp_title">"Comparison"</string>
-  <string name="cmp_avg">"Average shifts per cycle"</string>
+  <string name="cmp_avg">"Average hours per cycle"</string>
   <string name="cmp_top">"Most used hospital"</string>
   <string name="cmp_leave">"Leave / absence"</string>
   <string name="k20s">"Scheduled"</string>
