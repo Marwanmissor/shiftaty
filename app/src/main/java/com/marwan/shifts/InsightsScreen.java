@@ -33,8 +33,7 @@ class InsightsScreen extends Screen {
 
     /** A signed figure: the sign and the number are one run so Arabic keeps them together, the unit follows. */
     String signed(double h) {
-        double v = a.inShifts() ? Math.round(h / 12.0 * 2) / 2.0 : Math.round(h);
-        int n = v == Math.rint(v) ? (int) v : 11;
+        int n = a.inShifts() ? DataLayer.unitWord(DataLayer.unitsOf(h, DataLayer.UNIT_H)) : (int) Math.round(h);
         return ltr((h >= 0 ? "+" : "\u2212") + a.duNum(Math.abs(h))) + " " + a.duUnit(n);
     }
 
@@ -115,10 +114,9 @@ class InsightsScreen extends Screen {
             row.addView(dot, dlp);
             row.addView(a.nameText(a.hospName(i), 13, MainActivity.TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
             int tgt = a.hTarget(i);
-            // the shifts worked against the shifts the target asks for, then the hours: the sheet's one line a hospital
-            // the target in shifts is the hours over this hospital's own shift length, which is not always twelve
-            int unit = a.sp.getInt("htu_" + i, 12);
-            String fig = (tgt > 0 ? MainActivity.ar(s.hcnt[i]) + "/" + MainActivity.ar(DataLayer.shiftsFor(tgt, unit)) + " · " : "")
+            // the units worked on days that have come, over the units the target is worth at this hospital's own
+            // shift length, then the hours. Counting entries here made an X worth one where its target charged two.
+            String fig = (tgt > 0 ? a.unitNum(g.huPast[i]) + "/" + a.unitNum(DataLayer.unitsOf(tgt, a.unitOf(i))) + " · " : "")
                     + a.hrs(s.hh[i]) + (Loc.en ? "h" : " " + Loc.s(R.string.unit_hour_1));
             TextView fg = a.tv(fig, 13, MainActivity.MUTED, true);
             fg.setGravity(Gravity.END);
@@ -130,7 +128,7 @@ class InsightsScreen extends Screen {
         }
         if (g.leaveCnt > 0) {
             TextView tn = a.tv(Loc.f(R.string.stat_totals_note, daysWord(g.leaveCnt),
-                    hoursWord(g.leaveCnt * MainActivity.LEAVE_H)), UiKit.T_MICRO, MainActivity.MUTED, false);
+                    hoursWord(g.leaveHours)), UiKit.T_MICRO, MainActivity.MUTED, false);
             tn.setPadding(0, dp(9), 0, 0);
             tc.addView(tn);
         }

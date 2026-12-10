@@ -91,14 +91,18 @@ class TodayScreen extends Screen {
         row.addView(ch, lp);
     }
 
-    /** The target the day is measured against: the hospitals' own targets, each in the shift length he counts. */
-    int targetShifts() {
-        int target = 0;
+    /**
+     * The target the day is measured against, in shift units: every hospital's stored hours over its own unit,
+     * the one he picked in the target editor. At an eighteen-hour hospital 180 hours is ten units, and an X
+     * worked there is one and a third of them.
+     */
+    double targetUnits() {
+        double t = 0;
         for (int h = 0; h < 10; h++) {
             int tg = a.hTarget(h);
-            if (tg > 0) target += DataLayer.shiftsFor(tg, a.sp.getInt("htu_" + h, 12));
+            if (tg > 0) t += DataLayer.unitsOf(tg, a.unitOf(h));
         }
-        return target;
+        return t;
     }
 
     /** The moon and its hint beside the sun, as the sheet's header has them. */
@@ -163,7 +167,7 @@ class TodayScreen extends Screen {
         for (int h = 0; h < 10; h++) {
             if (g.hc[h] == 0) continue;
             if (sb.length() > 0) sb.append("  ·  ");
-            sb.append(alike ? a.hospName(h) : name[h]).append(" ").append(a.numLoc(g.hc[h]));
+            sb.append(alike ? a.hospName(h) : name[h]).append(" ").append(a.unitNum(g.huPast[h]));
         }
         if (g.leaveCnt > 0 || g.absentCnt > 0) {
             // the leave and absence sit on their own line, so a wrapped dot never starts a line
@@ -313,8 +317,8 @@ class TodayScreen extends Screen {
 
     void buildFocus(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
-        final int target = targetShifts(), attended = g.workedPast;
-        final int left = Math.max(0, target - attended);
+        final double target = targetUnits(), attended = g.workedPastUnits;
+        final double left = Math.max(0, target - attended);
 
         root.addView(headBlock(td, false));
 
@@ -325,20 +329,20 @@ class TodayScreen extends Screen {
         col.setOrientation(LinearLayout.VERTICAL);
         if (target > 0) {
             col.addView(f(cap(Loc.s(R.string.tod_left)), F_BODY, MainActivity.MUTED, false));
-            TextView big = f(a.numLoc(left), F_HERO, MainActivity.TXT, true);
+            TextView big = f(a.unitNum(left), F_HERO, MainActivity.TXT, true);
             big.setTypeface(Fonts.title());
             big.setIncludeFontPadding(false);
             big.setPadding(0, dp(2), 0, dp(2));
             col.addView(big);
-            col.addView(f(a.numLoc(attended) + " " + Loc.s(R.string.tod_shift) + " "
-                    + Loc.s(R.string.tod_out_of) + " " + a.numLoc(target) + " · "
-                    + Loc.s(R.string.tod_scheduled) + " " + a.numLoc(g.cnt), F_BODY, MainActivity.MUTED, false));
+            col.addView(f(a.unitNum(attended) + " " + Loc.s(R.string.tod_shift) + " "
+                    + Loc.s(R.string.tod_out_of) + " " + a.unitNum(target) + " · "
+                    + Loc.s(R.string.tod_scheduled) + " " + a.unitNum(g.units), F_BODY, MainActivity.MUTED, false));
             TextView split = f(splitLine(g), F_MICRO, MainActivity.MUTED, false);
             split.setPadding(0, dp(3), 0, 0);
             col.addView(split, new LinearLayout.LayoutParams(-1, -2));
         } else {
             col.addView(f(Loc.s(R.string.tod_attended), F_BODY, MainActivity.MUTED, false));
-            TextView only = f(a.numLoc(attended), F_HERO, MainActivity.TXT, true);
+            TextView only = f(a.unitNum(attended), F_HERO, MainActivity.TXT, true);
             only.setTypeface(Fonts.title());
             only.setIncludeFontPadding(false);
             col.addView(only);
@@ -509,8 +513,8 @@ class TodayScreen extends Screen {
 
     void buildRoster(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
-        final int target = targetShifts(), attended = g.workedPast;
-        final int left = Math.max(0, target - attended);
+        final double target = targetUnits(), attended = g.workedPastUnits;
+        final double left = Math.max(0, target - attended);
 
         LinearLayout band = headBlock(td, true);
         band.setPadding(dp(14), dp(2), dp(14), dp(2));
@@ -522,14 +526,14 @@ class TodayScreen extends Screen {
         LinearLayout tbl = new LinearLayout(a);
         tbl.setOrientation(LinearLayout.VERTICAL);
         tbl.setPadding(dp(14), 0, dp(14), 0);
-        tbl.addView(sheetRow(Loc.s(R.string.tod_attended), a.numLoc(attended), MainActivity.TXT, F_TITLE));
+        tbl.addView(sheetRow(Loc.s(R.string.tod_attended), a.unitNum(attended), MainActivity.TXT, F_TITLE));
         tbl.addView(a.rule());
-        tbl.addView(sheetRow(Loc.s(R.string.tod_scheduled), a.numLoc(g.cnt), MainActivity.TXT, F_TITLE));
+        tbl.addView(sheetRow(Loc.s(R.string.tod_scheduled), a.unitNum(g.units), MainActivity.TXT, F_TITLE));
         if (target > 0) {
             tbl.addView(a.rule());
-            tbl.addView(sheetRow(Loc.s(R.string.tod_target), a.numLoc(target), MainActivity.TXT, F_TITLE));
+            tbl.addView(sheetRow(Loc.s(R.string.tod_target), a.unitNum(target), MainActivity.TXT, F_TITLE));
             tbl.addView(a.rule());
-            tbl.addView(sheetRow(cap(Loc.s(R.string.tod_left)), a.numLoc(left), MainActivity.TXT, F_TITLE));
+            tbl.addView(sheetRow(cap(Loc.s(R.string.tod_left)), a.unitNum(left), MainActivity.TXT, F_TITLE));
         }
         if (target > 0) {
             tbl.addView(a.rule());
@@ -817,8 +821,8 @@ class TodayScreen extends Screen {
 
     void buildWeek(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
-        final int target = targetShifts(), attended = g.workedPast;
-        final int left = Math.max(0, target - attended);
+        final double target = targetUnits(), attended = g.workedPastUnits;
+        final double left = Math.max(0, target - attended);
 
         root.addView(headBlock(td, false));
 
@@ -826,14 +830,14 @@ class TodayScreen extends Screen {
         LinearLayout sum = new LinearLayout(a);
         sum.setGravity(Gravity.CENTER_VERTICAL);
         sum.setPadding(dp(4), dp(8), dp(4), dp(4));
-        sum.addView(f(a.numLoc(target > 0 ? left : attended), F_HERO, MainActivity.TXT, true));
+        sum.addView(f(a.unitNum(target > 0 ? left : attended), F_HERO, MainActivity.TXT, true));
         LinearLayout notes = new LinearLayout(a);
         notes.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
         nlp.setMarginStart(dp(10));
         notes.addView(f(cap(Loc.s(R.string.tod_left)), F_BODY, MainActivity.MUTED, false));
-        notes.addView(f(a.numLoc(attended) + " " + Loc.s(R.string.tod_shift) + " " + Loc.s(R.string.tod_out_of) + " "
-                + a.numLoc(target) + " \u00b7 " + Loc.s(R.string.tod_scheduled) + " " + a.numLoc(g.cnt),
+        notes.addView(f(a.unitNum(attended) + " " + Loc.s(R.string.tod_shift) + " " + Loc.s(R.string.tod_out_of) + " "
+                + a.unitNum(target) + " \u00b7 " + Loc.s(R.string.tod_scheduled) + " " + a.unitNum(g.units),
                 F_MICRO, MainActivity.MUTED, false));
         sum.addView(notes, nlp);
         if (target > 0) {
@@ -996,8 +1000,8 @@ class TodayScreen extends Screen {
 
     void buildPanel(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
-        final int target = targetShifts(), attended = g.workedPast;
-        final int left = Math.max(0, target - attended);
+        final double target = targetUnits(), attended = g.workedPastUnits;
+        final double left = Math.max(0, target - attended);
 
         root.addView(headBlock(td, false));
 
@@ -1011,15 +1015,15 @@ class TodayScreen extends Screen {
 
         LinearLayout figs = new LinearLayout(a);
         figs.setGravity(Gravity.CENTER_VERTICAL);
-        figs.addView(f(a.numLoc(target > 0 ? left : attended), F_HERO, MainActivity.TXT, true));
+        figs.addView(f(a.unitNum(target > 0 ? left : attended), F_HERO, MainActivity.TXT, true));
         LinearLayout notes = new LinearLayout(a);
         notes.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
         nlp.setMarginStart(dp(10));
         if (target > 0) {
             notes.addView(f(cap(Loc.s(R.string.tod_left)), F_BODY, MainActivity.MUTED, false));
-            notes.addView(f(a.numLoc(attended) + " " + Loc.s(R.string.tod_shift) + " " + Loc.s(R.string.tod_out_of) + " "
-                    + a.numLoc(target) + " \u00b7 " + Loc.s(R.string.tod_scheduled) + " " + a.numLoc(g.cnt),
+            notes.addView(f(a.unitNum(attended) + " " + Loc.s(R.string.tod_shift) + " " + Loc.s(R.string.tod_out_of) + " "
+                    + a.unitNum(target) + " \u00b7 " + Loc.s(R.string.tod_scheduled) + " " + a.unitNum(g.units),
                     F_MICRO, MainActivity.MUTED, false));
         } else {
             // no target set: the big number is what he attended, and it must say so instead of "left"

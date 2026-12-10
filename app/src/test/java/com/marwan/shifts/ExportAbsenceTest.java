@@ -16,18 +16,18 @@ public class ExportAbsenceTest {
 
     @Test public void anAbsenceAddsNoWorkedHours() {
         int[] absent = new int[]{0, 1, ShiftStore.ST_ABSENT};     // a day shift, marked غياب
-        assertEquals("planned hours keep the shift", MainActivity.KIND_HOURS[0], ExportLayer.hoursOf(absent));
-        assertEquals("worked hours are none", 0, ExportLayer.workedHoursOf(absent));
+        assertEquals("planned hours keep the shift", 12, ExportLayer.hoursOf(absent, 12));
+        assertEquals("worked hours are none", 0, ExportLayer.workedHoursOf(absent, 12));
     }
 
     @Test public void aShiftHeAttendedStillCounts() {
         int[] worked = new int[]{1, 1, 0};
-        assertEquals(MainActivity.KIND_HOURS[1], ExportLayer.workedHoursOf(worked));
+        assertEquals(12, ExportLayer.workedHoursOf(worked, 12));
     }
 
     @Test public void leaveIsUnchanged() {
         int[] leave = new int[]{0, 1, ShiftStore.ST_LEAVE};
-        assertEquals("a leave day counts its leave hours", ExportLayer.LEAVE_H, ExportLayer.hoursOf(leave));
-        assertEquals("and it is not absence", ExportLayer.LEAVE_H, ExportLayer.workedHoursOf(leave));
+        assertEquals("a leave shift counts the shift it replaced", 12, ExportLayer.hoursOf(leave, 12));
+        assertEquals("and it is not absence", 12, ExportLayer.workedHoursOf(leave, 12));
     }
 }

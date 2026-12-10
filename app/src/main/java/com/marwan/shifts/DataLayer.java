@@ -158,44 +158,59 @@ abstract class DataLayer extends UiKit {
         }
         e.putBoolean("ht_hours", true).apply();
     }
-    /** The target is typed in shifts and stored in hours, so old saved hours read back as shifts. */
-    static int shiftsToHours(int shifts) { return Math.max(0, shifts) * 12; }
-    static int hoursToShifts(int hours) { return (int) Math.round(hours / 12.0); }
-    /** How many target shifts a saved hour value means, for the shift length he picked (12, 18 or 24). */
-    /** Does he read his progress in shifts or in hours? Editable, defaults to shifts. */
-    boolean inShifts() { return sp.getBoolean("inShifts", true); }
-    /** A duration in the unit he picked: 84 hours or 7 shifts (12 hours each). */
-    String du(double hours) { return du(hours, 12); }
     /**
-     * The same for one hospital's own shift length. A hospital whose shift is 18 hours reads its progress in 18-hour
-     * shifts, which is what its target already counts in: dividing by a fixed twelve showed it two numbers that
-     * disagreed about the same month.
+     * The hours one shift unit is worth when a hospital has never chosen: the value the target editor stores.
+     * A hospital's unit is what one shift means there, so it is read wherever a count is formed, never assumed.
      */
-    String du(double hours, int unit) {
-        // the word follows the number he sees, and a fraction keeps the singular ("١٧٫٥ شيفت")
-        double v = inShifts() ? Math.round(hours / Math.max(1, unit) * 2) / 2.0 : Math.round(hours);
-        int n = v == Math.rint(v) ? (int) v : 11;
-        return Loc.f(R.string.unit_fmt, duNum(hours, unit), duUnit(n));
+    static final int UNIT_H = 12;
+    /** The shift length one hospital counts its shifts and its target in: 12, 18 or 24, the chip he picked. */
+    int unitOf(int h) { return h >= 0 && h < 10 ? sp.getInt("htu_" + h, UNIT_H) : UNIT_H; }
+    /**
+     * Hours as the units they are worth at one hospital: a shift contributes its own hours over that hospital's
+     * unit. At 12 an X is two units and a six-hour kind is half; at 18 the same X is one and a third.
+     */
+    static double unitsOf(double hours, int unit) { return unit <= 0 ? 0 : hours / unit; }
+    /**
+     * The hours a leave entry counts toward the period. A shift taken as leave counts the hours of the shift it
+     * replaced, which is its own kind's length. A leave day has no shift to replace, so it counts one shift at
+     * that hospital, which is its unit. The rule used to be a flat twelve for both, which over-counted a six-hour
+     * shift and under-counted a twenty-four hour one, and disagreed with the hours the same day carried elsewhere.
+     */
+    int leaveHours(int kind, int hosp) { return ShiftStore.off(kind) ? unitOf(hosp) : KIND_HOURS[kind]; }
+    /** Does he read his progress in units or in hours? Editable, defaults to units. */
+    boolean inShifts() { return sp.getBoolean("inShifts", true); }
+    /**
+     * A count of shift units as he would read it: 15, 4.5, 1.33. A fraction is never rounded to a half: half a
+     * unit is a six-hour shift and a third of one is real at an eighteen-hour hospital, so rounding it away
+     * would print a number he cannot reconcile with his own roster.
+     */
+    static String unitNum(double units) {
+        double r = Math.rint(units * 100) / 100.0;
+        String t;
+        if (Math.abs(r - Math.rint(r)) < 0.001) t = String.valueOf((long) Math.rint(r));
+        else if (Math.abs(r * 2 - Math.rint(r * 2)) < 0.001) t = String.format(java.util.Locale.US, "%.1f", r);
+        else t = String.format(java.util.Locale.US, "%.2f", r);
+        return Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
     }
-    /** In shifts the number is a count of shifts and halves are real: a 6 hour shift is half a shift, BC is 1.5. */
-    String duNum(double hours) { return duNum(hours, 12); }
-    /** The same figure at one hospital's own shift length. */
-    String duNum(double hours, int unit) {
-        return inShifts() ? hrs(Math.round(hours / Math.max(1, unit) * 2) / 2.0) : hrs(hours);
+    /** The count a plural word agrees with: a fraction takes the "many" form. */
+    static int unitWord(double units) { return Math.abs(units - Math.rint(units)) < 0.001 ? (int) Math.rint(units) : 11; }
+    /** A duration in the unit he picked: 84 hours, or 7 units of twelve hours. */
+    String du(double hours) {
+        return Loc.f(R.string.unit_fmt, duNum(hours),
+                duUnit(inShifts() ? unitWord(unitsOf(hours, UNIT_H)) : (int) Math.round(hours)));
     }
+    /** The number alone, in the unit he picked. */
+    String duNum(double hours) { return inShifts() ? unitNum(unitsOf(hours, UNIT_H)) : hrs(hours); }
+    /** The same number at one hospital's own unit: the count that hospital's own target is measured in. */
+    String duNumAt(double hours, int h) { return inShifts() ? unitNum(unitsOf(hours, unitOf(h))) : hrs(hours); }
     String duUnit() { return duUnit(-1); }
     /** The unit for a count: Arabic says ساعتين for two and ساعات for three to ten, so the number decides the word. */
     String duUnit(int n) {
         if (inShifts()) return Loc.plural(n, R.string.unit_shift_1, R.string.unit_shift_2, R.string.unit_shift_few, R.string.unit_shift_many);
         return Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2, R.string.unit_hour_few, R.string.unit_hour_many);
     }
-
-    /** A count of shifts with the word agreeing with it: «١٠ شيفتات», «١ شيفت», «١١٫٥ شيفت». */
-    String shiftsCount(double shifts) {
-        int n = shifts == Math.rint(shifts) ? (int) shifts : 11;
-        return duNum(shifts * 12.0) + " " + duUnit(n);
-    }
-    static int shiftsFor(int hours, int unit) { return unit <= 0 ? hoursToShifts(hours) : (int) Math.round((double) hours / unit); }
+    /** A count of units with the word agreeing with it: «١٠ شيفتات», «١ شيفت», «٤٫٥ شيفت». */
+    String shiftsCount(double units) { return unitNum(units) + " " + duUnit(unitWord(units)); }
     /** A number as he would type it: whole numbers plain, halves as 8.5. */
     static String num(double v) {
         if (Math.abs(v - Math.rint(v)) < 0.001) return String.valueOf((long) Math.rint(v));

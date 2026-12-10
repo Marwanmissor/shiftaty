@@ -162,17 +162,18 @@ class Extras {
                 if (nt == null) nt = "";
                 String[] rec = {dlabelEn(c), a.hospName(x[1]), MainActivity.KIND_NAME[kd], ShiftStore.any(stt) ? MainActivity.stText(stt) : "", nt};
                 if (leave) {
-                    // a leave day, or a scheduled shift taken as leave: still counts 12h toward the total.
+                    // a leave day, or a scheduled shift taken as leave: counts the hours of the shift it replaced,
+                    // or one shift at that hospital when there was no shift to replace.
                     // A shift taken as leave also stays on that hospital's target (PeriodAgg does the same);
                     // a plain leave day belongs to no hospital.
-                    st.leave++; st.shifts++; st.planned += MainActivity.LEAVE_H;
+                    int lh = a.leaveHours(kd, x[1]);
+                    st.leave++; st.shifts++; st.planned += lh;
                     if (ShiftStore.any(stt) && !ShiftStore.off(kd)) {
-                        st.hh[x[1]] += MainActivity.LEAVE_H;
+                        st.hh[x[1]] += lh;
                         // PeriodAgg counts the shift as well as its hours, so the two agree on the shift count
                         st.hcnt[x[1]]++;
-                        if (!c.after(td)) st.hd[x[1]] += MainActivity.LEAVE_H;
                     }
-                    if (!c.after(td)) st.done += MainActivity.LEAVE_H;
+                    // a leave day counts toward the target but nobody attended it
                     if (ShiftStore.any(stt)) countStatus(st, stt, rec);
                     st.all.add(rec);
                     continue;
@@ -226,7 +227,7 @@ class Extras {
             chips(box, new String[][]{
                 {MainActivity.ar(s.nightC),Loc.s(R.string.k16)}, {MainActivity.ar(s.dayC),Loc.s(R.string.k17)}, {MainActivity.ar(s.xC),Loc.s(R.string.k18)},
                 {MainActivity.ar(s.mixC), "AC / BC"}, {MainActivity.ar(s.workDays),Loc.s(R.string.k19)}, // a count of shifts is a count, never the planned hours over twelve: the type cells beside it are counts
-                {a.inShifts() ? MainActivity.ar(s.shifts) : a.du(s.planned),Loc.s(R.string.k20s)},
+                {a.duNum(s.planned),Loc.s(R.string.k20s)},
                 {MainActivity.ar(s.off),Loc.s(R.string.k21)}, {MainActivity.ar(s.leave),Loc.s(R.string.k22)}, {MainActivity.ar(s.absent),Loc.s(R.string.k23)}, {MainActivity.ar(s.fri + s.sat),Loc.s(R.string.k24)}},
                 // one tint per meaning, in the order above: worked, scheduled and weekend counts are neutral,
                 // days off and leave are muted, an absence is the only one that carries a warning colour
@@ -235,15 +236,16 @@ class Extras {
                           MainActivity.AMBER, MainActivity.CYAN});
             St pv = stats(-1);
             if (pv.shifts > 0) {
-                double dh = s.planned - pv.planned; int dsh = s.shifts - pv.shifts;
+                double dh = s.planned - pv.planned;
+                // both sides are the same hours, so the difference in units comes from those hours: counting the
+                // entries on each side put an X and a day shift on the same footing
+                double dsh = DataLayer.unitsOf(dh, DataLayer.UNIT_H);
                 String sg = dh > 0 ? "+" : dh < 0 ? "−" : "";
                 String sg2 = dsh > 0 ? "+" : dsh < 0 ? "−" : "";
-                // in shifts the comparison is shifts, from the shift counts on both sides: the hours difference over
-                // twelve printed a fractional shift count that no roster can have
                 String delta = a.inShifts()
-                        ? (dsh == 0 ? Loc.s(R.string.s104) : sg2 + a.shiftsCount(Math.abs(dsh)))
+                        ? (Math.abs(dsh) < 0.001 ? Loc.s(R.string.s104) : sg2 + a.shiftsCount(Math.abs(dsh)))
                         : (dh == 0 ? Loc.s(R.string.s103) : sg + a.du(Math.abs(dh)));
-                String prevTxt = a.inShifts() ? a.shiftsCount(pv.shifts) : a.du(pv.planned);
+                String prevTxt = a.inShifts() ? a.shiftsCount(DataLayer.unitsOf(pv.planned, DataLayer.UNIT_H)) : a.du(pv.planned);
                 String cmpLine = Loc.s(R.string.s101) + prevTxt + Loc.s(R.string.cmp_close) + delta;
                 box.addView(line(cmpLine, 13, dh > 0 ? MainActivity.GREEN : MainActivity.MUTED, false, 12));
             }
@@ -252,7 +254,7 @@ class Extras {
             box.addView(line(Loc.s(R.string.s110), 12, MainActivity.MUTED, false, 14));
             // the count first, then the hours that hospital actually carries: du() would turn the hours into a
             // second shift count for the same hospital, which is the number that disagreed with its own count
-            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + MainActivity.ar(s.hcnt[h]) + Loc.s(R.string.s111)
+            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + a.duNumAt(s.hh[h], h) + Loc.s(R.string.s111)
                     + a.hrs(s.hh[h]) + (Loc.en ? "h" : " " + Loc.s(R.string.unit_hour_1)), 14, a.hospText(h), true, 4));
             box.addView(line(Loc.s(R.string.s112) + MainActivity.ar(s.stc[0]) + Loc.s(R.string.s113) + MainActivity.ar(s.stc[1]) + Loc.s(R.string.s114) + MainActivity.ar(s.stc[2]) + Loc.s(R.string.s116) + MainActivity.ar(s.stc[3]) + Loc.s(R.string.s117) + MainActivity.ar(s.stc[4]), 12, MainActivity.MUTED, false, 12));
         }
@@ -798,7 +800,7 @@ class Extras {
                     int[] x = l.get(q);
                     // the same rule the export uses, so the picture and the sheet say the same number: the plan
                     // counts a scheduled absence, the actual roster counts what was worked
-                    hours += ExportLayer.totalHoursOf(x, req);
+                    hours += ExportLayer.totalHoursOf(x, req, a.unitOf(x[1]));
                     float cx0, cx1, cy0, cy1;
                     if (horiz) { float cw = (ax1 - ax0 - (n - 1) * 14) / n; cx0 = rtl ? ax1 - q * (cw + 14) - cw : ax0 + q * (cw + 14); cx1 = cx0 + cw; cy0 = top + 28; cy1 = top + rowH - 28; }
                     else { float ch = (rowH - 24 - (n - 1) * 8) / n; cx0 = ax0; cx1 = ax1; cy0 = top + 12 + q * (ch + 8); cy1 = cy0 + ch; }
@@ -899,7 +901,7 @@ class Extras {
         // the same figure the workload tiles show: shifts of 12 hours for that hospital, halves included
         int best = -1; double bc = 0;
         for (int h : a.hids()) if (s.hh[h] > bc) { bc = s.hh[h]; best = h; }
-        if (best >= 0) c.addView(cmpRow(Loc.s(R.string.cmp_top), Loc.f(R.string.cmp_top_val, a.hospName(best), a.duNum(bc, a.sp.getInt("htu_" + best, 12))), a.hospText(best)));
+        if (best >= 0) c.addView(cmpRow(Loc.s(R.string.cmp_top), Loc.f(R.string.cmp_top_val, a.hospName(best), a.duNumAt(bc, best)), a.hospText(best)));
         // each count says what it is: a bare "2 / 0" flips its meaning in a right-to-left line
         String la = Loc.f(R.string.cmp_leave_val, MainActivity.ar(s.leave), MainActivity.ar(s.absent));
         if (pv.leave + pv.absent > 0) la += "  " + Loc.f(R.string.cmp_prev_val, MainActivity.ar(pv.leave), MainActivity.ar(pv.absent));
@@ -936,7 +938,7 @@ class Extras {
             for (int h : a.hids()) {
                 int ht = a.hTarget(h);
                 if (ht <= 0) continue;
-                double after = done[h] + lv * MainActivity.LEAVE_H;          // a leave day still counts 12 h
+                double after = done[h] + lv * a.leaveHours(3, h);            // a leave day is one shift at that hospital
                 double left = ht - after;
                 if (line.length() > 0) line.append("\n\n");
                 line.append("● ").append(a.hospName(h)).append("\n");

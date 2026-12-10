@@ -20,7 +20,7 @@ public class ExportTotalsTest {
         double h = 0;
         Calendar c = (Calendar) a.periodStart().clone();
         while (!c.after(a.periodEnd())) {
-            for (int[] x : a.shiftsOnL("d_", a.key(c))) h += ExportLayer.totalHoursOf(x, plan);
+            for (int[] x : a.shiftsOnL("d_", a.key(c))) h += ExportLayer.totalHoursOf(x, plan, a.unitOf(x[1]));
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
         return h;
@@ -31,7 +31,7 @@ public class ExportTotalsTest {
         Calendar c = (Calendar) a.periodStart().clone();
         while (!c.after(a.periodEnd())) {
             for (int[] x : a.shiftsOnL("d_", a.key(c)))
-                if (ShiftStore.isAbsent(x.length > 2 ? x[2] : 0)) h += ExportLayer.hoursOf(x);
+                if (ShiftStore.isAbsent(x.length > 2 ? x[2] : 0)) h += ExportLayer.hoursOf(x, a.unitOf(x[1]));
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
         return h;
@@ -48,10 +48,10 @@ public class ExportTotalsTest {
 
     @Test public void anAbsenceCountsInThePlanAndNotInTheWorkedHours() {
         int[] absent = {1, 0, ShiftStore.ST_ABSENT};
-        assertEquals("the plan counts the shift that was scheduled", MainActivity.KIND_HOURS[1], ExportLayer.totalHoursOf(absent, true));
-        assertEquals("nobody worked it, so the worked total adds nothing", 0, ExportLayer.totalHoursOf(absent, false));
+        assertEquals("the plan counts the shift that was scheduled", 12, ExportLayer.totalHoursOf(absent, true, 12));
+        assertEquals("nobody worked it, so the worked total adds nothing", 0, ExportLayer.totalHoursOf(absent, false, 12));
         int[] leave = {0, 0, ShiftStore.ST_LEAVE};
-        assertEquals("leave counts its own hours either way", MainActivity.LEAVE_H, ExportLayer.totalHoursOf(leave, true));
-        assertEquals(MainActivity.LEAVE_H, ExportLayer.totalHoursOf(leave, false));
+        assertEquals("leave counts the shift it replaced either way", 12, ExportLayer.totalHoursOf(leave, true, 12));
+        assertEquals(12, ExportLayer.totalHoursOf(leave, false, 12));
     }
 }

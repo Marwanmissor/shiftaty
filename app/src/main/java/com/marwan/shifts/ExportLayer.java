@@ -27,12 +27,14 @@ import java.util.List;
 
 abstract class ExportLayer extends DataLayer {
     /**
-     * Hours one saved shift counts in the PDF/PNG and in the shared text. A leave day, or a shift marked إجازة,
-     * counts its 12 leave hours, not the hours of its shift type: X would otherwise count 24 and AC / BC 18.
+     * Hours one saved shift counts in the PDF/PNG and in the shared text. A shift marked إجازة counts the hours
+     * of the shift it replaced, so an X taken as leave counts its 24 and AC / BC their 18; a leave day with no
+     * shift counts one shift at the hospital it names, which is that hospital's unit.
      * غياب keeps its scheduled hours, the same as PeriodAgg.planned.
      */
-    static int hoursOf(int[] x) {
-        return ShiftStore.countsAsLeave(x[0], x.length > 2 ? x[2] : 0) ? LEAVE_H : KIND_HOURS[x[0]];
+    static int hoursOf(int[] x, int unit) {
+        if (!ShiftStore.countsAsLeave(x[0], x.length > 2 ? x[2] : 0)) return KIND_HOURS[x[0]];
+        return ShiftStore.off(x[0]) ? unit : KIND_HOURS[x[0]];
     }
 
     /**
@@ -40,8 +42,8 @@ abstract class ExportLayer extends DataLayer {
      * planned total still carries it - but nobody worked those hours, so it adds none here. Counting it at the full
      * length was the export disagreeing with the rest of the app about the same month.
      */
-    static int workedHoursOf(int[] x) {
-        return ShiftStore.isAbsent(x.length > 2 ? x[2] : 0) ? 0 : hoursOf(x);
+    static int workedHoursOf(int[] x, int unit) {
+        return ShiftStore.isAbsent(x.length > 2 ? x[2] : 0) ? 0 : hoursOf(x, unit);
     }
 
     /**
@@ -50,12 +52,12 @@ abstract class ExportLayer extends DataLayer {
      * nothing. Both the story and the per-hospital lines read this one rule, so the picture he forwards and the
      * sheet he sends say the same number for the same month.
      */
-    static int totalHoursOf(int[] x, boolean plan) {
-        return plan ? hoursOf(x) : workedHoursOf(x);
+    static int totalHoursOf(int[] x, boolean plan, int unit) {
+        return plan ? hoursOf(x, unit) : workedHoursOf(x, unit);
     }
 
     /** The same rule for the roster on screen, which is the one the export and the story are both drawn from. */
-    int totalHoursOf(int[] x) { return totalHoursOf(x, reqMode); }
+    int totalHoursOf(int[] x) { return totalHoursOf(x, reqMode, unitOf(x.length > 1 ? x[1] : -1)); }
 
     String exportTitle() {
         Calendar ps = periodStart(), pe = periodEnd();
@@ -207,9 +209,10 @@ abstract class ExportLayer extends DataLayer {
             p.setFakeBoldText(true); p.setColor(0xFF374151);
             fitText(cv, p, hospName(hs.get(q)), (x0 + x1) / 2, fy + 12 * u, cwid - 10 * u, 10 * u);
             p.setColor(0xFF111827);
-            // the shifts in the picture are the hours over this hospital's own shift length
-            int unit = sp.getInt("htu_" + hs.get(q), 12);
-            fitText(cv, p, hrsEn(hours / (double) unit) + (tg > 0 ? " / " + num(shiftsFor(tg, unit)) : "") + Loc.s(com.marwan.shifts.R.string.s78), (x0 + x1) / 2, fy + 28 * u, cwid - 10 * u, 14 * u);
+            // the count in the picture is the hours over this hospital's own shift length, and the target is
+            // worth its hours over the same length, so the picture and the screen cannot disagree
+            int unit = unitOf(hs.get(q));
+            fitText(cv, p, hrsEn(DataLayer.unitsOf(hours, unit)) + (tg > 0 ? " / " + num(DataLayer.unitsOf(tg, unit)) : "") + Loc.s(com.marwan.shifts.R.string.s78), (x0 + x1) / 2, fy + 28 * u, cwid - 10 * u, 14 * u);
             p.setFakeBoldText(false); p.setColor(0xFF6B7280);
             fitText(cv, p, en((int) hours) + Loc.s(com.marwan.shifts.R.string.s77), (x0 + x1) / 2, fy + 42 * u, cwid - 10 * u, 9 * u);
         }
