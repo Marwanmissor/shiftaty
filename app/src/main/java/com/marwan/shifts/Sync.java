@@ -186,6 +186,9 @@ final class Sync {
         final SharedPreferences sp = a.sp;
         final String url = sp.getString(A_APK, "");
         if (url.length() == 0) return false;
+        // an update is fetched from GitHub's release assets over https and nowhere else: the address is stored in a
+        // preference, and a preference that says "download this and install it" is worth nothing without a rule
+        if (!updateUrlAllowed(url)) { sp.edit().putBoolean(A_ERR, true).apply(); return false; }
         File dir = new File(a.getCacheDir(), "export");
         dir.mkdirs();
         final File out = new File(dir, "shiftaty-update.apk");
@@ -223,6 +226,21 @@ final class Sync {
         }
         sp.edit().putString(A_FILE, out.getAbsolutePath()).apply();
         return install(a, out);
+    }
+
+    /**
+     * True for an https address on GitHub's own release infrastructure: github.com, the API, and the asset hosts
+     * it redirects to. Anything else is refused, so the one path that downloads and installs a package cannot be
+     * pointed somewhere else by a stored value.
+     */
+    static boolean updateUrlAllowed(String url) {
+        try {
+            java.net.URL u = new java.net.URL(url);
+            if (!"https".equalsIgnoreCase(u.getProtocol())) return false;
+            String h = u.getHost() == null ? "" : u.getHost().toLowerCase(java.util.Locale.US);
+            return h.equals("github.com") || h.equals("api.github.com") || h.equals("codeload.github.com")
+                    || h.endsWith(".githubusercontent.com");
+        } catch (Throwable t) { return false; }
     }
 
     /** The flags that ask for the signing certificate: GET_SIGNING_CERTIFICATES replaced GET_SIGNATURES at 28. */
