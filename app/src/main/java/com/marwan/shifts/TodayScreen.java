@@ -136,15 +136,20 @@ class TodayScreen extends Screen {
         kindTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
         kindTv.setIncludeFontPadding(false);
         shiftLine.addView(kindTv);
-        TextView timesTv = a.tv("(" + hhmm(ShiftStore.START_MIN[s[0]]) + " – " + hhmm(ShiftStore.END_MIN[s[0]]) + ")",
-                UiKit.T_TITLE, MainActivity.MUTED, false);
-        timesTv.setTextDirection(View.TEXT_DIRECTION_LTR);
-        timesTv.setGravity(Gravity.CENTER_VERTICAL);
-        timesTv.setMaxLines(1);
-        timesTv.setIncludeFontPadding(false);
+        // the range is a row laid out left to right, and each clock in it is pinned too. Setting the text
+        // direction alone was not enough: the row itself sat in the Arabic container, so its children were placed
+        // right to left and the second clock came first on screen. Layout direction on the row fixes the order;
+        // text direction on each clock keeps the digits and the colon inside it from being reordered.
+        LinearLayout timesRow = new LinearLayout(a);
+        timesRow.setOrientation(LinearLayout.HORIZONTAL);
+        timesRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        timesRow.setGravity(Gravity.CENTER_VERTICAL);
+        timesRow.addView(clock(a, hhmm(ShiftStore.START_MIN[s[0]])));
+        timesRow.addView(clock(a, "–"));
+        timesRow.addView(clock(a, hhmm(ShiftStore.END_MIN[s[0]])));
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
         tlp.setMarginStart(dp(10));
-        shiftLine.addView(timesTv, tlp);
+        shiftLine.addView(timesRow, tlp);
         left.addView(shiftLine);
         int wd = (day.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         String dl = MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH)) + " "
@@ -267,6 +272,18 @@ class TodayScreen extends Screen {
     }
 
     /** Milliseconds of `minutes` past midnight of day d (may pass 1440 for a shift that runs into the next morning). */
+    /** One clock value in a box that is left to right both in layout and in text. */
+    TextView clock(MainActivity a, String t) {
+        TextView v = a.tv(t, UiKit.T_TITLE, MainActivity.MUTED, false);
+        v.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        v.setTextDirection(View.TEXT_DIRECTION_LTR);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setMaxLines(1);
+        v.setIncludeFontPadding(false);
+        v.setPadding(dp(3), 0, dp(3), 0);
+        return v;
+    }
+
     static long at(Calendar d, int minutes) {
         Calendar c = (Calendar) d.clone();
         c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
