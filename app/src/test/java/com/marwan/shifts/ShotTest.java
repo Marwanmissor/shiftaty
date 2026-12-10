@@ -127,6 +127,7 @@ public class ShotTest {
         Sync.OFF = true;                 // no render may reach the network
         Context app = RuntimeEnvironment.getApplication();
         android.content.SharedPreferences.Editor ed = app.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
+                .clear()
                 .putInt("theme", theme).putBoolean("sbg", true).putBoolean("themeIds", true);
         if (names) {
             // his two hospitals plus a third one he made up, all typed in Arabic only
