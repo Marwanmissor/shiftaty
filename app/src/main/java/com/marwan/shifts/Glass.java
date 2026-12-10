@@ -481,6 +481,8 @@ final class Glass {
     // ---------- progress ring ----------
     static class Ring extends View {
         double done, planned; int tg; boolean req; String label, sub; float prog = 1f, pulse = 0f;
+        /** Arc colour when the caller wants a plain one instead of the theme sweep. 0 keeps the sweep. */
+        int arcColor = 0;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
         ValueAnimator pulseAnim;
@@ -518,7 +520,10 @@ final class Glass {
             float tt = Math.max(1, tg);
             float pa = (float) Math.min(1.0, planned / tt) * 360f * prog, da = (float) Math.min(1.0, (req ? planned : done) / tt) * 360f * prog;
             if (!req && pa > 0) { p.setColor(al(0x55, alt)); cv.drawArc(r, -90, pa, false, p); }
-            if (da > 0) {
+            if (da > 0 && arcColor != 0) {
+                p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(sw); p.setColor(arcColor);
+                cv.drawArc(r, -90, da, false, p);
+            } else if (da > 0) {
                 if (sweep == null || sweepFor != main || sweepSize != w) {
                     sweep = new SweepGradient(w / 2f, h / 2f, new int[]{alt, main, mixWhite(main, 0.35f)}, new float[]{0f, 0.6f, 1f});
                     sweepFor = main; sweepSize = w;
