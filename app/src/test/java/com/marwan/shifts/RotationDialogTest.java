@@ -107,6 +107,30 @@ public class RotationDialogTest {
         assertEquals("the number he typed is still saved", typed, b.getString(SheetFragment.A_TYPED_SHIFTS));
     }
 
+    /** A save that lands before the fields are built carries the text the state before it held, not a blank. */
+    @Test public void aSaveBeforeTheFieldsExistKeepsTheTextTheStateHeld() {
+        Sync.OFF = true;
+        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = ctl.get();
+        idle();
+        a.targetDialog(0);
+        idle();
+        SheetFragment f = sheet(a);
+        assertNotNull(f);
+        a.targetShiftsField.setText("7");
+        idle();
+        Bundle first = new Bundle();
+        f.onSaveInstanceState(first);
+        String typed = first.getString(SheetFragment.A_TYPED_SHIFTS);
+        assertNotNull("the first save carries the number", typed);
+        // the next save lands before anything is built on this path: neither the fields nor the activity's
+        f.shiftsField = null; f.hoursField = null;
+        a.targetShiftsField = null; a.targetHoursField = null;
+        Bundle second = new Bundle();
+        f.onSaveInstanceState(second);
+        assertEquals("the number survives it", typed, second.getString(SheetFragment.A_TYPED_SHIFTS));
+    }
+
     @Test public void theTargetSheetComesBackWithWhatHeTyped() {
         Sync.OFF = true;
         ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
