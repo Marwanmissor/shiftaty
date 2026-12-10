@@ -96,11 +96,44 @@ public class ReminderBookingTest {
         assertTrue(first.size() >= 10);
     }
 
-    /** The shift reminders keep the same rule: what is stored is what is booked. */
-    @Test public void shiftRemindersAreBookedAndRemembered() {
+    static Set<Integer> preStoredCodes() {
+        Set<Integer> out = new HashSet<>();
+        for (String s : sp().getString("pre_codes", "").split(",")) {
+            if (s.length() == 0) continue;
+            try { out.add(Integer.parseInt(s)); } catch (NumberFormatException ignored) {}
+        }
+        return out;
+    }
+
+    /** A roster with a day shift tomorrow, which is the day the pre-shift alarms are booked from. */
+    static void shiftTomorrow() {
         sp().edit().clear().commit();
-        sp().edit().putBoolean("remindPre", true).putBoolean("remind1h", true).putString("hids", "1").commit();
+        RosterDb.reset();
+        Calendar t = Calendar.getInstance();
+        t.add(Calendar.DAY_OF_MONTH, 1);
+        RosterDb.get(ctx()).putDay("d", MainActivity.key(t), "10");
+        sp().edit().putString("hids", "1").commit();
+    }
+
+    /** The shift reminders keep the same rule as the prayer ones: what is stored is what is booked. */
+    @Test public void shiftRemindersAreBookedAndRemembered() {
+        shiftTomorrow();
+        sp().edit().putBoolean("remindPre", true).putBoolean("remind1h", true).commit();
         Reminder.rescheduleAll(ctx());
-        assertEquals("no roster, no alarms, and nothing remembered", 0, storedCodes().size());
+        Set<Integer> booked = bookedCodes();
+        assertFalse("a shift tomorrow books an alarm", booked.isEmpty());
+        assertEquals("what it remembers is what it booked", booked, preStoredCodes());
+    }
+
+    /**
+     * The hour-before switch used to book only inside the twelve-hour one, so turning it on with the other off
+     * booked nothing at all. It books on its own now, and what it books is what the app remembers booking.
+     */
+    @Test public void theHourBeforeSwitchBooksWithoutTheTwelveHourOne() {
+        shiftTomorrow();
+        sp().edit().putBoolean("remindPre", false).putBoolean("remind1h", true).commit();
+        Reminder.rescheduleAll(ctx());
+        assertFalse("the hour before is booked on its own", bookedCodes().isEmpty());
+        assertEquals(bookedCodes(), preStoredCodes());
     }
 }
