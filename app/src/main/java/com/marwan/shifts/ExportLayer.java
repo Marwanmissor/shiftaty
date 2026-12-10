@@ -429,15 +429,19 @@ abstract class ExportLayer extends DataLayer {
     void applyBackup(org.json.JSONObject d) {
         // what is on the phone right now. The roster goes in first and the settings after it, so a failure between
         // the two used to leave him with the new roster and the old settings, and no way back.
-        java.util.Map<String, String> rosterBefore = null;
-        java.util.Map<String, ?> prefsBefore = null;
+        final String langBefore = sp.getString("lang", "device");
+        final java.util.LinkedHashMap<String, Object> prefs = new java.util.LinkedHashMap<>();
+        final java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
+        final java.util.Map<String, String> rosterBefore;
+        final java.util.Map<String, ?> prefsBefore;
         try {
-            final String langBefore = sp.getString("lang", "device");
-            java.util.LinkedHashMap<String, Object> prefs = new java.util.LinkedHashMap<>();
-            java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
             readBackup(d, prefs, roster);
-            try { rosterBefore = db().exportAll(); } catch (Throwable ignored) {}
-            try { prefsBefore = new java.util.HashMap<>(sp.getAll()); } catch (Throwable ignored) {}
+            // the snapshot is the safety net. If it cannot be taken there is nothing to put back, so the file is not
+            // applied at all - a restore that runs unprotected is worse than one that refuses and says so.
+            rosterBefore = db().exportAll();
+            prefsBefore = new java.util.HashMap<>(sp.getAll());
+        } catch (Exception e) { restoreFailed(e, false); return; }
+        try {
             // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed
             db().replaceAll(roster); dbChanged();
             // 3. then the settings. Every setting a backup can carry is replaced; local ones (theme, backup folder, alarms) stay.
@@ -450,7 +454,8 @@ abstract class ExportLayer extends DataLayer {
                 else if (v instanceof Integer) ed.putInt(e.getKey(), (Integer) v);
                 else if (v instanceof Boolean) ed.putBoolean(e.getKey(), (Boolean) v);
             }
-            ed.commit();
+            // a settings write that did not land is a failed restore, not a successful one
+            if (!ed.commit()) throw new java.io.IOException("settings were not written");
             hidsC = null; migrate();
             // only a backup from before 4.4.3 carries targets in shifts. A current one says so with ht_hours,
             // and forcing the migration on it multiplied real hour targets by twelve
@@ -460,15 +465,29 @@ abstract class ExportLayer extends DataLayer {
             periodOffset = 0; animNext = true; reqMode = false; calReq = false; calOff = 0; stOff = 0;
             Reminder.schedule(this, sp.getBoolean("remind", false));
             syncNow();
+        } catch (Exception e) {
+            // put back exactly what was there before this file was opened, roster first and then the settings
+            boolean back = true;
+            try { db().replaceAll(rosterBefore); dbChanged(); } catch (Throwable t) { back = false; }
+            try { restorePrefs(prefsBefore); } catch (Throwable t) { back = false; }
+            restoreFailed(e, back);
+            return;
+        }
+        // the data is in. Drawing it is a separate job: a screen that fails to draw must not roll a good restore back
+        // and then tell him the restore failed.
+        try {
             if (!langBefore.equals(sp.getString("lang", "device"))) { recreate(); return; }
             render();
             new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s99)).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
-        } catch (Exception e) {
-            // put back exactly what was there before this file was opened, roster first and then the settings
-            try { if (rosterBefore != null) { db().replaceAll(rosterBefore); dbChanged(); } } catch (Throwable ignored) {}
-            try { if (prefsBefore != null) restorePrefs(prefsBefore); } catch (Throwable ignored) {}
-            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName())).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
-        }
+        } catch (Throwable ignored) {}
+    }
+
+    /** One failure dialog for a restore: the message, and whether what was there before is back in place. */
+    void restoreFailed(Exception e, boolean putBack) {
+        String why = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+        String msg = Loc.s(com.marwan.shifts.R.string.s22) + why
+                + (putBack ? "" : "\n" + Loc.s(com.marwan.shifts.R.string.restore_not_back));
+        new AlertDialog.Builder(this).setMessage(msg).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
     }
 
     /** Writes a settings map back the way it was, which is what a restore that failed half way through needs. */
@@ -484,7 +503,7 @@ abstract class ExportLayer extends DataLayer {
             else if (v instanceof Float) ed.putFloat(e.getKey(), (Float) v);
             else if (v instanceof java.util.Set) ed.putStringSet(e.getKey(), (java.util.Set<String>) v);
         }
-        ed.commit();
+        if (!ed.commit()) throw new IllegalStateException("settings were not put back");
         applyTimes(sp);
         hidsC = null;
     }

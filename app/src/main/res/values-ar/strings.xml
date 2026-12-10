@@ -604,6 +604,7 @@
   <string name="mode_plan">"المخطط"</string>
   <string name="exact_row">"اسمح بالمنبهات الدقيقة"</string>
   <string name="exact_no_page">"الموبايل ده مفيهوش صفحة لإذن المنبهات الدقيقة، فمش هينفع نطلبه من هنا."</string>
+  <string name="restore_not_back">"ومعرفناش نرجّع بيانات الموبايل زي ما كانت كمان. مفيش حاجة من الملف ده اتطبّقت، وممكن تحتاج تفتح التطبيق تاني."</string>
   <string name="share_failed">"شيت المشاركة مقدرش يفتح الملف ده."</string>
   <string name="notif_row">"اسمح بالإشعارات"</string>
   <string name="notif_hint">"من غير الإذن ده المنبه بيضرب ومبيقولش حاجة خالص. الإذن بتاع الموبايل ومحدش يقدر يديه غيرك."</string>
