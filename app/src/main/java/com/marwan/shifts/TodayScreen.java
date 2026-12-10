@@ -104,13 +104,18 @@ class TodayScreen extends Screen {
     /** One hospital's target in its own units: its stored hours over the unit he picked for it. */
     double unitsTargetAt(int h) { return DataLayer.unitsOf(a.hTarget(h), a.unitOf(h)); }
 
-    /** What he attended at one hospital, in that hospital's own units, on the days that have come. */
-    double unitsWorkedAt(PeriodAgg g, int h) { return DataLayer.unitsOf(g.huPast[h], a.unitOf(h)); }
+    /**
+     * What he attended at one hospital, in that hospital's own units, on the days that have come. The aggregate
+     * already holds units, so this is a read and not a conversion: dividing by the unit again made every figure
+     * on this screen a twelfth of the truth, and the ring beside it read eight per cent for a full target.
+     */
+    double unitsWorkedAt(PeriodAgg g, int h) { return g.huPast[h]; }
 
     /**
-     * The figure the screen is about, once per hospital that has a target. A unit is the length of that hospital's
-     * own shift, so two hospitals' units are two different lengths and there is no honest number that adds them:
-     * each hospital reads its own remainder over its own target, and nothing here is a sum across hospitals.
+     * The figure the screen is about, once per hospital that has a target: what he attended there, in that
+     * hospital's own unit. A unit is the length of that hospital's own shift, so two hospitals' units are two
+     * different lengths and there is no honest number that adds them: each row reads its own attended figure over
+     * its own target, and nothing here is a sum across hospitals.
      */
     LinearLayout perHospital(PeriodAgg g, int step, int ringDp, String ringHint) {
         LinearLayout col = new LinearLayout(a);
@@ -128,11 +133,18 @@ class TodayScreen extends Screen {
             LinearLayout text = new LinearLayout(a);
             text.setOrientation(LinearLayout.VERTICAL);
             text.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
-            TextView big = f(a.unitNum(Math.max(0, tgt - got)), step, MainActivity.TXT, true);
+            // the figure is what he attended at this hospital, in its own unit. The remainder used to be the figure
+            // here, which printed ٠ the day he was exactly on target and −٤ the day he was past it; both are numbers
+            // he would call wrong, and he would be right. What is left over is a word on the line under the figure.
+            TextView big = f(a.unitNum(got), step, MainActivity.TXT, true);
             big.setTypeface(Fonts.title());
             big.setIncludeFontPadding(false);
             text.addView(big);
-            text.addView(f(a.unitNum(got) + " " + Loc.s(R.string.tod_out_of) + " " + a.unitNum(tgt),
+            double rem = tgt - got;
+            String left = rem > 0.0001 ? Loc.f(R.string.tod_rem_left, a.unitNum(rem))
+                    : rem < -0.0001 ? Loc.f(R.string.tod_rem_over, a.unitNum(-rem))
+                    : Loc.s(R.string.tod_rem_done);
+            text.addView(f(Loc.f(R.string.tod_target_line, a.unitNum(tgt)) + " · " + left,
                     F_MICRO, MainActivity.MUTED, false));
             // the name and the figure stay at the row's right edge, the ring anchors the left edge, and the row
             // spans the card: two ends of one dashboard row, not two islands with a dead band between them
@@ -162,14 +174,37 @@ class TodayScreen extends Screen {
         row.setGravity(Gravity.CENTER_VERTICAL);
         int[] hs = targetHospitals();
         if (hs.length == 0) {
+            // with no target anywhere there is still one attended figure per hospital, in that hospital's own
+            // unit: a single figure here was every hospital's units added up, which is the sum he forbade
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
-            col.addView(f(Loc.s(R.string.tod_attended), F_BODY, MainActivity.MUTED, false));
-            TextView only = f(a.unitNum(g.workedPastUnits), F_HERO, MainActivity.TXT, true);
-            only.setTypeface(Fonts.title());
-            only.setIncludeFontPadding(false);
-            col.addView(only);
+            boolean any = false;
+            for (int h : a.hids()) {
+                double got = unitsWorkedAt(g, h);
+                if (got <= 0.0001) continue;
+                any = true;
+                LinearLayout t = new LinearLayout(a);
+                t.setOrientation(LinearLayout.VERTICAL);
+                t.setGravity(Gravity.END);
+                t.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
+                TextView v = f(a.unitNum(got), F_TITLE, MainActivity.TXT, true);
+                v.setTypeface(Fonts.title());
+                v.setIncludeFontPadding(false);
+                t.addView(v);
+                t.addView(f(Loc.s(R.string.tod_attended), F_MICRO, MainActivity.MUTED, false));
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+                if (any && col.getChildCount() > 0) tlp.topMargin = dp(6);
+                col.addView(t, tlp);
+            }
+            if (!any) {
+                col.addView(f(Loc.s(R.string.tod_attended), F_BODY, MainActivity.MUTED, false));
+                TextView only = f(a.unitNum(0), F_HERO, MainActivity.TXT, true);
+                only.setTypeface(Fonts.title());
+                only.setIncludeFontPadding(false);
+                col.addView(only);
+            }
             TextView set = f(Loc.s(R.string.tod_no_target), F_BODY, MainActivity.CYAN, true);
+            set.setPadding(0, dp(4), 0, 0);
             set.setOnClickListener(v -> a.targetDialog(0));
             col.addView(set);
             row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));

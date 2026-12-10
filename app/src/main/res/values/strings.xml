@@ -142,6 +142,10 @@
   <string name="awake_hint">"Still up?"</string>
   <string name="tod_of_target">"of target"</string>
   <string name="tod_out_of">"of"</string>
+  <string name="tod_target_line">"Target %1$s"</string>
+  <string name="tod_rem_left">"%1$s left"</string>
+  <string name="tod_rem_over">"%1$s over"</string>
+  <string name="tod_rem_done">"met"</string>
   <string name="tod_no_target">"No target set yet - tap to set one"</string>
   <string name="bismillah">"In the name of God, the Most Gracious, the Most Merciful"</string>
   <string name="k54">"Shift"</string>

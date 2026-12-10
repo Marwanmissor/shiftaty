@@ -142,6 +142,10 @@
   <string name="awake_hint">"سهران؟"</string>
   <string name="tod_of_target">"من التارجت"</string>
   <string name="tod_out_of">"من"</string>
+  <string name="tod_target_line">"التارجت %1$s"</string>
+  <string name="tod_rem_left">"باقي %1$s"</string>
+  <string name="tod_rem_over">"زيادة %1$s"</string>
+  <string name="tod_rem_done">"كامل"</string>
   <string name="tod_no_target">"لسه محددتش تارجت — اضغط تحدده"</string>
   <string name="bismillah">"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"</string>
   <string name="k54">"الشيفت"</string>
