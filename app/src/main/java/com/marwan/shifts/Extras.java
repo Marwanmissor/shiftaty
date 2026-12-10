@@ -480,7 +480,10 @@ class Extras {
     double rateOf(String key) { try { return Double.parseDouble(a.sp.getString(key, "").trim()); } catch (Exception e) { return 0; } }
     double perHour(int h) {
         double r = rateOf("rate_" + h); if (r <= 0) r = rateOf("rate");
-        return a.sp.getInt("rateMode", 0) == 1 ? r / Math.max(1, MainActivity.KIND_HOURS[0]) : r;
+        // a rate set per shift is the rate for one shift at that hospital, so its hourly value is that rate over
+        // the length of a shift there: at an eighteen hour hospital an eighteen hour shift pays one rate, and the
+        // same shift at a twelve hour hospital pays one and a half
+        return a.sp.getInt("rateMode", 0) == 1 ? r / Math.max(1, a.unitOf(h)) : r;
     }
     boolean hasRates() {
         if (rateOf("rate") > 0) return true;
