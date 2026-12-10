@@ -67,6 +67,17 @@ class TodayScreen extends Screen {
         return n;
     }
 
+    /**
+     * The letter the strip puts over each day: the one that tells the days apart, Saturday first, the way the
+     * sheet sets them. The first letter is useless in Arabic - six of the seven names start with an alif.
+     */
+    static String dayLetter(int wd) {
+        if (Loc.en) return MainActivity.DAYS[wd].substring(0, 1).toUpperCase(java.util.Locale.US);
+        return DAY_LETTER[wd % 7];
+    }
+
+    static final String[] DAY_LETTER = {"س", "ح", "ن", "ث", "ر", "خ", "ج"};
+
     /** The short code the roster uses for a kind: د and ن for day and night, the shift's own letter otherwise. */
     static String kindCode(int k) {
         String n = MainActivity.KIND_NAME[k];
@@ -303,7 +314,7 @@ class TodayScreen extends Screen {
         c.addView(a.tv(Loc.s(R.string.tod_week_next), UiKit.T_SMALL, MainActivity.MUTED, true));
         int gap = dp(4);
         int sw = a.getResources().getDisplayMetrics().widthPixels;
-        int cw = (sw - dp(2 * UiKit.M.cardPad) - dp(16) - gap * 6) / 7;
+        int cw = (sw - dp(2 * UiKit.M.cardPad) - dp(56) - gap * 6) / 7;
         LinearLayout row = new LinearLayout(a);
         row.setPadding(0, dp(6), 0, 0);
         for (int i = 0; i < 7; i++) {
@@ -315,7 +326,7 @@ class TodayScreen extends Screen {
             cell.setGravity(Gravity.CENTER);
             cell.setBackground(Glass.faint(12));
             List<int[]> w = work(d);
-            TextView top = a.tv(MainActivity.DAYS[wd].substring(0, 1), UiKit.T_MICRO, MainActivity.MUTED, false);
+            TextView top = a.tv(dayLetter(wd), UiKit.T_MICRO, MainActivity.MUTED, false);
             top.setGravity(Gravity.CENTER);
             cell.addView(top, new LinearLayout.LayoutParams(-1, -2));
             TextView code = a.tv(w.isEmpty() ? "—" : kindCode(w.get(0)[0]), UiKit.T_SMALL,

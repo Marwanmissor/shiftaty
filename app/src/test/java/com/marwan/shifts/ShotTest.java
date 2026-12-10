@@ -183,7 +183,7 @@ public class ShotTest {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setBackgroundColor(0xFFFFFFFF);
-        col.addView(new TodayScreen(a).weekStrip(a.today()), new LinearLayout.LayoutParams(a.dp(1000), -2));
+        col.addView(new TodayScreen(a).weekStrip(a.today()), new LinearLayout.LayoutParams(-1, -2));
         a.setContentView(col);
         View v = a.getWindow().getDecorView();
         int w = 1080, h = 420;
