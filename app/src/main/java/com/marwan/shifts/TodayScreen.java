@@ -985,10 +985,18 @@ class TodayScreen extends Screen {
         notes.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
         nlp.setMarginStart(dp(10));
-        notes.addView(f(cap(Loc.s(R.string.tod_left)), F_BODY, MainActivity.MUTED, false));
-        notes.addView(f(a.numLoc(attended) + " " + Loc.s(R.string.tod_shift) + " " + Loc.s(R.string.tod_out_of) + " "
-                + a.numLoc(target) + " \u00b7 " + Loc.s(R.string.tod_scheduled) + " " + a.numLoc(g.cnt),
-                F_MICRO, MainActivity.MUTED, false));
+        if (target > 0) {
+            notes.addView(f(cap(Loc.s(R.string.tod_left)), F_BODY, MainActivity.MUTED, false));
+            notes.addView(f(a.numLoc(attended) + " " + Loc.s(R.string.tod_shift) + " " + Loc.s(R.string.tod_out_of) + " "
+                    + a.numLoc(target) + " \u00b7 " + Loc.s(R.string.tod_scheduled) + " " + a.numLoc(g.cnt),
+                    F_MICRO, MainActivity.MUTED, false));
+        } else {
+            // no target set: the big number is what he attended, and it must say so instead of "left"
+            notes.addView(f(Loc.s(R.string.tod_attended), F_BODY, MainActivity.MUTED, false));
+            TextView set = f(Loc.s(R.string.tod_no_target), F_MICRO, MainActivity.CYAN, true);
+            set.setOnClickListener(v -> a.targetDialog(0));
+            notes.addView(set);
+        }
         figs.addView(notes, nlp);
         if (target > 0) {
             int pct = (int) Math.round(100.0 * attended / target);
