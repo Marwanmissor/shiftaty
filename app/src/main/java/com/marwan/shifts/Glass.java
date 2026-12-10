@@ -495,7 +495,8 @@ final class Glass {
         }
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            if (pulseAnim == null) {
+            // a plain-colour ring has no head dot to pulse, so the endless animator would only redraw it 60 times a second
+            if (pulseAnim == null && arcColor == 0) {
                 pulseAnim = ValueAnimator.ofFloat(0f, 1f);
                 pulseAnim.setDuration(1800); pulseAnim.setRepeatCount(ValueAnimator.INFINITE); pulseAnim.setRepeatMode(ValueAnimator.REVERSE);
                 pulseAnim.addUpdateListener(a -> { pulse = (Float) a.getAnimatedValue(); if (prog >= 1f) invalidate(); });
