@@ -134,13 +134,16 @@ class TodayScreen extends Screen {
             text.addView(big);
             text.addView(f(a.unitNum(got) + " " + Loc.s(R.string.tod_out_of) + " " + a.unitNum(tgt),
                     F_MICRO, MainActivity.MUTED, false));
-            r.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
+            r.addView(text, new LinearLayout.LayoutParams(-2, -2));
             if (rings) {
                 int pct = (int) Math.round(100.0 * got / tgt);
                 Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%",
                         hs.length == 1 ? ringHint : "");
                 ring.arcColor = 0xFF3B6FD4;
-                r.addView(ring, new LinearLayout.LayoutParams(dp(ringDp), dp(ringDp)));
+                // the ring sits beside the figure, not at the far edge of the card: one row reads as one thing
+                LinearLayout.LayoutParams rgp = new LinearLayout.LayoutParams(dp(ringDp), dp(ringDp));
+                rgp.setMarginStart(dp(12));
+                r.addView(ring, rgp);
             }
             col.addView(r, new LinearLayout.LayoutParams(-1, -2));
         }
@@ -772,6 +775,9 @@ class TodayScreen extends Screen {
         LinearLayout row = new LinearLayout(a);
         row.setPadding(0, dp(6), 0, 0);
         for (int i = 0; i < t.length; i++) {
+            // a slot the cache left empty is not a prayer he can read: drawing it leaves a blank box where the
+            // coming prayer should be, which is the first thing he sees on the screen
+            if (t[i] == null || t[i].trim().isEmpty()) continue;
             final int pi = i;
             boolean on = i == nx;
             LinearLayout col = new LinearLayout(a);
