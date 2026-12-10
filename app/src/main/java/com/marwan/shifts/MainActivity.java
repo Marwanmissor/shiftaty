@@ -201,17 +201,6 @@ public class MainActivity extends DialogLayer {
         // Two answers the phone owes us before a reminder can be trusted to arrive: notifications, and exact
         // alarms. The battery offer comes first because it is the app's own question; the phone's two follow it.
         sv.post(() -> { if (!offerAwake()) sv.postDelayed(this::firstRunGates, 600); });
-        // the day sheet comes back where he left it, on the same shift, after a rotation
-        if (b != null && b.getString("openDay") != null) {
-            final String dk = b.getString("openDay");
-            final int dkind = b.getInt("openDayKind", -1), dhosp = b.getInt("openDayHosp", 0);
-            sv.post(() -> {
-                try {
-                    Calendar dd = PatternLearn.cal(dk);
-                    if (dd != null) dayDialog(dd, dkind, dhosp);
-                } catch (Throwable ignored) {}
-            });
-        }
     }
 
     /**
@@ -735,12 +724,8 @@ public class MainActivity extends DialogLayer {
         o.putStringArray("nav", nav.snapshot());
         o.putInt("setPage", settings == null ? SettingsScreen.PAGE_BOARD : settings.page);
         o.putInt("setSel", settings == null ? -1 : settings.sel);
-        // a day sheet that was open, with the shift he had picked in it: rotating used to throw both away
-        if (openDayKey != null) {
-            o.putString("openDay", openDayKey);
-            o.putInt("openDayKind", selKind);
-            o.putInt("openDayHosp", selHosp);
-        }
+        // an open sheet is not saved here: it is a DialogFragment, and the framework brings it back itself, with
+        // the day, the shift and the hospital it was showing
     }
     @Override protected void onNewIntent(android.content.Intent i) {
         super.onNewIntent(i);

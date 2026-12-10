@@ -31,9 +31,13 @@ abstract class DialogLayer extends ExportLayer {
      * Per-hospital target: shifts, hours and the hours a target shift counts, all three linked.
      * Whichever he touches last is the input; the other two follow. Halves are allowed (204 h at 24 = 8.5 shifts).
      */
-    void targetDialog(final int h) {
-        LinearLayout box = dialogBox();
-        final AlertDialog dlg = styled(box);
+    void targetDialog(final int h) { showSheet(SheetFragment.target(h)); }
+
+    /**
+     * The target's body: three linked fields for one hospital's period. The sheet's fragment builds it, so a
+     * rotation puts the same hospital back with the numbers he had typed but not yet saved.
+     */
+    void fillTarget(final LinearLayout box, final AlertDialog dlg, final int h, String typedShifts, String typedHours, boolean lastWasHours) {
         box.addView(tv(Loc.s(R.string.s25) + hospName(h), 19, hospText(h), true));
         box.addView(tv(Loc.s(R.string.s26), 12, MUTED, false));
         final int[] unit = {sp.getInt("htu_" + h, 12)};
@@ -69,6 +73,7 @@ abstract class DialogLayer extends ExportLayer {
             public void onTextChanged(CharSequence s1, int a1, int b1, int c1) {}
             public void afterTextChanged(android.text.Editable ed0) {
                 if (busy[0]) return;
+                targetLastHours = false;
                 // he types Arabic-Indic digits and the Arabic decimal mark; parseNum reads both
                 double v = Extras.parseNum(ed0.toString());
                 if (Double.isNaN(v)) v = 0;
@@ -88,6 +93,7 @@ abstract class DialogLayer extends ExportLayer {
             public void onTextChanged(CharSequence s1, int a1, int b1, int c1) {}
             public void afterTextChanged(android.text.Editable ed0) {
                 if (busy[0]) return;
+                targetLastHours = true;
                 // he types Arabic-Indic digits and the Arabic decimal mark; parseNum reads both
                 double v = Extras.parseNum(ed0.toString());
                 if (Double.isNaN(v)) v = 0;
@@ -112,9 +118,18 @@ abstract class DialogLayer extends ExportLayer {
             dlg.dismiss(); render();
         });
         box.addView(save);
-        dlg.show();
-        dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        targetShiftsField = es; targetHoursField = ehE;
+        // a value he typed and the rotation caught: putting the text back runs the watcher above, so the other
+        // field is worked out from it the same way a keystroke would. The field he was last in is the one put
+        // back, so he sees exactly the digits he had left there.
+        if (typedShifts == null && typedHours == null) return;
+        if (typedHours != null && (lastWasHours || typedShifts == null)) ehE.setText(typedHours);
+        else if (typedShifts != null) es.setText(typedShifts);
     }
+    /** The two fields of the open target sheet, so a rotation can carry what he typed and has not saved. */
+    EditText targetShiftsField, targetHoursField;
+    /** Which of the two he was typing in, so the rotation puts that field back and not the one derived from it. */
+    boolean targetLastHours;
     int selKind = 0, selHosp = 0;
     // snapshot the day before something replaces its shifts (which also drops their attendance status and notes),
     // so the dialog can offer undo for 5 seconds
@@ -133,7 +148,15 @@ abstract class DialogLayer extends ExportLayer {
      * -1 means "whatever the day already holds".
      */
     void dayDialog(final Calendar d, final int rKind, final int rHosp) {
-        final String k = key(d);
+        showSheet(SheetFragment.day(key(d), rKind, rHosp));
+    }
+
+    /**
+     * The day sheet's body and dialog, built by the fragment that hosts it: the framework re-creates the fragment
+     * after a rotation, and it asks for the sheet again here. Nothing of the sheet lives in the activity any more,
+     * so the rotation cannot leave half of it behind.
+     */
+    AlertDialog daySheet(final String k, final int rKind, final int rHosp) {
         selKind = 0; selHosp = sp.getInt("lasthosp", 0); picked = false;
         // open on the shift that is already on that day, so opening a day and pressing Save changes nothing
         List<int[]> ex = shiftsOn(k);
@@ -149,14 +172,33 @@ abstract class DialogLayer extends ExportLayer {
         box.setBackground(bg);
         box.setPadding(dp(18), dp(14), dp(18), dp(18) + insetBottom);
         final AlertDialog dlg = styledZoom(box, k);
-        buildDay(box, d, k, dlg);
-        // a rotation must not leave the app believing a sheet is open when it is not
+        buildDay(box, PatternLearn.cal(k), k, dlg);
+        // the sheet is open for exactly as long as its fragment is: the fragment clears this when it goes
         openDayKey = k;
-        dlg.setOnDismissListener(x -> { if (k.equals(openDayKey)) openDayKey = null; });
-        dlg.show();
-        android.view.Window w = dlg.getWindow();
-        w.setGravity(Gravity.BOTTOM);
-        w.setLayout(getResources().getDisplayMetrics().widthPixels, -2);
+        return dlg;
+    }
+
+    /** Show a sheet over the screens. One at a time: a second one replaces the first instead of stacking on it. */
+    void showSheet(SheetFragment f) {
+        try {
+            android.app.FragmentManager fm = getFragmentManager();
+            android.app.FragmentTransaction t = fm.beginTransaction();
+            android.app.Fragment prev = fm.findFragmentByTag(SheetFragment.TAG);
+            if (prev != null) t.remove(prev);
+            t.add(f, SheetFragment.TAG);
+            t.commit();
+        } catch (Throwable ignored) {}
+    }
+
+    /** A sheet has gone. The day key is cleared only when the sheet that went is the one it records. */
+    void sheetClosed(SheetFragment f) {
+        if (!f.isDay()) return;
+        try {
+            // the framework calls this before the fragment leaves the manager, so the sheet that is going is still
+            // the one on record: another sheet taking its place in the same transaction is added after this
+            android.app.Fragment cur = getFragmentManager().findFragmentByTag(SheetFragment.TAG);
+            if (cur == null || cur == f) openDayKey = null;
+        } catch (Throwable t) { openDayKey = null; }
     }
     void buildDay(final LinearLayout box, final Calendar d, final String k, final AlertDialog dlg) {
         box.removeAllViews();

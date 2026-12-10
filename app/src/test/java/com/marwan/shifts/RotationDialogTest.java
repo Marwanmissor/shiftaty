@@ -1,6 +1,5 @@
 package com.marwan.shifts;
 
-import android.os.Bundle;
 import java.util.Calendar;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -12,34 +11,90 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
 /**
- * A rotation with the day sheet open used to throw the sheet and the shift he had picked away: the app saved the
- * tab and the page but nothing about the dialog. This is the case that lost work.
+ * A rotation with a sheet open used to throw the sheet and the shift he had picked away: the activity saved a few
+ * keys and rebuilt the sheet by hand, and everything else in it (the target's numbers, every other dialog) died
+ * with the activity. The sheets are fragments now, so the framework itself rebuilds them.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
 public class RotationDialogTest {
 
+    static void idle() { Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2)); }
+
+    static SheetFragment sheet(MainActivity a) {
+        return (SheetFragment) a.getFragmentManager().findFragmentByTag(SheetFragment.TAG);
+    }
+
     @Test public void theDaySheetComesBackAfterARotation() {
         Sync.OFF = true;
         ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
         MainActivity a = ctl.get();
-        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        idle();
         Calendar day = a.today();
         a.dayDialog(day);
+        idle();
+        SheetFragment f = sheet(a);
+        assertNotNull("the day sheet is hosted by a fragment", f);
+        assertTrue("and it is the day sheet", f.isDay());
+        assertNotNull("with a dialog on screen", f.getDialog());
+        assertTrue("which is showing", f.getDialog().isShowing());
         assertEquals("the sheet records that it is open", MainActivity.key(day), a.openDayKey);
+
         a.selKind = 1;
         a.selHosp = 1;
-        Bundle b = new Bundle();
-        a.onSaveInstanceState(b);
-        assertEquals(MainActivity.key(day), b.getString("openDay"));
-        assertEquals(1, b.getInt("openDayKind", -1));
-        assertEquals(1, b.getInt("openDayHosp", 0));
+        ctl.recreate();
+        MainActivity a2 = ctl.get();
+        idle();
+        SheetFragment f2 = sheet(a2);
+        assertNotNull("the sheet came back with the activity", f2);
+        assertTrue("still on screen", f2.getDialog() != null && f2.getDialog().isShowing());
+        assertTrue("still the day sheet", f2.isDay());
+        assertEquals("on the same day", MainActivity.key(day), a2.openDayKey);
+        assertEquals("on the same shift", 1, a2.selKind);
+        assertEquals("at the same hospital", 1, a2.selHosp);
+    }
+
+    @Test public void closingTheDaySheetLeavesNothingOpen() {
+        Sync.OFF = true;
+        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = ctl.get();
+        idle();
+        a.dayDialog(a.today());
+        idle();
+        SheetFragment f = sheet(a);
+        assertNotNull(f);
+        f.getDialog().dismiss();
+        idle();
+        assertNull("the sheet is gone", sheet(a));
+        assertNull("and the app knows nothing is open", a.openDayKey);
+    }
+
+    @Test public void theTargetSheetComesBackWithWhatHeTyped() {
+        Sync.OFF = true;
+        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = ctl.get();
+        idle();
+        a.targetDialog(0);
+        idle();
+        SheetFragment f = sheet(a);
+        assertNotNull("the target is hosted by a fragment", f);
+        assertFalse("and it is not the day sheet", f.isDay());
+        assertTrue(f.getDialog().isShowing());
+        assertNotNull("its shift field exists", a.targetShiftsField);
+        a.targetShiftsField.setText("7");
+        idle();
+        String typedShifts = a.targetShiftsField.getText().toString();
+        String typedHours = a.targetHoursField.getText().toString();
+        assertEquals("the typed count fills the hours field", 84, Extras.parseNum(typedHours), 0.001);
 
         ctl.recreate();
         MainActivity a2 = ctl.get();
-        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
-        assertEquals("the sheet is open again on the same day", MainActivity.key(day), a2.openDayKey);
-        assertEquals("on the same shift", 1, a2.selKind);
-        assertEquals("at the same hospital", 1, a2.selHosp);
+        idle();
+        SheetFragment f2 = sheet(a2);
+        assertNotNull("the target came back with the activity", f2);
+        assertTrue("still on screen", f2.getDialog() != null && f2.getDialog().isShowing());
+        assertFalse("still the target", f2.isDay());
+        assertEquals("with the number he had typed", typedShifts, a2.targetShiftsField.getText().toString());
+        assertEquals("and the hours worked out from it", typedHours, a2.targetHoursField.getText().toString());
     }
 }
