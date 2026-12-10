@@ -429,14 +429,16 @@ class TodayScreen extends Screen {
     }
 
     /**
-     * The week as one fixed row: the day's letter small above the shift's code, in every cell and in every
-     * direction, so the strip reads as a week instead of as words ("T N", "F N"). The row carries a height of its
-     * own, so its shape never depends on what it has to fit into, and it is the same height in both languages.
+     * The week as one row: the day's letter small above the shift's code, in every cell and in every direction, so
+     * the strip reads as a week instead of as words ("T N", "F N"). The row keeps a floor of its own so its shape
+     * does not depend on what it has to fit into, and it grows past that floor when the text needs the room: a
+     * fixed height clipped both lines at a large font scale.
      */
     View weekLine(Calendar td) {
         LinearLayout strip = new LinearLayout(a);
         strip.setGravity(Gravity.CENTER_VERTICAL);
-        strip.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(36)));
+        strip.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        strip.setMinimumHeight(dp(36));
         LinearLayout row = new LinearLayout(a);
         for (int i = 0; i < 7; i++) {
             Calendar d = (Calendar) td.clone();
