@@ -508,7 +508,6 @@
   <string name="sb_day_n">"يوم %1$s"</string>
   <string name="sb_unnamed_n">"مستشفى %1$s"</string>
   <string name="tc_today">"شيفتك النهاردة"</string>
-  <string name="tc_next">"شيفتك الجاي"</string>
   <string name="tc_off">"أجازة النهاردة"</string>
   <string name="tc_rest">"نام وارتاح"</string>
   <string name="unit_shift_1">"شيفت"</string>
@@ -590,14 +589,7 @@
   <string name="stat_tight">"مشدود"</string>
   <string name="pat_undo_note">"بيملأ بس لما تدوس — وترجع بـ«تراجع» في أي وقت"</string>
   <string name="pat_filled">"اتملأ %1$s"</string>
-  <string name="tod_duration">"مدة %1$s ساعة"</string>
-  <string name="tod_in">"تبدأ خلال"</string>
-  <string name="tod_unset">"مش محدد"</string>
   <string name="tod_of">"%1$s من %2$s ساعة"</string>
-  <string name="tod_ends">"بتخلص خلال"</string>
-  <string name="tod_attend">"الحضور: %1$s"</string>
-  <string name="tod_nap">"التشفت: %1$s (%2$s س)"</string>
-  <string name="tod_rest">"رصيد الراحة: %1$s ساعات محسوبة من فترة النوم"</string>
     <string name="st_row_look">المظهر واللغة</string>
     <string name="st_row_hosp">المستشفيات والمستهدف</string>
     <string name="st_row_shifts">تنبيهات النوبات</string>

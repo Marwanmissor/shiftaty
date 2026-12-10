@@ -220,24 +220,6 @@ class TodayScreen extends Screen {
                     + a.numLoc((int) ((d % 3600) / 60)) + " " + Loc.s(R.string.min_short) + "  ·  " + kindWord(s[0]);
         });
 
-        LinearLayout shiftLine = new LinearLayout(a);
-        shiftLine.setGravity(Gravity.CENTER_VERTICAL);
-        TextView kindTv = a.tv(kindWord(s[0]), UiKit.T_DISPLAY, MainActivity.TXT, true);
-        kindTv.setTypeface(Fonts.title());
-        kindTv.setMaxLines(1);
-        kindTv.setIncludeFontPadding(false);
-        shiftLine.addView(kindTv);
-        LinearLayout timesRow = new LinearLayout(a);
-        timesRow.setOrientation(LinearLayout.HORIZONTAL);
-        timesRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        timesRow.setGravity(Gravity.CENTER_VERTICAL);
-        timesRow.addView(clock(a, hhmm(ShiftStore.START_MIN[s[0]])));
-        timesRow.addView(clock(a, "–"));
-        timesRow.addView(clock(a, hhmm(ShiftStore.END_MIN[s[0]])));
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
-        tlp.setMarginStart(dp(10));
-        shiftLine.addView(timesRow, tlp);
-        c.addView(shiftLine);
 
 
         dayRow(c, running ? Loc.s(R.string.tc_today) : Loc.s(R.string.tc_today), s);
@@ -289,6 +271,17 @@ class TodayScreen extends Screen {
         TextView p = a.chip(kindWord(s[0]) + " · " + a.hospName(s[1]), UiKit.al(0x22, a.hospColor(s[1])),
                 MainActivity.TXT, true);
         row.addView(p);
+        // the clock range sits beside the day it belongs to, in its own left-to-right box
+        LinearLayout times = new LinearLayout(a);
+        times.setOrientation(LinearLayout.HORIZONTAL);
+        times.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        times.setGravity(Gravity.CENTER_VERTICAL);
+        times.addView(clock(a, hhmm(ShiftStore.START_MIN[s[0]])));
+        times.addView(clock(a, "–"));
+        times.addView(clock(a, hhmm(ShiftStore.END_MIN[s[0]])));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+        tlp.setMarginStart(dp(8));
+        row.addView(times, tlp);
         c.addView(row);
     }
 
@@ -373,7 +366,7 @@ class TodayScreen extends Screen {
     /** Milliseconds of `minutes` past midnight of day d (may pass 1440 for a shift that runs into the next morning). */
     /** One clock value in a box that is left to right both in layout and in text. */
     TextView clock(MainActivity a, String t) {
-        TextView v = a.tv(t, UiKit.T_TITLE, MainActivity.MUTED, false);
+        TextView v = a.tv(t, UiKit.T_SMALL, MainActivity.MUTED, true);
         v.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         v.setTextDirection(View.TEXT_DIRECTION_LTR);
         v.setGravity(Gravity.CENTER_VERTICAL);
