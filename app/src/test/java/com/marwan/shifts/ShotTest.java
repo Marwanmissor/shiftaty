@@ -1027,4 +1027,32 @@ public class ShotTest {
             }
         }
     }
+
+    /** One direction, one theme, one language: the same fixture and the same order as the sheet. */
+    static void variantShot(int variant, int theme, String loc, String name) throws Exception {
+        TodayScreen.VARIANT = variant;
+        try {
+            MainActivity a = open(loc, theme, true);
+            seed(a);
+            seedPrayer(a);
+            // a month's target for each hospital, so the ring and the remaining figure have something to measure
+            a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12)
+                    .putInt("htl_1", 120).putInt("htu_1", 12).commit();
+            nightToday(a, -1);
+            a.tab = 0;
+            shot(a, name);
+        } finally {
+            TodayScreen.VARIANT = 0;
+        }
+    }
+
+    @Test public void renderFocusAr() throws Exception { variantShot(1, UiKit.THEME_LIGHT, "ar", "focus-ar"); }
+    @Test public void renderFocusEn() throws Exception { variantShot(1, UiKit.THEME_LIGHT, "en", "focus-en"); }
+    @Test public void renderFocusDarkAr() throws Exception { variantShot(1, UiKit.THEME_DARK, "ar", "focus-dark-ar"); }
+    @Test public void renderFocusDarkEn() throws Exception { variantShot(1, UiKit.THEME_DARK, "en", "focus-dark-en"); }
+    @Test public void renderRosterAr() throws Exception { variantShot(2, UiKit.THEME_LIGHT, "ar", "roster-ar"); }
+    @Test public void renderRosterEn() throws Exception { variantShot(2, UiKit.THEME_LIGHT, "en", "roster-en"); }
+    @Test public void renderRosterDarkAr() throws Exception { variantShot(2, UiKit.THEME_DARK, "ar", "roster-dark-ar"); }
+    @Test public void renderRosterDarkEn() throws Exception { variantShot(2, UiKit.THEME_DARK, "en", "roster-dark-en"); }
+
 }
