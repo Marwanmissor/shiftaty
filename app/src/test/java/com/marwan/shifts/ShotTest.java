@@ -199,6 +199,23 @@ public class ShotTest {
         System.out.println("SHOT week-strip-ar " + w + "x" + h);
     }
 
+
+    /** The day screen with no target set at all: the state a fresh install starts in. */
+    @Test public void renderNoTarget() throws Exception {
+        MainActivity a = open("ar", 1, true);
+        seed(a);
+        workToday(a);
+        android.content.SharedPreferences.Editor ed = a.sp.edit();
+        for (String k : new java.util.ArrayList<>(a.sp.getAll().keySet())) {
+            if (k.startsWith("ht_") || k.startsWith("htl_") || k.startsWith("htu_") || k.equals("target")) ed.remove(k);
+        }
+        ed.commit();
+        a.tab = 0;
+        a.render();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        shot(a, "no-target-ar");
+    }
+
     @Test public void renderGlyphSizes() throws Exception {
         MainActivity a = open("ar", 1);
         LinearLayout col = new LinearLayout(a);

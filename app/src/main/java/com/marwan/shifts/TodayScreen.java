@@ -128,22 +128,33 @@ class TodayScreen extends Screen {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(a.tv(Loc.s(R.string.tod_attended), UiKit.T_MICRO, MainActivity.MUTED, false));
-        TextView big = a.tv(a.numLoc(attended) + " " + Loc.s(R.string.tod_shift) + " " + Loc.s(R.string.tod_out_of)
-                + " " + a.numLoc(target) + " " + Loc.s(R.string.tod_shift),
+        TextView big = a.tv(target > 0
+                ? a.numLoc(attended) + " " + Loc.s(R.string.tod_shift) + " " + Loc.s(R.string.tod_out_of) + " "
+                        + a.numLoc(target) + " " + Loc.s(R.string.tod_shift)
+                : a.numLoc(attended) + " " + Loc.s(R.string.tod_shift),
                 UiKit.T_SMALL, MainActivity.TXT, true);
         big.setPadding(0, dp(4), 0, 0);
         col.addView(big);
-        TextView rem = a.tv(Loc.s(R.string.tod_left) + " " + a.numLoc(Math.max(0, target - attended)) + " "
-                + Loc.s(R.string.tod_shift), UiKit.T_SMALL, MainActivity.AMBER, true);
-        rem.setPadding(0, dp(4), 0, 0);
-        col.addView(rem);
+        if (target > 0) {
+            TextView rem = a.tv(Loc.s(R.string.tod_left) + " " + a.numLoc(Math.max(0, target - attended)) + " "
+                    + Loc.s(R.string.tod_shift), UiKit.T_SMALL, MainActivity.AMBER, true);
+            rem.setPadding(0, dp(4), 0, 0);
+            col.addView(rem);
+        } else {
+            TextView set = a.tv(Loc.s(R.string.tod_no_target), UiKit.T_SMALL, MainActivity.CYAN, true);
+            set.setPadding(0, dp(4), 0, 0);
+            set.setOnClickListener(v -> a.targetDialog(0));
+            col.addView(set);
+        }
         top.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
 
-        int pct = target > 0 ? (int) Math.round(100.0 * attended / target) : 0;
-        Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false,
-                a.numLoc(pct) + "%", Loc.s(R.string.tod_of_target));
-        ring.arcColor = 0xFF3B6FD4;
-        top.addView(ring, new LinearLayout.LayoutParams(dp(72), dp(72)));
+        if (target > 0) {
+            int pct = (int) Math.round(100.0 * attended / target);
+            Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false,
+                    a.numLoc(pct) + "%", Loc.s(R.string.tod_of_target));
+            ring.arcColor = 0xFF3B6FD4;
+            top.addView(ring, new LinearLayout.LayoutParams(dp(72), dp(72)));
+        }
         c.addView(top);
 
         for (int h = 0; h < 10; h++) {
@@ -166,8 +177,10 @@ class TodayScreen extends Screen {
         LinearLayout pills = new LinearLayout(a);
         pills.setPadding(0, dp(8), 0, 0);
         pill(pills, Loc.s(R.string.tod_scheduled), a.numLoc(g.cnt));
-        pill(pills, Loc.s(R.string.tod_target), a.numLoc(target));
-        pill(pills, Loc.s(R.string.tod_rest_of), a.numLoc(Math.max(0, target - attended)));
+        if (target > 0) {
+            pill(pills, Loc.s(R.string.tod_target), a.numLoc(target));
+            pill(pills, Loc.s(R.string.tod_rest_of), a.numLoc(Math.max(0, target - attended)));
+        }
         c.addView(pills);
         return c;
     }
