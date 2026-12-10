@@ -182,13 +182,33 @@ final class Sync {
         try { return android.os.Looper.myLooper() == android.os.Looper.getMainLooper(); } catch (Throwable t) { return false; }
     }
 
+    /** Set when the install-permission screen was opened for him: the caller must not cover it with the release page. */
+    private static volatile boolean askedInstall;
+
+    /** True once, right after a download that stopped to ask for the install permission. */
+    static boolean takeAskedInstall() { boolean v = askedInstall; askedInstall = false; return v; }
+
     private static boolean downloadAndInstall0(final MainActivity a) {
+        askedInstall = false;
         final SharedPreferences sp = a.sp;
         final String url = sp.getString(A_APK, "");
         if (url.length() == 0) return false;
         // an update is fetched from GitHub's release assets over https and nowhere else: the address is stored in a
         // preference, and a preference that says "download this and install it" is worth nothing without a rule
         if (!updateUrlAllowed(url)) { sp.edit().putBoolean(A_ERR, true).apply(); return false; }
+        // Android will not let this app hand a package to the installer until he allows installs from it, and the
+        // installer sits there doing nothing when he has not: the switch is opened with a line that says why
+        if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
+            say(a, com.marwan.shifts.R.string.upd_install_perm);
+            try {
+                Intent in = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + a.getPackageName()));
+                in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                a.startActivity(in);
+            } catch (Throwable ignored) {}
+            askedInstall = true;
+            return false;
+        }
         File dir = new File(a.getCacheDir(), "export");
         dir.mkdirs();
         final File out = new File(dir, "shiftaty-update.apk");
@@ -212,18 +232,6 @@ final class Sync {
                 return false;
             }
         } catch (Throwable t) { return false; }
-        // Android will not let this app hand a package to the installer until he allows installs from it, and the
-        // installer sits there doing nothing when he has not: the switch is opened with a line that says why
-        if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
-            say(a, com.marwan.shifts.R.string.upd_install_perm);
-            try {
-                Intent in = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + a.getPackageName()));
-                in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                a.startActivity(in);
-            } catch (Throwable ignored) {}
-            return false;
-        }
         sp.edit().putString(A_FILE, out.getAbsolutePath()).apply();
         return install(a, out);
     }
