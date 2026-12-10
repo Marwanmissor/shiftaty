@@ -788,8 +788,9 @@ class Extras {
                 boolean horiz = n <= 2;
                 for (int q = 0; q < n; q++) {
                     int[] x = l.get(q);
-                    if (x[0] == 4 || (x.length > 2 && ShiftStore.isLeave(x[2]))) hours += MainActivity.LEAVE_H;
-                    else if (!(x.length > 2 && !req && ShiftStore.isAbsent(x[2]))) hours += MainActivity.KIND_HOURS[x[0]];
+                    // the same rule the export uses, so the picture and the sheet say the same number: the plan
+                    // counts a scheduled absence, the actual roster counts what was worked
+                    hours += ExportLayer.totalHoursOf(x, req);
                     float cx0, cx1, cy0, cy1;
                     if (horiz) { float cw = (ax1 - ax0 - (n - 1) * 14) / n; cx0 = rtl ? ax1 - q * (cw + 14) - cw : ax0 + q * (cw + 14); cx1 = cx0 + cw; cy0 = top + 28; cy1 = top + rowH - 28; }
                     else { float ch = (rowH - 24 - (n - 1) * 8) / n; cx0 = ax0; cx1 = ax1; cy0 = top + 12 + q * (ch + 8); cy1 = cy0 + ch; }
