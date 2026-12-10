@@ -16,6 +16,15 @@ final class PeriodAgg {
     double done, planned;
     final double[] hh = new double[10], hd = new double[10];
     int cnt, workedCnt, leaveCnt, absentCnt;
+    /** Shifts per hospital, counted the same way as cnt: leave taken on a shift still belongs to its hospital. */
+    final int[] hc = new int[10];
+    /** Shifts whose day is today or earlier. The rest are still ahead of him. */
+    int pastCnt;
+    /**
+     * How much of the period's calendar has gone, 0 to 1: the days up to and including today over all its days.
+     * It lives here so the ring on Today and the stats tab cannot disagree about it.
+     */
+    double elapsed;
     /** Hours per week of the period, first week = the week that holds the first day. */
     final double[] week = new double[7];
     /**
@@ -29,13 +38,13 @@ final class PeriodAgg {
         PeriodAgg g = new PeriodAgg();
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         Calendar c = (Calendar) ps.clone();
-        int di = 0;
+        int di = 0, days = 0, daysPast = 0;
         while (!c.after(pe)) {
             String k = MainActivity.key(c);
             int wk = Math.min(6, (di + lead) / 7);
             g.weeks = Math.max(g.weeks, wk + 1);
             for (int[] s : a.shiftsOn(k)) {
-                if (s[0] == 4) { g.planned += MainActivity.LEAVE_H; g.week[wk] += MainActivity.LEAVE_H; g.cnt++; g.leaveCnt++; if (!c.after(td)) g.done += MainActivity.LEAVE_H; continue; }
+                if (s[0] == 4) { g.planned += MainActivity.LEAVE_H; g.week[wk] += MainActivity.LEAVE_H; g.cnt++; g.leaveCnt++; if (!c.after(td)) { g.done += MainActivity.LEAVE_H; g.pastCnt++; } continue; }
                 int st = s.length > 2 ? s[2] : 0;
                 // an off day is not a shift: it used to add one to cnt, so this card said 31 shifts while the
                 // stats card said 29 for the same month. Leave on an off day still counts as leave below.
@@ -46,11 +55,12 @@ final class PeriodAgg {
                     g.planned += MainActivity.LEAVE_H; g.week[wk] += MainActivity.LEAVE_H; g.cnt++; g.leaveCnt++;
                     // a shift taken as leave still counts toward that hospital, which is the only target left;
                     // a plain leave day belongs to no hospital, so it adds to the period only
-                    if (!ShiftStore.off(s[0])) { g.hh[s[1]] += MainActivity.LEAVE_H; if (past) g.hd[s[1]] += MainActivity.LEAVE_H; }
-                    if (past) g.done += MainActivity.LEAVE_H;
+                    if (!ShiftStore.off(s[0])) { g.hh[s[1]] += MainActivity.LEAVE_H; g.hc[s[1]]++; if (past) g.hd[s[1]] += MainActivity.LEAVE_H; }
+                    if (past) { g.done += MainActivity.LEAVE_H; g.pastCnt++; }
                     continue;
                 }
-                g.planned += h; g.hh[s[1]] += h; g.cnt++; g.week[wk] += h;
+                g.planned += h; g.hh[s[1]] += h; g.cnt++; g.hc[s[1]]++; g.week[wk] += h;
+                if (past) g.pastCnt++;
                 if (ShiftStore.isAbsent(st)) {
                     g.absentCnt++;
                 } else {
@@ -66,8 +76,11 @@ final class PeriodAgg {
                     }
                 }
             }
+            days++;
+            if (!c.after(td)) daysPast++;
             c.add(Calendar.DAY_OF_MONTH, 1); di++;
         }
+        g.elapsed = days == 0 ? 0 : (double) daysPast / days;
         return g;
     }
 }
