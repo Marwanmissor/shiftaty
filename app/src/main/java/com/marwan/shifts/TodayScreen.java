@@ -385,14 +385,15 @@ class TodayScreen extends Screen {
         int wd = (day.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         LinearLayout r1 = new LinearLayout(a);
         r1.setGravity(Gravity.CENTER_VERTICAL);
-        r1.addView(f(Loc.s(R.string.tc_today), F_BODY, MainActivity.TXT, true),
+        r1.addView(f(dayCap(day, td), F_BODY, MainActivity.TXT, true),
                 new LinearLayout.LayoutParams(0, -2, 1));
         r1.addView(f(kindWord(s[0]) + " · " + a.hospName(s[1]), F_BODY, MainActivity.TXT, true));
         c.addView(r1);
         LinearLayout r2 = new LinearLayout(a);
         r2.setGravity(Gravity.CENTER_VERTICAL);
         r2.setPadding(0, dp(4), 0, 0);
-        r2.addView(f(MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH)), F_MICRO,
+        r2.addView(f(MainActivity.key(day).equals(MainActivity.key(td))
+                ? MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH)) : "", F_MICRO,
                 MainActivity.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
         r2.addView(clockRow(s));
         c.addView(r2);
@@ -579,9 +580,8 @@ class TodayScreen extends Screen {
         r1.setPadding(0, dp(5), 0, dp(5));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(f(Loc.s(R.string.tc_today) + " · " + MainActivity.DAYS[wd] + " "
-                + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH)) + " · " + kindWord(s[0]) + " · "
-                + a.hospName(s[1]), F_BODY, MainActivity.TXT, true));
+        col.addView(f(dayCap(day, td) + " · " + kindWord(s[0]) + " · " + a.hospName(s[1]),
+                F_BODY, MainActivity.TXT, true));
         r1.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         r1.addView(clockRow(s));
         c.addView(r1);
@@ -968,6 +968,32 @@ class TodayScreen extends Screen {
         return v;
     }
 
+    /** One shift inside the panel: the line, how far off it is, and the chips that record it. */
+    View shiftBlock(int[] sh, Calendar day, Calendar td) {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        if (!MainActivity.key(day).equals(MainActivity.key(td))) c.addView(f(dayCap(day, td), F_MICRO, MainActivity.MUTED, false));
+        LinearLayout line = new LinearLayout(a);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.addView(f(kindWord(sh[0]) + " \u00b7 " + a.hospName(sh[1]), F_BODY, MainActivity.TXT, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        line.addView(clockRow(sh));
+        c.addView(line);
+        final TextView head = f("", F_MICRO, MainActivity.MUTED, false);
+        head.setPadding(0, dp(4), 0, 0);
+        c.addView(head);
+        live(head, () -> countdown(sh, day));
+        c.addView(focusChips(sh, day));
+        return c;
+    }
+
+    /** "Your shift today" only when it is today; otherwise the day the shift actually falls on. */
+    String dayCap(Calendar day, Calendar td) {
+        if (MainActivity.key(day).equals(MainActivity.key(td))) return Loc.s(R.string.tc_today);
+        int wd = (day.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        return MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH));
+    }
+
     void buildPanel(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
         final int target = targetShifts(), attended = g.workedPast;
@@ -1017,21 +1043,21 @@ class TodayScreen extends Screen {
         panel.addView(hair());
         panel.addView(prayerStrip(td));
 
-        int[] s = nextShift(td);
-        if (s != null) {
+        // every shift of the day gets its own line and its own chips, a day with nothing on it says so instead of
+        // leaving the panel silent, and a shift that belongs to another day carries the day it belongs to
+        List<int[]> today = work(td);
+        if (today.isEmpty()) {
             panel.addView(hair());
-            LinearLayout line = new LinearLayout(a);
-            line.setGravity(Gravity.CENTER_VERTICAL);
-            line.addView(f(kindWord(s[0]) + " \u00b7 " + a.hospName(s[1]), F_BODY, MainActivity.TXT, true),
-                    new LinearLayout.LayoutParams(0, -2, 1));
-            line.addView(clockRow(s));
-            panel.addView(line);
-            final Calendar day = nextShiftDay(td);
-            final TextView head = f("", F_MICRO, MainActivity.MUTED, false);
-            head.setPadding(0, dp(4), 0, 0);
-            panel.addView(head);
-            live(head, () -> countdown(s, day));
-            panel.addView(focusChips(s, day));
+            TextView off = f(Loc.s(R.string.tc_off), F_BODY, MainActivity.TXT, true);
+            off.setPadding(0, dp(4), 0, dp(4));
+            panel.addView(off);
+            int[] nx = nextShift(td);
+            if (nx != null) panel.addView(shiftBlock(nx, nextShiftDay(td), td));
+        } else {
+            for (int[] sh : today) {
+                panel.addView(hair());
+                panel.addView(shiftBlock(sh, td, td));
+            }
         }
         root.addView(panel);
 
