@@ -209,6 +209,18 @@ final class Sync {
                 return false;
             }
         } catch (Throwable t) { return false; }
+        // Android will not let this app hand a package to the installer until he allows installs from it, and the
+        // installer sits there doing nothing when he has not: the switch is opened with a line that says why
+        if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
+            say(a, com.marwan.shifts.R.string.upd_install_perm);
+            try {
+                Intent in = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + a.getPackageName()));
+                in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                a.startActivity(in);
+            } catch (Throwable ignored) {}
+            return false;
+        }
         sp.edit().putString(A_FILE, out.getAbsolutePath()).apply();
         return install(a, out);
     }
