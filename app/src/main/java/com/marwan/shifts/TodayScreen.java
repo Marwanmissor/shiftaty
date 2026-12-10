@@ -43,11 +43,13 @@ class TodayScreen extends Screen {
      * sheet sets them. The first letter is useless in Arabic - six of the seven names start with an alif.
      */
     static String dayLetter(int wd) {
-        if (Loc.en) return MainActivity.DAYS[wd].substring(0, 1).toUpperCase(java.util.Locale.US);
+        if (Loc.en) return DAY_LETTER_EN[wd % 7];
         return DAY_LETTER[wd % 7];
     }
 
     static final String[] DAY_LETTER = {"س", "ح", "ن", "ث", "ر", "خ", "ج"};
+    /** The first letter is not enough in English either: Saturday and Sunday, Tuesday and Thursday share one. */
+    static final String[] DAY_LETTER_EN = {"Sa", "Su", "M", "Tu", "W", "Th", "F"};
 
     /** The short code the roster uses for a kind: د and ن for day and night, the shift's own letter otherwise. */
     static String kindCode(int k) {
