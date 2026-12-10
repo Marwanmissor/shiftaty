@@ -192,7 +192,9 @@ class Extras {
                 if (ShiftStore.any(stt)) countStatus(st, stt, rec);
                 st.all.add(rec);
             }
-            if (work) {
+            // a day still ahead is not a day he worked: counting it put days he has not reached into the weekend
+            // tally and into the streak, which is the one figure on that card he checks against the calendar
+            if (work && !c.after(td)) {
                 st.workDays++;
                 int dw = c.get(Calendar.DAY_OF_WEEK);
                 if (dw == Calendar.FRIDAY) st.fri++;
