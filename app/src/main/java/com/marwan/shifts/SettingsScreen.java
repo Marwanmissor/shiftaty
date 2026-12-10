@@ -304,11 +304,13 @@ class SettingsScreen {
         c.addView(rowLine());
 
         StringBuilder hs = new StringBuilder();
-        for (int i = 0; i < ids.size() && i < 2; i++) {
+        // every hospital, and the target in the unit that hospital is counted in: the row used to stop at the
+        // second hospital and print the target in hours with nothing saying what the figure was
+        for (int i = 0; i < ids.size(); i++) {
             if (i > 0) hs.append(" \u00b7 ");
-            int t = a.hTarget(ids.get(i));
-            hs.append(a.hospName(ids.get(i)));
-            if (t > 0) hs.append(" (").append(MainActivity.ar(t)).append(")");
+            int h = ids.get(i), t = a.hTarget(h);
+            hs.append(a.hospName(h));
+            if (t > 0) hs.append(" (").append(a.shiftsCount(DataLayer.unitsOf(t, a.unitOf(h)))).append(")");
         }
         if (ids.isEmpty()) hs.append(Loc.s(R.string.sb_no_hosp));
         c.addView(sheetRow(Loc.s(R.string.st_row_hosp), hs.toString(), dotsFor(ids),
