@@ -14,7 +14,11 @@ final class BackupKeys {
         if (k.matches("hc\\d|ht_\\d_\\d{4}-\\d{2}-\\d{2}|htl_\\d|htu_\\d|target|tgtUnit|startday|reqDay|lasthosp|theme|leaveTotal|rateMode|weekLimit|st_\\d|sh_\\d")) return 'i';
         // ht_hours is the marker that says the targets in this file are hours, not shifts: a restore needs it, or
         // it cannot tell a real 24-hour target from an old 24-shift one
+        // the prayer preferences are settings like any other: without them a restore on a new phone turns the
+        // alerts off, or loses the per-prayer choice. A new prayer key has to be added here too.
+        if (k.matches("prayOn|prayPre|prayOn\\d|prayPre\\d")) return 'b';
         if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|inShifts|ht_hours")) return 'b';
+        if (k.equals("prayCity")) return 's';
         return 0;
     }
 
