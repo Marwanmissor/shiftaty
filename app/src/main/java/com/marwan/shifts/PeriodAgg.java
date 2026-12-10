@@ -57,6 +57,12 @@ final class PeriodAgg {
     final double[] wkWorkPast = new double[7];
     int weeks;
 
+    /** The statuses a day carries, counted the same way wherever the entry is handled. */
+    private static void countStatus(PeriodAgg g, MainActivity a, int st) {
+        if (a.reqMode || !ShiftStore.any(st)) return;
+        for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(st, ShiftStore.ST_BIT[q])) g.stc[q]++;
+    }
+
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) {
         PeriodAgg g = new PeriodAgg();
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
@@ -67,15 +73,16 @@ final class PeriodAgg {
             int wk = Math.min(6, (di + lead) / 7);
             g.weeks = Math.max(g.weeks, wk + 1);
             for (int[] s : a.shiftsOn(k)) {
+                int st = s.length > 2 ? s[2] : 0;
                 if (s[0] == 4) {
                     int lh = a.leaveHours(s[0], s[1]);
                     g.planned += lh; g.week[wk] += lh; g.leaveHours += lh; g.units += DataLayer.unitsOf(lh, a.unitOf(s[1]));
                     g.cnt++; g.leaveCnt++;
                     // a leave day is on the roster and counts toward the target, but nobody attended it
                     if (!c.after(td)) g.pastCnt++;
+                    countStatus(g, a, st);
                     continue;
                 }
-                int st = s.length > 2 ? s[2] : 0;
                 // an off day is not a shift: it used to add one to cnt, so this card said 31 shifts while the
                 // stats card said 29 for the same month. Leave on an off day still counts as leave below.
                 if (ShiftStore.off(s[0]) && !ShiftStore.isLeave(st)) continue;
@@ -89,6 +96,9 @@ final class PeriodAgg {
                     // a plain leave day belongs to no hospital, so it adds to the period only
                     if (!ShiftStore.off(s[0])) { g.hh[s[1]] += lh; g.hc[s[1]]++; g.hu[s[1]] += lu; }
                     if (past) g.pastCnt++;
+                    // the attendance log counts a shift taken as leave too: it was skipped here, so the log said
+                    // no leave while the line above it said two
+                    countStatus(g, a, st);
                     continue;
                 }
                 g.planned += h; g.hh[s[1]] += h; g.cnt++; g.hc[s[1]]++; g.week[wk] += h;
@@ -103,8 +113,8 @@ final class PeriodAgg {
                     g.wkWork[wk] += h;
                     if (past) { g.wkWorkPast[wk] += h; g.done += h; g.hd[s[1]] += h; }
                 }
+                countStatus(g, a, st);
                 if (!a.reqMode && ShiftStore.any(st)) {
-                    for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(st, ShiftStore.ST_BIT[q])) g.stc[q]++;
                     if (ShiftStore.has(st, ShiftStore.ST_DEDUCT)) {
                         String nt0 = a.note(k, s);
                         g.ded.add(MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)] + (nt0.length() > 0 ? ": " + nt0 : ""));
