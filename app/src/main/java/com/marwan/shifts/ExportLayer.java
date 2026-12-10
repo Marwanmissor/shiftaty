@@ -44,6 +44,19 @@ abstract class ExportLayer extends DataLayer {
         return ShiftStore.isAbsent(x.length > 2 ? x[2] : 0) ? 0 : hoursOf(x);
     }
 
+    /**
+     * The hours a shift adds to the roster being exported, which is the figure the total line carries: the plan
+     * counts a scheduled absence at its own length, the actual roster counts what was worked and an absence adds
+     * nothing. Both the story and the per-hospital lines read this one rule, so the picture he forwards and the
+     * sheet he sends say the same number for the same month.
+     */
+    static int totalHoursOf(int[] x, boolean plan) {
+        return plan ? hoursOf(x) : workedHoursOf(x);
+    }
+
+    /** The same rule for the roster on screen, which is the one the export and the story are both drawn from. */
+    int totalHoursOf(int[] x) { return totalHoursOf(x, reqMode); }
+
     String exportTitle() {
         Calendar ps = periodStart(), pe = periodEnd();
         String t = (reqMode ? Loc.s(com.marwan.shifts.R.string.s71) : Loc.s(com.marwan.shifts.R.string.s72));
@@ -139,7 +152,7 @@ abstract class ExportLayer extends DataLayer {
                             if (ShiftStore.isLeave(st)) k += "(" + Loc.s(com.marwan.shifts.R.string.word_leave) + ")";
                             else if (ShiftStore.isAbsent(st)) k += "(" + Loc.s(com.marwan.shifts.R.string.word_absent) + ")";
                             t = t.length() > 0 ? t + "+" + k : k;
-                            hh[h] += workedHoursOf(x);
+                            hh[h] += totalHoursOf(x);
                         }
                     }
                     if (t.length() > 0) {
@@ -157,7 +170,7 @@ abstract class ExportLayer extends DataLayer {
             fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k13), ncx, ty + totH / 2, nameW * 0.9f, 8 * u);
             for (int j = from; j < to; j++) {
                 double dh = 0;
-                for (int[] x : shiftsOn(key(days.get(j)))) dh += workedHoursOf(x);
+                for (int[] x : shiftsOn(key(days.get(j)))) dh += totalHoursOf(x);
                 if (dh > 0) {
                     float a = cL + dir * (j - from) * colW;
                     p.setFakeBoldText(false); p.setColor(0xFF374151);
@@ -266,7 +279,7 @@ abstract class ExportLayer extends DataLayer {
                 for (int i = 0; i < l.size(); i++) {
                     if (i > 0) sb.append(" + ");
                     sb.append(exportLabel(l.get(i)).replace(" ● ", " - "));
-                    if (!off(l.get(i)[0])) hh[l.get(i)[1]] += workedHoursOf(l.get(i));
+                    if (!off(l.get(i)[0])) hh[l.get(i)[1]] += totalHoursOf(l.get(i));
                 }
                 sb.append("\n");
             }
