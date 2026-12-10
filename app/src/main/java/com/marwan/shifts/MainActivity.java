@@ -798,12 +798,11 @@ public class MainActivity extends DialogLayer {
         if (updChecking) return;
         updChecking = true;
         render();
-        WORK.execute(() -> {
-            boolean ok = false;
-            try { ok = Sync.downloadAndInstall(this); } catch (Throwable ignored) {}
-            final boolean done = ok;
+        // the download runs on a thread of its own inside Sync, and the card is drawn again when the answer lands
+        Sync.downloadAndInstall(this, ok -> {
             updChecking = false;
-            runOnUiThread(() -> { if (!done) Sync.openPage(this); render(); });
+            if (!ok) Sync.openPage(this);
+            render();
         });
     }
 

@@ -61,7 +61,10 @@ final class Sync {
      * Both calls, on the caller's background thread. Safe to call when offline, and a second caller while one trip
      * is running returns at once instead of making the same three calls again.
      */
-    static void run(Context c) {
+    static void run(final Context c) {
+        // nothing here may run on the thread that draws: a network call on it is a frozen screen. A caller on that
+        // thread hands the trip to the worker instead of doing it there.
+        if (onMain()) { DataLayer.WORK.execute(() -> run(c)); return; }
         if (!RUNNING.compareAndSet(false, true)) return;
         try {
             SharedPreferences sp = sp(c);
@@ -80,7 +83,10 @@ final class Sync {
      * The release check on its own. It takes the same guard as run(): a direct check from a screen could otherwise
      * make the same call while a full trip was already in flight.
      */
-    static boolean check(Context c, SharedPreferences sp, boolean notify) {
+    static boolean check(final Context c, final SharedPreferences sp, final boolean notify) {
+        // the same rule as run(): the answer lands in the prefs the screen reads, so a caller on the screen's
+        // thread gets "nothing yet" and the check happens on the worker
+        if (onMain()) { DataLayer.WORK.execute(() -> check(c, sp, notify)); return false; }
         if (!RUNNING.compareAndSet(false, true)) return false;
         try { return check0(c, sp, notify); } finally { RUNNING.set(false); }
     }
@@ -151,9 +157,29 @@ final class Sync {
     private static final java.util.concurrent.atomic.AtomicBoolean INSTALLING =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
-    static boolean downloadAndInstall(final MainActivity a) {
-        if (!INSTALLING.compareAndSet(false, true)) return false;
-        try { return downloadAndInstall0(a); } finally { INSTALLING.set(false); }
+    static void downloadAndInstall(final MainActivity a, final java.util.function.Consumer<Boolean> done) {
+        if (!INSTALLING.compareAndSet(false, true)) { finish(a, done, false); return; }
+        // the download is a network call, so it runs on a thread of its own whichever thread the caller is on: a
+        // tap on the update card used to be what held the screen while a few megabytes came down
+        Thread t = new Thread(() -> {
+            boolean opened = false;
+            try { opened = downloadAndInstall0(a); }
+            catch (Throwable ignored) {}
+            finally { INSTALLING.set(false); }
+            finish(a, done, opened);
+        }, "update-download");
+        try { t.start(); } catch (Throwable th) { INSTALLING.set(false); finish(a, done, false); }
+    }
+
+    /** The answer, on the thread that draws: the caller draws the card again from it. */
+    private static void finish(final MainActivity a, final java.util.function.Consumer<Boolean> done, final boolean ok) {
+        if (done == null) return;
+        try { a.runOnUiThread(() -> done.accept(ok)); } catch (Throwable ignored) {}
+    }
+
+    /** True when the caller is the thread that draws the screen. */
+    static boolean onMain() {
+        try { return android.os.Looper.myLooper() == android.os.Looper.getMainLooper(); } catch (Throwable t) { return false; }
     }
 
     private static boolean downloadAndInstall0(final MainActivity a) {
