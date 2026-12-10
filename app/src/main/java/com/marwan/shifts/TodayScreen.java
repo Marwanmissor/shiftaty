@@ -551,9 +551,13 @@ class TodayScreen extends Screen {
         int[] hs = targetHospitals();
         for (int h : hs) {
             double tgt = unitsTargetAt(h), got = unitsWorkedAt(g, h);
+            // one hospital, two printed rows: what he attended of its target, and what is left of it. Cramming
+            // both figures into one row clipped the remainder, which on a sheet is worse than a second line.
             tbl.addView(sheetRow(a.hospNameShort(h), a.unitNum(got) + " " + Loc.s(R.string.tod_out_of) + " "
-                    + a.unitNum(tgt) + "  \u00b7  " + cap(Loc.s(R.string.tod_left)) + " "
-                    + a.unitNum(Math.max(0, tgt - got)), MainActivity.TXT, F_TITLE));
+                    + a.unitNum(tgt), MainActivity.TXT, F_BODY));
+            tbl.addView(a.rule());
+            tbl.addView(sheetRow(cap(Loc.s(R.string.tod_left)),
+                    a.unitNum(Math.max(0, tgt - got)), MainActivity.TXT, F_TITLE));
             tbl.addView(a.rule());
         }
         if (hs.length == 1) {
@@ -791,7 +795,9 @@ class TodayScreen extends Screen {
             if (UiKit.M.flat) col.setBackground(a.box(on ? UiKit.solid(MainActivity.CYAN) : UiKit.al(0x0C, MainActivity.TXT), 0, UiKit.M.radiusSmall));
             else if (on) col.setBackground(Glass.surface(14, MainActivity.CYAN, 1f));
             // the filled chip is the one he looks for, so its label takes the ink that reads on the fill itself
-            int onInk = UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN));
+            // the filled chip takes the ink that reads on a solid fill only where the fill is solid; on a glass
+            // theme the chip is a pale tint, and white ink on it left the coming prayer invisible
+            int onInk = !on ? MainActivity.MUTED : UiKit.M.flat ? UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)) : MainActivity.CYAN;
             TextView nm = f(Loc.s(Reminder.prayerName(i)), F_MICRO, on ? onInk : MainActivity.MUTED, true);
             nm.setGravity(Gravity.CENTER);
             nm.setMaxLines(1);
