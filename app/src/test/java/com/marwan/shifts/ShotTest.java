@@ -352,7 +352,8 @@ public class ShotTest {
             MainActivity a = open(loc, 1, true);
             seed(a);
             workToday(a);
-            a.sp.edit().putInt("htl_0", 120).putInt("htu_0", 12).putInt("htl_1", 180).putInt("htu_1", 12).commit();
+            // his own two targets, 15 and 17 shifts, so the four tabs render the figures his footer carries
+            a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).commit();
             for (int t = 0; t < 4; t++) {
                 a.tab = t;
                 a.render();
