@@ -73,13 +73,16 @@ class TodayScreen extends Screen {
         row.addView(p, lp);
     }
 
-    void chipBtn(LinearLayout row, String t, int stv, int bit, int on) {
+    void chipBtn(LinearLayout row, String t, int stv, int bit, int on, final Runnable tap) {
         boolean sel = (stv & bit) != 0;
         TextView ch = a.tv(t, UiKit.T_SMALL, sel ? MainActivity.txtOn(on) : MainActivity.TXT, sel);
         ch.setGravity(Gravity.CENTER);
         ch.setPadding(dp(6), dp(7), dp(6), dp(7));
         ch.setBackground(sel ? Glass.solidBox(14, on, 0, 0)
                 : Glass.solidBox(14, 0, UiKit.al(0x30, MainActivity.MUTED), 1));
+        ch.setContentDescription(t);
+        ch.setOnClickListener(v -> tap.run());
+        a.pressFx(ch);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
         lp.setMarginEnd(dp(6));
         row.addView(ch, lp);
@@ -187,19 +190,20 @@ class TodayScreen extends Screen {
         return times;
     }
 
-    View focusChips(int[] s) {
+    View focusChips(final int[] s, final Calendar day) {
         int stv = s.length > 2 ? s[2] : 0;
+        final String key = MainActivity.key(day);
         LinearLayout chips = new LinearLayout(a);
         chips.setOrientation(LinearLayout.VERTICAL);
         chips.setPadding(0, dp(4), 0, 0);
         LinearLayout r1 = new LinearLayout(a);
-        chipBtn(r1, Loc.s(R.string.st_early), stv, 1, MainActivity.GREEN);
-        chipBtn(r1, Loc.s(R.string.st_late), stv, 2, MainActivity.AMBER);
-        chipBtn(r1, Loc.s(R.string.st_deduct), stv, 4, MainActivity.MUTED);
+        chipBtn(r1, Loc.s(R.string.st_early), stv, ShiftStore.ST_EARLY, MainActivity.GREEN, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_EARLY));
+        chipBtn(r1, Loc.s(R.string.st_late), stv, ShiftStore.ST_LATE, MainActivity.AMBER, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_LATE));
+        chipBtn(r1, Loc.s(R.string.st_deduct), stv, ShiftStore.ST_DEDUCT, MainActivity.MUTED, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_DEDUCT));
         chips.addView(r1);
         LinearLayout r2 = new LinearLayout(a);
-        chipBtn(r2, Loc.s(R.string.st_leave), stv, 16, MainActivity.MUTED);
-        chipBtn(r2, Loc.s(R.string.st_absent), stv, 32, MainActivity.MUTED);
+        chipBtn(r2, Loc.s(R.string.st_leave), stv, ShiftStore.ST_LEAVE, MainActivity.MUTED, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_LEAVE));
+        chipBtn(r2, Loc.s(R.string.st_absent), stv, ShiftStore.ST_ABSENT, MainActivity.MUTED, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_ABSENT));
         chips.addView(r2);
         return chips;
     }
@@ -389,7 +393,7 @@ class TodayScreen extends Screen {
                 MainActivity.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
         r2.addView(clockRow(s));
         c.addView(r2);
-        c.addView(focusChips(s));
+        c.addView(focusChips(s, day));
         Calendar tm = (Calendar) td.clone();
         tm.add(Calendar.DAY_OF_MONTH, 1);
         List<int[]> w1 = work(tm);
@@ -582,7 +586,7 @@ class TodayScreen extends Screen {
         c.addView(head);
         live(head, () -> countdown(s, day));
         c.addView(a.rule());
-        c.addView(focusChips(s));
+        c.addView(focusChips(s, day));
         Calendar tm = (Calendar) td.clone();
         tm.add(Calendar.DAY_OF_MONTH, 1);
         List<int[]> w1 = work(tm);
@@ -898,7 +902,7 @@ class TodayScreen extends Screen {
         head.setPadding(dp(4), dp(4), dp(4), 0);
         root.addView(head);
         live(head, () -> countdown(s, day));
-        root.addView(focusChips(s));
+        root.addView(focusChips(s, day));
         List<int[]> tm1 = work(tomorrow(td));
         if (!tm1.isEmpty()) root.addView(pad(dayLine2(Loc.s(R.string.tc_tomorrow), tm1.get(0))));
         View after = afterLine(td);
@@ -1014,7 +1018,7 @@ class TodayScreen extends Screen {
             head.setPadding(0, dp(4), 0, 0);
             panel.addView(head);
             live(head, () -> countdown(s, day));
-            panel.addView(focusChips(s));
+            panel.addView(focusChips(s, day));
         }
         root.addView(panel);
 
