@@ -134,7 +134,10 @@ class CalendarScreen extends Screen {
         List<Integer> hs = a.hids();
         for (int i = 0; i < hs.size() && i < 2; i++) {
             int h = hs.get(i);
-            double done = g.hd[h], plan = g.hh[h];
+            // what he attended at this hospital, on the days that have come: leave and absence are not work,
+            // and a day still ahead is not work yet. The plan keeps the leave day, because the target is set
+            // against the shifts he was scheduled for.
+            double done = g.huPast[h], plan = g.hh[h];
             LinearLayout c = new LinearLayout(a);
             c.setOrientation(LinearLayout.VERTICAL);
             if (UiKit.M.flat) {
