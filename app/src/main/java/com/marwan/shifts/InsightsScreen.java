@@ -36,7 +36,7 @@ class InsightsScreen extends Screen {
         // the month over month figure is hours, not units: it is a mean across every hospital he worked, and a
         // mean cannot be stated in one hospital's unit when two of them count different lengths
         int n = (int) Math.round(Math.abs(h));
-        return ltr((h >= 0 ? "+" : "\u2212") + a.numLoc(n)) + " " + hoursWord(n);
+        return ltr((h >= 0 ? "+" : "\u2212") + a.numLoc(n)) + " " + hourWord(n);
     }
 
     /** Days with the word agreeing with the count, for the leave note. */
@@ -48,9 +48,11 @@ class InsightsScreen extends Screen {
     }
 
     /** Hours with the word agreeing with the count: «٣ ساعات», «٢٧٫٥ ساعة». */
-    String hoursWord(double h) {
+    String hoursWord(double h) { return a.hrs(h) + " " + hourWord(h); }
+    /** The word alone, for a line that carries its own figures. */
+    String hourWord(double h) {
         int n = Math.abs(h - Math.rint(h)) < 0.001 ? (int) Math.rint(h) : 11;
-        return a.hrs(h) + " " + Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2,
+        return Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2,
                 R.string.unit_hour_few, R.string.unit_hour_many);
     }
 
@@ -143,9 +145,9 @@ class InsightsScreen extends Screen {
         // with no last month to compare against, the card states the month itself rather than a delta from nothing
         // a signed figure and a range of figures read left to right even in Arabic, so they carry an isolate
         two.addView(figCard(Loc.s(R.string.stat_mom),
-                pv.planned > 0 ? signed(dH) : ltr(a.numLoc((int) Math.round(g.planned))) + " " + hoursWord((int) Math.round(g.planned)),
+                pv.planned > 0 ? signed(dH) : a.numLoc((int) Math.round(g.planned)) + " " + hourWord(g.planned),
                 ltr(pv.planned > 0 ? a.numLoc((int) Math.round(pv.planned)) + UiKit.arrow() + a.numLoc((int) Math.round(g.planned))
-                        : Loc.s(R.string.k20s)) + " " + hoursWord((int) Math.round(g.planned)),
+                        : Loc.s(R.string.k20s)) + " " + hourWord(g.planned),
                 pv.planned > 0 && dH < 0 ? MainActivity.MUTED : MainActivity.GREEN), a.weight());
         double[] rf = restFatigue(ps, pe, td);
         LinearLayout lc2 = new LinearLayout(a);
