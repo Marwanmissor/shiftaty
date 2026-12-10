@@ -22,9 +22,10 @@ class TodayScreen extends Screen {
     @Override void build(LinearLayout root) {
         Calendar td = a.today();
         root.addView(topRow(td));
-        root.addView(heroCard(td));
+        root.addView(statsCard(td));
+        root.addView(nextCard(td));
         root.addView(prayerCard(td));
-        root.addView(balanceCard(td));
+        root.addView(weekStrip(td));
     }
 
     /**
@@ -53,6 +54,263 @@ class TodayScreen extends Screen {
         row.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(38), dp(38)));
         col.addView(row);
         return col;
+    }
+
+
+    /** The kind in the word he uses for it: داي and نايت in Arabic, Day and Night in English. */
+    static String kindWord(int k) {
+        String n = MainActivity.KIND_NAME[k];
+        if ("D".equals(n)) return Loc.s(R.string.kw_d);
+        if ("N".equals(n)) return Loc.s(R.string.kw_n);
+        return n;
+    }
+
+    /**
+     * The period so far: how much of its calendar has gone, how many shifts he has been in out of the ones the
+     * roster holds, what is left, the two hospitals' counts, the leave and absence pair, and the three totals.
+     * Every number comes from PeriodAgg, the same aggregate the stats tab reads, so the two cannot disagree.
+     */
+    View statsCard(Calendar td) {
+        final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
+        Calendar ps = a.periodStart(), pe = a.periodEnd();
+        LinearLayout c = a.card(0);
+        c.addView(a.tv(Loc.s(R.string.tod_period) + "  ·  " + a.numLoc(ps.get(Calendar.DAY_OF_MONTH)) + " "
+                + MainActivity.MONTHS[ps.get(Calendar.MONTH)] + "  ←  " + a.numLoc(pe.get(Calendar.DAY_OF_MONTH)) + " "
+                + MainActivity.MONTHS[pe.get(Calendar.MONTH)], UiKit.T_MICRO, MainActivity.MUTED, false));
+
+        LinearLayout top = new LinearLayout(a);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(0, dp(10), 0, 0);
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(a.tv(Loc.s(R.string.tod_attended), UiKit.T_MICRO, MainActivity.MUTED, false));
+        TextView big = a.tv(a.numLoc(g.workedCnt) + " / " + a.numLoc(g.cnt) + " " + Loc.s(R.string.tod_shift),
+                UiKit.T_SMALL, MainActivity.TXT, true);
+        big.setPadding(0, dp(4), 0, 0);
+        col.addView(big);
+        TextView rem = a.tv(Loc.s(R.string.tod_left) + " " + a.numLoc(Math.max(0, g.cnt - g.workedCnt)) + " "
+                + Loc.s(R.string.tod_shift), UiKit.T_SMALL, MainActivity.AMBER, true);
+        rem.setPadding(0, dp(4), 0, 0);
+        col.addView(rem);
+        top.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+
+        int pct = (int) Math.round(g.elapsed * 100);
+        Glass.Ring ring = new Glass.Ring(a, g.elapsed * 100, 0, 100, false,
+                a.numLoc(pct) + "%", Loc.s(R.string.tod_of_history));
+        top.addView(ring, new LinearLayout.LayoutParams(dp(96), dp(96)));
+        c.addView(top);
+
+        for (int h = 0; h < 10; h++) {
+            if (g.hc[h] == 0) continue;
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(6), 0, 0);
+            row.addView(a.tv(a.numLoc(g.hc[h]) + " " + Loc.s(R.string.tod_shift), UiKit.T_SMALL, MainActivity.TXT, true),
+                    new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(a.tv(a.hospName(h) + " ●", UiKit.T_SMALL, a.hospText(h), true));
+            c.addView(row);
+        }
+        if (g.leaveCnt > 0 || g.absentCnt > 0) {
+            TextView la = a.tv(Loc.s(R.string.tod_leave) + ": " + a.numLoc(g.leaveCnt) + "  ·  "
+                    + Loc.s(R.string.tod_absent) + ": " + a.numLoc(g.absentCnt), UiKit.T_SMALL, MainActivity.AMBER, true);
+            la.setPadding(0, dp(6), 0, 0);
+            c.addView(la);
+        }
+
+        LinearLayout pills = new LinearLayout(a);
+        pills.setPadding(0, dp(12), 0, 0);
+        pill(pills, Loc.s(R.string.tod_scheduled), a.numLoc(g.cnt));
+        pill(pills, Loc.s(R.string.tod_dated), a.numLoc(g.pastCnt));
+        pill(pills, Loc.s(R.string.tod_rest_of), a.numLoc(Math.max(0, g.cnt - g.pastCnt)));
+        c.addView(pills);
+        return c;
+    }
+
+    void pill(LinearLayout row, String cap, String v) {
+        LinearLayout p = new LinearLayout(a);
+        p.setOrientation(LinearLayout.VERTICAL);
+        p.setGravity(Gravity.CENTER);
+        p.setBackground(Glass.faint(14));
+        p.setPadding(dp(4), dp(8), dp(4), dp(8));
+        p.addView(a.tv(v + " " + Loc.s(R.string.tod_shift), UiKit.T_SMALL, MainActivity.TXT, true));
+        TextView t = a.tv(cap, UiKit.T_MICRO, MainActivity.MUTED, false);
+        t.setGravity(Gravity.CENTER);
+        p.addView(t);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMarginEnd(dp(6));
+        row.addView(p, lp);
+    }
+
+    /**
+     * What is coming: the shift in hand or the next one with its clock range, the day it falls on with his five
+     * attendance chips, tomorrow, and the day after. The range row is the one the shift card used, unchanged.
+     */
+    View nextCard(Calendar td) {
+        final long now = System.currentTimeMillis();
+        int[] cur = null, soon = null;
+        long cs = 0, ce = 0, ss = 0;
+        Calendar soonDay = null;
+        Calendar y = (Calendar) td.clone();
+        y.add(Calendar.DAY_OF_MONTH, -1);
+        for (int[] s : work(y)) {
+            long st = at(y, ShiftStore.START_MIN[s[0]]), en = at(y, ShiftStore.END_MIN[s[0]]);
+            if (st <= now && now < en) { cur = s; cs = st; ce = en; }
+        }
+        for (int[] s : work(td)) {
+            long st = at(td, ShiftStore.START_MIN[s[0]]), en = at(td, ShiftStore.END_MIN[s[0]]);
+            if (st <= now && now < en) { if (cur == null || st > cs) { cur = s; cs = st; ce = en; } }
+            else if (st > now && (soon == null || st < ss)) { soon = s; ss = st; soonDay = td; }
+        }
+        if (cur == null && soon == null) {
+            Calendar d = (Calendar) td.clone();
+            for (int i = 0; i < 40 && soon == null; i++, d.add(Calendar.DAY_OF_MONTH, 1)) {
+                long best = Long.MAX_VALUE;
+                for (int[] s : work(d)) {
+                    long st = at(d, ShiftStore.START_MIN[s[0]]);
+                    if (st > now && st < best) { best = st; soon = s; }
+                }
+                if (soon != null) { ss = best; soonDay = (Calendar) d.clone(); }
+            }
+        }
+
+        LinearLayout c = a.card(0);
+        c.addView(a.tv(Loc.s(R.string.tod_coming), UiKit.T_SMALL, MainActivity.MUTED, true));
+        if (cur == null && soon == null) {
+            TextView off = a.tv(Loc.s(R.string.tc_off), UiKit.T_DISPLAY, MainActivity.TXT, true);
+            off.setTypeface(Fonts.title());
+            c.addView(off);
+            c.addView(a.tv(Loc.s(R.string.tc_rest), UiKit.T_SMALL, MainActivity.MUTED, false));
+            return c;
+        }
+
+        final boolean running = cur != null;
+        final int[] s = running ? cur : soon;
+        final Calendar day = running ? td : (soonDay == null ? td : soonDay);
+        final long when = running ? ce : ss;
+
+        final TextView head = a.tv("", UiKit.T_SMALL, MainActivity.CYAN, true);
+        head.setPadding(0, dp(6), 0, dp(8));
+        c.addView(head);
+        live(head, () -> {
+            long d = Math.max(0, when - System.currentTimeMillis()) / 1000;
+            return (running ? Loc.s(R.string.tod_ends_in) : Loc.s(R.string.tod_starts_in)) + " "
+                    + a.numLoc((int) (d / 3600)) + " " + Loc.s(R.string.hr_short) + " "
+                    + a.numLoc((int) ((d % 3600) / 60)) + " " + Loc.s(R.string.min_short) + "  ·  " + kindWord(s[0]);
+        });
+
+        LinearLayout shiftLine = new LinearLayout(a);
+        shiftLine.setGravity(Gravity.CENTER_VERTICAL);
+        TextView kindTv = a.tv(kindWord(s[0]), UiKit.T_DISPLAY, MainActivity.TXT, true);
+        kindTv.setTypeface(Fonts.title());
+        kindTv.setMaxLines(1);
+        kindTv.setIncludeFontPadding(false);
+        shiftLine.addView(kindTv);
+        LinearLayout timesRow = new LinearLayout(a);
+        timesRow.setOrientation(LinearLayout.HORIZONTAL);
+        timesRow.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        timesRow.setGravity(Gravity.CENTER_VERTICAL);
+        timesRow.addView(clock(a, hhmm(ShiftStore.START_MIN[s[0]])));
+        timesRow.addView(clock(a, "–"));
+        timesRow.addView(clock(a, hhmm(ShiftStore.END_MIN[s[0]])));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+        tlp.setMarginStart(dp(10));
+        shiftLine.addView(timesRow, tlp);
+        c.addView(shiftLine);
+
+        int wd = (day.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        TextView sub = a.tv(MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH)) + " "
+                + MainActivity.MONTHS[day.get(Calendar.MONTH)] + "  ·  "
+                + Loc.f(R.string.tod_duration, a.numLoc(MainActivity.KIND_HOURS[s[0]])), UiKit.T_SMALL, MainActivity.MUTED, false);
+        sub.setPadding(0, dp(4), 0, dp(10));
+        c.addView(sub);
+
+        dayRow(c, running ? Loc.s(R.string.tc_today) : Loc.s(R.string.tc_today), s);
+        int stv = s.length > 2 ? s[2] : 0;
+        LinearLayout chips = new LinearLayout(a);
+        chips.setOrientation(LinearLayout.VERTICAL);
+        chips.setPadding(0, dp(6), 0, 0);
+        LinearLayout r1 = new LinearLayout(a);
+        chipBtn(r1, Loc.s(R.string.st_early), stv, 1, MainActivity.GREEN);
+        chipBtn(r1, Loc.s(R.string.st_late), stv, 2, MainActivity.AMBER);
+        chips.addView(r1);
+        LinearLayout r2 = new LinearLayout(a);
+        chipBtn(r2, Loc.s(R.string.st_deduct), stv, 4, MainActivity.MUTED);
+        chipBtn(r2, Loc.s(R.string.st_leave), stv, 16, MainActivity.MUTED);
+        chips.addView(r2);
+        LinearLayout r3 = new LinearLayout(a);
+        chipBtn(r3, Loc.s(R.string.st_absent), stv, 32, MainActivity.MUTED);
+        r3.addView(new View(a), new LinearLayout.LayoutParams(0, -2, 1));
+        chips.addView(r3);
+        c.addView(chips);
+
+        Calendar tm = (Calendar) td.clone();
+        tm.add(Calendar.DAY_OF_MONTH, 1);
+        List<int[]> w1 = work(tm);
+        if (!w1.isEmpty()) dayRow(c, Loc.s(R.string.tc_tomorrow), w1.get(0));
+        for (int i = 2; i < 10; i++) {
+            Calendar d = (Calendar) td.clone();
+            d.add(Calendar.DAY_OF_MONTH, i);
+            List<int[]> w = work(d);
+            if (w.isEmpty()) continue;
+            int[] n = w.get(0);
+            int wdn = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+            TextView nx = a.tv(Loc.s(R.string.tod_after) + ": " + MainActivity.DAYS[wdn] + " "
+                    + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + " — " + kindWord(n[0]) + " ● " + a.hospName(n[1]),
+                    UiKit.T_SMALL, MainActivity.MUTED, false);
+            nx.setPadding(0, dp(8), 0, 0);
+            c.addView(nx);
+            break;
+        }
+        return c;
+    }
+
+    /** One caption and its pill: the day, then the shift's kind and hospital in one chip. */
+    void dayRow(LinearLayout c, String cap, int[] s) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(8), 0, 0);
+        row.addView(a.tv(cap, UiKit.T_SMALL, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView p = a.chip(kindWord(s[0]) + " · " + a.hospName(s[1]), UiKit.al(0x22, a.hospColor(s[1])),
+                MainActivity.TXT, true);
+        row.addView(p);
+        c.addView(row);
+    }
+
+    void chipBtn(LinearLayout row, String t, int stv, int bit, int on) {
+        boolean sel = (stv & bit) != 0;
+        TextView ch = a.chip(t, sel ? on : UiKit.al(0x18, MainActivity.MUTED),
+                sel ? MainActivity.txtOn(on) : MainActivity.TXT, sel);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMarginEnd(dp(6));
+        row.addView(ch, lp);
+    }
+
+    /** The coming week, one cell a day, the way the sheet sets it under the cards. */
+    View weekStrip(Calendar td) {
+        LinearLayout c = a.card(0);
+        c.addView(a.tv(Loc.s(R.string.tod_week_next), UiKit.T_SMALL, MainActivity.MUTED, true));
+        LinearLayout row = new LinearLayout(a);
+        row.setPadding(0, dp(8), 0, 0);
+        for (int i = 0; i < 7; i++) {
+            Calendar d = (Calendar) td.clone();
+            d.add(Calendar.DAY_OF_MONTH, i);
+            int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+            LinearLayout cell = new LinearLayout(a);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setBackground(Glass.faint(12));
+            cell.setPadding(0, dp(6), 0, dp(6));
+            cell.addView(a.tv(MainActivity.DAYS[wd].substring(0, 1), UiKit.T_MICRO, MainActivity.MUTED, false));
+            cell.addView(a.tv(a.numLoc(d.get(Calendar.DAY_OF_MONTH)), UiKit.T_SMALL, MainActivity.TXT, true));
+            List<int[]> w = work(d);
+            cell.addView(a.tv(w.isEmpty() ? "·" : kindWord(w.get(0)[0]).substring(0, 1), UiKit.T_MICRO,
+                    w.isEmpty() ? MainActivity.MUTED : MainActivity.CYAN, true));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMarginEnd(dp(4));
+            row.addView(cell, lp);
+        }
+        c.addView(row);
+        return c;
     }
 
     /**
