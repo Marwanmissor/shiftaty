@@ -75,7 +75,8 @@ class TodayScreen extends Screen {
 
     void chipBtn(LinearLayout row, String t, int stv, int bit, int on, final Runnable tap) {
         boolean sel = (stv & bit) != 0;
-        TextView ch = a.tv(t, UiKit.T_SMALL, sel ? MainActivity.txtOn(on) : MainActivity.TXT, sel);
+        // the label sits on a fill of its own colour, so it takes the ink that reads on that fill in either theme
+        TextView ch = a.tv(t, UiKit.T_SMALL, sel ? UiKit.inkOnSolid(on) : MainActivity.TXT, sel);
         ch.setGravity(Gravity.CENTER);
         ch.setPadding(dp(6), dp(7), dp(6), dp(7));
         ch.setBackground(sel ? Glass.solidBox(14, on, 0, 0)
