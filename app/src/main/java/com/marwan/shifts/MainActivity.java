@@ -801,7 +801,7 @@ public class MainActivity extends DialogLayer {
         // the download runs on a thread of its own inside Sync, and the card is drawn again when the answer lands
         Sync.downloadAndInstall(this, ok -> {
             updChecking = false;
-            if (!ok) Sync.openPage(this);
+            if (!ok && !Sync.takeAskedInstall()) Sync.openPage(this);
             render();
         });
     }
