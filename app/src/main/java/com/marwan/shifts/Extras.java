@@ -220,6 +220,20 @@ class Extras {
     }
 
     /** The numbers of one period (shift types, weekend, streak, hospitals, attendance, change vs last period). */
+    /**
+     * The scheduled figure, one per hospital in that hospital's own unit. A single number here was the period's
+     * entries divided by twelve, which added a twelve hour hospital's shifts to an eighteen hour one's.
+     */
+    String scheduledUnits(St s) {
+        StringBuilder b = new StringBuilder();
+        for (int h : a.hids()) {
+            if (s.hh[h] <= 0) continue;
+            if (b.length() > 0) b.append(" \u00b7 ");
+            b.append(a.unitNum(DataLayer.unitsOf(s.hh[h], a.unitOf(h))));
+        }
+        return b.length() == 0 ? "0" : b.toString();
+    }
+
     void statsInto(LinearLayout box, St s) {
         if (s.shifts == 0) {
             box.addView(line(Loc.s(R.string.s100), 14, MainActivity.AMBER, false, 12));
@@ -227,7 +241,7 @@ class Extras {
             chips(box, new String[][]{
                 {MainActivity.ar(s.nightC),Loc.s(R.string.k16)}, {MainActivity.ar(s.dayC),Loc.s(R.string.k17)}, {MainActivity.ar(s.xC),Loc.s(R.string.k18)},
                 {MainActivity.ar(s.mixC), "AC / BC"}, {MainActivity.ar(s.workDays),Loc.s(R.string.k19)}, // a count of shifts is a count, never the planned hours over twelve: the type cells beside it are counts
-                {a.duNum(s.planned),Loc.s(R.string.k20s)},
+                {scheduledUnits(s),Loc.s(R.string.k20s)},
                 {MainActivity.ar(s.off),Loc.s(R.string.k21)}, {MainActivity.ar(s.leave),Loc.s(R.string.k22)}, {MainActivity.ar(s.absent),Loc.s(R.string.k23)}, {MainActivity.ar(s.fri + s.sat),Loc.s(R.string.k24)}},
                 // one tint per meaning, in the order above: worked, scheduled and weekend counts are neutral,
                 // days off and leave are muted, an absence is the only one that carries a warning colour
