@@ -177,29 +177,6 @@ public class ShotTest {
      * pairs that have been misread on his phone (٣ against ١٣, ١٠ against ١٥).
      */
 
-    /** The week strip on its own, wide enough to see each cell before it is squeezed onto the page. */
-    @Test public void renderWeekStrip() throws Exception {
-        MainActivity a = open("ar", 1);
-        seed(a);
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setBackgroundColor(0xFFFFFFFF);
-        col.addView(new TodayScreen(a).weekStrip(a.today()), new LinearLayout.LayoutParams(-1, -2));
-        a.setContentView(col);
-        View v = a.getWindow().getDecorView();
-        int w = 1080, h = 420;
-        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
-        v.layout(0, 0, w, h);
-        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        v.draw(new Canvas(b));
-        FileOutputStream o = new FileOutputStream(new File(outDir(), "week-strip-ar.png"));
-        b.compress(Bitmap.CompressFormat.PNG, 100, o);
-        o.close();
-        System.out.println("SHOT week-strip-ar " + w + "x" + h);
-    }
-
-
     /** The day screen with no target set at all: the state a fresh install starts in. */
     @Test public void renderNoTarget() throws Exception {
         MainActivity a = open("ar", 1, true);
