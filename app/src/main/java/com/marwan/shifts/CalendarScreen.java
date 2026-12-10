@@ -512,18 +512,34 @@ class CalendarScreen extends Screen {
         } else {
             c.setBackground(Glass.surface(16, MainActivity.CYAN, 0.35f));
             c.setPadding(dp(3), dp(4), dp(3), dp(3));
-            TextView num = a.cellText(dn, 14, isToday ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.TXT, true);
-            c.addView(num, new LinearLayout.LayoutParams(-1, 0, 1f));
+            // a day with a shift at each hospital has to fit the same cell height as a day with one: the number
+            // and two codes are set at sizes that add up inside it, instead of splitting the height by weight and
+            // letting the second code spill out of the cell
+            TextView num = a.cellText(dn, 13, isToday ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.TXT, true);
+            c.addView(num, new LinearLayout.LayoutParams(-1, -2));
             int shown2 = Math.min(2, l.size()), more = l.size() - shown2;
+            // the codes sit side by side rather than stacked: two stacked lines of type do not fit a cell that is
+            // the same height as every other day's, and the second one was cut off at the cell's edge
+            LinearLayout codes = new LinearLayout(a);
+            codes.setGravity(Gravity.CENTER_HORIZONTAL);
             for (int q = 0; q < shown2; q++) {
                 int[] x = l.get(q);
-                TextView h2 = a.cellText(a.kindLbl(x), 12, a.inkOf(x), true);
+                TextView h2 = a.cellText(a.kindLbl(x), 10, a.inkOf(x), true);
                 h2.setBackground(Glass.accent(7, a.fillOf(x)));
-                LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, 0, 0.8f);
-                hp.topMargin = dp(1);
-                c.addView(h2, hp);
+                h2.setMaxLines(1);
+                h2.setGravity(Gravity.CENTER);
+                LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
+                hp.setMarginStart(dp(q == 0 ? 0 : 1));
+                codes.addView(h2, hp);
             }
-            if (more > 0) c.addView(a.cellText("+" + MainActivity.ar(more), 11, MainActivity.TXT, true), new LinearLayout.LayoutParams(-1, 0, 0.6f));
+            if (more > 0) {
+                TextView pm = a.cellText("+" + MainActivity.ar(more), 10, MainActivity.TXT, true);
+                pm.setGravity(Gravity.CENTER);
+                codes.addView(pm, new LinearLayout.LayoutParams(-2, -2));
+            }
+            LinearLayout.LayoutParams cp2 = new LinearLayout.LayoutParams(-1, -2);
+            cp2.topMargin = dp(1);
+            c.addView(codes, cp2);
         }
         if (sel) c.setBackground(ringed(c.getBackground(), MainActivity.TXT, UiKit.rr(16), 2));
         // on the sheet themes today is the dashed hairline and nothing else: a solid ring on top of it marks the
