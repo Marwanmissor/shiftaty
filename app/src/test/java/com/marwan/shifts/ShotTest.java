@@ -1054,5 +1054,13 @@ public class ShotTest {
     @Test public void renderRosterEn() throws Exception { variantShot(2, UiKit.THEME_LIGHT, "en", "roster-en"); }
     @Test public void renderRosterDarkAr() throws Exception { variantShot(2, UiKit.THEME_DARK, "ar", "roster-dark-ar"); }
     @Test public void renderRosterDarkEn() throws Exception { variantShot(2, UiKit.THEME_DARK, "en", "roster-dark-en"); }
+    @Test public void renderWeekAr() throws Exception { variantShot(3, UiKit.THEME_LIGHT, "ar", "week-ar"); }
+    @Test public void renderWeekEn() throws Exception { variantShot(3, UiKit.THEME_LIGHT, "en", "week-en"); }
+    @Test public void renderWeekDarkAr() throws Exception { variantShot(3, UiKit.THEME_DARK, "ar", "week-dark-ar"); }
+    @Test public void renderWeekDarkEn() throws Exception { variantShot(3, UiKit.THEME_DARK, "en", "week-dark-en"); }
+    @Test public void renderPanelAr() throws Exception { variantShot(4, UiKit.THEME_LIGHT, "ar", "panel-ar"); }
+    @Test public void renderPanelEn() throws Exception { variantShot(4, UiKit.THEME_LIGHT, "en", "panel-en"); }
+    @Test public void renderPanelDarkAr() throws Exception { variantShot(4, UiKit.THEME_DARK, "ar", "panel-dark-ar"); }
+    @Test public void renderPanelDarkEn() throws Exception { variantShot(4, UiKit.THEME_DARK, "en", "panel-dark-en"); }
 
 }
