@@ -336,13 +336,21 @@ abstract class ExportLayer extends DataLayer {
         try {
             String json = backupJson(ctx);
             String name = "shifts-backup-" + MainActivity.key(Calendar.getInstance()) + ".json";
-            android.net.Uri doc = android.provider.DocumentsContract.createDocument(ctx.getContentResolver(),
-                android.net.Uri.parse(sp.getString("backupTree", "")), "application/json", name);
+            // what he picked is a tree uri, and createDocument wants a document uri under that tree: handing it
+            // the tree threw IllegalArgumentException and the catch below turned the weekly backup into a quiet no
+            android.net.Uri tree = android.net.Uri.parse(sp.getString("backupTree", ""));
+            String treeId = android.provider.DocumentsContract.getTreeDocumentId(tree);
+            android.net.Uri parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, treeId);
+            android.net.Uri doc = android.provider.DocumentsContract.createDocument(ctx.getContentResolver(), parent, "application/json", name);
             java.io.OutputStream os = ctx.getContentResolver().openOutputStream(doc);
             os.write(json.getBytes("UTF-8")); os.close();
             sp.edit().putLong("lastAuto", System.currentTimeMillis()).apply();
             return true;
-        } catch (Exception e) { return false; }
+        } catch (Exception e) {
+            // a weekly backup that fails is worth a line somewhere: it used to return false and leave nothing behind
+            try { android.util.Log.w("shiftaty", "automatic backup could not be written", e); } catch (Throwable ignored) {}
+            return false;
+        }
     }
 
     void backup() {
