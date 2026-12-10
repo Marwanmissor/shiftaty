@@ -428,13 +428,24 @@ class TodayScreen extends Screen {
         return Loc.en && t.length() > 0 ? Character.toUpperCase(t.charAt(0)) + t.substring(1) : t;
     }
 
-    /** The hospital split and the leave and absence he counts himself, as one quiet line. */
+    /**
+     * The hospital split and the leave and absence he counts himself, as one quiet line. The names are the short
+     * ones here - the words every hospital shares are dropped - so the line holds a single row in both languages.
+     * If shortening ever made two hospitals look alike, both go back to their full names rather than confuse them.
+     */
     String splitLine(PeriodAgg g) {
+        String[] name = new String[10];
+        boolean alike = false;
+        for (int h = 0; h < 10; h++) {
+            if (g.hc[h] == 0) continue;
+            name[h] = a.hospNameShort(h);
+            for (int k = 0; k < h; k++) if (g.hc[k] > 0 && name[h].equals(name[k])) alike = true;
+        }
         StringBuilder sb = new StringBuilder();
         for (int h = 0; h < 10; h++) {
             if (g.hc[h] == 0) continue;
             if (sb.length() > 0) sb.append("  ·  ");
-            sb.append(a.hospName(h)).append(" ").append(a.numLoc(g.hc[h]));
+            sb.append(alike ? a.hospName(h) : name[h]).append(" ").append(a.numLoc(g.hc[h]));
         }
         if (g.leaveCnt > 0 || g.absentCnt > 0) {
             // the leave and absence sit on their own line, so a wrapped dot never starts a line
@@ -475,7 +486,7 @@ class TodayScreen extends Screen {
         int stv = s.length > 2 ? s[2] : 0;
         LinearLayout chips = new LinearLayout(a);
         chips.setOrientation(LinearLayout.VERTICAL);
-        chips.setPadding(0, dp(6), 0, 0);
+        chips.setPadding(0, dp(4), 0, 0);
         LinearLayout r1 = new LinearLayout(a);
         chipBtn(r1, Loc.s(R.string.st_early), stv, 1, MainActivity.GREEN);
         chipBtn(r1, Loc.s(R.string.st_late), stv, 2, MainActivity.AMBER);
@@ -705,34 +716,46 @@ class TodayScreen extends Screen {
         return r;
     }
 
-    /** The week in one line: the letter and the code share a cell, so the strip costs a row and not two. */
+    /**
+     * The week as one fixed row: the day's letter small above the shift's code, in every cell and in every
+     * direction, so the strip reads as a week instead of as words ("T N", "F N"). The row carries a height of its
+     * own, so its shape never depends on what it has to fit into, and it is the same height in both languages.
+     */
     View weekLine(Calendar td) {
+        LinearLayout strip = new LinearLayout(a);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        strip.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(36)));
         LinearLayout row = new LinearLayout(a);
-        row.setPadding(0, dp(6), 0, dp(6));
         for (int i = 0; i < 7; i++) {
             Calendar d = (Calendar) td.clone();
             d.add(Calendar.DAY_OF_MONTH, i);
             int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
             List<int[]> w = work(d);
             LinearLayout cell = new LinearLayout(a);
-            cell.setGravity(Gravity.CENTER);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
             TextView letter = f(dayLetter(wd), F_MICRO, MainActivity.MUTED, false);
-            letter.setPadding(0, 0, dp(3), 0);
+            letter.setGravity(Gravity.CENTER);
+            letter.setIncludeFontPadding(false);
             cell.addView(letter);
-            cell.addView(f(w.isEmpty() ? "\u2014" : kindCode(w.get(0)[0]), F_BODY,
-                    w.isEmpty() ? MainActivity.MUTED : MainActivity.TXT, true));
+            TextView code = f(w.isEmpty() ? "\u2014" : kindCode(w.get(0)[0]), F_BODY,
+                    w.isEmpty() ? MainActivity.MUTED : MainActivity.TXT, true);
+            code.setGravity(Gravity.CENTER);
+            code.setIncludeFontPadding(false);
+            cell.addView(code);
             row.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
         }
-        return row;
+        strip.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        return strip;
     }
 
-    /** The week in one line under a rule, so the strip no longer costs two rows. */
+    /** The week under a rule: the letter over the code in every cell, the strip a fixed row of its own. */
     View focusWeek(Calendar td) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(4), dp(6), dp(4), dp(2));
         c.addView(a.rule());
-        c.addView(weekLine(td), new LinearLayout.LayoutParams(-1, -2));
+        c.addView(weekLine(td));
         c.addView(a.rule());
         return c;
     }
@@ -744,7 +767,6 @@ class TodayScreen extends Screen {
     View sheetRow(String label, String value, int valueColour, int size) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(0, dp(1), 0, dp(1));
         r.addView(f(label, F_BODY, MainActivity.MUTED, false));
         r.addView(leader(), leaderParams());
         TextView v = figure(value, size, valueColour);
@@ -788,7 +810,7 @@ class TodayScreen extends Screen {
         final int left = Math.max(0, target - attended);
 
         LinearLayout band = headBlock(td, true);
-        band.setPadding(dp(14), dp(3), dp(14), dp(3));
+        band.setPadding(dp(14), dp(2), dp(14), dp(2));
         root.addView(band);
         View bandRule = new View(a);
         bandRule.setBackgroundColor(MainActivity.CYAN);
@@ -810,13 +832,13 @@ class TodayScreen extends Screen {
             tbl.addView(a.rule());
             LinearLayout rr = new LinearLayout(a);
             rr.setGravity(Gravity.CENTER_VERTICAL);
-            rr.setPadding(0, dp(2), 0, dp(2));
+            rr.setPadding(0, dp(1), 0, dp(1));
             rr.addView(f(Loc.s(R.string.tod_of_target), F_BODY, MainActivity.MUTED, false));
             rr.addView(leader(), leaderParams());
             int pct = (int) Math.round(100.0 * attended / target);
             Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%", "");
             ring.arcColor = 0xFF3B6FD4;
-            rr.addView(ring, new LinearLayout.LayoutParams(dp(52), dp(52)));
+            rr.addView(ring, new LinearLayout.LayoutParams(dp(46), dp(46)));
             tbl.addView(rr);
         }
         if (target == 0) {
@@ -827,7 +849,7 @@ class TodayScreen extends Screen {
         }
         root.addView(tbl);
         TextView split = f(splitLine(g), F_MICRO, MainActivity.MUTED, false);
-        split.setPadding(dp(14), dp(2), dp(14), 0);
+        split.setPadding(dp(14), 0, dp(14), 0);
         root.addView(split, new LinearLayout.LayoutParams(-1, -2));
 
         root.addView(prayerCard(td));
@@ -852,7 +874,7 @@ class TodayScreen extends Screen {
         int wd = (day.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         LinearLayout r1 = new LinearLayout(a);
         r1.setGravity(Gravity.CENTER_VERTICAL);
-        r1.setPadding(0, dp(9), 0, dp(9));
+        r1.setPadding(0, dp(5), 0, dp(5));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(f(Loc.s(R.string.tc_today) + " · " + MainActivity.DAYS[wd] + " "
@@ -863,7 +885,7 @@ class TodayScreen extends Screen {
         c.addView(r1);
         c.addView(a.rule());
         final TextView head = f("", F_MICRO, MainActivity.MUTED, false);
-        head.setPadding(0, dp(3), 0, dp(3));
+        head.setPadding(0, dp(1), 0, dp(1));
         c.addView(head);
         live(head, () -> countdown(s, day));
         c.addView(a.rule());
@@ -892,7 +914,7 @@ class TodayScreen extends Screen {
     View rosterLine(String cap, int[] s) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(0, dp(3), 0, dp(3));
+        r.setPadding(0, dp(2), 0, dp(2));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(f(cap, F_BODY, MainActivity.MUTED, false));
@@ -902,13 +924,12 @@ class TodayScreen extends Screen {
         return r;
     }
 
-    /** The week as a ruled column of the sheet: the letters sit in a tinted band of their own. */
-    /** The week as one ruled line of the sheet, the letters and codes sharing a cell. */
+    /** The week as one ruled line of the sheet, the letter over the code in every cell. */
     View rosterWeek(Calendar td) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(dp(14), 0, dp(14), 0);
-        c.addView(weekLine(td), new LinearLayout.LayoutParams(-1, -2));
+        c.addView(weekLine(td));
         c.addView(a.rule());
         return c;
     }
@@ -1030,14 +1051,14 @@ class TodayScreen extends Screen {
         boolean isToday = MainActivity.key(td).equals(MainActivity.key(a.today()));
         int nx = isToday ? Prayer.next(t, nowMin) : -1;
         LinearLayout row = new LinearLayout(a);
-        row.setPadding(0, dp(9), 0, 0);
+        row.setPadding(0, dp(6), 0, 0);
         for (int i = 0; i < t.length; i++) {
             final int pi = i;
             boolean on = i == nx;
             LinearLayout col = new LinearLayout(a);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER_HORIZONTAL);
-            col.setPadding(dp(2), dp(7), dp(2), dp(7));
+            col.setPadding(dp(2), dp(4), dp(2), dp(4));
             // every column sits in its own soft pill, and the coming prayer is the one filled with the accent
             if (UiKit.M.flat) col.setBackground(a.box(on ? UiKit.solid(MainActivity.CYAN) : UiKit.al(0x0C, MainActivity.TXT), 0, UiKit.M.radiusSmall));
             else if (on) col.setBackground(Glass.surface(14, MainActivity.CYAN, 1f));
@@ -1065,7 +1086,7 @@ class TodayScreen extends Screen {
         c.addView(row);
         String upd = a.sp.getString(PrayerCache.K_UPDATED, "");
         TextView f = f(upd.length() == 0 ? Loc.s(R.string.pray_none) : Loc.f(R.string.pray_updated, fetched(upd)), F_MICRO, MainActivity.MUTED, false);
-        f.setPadding(0, dp(7), 0, 0);
+        f.setPadding(0, dp(4), 0, 0);
         c.addView(f);
         return c;
     }
