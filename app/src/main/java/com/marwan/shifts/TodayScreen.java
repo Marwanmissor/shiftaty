@@ -24,8 +24,8 @@ class TodayScreen extends Screen {
         root.addView(topRow(td));
         root.addView(statsCard(td));
         root.addView(nextCard(td));
-        root.addView(prayerCard(td));
         root.addView(weekStrip(td));
+        root.addView(prayerCard(td));
     }
 
     /**
