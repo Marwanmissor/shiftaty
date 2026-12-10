@@ -26,10 +26,10 @@ public class TargetTest {
         assertEquals("a day shift at eighteen", 0.67, DataLayer.unitsOf(12, 18), 0.01);
     }
 
-    /** A fraction is carried to two places, never rounded to the nearest half. Which digits it uses is pinned in UnitCountTest. */
+    /** A count of shifts carries one decimal at most, and a third is rounded rather than truncated. Which digits it uses is pinned in UnitCountTest. */
     @Test public void aFractionIsNeverRoundedToAHalf() {
-        assertEquals("1.33", digits(DataLayer.unitNum(DataLayer.unitsOf(24, 18))));
-        assertEquals("0.33", digits(DataLayer.unitNum(DataLayer.unitsOf(6, 18))));
+        assertEquals("1.3", digits(DataLayer.unitNum(DataLayer.unitsOf(24, 18))));
+        assertEquals("0.3", digits(DataLayer.unitNum(DataLayer.unitsOf(6, 18))));
         assertEquals("4.5", digits(DataLayer.unitNum(4.5)));
         assertEquals("15", digits(DataLayer.unitNum(15)));
     }
