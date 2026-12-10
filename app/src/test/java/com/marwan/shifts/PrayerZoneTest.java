@@ -45,7 +45,9 @@ public class PrayerZoneTest {
 
             Reminder.schedulePrayers(c);
 
-            Calendar noon = Reminder.cairoDay(0);
+            // tomorrow's noon, not today's: a time already past is never booked, so today's noon made this test
+            // pass before noon in Cairo and fail after it
+            Calendar noon = Reminder.cairoDay(1);
             noon.set(Calendar.HOUR_OF_DAY, 12);
             long want = noon.getTimeInMillis();
             ShadowAlarmManager sam = Shadows.shadowOf((AlarmManager) c.getSystemService(Context.ALARM_SERVICE));
