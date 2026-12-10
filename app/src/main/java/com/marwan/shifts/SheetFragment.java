@@ -32,6 +32,8 @@ public class SheetFragment extends DialogFragment {
     /** The target sheet's two fields, kept for the save: they are built once, and live as long as the activity. */
     EditText shiftsField, hoursField;
     boolean lastHours;
+    /** What this sheet last knew he had typed, so a save that lands before the fields exist still carries it. */
+    String typedShifts, typedHours;
 
     /** The day sheet for one day key; rKind/rHosp are the shift it should open on, -1 for whatever the day holds. */
     static SheetFragment day(String key, int rKind, int rHosp) {
@@ -79,10 +81,12 @@ public class SheetFragment extends DialogFragment {
         if (!isDay()) {
             LinearLayout box = m.dialogBox();
             AlertDialog dlg = m.styled(box);
-            m.fillTarget(this, box, dlg, a.getInt(A_HOSP, 0),
-                    state == null ? null : state.getString(A_TYPED_SHIFTS),
-                    state == null ? null : state.getString(A_TYPED_HOURS),
-                    state != null && state.getBoolean(A_LAST_HOURS, false));
+            if (state != null) {
+                typedShifts = state.getString(A_TYPED_SHIFTS);
+                typedHours = state.getString(A_TYPED_HOURS);
+                lastHours = state.getBoolean(A_LAST_HOURS, false);
+            }
+            m.fillTarget(this, box, dlg, a.getInt(A_HOSP, 0), typedShifts, typedHours, lastHours);
             return dlg;
         }
         // the shift he had picked inside the sheet is part of it: a rotation puts the same one back, not the one
@@ -105,8 +109,14 @@ public class SheetFragment extends DialogFragment {
             watchTarget(m.targetShiftsField, m.targetHoursField);
             lastHours = m.targetLastHours;
         }
-        if (shiftsField != null) o.putString(A_TYPED_SHIFTS, shiftsField.getText().toString());
-        if (hoursField != null) o.putString(A_TYPED_HOURS, hoursField.getText().toString());
+        if (shiftsField != null) {
+            typedShifts = shiftsField.getText().toString();
+            typedHours = hoursField.getText().toString();
+        }
+        // the fields may not be built yet when the framework asks: what this sheet already held is what the next
+        // state carries, so the text the state before it carried is never dropped on the way through
+        if (typedShifts != null) o.putString(A_TYPED_SHIFTS, typedShifts);
+        if (typedHours != null) o.putString(A_TYPED_HOURS, typedHours);
         o.putBoolean(A_LAST_HOURS, lastHours);
     }
 
