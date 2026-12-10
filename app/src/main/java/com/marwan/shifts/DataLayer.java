@@ -185,11 +185,11 @@ abstract class DataLayer extends UiKit {
      * would print a number he cannot reconcile with his own roster.
      */
     static String unitNum(double units) {
-        double r = Math.rint(units * 100) / 100.0;
-        String t;
-        if (Math.abs(r - Math.rint(r)) < 0.001) t = String.valueOf((long) Math.rint(r));
-        else if (Math.abs(r * 2 - Math.rint(r * 2)) < 0.001) t = String.format(java.util.Locale.US, "%.1f", r);
-        else t = String.format(java.util.Locale.US, "%.2f", r);
+        // a count of shifts carries one decimal at most: a half is kept, and a third is rounded to one place
+        // rather than truncated, so an eighteen hour unit never prints a hundredth of a shift
+        double r = Math.rint(units * 10) / 10.0;
+        String t = Math.abs(r - Math.rint(r)) < 0.001 ? String.valueOf((long) Math.rint(r))
+                : String.format(java.util.Locale.US, "%.1f", r);
         return Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
     }
     /** The count a plural word agrees with: a fraction takes the "many" form. */
