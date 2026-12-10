@@ -124,11 +124,9 @@
   <string name="k53">"اليوم"</string>
   <string name="tod_period">"الدورة الحالية"</string>
   <string name="tod_attended">"حضرت"</string>
-  <string name="tod_of_history">"من التاريخ"</string>
   <string name="tod_leave">"إجازة"</string>
   <string name="tod_absent">"غياب"</string>
   <string name="tod_scheduled">"مجدول"</string>
-  <string name="tod_dated">"التاريخ"</string>
   <string name="tod_rest_of">"باقي للتاريخ"</string>
   <string name="tod_coming">"جاي عليك"</string>
   <string name="tod_ends_in">"باقي على الشيفت"</string>
@@ -148,6 +146,9 @@
   <string name="st_leave">"إجازة"</string>
   <string name="st_absent">"غياب"</string>
   <string name="awake_hint">"سهران؟"</string>
+  <string name="tod_of_target">"من التارجت"</string>
+  <string name="tod_target">"التارجت"</string>
+  <string name="tod_out_of">"من"</string>
   <string name="bismillah">"بسم الله الرحمن الرحيم"</string>
   <string name="k54">"الشيفت"</string>
   <string name="k55">"ملاحظة"</string>
