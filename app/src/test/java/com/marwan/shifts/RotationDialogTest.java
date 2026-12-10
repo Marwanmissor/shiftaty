@@ -1,5 +1,6 @@
 package com.marwan.shifts;
 
+import android.os.Bundle;
 import java.util.Calendar;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -67,6 +68,43 @@ public class RotationDialogTest {
         idle();
         assertNull("the sheet is gone", sheet(a));
         assertNull("and the app knows nothing is open", a.openDayKey);
+    }
+
+    /** The save can be asked for when the activity is already detached: the sheet keeps its own copy for that. */
+    @Test public void aSaveAfterTheActivityIsGoneStillCarriesTheSheet() {
+        Sync.OFF = true;
+        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = ctl.get();
+        idle();
+        a.dayDialog(a.today());
+        idle();
+        SheetFragment f = sheet(a);
+        assertNotNull(f);
+        int kind = a.selKind, hosp = a.selHosp;
+        ctl.pause().stop().destroy();
+        Bundle b = new Bundle();
+        f.onSaveInstanceState(b);
+        assertEquals("the shift is still saved", kind, b.getInt(SheetFragment.A_SELKIND, -99));
+        assertEquals("and the hospital", hosp, b.getInt(SheetFragment.A_SELHOSP, -99));
+    }
+
+    /** The same for the numbers he typed: the fields are kept, so the save does not need the activity. */
+    @Test public void aTypedTargetIsSavedAfterTheActivityIsGone() {
+        Sync.OFF = true;
+        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = ctl.get();
+        idle();
+        a.targetDialog(0);
+        idle();
+        SheetFragment f = sheet(a);
+        assertNotNull(f);
+        a.targetShiftsField.setText("7");
+        idle();
+        String typed = a.targetShiftsField.getText().toString();
+        ctl.pause().stop().destroy();
+        Bundle b = new Bundle();
+        f.onSaveInstanceState(b);
+        assertEquals("the number he typed is still saved", typed, b.getString(SheetFragment.A_TYPED_SHIFTS));
     }
 
     @Test public void theTargetSheetComesBackWithWhatHeTyped() {

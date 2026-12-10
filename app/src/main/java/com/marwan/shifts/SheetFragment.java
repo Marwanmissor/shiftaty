@@ -7,6 +7,7 @@ import android.app.DialogFragment;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.Window;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 
 /**
@@ -15,12 +16,22 @@ import android.widget.LinearLayout;
  * to open the day again and pick the shift again. A DialogFragment is re-created by the framework after the phone
  * turns, with the state it was shown with, so the sheet comes back on the same day, the same shift and the same
  * hospital, and the target comes back with the numbers he had typed but not saved.
+ *
+ * The sheet also keeps its own copy of what it is showing. Reading it back from the activity only works while the
+ * activity is still attached, and the framework can ask for the state when it is not: the copy is what the save
+ * reads, so an open sheet cannot lose what he had picked on that path.
  */
 public class SheetFragment extends DialogFragment {
     static final String TAG = "sheet";
     static final String A_KIND = "kind", A_DAY = "day", A_SELKIND = "selKind", A_SELHOSP = "selHosp",
             A_HOSP = "hosp", A_TYPED_SHIFTS = "typedShifts", A_TYPED_HOURS = "typedHours", A_LAST_HOURS = "lastHours";
     static final String DAY = "day", TARGET = "target";
+
+    /** The day sheet's selection, kept here as well as in the activity. */
+    int selKind = -1, selHosp = 0;
+    /** The target sheet's two fields, kept for the save: they are built once, and live as long as the activity. */
+    EditText shiftsField, hoursField;
+    boolean lastHours;
 
     /** The day sheet for one day key; rKind/rHosp are the shift it should open on, -1 for whatever the day holds. */
     static SheetFragment day(String key, int rKind, int rHosp) {
@@ -49,11 +60,17 @@ public class SheetFragment extends DialogFragment {
         return a != null && DAY.equals(a.getString(A_KIND, ""));
     }
 
-    /** The activity the sheet belongs to, or null while a rotation is replacing it. */
+    /** The activity the sheet belongs to, or null while a rotation is replacing it, or after it has gone. */
     MainActivity act() {
         Activity a = getActivity();
         return a instanceof MainActivity ? (MainActivity) a : null;
     }
+
+    /** The activity tells the sheet what it is showing, every time the body is drawn. */
+    void selection(int kind, int hosp) { selKind = kind; selHosp = hosp; }
+
+    /** The target's two fields, so the save reads them even when the activity is already detached. */
+    void watchTarget(EditText shifts, EditText hours) { shiftsField = shifts; hoursField = hours; }
 
     @Override public Dialog onCreateDialog(Bundle state) {
         MainActivity m = act();
@@ -62,7 +79,7 @@ public class SheetFragment extends DialogFragment {
         if (!isDay()) {
             LinearLayout box = m.dialogBox();
             AlertDialog dlg = m.styled(box);
-            m.fillTarget(box, dlg, a.getInt(A_HOSP, 0),
+            m.fillTarget(this, box, dlg, a.getInt(A_HOSP, 0),
                     state == null ? null : state.getString(A_TYPED_SHIFTS),
                     state == null ? null : state.getString(A_TYPED_HOURS),
                     state != null && state.getBoolean(A_LAST_HOURS, false));
@@ -72,22 +89,25 @@ public class SheetFragment extends DialogFragment {
         // the day happened to open on
         int kind = state != null ? state.getInt(A_SELKIND, -1) : a.getInt(A_SELKIND, -1);
         int hosp = state != null ? state.getInt(A_SELHOSP, 0) : a.getInt(A_SELHOSP, 0);
-        return m.daySheet(a.getString(A_DAY, ""), kind, hosp);
+        return m.daySheet(this, a.getString(A_DAY, ""), kind, hosp);
     }
 
     @Override public void onSaveInstanceState(Bundle o) {
         super.onSaveInstanceState(o);
         MainActivity m = act();
-        if (m == null) return;
         if (isDay()) {
-            o.putInt(A_SELKIND, m.selKind);
-            o.putInt(A_SELHOSP, m.selHosp);
+            if (m != null) selection(m.selKind, m.selHosp);
+            o.putInt(A_SELKIND, selKind);
+            o.putInt(A_SELHOSP, selHosp);
             return;
         }
-        // a number he typed and has not saved yet is part of the sheet: the rotation puts it back
-        if (m.targetShiftsField != null) o.putString(A_TYPED_SHIFTS, m.targetShiftsField.getText().toString());
-        if (m.targetHoursField != null) o.putString(A_TYPED_HOURS, m.targetHoursField.getText().toString());
-        o.putBoolean(A_LAST_HOURS, m.targetLastHours);
+        if (m != null && m.targetShiftsField != null && m.targetHoursField != null) {
+            watchTarget(m.targetShiftsField, m.targetHoursField);
+            lastHours = m.targetLastHours;
+        }
+        if (shiftsField != null) o.putString(A_TYPED_SHIFTS, shiftsField.getText().toString());
+        if (hoursField != null) o.putString(A_TYPED_HOURS, hoursField.getText().toString());
+        o.putBoolean(A_LAST_HOURS, lastHours);
     }
 
     @Override public void onStart() {
