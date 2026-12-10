@@ -1076,6 +1076,9 @@ class TodayScreen extends Screen {
             TextView tm = f(clock, F_BODY, on ? MainActivity.TXT : MainActivity.MUTED, on);
             tm.setGravity(Gravity.CENTER);
             tm.setMaxLines(1);
+            // the strip is flat and has no card to give the time room: it shrinks its own text instead of clipping
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                tm.setAutoSizeTextTypeUniformWithConfiguration(8, F_BODY, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             col.addView(nm);
             col.addView(tm);
             col.setContentDescription(Loc.s(Reminder.prayerName(i)) + " " + clock);
