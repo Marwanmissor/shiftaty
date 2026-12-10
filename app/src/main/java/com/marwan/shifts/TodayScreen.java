@@ -112,23 +112,36 @@ class TodayScreen extends Screen {
      * own shift, so two hospitals' units are two different lengths and there is no honest number that adds them:
      * each hospital reads its own remainder over its own target, and nothing here is a sum across hospitals.
      */
-    LinearLayout perHospital(PeriodAgg g, int step) {
+    LinearLayout perHospital(PeriodAgg g, int step, int ringDp, String ringHint) {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         int[] hs = targetHospitals();
+        // one ring per hospital, so the element he chose stays and the figure inside it is that hospital's own.
+        // Past four hospitals a ring at this size is decoration, and the rows run the full width instead.
+        boolean rings = hs.length > 0 && hs.length <= 4;
         for (int i = 0; i < hs.length; i++) {
             int h = hs[i];
             double tgt = unitsTargetAt(h), got = unitsWorkedAt(g, h);
             LinearLayout r = new LinearLayout(a);
-            r.setOrientation(LinearLayout.VERTICAL);
+            r.setGravity(Gravity.CENTER_VERTICAL);
             if (i > 0) r.setPadding(0, dp(8), 0, 0);
-            r.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
+            LinearLayout text = new LinearLayout(a);
+            text.setOrientation(LinearLayout.VERTICAL);
+            text.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
             TextView big = f(a.unitNum(Math.max(0, tgt - got)), step, MainActivity.TXT, true);
             big.setTypeface(Fonts.title());
             big.setIncludeFontPadding(false);
-            r.addView(big);
-            r.addView(f(a.unitNum(got) + " " + Loc.s(R.string.tod_out_of) + " " + a.unitNum(tgt),
+            text.addView(big);
+            text.addView(f(a.unitNum(got) + " " + Loc.s(R.string.tod_out_of) + " " + a.unitNum(tgt),
                     F_MICRO, MainActivity.MUTED, false));
+            r.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
+            if (rings) {
+                int pct = (int) Math.round(100.0 * got / tgt);
+                Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%",
+                        hs.length == 1 ? ringHint : "");
+                ring.arcColor = 0xFF3B6FD4;
+                r.addView(ring, new LinearLayout.LayoutParams(dp(ringDp), dp(ringDp)));
+            }
             col.addView(r, new LinearLayout.LayoutParams(-1, -2));
         }
         return col;
@@ -156,13 +169,8 @@ class TodayScreen extends Screen {
             row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
             return row;
         }
-        row.addView(perHospital(g, hs.length == 1 ? F_HERO : F_TITLE), new LinearLayout.LayoutParams(0, -2, 1));
-        if (hs.length == 1) {
-            int pct = (int) Math.round(100.0 * unitsWorkedAt(g, hs[0]) / unitsTargetAt(hs[0]));
-            Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%", ringHint);
-            ring.arcColor = 0xFF3B6FD4;
-            row.addView(ring, new LinearLayout.LayoutParams(dp(ringDp), dp(ringDp)));
-        }
+        row.addView(perHospital(g, hs.length == 1 ? F_HERO : F_TITLE, ringDp, ringHint),
+                new LinearLayout.LayoutParams(0, -2, 1));
         return row;
     }
 
