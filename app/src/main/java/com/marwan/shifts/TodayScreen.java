@@ -21,22 +21,38 @@ class TodayScreen extends Screen {
 
     @Override void build(LinearLayout root) {
         Calendar td = a.today();
-        root.addView(topRow());
+        root.addView(topRow(td));
         root.addView(heroCard(td));
         root.addView(prayerCard(td));
         root.addView(balanceCard(td));
     }
 
-    /** The screen's name at the title step, and the one round button that flips the look. */
-    View topRow() {
+    /**
+     * The bismillah as one quiet line, then the day's name with the date beside it and the one round button that
+     * flips the look. The sheet sets the date in the header; the name alone said which screen he was on but not
+     * which day he was looking at.
+     */
+    View topRow(Calendar td) {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(dp(2), dp(6), dp(2), dp(2));
+        col.addView(a.tv(Loc.s(R.string.bismillah), UiKit.T_MICRO, MainActivity.MUTED, false));
+
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(2), dp(6), dp(2), dp(2));
+        row.setPadding(0, dp(2), 0, 0);
         TextView t = a.tv(Loc.s(R.string.k53), UiKit.T_TITLE, MainActivity.TXT, true);
         t.setTypeface(Fonts.title());
-        row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(t);
+        int wd = (td.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        TextView date = a.tv(MainActivity.DAYS[wd] + " " + MainActivity.ar(td.get(Calendar.DAY_OF_MONTH)) + " "
+                + MainActivity.MONTHS[td.get(Calendar.MONTH)], UiKit.T_SMALL, MainActivity.MUTED, false);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, -2, 1);
+        dlp.setMarginStart(dp(10));
+        row.addView(date, dlp);
         row.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(38), dp(38)));
-        return row;
+        col.addView(row);
+        return col;
     }
 
     /**
