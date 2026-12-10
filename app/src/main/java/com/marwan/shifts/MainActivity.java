@@ -275,7 +275,13 @@ public class MainActivity extends DialogLayer {
         } catch (Throwable ignored) {}
         // the exact-alarm page would open on top of the notification dialog the system just put up, so it waits for
         // the answer to that dialog instead of fighting it
-        if (asked) { pendingExactAsk = true; return; }
+        if (asked) {
+            pendingExactAsk = true;
+            // the answer usually arrives through onRequestPermissionsResult, but a dialog dismissed with a back press
+            // does not always deliver one: this follow-up makes sure the exact ask happens either way
+            sv.postDelayed(this::exactAskFollowUp, 4000);
+            return;
+        }
         askExactOnce();
     }
 
@@ -284,7 +290,14 @@ public class MainActivity extends DialogLayer {
 
     @Override public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
-        if (req == 1 && pendingExactAsk) { pendingExactAsk = false; sv.postDelayed(this::askExactOnce, 400); }
+        if (req == 1) exactAskFollowUp();
+    }
+
+    /** Runs the deferred exact-alarm ask once, whichever way the notification dialog went away. */
+    void exactAskFollowUp() {
+        if (!pendingExactAsk) return;
+        pendingExactAsk = false;
+        sv.postDelayed(this::askExactOnce, 400);
     }
 
     /** The exact-alarm ask, spent only when a page actually opened: a failed call has not asked anything. */

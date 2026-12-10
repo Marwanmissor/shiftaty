@@ -49,6 +49,9 @@ public class ThemeFollowTest {
         assertEquals("the side he chose survives the redraw", 1, a.sp.getInt("themeSide" + dir, -1));
         assertEquals("and the look really is the light side of that direction",
                 UiKit.PAIR_DAY[UiKit.pickIndex(dir)], UiKit.concrete(a, dir));
+        // and the colours that were actually applied are that side's, not the phone's dark ones
+        assertEquals("the drawn background is the light side's",
+                UiKit.palette(a, UiKit.PAIR_DAY[UiKit.pickIndex(dir)])[0], UiKit.BG);
     }
 
     @Test public void theDayNightSwitchFromSystemLandsOnAVisibleLook() {
