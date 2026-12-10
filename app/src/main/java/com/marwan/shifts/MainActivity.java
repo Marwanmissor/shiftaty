@@ -104,6 +104,7 @@ public class MainActivity extends DialogLayer {
         qk = new Quick(this, ex);
         screens = new Screen[]{new TodayScreen(this), new CalendarScreen(this), new InsightsScreen(this), new ToolsScreen(this)};
         migrate();
+        swapRemindKeys();            // the two reminder switches were bound to each other's key, once
         migrateTargets(false);       // hospital targets were shifts in old versions, hours now
         cleanSeededEnglishNames();   // no fixed hospital names: drop the two v4.2.2 prefilled ones, once
         applyTimes(sp);              // shift start times and hours come from settings, not constants

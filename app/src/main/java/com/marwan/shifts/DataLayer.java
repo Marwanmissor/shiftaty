@@ -113,6 +113,18 @@ abstract class DataLayer extends UiKit {
         return false;
     }
 
+    /**
+     * The two switches on the alerts page were wired to each other's key: "12 hours before a shift" wrote the key
+     * the 8 PM reminder reads, and "tomorrow's shift reminder at 8 PM" wrote the twelve-hour one. The keys keep
+     * their meanings and the switches now point at the right ones, so a stored value moves to the switch whose
+     * label he read. Both default to off, so an install that never touched them comes out unchanged.
+     */
+    void swapRemindKeys() {
+        if (sp.getBoolean("remindKeysFixed", false)) return;
+        boolean eight = sp.getBoolean("remind", false), twelve = sp.getBoolean("remindPre", false);
+        sp.edit().putBoolean("remind", twelve).putBoolean("remindPre", eight).putBoolean("remindKeysFixed", true).apply();
+    }
+
     void migrate() {
         if (sp.contains("hids")) return;
         SharedPreferences.Editor e = sp.edit();

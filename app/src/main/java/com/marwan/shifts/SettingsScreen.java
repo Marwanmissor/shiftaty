@@ -316,12 +316,12 @@ class SettingsScreen {
 
         c.addView(rowLine());
 
-        final boolean[] shifts = {a.sp.getBoolean("remind", false)};
+        final boolean[] shifts = {a.sp.getBoolean("remind1h", true)};
         c.addView(sheetRow(Loc.s(R.string.st_row_shifts),
                 shifts[0] ? Loc.s(R.string.sb_hour_before) : Loc.s(R.string.sb_off),
                 toggle(shifts[0], on -> {
                     shifts[0] = on;
-                    a.sp.edit().putBoolean("remind", on).apply();
+                    a.sp.edit().putBoolean("remind1h", on).apply();
                     a.rescheduleReminders();
                     a.animNext = false;
                     a.render();
@@ -737,9 +737,9 @@ class SettingsScreen {
         c.addView(dots);
         c.addView(divider());
         // the four switches the reminders page actually has, each with its own state
-        c.addView(kv(Loc.s(R.string.sb_prev12), a.sp.getBoolean("remind", false) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
+        c.addView(kv(Loc.s(R.string.sb_prev12), a.sp.getBoolean("remindPre", false) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
         c.addView(kv(Loc.s(R.string.sb_hour_before), a.sp.getBoolean("remind1h", true) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
-        c.addView(kv(Loc.s(R.string.sb_tomorrow), a.sp.getBoolean("remindPre", false) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
+        c.addView(kv(Loc.s(R.string.sb_tomorrow), a.sp.getBoolean("remind", false) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
         c.addView(kv(Loc.s(R.string.sb_wishes), a.sp.getBoolean("remindReq", false)
                 ? Loc.f(R.string.sb_day_n, MainActivity.ar(a.sp.getInt("reqDay", 15))) : Loc.s(R.string.sb_off)));
         c.setOnClickListener(v -> openPage(PAGE_ALERTS));
@@ -1086,9 +1086,9 @@ class SettingsScreen {
             c.addView(ntf, nlp);
         }
         final Runnable save = () -> a.rescheduleReminders();
-        final boolean[] pre = {a.sp.getBoolean("remindPre", false)};
+        final boolean[] pre = {a.sp.getBoolean("remind", false)};
         c.addView(a.switchRow(Loc.s(R.string.s61), pre, () -> {
-            a.sp.edit().putBoolean("remindPre", pre[0]).apply();
+            a.sp.edit().putBoolean("remind", pre[0]).apply();
             save.run();
         }));
         final boolean[] one = {a.sp.getBoolean("remind1h", true)};
@@ -1101,9 +1101,9 @@ class SettingsScreen {
             a.sp.edit().putBoolean("remindReq", req[0]).apply();
             save.run();
         }));
-        final boolean[] twelve = {a.sp.getBoolean("remind", false)};
+        final boolean[] twelve = {a.sp.getBoolean("remindPre", false)};
         c.addView(a.switchRow(Loc.s(R.string.sb_prev12), twelve, () -> {
-            a.sp.edit().putBoolean("remind", twelve[0]).apply();
+            a.sp.edit().putBoolean("remindPre", twelve[0]).apply();
             save.run();
         }));
         final EditText rd = a.field(MainActivity.ar(a.sp.getInt("reqDay", 15)), true);
