@@ -127,12 +127,16 @@ class CalendarScreen extends Screen {
      */
     View balanceRow(Calendar td) {
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
-        LinearLayout row = new LinearLayout(a);
+        // two cards to a row, and as many rows as there are hospitals: the loop used to stop at the second, so a
+        // third hospital's month had no card at all
+        LinearLayout outer = new LinearLayout(a);
+        outer.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
         rlp.topMargin = dp(10);
-        row.setLayoutParams(rlp);
+        outer.setLayoutParams(rlp);
         List<Integer> hs = a.hids();
-        for (int i = 0; i < hs.size() && i < 2; i++) {
+        LinearLayout row = null;
+        for (int i = 0; i < hs.size(); i++) {
             int h = hs.get(i);
             // what he attended at this hospital, on the days that have come: leave and absence are not work,
             // and a day still ahead is not work yet. The plan keeps the leave day, because the target is set
@@ -186,12 +190,17 @@ class CalendarScreen extends Screen {
                 track.addView(new View(a), new LinearLayout.LayoutParams(0, -1, (float) Math.max(0.001, 1 - ratio)));
             }
             c.addView(track);
+            if (i % 2 == 0) {
+                row = new LinearLayout(a);
+                row.setPadding(0, i == 0 ? 0 : dp(6), 0, 0);
+                outer.addView(row, new LinearLayout.LayoutParams(-1, -2));
+            }
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
             clp.setMarginStart(dp(3));
             clp.setMarginEnd(dp(3));
             row.addView(c, clp);
         }
-        return row;
+        return outer;
     }
 
     // ---------- the learned pattern ----------
