@@ -194,13 +194,82 @@ final class Sync {
         if (n <= 0 || !out.isFile() || out.length() == 0) { try { out.delete(); } catch (Throwable ignored) {} return false; }
         // the file must be this app, signed the same, and newer than what is running: never install something else
         try {
-            android.content.pm.PackageInfo pi = a.getPackageManager().getPackageArchiveInfo(out.getAbsolutePath(), 0);
+            android.content.pm.PackageManager pm = a.getPackageManager();
+            android.content.pm.PackageInfo pi = pm.getPackageArchiveInfo(out.getAbsolutePath(), signerFlags());
             if (pi == null || !a.getPackageName().equals(pi.packageName)) { out.delete(); return false; }
             long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
             if (code <= BuildConfig.VERSION_CODE) { out.delete(); return false; }
+            // the signature is what decides whether Android will take the update at all, and a file signed with
+            // another key is not this app however it names itself: it is compared before anything is installed,
+            // and a file that does not carry our certificate is refused with a word to him, not installed
+            if (!sameSigner(a, pi)) {
+                out.delete();
+                sp.edit().putBoolean(A_ERR, true).apply();
+                say(a, com.marwan.shifts.R.string.upd_signer_refused);
+                return false;
+            }
         } catch (Throwable t) { return false; }
         sp.edit().putString(A_FILE, out.getAbsolutePath()).apply();
         return install(a, out);
+    }
+
+    /** The flags that ask for the signing certificate: GET_SIGNING_CERTIFICATES replaced GET_SIGNATURES at 28. */
+    static int signerFlags() {
+        return Build.VERSION.SDK_INT >= 28
+                ? android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+                : android.content.pm.PackageManager.GET_SIGNATURES;
+    }
+
+    /** The certificates a package carries, or null when it carries none this phone can read. */
+    static byte[][] certs(android.content.pm.PackageInfo pi) {
+        try {
+            android.content.pm.Signature[] sig;
+            if (Build.VERSION.SDK_INT >= 28) {
+                if (pi.signingInfo == null) return null;
+                sig = pi.signingInfo.hasMultipleSigners()
+                        ? pi.signingInfo.getApkContentsSigners()
+                        : pi.signingInfo.getSigningCertificateHistory();
+            } else {
+                sig = pi.signatures;
+            }
+            if (sig == null || sig.length == 0) return null;
+            byte[][] out = new byte[sig.length][];
+            for (int i = 0; i < sig.length; i++) out[i] = sig[i].toByteArray();
+            return out;
+        } catch (Throwable t) { return null; }
+    }
+
+    /**
+     * True when the downloaded file carries the same signing certificate as the app that is running. A file signed
+     * with another key installs as a different app or not at all, so it is never the update he is waiting for.
+     */
+    static boolean sameSigner(MainActivity a, android.content.pm.PackageInfo archive) {
+        try {
+            android.content.pm.PackageManager pm = a.getPackageManager();
+            byte[][] mine = certs(pm.getPackageInfo(a.getPackageName(), signerFlags()));
+            byte[][] theirs = certs(archive);
+            if (mine == null || theirs == null) return false;
+            java.util.Set<String> known = new java.util.HashSet<>();
+            for (byte[] c : mine) known.add(fingerprint(c));
+            for (byte[] c : theirs) if (!known.contains(fingerprint(c))) return false;
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+
+    static String fingerprint(byte[] cert) {
+        try {
+            java.security.MessageDigest d = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] h = d.digest(cert);
+            StringBuilder b = new StringBuilder();
+            for (byte x : h) b.append(String.format(java.util.Locale.US, "%02x", x));
+            return b.toString();
+        } catch (Throwable t) { return ""; }
+    }
+
+    /** A line to him from a background thread. */
+    static void say(final MainActivity a, final int res) {
+        try { a.runOnUiThread(() -> { try { android.widget.Toast.makeText(a, Loc.s(res), android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {} }); }
+        catch (Throwable ignored) {}
     }
 
     /** Opens the system installer for the downloaded file. */

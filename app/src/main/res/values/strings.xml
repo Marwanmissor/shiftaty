@@ -610,4 +610,5 @@
   <string name="notif_hint">"Without it a reminder fires and says nothing at all. Only you can grant it, from the phone."</string>
   <string name="exact_hint">"Without this Android holds alerts back by a few minutes, and a prayer alert can arrive late. The permission is the phone's to give and only you can grant it."</string>
   <string name="batt_manual">"This phone does not show the one-tap dialog. The page that opens has the battery setting for Shiftaty: turn it off there."</string>
+  <string name="upd_signer_refused">"The downloaded file is not signed with this app's key, so it was not installed."</string>
 </resources>
