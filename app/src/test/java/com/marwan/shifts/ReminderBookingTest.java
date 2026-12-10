@@ -111,7 +111,7 @@ public class ReminderBookingTest {
         RosterDb.reset();
         Calendar t = Calendar.getInstance();
         t.add(Calendar.DAY_OF_MONTH, 1);
-        RosterDb.get(ctx()).putDay("d", MainActivity.key(t), "10");
+        RosterDb.get(ctx()).putDay("d", MainActivity.key(t), "11");   // a day shift at hospital 1, the one hids turns on
         sp().edit().putString("hids", "1").commit();
     }
 
