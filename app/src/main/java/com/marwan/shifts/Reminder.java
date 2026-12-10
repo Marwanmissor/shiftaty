@@ -140,7 +140,11 @@ public class Reminder extends BroadcastReceiver {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             StringBuilder codes = new StringBuilder();
             Set<Integer> booked = new HashSet<>();
-            if (sp.getBoolean("remindPre", false)) {
+            // each switch books its own reminder: the hour-before one used to sit inside the twelve-hour one, so a
+            // switch he had turned on booked nothing at all unless the other one was on too
+            final boolean pre12 = sp.getBoolean("remindPre", false);
+            final boolean pre1 = sp.getBoolean("remind1h", true);
+            if (pre12 || pre1) {
                 long now = System.currentTimeMillis();
                 Calendar c = Calendar.getInstance();
                 c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
@@ -164,7 +168,8 @@ public class Reminder extends BroadcastReceiver {
                         st.set(Calendar.MILLISECOND, 0);
                         long start = st.getTimeInMillis();
                         for (int off : new int[]{12, 1}) {
-                            if (off == 1 && !sp.getBoolean("remind1h", true)) continue;
+                            if (off == 12 && !pre12) continue;
+                            if (off == 1 && !pre1) continue;
                             long t = start - off * 3600000L;
                             if (t <= now) continue;
                             int code = dayIdx * 1000 + x[0] * 100 + x[1] * 10 + (off == 12 ? 1 : 2);
@@ -459,7 +464,10 @@ public class Reminder extends BroadcastReceiver {
         if (ACT_PRE.equals(a)) {
             String key = in.getStringExtra("k");
             int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), off = in.getIntExtra("off", 12);
-            if (key == null || !sp.getBoolean("remindPre", false)) return;
+            if (key == null) return;
+            // the alarm carries which one it is: the twelve-hour reminder answers to its own switch, the hour-before
+            // to its own, so an alarm booked by one is never dropped by the other being off
+            if (!sp.getBoolean(off == 12 ? "remindPre" : "remind1h", off != 12)) return;
             // re-read the day now: the shift may be gone, or marked إجازة / غياب since the alarm was set
             if (skipAlarm(shifts(ctx, sp, key), kind, h)) return;
             Calendar now = Calendar.getInstance();
