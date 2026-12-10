@@ -157,7 +157,7 @@ final class Sync {
     private static final java.util.concurrent.atomic.AtomicBoolean INSTALLING =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
-    static void downloadAndInstall(final MainActivity a, final java.util.function.Consumer<Boolean> done) {
+    static void downloadAndInstall(final MainActivity a, final BoolCb done) {
         if (!INSTALLING.compareAndSet(false, true)) { finish(a, done, false); return; }
         // the download is a network call, so it runs on a thread of its own whichever thread the caller is on: a
         // tap on the update card used to be what held the screen while a few megabytes came down
@@ -172,9 +172,9 @@ final class Sync {
     }
 
     /** The answer, on the thread that draws: the caller draws the card again from it. */
-    private static void finish(final MainActivity a, final java.util.function.Consumer<Boolean> done, final boolean ok) {
+    private static void finish(final MainActivity a, final BoolCb done, final boolean ok) {
         if (done == null) return;
-        try { a.runOnUiThread(() -> done.accept(ok)); } catch (Throwable ignored) {}
+        try { a.runOnUiThread(() -> done.call(ok)); } catch (Throwable ignored) {}
     }
 
     /** True when the caller is the thread that draws the screen. */

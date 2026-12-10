@@ -433,7 +433,7 @@ class SettingsScreen {
      * The sheet's switch, drawn rather than themed: a 40x22 pill with a white thumb that sits at the far end when it
      * is on, at the reading edge when it is off. The platform widget measures badly in the render and mirrors itself.
      */
-    View toggle(boolean on, java.util.function.Consumer<Boolean> set) {
+    View toggle(boolean on, BoolCb set) {
         final boolean[] state = {on};
         final android.widget.FrameLayout pill = new android.widget.FrameLayout(a);
         final View track = new View(a);
@@ -457,7 +457,7 @@ class SettingsScreen {
             thumb.setLayoutParams(tp);
         };
         paint.run();
-        pill.setOnClickListener(v -> { state[0] = !state[0]; paint.run(); set.accept(state[0]); });
+        pill.setOnClickListener(v -> { state[0] = !state[0]; paint.run(); set.call(state[0]); });
         a.pressFx(pill);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(40), dp(22));
         pill.setLayoutParams(lp);
