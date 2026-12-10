@@ -353,7 +353,7 @@ public class ShotTest {
             seed(a);
             workToday(a);
             // his own two targets, 15 and 17 shifts, so the four tabs render the figures his footer carries
-            a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).commit();
+            seedTargets(a);
             for (int t = 0; t < 4; t++) {
                 a.tab = t;
                 a.render();
@@ -456,7 +456,7 @@ public class ShotTest {
             workToday(a);
             seedPrayer(a);
             nightToday(a, 0);
-            a.sp.edit().putInt("htl_0", 120).putInt("htu_0", 12).putInt("htl_1", 180).putInt("htu_1", 12).commit();
+            seedTargets(a);
             for (int t = 0; t < 4; t++) {
                 a.tab = t;
                 a.render();
@@ -637,7 +637,7 @@ public class ShotTest {
         MainActivity a = open("ar", 1);
         Calendar c = (Calendar) a.periodStart().clone();
         while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new java.util.ArrayList<int[]>()); c.add(Calendar.DAY_OF_MONTH, 1); }
-        a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).apply();
+        seedTargets(a);
         Calendar d = (Calendar) a.periodStart().clone();
         for (int i = 0; i < 5; i++) {                       // hospital 0: five day shifts = 60h, as he has worked
             java.util.List<int[]> l = new java.util.ArrayList<>();
@@ -662,6 +662,14 @@ public class ShotTest {
             + " pct1=" + Math.round(100.0 * g.hd[1] / a.hTarget(1)));
     }
 
+    /**
+     * The one roster every render is seeded with: his own two targets, 15 shifts at صيدناوي and 17 at الجوي, so
+     * two screenshots of the same state can never disagree about the number on them.
+     */
+    static void seedTargets(MainActivity a) {
+        a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).commit();
+    }
+
     /** Empties the period on screen, so a case can write exactly the days it needs and nothing else. */
     static void clearPeriod(MainActivity a) {
         Calendar c = (Calendar) a.periodStart().clone();
@@ -680,7 +688,7 @@ public class ShotTest {
         {   // nothing attended: the roster runs ahead of today and no day has been worked yet
             MainActivity a = open("ar", UiKit.THEME_LIGHT, true);
             clearPeriod(a);
-            a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).commit();
+            seedTargets(a);
             Calendar c = (Calendar) a.today().clone();
             c.add(Calendar.DAY_OF_MONTH, 1);
             while (!c.after(a.periodEnd())) {
@@ -711,7 +719,7 @@ public class ShotTest {
             MainActivity a = open("ar", UiKit.THEME_LIGHT, true);
             a.periodOffset = -1;
             clearPeriod(a);
-            a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).commit();
+            seedTargets(a);
             Calendar c = (Calendar) a.periodStart().clone();
             for (int i = 0; i < 15; i++) {          // صيدناوي: fifteen 12-hour shifts, exactly its target
                 List<int[]> l = a.shiftsOnL("d_", a.key(c));
@@ -738,7 +746,7 @@ public class ShotTest {
         MainActivity a = open("ar", UiKit.THEME_LIGHT, true);
         seed(a);
         seedPrayer(a);
-        a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12).putInt("htl_1", 204).putInt("htu_1", 12).commit();
+        seedTargets(a);
         String k = MainActivity.key(a.today());
         java.util.List<int[]> l = new java.util.ArrayList<>(a.shiftsOnL("d_", k));
         l.add(new int[]{0, 1});
@@ -1098,10 +1106,7 @@ public class ShotTest {
             MainActivity a = open(loc, theme, true);
             seed(a);
             seedPrayer(a);
-            // his own two targets, so a render can be checked against the footer of his roster PDF at a glance:
-            // 180 hours is 15 shifts at صيدناوي and 204 is 17 at الجوي
-            a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12)
-                    .putInt("htl_1", 204).putInt("htu_1", 12).commit();
+            seedTargets(a);
             nightToday(a, -1);
             if (variant == 4) {
                 // the panel is where the attendance chips live, and a selected one is the state he reported as
@@ -1129,8 +1134,7 @@ public class ShotTest {
                 MainActivity a = open(loc, th, true);
                 seed(a);
                 seedPrayer(a);
-                a.sp.edit().putInt("htl_0", 180).putInt("htu_0", 12)
-                        .putInt("htl_1", 204).putInt("htu_1", 12).commit();
+                seedTargets(a);
                 nightToday(a, -1);
                 a.tab = 0;
                 shot(a, "app-" + loc + (th == UiKit.THEME_DARK ? "-dark" : "-light"));
