@@ -354,7 +354,7 @@ public class ShotTest {
     @Test public void renderLightAll() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
             String lang = loc.startsWith("ar") ? "ar" : "en";
-            MainActivity a = open(loc, 1);
+            MainActivity a = open(loc, 1, true);
             seed(a);
             workToday(a);
             a.sp.edit().putInt("htl_0", 120).putInt("htu_0", 12).putInt("htl_1", 180).putInt("htu_1", 12).commit();

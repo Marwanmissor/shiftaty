@@ -53,6 +53,21 @@ class TodayScreen extends Screen {
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, -2, 1);
         dlp.setMarginStart(dp(10));
         row.addView(date, dlp);
+        // the sheet puts a moon and its hint beside the sun: one tap takes the screen to the night side
+        TextView hint = a.tv(Loc.s(R.string.awake_hint), UiKit.T_MICRO, MainActivity.MUTED, false);
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-2, -2);
+        hlp.setMarginEnd(dp(6));
+        row.addView(hint, hlp);
+        TextView moon = a.tv("\u263E", UiKit.T_TITLE, MainActivity.MUTED, false);
+        moon.setGravity(Gravity.CENTER);
+        moon.setContentDescription(Loc.s(R.string.awake_hint));
+        moon.setOnClickListener(v -> {
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
+            a.switchTheme(!a.LIGHT);
+        });
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(34), dp(34));
+        mlp.setMarginEnd(dp(6));
+        row.addView(moon, mlp);
         row.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(38), dp(38)));
         col.addView(row);
         return col;
@@ -81,6 +96,7 @@ class TodayScreen extends Screen {
     /** The short code the roster uses for a kind: د and ن for day and night, the shift's own letter otherwise. */
     static String kindCode(int k) {
         String n = MainActivity.KIND_NAME[k];
+        if (Loc.en) return n;
         if ("D".equals(n)) return "د";
         if ("N".equals(n)) return "ن";
         return n;
@@ -230,15 +246,12 @@ class TodayScreen extends Screen {
         LinearLayout r1 = new LinearLayout(a);
         chipBtn(r1, Loc.s(R.string.st_early), stv, 1, MainActivity.GREEN);
         chipBtn(r1, Loc.s(R.string.st_late), stv, 2, MainActivity.AMBER);
+        chipBtn(r1, Loc.s(R.string.st_deduct), stv, 4, MainActivity.MUTED);
         chips.addView(r1);
         LinearLayout r2 = new LinearLayout(a);
-        chipBtn(r2, Loc.s(R.string.st_deduct), stv, 4, MainActivity.MUTED);
         chipBtn(r2, Loc.s(R.string.st_leave), stv, 16, MainActivity.MUTED);
+        chipBtn(r2, Loc.s(R.string.st_absent), stv, 32, MainActivity.MUTED);
         chips.addView(r2);
-        LinearLayout r3 = new LinearLayout(a);
-        chipBtn(r3, Loc.s(R.string.st_absent), stv, 32, MainActivity.MUTED);
-        r3.addView(new View(a), new LinearLayout.LayoutParams(0, -2, 1));
-        chips.addView(r3);
         c.addView(chips);
 
         Calendar tm = (Calendar) td.clone();
