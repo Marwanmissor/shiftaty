@@ -342,8 +342,11 @@ abstract class ExportLayer extends DataLayer {
             String treeId = android.provider.DocumentsContract.getTreeDocumentId(tree);
             android.net.Uri parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, treeId);
             android.net.Uri doc = android.provider.DocumentsContract.createDocument(ctx.getContentResolver(), parent, "application/json", name);
-            java.io.OutputStream os = ctx.getContentResolver().openOutputStream(doc);
-            os.write(json.getBytes("UTF-8")); os.close();
+            // closed on every path: a write that threw used to leave the stream open and the file half written
+            try (java.io.OutputStream os = ctx.getContentResolver().openOutputStream(doc)) {
+                if (os == null) return false;
+                os.write(json.getBytes("UTF-8"));
+            }
             sp.edit().putLong("lastAuto", System.currentTimeMillis()).apply();
             return true;
         } catch (Exception e) {
