@@ -498,6 +498,9 @@ public class Reminder extends BroadcastReceiver {
         StringBuilder sb = new StringBuilder();
         boolean work = false;
         for (int[] x : l) {
+            // a shift he took as leave or was absent for is not a shift he is going to, and this reminder rang for
+            // it: the pre-shift alert has always skipped those, and this one now matches it
+            if (!MainActivity.off(x[0]) && x.length > 2 && ShiftStore.noWork(x[2])) continue;
             if (sb.length() > 0) sb.append(" + ");
             if (MainActivity.off(x[0])) sb.append(MainActivity.KIND_NAME[x[0]]);
             else { work = true; sb.append(MainActivity.KIND_NAME[x[0]]).append(" - ").append(hname(sp, x[1])); }
