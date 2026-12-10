@@ -37,7 +37,9 @@ abstract class DialogLayer extends ExportLayer {
      * The target's body: three linked fields for one hospital's period. The sheet's fragment builds it, so a
      * rotation puts the same hospital back with the numbers he had typed but not yet saved.
      */
-    void fillTarget(final LinearLayout box, final AlertDialog dlg, final int h, String typedShifts, String typedHours, boolean lastWasHours) {
+    void fillTarget(final SheetFragment sheet, final LinearLayout box, final AlertDialog dlg, final int h,
+                    String typedShifts, String typedHours, boolean lastWasHours) {
+        this.sheet = sheet;
         box.addView(tv(Loc.s(R.string.s25) + hospName(h), 19, hospText(h), true));
         box.addView(tv(Loc.s(R.string.s26), 12, MUTED, false));
         final int[] unit = {sp.getInt("htu_" + h, 12)};
@@ -119,6 +121,7 @@ abstract class DialogLayer extends ExportLayer {
         });
         box.addView(save);
         targetShiftsField = es; targetHoursField = ehE;
+        if (sheet != null) sheet.watchTarget(es, ehE);
         // a value he typed and the rotation caught: putting the text back runs the watcher above, so the other
         // field is worked out from it the same way a keystroke would. The field he was last in is the one put
         // back, so he sees exactly the digits he had left there.
@@ -156,7 +159,8 @@ abstract class DialogLayer extends ExportLayer {
      * after a rotation, and it asks for the sheet again here. Nothing of the sheet lives in the activity any more,
      * so the rotation cannot leave half of it behind.
      */
-    AlertDialog daySheet(final String k, final int rKind, final int rHosp) {
+    AlertDialog daySheet(final SheetFragment f, final String k, final int rKind, final int rHosp) {
+        sheet = f;
         selKind = 0; selHosp = sp.getInt("lasthosp", 0); picked = false;
         // open on the shift that is already on that day, so opening a day and pressing Save changes nothing
         List<int[]> ex = shiftsOn(k);
@@ -172,6 +176,7 @@ abstract class DialogLayer extends ExportLayer {
         box.setBackground(bg);
         box.setPadding(dp(18), dp(14), dp(18), dp(18) + insetBottom);
         final AlertDialog dlg = styledZoom(box, k);
+        sheet.selection(selKind, selHosp);
         buildDay(box, PatternLearn.cal(k), k, dlg);
         // the sheet is open for exactly as long as its fragment is: the fragment clears this when it goes
         openDayKey = k;
@@ -190,8 +195,12 @@ abstract class DialogLayer extends ExportLayer {
         } catch (Throwable ignored) {}
     }
 
+    /** The sheet on screen, so the body can hand it what it is showing. Null when nothing is open. */
+    SheetFragment sheet;
+
     /** A sheet has gone. The day key is cleared only when the sheet that went is the one it records. */
     void sheetClosed(SheetFragment f) {
+        if (sheet == f) sheet = null;
         if (!f.isDay()) return;
         try {
             // the framework calls this before the fragment leaves the manager, so the sheet that is going is still
@@ -201,6 +210,9 @@ abstract class DialogLayer extends ExportLayer {
         } catch (Throwable t) { openDayKey = null; }
     }
     void buildDay(final LinearLayout box, final Calendar d, final String k, final AlertDialog dlg) {
+        // every tap inside the sheet redraws it through here, so this is where the sheet learns what is chosen:
+        // it keeps its own copy, which is what the save reads when the activity has already gone
+        if (sheet != null) sheet.selection(selKind, selHosp);
         box.removeAllViews();
         int dow = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         final List<int[]> l = shiftsOn(k);
