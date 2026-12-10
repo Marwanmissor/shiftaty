@@ -76,7 +76,6 @@ public class UnitCountTest {
         assertEquals("ninety hours on the roster", 90.0, g.planned, 0.0001);
         assertEquals("over eighteen: five units", 5.0, g.hu[0], 0.0001);
         assertEquals("fifty-four hours worked on days that have come", 3.0, g.huPast[0], 0.0001);
-        assertEquals("three units worked", 3.0, g.workedPastUnits, 0.0001);
         assertEquals("180 hours at eighteen is ten units", 10.0, DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
         assertEquals("a leave day is one shift at that hospital", 18, a.leaveHours(3, 0));
         assertEquals("a leave shift is the shift it replaced", 12, a.leaveHours(1, 0));
@@ -134,11 +133,11 @@ public class UnitCountTest {
         assertEquals("six X and six BC at الجوي is twenty-one units", 21.0, g.hu[1], 0.0001);
         assertEquals("four night shifts attended at صيدناوي", 4.0, g.huPast[0], 0.0001);
         assertEquals("X, BC and X attended at الجوي", 5.5, g.huPast[1], 0.0001);
-        assertEquals("nine and a half units attended in all", 9.5, g.workedPastUnits, 0.0001);
+        // and the two are never added: 4 and 5.5 above are the only form any screen prints them in
         assertEquals("the month's planned hours", 432.0, g.planned, 0.0001);
         assertEquals("leave is not attended: 48 + 66 hours, not 72 + 84", 114.0, g.done, 0.0001);
         assertEquals("180 hours at twelve is a target of fifteen", 15.0, DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
         assertEquals("204 hours at twelve is a target of seventeen", 17.0, DataLayer.unitsOf(a.hTarget(1), a.unitOf(1)), 0.0001);
-        assertEquals("the leave note carries the leave hours, two days of twelve", 24.0, g.leaveHours, 0.0001);
+        assertEquals("two leave days on the roster", 2, g.leaveCnt);
     }
 }
