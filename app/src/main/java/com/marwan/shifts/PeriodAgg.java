@@ -21,6 +21,11 @@ final class PeriodAgg {
     /** Shifts whose day is today or earlier. The rest are still ahead of him. */
     int pastCnt;
     /**
+     * Shifts he has actually been in: worked, and their day has come. workedCnt counts every shift that is not a
+     * leave or an absence, including the ones still ahead, so it is not the number to put beside "attended".
+     */
+    int workedPast;
+    /**
      * How much of the period's calendar has gone, 0 to 1: the days up to and including today over all its days.
      * It lives here so the ring on Today and the stats tab cannot disagree about it.
      */
@@ -65,6 +70,7 @@ final class PeriodAgg {
                     g.absentCnt++;
                 } else {
                     g.workedCnt++;
+                    if (past) g.workedPast++;
                     g.wkWork[wk] += h;
                     if (past) { g.done += h; g.hd[s[1]] += h; }
                 }
