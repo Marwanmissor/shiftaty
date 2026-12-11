@@ -923,22 +923,10 @@ class SettingsScreen {
             plp.setMarginEnd(dp(6));
             chipRow.addView(p, plp);
         }
-        TextView addH = txt("+ " + Loc.s(R.string.sb_add), UiKit.T_MICRO, UiKit.ACC, true);
-        addH.setPadding(dp(10), dp(10), dp(6), dp(10));
-        addH.setContentDescription(Loc.s(R.string.sb_add) + " " + Loc.s(R.string.sb_hospitals));
-        addH.setOnClickListener(v -> addHospital());
-        a.pressFx(addH);
         hsv.addView(chipRow);
-        // the add stays outside the scroll: with enough hospitals in the row it would have scrolled off the edge
-        LinearLayout hrow = new LinearLayout(a);
-        hrow.setGravity(Gravity.CENTER_VERTICAL);
-        hrow.addView(hsv, new LinearLayout.LayoutParams(0, -2, 1));
-        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(-2, -2);
-        addLp.setMarginStart(dp(4));
-        hrow.addView(addH, addLp);
         LinearLayout.LayoutParams hsvLp = new LinearLayout.LayoutParams(-1, -2);
         hsvLp.topMargin = dp(2);
-        tc.addView(hrow, hsvLp);
+        tc.addView(hsv, hsvLp);
         final EditText es = a.field(shifts0 > 0 ? DataLayer.numLoc(shifts0) : "", true);
         es.setContentDescription(Loc.s(R.string.target_shifts));
         tc.addView(es, a.gap());
