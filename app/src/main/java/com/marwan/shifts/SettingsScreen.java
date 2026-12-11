@@ -899,6 +899,46 @@ class SettingsScreen {
 
         LinearLayout tc = card();
         tc.addView(head(Glyphs.TARGET, Loc.s(R.string.sb_target), a.hospName(h), a.hospText(h)));
+        // which hospital this card edits, as chips across the top of it. The name on the head is a caption, so the
+        // only way to reach the second hospital's target was one screen back on the board's hospitals card, and
+        // from here the card looked as if صيدناوي were the only hospital he had.
+        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(a);
+        hsv.setHorizontalScrollBarEnabled(false);
+        LinearLayout chipRow = new LinearLayout(a);
+        chipRow.setGravity(Gravity.CENTER_VERTICAL);
+        chipRow.setPadding(0, dp(2), 0, dp(2));
+        for (final int id : ids) {
+            String sn = a.hospNameShort(id).trim();
+            if (sn.length() == 0) sn = a.hospName(id);
+            TextView p = a.pill(sn, UiKit.GREEN, id == h);
+            p.setTextSize(sp(UiKit.T_SMALL));
+            p.setContentDescription(Loc.s(R.string.sb_target) + " " + a.hospName(id));
+            p.setOnClickListener(v -> {
+                if (sel == id) return;
+                sel = id;
+                a.animNext = false;
+                a.render();
+            });
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+            plp.setMarginEnd(dp(6));
+            chipRow.addView(p, plp);
+        }
+        TextView addH = txt("+ " + Loc.s(R.string.sb_add), UiKit.T_MICRO, UiKit.ACC, true);
+        addH.setPadding(dp(10), dp(10), dp(6), dp(10));
+        addH.setContentDescription(Loc.s(R.string.sb_add) + " " + Loc.s(R.string.sb_hospitals));
+        addH.setOnClickListener(v -> addHospital());
+        a.pressFx(addH);
+        hsv.addView(chipRow);
+        // the add stays outside the scroll: with enough hospitals in the row it would have scrolled off the edge
+        LinearLayout hrow = new LinearLayout(a);
+        hrow.setGravity(Gravity.CENTER_VERTICAL);
+        hrow.addView(hsv, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(-2, -2);
+        addLp.setMarginStart(dp(4));
+        hrow.addView(addH, addLp);
+        LinearLayout.LayoutParams hsvLp = new LinearLayout.LayoutParams(-1, -2);
+        hsvLp.topMargin = dp(2);
+        tc.addView(hrow, hsvLp);
         final EditText es = a.field(shifts0 > 0 ? DataLayer.numLoc(shifts0) : "", true);
         es.setContentDescription(Loc.s(R.string.target_shifts));
         tc.addView(es, a.gap());
