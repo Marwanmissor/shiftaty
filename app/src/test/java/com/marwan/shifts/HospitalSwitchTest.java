@@ -130,6 +130,13 @@ public class HospitalSwitchTest {
                 DataLayer.unitsOf(12, a.unitOf(2)), 0.0001);
     }
 
+    @Test public void deletingAnotherHospitalKeepsTheOneHeIsEditing() {
+        MainActivity a = openRoster();
+        a.settings.sel = 1;
+        a.settings.removeHospital(2);
+        assertEquals("the card stays on the hospital he was editing", 1, a.settings.sel);
+    }
+
     /**
      * The row is his hospitals and nothing else. Adding one is a program-wide action and it lives on the board's
      * hospitals card; a second add inside the target card read as if the add belonged to that target.

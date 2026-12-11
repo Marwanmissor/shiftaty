@@ -631,7 +631,8 @@ class SettingsScreen {
         a.db().removeHospital(hid);
         a.dbChanged();
         a.hidsC = null;
-        sel = ids.isEmpty() ? -1 : ids.get(0);
+        // the card stays on the hospital he was editing: deleting a different one used to send him back to the first
+        sel = ids.isEmpty() ? -1 : (ids.contains(sel) ? sel : ids.get(0));
         a.animNext = false;
         a.render();
     }
