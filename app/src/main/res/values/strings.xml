@@ -455,6 +455,7 @@
   <string name="sb_back">"Back"</string>
   <string name="sb_hospitals">"Hospitals"</string>
   <string name="sb_add">"Add"</string>
+  <string name="sb_hosp_max">"Eight hospitals is the limit"</string>
   <string name="sb_palette">"Colour of the selected hospital in the roster"</string>
   <string name="sb_no_hosp">"No hospitals yet. Tap Add."</string>
   <string name="sb_delete">"Delete hospital"</string>
