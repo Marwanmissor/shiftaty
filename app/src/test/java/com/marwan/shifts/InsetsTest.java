@@ -64,6 +64,7 @@ public class InsetsTest {
 
         a.openSettings();
         assertEquals("a sub-page keeps the floating bar", View.VISIBLE, a.tabBar.getVisibility());
+        assertEquals("and it lights the section the page belongs to", MainActivity.TAB_TOOLS, a.tabBar.sel);
         assertEquals("its column still runs to the bottom", GESTURE, columnBottom(a));
         assertEquals("with the same room under its last card", a.barSpace() + a.barGap(), a.root.getPaddingBottom());
 
