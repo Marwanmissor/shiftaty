@@ -25,14 +25,21 @@ public class ScenarioTest {
     static MainActivity empty() {
         MainActivity a = ShotTest.open("ar", 1, true);
         a.periodOffset = -1;                 // last month, finished: every day of it is behind him
-        Calendar c = (Calendar) a.periodStart().clone();
-        while (!c.after(a.periodEnd())) {
+        clearMonth(a, a.periodStart(), a.periodEnd());
+        return a;
+    }
+
+    /**
+     * The roster is kept in the database, which a fresh test does not empty: a month another scenario wrote stays in
+     * the days this one means to leave blank, and the figures come out of a month that is not the one under test.
+     * Every scenario that writes a month starts here.
+     */
+    static void clearMonth(MainActivity a, Calendar from, Calendar to) {
+        for (Calendar c = (Calendar) from.clone(); !c.after(to); c.add(Calendar.DAY_OF_MONTH, 1)) {
             List<int[]> l = a.shiftsOnL("d_", a.key(c));
             l.clear();
             a.saveShifts(a.key(c), l);
-            c.add(Calendar.DAY_OF_MONTH, 1);
         }
-        return a;
     }
 
     /** One shift on the month's day number i (0 = first day). */
@@ -296,13 +303,7 @@ public class ScenarioTest {
         MainActivity a = ShotTest.open("ar", 1, true);
         a.periodOffset = 0;                    // the month he is in now
         Calendar ps = a.periodStart(), pe = a.periodEnd();
-        // the roster lives in the database, which a fresh test does not clear on its own: empty the month first,
-        // or a month another test wrote stays in the days this one means to leave blank
-        for (Calendar c = (Calendar) ps.clone(); !c.after(pe); c.add(Calendar.DAY_OF_MONTH, 1)) {
-            List<int[]> l = a.shiftsOnL("d_", a.key(c));
-            l.clear();
-            a.saveShifts(a.key(c), l);
-        }
+        clearMonth(a, ps, pe);
         int elapsed = elapsedDays(a);
         for (int i = 0; i < elapsed; i++) {    // one day shift on each day that has come
             Calendar c = (Calendar) ps.clone();
@@ -339,6 +340,46 @@ public class ScenarioTest {
         double sum = 0;
         for (double w : g.week) sum += w;
         assertEquals("the weeks hold all of it", 372.0, sum, 0.0001);
+    }
+
+
+    @Test public void leaveOnADayThatAlsoCarriesAWorkedShiftAtTheSameHospital() {
+        MainActivity a = empty();
+        target(a, 0, 180, 12);
+        Calendar c = (Calendar) a.periodStart().clone();
+        String k = a.key(c);
+        List<int[]> l = a.shiftsOnL("d_", k);
+        l.clear();
+        l.add(new int[]{0, 0, ShiftStore.ST_LEAVE});   // a day shift taken as leave
+        l.add(new int[]{1, 0});                        // and the night he actually worked there
+        a.saveShifts(k, l);
+        PeriodAgg g = agg(a);
+        assertEquals("twenty four hours scheduled at the one hospital", 24.0, g.planned, 0.0001);
+        assertEquals("only the night was worked", 12.0, g.done, 0.0001);
+        assertEquals("two entries on the roster", 2, g.cnt);
+        assertEquals("both are worth a unit toward the target", 2.0, g.hu[0], 0.0001);
+        assertEquals("one of them is leave", 1, g.leaveCnt);
+    }
+
+    @Test public void aThirdHospitalCarriesItsOwnColumnAndNothingElse() {
+        MainActivity a = empty();
+        target(a, 2, 96, 24);
+        everyDay(a, 2, 2, 0, 4);              // four X shifts at the hospital he made up
+        PeriodAgg g = agg(a);
+        assertEquals(96.0, g.hh[2], 0.0001);
+        assertEquals("four units of twenty four hours", 4.0, g.hu[2], 0.0001);
+        assertEquals("and nothing at either of the other two", 0.0, g.hh[0] + g.hh[1], 0.0001);
+        assertEquals("the month is those four shifts", 96.0, g.planned, 0.0001);
+    }
+
+    @Test public void anEighteenHourCodeIsExactlyOneUnitAtAnEighteenHourHospital() {
+        MainActivity a = empty();
+        target(a, 1, 180, 18);
+        everyDay(a, 8, 1, 0, 10);             // ten AC shifts at الجوي, eighteen working hours each
+        PeriodAgg g = agg(a);
+        assertEquals(180.0, g.done, 0.0001);
+        assertEquals("eighteen hours over eighteen is one unit, ten times", 10.0, g.hu[1], 0.0001);
+        assertEquals("printed without a fraction", "10", num(g.hu[1]));
     }
 
     // ---- hospitals with nothing in them ----
