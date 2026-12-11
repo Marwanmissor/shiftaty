@@ -50,6 +50,27 @@ public class InsetsTest {
         return ((FrameLayout.LayoutParams) a.sv.getLayoutParams()).bottomMargin;
     }
 
+    /**
+     * The tab bar floats over the page instead of sitting under it as a section of its own: the column runs to the
+     * bottom of the window, and the page carries the room the capsule takes so the last card comes to rest above it.
+     * A sub-page keeps the same floating bar rather than hiding it.
+     */
+    @Test public void theBarFloatsOverEveryPage() {
+        MainActivity a = ShotTest.open("ar-rEG", 1);
+        ShotTest.seed(a);
+        dispatch(a, STATUS, 0, GESTURE, 0, 0);
+        assertEquals("the column runs to the bottom of the window", GESTURE, columnBottom(a));
+        assertEquals("and the page carries the room the capsule takes", a.barSpace() + a.barGap(), a.root.getPaddingBottom());
+
+        a.openSettings();
+        assertEquals("a sub-page keeps the floating bar", View.VISIBLE, a.tabBar.getVisibility());
+        assertEquals("its column still runs to the bottom", GESTURE, columnBottom(a));
+        assertEquals("with the same room under its last card", a.barSpace() + a.barGap(), a.root.getPaddingBottom());
+
+        a.handleBack();
+        assertEquals("and a tab comes back to the same place", GESTURE, columnBottom(a));
+    }
+
     @Test public void insetsShapeTheScreen() {
         MainActivity a = ShotTest.open("ar-rEG", 1);
         ShotTest.seed(a);
@@ -57,12 +78,12 @@ public class InsetsTest {
 
         assertEquals("title clears the status bar", STATUS + a.dp(10), a.root.getPaddingTop());
         assertEquals("tab bar sits above the gesture handle", GESTURE + a.dp(14), tabBottom(a));
-        assertEquals("the scrolling column ends above the bar", GESTURE + a.barSpace() + a.barGap(), columnBottom(a));
+        assertEquals("the scrolling column runs to the bottom of the window", GESTURE, columnBottom(a));
 
         // three button navigation is taller: everything must move up by the difference
         dispatch(a, STATUS, 0, BUTTONS, 0, 0);
         assertEquals(BUTTONS + a.dp(14), tabBottom(a));
-        assertEquals(BUTTONS + a.barSpace() + a.barGap(), columnBottom(a));
+        assertEquals(BUTTONS, columnBottom(a));
 
         // a cutout in landscape pushes the content in from the sides
         dispatch(a, STATUS, 0, GESTURE, 60, 60);

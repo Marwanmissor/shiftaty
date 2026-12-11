@@ -464,17 +464,28 @@ public class MainActivity extends DialogLayer {
     int barSpace() { return dp(68) + dp(14); }
     /** A little air under the last row, so nothing ends flush against the floating bar. */
     int barGap() { return dp(8); }
+    /**
+     * The tab bar floats over the page rather than sitting under it as a section of its own: the column runs to the
+     * bottom of the window and the page carries the room the capsule takes, so a card passes under the glass while
+     * scrolling and the last one still comes to rest above it instead of hiding beneath it.
+     */
+    void syncBarSpace() {
+        if (sv != null && sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
+            android.widget.FrameLayout.LayoutParams sl = (android.widget.FrameLayout.LayoutParams) sv.getLayoutParams();
+            if (sl.bottomMargin != insetBottom) {
+                sl.bottomMargin = insetBottom;
+                sv.setLayoutParams(sl);
+            }
+        }
+        if (root == null) return;
+        int side = Math.max(dp(M.gutter), (getResources().getDisplayMetrics().widthPixels - dp(840)) / 2);
+        root.setPadding(side + insetSide, insetTop + dp(10), side + insetSide, barSpace() + barGap());
+    }
     void applyInsets() {
         if (root == null) return;
         // a tablet keeps a readable column instead of stretching to the glass, and the bottom padding leaves the
         // last row clear of the floating tab bar even on phones whose gesture bar is tall
-        int side = Math.max(dp(M.gutter), (getResources().getDisplayMetrics().widthPixels - dp(840)) / 2);
-        root.setPadding(side + insetSide, insetTop + dp(10), side + insetSide, dp(24));
-        if (sv != null && sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
-            android.widget.FrameLayout.LayoutParams sl = (android.widget.FrameLayout.LayoutParams) sv.getLayoutParams();
-            sl.bottomMargin = insetBottom + barSpace() + barGap();
-            sv.setLayoutParams(sl);
-        }
+        syncBarSpace();
         if (tabBar != null && tabBar.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
             android.widget.FrameLayout.LayoutParams tl = (android.widget.FrameLayout.LayoutParams) tabBar.getLayoutParams();
             tl.bottomMargin = insetBottom + dp(14);
@@ -810,6 +821,7 @@ public class MainActivity extends DialogLayer {
     // ---------- render ----------
     void render() {
         if (root == null) return;
+        syncBarSpace();          // every screen change settles how much room the bar below takes, open or hidden
         curAnim = animNext; animNext = false; cellN = 0;
         cellViews.clear();
         boolean hadOverlay = overlay != null;
@@ -830,7 +842,6 @@ public class MainActivity extends DialogLayer {
         } else {
             screens[tab].build(root);
         }
-        if (tabBar != null) tabBar.setVisibility(settingsOpen ? View.GONE : View.VISIBLE);
         if (curAnim) for (int q = 0; q < root.getChildCount(); q++) Glass.enter(root.getChildAt(q), q * 65);
     }
 
