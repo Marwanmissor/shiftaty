@@ -593,7 +593,10 @@ class SettingsScreen {
 
     void addHospital() {
         List<Integer> ids = new ArrayList<>(a.hids());
-        if (ids.size() >= 8) return;
+        if (ids.size() >= 8) {                 // it used to do nothing at all, with no word saying why
+            android.widget.Toast.makeText(a, Loc.s(R.string.sb_hosp_max), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         int nid = 0;
         while (nid < 9 && ids.contains(nid)) nid++;
         ids.add(nid);
