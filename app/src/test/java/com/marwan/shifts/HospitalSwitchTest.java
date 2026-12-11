@@ -114,6 +114,23 @@ public class HospitalSwitchTest {
     }
 
     /**
+     * A hospital created after a deletion takes the lowest free slot, so it must not inherit the deleted hospital's
+     * unit: an eighteen hour unit left behind would start the new hospital at eighteen and change every number on
+     * its card.
+     */
+    @Test public void aNewHospitalDoesNotInheritTheUnitOfTheOneItReplaced() {
+        MainActivity a = openRoster();
+        a.sp.edit().putInt("htu_2", 18).putInt("htl_2", 180).commit();
+        assertEquals("the third hospital counts in eighteen hour units", 18, a.unitOf(2));
+        a.settings.removeHospital(2);
+        assertEquals("the unit went with it", 12, a.sp.getInt("htu_2", 12));
+        a.settings.addHospital();                    // takes the free slot back, which is number two again
+        assertEquals("and the new hospital starts on twelve", 12, a.unitOf(2));
+        assertEquals("so a twelve hour shift is one unit there, not two thirds", 1.0,
+                DataLayer.unitsOf(12, a.unitOf(2)), 0.0001);
+    }
+
+    /**
      * The row is his hospitals and nothing else. Adding one is a program-wide action and it lives on the board's
      * hospitals card; a second add inside the target card read as if the add belonged to that target.
      */
