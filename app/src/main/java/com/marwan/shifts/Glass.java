@@ -241,7 +241,13 @@ final class Glass {
         boolean square() { return UiKit.squared(); }
         android.graphics.drawable.Drawable bar() {
             if (!UiKit.M.flat) {
-                if (!UiKit.M.bordered) return surface(34, UiKit.solid(UiKit.CYAN), 0.75f);
+                if (!UiKit.M.bordered) {
+                    // the glass alone let the page read through the capsule: a row's digits sat legible beside the
+                    // tab labels. A scrim under it turns whatever passes beneath into a soft shape.
+                    return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                            solidBox(34, al(0xEC, UiKit.CARD), 0, 0),
+                            surface(34, UiKit.solid(UiKit.CYAN), 0.75f)});
+                }
                 return solidBox(34, UiKit.CARD, UiKit.LINE, Math.max(1, UiKit.M.rule));
             }
             // a flat direction keeps its bar flat: paper, one rule, and the direction's own corner

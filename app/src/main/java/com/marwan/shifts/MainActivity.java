@@ -842,6 +842,9 @@ public class MainActivity extends DialogLayer {
         } else {
             screens[tab].build(root);
         }
+        // the bar lights the section the screen belongs to, so a settings page lights أدوات rather than the tab
+        // he happened to be on when he opened it
+        if (tabBar != null) tabBar.setSelected(settingsOpen ? TAB_TOOLS : tab, false);
         if (curAnim) for (int q = 0; q < root.getChildCount(); q++) Glass.enter(root.getChildAt(q), q * 65);
     }
 
