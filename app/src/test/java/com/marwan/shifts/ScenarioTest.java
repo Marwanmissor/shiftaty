@@ -283,6 +283,35 @@ public class ScenarioTest {
                 g.week[0] < 12.0 * 7);
     }
 
+
+    // ---- the last elapsed day ----
+
+    static int elapsedDays(MainActivity a) {
+        int n = 0;
+        for (Calendar c = (Calendar) a.periodStart().clone(); !c.after(a.today()); c.add(Calendar.DAY_OF_MONTH, 1)) n++;
+        return n;
+    }
+
+    // ---- a month with an extra day ----
+
+    @Test public void aThirtyOneDayMonthCarriesItsThirtyFirstDay() {
+        MainActivity a = empty();
+        a.periodOffset = -2;                  // a finished month that has thirty one days
+        Calendar c = (Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) {
+            List<int[]> l = a.shiftsOnL("d_", a.key(c));
+            l.clear();
+            a.saveShifts(a.key(c), l);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        everyDay(a, 0, 0, 0, 31);
+        PeriodAgg g = agg(a);
+        assertEquals("thirty one days at twelve hours", 372.0, g.planned, 0.0001);
+        double sum = 0;
+        for (double w : g.week) sum += w;
+        assertEquals("the weeks hold all of it", 372.0, sum, 0.0001);
+    }
+
     // ---- hospitals with nothing in them ----
 
     @Test public void aHospitalWithATargetAndNoShiftsReadsZero() {
