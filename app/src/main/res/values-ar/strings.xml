@@ -455,7 +455,7 @@
   <string name="sb_back">"رجوع"</string>
   <string name="sb_hospitals">"المستشفيات"</string>
   <string name="sb_add">"إضافة"</string>
-  <string name="sb_hosp_max">"الحد ٨ مستشفيات"</string>
+  <string name="sb_hosp_max">"الحد الأقصى ٨ مستشفيات"</string>
   <string name="sb_palette">"لون المستشفى المحدد في الروستر"</string>
   <string name="sb_no_hosp">"مفيش مستشفيات، اضغط إضافة"</string>
   <string name="sb_delete">"حذف المستشفى"</string>
