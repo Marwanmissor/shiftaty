@@ -382,6 +382,7 @@ public class ScenarioTest {
         assertEquals("printed without a fraction", "10", num(g.hu[1]));
     }
 
+
     // ---- hospitals with nothing in them ----
 
     @Test public void aHospitalWithATargetAndNoShiftsReadsZero() {
