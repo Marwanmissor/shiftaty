@@ -205,6 +205,84 @@ public class ScenarioTest {
         assertEquals("one third on its own reads 0.3", "0.3", num(DataLayer.unitsOf(6, 18)));
     }
 
+
+    // ---- a shift that runs past midnight ----
+
+    @Test public void aShiftCrossingMidnightKeepsAllItsHoursAndTheNextDayToo() {
+        MainActivity a = empty();
+        target(a, 1, 240, 24);
+        shift(a, 0, 2, 1);                   // an X, 08:00 to 08:00 the next morning
+        shift(a, 1, 0, 1);                   // and the day shift that follows it
+        PeriodAgg g = agg(a);
+        assertEquals("the X keeps its twenty four hours even though it ends the next morning", 24.0, g.hh[1] - 12.0, 0.0001);
+        assertEquals("both shifts are on the roster", 36.0, g.planned, 0.0001);
+        assertEquals("an X is one unit here and the day shift half of one", 1.5, g.hu[1], 0.0001);
+    }
+
+    // ---- leave and absence on days that already carry work ----
+
+    @Test public void leaveOnADayThatAlsoHasAShiftAtTheOtherHospital() {
+        MainActivity a = empty();
+        target(a, 0, 180, 12);
+        Calendar c = (Calendar) a.periodStart().clone();
+        String k = a.key(c);
+        List<int[]> l = a.shiftsOnL("d_", k);
+        l.clear();
+        l.add(new int[]{0, 0, ShiftStore.ST_LEAVE});   // leave on a day shift at صيدناوي
+        l.add(new int[]{1, 1});                        // and a night shift worked at الجوي
+        a.saveShifts(k, l);
+        PeriodAgg g = agg(a);
+        assertEquals("twenty four hours scheduled", 24.0, g.planned, 0.0001);
+        assertEquals("only the night was worked", 12.0, g.done, 0.0001);
+        assertEquals("one day of leave", 1, g.leaveCnt);
+        assertEquals("the leave is worth a unit at its own hospital", 1.0, g.hu[0], 0.0001);
+        assertEquals("and the night a unit at the other", 1.0, g.hu[1], 0.0001);
+    }
+
+    @Test public void anAbsenceOnADayThatAlsoCarriesLeave() {
+        MainActivity a = empty();
+        Calendar c = (Calendar) a.periodStart().clone();
+        String k = a.key(c);
+        List<int[]> l = a.shiftsOnL("d_", k);
+        l.clear();
+        l.add(new int[]{0, 0, ShiftStore.ST_ABSENT});
+        l.add(new int[]{0, 1, ShiftStore.ST_LEAVE});
+        a.saveShifts(k, l);
+        PeriodAgg g = agg(a);
+        assertEquals("both shifts keep their hours scheduled", 24.0, g.planned, 0.0001);
+        assertEquals("neither was worked", 0.0, g.done, 0.0001);
+        assertEquals("one absence", 1, g.absentCnt);
+        assertEquals("one leave", 1, g.leaveCnt);
+    }
+
+    // ---- a month that is still running ----
+
+    @Test public void aMonthInProgressCountsOnlyTheDaysThatHaveCome() {
+        MainActivity a = ShotTest.open("ar", 1, true);
+        a.periodOffset = 0;                  // the month he is in now
+        target(a, 0, 372, 12);
+        everyDay(a, 0, 0, 0, 31);            // a day shift on every day the month has
+        int elapsed = 0;
+        for (Calendar c = (Calendar) a.periodStart().clone(); !c.after(a.today()); c.add(Calendar.DAY_OF_MONTH, 1)) elapsed++;
+        PeriodAgg g = agg(a);
+        assertEquals("the whole month is scheduled", 12.0 * 31, g.planned, 0.0001);
+        assertEquals("but only the days that have come are worked", 12.0 * elapsed, g.done, 0.0001);
+        assertEquals("the elapsed share of the month", elapsed / 31.0, g.elapsed, 0.001);
+    }
+
+    // ---- weeks ----
+
+    @Test public void theWeeklyBarsAddUpToTheMonthAndTheFirstWeekIsShort() {
+        MainActivity a = empty();
+        everyDay(a, 0, 0, 0, 30);            // every day of a finished thirty day month
+        PeriodAgg g = agg(a);
+        double sum = 0;
+        for (double w : g.week) sum += w;
+        assertEquals("the weeks hold the month's hours", 360.0, sum, 0.0001);
+        assertTrue("a month whose first day is not the first day of the week starts with a short week",
+                g.week[0] < 12.0 * 7);
+    }
+
     // ---- hospitals with nothing in them ----
 
     @Test public void aHospitalWithATargetAndNoShiftsReadsZero() {
