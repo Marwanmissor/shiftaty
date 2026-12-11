@@ -1,0 +1,237 @@
+package com.marwan.shifts;
+
+import java.util.Calendar;
+import java.util.List;
+import org.junit.Test;
+import static org.junit.Assert.*;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+/**
+ * Whole months, set up through the store the app itself writes, with every expected figure worked out by hand from
+ * his counting model: a shift is worth its own hours, those hours are units over that hospital's chosen unit, a
+ * target is compared in units, leave counts its hours and not as work, an absence keeps its hours scheduled and
+ * adds nothing worked, and no unit-bearing number ever adds two hospitals together.
+ *
+ * Kinds: 0 day 8-20 (12h), 1 night 20-08 (12h), 2 X 8-08 (24h), 5 A 8-14 (6h), 6 B 14-20 (6h),
+ * 8 AC 18 working hours, 3 off. Nothing here reads an expected value out of the code under test.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+public class ScenarioTest {
+
+    /** A month with nothing in it yet. */
+    static MainActivity empty() {
+        MainActivity a = ShotTest.open("ar", 1, true);
+        a.periodOffset = -1;                 // last month, finished: every day of it is behind him
+        Calendar c = (Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) {
+            List<int[]> l = a.shiftsOnL("d_", a.key(c));
+            l.clear();
+            a.saveShifts(a.key(c), l);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return a;
+    }
+
+    /** One shift on the month's day number i (0 = first day). */
+    static void shift(MainActivity a, int i, int kind, int hosp) { shift(a, i, kind, hosp, 0); }
+
+    static void shift(MainActivity a, int i, int kind, int hosp, int st) {
+        Calendar c = (Calendar) a.periodStart().clone();
+        c.add(Calendar.DAY_OF_MONTH, i);
+        String k = a.key(c);
+        List<int[]> l = a.shiftsOnL("d_", k);
+        l.clear();
+        l.add(new int[]{kind, hosp, st});
+        a.saveShifts(k, l);
+    }
+
+    /** The same shift on every day of the month, which is the flat month most of these cases use. */
+    static void everyDay(MainActivity a, int kind, int hosp, int fromDay, int count) {
+        for (int i = fromDay; i < fromDay + count; i++) shift(a, i, kind, hosp);
+    }
+
+    static void target(MainActivity a, int hosp, int hours, int unit) {
+        a.sp.edit().putInt("htl_" + hosp, hours).putInt("htu_" + hosp, unit).commit();
+    }
+
+    static PeriodAgg agg(MainActivity a) {
+        return PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
+    }
+
+    static String num(double v) { return ascii(DataLayer.unitNum(v)); }
+
+    /** The figure in ASCII digits, so the check does not depend on which digits the device prints. */
+    static String ascii(String s) {
+        StringBuilder b = new StringBuilder();
+        for (char c : s.toCharArray()) {
+            if (c >= 0x0660 && c <= 0x0669) b.append((char) ('0' + (c - 0x0660)));
+            else if (c == 0x066B) b.append('.');
+            else b.append(c);
+        }
+        return b.toString();
+    }
+
+    // ---- a twelve-hour hospital, where a shift is one unit ----
+
+    @Test public void twelveHourHospitalMeetsItsTargetExactly() {
+        MainActivity a = empty();
+        target(a, 0, 180, 12);
+        everyDay(a, 0, 0, 0, 15);            // fifteen day shifts, 12h each
+        PeriodAgg g = agg(a);
+        assertEquals("planned hours", 180.0, g.planned, 0.0001);
+        assertEquals("worked hours", 180.0, g.done, 0.0001);
+        assertEquals("units at this hospital", 15.0, g.hu[0], 0.0001);
+        assertEquals("the target it is measured against", 15.0, DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
+        assertEquals("no shortfall", "0", num(g.hu[0] - DataLayer.unitsOf(a.hTarget(0), a.unitOf(0))));
+        assertEquals("shifts counted", 15, g.cnt);
+    }
+
+    @Test public void twelveHourHospitalGoesTwoShiftsOver() {
+        MainActivity a = empty();
+        target(a, 0, 180, 12);
+        everyDay(a, 0, 0, 0, 17);            // 204 hours
+        PeriodAgg g = agg(a);
+        assertEquals(204.0, g.done, 0.0001);
+        assertEquals(17.0, g.hu[0], 0.0001);
+        assertEquals("two units over the fifteen he was asked for", 2.0,
+                g.hu[0] - DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
+    }
+
+    // ---- an eighteen-hour unit: a twelve-hour shift is two thirds of a unit ----
+
+    @Test public void eighteenHourHospitalCountsATwelveHourShiftAsTwoThirds() {
+        MainActivity a = empty();
+        target(a, 1, 120, 18);
+        everyDay(a, 1, 1, 0, 10);            // ten night shifts, 120 hours
+        PeriodAgg g = agg(a);
+        assertEquals(120.0, g.done, 0.0001);
+        assertEquals("one hundred and twenty hours is six and two thirds of an eighteen hour unit", 6.6667, g.hu[1], 0.001);
+        assertEquals("printed as one decimal", "6.7", num(g.hu[1]));
+    }
+
+    // ---- a twenty-four-hour unit: an X is one unit and a day shift is half of one ----
+
+    @Test public void twentyFourHourHospitalCountsAnXAsOneUnit() {
+        MainActivity a = empty();
+        target(a, 1, 192, 24);
+        everyDay(a, 2, 1, 0, 8);             // eight X shifts at الجوي, 24h each
+        PeriodAgg g = agg(a);
+        assertEquals(192.0, g.done, 0.0001);
+        assertEquals(8.0, g.hu[1], 0.0001);
+        assertEquals("a day shift is half a unit here", 0.5, DataLayer.unitsOf(12, 24), 0.0001);
+    }
+
+    // ---- two hospitals in one month ----
+
+    @Test public void twoHospitalsOnTheSameDayCountOneShiftEach() {
+        MainActivity a = empty();
+        Calendar c = (Calendar) a.periodStart().clone();
+        String k = a.key(c);
+        List<int[]> l = a.shiftsOnL("d_", k);
+        l.clear();
+        l.add(new int[]{0, 0});              // a day shift at صيدناوي
+        l.add(new int[]{1, 1});              // and a night shift at الجوي, the same day
+        a.saveShifts(k, l);
+        PeriodAgg g = agg(a);
+        assertEquals("twenty four hours between them", 24.0, g.planned, 0.0001);
+        assertEquals("twelve hours each, kept apart", 12.0, g.hh[0], 0.0001);
+        assertEquals(12.0, g.hh[1], 0.0001);
+        assertEquals("one unit at each, never two units added together", 1.0, g.hu[0], 0.0001);
+        assertEquals(1.0, g.hu[1], 0.0001);
+        assertEquals("two shifts", 2, g.cnt);
+    }
+
+    @Test public void aTwentyFourHourShiftBelongsToItsOwnHospital() {
+        MainActivity a = empty();
+        shift(a, 3, 2, 1);                   // one X at الجوي
+        PeriodAgg g = agg(a);
+        assertEquals(24.0, g.hh[1], 0.0001);
+        assertEquals("nothing at the other hospital", 0.0, g.hh[0], 0.0001);
+        assertEquals("two units at a twelve hour hospital", 2.0, g.hu[1], 0.0001);
+    }
+
+    // ---- leave and absence ----
+
+    @Test public void leaveReplacesATwelveHourShiftWithoutCountingAsWork() {
+        MainActivity a = empty();
+        target(a, 0, 180, 12);
+        everyDay(a, 0, 0, 0, 14);
+        shift(a, 14, 0, 0, ShiftStore.ST_LEAVE);   // the fifteenth day is leave on a day shift
+        PeriodAgg g = agg(a);
+        assertEquals("the month is still scheduled for fifteen shifts", 180.0, g.planned, 0.0001);
+        assertEquals("fourteen were worked", 168.0, g.done, 0.0001);
+        assertEquals("one day of leave", 1, g.leaveCnt);
+        assertEquals("the leave still counts toward the target in units", 15.0, g.hu[0], 0.0001);
+        assertEquals("fifteen shifts on the roster", 15, g.cnt);
+    }
+
+    @Test public void leaveReplacesATwentyFourHourShift() {
+        MainActivity a = empty();
+        target(a, 1, 192, 24);
+        everyDay(a, 2, 1, 0, 7);
+        shift(a, 6, 2, 1, ShiftStore.ST_LEAVE);   // the seventh X is the day he took as leave
+        PeriodAgg g = agg(a);
+        assertEquals("seven X shifts, one of them leave", 168.0, g.planned, 0.0001);
+        assertEquals("six were worked", 144.0, g.done, 0.0001);
+        assertEquals("the leave is worth its own twenty four hours", 7.0, g.hu[1], 0.0001);
+    }
+
+    @Test public void anAbsenceKeepsItsHoursScheduledAndAddsNothingWorked() {
+        MainActivity a = empty();
+        target(a, 0, 180, 12);
+        everyDay(a, 0, 0, 0, 15);
+        shift(a, 5, 0, 0, ShiftStore.ST_ABSENT);
+        PeriodAgg g = agg(a);
+        assertEquals(180.0, g.planned, 0.0001);
+        assertEquals("one shift not attended", 168.0, g.done, 0.0001);
+        assertEquals("one absence", 1, g.absentCnt);
+        assertEquals("and no leave", 0, g.leaveCnt);
+        assertEquals("counted on the roster", 15, g.cnt);
+    }
+
+    // ---- fractions and the small codes ----
+
+    @Test public void aSixHourCodeKeepsItsFractionOfAUnit() {
+        MainActivity a = empty();
+        target(a, 1, 120, 18);
+        everyDay(a, 5, 1, 0, 20);            // twenty A shifts at الجوي, 6h each
+        PeriodAgg g = agg(a);
+        assertEquals(120.0, g.done, 0.0001);
+        assertEquals("six hours over eighteen is a third of a unit, twenty times", 6.6667, g.hu[1], 0.001);
+        assertEquals("a third is rounded, never truncated", "6.7", num(g.hu[1]));
+        assertEquals("one third on its own reads 0.3", "0.3", num(DataLayer.unitsOf(6, 18)));
+    }
+
+    // ---- hospitals with nothing in them ----
+
+    @Test public void aHospitalWithATargetAndNoShiftsReadsZero() {
+        MainActivity a = empty();
+        target(a, 0, 180, 12);
+        shift(a, 0, 0, 1);                   // the only shift is at the other hospital
+        PeriodAgg g = agg(a);
+        assertEquals("no hours at the hospital with the target", 0.0, g.hh[0], 0.0001);
+        assertEquals("no units either", 0.0, g.hu[0], 0.0001);
+        assertEquals("and its target still stands", 15.0, DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
+    }
+
+    @Test public void aHospitalWithShiftsAndNoTargetReadsNothingToCompare() {
+        MainActivity a = empty();
+        shift(a, 0, 0, 0);
+        shift(a, 1, 0, 0);
+        PeriodAgg g = agg(a);
+        assertEquals(24.0, g.done, 0.0001);
+        assertEquals("no target stored", 0, a.hTarget(0));
+        assertEquals("so nothing to divide it by", 0.0, DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
+    }
+
+    @Test public void aThirdHospitalWithNothingInItStaysEmpty() {
+        MainActivity a = empty();
+        target(a, 0, 180, 12);
+        everyDay(a, 0, 0, 0, 15);
+        assertEquals("the hospital he made up has no hours", 0.0, agg(a).hh[2], 0.0001);
+        assertEquals("and no shifts", 0, agg(a).hc[2]);
+    }
+}
