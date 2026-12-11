@@ -627,6 +627,33 @@ public class ShotTest {
         }
     }
 
+    /**
+     * The row of his hospitals with one hospital, with three, and with seven so it has to scroll, in light and in
+     * dark. The card carries no add of its own: adding a hospital is a program-wide action on the board.
+     */
+    @Test public void renderTargetSwitchWidths() throws Exception {
+        String[][] cases = {{"one", "0"}, {"three", "0,1,2"}, {"seven", "0,1,2,3,4,5,6"}};
+        String[] more = {"\u0627\u0644\u0633\u0644\u0627\u0645", "\u0627\u0644\u0646\u0648\u0631",
+                "\u0627\u0644\u0645\u0633\u062a\u0642\u0628\u0644", "\u0627\u0644\u0623\u0645\u0644"};
+        for (String[] c : cases) {
+            for (int th : new int[]{UiKit.THEME_LIGHT, UiKit.THEME_DARK}) {
+                MainActivity a = open("ar", th, true);
+                seed(a);
+                seedTargets(a);
+                android.content.SharedPreferences.Editor ed = a.sp.edit().putString("hids", c[1]);
+                for (int i = 0; i < more.length; i++)
+                    ed.putString("h" + (3 + i), more[i]).putString("he" + (3 + i), "");
+                ed.commit();
+                a.hidsC = null;
+                a.openSettings();
+                a.settings.page = SettingsScreen.PAGE_ROSTER;
+                a.settings.sel = 0;
+                a.render();
+                shot(a, "chips-" + c[0] + "-" + (th == UiKit.THEME_LIGHT ? "light" : "dark") + "-ar");
+            }
+        }
+    }
+
     /** The page scrolled: a card passing under the floating capsule, and the last one coming to rest above it. */
     @Test public void renderTargetSwitchScrolled() throws Exception {
         int[] themes = {UiKit.THEME_LIGHT, UiKit.THEME_DARK, UiKit.THEME_AMOLED};

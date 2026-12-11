@@ -46,6 +46,17 @@ public class HospitalSwitchTest {
         return null;
     }
 
+    /** How many hospital chips the card carries: the ones whose description is a target and a hospital name. */
+    static int chips(MainActivity a) {
+        String want = Loc.s(R.string.sb_target) + " ";
+        int n = 0;
+        for (View v : all(a.sv)) {
+            if (v instanceof TextView && v.getContentDescription() != null
+                    && v.getContentDescription().toString().startsWith(want)) n++;
+        }
+        return n;
+    }
+
     static TextView addChip(MainActivity a) {
         for (View v : all(a.sv)) {
             if (!(v instanceof TextView)) continue;
@@ -102,13 +113,14 @@ public class HospitalSwitchTest {
         assertEquals("the first hospital keeps the target it had", 180, a.hTarget(0));
     }
 
-    @Test public void theAddChipAddsAHospitalAndSelectsIt() {
+    /**
+     * The row is his hospitals and nothing else. Adding one is a program-wide action and it lives on the board's
+     * hospitals card; a second add inside the target card read as if the add belonged to that target.
+     */
+    @Test public void theRowCarriesHisHospitalsAndNoAddOfItsOwn() {
         MainActivity a = openRoster();
-        int before = a.hids().size();
-        TextView add = addChip(a);
-        assertNotNull("the row carries an add", add);
-        add.performClick();
-        assertEquals("one more hospital", before + 1, a.hids().size());
-        assertEquals("and the card moves onto it, ready to be named", 3, a.settings.sel);
+        for (int id : a.hids()) assertNotNull("a chip for hospital " + id, chip(a, id));
+        assertNull("no add chip inside the target card", addChip(a));
+        assertEquals("one chip per hospital", a.hids().size(), chips(a));
     }
 }
