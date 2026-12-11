@@ -604,6 +604,58 @@ public class ShotTest {
         }
     }
 
+    /**
+     * The target card's hospital chips: light, dark and amoled, the second hospital selected so the row has to say
+     * which one the fields below edit, and the page scrolled to its end so the bottom edge can be seen against the
+     * space the tab bar used to reserve.
+     */
+    @Test public void renderTargetSwitch() throws Exception {
+        int[] themes = {UiKit.THEME_LIGHT, UiKit.THEME_DARK, UiKit.THEME_AMOLED};
+        String[] tags = {"light", "dark", "amoled"};
+        for (int i = 0; i < themes.length; i++) {
+            MainActivity a = open("ar", themes[i], true);
+            seed(a);
+            seedTargets(a);
+            a.openSettings();
+            a.settings.page = SettingsScreen.PAGE_ROSTER;
+            a.settings.sel = 0;
+            a.render();
+            shot(a, "target-switch-" + tags[i] + "-ar");
+            a.settings.sel = 1;
+            a.render();
+            shot(a, "target-switch-second-" + tags[i] + "-ar");
+        }
+    }
+
+    /** The page scrolled: a card passing under the floating capsule, and the last one coming to rest above it. */
+    @Test public void renderTargetSwitchScrolled() throws Exception {
+        int[] themes = {UiKit.THEME_LIGHT, UiKit.THEME_DARK, UiKit.THEME_AMOLED};
+        String[] tags = {"light", "dark", "amoled"};
+        for (int i = 0; i < themes.length; i++) {
+            MainActivity a = open("ar", themes[i], true);
+            seed(a);
+            seedTargets(a);
+            a.openSettings();
+            a.settings.page = SettingsScreen.PAGE_ROSTER;
+            a.settings.sel = 1;
+            a.render();
+            shotEndAt(a, "target-switch-mid-" + tags[i] + "-ar", 0.55f);
+            shotEnd(a, "target-switch-end-" + tags[i] + "-ar");
+        }
+    }
+
+    /** A tab page at its own end, so the capsule is checked over the ordinary screens as well. */
+    @Test public void renderTodayEnd() throws Exception {
+        for (int th : new int[]{UiKit.THEME_LIGHT, UiKit.THEME_DARK}) {
+            MainActivity a = open("ar", th, true);
+            seed(a);
+            seedTargets(a);
+            a.render();
+            shotEndAt(a, "today-mid-" + (th == UiKit.THEME_LIGHT ? "light" : "dark") + "-ar", 0.6f);
+            shotEnd(a, "today-end-" + (th == UiKit.THEME_LIGHT ? "light" : "dark") + "-ar");
+        }
+    }
+
     /** الإعدادات as the board he approved, plus its four pages. */
     @Test public void renderSettings() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
@@ -960,6 +1012,39 @@ public class ShotTest {
     }
 
     /** The whole window, drawn after scrolling, so a card below the fold can be looked at. */
+    /** The bottom of the page: laid out first, then scrolled as far as it goes, so the last card is where it rests. */
+    static void shotEnd(MainActivity a, String name) throws Exception {
+        shotEndAt(a, name, 1f);
+    }
+
+    /** A point on the way down: 0.5 is the middle of the scroll range. */
+    static void shotEndAt(MainActivity a, String name, float f) throws Exception {
+        a.tabBar.setSelected(a.tab, false);
+        a.render();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        View v = a.getWindow().getDecorView();
+        int w = v.getWidth() > 0 ? v.getWidth() : 1080;
+        int h = v.getHeight() > 0 ? v.getHeight() : 2200;
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        int end = 0;
+        if (a.sv != null && a.sv.getChildCount() > 0) {
+            end = Math.max(0, a.sv.getChildAt(0).getHeight() - a.sv.getHeight());
+            a.sv.scrollTo(0, Math.round(end * f));
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(500));
+            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            v.layout(0, 0, w, h);
+        }
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        FileOutputStream o = new FileOutputStream(new File(outDir(), name + ".png"));
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("SHOT " + name + " " + w + "x" + h + " end=" + end + " at=" + a.sv.getScrollY());
+    }
+
     static void shotAt(MainActivity a, String name, int scrollY) throws Exception {
         a.tabBar.setSelected(a.tab, false);
         a.render();
