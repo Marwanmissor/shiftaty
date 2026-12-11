@@ -292,6 +292,35 @@ public class ScenarioTest {
         return n;
     }
 
+    @Test public void theTargetIsMetExactlyOnTheLastElapsedDay() {
+        MainActivity a = ShotTest.open("ar", 1, true);
+        a.periodOffset = 0;                    // the month he is in now
+        Calendar ps = a.periodStart(), pe = a.periodEnd();
+        // the roster lives in the database, which a fresh test does not clear on its own: empty the month first,
+        // or a month another test wrote stays in the days this one means to leave blank
+        for (Calendar c = (Calendar) ps.clone(); !c.after(pe); c.add(Calendar.DAY_OF_MONTH, 1)) {
+            List<int[]> l = a.shiftsOnL("d_", a.key(c));
+            l.clear();
+            a.saveShifts(a.key(c), l);
+        }
+        int elapsed = elapsedDays(a);
+        for (int i = 0; i < elapsed; i++) {    // one day shift on each day that has come
+            Calendar c = (Calendar) ps.clone();
+            c.add(Calendar.DAY_OF_MONTH, i);
+            List<int[]> l = a.shiftsOnL("d_", a.key(c));
+            l.clear();
+            l.add(new int[]{0, 0, 0});
+            a.saveShifts(a.key(c), l);
+        }
+        a.sp.edit().putInt("htl_0", 12 * elapsed).putInt("htu_0", 12).commit();
+        PeriodAgg g = PeriodAgg.of(a, ps, pe, a.today());
+        assertEquals("every elapsed day worked", 12.0 * elapsed, g.done, 0.0001);
+        assertEquals("the target is exactly those shifts in units", elapsed, g.hu[0], 0.0001);
+        assertEquals("met exactly, nothing over", 0.0,
+                g.hu[0] - DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
+        assertEquals("and nothing scheduled beyond them yet", 12.0 * elapsed, g.planned, 0.0001);
+    }
+
     // ---- a month with an extra day ----
 
     @Test public void aThirtyOneDayMonthCarriesItsThirtyFirstDay() {
