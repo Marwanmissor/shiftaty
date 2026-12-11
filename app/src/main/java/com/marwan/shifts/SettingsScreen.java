@@ -622,7 +622,7 @@ class SettingsScreen {
         for (int h : ids) { if (sb.length() > 0) sb.append(','); sb.append(h); }
         android.content.SharedPreferences.Editor ed = a.sp.edit();
         ed.putString("hids", sb.toString()).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
-                .remove("htl_" + hid).remove("rate_" + hid);
+                .remove("htl_" + hid).remove("htu_" + hid).remove("rate_" + hid);
         String hf = a.sp.getString("hfilt", "");
         hf = hf.replace(String.valueOf((char) ('0' + hid)), "");
         ed.putString("hfilt", hf);
