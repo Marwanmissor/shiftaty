@@ -1,0 +1,135 @@
+package com.marwan.shifts;
+
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
+import android.view.Gravity;
+import android.widget.CheckBox;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Old installs and old backups can hold more than four hospitals in one roster (item 6). The user keeps four.
+ * The rest either move to a new roster or are deleted. Nothing is written until he picks one of those.
+ */
+final class HospitalChooser {
+    private HospitalChooser() {}
+
+    /** The first roster with more than MAX_PER_ROSTER hospitals, or null when every roster is within the limit. */
+    static Integer needed(DataLayer a) {
+        for (int r : a.rosters()) if (hospitalsOf(a, r).size() > DataLayer.MAX_PER_ROSTER) return r;
+        return null;
+    }
+
+    /** Hospitals of one roster; a track is never a place of its own, so it is not listed. */
+    static List<Integer> hospitalsOf(DataLayer a, int roster) {
+        List<Integer> r = new ArrayList<>();
+        for (int h : a.allHids()) if (!a.isTrack(h) && a.rosterOf(h) == roster) r.add(h);
+        return r;
+    }
+
+    /** Opens the chooser for the first overfull roster, if there is one. Called after the first render. */
+    static void maybeShow(final MainActivity a) {
+        final Integer roster = needed(a);
+        if (roster == null) return;
+        final List<Integer> all = hospitalsOf(a, roster);
+        final int[] counts = a.db().shiftCounts();
+        final Set<Integer> keep = new HashSet<>();
+
+        LinearLayout box = a.dialogBox();
+        final AlertDialog dlg = a.styled(box);
+        box.addView(a.tv(Loc.s(R.string.chooser_title), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.f(R.string.chooser_body, MainActivity.ar(all.size())), 14, UiKit.MUTED, false));
+
+        final TextView move = a.tv(Loc.s(R.string.chooser_move), 15, UiKit.ACC, true);
+        final TextView del = a.tv(Loc.s(R.string.chooser_delete), 15, UiKit.ACC, true);
+        final TextView hint = a.tv(Loc.s(R.string.chooser_pick), 13, UiKit.MUTED, false);
+        hint.setGravity(Gravity.CENTER);
+
+        final Runnable refresh = () -> {
+            boolean ok = keep.size() == DataLayer.MAX_PER_ROSTER;
+            move.setEnabled(ok);
+            del.setEnabled(ok);
+            move.setAlpha(ok ? 1f : 0.4f);
+            del.setAlpha(ok ? 1f : 0.4f);
+            hint.setVisibility(ok ? android.view.View.GONE : android.view.View.VISIBLE);
+        };
+
+        for (final int h : all) {
+            CheckBox cb = new CheckBox(a);
+            cb.setText(a.hospName(h) + "  ·  " + Loc.f(R.string.chooser_count, MainActivity.ar(counts[h])));
+            cb.setOnCheckedChangeListener((v, on) -> {
+                if (on) keep.add(h); else keep.remove(h);
+                refresh.run();
+            });
+            box.addView(cb);
+        }
+        box.addView(hint);
+
+        move.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
+        move.setOnClickListener(v -> {
+            if (keep.size() != DataLayer.MAX_PER_ROSTER) return;
+            dlg.dismiss();
+            move(a, roster, keep);
+        });
+        del.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
+        del.setOnClickListener(v -> {
+            if (keep.size() != DataLayer.MAX_PER_ROSTER) return;
+            dlg.dismiss();
+            confirmDelete(a, roster, keep);
+        });
+        TextView later = a.tv(Loc.s(R.string.chooser_later), 15, UiKit.MUTED, false);
+        later.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
+        later.setOnClickListener(v -> dlg.dismiss());
+        box.addView(move);
+        box.addView(del);
+        box.addView(later);
+        refresh.run();
+        dlg.setCancelable(true);
+        dlg.show();
+    }
+
+    /**
+     * Moves every hospital the user did not keep to new rosters, four at most each. One commit, and no shift,
+     * target or unit key is touched: only the roster number of the hospitals (and their tracks) changes.
+     */
+    static void move(DataLayer a, int roster, Set<Integer> keep) {
+        List<Integer> extras = new ArrayList<>();
+        for (int h : hospitalsOf(a, roster)) if (!keep.contains(h)) extras.add(h);
+        SharedPreferences.Editor e = a.sp.edit();
+        int next = Collections.max(a.rosters()) + 1;
+        int inGroup = 0;
+        for (int h : extras) {
+            if (inGroup == DataLayer.MAX_PER_ROSTER) { next++; inGroup = 0; }
+            e.putInt("hr" + h, next);
+            for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) e.putInt("hr" + t, next);
+            inGroup++;
+        }
+        e.apply();
+        a.dbChanged();
+        a.hidsC = null;
+        a.render();
+        Toast.makeText(a, Loc.s(R.string.chooser_moved), Toast.LENGTH_SHORT).show();
+    }
+
+    static void confirmDelete(final MainActivity a, final int roster, final Set<Integer> keep) {
+        new AlertDialog.Builder(a)
+                .setTitle(Loc.s(R.string.chooser_delete_title))
+                .setMessage(Loc.s(R.string.chooser_delete_body))
+                .setPositiveButton(Loc.s(R.string.chooser_delete), (d, w) -> {
+                    for (int h : hospitalsOf(a, roster)) {
+                        if (keep.contains(h)) continue;
+                        for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) a.deleteHospital(t);
+                        a.deleteHospital(h);
+                    }
+                    a.render();
+                })
+                .setNegativeButton(Loc.s(R.string.s8), null)
+                .show();
+    }
+}
