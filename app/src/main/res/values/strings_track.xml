@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="track_dup_roster">"A hospital with this name is already in another roster."</string>
+  <string name="track_new_roster">"New roster"</string>
+  <string name="track_work_type">"Work type"</string>
+  <string name="track_work_basic">"Basic / assigned"</string>
+  <string name="track_work_contract">"Private / contract"</string>
+  <string name="track_two_tracks">"Two work tracks in the same hospital"</string>
+  <string name="track_no_room">"There is no free record for a second track."</string>
+  <string name="track_clash">"Shifts clash on %1$s, nothing was moved."</string>
+  <string name="track_remove_q">"All shifts of the second track will move to the hospital. Continue?"</string>
+  <string name="track_name_1">"First track name"</string>
+  <string name="track_name_2">"Second track name"</string>
+  <string name="track_tasbih">"Tasbih"</string>
+</resources>
