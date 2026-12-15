@@ -15,9 +15,11 @@ import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 
 /** Hand-written December 2026 roster. Hospitals are synthetic: record 0 is «مستشفى أ», record 1 is «مستشفى ب». */
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
 public class TenStoreTest {
 
     static String key(int day) { return String.format("2026-12-%02d", day); }
