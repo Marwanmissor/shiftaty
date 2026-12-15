@@ -30,6 +30,9 @@ final class PhotoViewer {
             return;
         }
         final Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        // a full-screen photo covers the tab bar, so hide it while open and restore it when the viewer closes
+        if (a.tabBar != null) a.tabBar.setVisibility(View.GONE);
+        d.setOnDismissListener(x -> { if (a.tabBar != null && !a.settingsOpen) a.tabBar.setVisibility(View.VISIBLE); });
         FrameLayout root = new FrameLayout(a);
         root.setBackgroundColor(Color.BLACK);
         ImageView iv = new ImageView(a);

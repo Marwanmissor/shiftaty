@@ -65,146 +65,11 @@ abstract class ExportLayer extends DataLayer {
         if (startDay() == 1) return t + MONTHS[ps.get(Calendar.MONTH)] + " " + ps.get(Calendar.YEAR);
         return (reqMode ? Loc.s(com.marwan.shifts.R.string.s73) : Loc.s(com.marwan.shifts.R.string.s74)) + ps.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[ps.get(Calendar.MONTH)] + " - " + pe.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[pe.get(Calendar.MONTH)] + " " + pe.get(Calendar.YEAR);
     }
-    void drawRoster(android.graphics.Canvas cv, float W, float H) {
-        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        cv.drawColor(Color.WHITE);
-        float u = W / 842f;
-        Calendar ps = periodStart(), pe = periodEnd();
-        List<Calendar> days = new ArrayList<>();
-        Calendar c = (Calendar) ps.clone();
-        while (!c.after(pe)) { days.add((Calendar) c.clone()); c.add(Calendar.DAY_OF_MONTH, 1); }
-        int n = days.size();
-        List<Integer> hs = hids();
-        float m = 28 * u;
-        p.setTextAlign(android.graphics.Paint.Align.CENTER);
-        p.setFakeBoldText(true); p.setColor(0xFF101828);
-        fitText(cv, p, exportTitle(), W / 2, m + 14 * u, W - 2 * m, 24 * u);
-        p.setFakeBoldText(false); p.setColor(0xFF6B7280);
-        String sub = ar2(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + " - " + ar2(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + " " + pe.get(Calendar.YEAR) + (reqMode ? Loc.s(com.marwan.shifts.R.string.s75) : "");
-        fitText(cv, p, sub, W / 2, m + 33 * u, W - 2 * m, 10 * u);
-        p.setStyle(android.graphics.Paint.Style.FILL);
-        float lw = 64 * u / hs.size();
-        for (int q = 0; q < hs.size(); q++) { p.setColor(hospColor(hs.get(q))); cv.drawRect(W / 2 - 32 * u + q * lw, m + 41 * u, W / 2 - 32 * u + (q + 1) * lw, m + 44 * u, p); }
-        float top = m + 56 * u;
-        float footH = 84 * u;
-        int blocks = n > 16 ? 2 : 1;
-        int per = (n + blocks - 1) / blocks;
-        float hdrH = 36 * u, totH = 0, gap = 14 * u;   // no totals row: a day's total was hours across hospitals
-        float avail = H - top - m - footH;
-        float rowH = Math.min(44 * u, (avail - blocks * (hdrH + totH) - (blocks - 1) * gap) / (hs.size() * blocks));
-        float nameW = 112 * u, R = W - m, L = m;
-        // The page runs the way the app's language runs: Arabic reads right to left, English left to right. The
-        // geometry was right-to-left only, so an English export had its calendar running backwards: day 1 at the
-        // right edge and the hospital names beyond it.
-        boolean rtl = Loc.rtl;
-        float colW = (W - 2 * m - nameW) / per;
-        for (int bI = 0; bI < blocks; bI++) {
-            int from = bI * per, to = Math.min(n, from + per);
-            float y0 = top + bI * (hdrH + totH + hs.size() * rowH + gap);
-            float yEnd = y0 + hdrH + hs.size() * rowH + totH;
-            float xL = rtl ? R - nameW - (to - from) * colW : L;
-            float xR = xL + nameW + (to - from) * colW;
-            float nx0 = rtl ? xR - nameW : xL, nx1 = nx0 + nameW, ncx = (nx0 + nx1) / 2;
-            float cL = rtl ? nx0 : nx1;                 // the edge the day columns run from
-            float dir = rtl ? -1 : 1;
-            // friday shading + header bg
-            p.setStyle(android.graphics.Paint.Style.FILL);
-            p.setColor(0xFFF3F5F8); cv.drawRect(xL, y0, xR, y0 + hdrH, p);
-            for (int j = from; j < to; j++) {
-                int wd = (days.get(j).get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-                float a = cL + dir * (j - from) * colW;
-                float x0 = Math.min(a, a + dir * colW), x1 = Math.max(a, a + dir * colW);
-                if (wd == 6) { p.setColor(0xFFE5E7EB); cv.drawRect(x0, y0, x1, yEnd, p); }
-            }
-            // header text
-            for (int j = from; j < to; j++) {
-                Calendar d = days.get(j);
-                int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-                float a0 = cL + dir * (j - from) * colW, cx = a0 + dir * colW / 2;
-                p.setFakeBoldText(wd == 6); p.setColor(wd == 6 ? 0xFF111827 : 0xFF6B7280);
-                fitText(cv, p, DAYS[wd], cx, y0 + 10 * u, colW * 0.92f, 8 * u);
-                p.setFakeBoldText(true); p.setColor(0xFF111827);
-                fitText(cv, p, en(d.get(Calendar.DAY_OF_MONTH)), cx, y0 + 25 * u, colW * 0.9f, 14 * u);
-            }
-            p.setFakeBoldText(true); p.setColor(0xFF6B7280);
-            fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k12), ncx, y0 + hdrH / 2, nameW * 0.9f, 9 * u);
-            // hospital rows
-            for (int r = 0; r < hs.size(); r++) {
-                int h = hs.get(r);
-                float ry = y0 + hdrH + r * rowH;
-                int hc = hospColor(h);
-                p.setStyle(android.graphics.Paint.Style.FILL);
-                p.setColor(mix(hc, 0.80f)); cv.drawRect(nx0, ry, nx1, ry + rowH, p);
-                p.setColor(deep(hc));
-                cv.drawRect(rtl ? nx1 - 5 * u : nx0, ry, rtl ? nx1 : nx0 + 5 * u, ry + rowH, p);
-                p.setFakeBoldText(true); p.setColor(0xFF111827);
-                fitText(cv, p, hospName(h), ncx, ry + rowH / 2, nameW - 16 * u, 11 * u);
-                for (int j = from; j < to; j++) {
-                    List<int[]> l = shiftsOn(key(days.get(j)));
-                    float a = cL + dir * (j - from) * colW;
-                    float x0 = Math.min(a, a + dir * colW), x1 = Math.max(a, a + dir * colW), cx = (x0 + x1) / 2;
-                    String t = ""; boolean offd = false;
-                    for (int[] x : l) {
-                        if (off(x[0])) { t = ShiftStore.isLeave(x.length > 2 ? x[2] : 0) ? ST_NAME[3] : KIND_NAME[x[0]]; offd = true; }
-                        else if (x[1] == h) {
-                            // a shift taken as leave or marked absent says so in the cell, in both languages
-                            int st = x.length > 2 ? x[2] : 0;
-                            String k = KIND_NAME[x[0]];
-                            if (ShiftStore.isLeave(st)) k += "(" + Loc.s(com.marwan.shifts.R.string.word_leave) + ")";
-                            else if (ShiftStore.isAbsent(st)) k += "(" + Loc.s(com.marwan.shifts.R.string.word_absent) + ")";
-                            t = t.length() > 0 ? t + "+" + k : k;
-                        }
-                    }
-                    if (t.length() > 0) {
-                        p.setStyle(android.graphics.Paint.Style.FILL);
-                        p.setColor(offd ? 0xFFE5E7EB : mix(hc, 0.55f));
-                        cv.drawRect(x0 + 1.5f * u, ry + 1.5f * u, x1 - 1.5f * u, ry + rowH - 1.5f * u, p);
-                        p.setFakeBoldText(!offd); p.setColor(offd ? 0xFF6B7280 : 0xFF0B1020);
-                        fitText(cv, p, t, cx, ry + rowH / 2, colW * 0.88f, offd ? 9 * u : 13 * u);
-                    }
-                }
-            }
-            // grid
-            p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(0.6f * u); p.setColor(0xFFD1D5DB);
-            for (int r = 0; r <= hs.size() + 1; r++) {
-                float yy = r == 0 ? y0 : (r <= hs.size() ? y0 + hdrH + (r - 1) * rowH + rowH * (r > 0 ? 1 : 0) : yEnd);
-                if (r == 0) yy = y0; else if (r == hs.size() + 1) yy = yEnd; else yy = y0 + hdrH + r * rowH;
-                cv.drawLine(xL, yy, xR, yy, p);
-            }
-            cv.drawLine(xL, y0 + hdrH, xR, y0 + hdrH, p);
-            for (int j = from; j <= to; j++) { float xx = cL + dir * (j - from) * colW; cv.drawLine(xx, y0, xx, yEnd, p); }
-            p.setStrokeWidth(1.1f * u); p.setColor(0xFF4B5563);
-            cv.drawRect(xL, y0, xR, yEnd, p);
-        }
-        // footer cards: one per hospital, each against its own target. There is no total card.
-        float fy = top + blocks * (hdrH + totH + hs.size() * rowH) + (blocks - 1) * gap + 16 * u;
-        // the period's totals as Today reads them, so the page and the screen cannot disagree (absence included
-        // in the roster, never in attended: decision 2)
-        PeriodAgg g = PeriodAgg.of((MainActivity) this, ps, pe, today());
-        int k = hs.size();
-        float cg = 8 * u, cwid = (W - 2 * m - (k - 1) * cg) / k, chh = 52 * u;
-        for (int q = 0; q < k; q++) {
-            float x0 = rtl ? R - q * (cwid + cg) - cwid : L + q * (cwid + cg), x1 = x0 + cwid;
-            int hc = hospColor(hs.get(q));
-            p.setStyle(android.graphics.Paint.Style.FILL); p.setColor(mix(hc, 0.88f));
-            android.graphics.RectF rf = new android.graphics.RectF(x0, fy, x1, fy + chh);
-            cv.drawRoundRect(rf, 8 * u, 8 * u, p);
-            p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(1f * u); p.setColor(deep(hc));
-            cv.drawRoundRect(rf, 8 * u, 8 * u, p);
-            p.setStyle(android.graphics.Paint.Style.FILL);
-            // the same two lines as Today, from the same period totals: what he attended of the roster, and the
-            // roster against the target, coloured. Latin digits, as on every line of this page.
-            Attendance at = Attendance.of(g, hs.get(q), target(hs.get(q)));
-            p.setFakeBoldText(true); p.setColor(0xFF374151);
-            fitText(cv, p, hospName(hs.get(q)), (x0 + x1) / 2, fy + 12 * u, cwid - 10 * u, 10 * u);
-            p.setColor(0xFF111827);
-            fitText(cv, p, Extras.latinDigits(DataLayer.attendedLine(at)), (x0 + x1) / 2, fy + 28 * u, cwid - 10 * u, 11 * u);
-            p.setFakeBoldText(false);
-            p.setColor(!at.target.isSet() ? 0xFF6B7280 : at.coverage() >= 0 ? 0xFF2F6B47 : 0xFFA3262A);
-            fitText(cv, p, Extras.latinDigits(DataLayer.coverageLine(at)), (x0 + x1) / 2, fy + 42 * u, cwid - 10 * u, 9 * u);
-        }
-        p.setFakeBoldText(false); p.setColor(0xFF9CA3AF);
-        fitText(cv, p, Extras.latinDigits(legend()), W / 2, H - m + 6 * u, W - 2 * m, 8 * u);
+    /** The roster page is drawn by RosterPaint, the one layout the export and the screen share. PDF keeps the cards column. */
+    void drawRoster(android.graphics.Canvas cv, float W, float H) { drawRoster(cv, W, H, true); }
+
+    void drawRoster(android.graphics.Canvas cv, float W, float H, boolean cards) {
+        RosterPaint.page(cv, W, H, RosterPaint.of((MainActivity) this), cards);
     }
 
     /**
@@ -260,12 +125,12 @@ abstract class ExportLayer extends DataLayer {
             if (pdf) {
                 android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
                 android.graphics.pdf.PdfDocument.Page pg = doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(842, 595, 1).create());
-                drawRoster(pg.getCanvas(), 842, 595);
+                drawRoster(pg.getCanvas(), 842, 595, true);
                 doc.finishPage(pg);
                 java.io.FileOutputStream o = new java.io.FileOutputStream(tmp); doc.writeTo(o); o.close(); doc.close();
             } else {
                 android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1754, 1240, android.graphics.Bitmap.Config.ARGB_8888);
-                drawRoster(new android.graphics.Canvas(bm), 1754, 1240);
+                drawRoster(new android.graphics.Canvas(bm), 1754, 1240, false);
                 java.io.FileOutputStream o = new java.io.FileOutputStream(tmp); bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); o.close();
                 bm.recycle();
             }

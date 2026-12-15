@@ -587,6 +587,17 @@ class SettingsScreen {
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
         clp.setMarginStart(dp(2));
         row.addView(col, clp);
+        // a small camera button: this month's roster photo for this hospital (yyyy-MM, as RosterPhoto expects)
+        android.widget.FrameLayout cam = new android.widget.FrameLayout(a);
+        cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, UiKit.MUTED), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+        cam.setContentDescription(Loc.s(R.string.photo_change));
+        cam.setOnClickListener(v -> {
+            Calendar t = a.today();
+            String mk = String.format(java.util.Locale.US, "%04d-%02d", t.get(Calendar.YEAR), t.get(Calendar.MONTH) + 1);
+            RosterPhoto.open(a, hid, mk);
+        });
+        a.pressFx(cam);
+        row.addView(cam, new LinearLayout.LayoutParams(dp(24), dp(24)));
         if (deletable) {
             android.widget.FrameLayout del = new android.widget.FrameLayout(a);
             del.addView(new Glyphs.Icon(a, Glyphs.TRASH, UiKit.MUTED), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));

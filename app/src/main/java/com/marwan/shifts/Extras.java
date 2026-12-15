@@ -749,6 +749,17 @@ class Extras {
     }
     /** The half-scale preview on screen. Held so the last one can be released before the next is drawn. */
     Bitmap storyPrev;
+    /** The third pill: the month's roster story instead of a week. Kept here so a rebuild keeps the choice. */
+    boolean storyMonth;
+    /** The month's roster as a 1080 by 1920 story, drawn by RosterPaint so it matches the page. */
+    Bitmap storyMonthBitmap(float scale) {
+        Bitmap bm = Bitmap.createBitmap((int) (1080 * scale), (int) (1920 * scale), Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        cv.scale(scale, scale);
+        RosterPaint.story(cv, RosterPaint.of(a), new int[]{MainActivity.BG, MainActivity.TXT, MainActivity.CYAN});
+        return bm;
+    }
+
     Bitmap storyBitmap(int off, boolean req, float scale) {
         int W = 1080, H = 1920;
         Bitmap bm = Bitmap.createBitmap((int) (W * scale), (int) (H * scale), Bitmap.Config.ARGB_8888);
@@ -867,16 +878,20 @@ class Extras {
         nav.addView(pv); nav.addView(lab, new LinearLayout.LayoutParams(0, -2, 1)); nav.addView(nx);
         box.addView(nav, top(4));
         LinearLayout tg = new LinearLayout(a);
-        TextView t1 = a.pill(Loc.s(R.string.s3), MainActivity.CYAN, !req[0]), t2 = a.pill(Loc.s(R.string.s177), MainActivity.MAG, req[0]);
-        t1.setOnClickListener(v -> { req[0] = false; buildStory(box, d, off, req); });
-        t2.setOnClickListener(v -> { req[0] = true; buildStory(box, d, off, req); });
-        tg.addView(t1, a.weight()); tg.addView(t2, a.weight());
+        TextView t1 = a.pill(Loc.s(R.string.s3), MainActivity.CYAN, !req[0] && !storyMonth), t2 = a.pill(Loc.s(R.string.s177), MainActivity.MAG, req[0] && !storyMonth);
+        TextView t3 = a.pill(Loc.s(R.string.wire_month_story), MainActivity.GREEN, storyMonth);
+        t1.setOnClickListener(v -> { req[0] = false; storyMonth = false; buildStory(box, d, off, req); });
+        t2.setOnClickListener(v -> { req[0] = true; storyMonth = false; buildStory(box, d, off, req); });
+        // the month story ignores the week arrows: it always draws the period the app is showing
+        t3.setOnClickListener(v -> { storyMonth = true; buildStory(box, d, off, req); });
+        tg.addView(t1, a.weight()); tg.addView(t2, a.weight()); tg.addView(t3, a.weight());
         box.addView(tg, top(4));
         try {
             // the dialog is rebuilt on every arrow and every toggle: release the preview it replaces, or a few
             // taps leave a handful of half-size bitmaps waiting for the collector
             if (storyPrev != null && !storyPrev.isRecycled()) storyPrev.recycle();
-            final Bitmap bm = storyBitmap(off[0], req[0], 0.5f);
+            final boolean sm = storyMonth;
+            final Bitmap bm = sm ? storyMonthBitmap(0.5f) : storyBitmap(off[0], req[0], 0.5f);
             storyPrev = bm;
             final int so = off[0]; final boolean sr = req[0];
             ImageView iv = new ImageView(a);
@@ -887,8 +902,8 @@ class Extras {
             TextView sh = a.pill(Loc.s(R.string.s178), MainActivity.GREEN, true);
             sh.setOnClickListener(v -> {
                 a.work(() -> {
-                    Bitmap full = storyBitmap(so, sr, 1f);
-                    java.io.File f = new java.io.File(exportDir(), "story-" + MainActivity.key(a.today()) + ".png");
+                    Bitmap full = sm ? storyMonthBitmap(1f) : storyBitmap(so, sr, 1f);
+                    java.io.File f = new java.io.File(exportDir(), (sm ? "month-story-" : "story-") + MainActivity.key(a.today()) + ".png");
                     java.io.FileOutputStream o = new java.io.FileOutputStream(f); full.compress(Bitmap.CompressFormat.PNG, 100, o); o.close();
                     full.recycle();
                     return f;
