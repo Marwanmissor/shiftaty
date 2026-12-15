@@ -626,4 +626,9 @@
     <string name="chooser_moved">Moved to another roster.</string>
     <string name="track_assigned">Assigned</string>
     <string name="track_special">Private</string>
+    <string name="tools_s8">TEAM // 08</string>
+    <string name="tools_team">روستر إشراف</string>
+    <string name="tools_team_sub">جدول فريقك وتوزيع الشيفتات</string>
+    <string name="tools_ten">أدوات زيادة</string>
+    <string name="tools_ten_sub">تسليم، أوراق، تليفونات، ومراجعة الشهر</string>
 </resources>
