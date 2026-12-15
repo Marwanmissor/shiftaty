@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="widget_today">"Today"</string>
+  <string name="widget_off">"Off"</string>
+  <string name="widget_none">"No upcoming shift"</string>
+</resources>
