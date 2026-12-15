@@ -7,9 +7,14 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.view.View;
 import android.widget.RemoteViews;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 
 public class ShiftWidget extends AppWidgetProvider {
     /**
@@ -23,35 +28,126 @@ public class ShiftWidget extends AppWidgetProvider {
                 t.setPriority(Thread.MIN_PRIORITY);
                 return t;
             });
-    /** A build already queued is enough: the next one would read the same roster and draw the same thing. */
+    /**
+     * A build already queued for every widget is enough: the next one would read the same roster and draw the same
+     * thing. Builds for one widget (a resize) are never merged, so they cannot swallow a full refresh.
+     */
     private static final java.util.concurrent.atomic.AtomicBoolean QUEUED =
             new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    /** Row ids in each layout: the day label, the code badge and its background, the text, the hospital, the row. */
+    private static final int[][] ROWS = {
+            {R.id.w_day0, R.id.w_badge0, R.id.w_badgebg0, R.id.w_code0, R.id.w_info0, R.id.w_hosp0, R.id.w_rowbg0},
+            {R.id.w_day1, R.id.w_badge1, R.id.w_badgebg1, R.id.w_code1, R.id.w_info1, R.id.w_hosp1, R.id.w_rowbg1},
+            {R.id.w_day2, R.id.w_badge2, R.id.w_badgebg2, R.id.w_code2, R.id.w_info2, R.id.w_hosp2, R.id.w_rowbg2}};
+
+    /** Badge letters by kind; a kind with no letter gets no badge. */
+    private static final String[] CODE = new String[10];
+    static {
+        CODE[0] = "D"; CODE[1] = "N"; CODE[2] = "X"; CODE[5] = "A"; CODE[6] = "B"; CODE[8] = "AC"; CODE[9] = "BC";
+    }
 
     @Override
     public void onUpdate(final Context ctx, final AppWidgetManager mgr, final int[] ids) {
         // the system asks for this on the main thread, and building one widget costs about a tenth of a second:
-        // it reads forty-five days and lays out three lines of text. Measured, not guessed, in WidgetCostTest.
+        // it reads forty-five days and lays out three rows of text. Measured, not guessed, in WidgetCostTest.
         post(ctx.getApplicationContext(), ids);
+    }
+
+    /** A resize or a move of the size class: only this widget is redrawn, in the layout its new height asks for. */
+    @Override
+    public void onAppWidgetOptionsChanged(Context ctx, AppWidgetManager mgr, int id, Bundle newOptions) {
+        post(ctx.getApplicationContext(), new int[] {id});
     }
 
     /** Rebuilds every widget on the home screen. Safe from any thread: the build itself is queued. */
     static void refresh(Context ctx) { post(ctx.getApplicationContext(), null); }
 
     private static void post(final Context app, final int[] only) {
-        if (!QUEUED.compareAndSet(false, true)) return;
+        if (only == null && !QUEUED.compareAndSet(false, true)) return;
         WORKER.execute(() -> {
-            QUEUED.set(false);   // before the roster is read: a change that lands during this build queues one more
+            if (only == null) QUEUED.set(false);   // before the roster is read: a change that lands during this build queues one more
             try {
                 Loc.attach(app);   // the widget can run in a fresh process, so the tables must be loaded here
                 MainActivity.applyTimes(app.getSharedPreferences("shifts", Context.MODE_PRIVATE));
                 AppWidgetManager m = AppWidgetManager.getInstance(app);
                 int[] ids = only != null ? only : m.getAppWidgetIds(new ComponentName(app, ShiftWidget.class));
                 if (ids == null || ids.length == 0) return;
-                RemoteViews rv = build(app);
-                for (int id : ids) m.updateAppWidget(id, rv);
+                Data d = load(app);   // one roster read for every widget on the screen
+                for (int id : ids) m.updateAppWidget(id, render(app, d, layoutFor(m, id)));
             } catch (Throwable ignored) {
             }
         });
+    }
+
+    /** The layout a widget's height asks for: one line a row, the hospital under it, or the large type. */
+    static int layoutFor(AppWidgetManager m, int id) {
+        Bundle o = m.getAppWidgetOptions(id);
+        int h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+        return h >= 220 ? R.layout.widget_l : h >= 150 ? R.layout.widget_m : R.layout.widget;
+    }
+
+    /** What the three rows say, read once per build. {@code days} is null when the roster could not be opened. */
+    static final class Data {
+        final boolean dbError;
+        final Day[] days;
+        Data(boolean dbError, Day[] days) { this.dbError = dbError; this.days = days; }
+    }
+
+    /** One row's day: its date and every roster entry on it. */
+    static final class Day {
+        final Calendar date;
+        final List<int[]> shifts;
+        Day(Calendar date, List<int[]> shifts) { this.date = date; this.shifts = shifts; }
+    }
+
+    static Data load(Context ctx) {
+        SharedPreferences sp = ctx.getSharedPreferences("shifts", Context.MODE_PRIVATE);
+        boolean okDb;
+        try { RosterDb.get(ctx); okDb = RosterDb.migrationError == null; } catch (Exception e) { okDb = false; }
+        if (!okDb) return new Data(true, null);
+        Calendar c = Calendar.getInstance();
+        Map<String, List<int[]>> mp = Reminder.shiftsMap(ctx, sp, c, 45);
+        return new Data(false, rows(mp, c, c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)));
+    }
+
+    /**
+     * Picks the three rows from a roster map: today, the first working day after it, and the working day after that.
+     * A night that began yesterday and is still running at {@code nowMin} is shown on today's row. Days with only
+     * off or leave or absence are skipped for the two later rows. A missing row is null. Pure: no Android calls.
+     */
+    static Day[] rows(Map<String, List<int[]>> mp, Calendar today, int nowMin) {
+        Day[] out = new Day[3];
+        List<int[]> now = new ArrayList<int[]>();
+        Calendar y = (Calendar) today.clone();
+        y.add(Calendar.DAY_OF_MONTH, -1);
+        for (int[] x : at(mp, DataLayer.key(y))) {
+            if (!working(x) || x[0] >= ShiftStore.END_MIN.length) continue;
+            int end = ShiftStore.END_MIN[x[0]];
+            if (end > 1440 && nowMin < end - 1440) now.add(x);
+        }
+        now.addAll(at(mp, DataLayer.key(today)));
+        out[0] = new Day((Calendar) today.clone(), now);
+        Calendar d = (Calendar) today.clone();
+        int found = 0;
+        for (int i = 1; i < 45 && found < 2; i++) {
+            d.add(Calendar.DAY_OF_MONTH, 1);
+            List<int[]> l = at(mp, DataLayer.key(d));
+            if (!hasWork(l)) continue;
+            out[1 + found] = new Day((Calendar) d.clone(), l);
+            found++;
+        }
+        return out;
+    }
+
+    /** A roster entry is a shift he works: not off, not leave, not absence. */
+    static boolean working(int[] x) {
+        return !ShiftStore.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]));
+    }
+
+    static boolean hasWork(List<int[]> l) {
+        for (int[] x : l) if (working(x)) return true;
+        return false;
     }
 
     static String clock(int h) { return MainActivity.ar(h % 12 == 0 ? 12 : h % 12) + (h < 12 ? Loc.s(R.string.s255) : Loc.s(R.string.s256)); }
@@ -65,70 +161,97 @@ public class ShiftWidget extends AppWidgetProvider {
         return head + (h < 12 ? Loc.s(R.string.s255) : Loc.s(R.string.s256));
     }
 
-    static CharSequence line(SharedPreferences sp, List<int[]> l) {
-        if (l.isEmpty()) return Loc.s(R.string.s121);
-        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
-        for (int[] x : l) {
-            // a leave or absence day sits on the roster but is not a shift he works: the widget printed its clock
-            // and its hospital as if he were going in
-            if (x.length > 2 && ShiftStore.noWork(x[2])) continue;
-            if (sb.length() > 0) sb.append("  +  ");
-            if (!MainActivity.off(x[0])) {
-                int hc = MainActivity.matte(sp.getInt("hc" + x[1], MainActivity.PALETTE[x[1] % MainActivity.PALETTE.length]));
-                int a = sb.length();
-                sb.append("●");
-                sb.setSpan(new android.text.style.ForegroundColorSpan(hc), a, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                sb.append(" ");
-            }
-            sb.append(MainActivity.KIND_NAME[x[0]]);
-            if (!MainActivity.off(x[0])) sb.append(" ").append(clockMin(ShiftStore.START_MIN[x[0]])).append(" - ").append(Reminder.hname(sp, x[1]));
-        }
-        return sb.length() == 0 ? Loc.s(R.string.s121) : sb;
-    }
-
-    static List<int[]> at(java.util.Map<String, List<int[]>> m, String k) {
+    static List<int[]> at(Map<String, List<int[]>> m, String k) {
         List<int[]> l = m.get(k);
-        return l == null ? new java.util.ArrayList<int[]>() : l;
+        return l == null ? new ArrayList<int[]>() : l;
     }
 
-    static RemoteViews build(Context ctx) {
+    static RemoteViews build(Context ctx) { return render(ctx, load(ctx), R.layout.widget); }
+
+    static RemoteViews render(Context ctx, Data d, int layout) {
         SharedPreferences sp = ctx.getSharedPreferences("shifts", Context.MODE_PRIVATE);
-        RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget);
-        Calendar c = Calendar.getInstance();
-        boolean okDb;
-        try { RosterDb.get(ctx); okDb = RosterDb.migrationError == null; } catch (Exception e) { okDb = false; }
-        if (!okDb) {
-            rv.setTextViewText(R.id.w_today, Loc.s(R.string.s257)); rv.setTextViewText(R.id.w_tom, ""); rv.setTextViewText(R.id.w_next, "");
-            rv.setTextColor(R.id.w_today, 0xFFFF5470);
-            rv.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(ctx, 1, new Intent(ctx, MainActivity.class), 201326592));
+        RemoteViews rv = new RemoteViews(ctx.getPackageName(), layout);
+        PendingIntent pi = PendingIntent.getActivity(ctx, 1, new Intent(ctx, MainActivity.class),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        rv.setOnClickPendingIntent(R.id.w_root, pi);
+        if (d.dbError) {
+            for (int[] ids : ROWS) { rv.setViewVisibility(ids[1], View.GONE); rv.setTextViewText(ids[4], ""); rv.setTextViewText(ids[0], ""); }
+            rv.setTextViewText(ROWS[0][4], Loc.s(R.string.s257));
+            rv.setTextColor(ROWS[0][4], 0xFFFF5470);
             return rv;
         }
-        java.util.Map<String, List<int[]>> mp = Reminder.shiftsMap(ctx, sp, c, 45);
-        List<int[]> t0 = at(mp, MainActivity.key(c));
-        rv.setTextViewText(R.id.w_today, new android.text.SpannableStringBuilder(Loc.s(R.string.s258)).append(line(sp, t0)));
-        rv.setTextColor(R.id.w_today, color(sp, t0));
-        Calendar d = (Calendar) c.clone(); d.add(Calendar.DAY_OF_MONTH, 1);
-        List<int[]> t1 = at(mp, MainActivity.key(d));
-        rv.setTextViewText(R.id.w_tom, new android.text.SpannableStringBuilder(Loc.s(R.string.s259)).append(line(sp, t1)));
-        rv.setTextColor(R.id.w_tom, color(sp, t1));
-        CharSequence next = "";
-        Calendar n = (Calendar) c.clone(); n.add(Calendar.DAY_OF_MONTH, 2);
-        for (int i = 0; i < 40 && next.length() == 0; i++, n.add(Calendar.DAY_OF_MONTH, 1)) {
-            List<int[]> l = at(mp, MainActivity.key(n));
-            boolean w = false; for (int[] x : l) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) w = true;
-            if (w) {
-                int wd = (n.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-                next = new android.text.SpannableStringBuilder(Loc.s(R.string.s260) + MainActivity.DAYS[wd] + " " + MainActivity.ar(n.get(Calendar.DAY_OF_MONTH)) + " - ").append(line(sp, l));
+        int[] pal = UiKit.palette(ctx, UiKit.resolve(ctx, UiKit.concrete(ctx, UiKit.stored(sp))));
+        int bg = pal[0], card = pal[1], accent = pal[2], txt = pal[5], muted = pal[6];
+        int labelColor = UiKit.contrast(muted, card) >= 4.5 ? muted : txt;
+        boolean twoLines = layout != R.layout.widget;
+        rv.setInt(R.id.w_bg, "setColorFilter", bg);
+        rv.setTextColor(R.id.w_title, accent);
+        for (int i = 0; i < 3; i++) {
+            int[] ids = ROWS[i];
+            Day day = d.days[i];
+            rv.setInt(ids[6], "setColorFilter", card);
+            rv.setTextColor(ids[0], labelColor);
+            rv.setTextColor(ids[4], txt);
+            rv.setTextColor(ids[5], labelColor);
+            List<int[]> ws = new ArrayList<int[]>();
+            if (day != null) for (int[] x : day.shifts) if (working(x)) ws.add(x);
+            if (day == null) {
+                rv.setTextViewText(ids[0], "");
+                rv.setTextViewText(ids[4], Loc.s(R.string.widget_none));
+                rv.setViewVisibility(ids[1], View.GONE);
+                rv.setTextViewText(ids[5], "");
+                continue;
+            }
+            rv.setTextViewText(ids[0], i == 0 ? Loc.s(R.string.widget_today) : dayLabel(day.date));
+            if (ws.isEmpty()) {
+                // a day with only off or leave reads as off
+                rv.setTextViewText(ids[4], Loc.s(R.string.widget_off));
+                rv.setViewVisibility(ids[1], View.GONE);
+                rv.setTextViewText(ids[5], "");
+                continue;
+            }
+            int[] first = ws.get(0);
+            String code = first[0] < CODE.length ? CODE[first[0]] : null;
+            if (code == null) {
+                rv.setViewVisibility(ids[1], View.GONE);
+            } else {
+                int hc = MainActivity.matte(sp.getInt("hc" + first[1], MainActivity.PALETTE[first[1] % MainActivity.PALETTE.length]));
+                rv.setViewVisibility(ids[1], View.VISIBLE);
+                rv.setInt(ids[2], "setColorFilter", hc);
+                rv.setTextViewText(ids[3], code);
+                rv.setTextColor(ids[3], UiKit.inkOnSolid(hc));
+            }
+            StringBuilder shifts = new StringBuilder();
+            LinkedHashSet<String> hosps = new LinkedHashSet<String>();
+            for (int[] x : ws) {
+                if (shifts.length() > 0) shifts.append(" + ");
+                if (x[0] < ShiftStore.START_MIN.length) {
+                    shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ")
+                            .append(clockMin(ShiftStore.START_MIN[x[0]])).append(" - ").append(clockMin(ShiftStore.END_MIN[x[0]]));
+                }
+                hosps.add(Reminder.hname(sp, x[1]));
+            }
+            String hosp = join(hosps);
+            if (twoLines) {
+                rv.setTextViewText(ids[4], shifts.toString());
+                rv.setTextViewText(ids[5], hosp);
+                rv.setViewVisibility(ids[5], View.VISIBLE);
+            } else {
+                rv.setTextViewText(ids[4], shifts.toString() + "  " + hosp);
             }
         }
-        rv.setTextViewText(R.id.w_next, next);
-        PendingIntent pi = PendingIntent.getActivity(ctx, 1, new Intent(ctx, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        rv.setOnClickPendingIntent(R.id.w_root, pi);
         return rv;
     }
 
-    static int color(SharedPreferences sp, List<int[]> l) {
-        for (int[] x : l) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) return 0xFFE6F1FF;
-        return 0xFF7A8BA8;
+    /** Day name and date, as the roster prints them: "الاتنين 14". */
+    static String dayLabel(Calendar c) {
+        int wd = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        return MainActivity.DAYS[wd] + " " + MainActivity.ar(c.get(Calendar.DAY_OF_MONTH));
+    }
+
+    static String join(LinkedHashSet<String> s) {
+        StringBuilder b = new StringBuilder();
+        for (String x : s) { if (b.length() > 0) b.append(" + "); b.append(x); }
+        return b.toString();
     }
 }

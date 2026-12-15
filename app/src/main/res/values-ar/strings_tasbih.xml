@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="tasbih_title">"تسبيح"</string>
+  <string name="tasbih_goal">"الهدف"</string>
+  <string name="tasbih_round">"لفّة %1$s"</string>
+  <string name="tasbih_free">"بلا هدف"</string>
+  <string name="tasbih_undo">"تراجع"</string>
+  <string name="tasbih_reset">"صفّر"</string>
+  <string name="tasbih_reset_ask">"تصفير العداد؟"</string>
+  <string name="tasbih_cancel">"إلغاء"</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="track_dup_roster">"يوجد مستشفى بهذا الاسم في روستر آخر."</string>
+  <string name="track_new_roster">"روستر جديد"</string>
+  <string name="track_work_type">"نوع الشغل"</string>
+  <string name="track_work_basic">"أساسي / تكليف"</string>
+  <string name="track_work_contract">"خاص / تعاقد"</string>
+  <string name="track_two_tracks">"مسارين شغل في نفس المستشفى"</string>
+  <string name="track_no_room">"لا يوجد مكان لمسار ثانٍ."</string>
+  <string name="track_clash">"يوجد تعارض في شيفت بتاريخ %1$s، ولم يتم أي نقل."</string>
+  <string name="track_remove_q">"ستنتقل كل شيفتات المسار الثاني إلى المستشفى. نكمل؟"</string>
+  <string name="track_name_1">"اسم المسار الأول"</string>
+  <string name="track_name_2">"اسم المسار الثاني"</string>
+  <string name="track_tasbih">"تسبيح"</string>
+</resources>

@@ -10,8 +10,8 @@ final class BackupKeys {
     /** 's' string, 'i' int, 'b' boolean, 0 = not part of a backup (this phone's own folder choice, alarms, bookkeeping). */
     static char type(String k) {
         if (k == null) return 0;
-        if (k.matches("[dr]_\\d{4}-\\d{2}-\\d{2}|n_\\d{4}-\\d{2}-\\d{2}_\\d+|h\\d|he\\d|hids|hfilt|swaps|recent|pattern|rate|rate_\\d|lang")) return 's';
-        if (k.matches("hc\\d|ht_\\d_\\d{4}-\\d{2}-\\d{2}|htl_\\d|htu_\\d|target|tgtUnit|startday|reqDay|lasthosp|theme|leaveTotal|rateMode|weekLimit|wlh_\\d|st_\\d|sh_\\d")) return 'i';
+        if (k.matches("[dr]_\\d{4}-\\d{2}-\\d{2}|n_\\d{4}-\\d{2}-\\d{2}_\\d[0-9a-z]|h\\d{1,2}|he\\d{1,2}|hids|hfilt|swaps|recent|pattern|rate|rate_\\d{1,2}|lang|rn\\d+|tn\\d{1,2}")) return 's';
+        if (k.matches("hc\\d{1,2}|ht_\\d{1,2}_\\d{4}-\\d{2}-\\d{2}|htl_\\d{1,2}|htu_\\d{1,2}|target|tgtUnit|startday|reqDay|lasthosp|theme|leaveTotal|rateMode|weekLimit|wlh_\\d{1,2}|st_\\d|sh_\\d|hr\\d{1,2}|roster|hk\\d{1,2}|hp\\d{1,2}")) return 'i';
         // ht_hours is the marker that says the targets in this file are hours, not shifts: a restore needs it, or
         // it cannot tell a real 24-hour target from an old 24-shift one
         // the prayer preferences are settings like any other: without them a restore on a new phone turns the
@@ -19,8 +19,10 @@ final class BackupKeys {
         if (k.matches("prayOn|prayPre|prayOn\\d|prayPre\\d")) return 'b';
         if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|ht_hours")) return 'b';
         if (k.equals("prayCity")) return 's';
+        // the new small tools keep one JSON string each (Beta 1, item 12)
+        if (k.matches("x_(tasbih|handover|docs|duty|travel|missions)")) return 's';
         // a target as the exact count he typed, "n/d" (Beta 1): the file carries it as written, never as hours
-        if (k.matches("hs_\\d_\\d{4}-\\d{2}-\\d{2}|hsl_\\d")) return 's';
+        if (k.matches("hs_\\d{1,2}_\\d{4}-\\d{2}-\\d{2}|hsl_\\d{1,2}")) return 's';
         return 0;
     }
 
@@ -35,6 +37,10 @@ final class BackupKeys {
         if (k.startsWith("st_")) return Math.max(0, Math.min(1439, v));
         if (k.startsWith("sh_")) return Math.max(1, Math.min(24, v));
         if (k.equals("weekLimit") || k.startsWith("wlh_")) return Math.max(0, Math.min(168, v));
+        // Beta 1: the roster a hospital sits in, the roster shown, the work type and a track's hospital
+        if (k.startsWith("hr") || k.equals("roster")) return Math.max(1, Math.min(DataLayer.MAX_IDS, v));
+        if (k.startsWith("hk")) return v == 1 ? 1 : 0;
+        if (k.startsWith("hp")) return Math.max(0, Math.min(DataLayer.MAX_IDS - 1, v));
         if (k.equals("leaveTotal")) return Math.max(0, Math.min(365, v));
         if (k.equals("rateMode")) return v == 1 ? 1 : 0;
         if (k.equals("lasthosp")) return Math.max(0, Math.min(9, v));

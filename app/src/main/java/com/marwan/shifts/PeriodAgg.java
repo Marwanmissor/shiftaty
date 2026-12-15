@@ -14,10 +14,10 @@ final class PeriodAgg {
     final int[] stc = new int[6];
     final List<String> ded = new ArrayList<>();
     double done, planned;
-    final double[] hh = new double[10], hd = new double[10];
+    final double[] hh = new double[DataLayer.MAX_IDS], hd = new double[DataLayer.MAX_IDS];
     int cnt, workedCnt, leaveCnt, absentCnt;
     /** Shifts per hospital, counted the same way as cnt: leave taken on a shift still belongs to its hospital. */
-    final int[] hc = new int[10];
+    final int[] hc = new int[DataLayer.MAX_IDS];
     /** Shifts whose day is today or earlier. The rest are still ahead of him. */
     int pastCnt;
     /**
@@ -30,7 +30,7 @@ final class PeriodAgg {
      * that hospital's own unit, so an X is two units at a twelve-hour hospital and one and a third at an
      * eighteen-hour one. `hu` is every entry at that hospital; `huPast` is the ones worked on days that have come.
      */
-    final double[] hu = new double[10], huPast = new double[10];
+    final double[] hu = new double[DataLayer.MAX_IDS], huPast = new double[DataLayer.MAX_IDS];
     /**
      * How much of the period's calendar has gone, 0 to 1: the days up to and including today over all its days.
      * It lives here so the ring on Today and the stats tab cannot disagree about it.

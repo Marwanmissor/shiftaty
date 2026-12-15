@@ -120,8 +120,8 @@ class Extras {
         int workDays, off, leave, absent, dayC, nightC, xC, abC, mixC, fri, sat, streak, shifts;
         String streakTxt = "";
         double planned, done;
-        double[] hh = new double[10], hd = new double[10];
-        int[] hcnt = new int[10];
+        double[] hh = new double[DataLayer.MAX_IDS], hd = new double[DataLayer.MAX_IDS];
+        int[] hcnt = new int[DataLayer.MAX_IDS];
         /** Counts per status, in ShiftStore.ST_BIT order. */
         int[] stc = new int[6];
         List<String[]> lates = new ArrayList<>(), deds = new ArrayList<>(), all = new ArrayList<>();
@@ -524,7 +524,7 @@ class Extras {
         box.addView(line(Loc.s(R.string.s156), 12, MainActivity.MUTED, false, 10));
         final EditText g = decField(a.sp.getString("rate", "")); box.addView(g, a.gap());
         box.addView(line(Loc.s(R.string.s157), 12, MainActivity.MUTED, false, 4));
-        final EditText[] he = new EditText[10];
+        final EditText[] he = new EditText[DataLayer.MAX_IDS];
         for (int h : a.hids()) {
             box.addView(line(a.hospName(h), 12, a.hospText(h), true, 4));
             he[h] = decField(a.sp.getString("rate_" + h, "")); box.addView(he[h], a.gap());
@@ -749,6 +749,17 @@ class Extras {
     }
     /** The half-scale preview on screen. Held so the last one can be released before the next is drawn. */
     Bitmap storyPrev;
+    /** The third pill: the month's roster story instead of a week. Kept here so a rebuild keeps the choice. */
+    boolean storyMonth;
+    /** The month's roster as a 1080 by 1920 story, drawn by RosterPaint so it matches the page. */
+    Bitmap storyMonthBitmap(float scale) {
+        Bitmap bm = Bitmap.createBitmap((int) (1080 * scale), (int) (1920 * scale), Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        cv.scale(scale, scale);
+        RosterPaint.story(cv, RosterPaint.of(a), new int[]{MainActivity.BG, MainActivity.TXT, MainActivity.CYAN});
+        return bm;
+    }
+
     Bitmap storyBitmap(int off, boolean req, float scale) {
         int W = 1080, H = 1920;
         Bitmap bm = Bitmap.createBitmap((int) (W * scale), (int) (H * scale), Bitmap.Config.ARGB_8888);
@@ -778,7 +789,7 @@ class Extras {
         // English, with the shift cards filling the rest
         boolean rtl = Loc.rtl;
         String pf = req ? "r_" : "d_";
-        float y0 = 380, rowH = 182, gap = 14; double[] units = new double[10];
+        float y0 = 380, rowH = 182, gap = 14; double[] units = new double[DataLayer.MAX_IDS];
         for (int i = 0; i < 7; i++) {
             Calendar c = (Calendar) ws.clone(); c.add(Calendar.DAY_OF_MONTH, i);
             List<int[]> l = a.shiftsOnL(pf, MainActivity.key(c));
@@ -867,16 +878,20 @@ class Extras {
         nav.addView(pv); nav.addView(lab, new LinearLayout.LayoutParams(0, -2, 1)); nav.addView(nx);
         box.addView(nav, top(4));
         LinearLayout tg = new LinearLayout(a);
-        TextView t1 = a.pill(Loc.s(R.string.s3), MainActivity.CYAN, !req[0]), t2 = a.pill(Loc.s(R.string.s177), MainActivity.MAG, req[0]);
-        t1.setOnClickListener(v -> { req[0] = false; buildStory(box, d, off, req); });
-        t2.setOnClickListener(v -> { req[0] = true; buildStory(box, d, off, req); });
-        tg.addView(t1, a.weight()); tg.addView(t2, a.weight());
+        TextView t1 = a.pill(Loc.s(R.string.s3), MainActivity.CYAN, !req[0] && !storyMonth), t2 = a.pill(Loc.s(R.string.s177), MainActivity.MAG, req[0] && !storyMonth);
+        TextView t3 = a.pill(Loc.s(R.string.wire_month_story), MainActivity.GREEN, storyMonth);
+        t1.setOnClickListener(v -> { req[0] = false; storyMonth = false; buildStory(box, d, off, req); });
+        t2.setOnClickListener(v -> { req[0] = true; storyMonth = false; buildStory(box, d, off, req); });
+        // the month story ignores the week arrows: it always draws the period the app is showing
+        t3.setOnClickListener(v -> { storyMonth = true; buildStory(box, d, off, req); });
+        tg.addView(t1, a.weight()); tg.addView(t2, a.weight()); tg.addView(t3, a.weight());
         box.addView(tg, top(4));
         try {
             // the dialog is rebuilt on every arrow and every toggle: release the preview it replaces, or a few
             // taps leave a handful of half-size bitmaps waiting for the collector
             if (storyPrev != null && !storyPrev.isRecycled()) storyPrev.recycle();
-            final Bitmap bm = storyBitmap(off[0], req[0], 0.5f);
+            final boolean sm = storyMonth;
+            final Bitmap bm = sm ? storyMonthBitmap(0.5f) : storyBitmap(off[0], req[0], 0.5f);
             storyPrev = bm;
             final int so = off[0]; final boolean sr = req[0];
             ImageView iv = new ImageView(a);
@@ -887,8 +902,8 @@ class Extras {
             TextView sh = a.pill(Loc.s(R.string.s178), MainActivity.GREEN, true);
             sh.setOnClickListener(v -> {
                 a.work(() -> {
-                    Bitmap full = storyBitmap(so, sr, 1f);
-                    java.io.File f = new java.io.File(exportDir(), "story-" + MainActivity.key(a.today()) + ".png");
+                    Bitmap full = sm ? storyMonthBitmap(1f) : storyBitmap(so, sr, 1f);
+                    java.io.File f = new java.io.File(exportDir(), (sm ? "month-story-" : "story-") + MainActivity.key(a.today()) + ".png");
                     java.io.FileOutputStream o = new java.io.FileOutputStream(f); full.compress(Bitmap.CompressFormat.PNG, 100, o); o.close();
                     full.recycle();
                     return f;
@@ -907,7 +922,7 @@ class Extras {
     View compareCard() {
         St s = stats(), pv = stats(-1), p2 = stats(-2);
         int n = 0;
-        double[] tot = new double[10];
+        double[] tot = new double[DataLayer.MAX_IDS];
         for (St x : new St[]{s, pv, p2}) if (x.shifts > 0) { n++; for (int h : a.hids()) tot[h] += x.hh[h]; }
         if (n == 0) return null;
         LinearLayout c = a.card(0);
@@ -1036,11 +1051,11 @@ class Extras {
         Calendar ws = (Calendar) ps.clone();
         ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
         while (!ws.after(pe)) {
-            int[] hours = new int[10];
+            int[] hours = new int[DataLayer.MAX_IDS];
             Calendar d = (Calendar) ws.clone();
             for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
                 for (int[] x : a.shiftsOnL("d_", MainActivity.key(d)))
-                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < 10)
+                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
                         hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
             int over = overWeekLimit(a, hours);
             if (over >= 0) w.add(Loc.f(R.string.k203, dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))));

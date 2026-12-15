@@ -1,14 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:padding="12dp"
-    android:background="@drawable/widget_bg">
-  <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:text="@string/app_name" android:textColor="#00F0FF" android:textSize="12sp" android:textStyle="bold"/>
-  <TextView android:id="@+id/w_today" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:layout_marginTop="4dp" android:textColor="#E6F1FF" android:textSize="16sp" android:textStyle="bold" android:maxLines="2"/>
-  <TextView android:id="@+id/w_tom" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:layout_marginTop="3dp" android:textColor="#E6F1FF" android:textSize="16sp" android:textStyle="bold" android:maxLines="2"/>
-  <TextView android:id="@+id/w_next" android:layout_width="match_parent" android:layout_height="wrap_content"
-      android:layout_marginTop="4dp" android:textColor="#7A8BA8" android:textSize="11sp" android:maxLines="1"/>
-</LinearLayout>
+<!-- height under 150dp: one line per row, the hospital is printed after the shift -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent">
+  <ImageView android:id="@+id/w_bg" android:layout_width="match_parent" android:layout_height="match_parent"
+      android:src="@drawable/widget_bg" android:scaleType="fitXY"/>
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+      android:orientation="vertical" android:paddingStart="12dp" android:paddingEnd="12dp"
+      android:paddingTop="8dp" android:paddingBottom="8dp">
+    <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/app_name" android:textSize="12sp" android:textStyle="bold" android:singleLine="true" android:ellipsize="end"/>
+    <FrameLayout android:id="@+id/w_r0" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="4dp">
+      <ImageView android:id="@+id/w_rowbg0" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:src="@drawable/widget_row" android:scaleType="fitXY"/>
+      <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+          android:orientation="horizontal" android:gravity="center_vertical"
+          android:paddingStart="8dp" android:paddingEnd="8dp">
+        <TextView android:id="@+id/w_day0" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:textStyle="bold"/>
+        <FrameLayout android:id="@+id/w_badge0" android:layout_width="28dp" android:layout_height="28dp"
+            android:layout_marginStart="6dp" android:layout_marginEnd="6dp">
+          <ImageView android:id="@+id/w_badgebg0" android:layout_width="match_parent" android:layout_height="match_parent"
+              android:src="@drawable/widget_badge" android:scaleType="fitXY"/>
+          <TextView android:id="@+id/w_code0" android:layout_width="match_parent" android:layout_height="match_parent"
+              android:gravity="center" android:singleLine="true" android:textSize="11sp" android:textStyle="bold"/>
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+          <TextView android:id="@+id/w_info0" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:singleLine="true" android:ellipsize="end" android:textSize="13sp"/>
+          <TextView android:id="@+id/w_hosp0" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:visibility="gone"/>
+        </LinearLayout>
+      </LinearLayout>
+    </FrameLayout>
+    <FrameLayout android:id="@+id/w_r1" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="3dp">
+      <ImageView android:id="@+id/w_rowbg1" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:src="@drawable/widget_row" android:scaleType="fitXY"/>
+      <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+          android:orientation="horizontal" android:gravity="center_vertical"
+          android:paddingStart="8dp" android:paddingEnd="8dp">
+        <TextView android:id="@+id/w_day1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:textStyle="bold"/>
+        <FrameLayout android:id="@+id/w_badge1" android:layout_width="28dp" android:layout_height="28dp"
+            android:layout_marginStart="6dp" android:layout_marginEnd="6dp">
+          <ImageView android:id="@+id/w_badgebg1" android:layout_width="match_parent" android:layout_height="match_parent"
+              android:src="@drawable/widget_badge" android:scaleType="fitXY"/>
+          <TextView android:id="@+id/w_code1" android:layout_width="match_parent" android:layout_height="match_parent"
+              android:gravity="center" android:singleLine="true" android:textSize="11sp" android:textStyle="bold"/>
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+          <TextView android:id="@+id/w_info1" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:singleLine="true" android:ellipsize="end" android:textSize="13sp"/>
+          <TextView android:id="@+id/w_hosp1" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:visibility="gone"/>
+        </LinearLayout>
+      </LinearLayout>
+    </FrameLayout>
+    <FrameLayout android:id="@+id/w_r2" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="3dp">
+      <ImageView android:id="@+id/w_rowbg2" android:layout_width="match_parent" android:layout_height="match_parent"
+          android:src="@drawable/widget_row" android:scaleType="fitXY"/>
+      <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+          android:orientation="horizontal" android:gravity="center_vertical"
+          android:paddingStart="8dp" android:paddingEnd="8dp">
+        <TextView android:id="@+id/w_day2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:textStyle="bold"/>
+        <FrameLayout android:id="@+id/w_badge2" android:layout_width="28dp" android:layout_height="28dp"
+            android:layout_marginStart="6dp" android:layout_marginEnd="6dp">
+          <ImageView android:id="@+id/w_badgebg2" android:layout_width="match_parent" android:layout_height="match_parent"
+              android:src="@drawable/widget_badge" android:scaleType="fitXY"/>
+          <TextView android:id="@+id/w_code2" android:layout_width="match_parent" android:layout_height="match_parent"
+              android:gravity="center" android:singleLine="true" android:textSize="11sp" android:textStyle="bold"/>
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:orientation="vertical">
+          <TextView android:id="@+id/w_info2" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:singleLine="true" android:ellipsize="end" android:textSize="13sp"/>
+          <TextView android:id="@+id/w_hosp2" android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:singleLine="true" android:ellipsize="end" android:textSize="13sp" android:visibility="gone"/>
+        </LinearLayout>
+      </LinearLayout>
+    </FrameLayout>
+  </LinearLayout>
+</FrameLayout>

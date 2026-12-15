@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="tasbih_title">"Tasbih"</string>
+  <string name="tasbih_goal">"Goal"</string>
+  <string name="tasbih_round">"Round %1$s"</string>
+  <string name="tasbih_free">"No goal"</string>
+  <string name="tasbih_undo">"Undo"</string>
+  <string name="tasbih_reset">"Reset"</string>
+  <string name="tasbih_reset_ask">"Reset the count?"</string>
+  <string name="tasbih_cancel">"Cancel"</string>
+</resources>
