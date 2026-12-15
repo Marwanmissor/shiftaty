@@ -593,18 +593,17 @@ class SettingsScreen {
     }
 
     void addHospital() {
-        List<Integer> ids = new ArrayList<>(a.hids());
-        if (ids.size() >= 8) {                 // it used to do nothing at all, with no word saying why
-            android.widget.Toast.makeText(a, Loc.s(R.string.sb_hosp_max), android.widget.Toast.LENGTH_SHORT).show();
+        // a fifth hospital in this roster is refused, and nothing at all is written: no record, no setting (item 6)
+        int nid = canAddHospital(a);
+        if (nid < 0) {
+            android.widget.Toast.makeText(a, Loc.s(nid == -1 ? R.string.sb_hosp_max : R.string.sb_hosp_records), android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        int nid = 0;
-        while (nid < 9 && ids.contains(nid)) nid++;
-        ids.add(nid);
-        StringBuilder sb = new StringBuilder();
-        for (int h : ids) { if (sb.length() > 0) sb.append(','); sb.append(h); }
-        a.sp.edit().putString("hids", sb.toString())
-                .putString("h" + nid, "").putString("he" + nid, "")
+        List<Integer> all = new ArrayList<>(a.allHids());
+        all.add(nid);
+        android.content.SharedPreferences.Editor e = a.sp.edit();
+        a.putHids(e, all);
+        e.putString("h" + nid, "").putString("he" + nid, "").putInt("hr" + nid, a.activeRoster())
                 .putInt("hc" + nid, a.PALETTE[nid % a.PALETTE.length]).apply();
         a.hidsC = null;
         sel = nid;
@@ -619,13 +618,24 @@ class SettingsScreen {
                 .setNegativeButton(Loc.s(R.string.s8), null).show();
     }
 
+    /**
+     * The record a new hospital would get in the roster in front of him: -1 when this roster already holds four,
+     * -2 when the phone has no free record left. Pure, so the refusal is testable without a screen.
+     */
+    static int canAddHospital(DataLayer a) {
+        if (a.hids().size() >= DataLayer.MAX_PER_ROSTER) return -1;
+        int nid = a.freeHid();
+        return nid < 0 ? -2 : nid;
+    }
+
     void removeHospital(int hid) {
+        List<Integer> all = new ArrayList<>(a.allHids());
+        all.remove((Integer) hid);
         List<Integer> ids = new ArrayList<>(a.hids());
         ids.remove((Integer) hid);
-        StringBuilder sb = new StringBuilder();
-        for (int h : ids) { if (sb.length() > 0) sb.append(','); sb.append(h); }
         android.content.SharedPreferences.Editor ed = a.sp.edit();
-        ed.putString("hids", sb.toString()).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
+        a.putHids(ed, all);
+        ed.remove("hr" + hid).remove("hk" + hid).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
                 .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid);
         String hf = a.sp.getString("hfilt", "");
         hf = hf.replace(String.valueOf((char) ('0' + hid)), "");

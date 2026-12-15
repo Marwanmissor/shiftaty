@@ -253,21 +253,25 @@ abstract class ExportLayer extends DataLayer {
         Calendar ps = periodStart();
         String base = (reqMode ? "raghabat-" : "roster-") + ps.get(Calendar.YEAR) + "-" + (ps.get(Calendar.MONTH) + 1);
         final java.io.File f = new java.io.File(dir, base + (pdf ? ".pdf" : ".png"));
+        // drawn into a temporary file and moved into place only while the screen is still there, so an export that
+        // finishes after the screen was destroyed leaves no half-shared file behind (item 5)
+        final java.io.File tmp = new java.io.File(dir, f.getName() + ".tmp");
         work(() -> {
             if (pdf) {
                 android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
                 android.graphics.pdf.PdfDocument.Page pg = doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(842, 595, 1).create());
                 drawRoster(pg.getCanvas(), 842, 595);
                 doc.finishPage(pg);
-                java.io.FileOutputStream o = new java.io.FileOutputStream(f); doc.writeTo(o); o.close(); doc.close();
+                java.io.FileOutputStream o = new java.io.FileOutputStream(tmp); doc.writeTo(o); o.close(); doc.close();
             } else {
                 android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1754, 1240, android.graphics.Bitmap.Config.ARGB_8888);
                 drawRoster(new android.graphics.Canvas(bm), 1754, 1240);
-                java.io.FileOutputStream o = new java.io.FileOutputStream(f); bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); o.close();
+                java.io.FileOutputStream o = new java.io.FileOutputStream(tmp); bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); o.close();
                 bm.recycle();
             }
             return f;
         }, r -> {
+            if (!tmp.renameTo(f)) { tmp.delete(); Toast.makeText(this, Loc.s(com.marwan.shifts.R.string.share_failed), Toast.LENGTH_LONG).show(); return; }
             android.net.Uri u = android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName());
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
             i.setType(pdf ? "application/pdf" : "image/png");
@@ -476,6 +480,9 @@ abstract class ExportLayer extends DataLayer {
             // applied at all - a restore that runs unprotected is worse than one that refuses and says so.
             rosterBefore = db().exportAll();
             prefsBefore = new java.util.HashMap<>(sp.getAll());
+            // written to disk before anything changes: a restore cut off by a killed process or a dead battery is
+            // undone on the next start, so the roster and the settings always come from the same side (item 5)
+            writeJournal(rosterBefore, prefsBefore);
         } catch (Exception e) { restoreFailed(e, false); return; }
         try {
             // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed
@@ -502,11 +509,13 @@ abstract class ExportLayer extends DataLayer {
             periodOffset = 0; animNext = true; reqMode = false; calReq = false; calOff = 0; stOff = 0;
             Reminder.schedule(this, sp.getBoolean("remind", false));
             syncNow();
+            journal(this).delete();
         } catch (Exception e) {
             // put back exactly what was there before this file was opened, roster first and then the settings
             boolean back = true;
             try { db().replaceAll(rosterBefore); dbChanged(); } catch (Throwable t) { back = false; }
             try { restorePrefs(prefsBefore); } catch (Throwable t) { back = false; }
+            if (back) journal(this).delete();
             restoreFailed(e, back);
             return;
         }
@@ -517,6 +526,74 @@ abstract class ExportLayer extends DataLayer {
             render();
             new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s99)).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         } catch (Throwable ignored) {}
+    }
+
+    static java.io.File journal(android.content.Context c) { return new java.io.File(c.getFilesDir(), "restore-journal.json"); }
+
+    /** What was on the phone before a restore, written whole (a temporary file renamed over) before anything changes. */
+    void writeJournal(java.util.Map<String, String> roster, java.util.Map<String, ?> prefs) throws Exception {
+        org.json.JSONObject r = new org.json.JSONObject();
+        for (java.util.Map.Entry<String, String> e : roster.entrySet()) r.put(e.getKey(), e.getValue());
+        org.json.JSONObject p = new org.json.JSONObject();
+        for (java.util.Map.Entry<String, ?> e : prefs.entrySet()) {
+            Object v = e.getValue();
+            String t = v instanceof String ? "s" : v instanceof Integer ? "i" : v instanceof Boolean ? "b"
+                    : v instanceof Long ? "l" : v instanceof Float ? "f" : v instanceof java.util.Set ? "S" : null;
+            if (t == null) continue;
+            Object val = v instanceof java.util.Set ? new org.json.JSONArray((java.util.Set<?>) v) : v instanceof Float ? (double) (Float) v : v;
+            p.put(e.getKey(), new org.json.JSONObject().put("t", t).put("v", val));
+        }
+        java.io.File f = journal(this), tmp = new java.io.File(f.getPath() + ".tmp");
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(tmp)) {
+            o.write(new org.json.JSONObject().put("roster", r).put("prefs", p).toString().getBytes("UTF-8"));
+            o.getFD().sync();
+        }
+        if (!tmp.renameTo(f)) throw new java.io.IOException("restore journal was not written");
+    }
+
+    /**
+     * Runs at start-up. A journal left on disk means a restore never finished: the roster and the settings are put
+     * back from it, both, and the journal goes. Returns true when something was put back.
+     */
+    boolean undoInterruptedRestore() {
+        java.io.File f = journal(this);
+        if (!f.exists()) return false;
+        try {
+            byte[] b = new byte[(int) f.length()];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { int n = 0; while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } }
+            org.json.JSONObject j = new org.json.JSONObject(new String(b, "UTF-8"));
+            java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
+            org.json.JSONObject r = j.getJSONObject("roster");
+            for (java.util.Iterator<String> it = r.keys(); it.hasNext(); ) { String k = it.next(); roster.put(k, r.getString(k)); }
+            java.util.HashMap<String, Object> prefs = new java.util.HashMap<>();
+            org.json.JSONObject p = j.getJSONObject("prefs");
+            for (java.util.Iterator<String> it = p.keys(); it.hasNext(); ) {
+                String k = it.next();
+                org.json.JSONObject e = p.getJSONObject(k);
+                String t = e.getString("t");
+                switch (t) {
+                    case "s": prefs.put(k, e.getString("v")); break;
+                    case "i": prefs.put(k, e.getInt("v")); break;
+                    case "b": prefs.put(k, e.getBoolean("v")); break;
+                    case "l": prefs.put(k, e.getLong("v")); break;
+                    case "f": prefs.put(k, (float) e.getDouble("v")); break;
+                    case "S": {
+                        java.util.HashSet<String> s = new java.util.HashSet<>();
+                        org.json.JSONArray arr = e.getJSONArray("v");
+                        for (int i = 0; i < arr.length(); i++) s.add(arr.getString(i));
+                        prefs.put(k, s);
+                        break;
+                    }
+                }
+            }
+            db().replaceAll(roster); dbChanged();
+            restorePrefs(prefs);
+        } catch (Exception e) {
+            // a journal that cannot be read is kept for a later start rather than dropped with the data it holds
+            return false;
+        }
+        f.delete();
+        return true;
     }
 
     /** One failure dialog for a restore: the message, and whether what was there before is back in place. */

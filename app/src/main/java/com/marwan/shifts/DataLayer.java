@@ -34,14 +34,67 @@ abstract class DataLayer extends UiKit {
     // ---------- data ----------
     static final int[] PALETTE = {0xFF6FA8DC, 0xFFC27BA0, 0xFF6AA84F, 0xFFE0A13A, 0xFF8E7CC3, 0xFFD9625E, 0xFFE69138, 0xFFA2B84A, 0xFF5B8DEF, 0xFF45A89A};
     List<Integer> hidsC = null;
+    /**
+     * The hospitals of the roster in front of him: every screen, count and editor reads this list, so switching
+     * rosters can never mix one roster's shifts or numbers into another's (item 8). A hospital belongs to exactly
+     * one roster; a shift belongs to the roster of its hospital.
+     */
     List<Integer> hids() {
         if (hidsC != null) return hidsC;
         List<Integer> r = new ArrayList<>();
-        String v = sp.getString("hids", "0");
-        for (String x : v.split(",")) if (x.length() == 1 && ShiftStore.dig(x.charAt(0))) r.add(x.charAt(0) - '0');
-        if (r.isEmpty()) r.add(0);
+        int ro = activeRoster();
+        for (int h : allHids()) if (rosterOf(h) == ro) r.add(h);
         hidsC = r;
         return r;
+    }
+    /** Every hospital on the phone, in every roster: for storage, migrations, reminders and backups. */
+    List<Integer> allHids() { return allHids(sp); }
+    static List<Integer> allHids(SharedPreferences sp) {
+        List<Integer> r = new ArrayList<>();
+        for (String x : sp.getString("hids", "0").split(","))
+            if (x.length() == 1 && ShiftStore.dig(x.charAt(0)) && !r.contains(x.charAt(0) - '0')) r.add(x.charAt(0) - '0');
+        if (r.isEmpty()) r.add(0);
+        return r;
+    }
+    /** Hospitals a roster may hold (the owner's decision, item 6). It is about hospitals, never about the target. */
+    static final int MAX_PER_ROSTER = 4;
+    /** Hospital records the storage can name: one digit per shift entry, so ten across every roster. */
+    static final int MAX_IDS = 10;
+    /** The roster a hospital belongs to; every hospital of an install older than Beta 1 is in «روستر ١». */
+    int rosterOf(int h) { return Math.max(1, sp.getInt("hr" + h, 1)); }
+    int activeRoster() {
+        int r = sp.getInt("roster", 1);
+        return rosters().contains(r) ? r : 1;
+    }
+    /** The rosters that exist, in order: every roster that has a hospital, and always the first. */
+    List<Integer> rosters() {
+        java.util.TreeSet<Integer> s = new java.util.TreeSet<>();
+        s.add(1);
+        for (int h : allHids()) s.add(rosterOf(h));
+        return new ArrayList<>(s);
+    }
+    String rosterName(int r) {
+        String n = sp.getString("rn" + r, "").trim();
+        return n.length() > 0 ? n : Loc.f(R.string.roster_n, ar(r));
+    }
+    /** Shows another roster. Nothing is written but the choice: every number is read again from its hospitals. */
+    void switchRoster(int r) {
+        sp.edit().putInt("roster", r).apply();
+        hidsC = null;
+        synchronized (parseCache) { parseCache.clear(); }
+        dataVer++;
+    }
+    /** The lowest free hospital record, or -1 when all ten are in use. */
+    int freeHid() {
+        List<Integer> all = allHids();
+        for (int i = 0; i < MAX_IDS; i++) if (!all.contains(i)) return i;
+        return -1;
+    }
+    /** Writes the full list of hospital records, every roster's, in the order given. */
+    void putHids(SharedPreferences.Editor e, List<Integer> all) {
+        StringBuilder sb = new StringBuilder();
+        for (int h : all) { if (sb.length() > 0) sb.append(','); sb.append(h); }
+        e.putString("hids", sb.toString());
     }
     /**
      * The name for the phone's language. In English: what he typed in the English field, else the ordinary
@@ -154,7 +207,7 @@ abstract class DataLayer extends UiKit {
         }
         if (sp.contains("target")) {
             int old = ShiftStore.targetHours(sp.getInt("target", 0));
-            if (old > 0) for (int h : hids()) if (!sp.contains("htl_" + h)) e.putInt("htl_" + h, old);
+            if (old > 0) for (int h : allHids()) if (!sp.contains("htl_" + h)) e.putInt("htl_" + h, old);
         }
         e.putBoolean("ht_hours", true).apply();
     }
@@ -168,7 +221,7 @@ abstract class DataLayer extends UiKit {
         if (sp.getInt("rateMode", 0) == 1) return;
         SharedPreferences.Editor e = sp.edit();
         double general = rateOf(sp.getString("rate", ""));
-        for (int h : hids()) {
+        for (int h : allHids()) {
             double r = rateOf(sp.getString("rate_" + h, ""));
             if (r <= 0) r = general;
             if (r > 0) e.putString("rate_" + h, Extras.trim(r * unitOf(h)));
@@ -383,7 +436,7 @@ abstract class DataLayer extends UiKit {
         if (sp.contains("wlh_" + h)) return Math.max(0, sp.getInt("wlh_" + h, 0));
         if (sp.contains("weekLimit")) return Math.max(0, sp.getInt("weekLimit", 0));
         // a hospital added after the limit was typed takes the same count of shifts at its own unit
-        for (int o : hids())
+        for (int o : allHids())
             if (o != h && sp.contains("wlh_" + o)) return weekLimitHoursOf(weekLimitShifts(o), unitOf(h));
         return 0;
     }
@@ -399,7 +452,7 @@ abstract class DataLayer extends UiKit {
     /** Saves the limit he typed, in shifts, as each hospital's hours at that hospital's own unit; 0 clears it. */
     void setWeekLimit(double shifts) {
         SharedPreferences.Editor e = sp.edit().remove("weekLimit");
-        for (int h : hids()) {
+        for (int h : allHids()) {
             if (shifts > 0) e.putInt("wlh_" + h, weekLimitHoursOf(shifts, unitOf(h)));
             else e.remove("wlh_" + h);
         }
@@ -531,8 +584,10 @@ abstract class DataLayer extends UiKit {
             try { r = job.call(); } catch (Exception e0) { err = e0.getMessage() != null ? e0.getMessage() : e0.getClass().getSimpleName(); } catch (OutOfMemoryError oom) { err =Loc.s(R.string.k5); }
             final Object fr = r; final String fe = err;
             runOnUiThread(() -> {
+                // the screen may be gone by now (a rotation, or Back while the file was being drawn): a destroyed
+                // activity can show no dialog and start no share sheet, so the result is dropped (item 5)
+                if (isFinishing() || isDestroyed()) { try { dlg.dismiss(); } catch (Exception ignored) {} return; }
                 if (busy == dlg) closeBusy(); else try { dlg.dismiss(); } catch (Exception ignored) {}
-                if (isFinishing()) return;
                 if (fe != null) new AlertDialog.Builder(this).setMessage(Loc.s(R.string.s22) + fe).setPositiveButton(Loc.s(R.string.s23), null).show();
                 else done.ok(fr);
             });
@@ -562,7 +617,13 @@ abstract class DataLayer extends UiKit {
     }
     void saveShifts(String k, List<int[]> l) { saveShifts(k, l, true); }
     void saveShifts(String k, List<int[]> l, boolean notify) {
-        String enc = ShiftStore.encode(l);
+        // the day as he sees it holds only this roster's shifts: another roster's shifts on the same date are kept
+        // exactly as they are, never dropped by a save made here (item 8)
+        List<Integer> mine = hids();
+        List<int[]> keep = new ArrayList<>(l);
+        for (int[] x : ShiftStore.parseAll(db().getDay(pre(), k)))
+            if (!off(x[0]) && !mine.contains(x[1]) && allHids().contains(x[1])) keep.add(x);
+        String enc = ShiftStore.encode(keep);
         db().putDay(pre(), k, enc);
         synchronized (parseCache) { parseCache.remove(pre() + k); }
         if (notify) syncOut();

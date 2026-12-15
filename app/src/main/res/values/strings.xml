@@ -425,7 +425,7 @@
   <string name="sb_back">"Back"</string>
   <string name="sb_hospitals">"Hospitals"</string>
   <string name="sb_add">"Add"</string>
-  <string name="sb_hosp_max">"Eight hospitals is the limit"</string>
+  <string name="sb_hosp_max">"A roster holds four hospitals. You can start another roster from the top."</string>
   <string name="sb_palette">"Colour of the selected hospital in the roster"</string>
   <string name="sb_no_hosp">"No hospitals yet. Tap Add."</string>
   <string name="sb_delete">"Delete hospital"</string>
@@ -605,4 +605,13 @@
   <string name="wish_none">"%1$s, no target set"</string>
   <string name="roster_end">"Ends"</string>
   <string name="roster_end_of">"End hour of %1$s"</string>
+  <string name="restore_interrupted">"The restore was cut off before it finished, so your roster and settings are back exactly as they were before it."</string>
+  <string name="roster_n">"Roster %1$s"</string>
+  <string name="sb_hosp_records">"No room for another hospital on this phone (ten across all rosters). Delete one you no longer need first."</string>
+  <string name="roster_pick">"Rosters"</string>
+  <string name="roster_hosp_count">"%1$s hospitals"</string>
+  <string name="roster_now">"Now showing %1$s"</string>
+  <string name="roster_new">"New roster"</string>
+  <string name="roster_rename">"Rename this roster"</string>
+  <string name="roster_switch_cd">"%1$s, tap to switch roster"</string>
 </resources>
