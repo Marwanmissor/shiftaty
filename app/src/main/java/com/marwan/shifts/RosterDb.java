@@ -386,6 +386,29 @@ final class RosterDb extends SQLiteOpenHelper {
     }
 
     /** Delete a hospital's work shifts (both layers) and their notes. Off/leave rows are kept. */
+    /**
+     * Moves every shift and note of one record to another, in one transaction. A clash on the same day and kind
+     * (or the same note day) stops the whole move: nothing is merged silently. Returns the clashing date or null.
+     */
+    synchronized String moveHospital(int from, int to) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            String clash = null;
+            Cursor c = db.rawQuery("SELECT s1.date FROM shifts s1 JOIN shifts s2 ON s1.layer=s2.layer AND s1.date=s2.date AND s1.kind=s2.kind WHERE s1.hosp=? AND s2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
+            try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
+            if (clash == null) {
+                c = db.rawQuery("SELECT n1.date FROM notes n1 JOIN notes n2 ON n1.date=n2.date AND n1.kind=n2.kind WHERE n1.hosp=? AND n2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
+                try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
+            }
+            if (clash != null) return clash;
+            db.execSQL("UPDATE shifts SET hosp=? WHERE hosp=?", new Object[]{to, from});
+            db.execSQL("UPDATE notes SET hosp=? WHERE hosp=?", new Object[]{to, from});
+            db.setTransactionSuccessful();
+            return null;
+        } finally { db.endTransaction(); }
+    }
+
     synchronized void removeHospital(int h) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();

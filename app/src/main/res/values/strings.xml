@@ -624,4 +624,6 @@
     <string name="chooser_delete_title">Delete these hospitals?</string>
     <string name="chooser_delete_body">Every shift in them will be deleted, and this cannot be undone.</string>
     <string name="chooser_moved">Moved to another roster.</string>
+    <string name="track_assigned">Assigned</string>
+    <string name="track_special">Private</string>
 </resources>

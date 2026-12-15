@@ -101,6 +101,11 @@ abstract class DataLayer extends UiKit {
      * words translated and the rest spelled phonetically, else the Arabic name itself rather than blank.
      */
     String hospName(int i) {
+        if (isTrack(i)) return hospName(parentOf(i)) + " \u00B7 " + trackName(i);
+        if (trackOf(i) >= 0) return hospNameBase(i) + " \u00B7 " + trackName(i);
+        return hospNameBase(i);
+    }
+    private String hospNameBase(int i) {
         String a = sp.getString("h" + i, "").trim(), e = sp.getString("he" + i, "").trim();
         if (Loc.en) {
             if (e.length() > 0) return e;
@@ -242,7 +247,8 @@ abstract class DataLayer extends UiKit {
      * is none of the three reads as the default, so every screen agrees on it instead of each keeping its own guess.
      */
     int unitOf(int h) {
-        int u = h >= 0 && h < MAX_IDS ? sp.getInt("htu_" + h, UNIT_H) : UNIT_H;
+        // a track has no unit of its own: it shares its hospital's (item 7a)
+        int u = h >= 0 && h < MAX_IDS ? sp.getInt("htu_" + parentOf(h), UNIT_H) : UNIT_H;
         return u == 18 || u == 24 ? u : UNIT_H;
     }
     /**
@@ -419,7 +425,8 @@ abstract class DataLayer extends UiKit {
         sp.edit().putString("hs_" + h + "_" + key(periodStart()), t.store()).putString("hsl_" + h, t.store()).apply();
     }
     /** What one shift is worth at a hospital. It only converts: the count he typed stays what he typed (rule 3). */
-    void setUnit(int h, int unit) {
+    void setUnit(int h0, int unit) {
+        int h = parentOf(h0);
         freezeTargets(h);
         double wl = weekLimitShifts(h);
         int u = unit == 18 || unit == 24 ? unit : UNIT_H;
@@ -667,11 +674,35 @@ abstract class DataLayer extends UiKit {
     java.util.TreeSet<String> selected = new java.util.TreeSet<>();
     int hospText(int h) { return txtOn(hospColor(h)); }
     int scText(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER) : hospText(s[1]); }
-    int hospColor(int h) { return matte(sp.getInt("hc" + h, PALETTE[h % PALETTE.length])); }
+    int hospColor(int h) { int p = parentOf(h); return matte(sp.getInt("hc" + p, PALETTE[p % PALETTE.length])); }
     int fillOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? HDR : AMBER) : hospColor(s[1]); }
     int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? TXT : Color.BLACK) : inkOnSolid(hospColor(s[1])); }
     String kindLbl(int[] s) { return KIND_NAME[s[0]] + (!reqMode && s.length > 2 ? stMarks(s[2]) : ""); }
 
+    /** The record of a second track of this hospital, or -1 when it has only one. */
+    int trackOf(int h) {
+        for (int t : allHids()) if (t != h && isTrack(t) && parentOf(t) == h) return t;
+        return -1;
+    }
+    /** Name of a track: «تكليف» for the first, «خاص» for the second, unless he renamed it. */
+    String trackName(int h) {
+        String n = sp.getString("tn" + h, "").trim();
+        if (n.length() > 0) return n;
+        return isTrack(h) ? Loc.s(R.string.track_special) : Loc.s(R.string.track_assigned);
+    }
+    /** Adds a second track right after its hospital. Returns the new record id, or -1 when none is free. */
+    int addTrack(int parent) {
+        int nid = freeHid();
+        if (nid < 0 || trackOf(parent) >= 0 || isTrack(parent)) return -1;
+        List<Integer> all = new ArrayList<>(allHids());
+        all.add(all.indexOf(parent) + 1, nid);
+        SharedPreferences.Editor e = sp.edit();
+        putHids(e, all);
+        e.putInt("hp" + nid, parent).putInt("hr" + nid, rosterOf(parent)).putString("tn" + nid, "").apply();
+        hidsC = null;
+        dbChanged();
+        return nid;
+    }
     /** Parent record of a work track; a hospital that is not a track is its own parent. */
     int parentOf(int h) { return sp.getInt("hp" + h, h); }
     boolean isTrack(int h) { return parentOf(h) != h; }
