@@ -150,12 +150,22 @@ class Quick {
         return MainActivity.KIND_NAME[kind] + "\n" + MainActivity.ar(hosp + 1);
     }
 
+    /** The hospitals in order, each followed by its second track when it has one: the records a shift can be entered with. */
+    static List<Integer> hospitalChips(DataLayer a) {
+        List<Integer> r = new ArrayList<>();
+        for (int h : a.hospitals()) {
+            r.add(h);
+            if (a.trackOf(h) >= 0) r.add(a.trackOf(h));
+        }
+        return r;
+    }
+
     void patternDialog() {
         int[][] saved = PatternStore.decode(a.sp.getString("pattern", DEFAULT_PATTERN));
         if (saved == null) saved = PatternStore.decode(DEFAULT_PATTERN);
         final int[] kinds = new int[PatternStore.MAX], hosps = new int[PatternStore.MAX];
         final int[] len = {saved[0].length};
-        List<Integer> hs = a.hids();
+        List<Integer> hs = hospitalChips(a);
         for (int i = 0; i < PatternStore.MAX; i++) {
             kinds[i] = i < len[0] ? saved[0][i] : PatternStore.SKIP;
             hosps[i] = i < len[0] ? saved[1][i] : 0;
@@ -182,7 +192,7 @@ class Quick {
                 cell.setContentDescription(Loc.s(R.string.s233) + MainActivity.ar(i + 1) + Loc.s(R.string.s234) + (skip ? Loc.s(R.string.s230) : MainActivity.KIND_NAME[kinds[i]]));
                 cell.setOnClickListener(v -> { kinds[fi] = PatternStore.next(kinds[fi]); redraw[0].run(); });
                 cell.setOnLongClickListener(v -> {
-                    List<Integer> h2 = a.hids();
+                    List<Integer> h2 = hospitalChips(a);
                     if (h2.size() < 2 || kinds[fi] == PatternStore.SKIP || ShiftStore.off(kinds[fi])) return true;
                     int pos = h2.indexOf(hosps[fi]);
                     hosps[fi] = h2.get((pos + 1) % h2.size());

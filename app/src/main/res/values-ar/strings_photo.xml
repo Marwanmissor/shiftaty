@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="photo_change">"غيّر الصورة"</string>
+  <string name="photo_delete">"امسح"</string>
+  <string name="photo_close">"إغلاق"</string>
+  <string name="photo_cancel">"إلغاء"</string>
+  <string name="photo_delete_confirm">"تمسح هذه الصورة؟ لا يمكن التراجع عن هذا."</string>
+  <string name="photo_not_image">"هذا الملف ليس صورة."</string>
+  <string name="photo_save_failed">"تعذّر حفظ الصورة."</string>
+</resources>

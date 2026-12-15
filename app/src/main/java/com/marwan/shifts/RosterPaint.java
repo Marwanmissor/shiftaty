@@ -1,0 +1,278 @@
+package com.marwan.shifts;
+
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.DashPathEffect;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+
+/**
+ * The roster as a picture: the calendar grid with its shift chips, the per-hospital cards (name, roster against the
+ * target, coverage, attendance), and the story card. Pure drawing over a Model; no hour figures are drawn here.
+ */
+final class RosterPaint {
+    private RosterPaint() {}
+
+    /** One cell of the grid. A cell outside the period has inPeriod false and draws grey. */
+    static final class Day {
+        int dom;
+        boolean inPeriod;
+        List<int[]> shifts = new ArrayList<>();
+        boolean future;
+    }
+
+    /** One hospital's card. */
+    static final class Card {
+        String name;
+        int color;
+        Attendance at;
+    }
+
+    /**
+     * Everything the picture needs, read once from the screen's state. hospName and hospColor are indexed by
+     * hospital id so a chip can take its colour and mark (added beyond the first brief: chips need them).
+     */
+    static final class Model {
+        String title, sub, date, legend;
+        List<Day> days = new ArrayList<>();
+        int lead;
+        List<Card> cards = new ArrayList<>();
+        boolean wishes;
+        final String[] hospName = new String[10];
+        final int[] hospColor = new int[10];
+    }
+
+    static Model of(MainActivity a) {
+        Calendar ps = a.periodStart(), pe = a.periodEnd(), td = a.today();
+        Model m = new Model();
+        m.title = a.exportTitle();
+        m.sub = ps.get(Calendar.DAY_OF_MONTH) + " " + UiKit.MONTHS[ps.get(Calendar.MONTH)] + " - "
+                + pe.get(Calendar.DAY_OF_MONTH) + " " + UiKit.MONTHS[pe.get(Calendar.MONTH)] + " " + pe.get(Calendar.YEAR);
+        m.date = td.get(Calendar.DAY_OF_MONTH) + " " + UiKit.MONTHS[td.get(Calendar.MONTH)] + " " + td.get(Calendar.YEAR);
+        m.legend = ExportLayer.legend();
+        m.wishes = a.reqMode;
+        m.lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        for (int i = 0; i < m.lead; i++) m.days.add(new Day());
+        String todayKey = MainActivity.key(td);
+        Calendar c = (Calendar) ps.clone();
+        while (!c.after(pe)) {
+            String k = MainActivity.key(c);
+            Day d = new Day();
+            d.dom = c.get(Calendar.DAY_OF_MONTH);
+            d.inPeriod = true;
+            d.shifts = new ArrayList<>(a.shiftsOn(k));
+            d.future = k.compareTo(todayKey) > 0;
+            m.days.add(d);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        // whole weeks, at least five rows, so the grid never changes its height between months
+        while (m.days.size() < 35 || m.days.size() % 7 != 0) m.days.add(new Day());
+        for (int h = 0; h < 10; h++) { m.hospName[h] = a.hospName(h); m.hospColor[h] = a.hospColor(h); }
+        PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
+        for (int h : a.hids()) {
+            Card cd = new Card();
+            cd.name = a.hospName(h);
+            cd.color = a.hospColor(h);
+            cd.at = Attendance.of(g, h, a.target(h));
+            m.cards.add(cd);
+        }
+        return m;
+    }
+
+    /** A4 landscape at W by H: the calendar on one side, the cards column on the other when cards is true. */
+    static void page(Canvas cv, float W, float H, Model m, boolean cards) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        cv.drawColor(Color.WHITE);
+        float u = W / 842f, mg = 28 * u;
+        boolean rtl = Loc.rtl;
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setFakeBoldText(true); p.setColor(0xFF101828);
+        text(cv, p, m.title, W / 2, mg + 14 * u, W - 2 * mg, 24 * u);
+        p.setFakeBoldText(false); p.setColor(0xFF6B7280);
+        text(cv, p, m.sub, W / 2, mg + 33 * u, W - 2 * mg, 10 * u);
+        float top = mg + 56 * u, bottom = H - mg - 22 * u, gap = 14 * u;
+        int n = m.cards.size();
+        float cardsW = cards && n > 0 ? (n <= 4 ? 220 * u : 380 * u) : 0;
+        float calW = W - 2 * mg - (cardsW > 0 ? cardsW + gap : 0);
+        float calX0 = rtl ? mg + cardsW + gap : mg;
+        calendar(cv, p, m, calX0, top, calW, bottom - top, u, rtl, 0xFF111827, 0xFFD1D5DB, 0xFFE5E7EB);
+        if (cardsW > 0) {
+            float cardsX0 = rtl ? mg : W - mg - cardsW;
+            int cols = n <= 4 ? 1 : 2;
+            int rowsC = (n + cols - 1) / cols;
+            float cardW = (cardsW - (cols - 1) * gap) / cols;
+            float cardH = Math.min(130 * u, (bottom - top - (rowsC - 1) * gap) / rowsC);
+            for (int i = 0; i < n; i++) {
+                int col = i % cols, row = i / cols;
+                float x0 = rtl ? cardsX0 + (cols - 1 - col) * (cardW + gap) : cardsX0 + col * (cardW + gap);
+                drawCard(cv, p, m.cards.get(i), x0, top + row * (cardH + gap), cardW, cardH, u, m.wishes);
+            }
+        }
+        p.setFakeBoldText(false); p.setColor(0xFF9CA3AF);
+        text(cv, p, m.legend, W / 2, H - mg + 6 * u, W - 2 * mg, 8 * u);
+    }
+
+    /** A 1080 by 1920 story. Nothing is drawn in the top or the bottom 250 px. */
+    static void story(Canvas cv, Model m, int[] pal) {
+        final float W = 1080, H = 1920;
+        int bg = pick(pal, 0, 0xFFFFFFFF), ink = pick(pal, 1, 0xFF101828), acc = pick(pal, 2, 0xFF2F6B47);
+        cv.drawColor(bg);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setFakeBoldText(true); p.setColor(ink);
+        text(cv, p, m.title, W / 2, 330, 960, 60);
+        p.setFakeBoldText(false); p.setColor(mix(ink, 0.4f));
+        text(cv, p, m.sub, W / 2, 400, 960, 34);
+        p.setStyle(Paint.Style.FILL); p.setColor(acc);
+        cv.drawRect(W / 2 - 60, 420, W / 2 + 60, 426, p);
+        // the band between the two 250 px margins
+        calendar(cv, p, m, 40, 460, W - 80, 1140, 2f, Loc.rtl, ink, mix(ink, 0.7f), mix(ink, 0.9f));
+    }
+
+    private static void calendar(Canvas cv, Paint p, Model m, float x0, float y0, float w, float h, float u,
+                                 boolean rtl, int ink, int line, int offFill) {
+        int rows = Math.max(5, (m.days.size() + 6) / 7);
+        float hdrH = 16 * u, cellW = w / 7, cellH = (h - hdrH) / rows;
+        p.setStyle(Paint.Style.FILL);
+        for (int col = 0; col < 7; col++) {
+            float cx0 = rtl ? x0 + w - (col + 1) * cellW : x0 + col * cellW;
+            p.setFakeBoldText(true); p.setColor(ink);
+            p.setTextAlign(Paint.Align.CENTER);
+            text(cv, p, UiKit.DAYS[col], cx0 + cellW / 2, y0 + hdrH / 2, cellW * 0.9f, 9 * u);
+        }
+        for (int i = 0; i < m.days.size(); i++) {
+            Day d = m.days.get(i);
+            int row = i / 7, col = i % 7;
+            float cx0 = rtl ? x0 + w - (col + 1) * cellW : x0 + col * cellW;
+            float cy0 = y0 + hdrH + row * cellH;
+            float cx1 = cx0 + cellW, cy1 = cy0 + cellH;
+            if (!d.inPeriod) {
+                p.setStyle(Paint.Style.FILL); p.setColor(offFill);
+                cv.drawRect(cx0, cy0, cx1, cy1, p);
+                continue;
+            }
+            p.setStyle(Paint.Style.FILL); p.setFakeBoldText(false); p.setColor(ink);
+            p.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
+            float nx = rtl ? cx1 - 4 * u : cx0 + 4 * u;
+            text(cv, p, String.valueOf(d.dom), nx, cy0 + 9 * u, cellW * 0.4f, 9 * u);
+            p.setTextAlign(Paint.Align.CENTER);
+            int n = d.shifts.size();
+            if (n == 0) continue;
+            float top = cy0 + 14 * u, area = cy1 - 3 * u - top;
+            float chipH = (area - (n - 1) * 2 * u) / n;
+            for (int j = 0; j < n; j++) {
+                float ty = top + j * (chipH + 2 * u);
+                chip(cv, p, cx0 + 3 * u, ty, cx1 - 3 * u, ty + chipH, d.shifts.get(j), m, u, d.future, ink);
+            }
+        }
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.6f * u); p.setColor(line);
+        for (int r = 0; r <= rows; r++) cv.drawLine(x0, y0 + hdrH + r * cellH, x0 + w, y0 + hdrH + r * cellH, p);
+        for (int c = 0; c <= 7; c++) cv.drawLine(x0 + c * cellW, y0, x0 + c * cellW, y0 + h, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    /** One shift. Leave and absence are white and dashed; a future shift is a pale fill with a border. */
+    private static void chip(Canvas cv, Paint p, float x0, float y0, float x1, float y1, int[] s, Model m, float u,
+                             boolean future, int ink) {
+        int k = s[0], h = s.length > 1 ? s[1] : -1, st = s.length > 2 ? s[2] : 0;
+        boolean leave = ShiftStore.isLeave(st), absent = ShiftStore.isAbsent(st);
+        RectF rf = new RectF(x0, y0, x1, y1);
+        float r = 3 * u;
+        p.setTextAlign(Paint.Align.CENTER);
+        if (ShiftStore.off(k) || leave || absent) {
+            String word = absent ? Loc.s(R.string.out_absent) : leave ? Loc.s(R.string.out_leave) : "";
+            String label = word.isEmpty() ? UiKit.KIND_NAME[k] : ShiftStore.off(k) ? word : UiKit.KIND_NAME[k] + " " + word;
+            p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF);
+            cv.drawRoundRect(rf, r, r, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.9f * u); p.setColor(0xFF6B7280);
+            p.setPathEffect(new DashPathEffect(new float[]{3 * u, 2 * u}, 0));
+            cv.drawRoundRect(rf, r, r, p);
+            p.setPathEffect(null);
+            p.setStyle(Paint.Style.FILL); p.setFakeBoldText(false); p.setColor(0xFF374151);
+            text(cv, p, label, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 - 4 * u, Math.min(11 * u, (y1 - y0) * 0.6f));
+            return;
+        }
+        int hc = h >= 0 && h < 10 ? m.hospColor[h] : 0xFF9CA3AF;
+        String mark = h >= 0 && h < 10 ? mark(m.hospName[h]) : "";
+        String label = UiKit.KIND_NAME[k] + (mark.isEmpty() ? "" : " " + mark);
+        p.setStyle(Paint.Style.FILL);
+        int ink2;
+        if (future) {
+            p.setColor(Color.argb(115, Color.red(hc), Color.green(hc), Color.blue(hc)));
+            cv.drawRoundRect(rf, r, r, p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1 * u); p.setColor(deep(hc));
+            cv.drawRoundRect(rf, r, r, p);
+            ink2 = deep(hc);
+        } else {
+            p.setColor(hc);
+            cv.drawRoundRect(rf, r, r, p);
+            ink2 = UiKit.inkOnSolid(hc);
+        }
+        p.setStyle(Paint.Style.FILL); p.setFakeBoldText(true); p.setColor(ink2);
+        text(cv, p, label, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 - 4 * u, Math.min(13 * u, (y1 - y0) * 0.6f));
+    }
+
+    private static void drawCard(Canvas cv, Paint p, Card c, float x0, float y0, float w, float h, float u, boolean wishes) {
+        float x1 = x0 + w;
+        RectF rf = new RectF(x0, y0, x1, y0 + h);
+        p.setStyle(Paint.Style.FILL); p.setColor(mix(c.color, 0.88f));
+        cv.drawRoundRect(rf, 8 * u, 8 * u, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1 * u); p.setColor(deep(c.color));
+        cv.drawRoundRect(rf, 8 * u, 8 * u, p);
+        p.setStyle(Paint.Style.FILL);
+        Attendance at = c.at;
+        float cx = (x0 + x1) / 2, cw = w - 10 * u;
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setFakeBoldText(true); p.setColor(0xFF374151);
+        text(cv, p, c.name, cx, y0 + 16 * u, cw, 12 * u);
+        // roster over target as one big figure; with no target there is no slash, only the roster
+        String big = at.target.isSet() ? DataLayer.unitNum(at.roster) + " / " + DataLayer.unitNum(at.target.value())
+                : DataLayer.unitNum(at.roster);
+        p.setColor(0xFF111827);
+        text(cv, p, big, cx, y0 + 44 * u, cw, 24 * u);
+        p.setFakeBoldText(false);
+        // the coverage line carries its own sign and words, so it never relies on colour alone
+        p.setColor(!at.target.isSet() ? 0xFF6B7280 : at.coverage() >= 0 ? 0xFF2F6B47 : 0xFFA3262A);
+        text(cv, p, DataLayer.coverageLine(at), cx, y0 + 62 * u, cw, 9.5f * u);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.8f * u); p.setColor(0xFF9CA3AF);
+        p.setPathEffect(new DashPathEffect(new float[]{4 * u, 3 * u}, 0));
+        cv.drawLine(x0 + 10 * u, y0 + 74 * u, x1 - 10 * u, y0 + 74 * u, p);
+        p.setPathEffect(null);
+        p.setStyle(Paint.Style.FILL);
+        if (!wishes) {
+            p.setFakeBoldText(true); p.setColor(0xFF111827);
+            text(cv, p, DataLayer.attendedLine(at), cx, y0 + 92 * u, cw, 10.5f * u);
+        }
+    }
+
+    private static String mark(String name) {
+        if (name == null) return "";
+        String t = name.trim();
+        if (t.isEmpty()) return "";
+        String[] parts = t.split("\\s+");
+        String last = parts[parts.length - 1];
+        return last.substring(0, Character.charCount(last.codePointAt(0)));
+    }
+
+    private static int pick(int[] pal, int i, int def) { return pal != null && pal.length > i ? pal[i] : def; }
+
+    /** Draws text centred on cx, shrinking until it fits maxW, with Latin digits as the page prints them. */
+    private static void text(Canvas cv, Paint p, String t, float cx, float cy, float maxW, float size) {
+        String s = Extras.latinDigits(t == null ? "" : t);
+        p.setTextSize(size);
+        while (p.measureText(s) > maxW && size > 4) { size -= 0.5f; p.setTextSize(size); }
+        cv.drawText(s, cx, cy + size * 0.35f, p);
+    }
+
+    private static int mix(int c, float t) {
+        return Color.rgb((int) (Color.red(c) * (1 - t) + 255 * t), (int) (Color.green(c) * (1 - t) + 255 * t),
+                (int) (Color.blue(c) * (1 - t) + 255 * t));
+    }
+
+    private static int deep(int c) {
+        return Color.rgb((int) (Color.red(c) * 0.72), (int) (Color.green(c) * 0.72), (int) (Color.blue(c) * 0.72));
+    }
+}

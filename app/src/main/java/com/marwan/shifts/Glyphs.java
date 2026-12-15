@@ -16,7 +16,8 @@ final class Glyphs {
 
     static final int CYCLE = 0, COPY = 1, COMPARE = 2, SWAP = 3, WALLET = 4, UMBRELLA = 5,
             DOC = 6, PHONE = 7, SHARE = 8, SAVE = 9, PALETTE = 10, GEAR = 11, BUILDING = 12, CALENDAR = 13,
-            TARGET = 14, BELL = 15, DATABASE = 16, TRASH = 17, BACK = 18, CHECK = 19, CLOCK = 20, MOON = 21, PLUS = 22, QR = 23;
+            TARGET = 14, BELL = 15, DATABASE = 16, TRASH = 17, BACK = 18, CHECK = 19, CLOCK = 20, MOON = 21, PLUS = 22, QR = 23,
+            BEADS = 24, TEAM = 25, CAMERA = 26, CHECKLIST = 27;
 
     static class Icon extends View {
         final int kind, color;
@@ -236,6 +237,45 @@ final class Glyphs {
                     cut.addCircle(15.2f * u, 9.2f * u, 6.4f * u, android.graphics.Path.Direction.CW);
                     path.op(cut, android.graphics.Path.Op.DIFFERENCE);
                     cv.drawPath(path, p);
+                    break;
+                }
+                case BEADS: { // six beads on a ring with a tassel below
+                    float[][] pts = {{12, 5}, {18.1f, 8.5f}, {18.1f, 15.5f}, {12, 19}, {5.9f, 15.5f}, {5.9f, 8.5f}};
+                    for (float[] q : pts) cv.drawCircle(q[0] * u, q[1] * u, 1.9f * u, p);
+                    cv.drawLine(12 * u, 20.9f * u, 12 * u, 22.5f * u, p);
+                    break;
+                }
+                case TEAM: { // two figures, the second one behind
+                    cv.drawCircle(9 * u, 8.5f * u, 3 * u, p);
+                    r.set(3.5f * u, 12 * u, 14.5f * u, 21 * u);
+                    cv.drawArc(r, 180, 180, false, p);
+                    cv.drawLine(3.5f * u, 21 * u, 14.5f * u, 21 * u, p);
+                    cv.drawCircle(17 * u, 9.5f * u, 2.3f * u, p);
+                    r.set(14.5f * u, 13.5f * u, 21.5f * u, 19.5f * u);
+                    cv.drawArc(r, 200, 140, false, p);
+                    break;
+                }
+                case CAMERA: {
+                    r.set(3 * u, 7 * u, 21 * u, 19.5f * u);
+                    cv.drawRoundRect(r, 2.8f * u, 2.8f * u, p);
+                    path.reset();
+                    path.moveTo(8 * u, 7 * u); path.lineTo(9.5f * u, 4.6f * u);
+                    path.lineTo(14.5f * u, 4.6f * u); path.lineTo(16 * u, 7 * u);
+                    cv.drawPath(path, p);
+                    cv.drawCircle(12 * u, 13.2f * u, 3.4f * u, p);
+                    break;
+                }
+                case CHECKLIST: {
+                    path.reset();
+                    path.moveTo(3.5f * u, 6.8f * u); path.lineTo(5f * u, 8.3f * u); path.lineTo(7.6f * u, 5.5f * u);
+                    cv.drawPath(path, p);
+                    cv.drawLine(11 * u, 6.8f * u, 20.5f * u, 6.8f * u, p);
+                    r.set(3.5f * u, 10.8f * u, 7.5f * u, 14.8f * u);
+                    cv.drawRoundRect(r, 1f * u, 1f * u, p);
+                    cv.drawLine(11 * u, 12.8f * u, 20.5f * u, 12.8f * u, p);
+                    r.set(3.5f * u, 16.8f * u, 7.5f * u, 20.8f * u);
+                    cv.drawRoundRect(r, 1f * u, 1f * u, p);
+                    cv.drawLine(11 * u, 18.8f * u, 20.5f * u, 18.8f * u, p);
                     break;
                 }
                 case QR: {

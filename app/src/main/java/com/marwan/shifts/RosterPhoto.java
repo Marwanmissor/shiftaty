@@ -1,0 +1,322 @@
+package com.marwan.shifts;
+
+import android.app.Activity;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
+import android.net.Uri;
+import android.os.Build;
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+import org.json.JSONObject;
+
+/**
+ * One photo of a roster month per hospital (plan 4, CORE-4). A photo lives at filesDir/photos/<hospital>_<yyyy-MM>.jpg,
+ * where the month is the period's start. Backup carries the photos in a zip next to shifts.json; restore unpacks them
+ * into photos.new and swaps them in only once the roster and the settings are committed (see ExportLayer).
+ */
+final class RosterPhoto {
+    static final int REQ_PICK = 79;
+    static final int MAX_SIDE = 1600;
+    static final int JPEG_QUALITY = 85;
+    static final long JSON_CAP = 1500000L, PHOTO_CAP = 3000000L;
+    static final int MAX_PHOTOS = 400;
+    /** The name a backup photo must have, both when written and when restored. Nothing else is read from a zip. */
+    static final Pattern NAME = Pattern.compile("[0-9]{1,2}_\\d{4}-\\d{2}\\.jpg");
+    static final Pattern ENTRY = Pattern.compile("photos/([0-9]{1,2}_\\d{4}-\\d{2}\\.jpg)");
+
+    /** The hospital and month of the photo being picked or viewed, kept in statics so a result can find them again. */
+    static int pendingHospital = -1;
+    static String pendingMonth = null;
+
+    private RosterPhoto() {}
+
+    // ---------- where things live ----------
+    static File photos(Context c) { return new File(c.getFilesDir(), "photos"); }
+    static File staging(Context c) { return new File(c.getFilesDir(), "photos.new"); }
+    static File old(Context c) { return new File(c.getFilesDir(), "photos.old"); }
+
+    static File file(Context c, int hospital, String month) {
+        if (hospital < 0 || hospital > 99 || month == null || !month.matches("\\d{4}-\\d{2}"))
+            throw new IllegalArgumentException("photo " + hospital + " " + month);
+        return new File(photos(c), hospital + "_" + month + ".jpg");
+    }
+
+    /** The photo files a backup carries, in name order, at most MAX_PHOTOS. */
+    static File[] list(Context c) {
+        File[] fs = photos(c).listFiles();
+        if (fs == null) return new File[0];
+        List<File> out = new ArrayList<>();
+        for (File f : fs) if (f.isFile() && NAME.matcher(f.getName()).matches()) out.add(f);
+        java.util.Collections.sort(out, Comparator.comparing(File::getName));
+        return out.size() > MAX_PHOTOS ? out.subList(0, MAX_PHOTOS).toArray(new File[0]) : out.toArray(new File[0]);
+    }
+
+    static boolean hasPhotos(Context c) { return list(c).length > 0; }
+
+    /** Removes every photo of one hospital. Called when the hospital is deleted. */
+    static void deleteAll(Context c, int hospital) {
+        File[] fs = photos(c).listFiles();
+        if (fs == null) return;
+        String prefix = hospital + "_";
+        for (File f : fs) if (f.getName().startsWith(prefix) && f.getName().endsWith(".jpg")) f.delete();
+    }
+
+    // ---------- taking a photo ----------
+    /**
+     * Opens the viewer when a photo exists for this hospital and month, otherwise goes straight to the picker. Call it
+     * from the settings lane's hospital row.
+     */
+    static void open(MainActivity a, int hospital, String month) {
+        if (hospital < 0 || hospital > 99 || month == null || !month.matches("\\d{4}-\\d{2}")) return;
+        pendingHospital = hospital;
+        pendingMonth = month;
+        File f = file(a, hospital, month);
+        if (f.isFile()) PhotoViewer.show(a, hospital, month, f);
+        else pick(a, hospital, month);
+    }
+
+    static void pick(MainActivity a, int hospital, String month) {
+        pendingHospital = hospital;
+        pendingMonth = month;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("image/*");
+        a.startActivityForResult(i, REQ_PICK);
+    }
+
+    /** Called from MainActivity.onActivityResult for REQ_PICK. The decode runs off the main thread. */
+    static void onPicked(final MainActivity a, int res, Intent data) {
+        final int h = pendingHospital;
+        final String m = pendingMonth;
+        if (res != Activity.RESULT_OK || data == null || data.getData() == null || m == null) return;
+        final Uri uri = data.getData();
+        a.work(() -> save(a, uri, h, m), r -> open(a, h, m));
+    }
+
+    /** Decodes, scales to MAX_SIDE on the longest side, applies the EXIF rotation and writes a JPEG atomically. */
+    static File save(Context c, Uri uri, int hospital, String month) throws IOException {
+        ContentResolver cr = c.getContentResolver();
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        try (InputStream is = cr.openInputStream(uri)) {
+            if (is == null) throw new IOException(Loc.s(R.string.photo_not_image));
+            BitmapFactory.decodeStream(is, null, o);
+        }
+        if (o.outWidth <= 0 || o.outHeight <= 0) throw new IOException(Loc.s(R.string.photo_not_image));
+        int longest = Math.max(o.outWidth, o.outHeight), sample = 1;
+        while (longest / (sample * 2) >= MAX_SIDE) sample *= 2;
+        BitmapFactory.Options d = new BitmapFactory.Options();
+        d.inSampleSize = sample;
+        Bitmap src;
+        try (InputStream is = cr.openInputStream(uri)) {
+            src = BitmapFactory.decodeStream(is, null, d);
+        }
+        if (src == null) throw new IOException(Loc.s(R.string.photo_not_image));
+        Matrix m = orientation(orientationOf(c, uri));
+        float s = Math.min(1f, (float) MAX_SIDE / Math.max(src.getWidth(), src.getHeight()));
+        if (s < 1f) m.postScale(s, s);
+        Bitmap bm = Bitmap.createBitmap(src, 0, 0, src.getWidth(), src.getHeight(), m, true);
+        if (bm != src) src.recycle();
+        File dir = photos(c);
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException(Loc.s(R.string.photo_save_failed));
+        File f = file(c, hospital, month), tmp = new File(f.getPath() + ".tmp");
+        try (FileOutputStream os = new FileOutputStream(tmp)) {
+            if (!bm.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, os)) throw new IOException(Loc.s(R.string.photo_save_failed));
+            os.getFD().sync();
+        } finally {
+            bm.recycle();
+        }
+        if (!tmp.renameTo(f)) { tmp.delete(); throw new IOException(Loc.s(R.string.photo_save_failed)); }
+        return f;
+    }
+
+    /** The EXIF orientation of a picked photo. The InputStream constructor exists from API 24; below that no rotation is applied. */
+    static int orientationOf(Context c, Uri uri) {
+        if (Build.VERSION.SDK_INT < 24) return ExifInterface.ORIENTATION_NORMAL;
+        try (InputStream is = c.getContentResolver().openInputStream(uri)) {
+            if (is == null) return ExifInterface.ORIENTATION_NORMAL;
+            return new ExifInterface(is).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+        } catch (Exception e) {
+            return ExifInterface.ORIENTATION_NORMAL;
+        }
+    }
+
+    static Matrix orientation(int o) {
+        Matrix m = new Matrix();
+        switch (o) {
+            case ExifInterface.ORIENTATION_ROTATE_90: m.postRotate(90); break;
+            case ExifInterface.ORIENTATION_ROTATE_180: m.postRotate(180); break;
+            case ExifInterface.ORIENTATION_ROTATE_270: m.postRotate(270); break;
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL: m.setScale(-1, 1); break;
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL: m.setScale(1, -1); break;
+            case ExifInterface.ORIENTATION_TRANSPOSE: m.setRotate(90); m.postScale(-1, 1); break;
+            case ExifInterface.ORIENTATION_TRANSVERSE: m.setRotate(270); m.postScale(-1, 1); break;
+            default: break;
+        }
+        return m;
+    }
+
+    // ---------- backup ----------
+    /** Writes shifts.json and every photo as photos/<name> into a zip, streamed. The caller closes the stream. */
+    static void writeZip(Context c, OutputStream os, String json) throws IOException {
+        ZipOutputStream z = new ZipOutputStream(os);
+        z.putNextEntry(new ZipEntry("shifts.json"));
+        z.write(json.getBytes("UTF-8"));
+        z.closeEntry();
+        byte[] buf = new byte[65536];
+        for (File f : list(c)) {
+            z.putNextEntry(new ZipEntry("photos/" + f.getName()));
+            try (InputStream in = new java.io.FileInputStream(f)) {
+                int n;
+                while ((n = in.read(buf)) != -1) z.write(buf, 0, n);
+            }
+            z.closeEntry();
+        }
+        z.finish();
+    }
+
+    // ---------- restore ----------
+    /**
+     * Reads a picked file: a zip (first two bytes "PK") has its photos unpacked into photos.new and its shifts.json
+     * returned as the data object; a plain JSON file is read as before. Nothing outside photos.new is written.
+     */
+    static Object readPicked(Context c, Uri uri) throws Exception {
+        InputStream is = c.getContentResolver().openInputStream(uri);
+        if (is == null) throw new IOException(Loc.s(R.string.s94));
+        try (InputStream in = is) {
+            return readStream(c, in);
+        }
+    }
+
+    static Object readStream(Context c, InputStream raw) throws Exception {
+        BufferedInputStream in = new BufferedInputStream(raw);
+        in.mark(2);
+        int b0 = in.read(), b1 = in.read();
+        in.reset();
+        try {
+            String text = b0 == 'P' && b1 == 'K' ? stageZip(c, in) : readCapped(in, JSON_CAP);
+            JSONObject o = new JSONObject(text);
+            if (!"shifts-planner".equals(o.optString("app"))) throw new IOException(Loc.s(R.string.s94));
+            return o.getJSONObject("data");
+        } catch (Exception e) {
+            discardStaged(c);
+            throw e;
+        }
+    }
+
+    /** Unpacks a zip into photos.new. Only shifts.json and names matching ENTRY are read; every other entry is skipped. */
+    static String stageZip(Context c, InputStream in) throws IOException {
+        File nw = staging(c);
+        deleteTree(nw);
+        if (!nw.mkdirs()) throw new IOException(Loc.s(R.string.photo_save_failed));
+        String json = null;
+        int count = 0;
+        try (ZipInputStream z = new ZipInputStream(in)) {
+            ZipEntry e;
+            while ((e = z.getNextEntry()) != null) {
+                String name = e.getName();
+                if (!e.isDirectory()) {
+                    if (name.equals("shifts.json")) {
+                        json = readCapped(z, JSON_CAP);
+                    } else {
+                        Matcher m = ENTRY.matcher(name);
+                        if (m.matches() && count < MAX_PHOTOS && copyCapped(z, new File(nw, m.group(1)), PHOTO_CAP)) count++;
+                    }
+                }
+                z.closeEntry();
+            }
+        }
+        if (json == null) throw new IOException(Loc.s(R.string.s94));
+        // no photos in the zip: nothing is staged, so the photos on the phone are left alone
+        if (count == 0) deleteTree(nw);
+        return json;
+    }
+
+    static String readCapped(InputStream in, long cap) throws IOException {
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        long tot = 0;
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            tot += n;
+            if (tot > cap) throw new IOException(Loc.s(R.string.s93));
+            bo.write(buf, 0, n);
+        }
+        return new String(bo.toByteArray(), "UTF-8");
+    }
+
+    /** Copies one zip entry to a file. A photo over the cap is skipped (its partial file removed) and reported as false. */
+    static boolean copyCapped(InputStream in, File f, long cap) throws IOException {
+        long tot = 0;
+        byte[] buf = new byte[8192];
+        try (FileOutputStream os = new FileOutputStream(f)) {
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                tot += n;
+                if (tot > cap) break;
+                os.write(buf, 0, n);
+            }
+        }
+        if (tot > cap) { f.delete(); return false; }
+        return true;
+    }
+
+    /** Removes photos.new. Called when a restore is refused, cancelled or fails. */
+    static void discardStaged(Context c) { deleteTree(staging(c)); }
+
+    /** Called once the settings are committed: photos -> photos.old, photos.new -> photos. Does nothing without staged photos. */
+    static void swapIn(Context c) throws IOException {
+        File nw = staging(c);
+        if (!nw.isDirectory()) return;
+        File p = photos(c), o = old(c);
+        deleteTree(o);
+        if (p.exists() && !p.renameTo(o)) throw new IOException(Loc.s(R.string.photo_save_failed));
+        if (!nw.renameTo(p)) throw new IOException(Loc.s(R.string.photo_save_failed));
+    }
+
+    /** Puts the photos from before a restore back: photos.old becomes photos again, photos.new is removed. */
+    static boolean putBack(Context c) {
+        File p = photos(c), o = old(c);
+        boolean ok = true;
+        if (o.isDirectory()) {
+            deleteTree(p);
+            ok = o.renameTo(p);
+        }
+        deleteTree(staging(c));
+        return ok;
+    }
+
+    /** After a restore is complete: the old photos are no longer needed. */
+    static void dropOld(Context c) { deleteTree(old(c)); }
+
+    /** At start-up with no journal: a leftover photos.old or photos.new is from a restore that finished or never started. */
+    static void tidy(Context c) {
+        deleteTree(staging(c));
+        deleteTree(old(c));
+    }
+
+    static void deleteTree(File f) {
+        if (f == null || !f.exists()) return;
+        File[] kids = f.listFiles();
+        if (kids != null) for (File k : kids) deleteTree(k);
+        f.delete();
+    }
+}

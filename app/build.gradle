@@ -24,8 +24,8 @@ android {
         applicationId 'com.marwan.shifts.v31'
         minSdk 21
         targetSdk 36
-        versionCode 69
-        versionName '4.4.14'
+        versionCode 70
+        versionName '4.9.1'
         buildConfigField 'String', 'GIT_HASH', '"' + gitShortHash + '"'
         buildConfigField 'String', 'BUILD_DATE', '"' + buildStamp + '"'
         buildConfigField 'String', 'UPDATE_REPO', '"Marwanmissor/shiftaty"'
@@ -50,7 +50,7 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
-            all { maxHeapSize = '1280m' }   // the screenshot renders need room for full-size bitmaps
+            all { maxHeapSize = '1280m'; forkEvery = 20 }   // the screenshot renders need room for full-size bitmaps
         }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }

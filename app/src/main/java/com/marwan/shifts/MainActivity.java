@@ -12,6 +12,11 @@ import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import java.util.Calendar;
+import android.widget.TextView;
+import android.widget.EditText;
+import android.content.SharedPreferences;
+import java.util.List;
+import java.util.ArrayList;
 
 /**
  * Hosts the four screens (اليوم / التقويم / إحصائيات / أدوات), the floating glass tab bar and the aurora
@@ -97,12 +102,13 @@ public class MainActivity extends DialogLayer {
                 .setNegativeButton(Loc.s(R.string.s215), (dd, w0) -> { RosterDb.reset(); recreate(); }).show();
             return;
         }
-        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids")) hidsC = null; } };
+        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
         applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
         ex = new Extras(this);
         qk = new Quick(this, ex);
         screens = new Screen[]{new TodayScreen(this), new CalendarScreen(this), new InsightsScreen(this), new ToolsScreen(this)};
+        boolean undone = undoInterruptedRestore();   // a restore cut off half way is put back first (item 5)
         migrate();
         swapRemindKeys();            // the two reminder switches were bound to each other's key, once
         migrateTargets(false);       // hospital targets were shifts in old versions, hours now
@@ -186,9 +192,14 @@ public class MainActivity extends DialogLayer {
 
         java.io.File exd = new java.io.File(getCacheDir(), "export");
         java.io.File[] oldF = exd.listFiles();
-        if (oldF != null) for (java.io.File f0 : oldF) if (System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
+        if (oldF != null) for (java.io.File f0 : oldF)
+            if (f0.getName().endsWith(".tmp") || System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
         listenForBack();
         render();
+        // an old install or backup can hold more than four hospitals in one roster: let him choose (item 6)
+        HospitalChooser.maybeShow(this);
+        if (undone) new android.app.AlertDialog.Builder(this).setMessage(Loc.s(R.string.restore_interrupted))
+                .setPositiveButton(Loc.s(R.string.s23), null).show();
         final Context appc = getApplicationContext();
         WORK.execute(() -> {
             try { Reminder.scheduleDaily(appc); Reminder.schedulePrayers(appc); Reminder.rescheduleAll(appc); Reminder.scheduleMidnight(appc); ShiftWidget.refresh(appc); } catch (Exception ignored) {}
@@ -841,12 +852,97 @@ public class MainActivity extends DialogLayer {
             if (settings == null) settings = new SettingsScreen(this);
             settings.build(root);
         } else {
+            // the roster's name sits above Today and the calendar, only when there is more than one (item 8)
+            if (tab <= 1) { View sw = rosterSwitcher(); if (sw != null) root.addView(sw); }
             screens[tab].build(root);
         }
         // the bar lights the section the screen belongs to, so a settings page lights أدوات rather than the tab
         // he happened to be on when he opened it
         if (tabBar != null) tabBar.setSelected(settingsOpen ? TAB_TOOLS : tab, false);
         if (curAnim) for (int q = 0; q < root.getChildCount(); q++) Glass.enter(root.getChildAt(q), q * 65);
+    }
+
+    // ---------- rosters (item 8) ----------
+    /** The switcher: the roster in front of him with ▾; nothing at all while there is only one roster. */
+    View rosterSwitcher() {
+        if (rosters().size() < 2) return null;
+        TextView t = tv(rosterName(activeRoster()) + "  \u25BE", 14, UiKit.ACC, true);
+        t.setPadding(dp(16), dp(10), dp(16), dp(4));
+        t.setMinHeight(dp(44));
+        t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        t.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
+        t.setOnClickListener(v -> rosterMenu());
+        pressFx(t);
+        return t;
+    }
+
+    /** Every roster with its hospital count, a new roster, and a new name for the one in front of him. */
+    void rosterMenu() {
+        LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(R.string.roster_pick), 17, UiKit.TXT, true));
+        final int cur = activeRoster();
+        for (final int r : rosters()) {
+            int n = 0;
+            for (int h : allHids()) if (rosterOf(h) == r) n++;
+            TextView row = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + Loc.f(R.string.roster_hosp_count, ar(n)),
+                    15, r == cur ? UiKit.ACC : UiKit.TXT, r == cur);
+            row.setPadding(dp(4), dp(12), dp(4), dp(12));
+            row.setOnClickListener(v -> {
+                dlg.dismiss();
+                if (r == cur) return;
+                switchRoster(r);
+                animNext = true; render();
+                android.widget.Toast.makeText(this, Loc.f(R.string.roster_now, rosterName(r)), android.widget.Toast.LENGTH_SHORT).show();
+            });
+            box.addView(row);
+        }
+        TextView nw = tv("+ " + Loc.s(R.string.roster_new), 15, UiKit.ACC, true);
+        nw.setPadding(dp(4), dp(12), dp(4), dp(12));
+        nw.setOnClickListener(v -> { dlg.dismiss(); newRoster(); });
+        box.addView(nw);
+        TextView rn = tv(Loc.s(R.string.roster_rename), 15, UiKit.TXT, false);
+        rn.setPadding(dp(4), dp(12), dp(4), dp(12));
+        rn.setOnClickListener(v -> { dlg.dismiss(); renameRoster(cur); });
+        box.addView(rn);
+        dlg.show();
+    }
+
+    /** A new roster starts with one empty hospital of its own and opens in Settings, so it is never empty. */
+    void newRoster() {
+        int nid = freeHid();
+        if (nid < 0) { android.widget.Toast.makeText(this, Loc.s(R.string.sb_hosp_records), android.widget.Toast.LENGTH_LONG).show(); return; }
+        List<Integer> rs = rosters();
+        int r = rs.get(rs.size() - 1) + 1;
+        List<Integer> all = new ArrayList<>(allHids());
+        all.add(nid);
+        SharedPreferences.Editor e = sp.edit();
+        putHids(e, all);
+        e.putString("h" + nid, "").putString("he" + nid, "").putInt("hr" + nid, r)
+                .putInt("hc" + nid, PALETTE[nid % PALETTE.length]).putInt("roster", r).apply();
+        switchRoster(r);
+        openSettings();
+    }
+
+    void renameRoster(final int r) {
+        LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(R.string.roster_rename), 17, UiKit.TXT, true));
+        final EditText f = field(sp.getString("rn" + r, ""), false);
+        f.setHint(rosterName(r));
+        box.addView(f);
+        TextView ok = tv(Loc.s(R.string.s23), 16, btnInk(UiKit.ACC), true);
+        ok.setGravity(Gravity.CENTER); ok.setBackground(btn(UiKit.ACC)); ok.setPadding(dp(8), dp(12), dp(8), dp(12));
+        ok.setOnClickListener(v -> {
+            String n = f.getText().toString().trim();
+            if (n.length() > 40) n = n.substring(0, 40);
+            sp.edit().putString("rn" + r, n).apply();
+            dlg.dismiss();
+            render();
+        });
+        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, -2); ol.topMargin = dp(12);
+        box.addView(ok, ol);
+        dlg.show();
     }
 
     View bar(double done, double planned, int tg) {

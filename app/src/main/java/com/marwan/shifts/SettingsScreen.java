@@ -499,10 +499,18 @@ class SettingsScreen {
         add.setOnClickListener(v -> addHospital());
         h.addView(add);
         c.addView(h);
+        // with two rosters or more, the card says which one is in front of him
+        if (a.rosters().size() >= 2) c.addView(txt(a.rosterName(a.activeRoster()), 10.5f, UiKit.MUTED, false));
 
-        final List<Integer> ids = a.hids();
+        // tracks are not listed as hospitals of their own: each row shows its track names under the hospital
+        final List<Integer> ids = a.hospitals();
         for (final int hid : ids) c.addView(hospRow(hid, ids.size() > 1));
         if (ids.isEmpty()) c.addView(txt(Loc.s(R.string.sb_no_hosp), UiKit.T_MICRO, UiKit.MUTED, false));
+        TextView newRoster = txt("+ " + Loc.s(R.string.track_new_roster), UiKit.T_MICRO, UiKit.ACC, true);
+        newRoster.setPadding(dp(2), dp(6), dp(2), dp(6));
+        newRoster.setOnClickListener(v -> a.newRoster());
+        a.pressFx(newRoster);
+        c.addView(newRoster);
 
         if (sel >= 0 && ids.contains(sel)) {
             View div = divider();
@@ -571,9 +579,25 @@ class SettingsScreen {
         TextView en = txt(a.hospNameEnShown(hid), 10.5f, UiKit.MUTED, false);
         col.addView(name);
         col.addView(en);
+        // a hospital with two work tracks shows both track names on one small line
+        if (a.trackOf(hid) >= 0) {
+            String tracks = a.trackName(hid) + "  ·  " + a.trackName(a.trackOf(hid));
+            col.addView(txt(tracks, 10.5f, UiKit.ACC_INK, false));
+        }
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
         clp.setMarginStart(dp(2));
         row.addView(col, clp);
+        // a small camera button: this month's roster photo for this hospital (yyyy-MM, as RosterPhoto expects)
+        android.widget.FrameLayout cam = new android.widget.FrameLayout(a);
+        cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, UiKit.MUTED), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+        cam.setContentDescription(Loc.s(R.string.photo_change));
+        cam.setOnClickListener(v -> {
+            Calendar t = a.today();
+            String mk = String.format(java.util.Locale.US, "%04d-%02d", t.get(Calendar.YEAR), t.get(Calendar.MONTH) + 1);
+            RosterPhoto.open(a, hid, mk);
+        });
+        a.pressFx(cam);
+        row.addView(cam, new LinearLayout.LayoutParams(dp(24), dp(24)));
         if (deletable) {
             android.widget.FrameLayout del = new android.widget.FrameLayout(a);
             del.addView(new Glyphs.Icon(a, Glyphs.TRASH, UiKit.MUTED), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
@@ -593,18 +617,17 @@ class SettingsScreen {
     }
 
     void addHospital() {
-        List<Integer> ids = new ArrayList<>(a.hids());
-        if (ids.size() >= 8) {                 // it used to do nothing at all, with no word saying why
-            android.widget.Toast.makeText(a, Loc.s(R.string.sb_hosp_max), android.widget.Toast.LENGTH_SHORT).show();
+        // a fifth hospital in this roster is refused, and nothing at all is written: no record, no setting (item 6)
+        int nid = canAddHospital(a);
+        if (nid < 0) {
+            android.widget.Toast.makeText(a, Loc.s(nid == -1 ? R.string.sb_hosp_max : R.string.sb_hosp_records), android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        int nid = 0;
-        while (nid < 9 && ids.contains(nid)) nid++;
-        ids.add(nid);
-        StringBuilder sb = new StringBuilder();
-        for (int h : ids) { if (sb.length() > 0) sb.append(','); sb.append(h); }
-        a.sp.edit().putString("hids", sb.toString())
-                .putString("h" + nid, "").putString("he" + nid, "")
+        List<Integer> all = new ArrayList<>(a.allHids());
+        all.add(nid);
+        android.content.SharedPreferences.Editor e = a.sp.edit();
+        a.putHids(e, all);
+        e.putString("h" + nid, "").putString("he" + nid, "").putInt("hr" + nid, a.activeRoster())
                 .putInt("hc" + nid, a.PALETTE[nid % a.PALETTE.length]).apply();
         a.hidsC = null;
         sel = nid;
@@ -619,16 +642,30 @@ class SettingsScreen {
                 .setNegativeButton(Loc.s(R.string.s8), null).show();
     }
 
+    /**
+     * The record a new hospital would get in the roster in front of him: -1 when this roster already holds four,
+     * -2 when the phone has no free record left. Pure, so the refusal is testable without a screen.
+     */
+    static int canAddHospital(DataLayer a) {
+        if (a.hids().size() >= DataLayer.MAX_PER_ROSTER) return -1;
+        int nid = a.freeHid();
+        return nid < 0 ? -2 : nid;
+    }
+
     void removeHospital(int hid) {
+        // a hospital's second track goes with it, so no track is left pointing at a record that is gone
+        int track = a.trackOf(hid);
+        if (track >= 0) a.deleteHospital(track);
+        List<Integer> all = new ArrayList<>(a.allHids());
+        all.remove((Integer) hid);
         List<Integer> ids = new ArrayList<>(a.hids());
         ids.remove((Integer) hid);
-        StringBuilder sb = new StringBuilder();
-        for (int h : ids) { if (sb.length() > 0) sb.append(','); sb.append(h); }
         android.content.SharedPreferences.Editor ed = a.sp.edit();
-        ed.putString("hids", sb.toString()).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
+        a.putHids(ed, all);
+        ed.remove("hr" + hid).remove("hk" + hid).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
                 .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid);
         String hf = a.sp.getString("hfilt", "");
-        hf = hf.replace(String.valueOf((char) ('0' + hid)), "");
+        hf = hf.replace(String.valueOf(ShiftStore.idChar(hid)), "");
         ed.putString("hfilt", hf);
         for (String k : new ArrayList<>(a.sp.getAll().keySet()))
             if (k.startsWith("ht_" + hid + "_") || k.startsWith("hs_" + hid + "_")) ed.remove(k);
@@ -655,6 +692,72 @@ class SettingsScreen {
         final TextView preview = a.tv("", UiKit.T_MICRO, UiKit.MUTED, false);
         preview.setPadding(dp(2), 0, dp(2), dp(8));
         box.addView(preview);
+        // the work type of this hospital, stored as hk<h>: 0 is basic (assigned), 1 is contract (private)
+        box.addView(a.tv(Loc.s(R.string.track_work_type), UiKit.T_MICRO, UiKit.MUTED, true));
+        final int[] kind = {a.sp.getInt("hk" + hid, 0)};
+        LinearLayout kr = new LinearLayout(a);
+        kr.setPadding(0, dp(4), 0, dp(8));
+        final TextView kBasic = a.pill(Loc.s(R.string.track_work_basic), UiKit.ACC, kind[0] == 0);
+        final TextView kContract = a.pill(Loc.s(R.string.track_work_contract), UiKit.ACC, kind[0] == 1);
+        kBasic.setOnClickListener(v -> { kind[0] = 0; a.setPillOn(kBasic, UiKit.ACC, true); a.setPillOn(kContract, UiKit.ACC, false); });
+        kContract.setOnClickListener(v -> { kind[0] = 1; a.setPillOn(kBasic, UiKit.ACC, false); a.setPillOn(kContract, UiKit.ACC, true); });
+        LinearLayout.LayoutParams k1 = new LinearLayout.LayoutParams(0, -2, 1);
+        k1.setMarginEnd(dp(4));
+        kr.addView(kBasic, k1);
+        kr.addView(kContract, new LinearLayout.LayoutParams(0, -2, 1));
+        box.addView(kr);
+        // two work tracks: the switch adds the second record, or moves its shifts back after asking first
+        box.addView(a.tv(Loc.s(R.string.track_two_tracks), UiKit.T_SMALL, UiKit.TXT, true));
+        final LinearLayout swSlot = new LinearLayout(a);
+        box.addView(swSlot);
+        final LinearLayout tracksBox = new LinearLayout(a);
+        tracksBox.setOrientation(LinearLayout.VERTICAL);
+        box.addView(tracksBox);
+        final EditText[] tn = new EditText[2];
+        final String[] typed = new String[2];
+        final Runnable[] refresh = new Runnable[1];
+        final BoolCb[] onTwo = new BoolCb[1];
+        refresh[0] = () -> {
+            int t = a.trackOf(hid);
+            for (int i = 0; i < 2; i++) if (tn[i] != null) typed[i] = tn[i].getText().toString();
+            if (t < 0) typed[1] = null;
+            swSlot.removeAllViews();
+            swSlot.addView(toggle(t >= 0, onTwo[0]));
+            tracksBox.removeAllViews();
+            tn[0] = null;
+            tn[1] = null;
+            if (t >= 0) {
+                tn[0] = a.field(typed[0] != null ? typed[0] : a.sp.getString("tn" + hid, ""), false);
+                tn[0].setHint(Loc.s(R.string.track_name_1));
+                tn[1] = a.field(typed[1] != null ? typed[1] : a.sp.getString("tn" + t, ""), false);
+                tn[1].setHint(Loc.s(R.string.track_name_2));
+                tracksBox.addView(tn[0], a.gap());
+                tracksBox.addView(tn[1], a.gap());
+            }
+        };
+        onTwo[0] = on -> {
+            if (on) {
+                if (a.addTrack(hid) < 0) android.widget.Toast.makeText(a, Loc.s(R.string.track_no_room), android.widget.Toast.LENGTH_LONG).show();
+                a.hidsC = null;
+                refresh[0].run();
+            } else {
+                new android.app.AlertDialog.Builder(a)
+                        .setMessage(Loc.s(R.string.track_remove_q))
+                        .setPositiveButton(Loc.s(R.string.s55), (d, w) -> {
+                            int t = a.trackOf(hid);
+                            if (t >= 0) {
+                                String clash = a.db().moveHospital(t, hid);
+                                if (clash != null) android.widget.Toast.makeText(a, Loc.f(R.string.track_clash, clash), android.widget.Toast.LENGTH_LONG).show();
+                                else a.deleteHospital(t);
+                            }
+                            a.hidsC = null;
+                            refresh[0].run();
+                        })
+                        .setNegativeButton(Loc.s(R.string.s8), (d, w) -> refresh[0].run())
+                        .show();
+            }
+        };
+        refresh[0].run();
         final Runnable upd = () -> {
             String arNow = ar.getText().toString().trim();
             String enNow = en.getText().toString().trim();
@@ -678,8 +781,24 @@ class SettingsScreen {
         save.setBackground(g);
         save.setPadding(dp(8), dp(12), dp(8), dp(12));
         save.setOnClickListener(v -> {
-            a.sp.edit().putString("h" + hid, ar.getText().toString().trim())
-                    .putString("he" + hid, en.getText().toString().trim()).apply();
+            String arName = ar.getText().toString().trim();
+            // the same Arabic name in another roster is allowed, but he is told: it is saved either way
+            if (arName.length() > 0) {
+                for (int o : a.allHids()) {
+                    if (o != hid && a.rosterOf(o) != a.rosterOf(hid) && a.sp.getString("h" + o, "").trim().equals(arName)) {
+                        android.widget.Toast.makeText(a, Loc.s(R.string.track_dup_roster), android.widget.Toast.LENGTH_LONG).show();
+                        break;
+                    }
+                }
+            }
+            android.content.SharedPreferences.Editor e = a.sp.edit()
+                    .putString("h" + hid, arName)
+                    .putString("he" + hid, en.getText().toString().trim())
+                    .putInt("hk" + hid, kind[0]);
+            int track = a.trackOf(hid);
+            if (tn[0] != null) e.putString("tn" + hid, tn[0].getText().toString().trim());
+            if (tn[1] != null && track >= 0) e.putString("tn" + track, tn[1].getText().toString().trim());
+            e.apply();
             a.hidsC = null;
             dlg.dismiss();
             a.render();

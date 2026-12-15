@@ -90,7 +90,7 @@ class CalendarScreen extends Screen {
             for (int q = g; q < g + 2; q++) {
                 if (q >= lids.size()) { lg.addView(new View(a), new LinearLayout.LayoutParams(0, -2, 1)); continue; }
                 final int h0 = lids.get(q);
-                boolean hidden = a.sp.getString("hfilt", "").indexOf((char) ('0' + h0)) >= 0;
+                boolean hidden = a.sp.getString("hfilt", "").indexOf(ShiftStore.idChar(h0)) >= 0;
                 TextView t = a.tv((hidden ? "\u25cb " : "\u25cf ") + a.hospName(h0), 13, a.hospText(h0), true);
                 t.setGravity(Gravity.CENTER);
                 t.setPadding(dp(14), dp(9), dp(14), dp(9));
@@ -98,7 +98,7 @@ class CalendarScreen extends Screen {
                 t.setAlpha(hidden ? 0.55f : 1f);
                 t.setOnClickListener(v -> {
                     String f = a.sp.getString("hfilt", "");
-                    char ch = (char) ('0' + h0);
+                    char ch = ShiftStore.idChar(h0);
                     f = f.indexOf(ch) >= 0 ? f.replace(String.valueOf(ch), "") : f + ch;
                     a.sp.edit().putString("hfilt", f).apply();
                     a.render();
@@ -138,7 +138,7 @@ class CalendarScreen extends Screen {
         LinearLayout c = a.card(0);
         c.setPadding(dp(14), dp(10), dp(14), dp(12));
         for (int h : a.hids()) {
-            if (hf.indexOf((char) ('0' + h)) >= 0) continue;
+            if (hf.indexOf(ShiftStore.idChar(h)) >= 0) continue;
             Attendance at = Attendance.of(g, h, a.target(h));
             TextView t = a.tv(a.hospName(h) + ": " + DataLayer.wishLine(at), UiKit.T_SMALL, DataLayer.coverageColor(at), true);
             t.setPadding(0, dp(c.getChildCount() == 0 ? 0 : 6), 0, 0);
@@ -497,7 +497,7 @@ class CalendarScreen extends Screen {
         Collections.sort(l, (x, y) -> Integer.compare(x[1], y[1]));
         boolean hidAny = false;
         String hf = a.sp.getString("hfilt", "");
-        if (hf.length() > 0) for (int q = l.size() - 1; q >= 0; q--) if (!MainActivity.off(l.get(q)[0]) && hf.indexOf((char) ('0' + l.get(q)[1])) >= 0) { l.remove(q); hidAny = true; }
+        if (hf.length() > 0) for (int q = l.size() - 1; q >= 0; q--) if (!MainActivity.off(l.get(q)[0]) && hf.indexOf(ShiftStore.idChar(l.get(q)[1])) >= 0) { l.remove(q); hidAny = true; }
         boolean isToday = k.equals(MainActivity.key(td));
         boolean clash = a.clashOn(k);
         String dn = (clash ? "\u26a0 " : "") + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH));

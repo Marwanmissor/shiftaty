@@ -740,6 +740,7 @@ class TodayScreen extends Screen {
         h.setGravity(Gravity.CENTER_VERTICAL);
         h.addView(f(Loc.s(R.string.pray_card_title), F_MICRO, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
         h.addView(f(Loc.s(R.string.pray_city_cairo) + " · " + Loc.s(R.string.pray_method_eg), F_MICRO, MainActivity.MUTED, false));
+        h.addView(tasbihButton());
         c.addView(h);
         String[] t = PrayerCache.day(a.sp, PrayerCache.key(td));
         if (t == null) {
@@ -1047,6 +1048,7 @@ class TodayScreen extends Screen {
         String[] t = PrayerCache.day(a.sp, PrayerCache.key(td));
         if (t == null) {
             c.addView(f(Loc.s(R.string.pray_none), F_BODY, MainActivity.MUTED, false));
+            c.addView(tasbihButton());
             return c;
         }
         Calendar now = Calendar.getInstance(Reminder.CAIRO);
@@ -1088,6 +1090,26 @@ class TodayScreen extends Screen {
                 F_MICRO, MainActivity.MUTED, false);
         updLine.setPadding(0, dp(6), 0, 0);
         c.addView(updLine);
+        c.addView(tasbihButton());
         return c;
+    }
+
+    /** A small button that opens the tasbih counter; it stays visible when there are no prayer times. */
+    View tasbihButton() {
+        LinearLayout b = new LinearLayout(a);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding(dp(8), dp(4), dp(8), dp(4));
+        b.addView(new Glyphs.Icon(a, Glyphs.BEADS, MainActivity.CYAN), new LinearLayout.LayoutParams(dp(16), dp(16)));
+        TextView label = f(Loc.s(R.string.track_tasbih), F_MICRO, MainActivity.CYAN, true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMarginStart(dp(4));
+        b.addView(label, lp);
+        b.setContentDescription(Loc.s(R.string.track_tasbih));
+        b.setOnClickListener(v -> new Tasbih(a).open());
+        a.pressFx(b);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, -2);
+        bp.topMargin = dp(4);
+        b.setLayoutParams(bp);
+        return b;
     }
 }

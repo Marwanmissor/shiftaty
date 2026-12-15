@@ -200,9 +200,10 @@ abstract class DialogLayer extends ExportLayer {
         }
 
         // the hospitals as chips, two to a row and the type shrunk to fit, so a long name is never cut
-        if (!off(selKind) && !hids().isEmpty()) {
-            List<Integer> hs1 = hids();
-            if (!hs1.contains(selHosp)) selHosp = hs1.get(0);
+        if (!off(selKind) && !hospitals().isEmpty()) {
+            List<Integer> hs1 = hospitals();
+            // selHosp may be a track record: the chip that stays lit is its hospital
+            if (!hs1.contains(parentOf(selHosp))) selHosp = hs1.get(0);
             int shown = hs1.size();
             int half = (getResources().getDisplayMetrics().widthPixels - dp(36)) / 2 - dp(20);
             for (int g = 0; g < shown; g += 2) {
@@ -211,7 +212,7 @@ abstract class DialogLayer extends ExportLayer {
                 for (int q = g; q < g + 2; q++) {
                     if (q >= shown) { hr.addView(new View(this), weight()); continue; }
                     final int fi = hs1.get(q);
-                    TextView p = sheetChip("\u25cf " + hospName(fi), selHosp == fi, hospColor(fi));
+                    TextView p = sheetChip("\u25cf " + hospName(fi), parentOf(selHosp) == fi, hospColor(fi));
                     p.setEllipsize(null);
                     p.setTextSize(Math.min(T_MICRO, fitSize(p.getText().toString(), half)));
                     p.setOnClickListener(v -> { selHosp = fi; picked = true; buildDay(box, d, k, dlg); });
@@ -220,6 +221,21 @@ abstract class DialogLayer extends ExportLayer {
                     hr.addView(p, lp2);
                 }
                 box.addView(hr);
+            }
+            // a hospital with two tracks: its two tracks as a second row of chips
+            final int chosen = parentOf(selHosp);
+            if (trackOf(chosen) >= 0) {
+                LinearLayout trow = new LinearLayout(this);
+                trow.setPadding(0, dp(8), 0, 0);
+                final int[] pair = {chosen, trackOf(chosen)};
+                for (final int fi : pair) {
+                    TextView p = sheetChip(trackName(fi), selHosp == fi, hospColor(chosen));
+                    p.setOnClickListener(v -> { selHosp = fi; picked = true; buildDay(box, d, k, dlg); });
+                    LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(0, -2, 1);
+                    lp3.setMarginStart(dp(4)); lp3.setMarginEnd(dp(4));
+                    trow.addView(p, lp3);
+                }
+                box.addView(trow);
             }
         }
 
@@ -405,16 +421,29 @@ abstract class DialogLayer extends ExportLayer {
         if (!off(selKind)) {
             box.addView(tv(Loc.s(R.string.s40), 12, MUTED, false));
             LinearLayout hr = new LinearLayout(this);
-            if (!hids().contains(selHosp)) selHosp = hids().get(0);
-            List<Integer> hs1 = hids();
+            // selHosp may be a track record: the pill that stays lit is its hospital
+            List<Integer> hs1 = hospitals();
+            if (!hs1.contains(parentOf(selHosp))) selHosp = hs1.get(0);
             LinearLayout hr2 = null;
             for (int q = 0; q < hs1.size(); q++) {
                 final int fi = hs1.get(q);
                 if (q % 2 == 0) { hr2 = new LinearLayout(this); box.addView(hr2); }
-                TextView p = pill(hospName(fi), hospColor(fi), selHosp == fi);
+                TextView p = pill(hospName(fi), hospColor(fi), parentOf(selHosp) == fi);
                 p.setOnClickListener(v -> { selHosp = fi; picked = true; refresh.run(); });
                 hr2.addView(p, weight());
                 if (q == hs1.size() - 1 && hs1.size() % 2 == 1 && hs1.size() > 1) hr2.addView(new View(this), weight());
+            }
+            // a hospital with two tracks: its two tracks as a row of pills under the hospital pills
+            final int chosen = parentOf(selHosp);
+            if (trackOf(chosen) >= 0) {
+                LinearLayout trow = new LinearLayout(this);
+                final int[] pair = {chosen, trackOf(chosen)};
+                for (final int fi : pair) {
+                    TextView p = pill(trackName(fi), hospColor(chosen), selHosp == fi);
+                    p.setOnClickListener(v -> { selHosp = fi; picked = true; refresh.run(); });
+                    trow.addView(p, weight());
+                }
+                box.addView(trow);
             }
         }
         box.addView(tv(Loc.s(R.string.s41), 12, MUTED, false));

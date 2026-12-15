@@ -28,18 +28,24 @@ public class StringKeyTest {
         return new File("app").getAbsoluteFile();
     }
 
-    static Set<String> names(File xml) throws Exception {
+    /** Every strings*.xml in a values folder (strings.xml, strings_wire.xml, ...), so a key in any of them is checked. */
+    static Set<String> names(File valuesDir) throws Exception {
         Set<String> out = new TreeSet<>();
-        String s = new String(Files.readAllBytes(xml.toPath()), StandardCharsets.UTF_8);
-        Matcher m = Pattern.compile("<string name=\"([^\"]+)\"").matcher(s);
-        while (m.find()) out.add(m.group(1));
+        File[] fs = valuesDir.listFiles();
+        if (fs == null) return out;
+        for (File xml : fs) {
+            if (!xml.getName().startsWith("strings") || !xml.getName().endsWith(".xml")) continue;
+            String s = new String(Files.readAllBytes(xml.toPath()), StandardCharsets.UTF_8);
+            Matcher m = Pattern.compile("<string name=\"([^\"]+)\"").matcher(s);
+            while (m.find()) out.add(m.group(1));
+        }
         return out;
     }
 
     @Test public void everyStringIsDeclaredInBothLanguages() throws Exception {
         File app = module();
-        Set<String> en = names(new File(app, "src/main/res/values/strings.xml"));
-        Set<String> ar = names(new File(app, "src/main/res/values-ar/strings.xml"));
+        Set<String> en = names(new File(app, "src/main/res/values"));
+        Set<String> ar = names(new File(app, "src/main/res/values-ar"));
         Set<String> missingAr = new TreeSet<>(en);
         missingAr.removeAll(ar);
         Set<String> missingEn = new TreeSet<>(ar);
@@ -50,7 +56,7 @@ public class StringKeyTest {
 
     @Test public void everyStringTheCodeAsksForExists() throws Exception {
         File app = module();
-        Set<String> declared = names(new File(app, "src/main/res/values/strings.xml"));
+        Set<String> declared = names(new File(app, "src/main/res/values"));
         Set<String> used = new LinkedHashSet<>();
         collect(new File(app, "src/main/java"), used);
         used.removeAll(declared);
@@ -89,7 +95,7 @@ public class StringKeyTest {
      */
     @Test public void everyDeclaredStringIsUsed() throws Exception {
         File app = module();
-        Set<String> declared = names(new File(app, "src/main/res/values/strings.xml"));
+        Set<String> declared = names(new File(app, "src/main/res/values"));
         Set<String> used = new LinkedHashSet<>();
         collect(new File(app, "src/main/java"), used);
         collectRes(new File(app, "src/main/res"), used);
