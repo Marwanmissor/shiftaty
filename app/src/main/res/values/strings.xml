@@ -611,4 +611,8 @@
   <string name="tod_in_days">"in %1$s"</string>
   <string name="legend_x">"%1$s %2$s–%3$s next day"</string>
   <string name="legend_then">"%1$s = %2$s then %3$s"</string>
+  <string name="wish_short">"%1$s of %2$s, %3$s short"</string>
+  <string name="wish_over">"%1$s of %2$s, %3$s over"</string>
+  <string name="wish_exact">"%1$s of %2$s, right on target"</string>
+  <string name="wish_none">"%1$s, no target set"</string>
 </resources>

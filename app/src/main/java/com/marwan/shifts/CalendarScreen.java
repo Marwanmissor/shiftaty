@@ -35,6 +35,9 @@ class CalendarScreen extends Screen {
             View pat = patternCard(td, ps);
             if (pat != null) root.addView(pat);
             root.addView(balanceRow(td));
+        } else {
+            View plan = wishesPlan(ps, pe, td);
+            if (plan != null) root.addView(plan);
         }
 
         LinearLayout cal = a.card(0);
@@ -116,6 +119,28 @@ class CalendarScreen extends Screen {
         hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
         root.addView(hint);
         if (a.selMode) selectionBar();
+    }
+
+    // ---------- the wishes plan ----------
+
+    /**
+     * One line per hospital on the wishes calendar: the shifts asked for against that hospital's target, red when
+     * short and green when covered. It follows the hospital filter, and every tap re-renders the screen, so it moves
+     * with each wish. Each hospital in its own unit; there is no total.
+     */
+    View wishesPlan(Calendar ps, Calendar pe, Calendar td) {
+        PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
+        String hf = a.sp.getString("hfilt", "");
+        LinearLayout c = a.card(0);
+        c.setPadding(dp(14), dp(10), dp(14), dp(12));
+        for (int h : a.hids()) {
+            if (hf.indexOf((char) ('0' + h)) >= 0) continue;
+            Attendance at = Attendance.of(g, h, a.target(h));
+            TextView t = a.tv(a.hospName(h) + ": " + DataLayer.wishLine(at), UiKit.T_SMALL, DataLayer.coverageColor(at), true);
+            t.setPadding(0, dp(c.getChildCount() == 0 ? 0 : 6), 0, 0);
+            c.addView(t);
+        }
+        return c.getChildCount() == 0 ? null : c;
     }
 
     // ---------- the month's two hospitals ----------

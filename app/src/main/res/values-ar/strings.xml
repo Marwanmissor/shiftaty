@@ -611,4 +611,8 @@
   <string name="tod_in_days">"بعد %1$s"</string>
   <string name="legend_x">"%1$s %2$s–%3$s اليوم اللي بعده"</string>
   <string name="legend_then">"%1$s = %2$s ثم %3$s"</string>
+  <string name="wish_short">"%1$s من %2$s، ناقصك %3$s"</string>
+  <string name="wish_over">"%1$s من %2$s، زيادة %3$s"</string>
+  <string name="wish_exact">"%1$s من %2$s، مظبوط على التارجت"</string>
+  <string name="wish_none">"%1$s، مفيش تارجت متحدد"</string>
 </resources>

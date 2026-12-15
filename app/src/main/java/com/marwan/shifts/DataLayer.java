@@ -261,6 +261,22 @@ abstract class DataLayer extends UiKit {
         }
     }
     /** Green when the roster reaches the target, red when it falls short, quiet when there is no target. */
+    /**
+     * The wishes calendar's planning line for one hospital: the shifts he has asked for against the target, and
+     * what is short or over. «ناقصك» belongs here only, before there is a roster (item 3); the actual roster never
+     * says what is left. Above two, an excess is the figure alone, «زيادة ٤», as on the approved mockup.
+     */
+    static String wishLine(Attendance at) {
+        String r = unitNum(at.roster);
+        if (!at.target.isSet()) return Loc.f(R.string.wish_none, shiftsCount(at.roster));
+        String t = unitNum(at.target.value());
+        double gap = at.gap();
+        switch (at.coverage()) {
+            case 1: return Loc.f(R.string.wish_over, r, t, Loc.en || unitWord(gap) <= 2 ? shiftsCount(gap) : unitNum(gap));
+            case -1: return Loc.f(R.string.wish_short, r, t, shiftsCount(gap));
+            default: return Loc.f(R.string.wish_exact, r, t);
+        }
+    }
     static int coverageColor(Attendance at) {
         if (!at.target.isSet()) return MUTED;
         return UiKit.legible(at.coverage() >= 0 ? GREEN : UiKit.ST_COL[2]);

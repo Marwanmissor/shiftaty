@@ -181,6 +181,68 @@ public class Beta1CountingTest {
         assertFalse(k, k.contains("ساع"));
     }
 
+    // ---------- item 3: the wishes planning line ----------
+
+    static Attendance wished(double roster, TargetCount t) { return new Attendance(0, roster, t); }
+
+    /** Every row of the approved mockup table, word for word. */
+    @Test public void theWishesLineReadsAsTheMockup() {
+        TargetCount t17 = TargetCount.of(17, 1);
+        assertEquals("١٦ من ١٧، ناقصك شيفت", DataLayer.wishLine(wished(16, t17)));
+        assertEquals("١٥ من ١٧، ناقصك شيفتين", DataLayer.wishLine(wished(15, t17)));
+        assertEquals("١٤ من ١٧، ناقصك ٣ شيفتات", DataLayer.wishLine(wished(14, t17)));
+        assertEquals("١٧ من ١٧، مظبوط على التارجت", DataLayer.wishLine(wished(17, t17)));
+        assertEquals("١٨ من ١٧، زيادة شيفت", DataLayer.wishLine(wished(18, t17)));
+        assertEquals("٢١ من ١٧، زيادة ٤", DataLayer.wishLine(wished(21, t17)));
+        assertEquals("٦ من ٤٫٥، زيادة ١٫٥", DataLayer.wishLine(wished(6, TargetCount.of(9, 2))));
+        assertEquals("٩ شيفتات، مفيش تارجت متحدد", DataLayer.wishLine(wished(9, TargetCount.NONE)));
+        assertEquals("a count past ten takes the singular, never a dual", "٦ من ١٧، ناقصك ١١ شيفت",
+                DataLayer.wishLine(wished(6, t17)));
+    }
+
+    static List<String> texts(MainActivity a) {
+        List<String> out = new java.util.ArrayList<>();
+        for (android.view.View v : TargetEditorTest.all(a.getWindow().getDecorView()))
+            if (v instanceof android.widget.TextView) out.add(((android.widget.TextView) v).getText().toString());
+        return out;
+    }
+
+    static boolean shows(MainActivity a, String s) { return texts(a).contains(s); }
+
+    /** On the wishes calendar only, one line per hospital, moving with each wish and following the filter. */
+    @Test public void theWishesLineFollowsTapsAndTheFilter() {
+        MainActivity a = install("0,1");
+        a.sp.edit().putInt("htu_0", 12).putInt("htu_1", 12).putInt("htl_0", 24).putInt("htl_1", 12).commit();
+        a.tab = 1;
+        a.reqMode = true;
+        a.periodOffset = 1;
+        a.render();
+        TargetEditorTest.idle();
+        assertTrue(texts(a).toString(), shows(a, "مستشفى أ: ٠ من ٢، ناقصك شيفتين"));
+        assertTrue(shows(a, "مستشفى ب: ٠ من ١، ناقصك شيفت"));
+
+        // one wish at the first hospital, as the day sheet saves it, then the screen it re-renders
+        String k = MainActivity.key(a.periodStart());
+        List<int[]> l = a.shiftsOnL("r_", k);
+        l.add(new int[]{0, 0});
+        a.saveShifts(k, l);
+        a.render();
+        TargetEditorTest.idle();
+        assertTrue(texts(a).toString(), shows(a, "مستشفى أ: ١ من ٢، ناقصك شيفت"));
+
+        a.sp.edit().putString("hfilt", "1").commit();
+        a.render();
+        TargetEditorTest.idle();
+        assertFalse("a hospital hidden by the filter has no line", shows(a, "مستشفى ب: ٠ من ١، ناقصك شيفت"));
+        assertTrue(shows(a, "مستشفى أ: ١ من ٢، ناقصك شيفت"));
+
+        a.reqMode = false;
+        a.periodOffset = 0;
+        a.render();
+        TargetEditorTest.idle();
+        for (String s : texts(a)) assertFalse("the actual roster never says what is short: «" + s + "»", s.contains("ناقصك"));
+    }
+
     static void put(MainActivity a, Calendar ps, int off, int kind, int status) {
         Calendar c = (Calendar) ps.clone();
         c.add(Calendar.DAY_OF_MONTH, off);
