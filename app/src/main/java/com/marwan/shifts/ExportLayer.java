@@ -350,17 +350,19 @@ abstract class ExportLayer extends DataLayer {
     static boolean writeAutoBackup(android.content.Context ctx, android.content.SharedPreferences sp) {
         try {
             String json = backupJson(ctx);
-            String name = "shifts-backup-" + MainActivity.key(Calendar.getInstance()) + ".json";
+            boolean zip = RosterPhoto.hasPhotos(ctx);
+            String name = "shifts-backup-" + MainActivity.key(Calendar.getInstance()) + (zip ? ".zip" : ".json");
             // what he picked is a tree uri, and createDocument wants a document uri under that tree: handing it
             // the tree threw IllegalArgumentException and the catch below turned the weekly backup into a quiet no
             android.net.Uri tree = android.net.Uri.parse(sp.getString("backupTree", ""));
             String treeId = android.provider.DocumentsContract.getTreeDocumentId(tree);
             android.net.Uri parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, treeId);
-            android.net.Uri doc = android.provider.DocumentsContract.createDocument(ctx.getContentResolver(), parent, "application/json", name);
+            android.net.Uri doc = android.provider.DocumentsContract.createDocument(ctx.getContentResolver(), parent, zip ? "application/zip" : "application/json", name);
             // closed on every path: a write that threw used to leave the stream open and the file half written
             try (java.io.OutputStream os = ctx.getContentResolver().openOutputStream(doc)) {
                 if (os == null) return false;
-                os.write(json.getBytes("UTF-8"));
+                if (zip) RosterPhoto.writeZip(ctx, os, json);
+                else os.write(json.getBytes("UTF-8"));
             }
             sp.edit().putLong("lastAuto", System.currentTimeMillis()).apply();
             return true;
@@ -376,11 +378,14 @@ abstract class ExportLayer extends DataLayer {
             org.json.JSONObject o = new org.json.JSONObject(backupJson());
             java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();
             Calendar c = Calendar.getInstance();
-            java.io.File f = new java.io.File(dir, "shifts-backup-" + key(c) + ".json");
-            java.io.FileOutputStream os = new java.io.FileOutputStream(f);
-            os.write(o.toString().getBytes("UTF-8")); os.close();
+            boolean zip = RosterPhoto.hasPhotos(this);
+            java.io.File f = new java.io.File(dir, "shifts-backup-" + key(c) + (zip ? ".zip" : ".json"));
+            try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
+                if (zip) RosterPhoto.writeZip(this, os, o.toString());
+                else os.write(o.toString().getBytes("UTF-8"));
+            }
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
-            i.setType("application/json");
+            i.setType(zip ? "application/zip" : "application/json");
             i.putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName()));
             i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s92)));
@@ -406,6 +411,7 @@ abstract class ExportLayer extends DataLayer {
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
         if (req == 80 || req == 81) { new TeamScreen((MainActivity) this).onResult(req, res, data); return; }
+        if (req == RosterPhoto.REQ_PICK) { RosterPhoto.onPicked((MainActivity) this, res, data); return; }
         if (req == 78) {
             if (res != RESULT_OK || data == null || data.getData() == null) return;
             try {
@@ -420,21 +426,17 @@ abstract class ExportLayer extends DataLayer {
             return;
         }
         if (req != 77 || res != RESULT_OK || data == null || data.getData() == null) return;
-        try {
-            java.io.InputStream is = getContentResolver().openInputStream(data.getData());
-            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[8192]; int n, tot = 0;
-            while ((n = is.read(buf)) > 0) { tot += n; if (tot > 1500000) throw new Exception(Loc.s(com.marwan.shifts.R.string.s93)); bo.write(buf, 0, n); }
-            is.close();
-            final org.json.JSONObject o = new org.json.JSONObject(new String(bo.toByteArray(), "UTF-8"));
-            if (!"shifts-planner".equals(o.optString("app"))) throw new Exception(Loc.s(com.marwan.shifts.R.string.s94));
-            final org.json.JSONObject d = o.getJSONObject("data");
+        final android.net.Uri picked = data.getData();
+        // a zip's photos are unpacked into photos.new here, off the main thread; a failure there is shown by work()
+        work(() -> RosterPhoto.readPicked(this, picked), r -> {
+            final org.json.JSONObject d = (org.json.JSONObject) r;
             int cnt = d.length();
             new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96))
-                .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d)).setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), null).show();
-        } catch (Exception e) {
-            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s98) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
-        }
+                .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d))
+                .setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
+                .setOnCancelListener(dd -> RosterPhoto.discardStaged(this))
+                .show();
+        });
     }
     /**
      * Reads and checks a backup document into the values a restore would write, touching nothing. Pure on purpose:
@@ -484,7 +486,7 @@ abstract class ExportLayer extends DataLayer {
             // written to disk before anything changes: a restore cut off by a killed process or a dead battery is
             // undone on the next start, so the roster and the settings always come from the same side (item 5)
             writeJournal(rosterBefore, prefsBefore);
-        } catch (Exception e) { restoreFailed(e, false); return; }
+        } catch (Exception e) { RosterPhoto.discardStaged(this); restoreFailed(e, false); return; }
         try {
             // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed
             db().replaceAll(roster); dbChanged();
@@ -500,6 +502,8 @@ abstract class ExportLayer extends DataLayer {
             }
             // a settings write that did not land is a failed restore, not a successful one
             if (!ed.commit()) throw new java.io.IOException("settings were not written");
+            // photos from a zip: the current set moves aside and the unpacked one takes its place (no-op for plain JSON)
+            RosterPhoto.swapIn(this);
             hidsC = null; migrate();
             // only a backup from before 4.4.3 carries targets in shifts. A current one says so with ht_hours,
             // and forcing the migration on it multiplied real hour targets by twelve
@@ -511,11 +515,13 @@ abstract class ExportLayer extends DataLayer {
             Reminder.schedule(this, sp.getBoolean("remind", false));
             syncNow();
             journal(this).delete();
+            RosterPhoto.dropOld(this);
         } catch (Exception e) {
-            // put back exactly what was there before this file was opened, roster first and then the settings
+            // put back exactly what was there before this file was opened, roster first, then the settings, then the photos
             boolean back = true;
             try { db().replaceAll(rosterBefore); dbChanged(); } catch (Throwable t) { back = false; }
             try { restorePrefs(prefsBefore); } catch (Throwable t) { back = false; }
+            if (!RosterPhoto.putBack(this)) back = false;
             if (back) journal(this).delete();
             restoreFailed(e, back);
             return;
@@ -558,7 +564,7 @@ abstract class ExportLayer extends DataLayer {
      */
     boolean undoInterruptedRestore() {
         java.io.File f = journal(this);
-        if (!f.exists()) return false;
+        if (!f.exists()) { RosterPhoto.tidy(this); return false; }
         try {
             byte[] b = new byte[(int) f.length()];
             try (java.io.FileInputStream in = new java.io.FileInputStream(f)) { int n = 0; while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } }
@@ -589,6 +595,7 @@ abstract class ExportLayer extends DataLayer {
             }
             db().replaceAll(roster); dbChanged();
             restorePrefs(prefs);
+            if (!RosterPhoto.putBack(this)) return false;
         } catch (Exception e) {
             // a journal that cannot be read is kept for a later start rather than dropped with the data it holds
             return false;

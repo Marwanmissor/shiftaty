@@ -1,0 +1,137 @@
+package com.marwan.shifts;
+
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Matrix;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.Toast;
+import java.io.File;
+
+/** Full-screen view of one roster photo: pinch to zoom from 1x to 5x, drag when zoomed, change or delete it. */
+final class PhotoViewer {
+    static final float MAX_ZOOM = 5f;
+
+    private PhotoViewer() {}
+
+    static void show(final MainActivity a, final int hospital, final String month, final File f) {
+        final Bitmap bm = BitmapFactory.decodeFile(f.getPath());
+        if (bm == null) {
+            Toast.makeText(a, Loc.s(R.string.photo_save_failed), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        FrameLayout root = new FrameLayout(a);
+        root.setBackgroundColor(Color.BLACK);
+        ImageView iv = new ImageView(a);
+        iv.setScaleType(ImageView.ScaleType.MATRIX);
+        iv.setImageBitmap(bm);
+        new Zoom(iv, bm);
+        root.addView(iv, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+        int pad = (int) (a.getResources().getDisplayMetrics().density * 8);
+        LinearLayout bar = new LinearLayout(a);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER);
+        bar.setPadding(pad, pad, pad, pad);
+        bar.addView(button(a, R.string.photo_change, () -> { d.dismiss(); RosterPhoto.pick(a, hospital, month); }));
+        bar.addView(button(a, R.string.photo_delete, () -> new AlertDialog.Builder(a)
+                .setMessage(Loc.s(R.string.photo_delete_confirm))
+                .setPositiveButton(Loc.s(R.string.photo_delete), (x, w) -> { f.delete(); d.dismiss(); })
+                .setNegativeButton(Loc.s(R.string.photo_cancel), null)
+                .show()));
+        bar.addView(button(a, R.string.photo_close, d::dismiss));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        root.addView(bar, lp);
+
+        d.setContentView(root);
+        d.show();
+    }
+
+    private static Button button(MainActivity a, int textId, Runnable onClick) {
+        Button b = new Button(a);
+        b.setText(Loc.s(textId));
+        b.setAllCaps(false);
+        b.setOnClickListener(v -> onClick.run());
+        return b;
+    }
+
+    /** Pinch and drag on one ImageView through its Matrix. The zoom is relative to the fitted picture, 1x to MAX_ZOOM. */
+    static final class Zoom implements View.OnTouchListener {
+        private final ImageView v;
+        private final Bitmap bm;
+        private final Matrix fit = new Matrix(), m = new Matrix();
+        private final ScaleGestureDetector sd;
+        private float zoom = 1f, lx, ly;
+        private boolean fitted, dragging;
+
+        Zoom(ImageView v, Bitmap bm) {
+            this.v = v;
+            this.bm = bm;
+            sd = new ScaleGestureDetector(v.getContext(), new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                @Override public boolean onScale(ScaleGestureDetector det) {
+                    scale(det.getScaleFactor(), det.getFocusX(), det.getFocusY());
+                    return true;
+                }
+            });
+            v.setOnTouchListener(this);
+            v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> { if (!fitted) fit(); });
+        }
+
+        private void fit() {
+            int vw = v.getWidth(), vh = v.getHeight();
+            if (vw == 0 || vh == 0) return;
+            fitted = true;
+            float s = Math.min((float) vw / bm.getWidth(), (float) vh / bm.getHeight());
+            fit.reset();
+            fit.postScale(s, s);
+            fit.postTranslate((vw - bm.getWidth() * s) / 2f, (vh - bm.getHeight() * s) / 2f);
+            zoom = 1f;
+            m.set(fit);
+            v.setImageMatrix(m);
+        }
+
+        private void scale(float factor, float fx, float fy) {
+            float nz = Math.max(1f, Math.min(MAX_ZOOM, zoom * factor));
+            float k = nz / zoom;
+            zoom = nz;
+            if (zoom == 1f) m.set(fit);
+            else m.postScale(k, k, fx, fy);
+            v.setImageMatrix(m);
+        }
+
+        @Override public boolean onTouch(View view, MotionEvent e) {
+            sd.onTouchEvent(e);
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    lx = e.getX(); ly = e.getY(); dragging = true;
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (sd.isInProgress()) { dragging = false; break; }
+                    if (!dragging) { lx = e.getX(); ly = e.getY(); dragging = true; break; }
+                    if (zoom > 1f) { m.postTranslate(e.getX() - lx, e.getY() - ly); v.setImageMatrix(m); }
+                    lx = e.getX(); ly = e.getY();
+                    break;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                case MotionEvent.ACTION_POINTER_UP:
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    dragging = false;
+                    break;
+                default:
+                    break;
+            }
+            return true;
+        }
+    }
+}

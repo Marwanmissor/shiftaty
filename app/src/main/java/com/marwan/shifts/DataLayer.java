@@ -728,6 +728,7 @@ abstract class DataLayer extends UiKit {
             if (k.startsWith("ht_" + hid + "_") || k.startsWith("hs_" + hid + "_")) ed.remove(k);
         ed.apply();
         db().removeHospital(hid);
+        RosterPhoto.deleteAll(this, hid);
         dbChanged();
         hidsC = null;
     }
