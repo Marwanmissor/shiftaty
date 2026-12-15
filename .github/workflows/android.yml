@@ -1,0 +1,34 @@
+name: Android build
+on:
+  push:
+    branches: [beta1, beta1-work]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Android platform 36
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null || true
+      - name: Build the debug APK
+        run: gradle --no-daemon assembleDebug
+      - name: Unit tests
+        run: gradle --no-daemon testDebugUnitTest --continue
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: test-report, path: app/build/test-results/testDebugUnitTest, retention-days: 7 }
+      # Off by default: an artifact on a public repository can be downloaded by any signed-in GitHub user.
+      # The owner turns it on with a repository variable UPLOAD_APK = true (Settings > Variables > Actions).
+      - name: Keep the APK
+        if: ${{ vars.UPLOAD_APK == 'true' }}
+        uses: actions/upload-artifact@v4
+        with: { name: shiftaty-beta-debug, path: app/build/outputs/apk/debug/*.apk, retention-days: 7 }

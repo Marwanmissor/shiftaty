@@ -453,7 +453,7 @@ abstract class ExportLayer extends DataLayer {
                 if (x == null || !x.optString("t").equals(String.valueOf(want))) continue;
                 if (want == 's') {
                     String v = x.optString("v", null);
-                    if (v == null || v.length() > (k.equals("swaps") ? 60000 : 4000)) continue;
+                    if (v == null || v.length() > (k.equals("swaps") ? 60000 : k.startsWith("x_") ? 20000 : 4000)) continue;
                     // A day value is a list of shifts, each two or more digits with its own optional nap token:
                     // "10n1,00" is a night with a nap plus a second shift. The pattern before this one allowed a
                     // single token at the very end, so it dropped every day that held two shifts and a nap.
