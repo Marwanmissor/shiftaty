@@ -106,6 +106,7 @@ public class MainActivity extends DialogLayer {
         migrate();
         swapRemindKeys();            // the two reminder switches were bound to each other's key, once
         migrateTargets(false);       // hospital targets were shifts in old versions, hours now
+        migrateRates();              // earnings rates are per shift only from Beta 1
         cleanSeededEnglishNames();   // no fixed hospital names: drop the two v4.2.2 prefilled ones, once
         applyTimes(sp);              // shift start times and hours come from settings, not constants
 
@@ -224,7 +225,7 @@ public class MainActivity extends DialogLayer {
             // so the one offer he never saw was the last one he got
             later.setOnClickListener(v -> { sp.edit().putBoolean("battAsked", true).apply(); dlg.dismiss();
                 sv.postDelayed(this::firstRunGates, 400); });
-            android.widget.TextView allow = tv(Loc.s(R.string.batt_allow), 15, android.graphics.Color.BLACK, true);
+            android.widget.TextView allow = tv(Loc.s(R.string.batt_allow), 15, btnInk(CYAN), true);
             allow.setGravity(Gravity.CENTER);
             allow.setBackground(btn(CYAN));
             allow.setPadding(dp(8), dp(14), dp(8), dp(14));

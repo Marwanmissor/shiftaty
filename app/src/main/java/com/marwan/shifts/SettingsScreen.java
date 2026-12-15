@@ -626,7 +626,7 @@ class SettingsScreen {
         for (int h : ids) { if (sb.length() > 0) sb.append(','); sb.append(h); }
         android.content.SharedPreferences.Editor ed = a.sp.edit();
         ed.putString("hids", sb.toString()).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
-                .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid);
+                .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid);
         String hf = a.sp.getString("hfilt", "");
         hf = hf.replace(String.valueOf((char) ('0' + hid)), "");
         ed.putString("hfilt", hf);
@@ -710,8 +710,8 @@ class SettingsScreen {
         c.addView(kv(Loc.s(R.string.sb_start_day), MainActivity.ar(a.startDay()) + " " + Loc.s(R.string.sb_of_month)));
         c.addView(kv(Loc.s(R.string.sb_day), a.shiftRange(0)));
         c.addView(kv(Loc.s(R.string.sb_night), a.shiftRange(ShiftTimes.NIGHT)));
-        int wl = a.sp.getInt("weekLimit", 0);
-        c.addView(kv(Loc.s(R.string.sb_week_limit), wl <= 0 ? Loc.s(R.string.sb_open) : MainActivity.ar(wl)));
+        double wl = sel >= 0 ? a.weekLimitShifts(sel) : 0;
+        c.addView(kv(Loc.s(R.string.sb_week_limit), wl <= 0 ? Loc.s(R.string.sb_open) : DataLayer.shiftsCount(wl)));
         c.setOnClickListener(v -> openPage(PAGE_ROSTER));
         a.pressFx(c);
         return c;
@@ -978,17 +978,18 @@ class SettingsScreen {
                 a.periodOffset = a.reqMode ? 1 : 0;
             }
         });
-        final int wl0 = a.sp.getInt("weekLimit", 0);
-        // empty means no weekly limit, which is what the board card calls مفتوح; a 0 in the box read like a real limit
-        final EditText wl = a.field(wl0 > 0 ? MainActivity.ar(wl0) : "", true);
+        // typed and shown in shifts, kept in hours at each hospital's own unit; empty means no weekly limit, which
+        // is what the board card calls مفتوح, and a 0 in the box read like a real limit
+        final double wl0 = a.weekLimitShifts(h);
+        final EditText wl = a.field(wl0 > 0 ? DataLayer.unitNum(wl0) : "", true);
         cc.addView(a.valueRow(Loc.s(R.string.s59s), wl));
         wl.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
             public void onTextChanged(CharSequence s, int st, int b, int c) {}
             public void afterTextChanged(Editable e) {
-                int v = intOf(e.toString(), 0);
-                if (v < 0) v = 0;
-                a.sp.edit().putInt("weekLimit", v).apply();
+                TargetCount t = TargetCount.parse(e.toString());
+                if (t == null) { wl.setError(Loc.s(R.string.target_bad)); return; }
+                a.setWeekLimit(t.value());
             }
         });
         root.addView(cc, fullLp());
@@ -1002,7 +1003,7 @@ class SettingsScreen {
         hdr.setPadding(0, dp(10), 0, 0);
         hdr.addView(new android.view.View(a), new LinearLayout.LayoutParams(0, 1, 1));
         hdr.addView(colHead(Loc.s(R.string.roster_start)), colLp());
-        hdr.addView(colHead(Loc.s(R.string.roster_hours)), colLp());
+        hdr.addView(colHead(Loc.s(R.string.roster_end)), colLp());
         sc.addView(hdr);
         for (int k = 0; k < 10; k++) {
             if (!ShiftTimes.timed(k) || ShiftStore.retired(k)) continue;
@@ -1042,21 +1043,29 @@ class SettingsScreen {
                 });
                 rowT.addView(e1, colLp());
             }
-            final int kk = k;
-            final EditText e2 = a.field(MainActivity.ar(ShiftTimes.hours(k)), true);
-            e2.setContentDescription(Loc.f(R.string.roster_hours_of, MainActivity.KIND_NAME[k]));
-            e2.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-                public void onTextChanged(CharSequence s, int st, int b, int c) {}
-                public void afterTextChanged(Editable e) {
-                    int v = intOf(e.toString(), ShiftTimes.hours(kk));
-                    if (v < 1) v = 1;
-                    if (v > 24) v = 24;
-                    a.sp.edit().putInt("sh_" + kk, v).apply();
-                    a.applyTimes(a.sp);
-                }
-            });
-            rowT.addView(e2, colLp());
+            // the end on the clock, not a length: the length is worked out from the two times and never written
+            // (decision 9). The stored value stays the length, so every count it feeds is the same as before.
+            if (combo) {
+                TextView en = txt(TodayScreen.hhmm(ShiftStore.END_MIN[k]), UiKit.T_BODY, UiKit.MUTED, false);
+                en.setGravity(Gravity.CENTER);
+                rowT.addView(en, colLp());
+            } else {
+                final int kk = k;
+                final EditText e2 = a.field(MainActivity.ar(ShiftTimes.endHour(k)), true);
+                e2.setContentDescription(Loc.f(R.string.roster_end_of, MainActivity.KIND_NAME[k]));
+                e2.addTextChangedListener(new TextWatcher() {
+                    public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
+                    public void onTextChanged(CharSequence s, int st, int b, int c) {}
+                    public void afterTextChanged(Editable e) {
+                        int v = intOf(e.toString(), ShiftTimes.endHour(kk));
+                        if (v < 0) v = 0;
+                        if (v > 23) v = 23;
+                        a.sp.edit().putInt("sh_" + kk, ShiftTimes.lengthTo(kk, v)).apply();
+                        a.applyTimes(a.sp);
+                    }
+                });
+                rowT.addView(e2, colLp());
+            }
             sc.addView(rowT);
         }
         root.addView(sc, fullLp());

@@ -230,17 +230,17 @@ abstract class ExportLayer extends DataLayer {
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, CYAN, true));
         box.addView(tv(Loc.s(com.marwan.shifts.R.string.s81), 12, MUTED, false));
-        TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 17, Color.BLACK, true);
+        TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 17, btnInk(CYAN), true);
         a.setGravity(Gravity.CENTER); a.setBackground(btn(CYAN)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2); al.topMargin = dp(12);
         a.setOnClickListener(v -> { dlg.dismiss(); doExport(true); });
         box.addView(a, al);
-        TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 17, Color.BLACK, true);
+        TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 17, btnInk(MAG), true);
         b.setGravity(Gravity.CENTER); b.setBackground(btn(MAG)); b.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
         b.setOnClickListener(v -> { dlg.dismiss(); doExport(false); });
         box.addView(b, bl);
-        TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 17, Color.BLACK, true);
+        TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 17, btnInk(GREEN), true);
         c.setGravity(Gravity.CENTER); c.setBackground(btn(GREEN)); c.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = dp(8);
         c.setOnClickListener(v -> { dlg.dismiss(); shareRoster(); });
@@ -497,6 +497,7 @@ abstract class ExportLayer extends DataLayer {
             // and forcing the migration on it multiplied real hour targets by twelve
             boolean shiftsInFile = !Boolean.TRUE.equals(prefs.get("ht_hours"));
             migrateTargets(shiftsInFile);
+            migrateRates();
             applyTimes(sp);
             periodOffset = 0; animNext = true; reqMode = false; calReq = false; calOff = 0; stOff = 0;
             Reminder.schedule(this, sp.getBoolean("remind", false));

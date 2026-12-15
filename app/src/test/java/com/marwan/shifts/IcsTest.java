@@ -42,4 +42,30 @@ public class IcsTest {
         // every UID is different
         assertEquals(s.indexOf("UID:", s.indexOf("UID:") + 1) > 0, true);
     }
+
+    /** C-1: the nights Egypt moves its clocks keep the written time. */
+    @Test public void clockChangeNightsKeepTheWrittenTime() {
+        java.util.TimeZone keep = java.util.TimeZone.getDefault();
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Africa/Cairo"));
+            assertEquals("20260424T080000", Ics.stamp("2026-04-24", 8 * 60));
+            assertEquals("20260424T080000", Ics.stamp("2026-04-23", 32 * 60));
+            assertEquals("20261030T080000", Ics.stamp("2026-10-29", 32 * 60));
+        } finally { java.util.TimeZone.setDefault(keep); }
+    }
+
+    /** K-5: a 07:00 start reads 07:00 on the day the clocks spring forward, and a night ends at 08:00 the morning after they fall back. */
+    @Test public void shiftClockTimesSurviveTheClockChange() {
+        java.util.TimeZone cairo = java.util.TimeZone.getTimeZone("Africa/Cairo");
+        java.util.Calendar d = java.util.Calendar.getInstance(cairo);
+        d.clear();
+        d.set(2026, java.util.Calendar.APRIL, 24);
+        java.util.Calendar r = java.util.Calendar.getInstance(cairo);
+        r.setTimeInMillis(TodayScreen.at(d, 7 * 60));
+        assertEquals(7, r.get(java.util.Calendar.HOUR_OF_DAY));
+        d.set(2026, java.util.Calendar.OCTOBER, 29);
+        r.setTimeInMillis(TodayScreen.at(d, 32 * 60));
+        assertEquals(30, r.get(java.util.Calendar.DAY_OF_MONTH));
+        assertEquals(8, r.get(java.util.Calendar.HOUR_OF_DAY));
+    }
 }

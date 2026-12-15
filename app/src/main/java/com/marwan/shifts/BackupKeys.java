@@ -11,7 +11,7 @@ final class BackupKeys {
     static char type(String k) {
         if (k == null) return 0;
         if (k.matches("[dr]_\\d{4}-\\d{2}-\\d{2}|n_\\d{4}-\\d{2}-\\d{2}_\\d+|h\\d|he\\d|hids|hfilt|swaps|recent|pattern|rate|rate_\\d|lang")) return 's';
-        if (k.matches("hc\\d|ht_\\d_\\d{4}-\\d{2}-\\d{2}|htl_\\d|htu_\\d|target|tgtUnit|startday|reqDay|lasthosp|theme|leaveTotal|rateMode|weekLimit|st_\\d|sh_\\d")) return 'i';
+        if (k.matches("hc\\d|ht_\\d_\\d{4}-\\d{2}-\\d{2}|htl_\\d|htu_\\d|target|tgtUnit|startday|reqDay|lasthosp|theme|leaveTotal|rateMode|weekLimit|wlh_\\d|st_\\d|sh_\\d")) return 'i';
         // ht_hours is the marker that says the targets in this file are hours, not shifts: a restore needs it, or
         // it cannot tell a real 24-hour target from an old 24-shift one
         // the prayer preferences are settings like any other: without them a restore on a new phone turns the
@@ -34,7 +34,7 @@ final class BackupKeys {
         if (k.equals("tgtUnit") || k.startsWith("htu_")) return v == 18 || v == 24 ? v : 12;
         if (k.startsWith("st_")) return Math.max(0, Math.min(1439, v));
         if (k.startsWith("sh_")) return Math.max(1, Math.min(24, v));
-        if (k.equals("weekLimit")) return Math.max(0, Math.min(168, v));
+        if (k.equals("weekLimit") || k.startsWith("wlh_")) return Math.max(0, Math.min(168, v));
         if (k.equals("leaveTotal")) return Math.max(0, Math.min(365, v));
         if (k.equals("rateMode")) return v == 1 ? 1 : 0;
         if (k.equals("lasthosp")) return Math.max(0, Math.min(9, v));

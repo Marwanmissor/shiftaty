@@ -208,7 +208,7 @@ class Quick {
                 start[0].get(Calendar.YEAR), start[0].get(Calendar.MONTH), start[0].get(Calendar.DAY_OF_MONTH)).show());
             box.addView(sd, top(10));
             box.addView(a.tv(Loc.s(R.string.s239) + MainActivity.ar(PeriodCalc.end(ps).get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[PeriodCalc.end(ps).get(Calendar.MONTH)] + Loc.s(R.string.s240), 11, MainActivity.MUTED, false), top(6));
-            TextView go = a.tv(Loc.s(R.string.s241), 16, android.graphics.Color.BLACK, true);
+            TextView go = a.tv(Loc.s(R.string.s241), 16, a.btnInk(MainActivity.CYAN), true);
             go.setGravity(Gravity.CENTER); go.setBackground(a.btn(MainActivity.CYAN)); go.setPadding(a.dp(8), a.dp(14), a.dp(8), a.dp(14));
             go.setOnClickListener(v -> { dlg.dismiss(); applyPattern(kinds, hosps, len[0], start[0]); });
             box.addView(go, top(12));

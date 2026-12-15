@@ -159,6 +159,25 @@ abstract class DataLayer extends UiKit {
         e.putBoolean("ht_hours", true).apply();
     }
     /**
+     * Earnings rates are per shift only (decision 9). An older install, or an older backup, may hold rates per hour
+     * (rateMode 0, the default it never wrote): each becomes the rate for one shift at that hospital, the hourly
+     * rate times its unit, so every amount on screen is the same as before. The general rate becomes a twelve hour
+     * shift's, and every hospital that leaned on it gets its own, so none of them moves.
+     */
+    void migrateRates() {
+        if (sp.getInt("rateMode", 0) == 1) return;
+        SharedPreferences.Editor e = sp.edit();
+        double general = rateOf(sp.getString("rate", ""));
+        for (int h : hids()) {
+            double r = rateOf(sp.getString("rate_" + h, ""));
+            if (r <= 0) r = general;
+            if (r > 0) e.putString("rate_" + h, Extras.trim(r * unitOf(h)));
+        }
+        if (general > 0) e.putString("rate", Extras.trim(general * UNIT_H));
+        e.putInt("rateMode", 1).apply();
+    }
+    static double rateOf(String v) { try { return Double.parseDouble(v.trim()); } catch (Exception x) { return 0; } }
+    /**
      * The hours one shift unit is worth when a hospital has never chosen: the value the target editor stores.
      * A hospital's unit is what one shift means there, so it is read wherever a count is formed, never assumed.
      */
@@ -193,7 +212,7 @@ abstract class DataLayer extends UiKit {
     static String unitNum(double units) {
         // a count of shifts carries one decimal at most: a half is kept, and a third is rounded to one place
         // rather than truncated, so an eighteen hour unit never prints a hundredth of a shift
-        double r = Math.rint(units * 10) / 10.0;
+        double r = Math.round(units * 10) / 10.0;   // a tie goes up, as in the PDF (C-4)
         String t = Math.abs(r - Math.rint(r)) < 0.001 ? String.valueOf((long) Math.rint(r))
                 : String.format(java.util.Locale.US, "%.1f", r);
         return Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
@@ -349,7 +368,42 @@ abstract class DataLayer extends UiKit {
     /** What one shift is worth at a hospital. It only converts: the count he typed stays what he typed (rule 3). */
     void setUnit(int h, int unit) {
         freezeTargets(h);
-        sp.edit().putInt("htu_" + h, unit == 18 || unit == 24 ? unit : UNIT_H).apply();
+        double wl = weekLimitShifts(h);
+        int u = unit == 18 || unit == 24 ? unit : UNIT_H;
+        SharedPreferences.Editor e = sp.edit().putInt("htu_" + h, u);
+        if (wl > 0) e.putInt("wlh_" + h, weekLimitHoursOf(wl, u));
+        e.apply();
+    }
+    /**
+     * The weekly limit at one hospital, in hours; 0 means none. He types and reads it in shifts, it is kept in
+     * hours so the check runs on the hours worked. A limit saved before Beta 1 is one hours figure for every
+     * hospital, and it still reads as exactly that figure.
+     */
+    int weekLimitHours(int h) {
+        if (sp.contains("wlh_" + h)) return Math.max(0, sp.getInt("wlh_" + h, 0));
+        if (sp.contains("weekLimit")) return Math.max(0, sp.getInt("weekLimit", 0));
+        // a hospital added after the limit was typed takes the same count of shifts at its own unit
+        for (int o : hids())
+            if (o != h && sp.contains("wlh_" + o)) return weekLimitHoursOf(weekLimitShifts(o), unitOf(h));
+        return 0;
+    }
+    /** The same limit in that hospital's shifts, the only way it is ever shown. */
+    double weekLimitShifts(int h) {
+        return unitsOf(weekLimitHours(h), unitOf(h));
+    }
+    /** A count of shifts as hours at one unit, capped at the hours a week has. */
+    static int weekLimitHoursOf(double shifts, int unit) {
+        return (int) Math.max(0, Math.min(WEEK_HOURS, Math.round(shifts * unit)));
+    }
+    static final int WEEK_HOURS = 168;
+    /** Saves the limit he typed, in shifts, as each hospital's hours at that hospital's own unit; 0 clears it. */
+    void setWeekLimit(double shifts) {
+        SharedPreferences.Editor e = sp.edit().remove("weekLimit");
+        for (int h : hids()) {
+            if (shifts > 0) e.putInt("wlh_" + h, weekLimitHoursOf(shifts, unitOf(h)));
+            else e.remove("wlh_" + h);
+        }
+        e.apply();
     }
     /**
      * Turns every hours target of one hospital, in every period, into the count it shows at today's unit, and
@@ -554,6 +608,6 @@ abstract class DataLayer extends UiKit {
     int scText(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER) : hospText(s[1]); }
     int hospColor(int h) { return matte(sp.getInt("hc" + h, PALETTE[h % PALETTE.length])); }
     int fillOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? HDR : AMBER) : hospColor(s[1]); }
-    int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? TXT : Color.BLACK) : (lum(hospColor(s[1])) ? Color.BLACK : Color.WHITE); }
+    int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? TXT : Color.BLACK) : inkOnSolid(hospColor(s[1])); }
     String kindLbl(int[] s) { return KIND_NAME[s[0]] + (!reqMode && s.length > 2 ? stMarks(s[2]) : ""); }
 }

@@ -86,6 +86,18 @@ final class ShiftTimes {
     static int start(int kind) { return kind >= 0 && kind < START.length ? START[kind] : OFF; }
     static int hours(int kind) { return kind >= 0 && kind < HOURS.length ? HOURS[kind] : 0; }
 
+    /** The hour of the day a shift ends, from its start and length: what Settings shows in place of the length. */
+    static int endHour(int kind) { return ((start(kind) + hours(kind) * 60) / 60) % 24; }
+
+    /**
+     * The length, in whole hours, of a shift that starts where it does now and ends at the given hour: 1 to 24, so
+     * an end equal to the start is a whole day, and an end before the start runs past midnight.
+     */
+    static int lengthTo(int kind, int endHour) {
+        int len = ((endHour * 60 - start(kind)) % 1440 + 1440) % 1440;
+        return len == 0 ? 24 : Math.max(1, (len + 59) / 60);
+    }
+
     /** How long one stretch of the shift occupies real time, in minutes. */
     static int dur(int kind) {
         if (kind < 0 || kind >= HOURS.length) return 0;

@@ -118,7 +118,11 @@ class CalendarScreen extends Screen {
         TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, MainActivity.MUTED, false);
         hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
         root.addView(hint);
-        if (a.selMode) selectionBar();
+        if (a.selMode) {
+            // the bar floats from 98 dp to about 158 dp above the edge and the page ends at 90 dp: leave it room (B-7)
+            root.addView(new View(a), new LinearLayout.LayoutParams(-1, dp(76)));
+            selectionBar();
+        }
     }
 
     // ---------- the wishes plan ----------
@@ -284,7 +288,7 @@ class CalendarScreen extends Screen {
         btns.setPadding(0, dp(11), 0, 0);
         // white on the fill, not the darkened tone used for text on a pale background
         TextView go = a.tv(Loc.s(R.string.pat_preview), UiKit.T_MICRO,
-                UiKit.lum(MainActivity.CYAN) ? 0xFF000000 : 0xFFFFFFFF, true);
+                UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)), true);
         go.setGravity(Gravity.CENTER);
         go.setPadding(dp(10), dp(9), dp(10), dp(9));
         go.setBackground(UiKit.M.flat ? a.box(UiKit.solid(MainActivity.CYAN), 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.CYAN));
@@ -480,7 +484,9 @@ class CalendarScreen extends Screen {
     }
 
     LinearLayout.LayoutParams cellLp() {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(56), 1);
+        // 56 dp holds the number and the code at the default size only: the cell grows with the system font (B-5)
+        float fs = Math.max(1f, a.getResources().getConfiguration().fontScale);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Math.round(dp(56) * fs), 1);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
         return p;
     }
@@ -527,7 +533,7 @@ class CalendarScreen extends Screen {
                 // the code carries the shift's own colour on the sheet, not white on the hospital's colour
                 boolean rest = MainActivity.off(x[0]) && x[0] == 3;
                 c.addView(a.cellText(rest && !Loc.en ? Loc.s(R.string.st_rest) : a.kindLbl(x), 13,
-                        UiKit.M.flat ? (rest ? a.readableOn(MainActivity.MUTED) : a.fillOf(x)) : ink, true));
+                        UiKit.M.flat ? (rest ? a.readableOn(MainActivity.MUTED) : a.scText(x)) : ink, true));
                 if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat) c.addView(a.cellText(MainActivity.ar(x[1] + 1), 10, ink, false));
             }
         } else {

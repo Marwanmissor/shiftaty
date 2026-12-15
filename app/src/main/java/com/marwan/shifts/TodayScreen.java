@@ -245,10 +245,8 @@ class TodayScreen extends Screen {
     /** The next shift in hand: the one running now, else the next to start, else the next inside the period. */
     int[] nextShift(Calendar td) {
         final long now = System.currentTimeMillis();
-        Calendar y = (Calendar) td.clone();
-        y.add(Calendar.DAY_OF_MONTH, -1);
-        for (int[] s : work(y))
-            if (at(y, ShiftStore.START_MIN[s[0]]) <= now && now < endAt(y, s)) return s;
+        int[] carried = carriedOver(td);
+        if (carried != null) return carried;
         int[] soon = null;
         long best = Long.MAX_VALUE;
         for (int[] s : work(td)) {
@@ -270,15 +268,27 @@ class TodayScreen extends Screen {
         return null;
     }
 
+    /** Yesterday's shift still running now, a night that crossed midnight; null when there is none. */
+    int[] carriedOver(Calendar td) {
+        final long now = System.currentTimeMillis();
+        Calendar y = yesterday(td);
+        for (int[] s : work(y))
+            if (at(y, ShiftStore.START_MIN[s[0]]) <= now && now < endAt(y, s)) return s;
+        return null;
+    }
+
+    static Calendar yesterday(Calendar td) {
+        Calendar y = (Calendar) td.clone();
+        y.add(Calendar.DAY_OF_MONTH, -1);
+        return y;
+    }
+
     /** The day the next shift falls on. */
     Calendar nextShiftDay(Calendar td) {
         int[] s = nextShift(td);
         if (s == null) return td;
         final long now = System.currentTimeMillis();
-        Calendar y = (Calendar) td.clone();
-        y.add(Calendar.DAY_OF_MONTH, -1);
-        for (int[] x : work(y))
-            if (at(y, ShiftStore.START_MIN[x[0]]) <= now && now < endAt(y, x)) return y;
+        if (carriedOver(td) != null) return yesterday(td);
         for (int[] x : work(td))
             if (at(td, ShiftStore.START_MIN[x[0]]) <= now && now < endAt(td, x)) return td;
         Calendar d = (Calendar) td.clone();
@@ -687,8 +697,10 @@ class TodayScreen extends Screen {
 
     static long at(Calendar d, int minutes) {
         Calendar c = (Calendar) d.clone();
-        c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
-        c.add(Calendar.MINUTE, minutes);
+        c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
+        // wall-clock minutes of that day (lenient, so 32:00 is 08:00 the next morning): a shift is defined by the
+        // clock, and adding elapsed minutes put it an hour off on the two days a year Egypt moves its clocks (K-5)
+        c.set(Calendar.MINUTE, minutes);
         return c.getTimeInMillis();
     }
 
@@ -995,7 +1007,13 @@ class TodayScreen extends Screen {
         // every shift of the day gets its own line and its own chips, a day with nothing on it says so instead of
         // leaving the panel silent, and a shift that belongs to another day carries the day it belongs to
         List<int[]> today = work(td);
-        if (today.isEmpty()) {
+        // a night that began yesterday and is still running is work, not a day off (section 5, item 8)
+        int[] carried = carriedOver(td);
+        if (carried != null) {
+            panel.addView(hair());
+            panel.addView(shiftBlock(carried, yesterday(td), td));
+        }
+        if (today.isEmpty() && carried == null) {
             panel.addView(hair());
             TextView off = f(Loc.s(R.string.tc_off), F_BODY, MainActivity.TXT, true);
             off.setPadding(0, dp(4), 0, dp(4));

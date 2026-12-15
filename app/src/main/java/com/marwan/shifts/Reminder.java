@@ -471,7 +471,8 @@ public class Reminder extends BroadcastReceiver {
             // re-read the day now: the shift may be gone, or marked إجازة / غياب since the alarm was set
             if (skipAlarm(shifts(ctx, sp, key), kind, h)) return;
             Calendar now = Calendar.getInstance();
-            String shiftName = kind == 2 ? Loc.s(R.string.s248) : Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind] + " (" + MainActivity.ar(MainActivity.KIND_HOURS[kind]) + Loc.s(R.string.s250);
+            // the shift by its name; the line already carries its start on the clock, and no length is shown (C-7, rule 1)
+            String shiftName = Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind];
             String title = off == 12 ? Loc.s(R.string.s251) : Loc.s(R.string.pre_1h);
             String text = Loc.f(R.string.k69, shiftName, hname(sp, h), whenWord(now, key), hourWord(ShiftStore.START_MIN[kind]));
             notifyMsg(ctx, "pre", Loc.s(R.string.k70), (int) (in.getLongExtra("start", 0L) / 3600000L % 200000L) * 100 + h * 10 + 1, title, text, false);

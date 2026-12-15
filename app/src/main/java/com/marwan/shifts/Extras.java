@@ -376,7 +376,7 @@ class Extras {
         box.addView(dt, top(6));
         p0.setOnClickListener(v -> { dir[0] = 0; a.setPillOn(p0, MainActivity.CYAN, true); a.setPillOn(p1, MainActivity.MAG, false); });
         p1.setOnClickListener(v -> { dir[0] = 1; a.setPillOn(p1, MainActivity.MAG, true); a.setPillOn(p0, MainActivity.CYAN, false); });
-        TextView add = a.tv(Loc.s(R.string.s136), 15, Color.BLACK, true);
+        TextView add = a.tv(Loc.s(R.string.s136), 15, a.btnInk(MainActivity.GREEN), true);
         add.setGravity(Gravity.CENTER); add.setBackground(a.btn(MainActivity.GREEN)); add.setPadding(a.dp(8), a.dp(11), a.dp(8), a.dp(11));
         add.setOnClickListener(v -> {
             String w = who.getText().toString().trim(); if (w.length() > 40) w = w.substring(0, 40);
@@ -483,13 +483,16 @@ class Extras {
 
     // ---------- earnings ----------
     double rateOf(String key) { try { return Double.parseDouble(a.sp.getString(key, "").trim()); } catch (Exception e) { return 0; } }
-    double perHour(int h) {
-        double r = rateOf("rate_" + h); if (r <= 0) r = rateOf("rate");
-        // a rate set per shift is the rate for one shift at that hospital, so its hourly value is that rate over
-        // the length of a shift there: at an eighteen hour hospital an eighteen hour shift pays one rate, and the
-        // same shift at a twelve hour hospital pays one and a half
-        return a.sp.getInt("rateMode", 0) == 1 ? r / Math.max(1, a.unitOf(h)) : r;
+    /** What one shift pays at a hospital: its own rate, or the general one. Rates are per shift only (decision 9). */
+    double perShift(int h) {
+        double r = rateOf("rate_" + h);
+        return r > 0 ? r : rateOf("rate");
     }
+    /**
+     * The money a period's hours are worth at one hospital: the shifts they make in that hospital's own unit, times
+     * its rate. An X at a twelve hour hospital is two shifts and pays two rates.
+     */
+    double pay(double hours, int h) { return DataLayer.unitsOf(hours, a.unitOf(h)) * perShift(h); }
     boolean hasRates() {
         if (rateOf("rate") > 0) return true;
         for (int h : a.hids()) if (rateOf("rate_" + h) > 0) return true;
@@ -497,7 +500,7 @@ class Extras {
     }
     double[] earn(St s) {
         double plan = 0, done = 0;
-        for (int h : a.hids()) { double r = perHour(h); plan += s.hh[h] * r; done += s.hd[h] * r; }
+        for (int h : a.hids()) { plan += pay(s.hh[h], h); done += pay(s.hd[h], h); }
         return new double[]{plan, done};
     }
     void earningsDialog() {
@@ -518,13 +521,6 @@ class Extras {
         box.removeAllViews();
         box.addView(a.tv(Loc.s(R.string.s152), 18, MainActivity.GREEN, true));
         box.addView(a.tv(Loc.s(R.string.s153), 12, MainActivity.MUTED, false));
-        final int[] mode = {a.sp.getInt("rateMode", 0)};
-        LinearLayout mr = new LinearLayout(a);
-        final TextView m0 = a.pill(Loc.s(R.string.s154), MainActivity.CYAN, mode[0] == 0), m1 = a.pill(Loc.s(R.string.s155), MainActivity.MAG, mode[0] == 1);
-        mr.addView(m0, a.weight()); mr.addView(m1, a.weight());
-        box.addView(mr, top(8));
-        m0.setOnClickListener(v -> { mode[0] = 0; a.setPillOn(m0, MainActivity.CYAN, true); a.setPillOn(m1, MainActivity.MAG, false); });
-        m1.setOnClickListener(v -> { mode[0] = 1; a.setPillOn(m1, MainActivity.MAG, true); a.setPillOn(m0, MainActivity.CYAN, false); });
         box.addView(line(Loc.s(R.string.s156), 12, MainActivity.MUTED, false, 10));
         final EditText g = decField(a.sp.getString("rate", "")); box.addView(g, a.gap());
         box.addView(line(Loc.s(R.string.s157), 12, MainActivity.MUTED, false, 4));
@@ -536,7 +532,6 @@ class Extras {
         TextView sv = a.pill(Loc.s(R.string.s27), MainActivity.GREEN, true);
         sv.setOnClickListener(v -> {
             SharedPreferences.Editor ed = a.sp.edit();
-            ed.putInt("rateMode", mode[0]);
             String gv = cleanNum(g.getText().toString());
             if (gv.length() == 0) ed.remove("rate"); else ed.putString("rate", gv);
             for (int h : a.hids()) {
@@ -552,7 +547,9 @@ class Extras {
             St s = stats(); double[] e = earn(s);
             box.addView(line(Loc.s(R.string.s158) + periodLabel(), 12, MainActivity.MUTED, false, 14));
             chips(box, new String[][]{{money(e[0]),Loc.s(R.string.k31)}, {money(e[1]),Loc.s(R.string.k32)}}, new int[]{MainActivity.GREEN, MainActivity.CYAN});
-            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + MainActivity.hrs(s.hh[h]) + Loc.s(R.string.s159) + arDigits(trim(perHour(h))) + " = " + money(s.hh[h] * perHour(h)) + Loc.s(R.string.s160), 13, a.hospText(h), true, 6));
+            // each hospital's roster in its own shifts, times what one shift pays there: no hours, no hourly rate
+            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + a.duAt(s.hh[h], h) + " × "
+                    + arDigits(trim(perShift(h))) + " = " + money(pay(s.hh[h], h)) + Loc.s(R.string.s160), 13, a.hospText(h), true, 6));
         }
         box.addView(closeBtn(d), top(14));
     }
@@ -707,10 +704,10 @@ class Extras {
             double totPlan = 0;
             for (int h : a.hids()) {
                 String plan = latinDigits(a.duNumAt(s.hh[h], h)), done = latinDigits(a.duNumAt(s.hd[h], h));
-                String[] r = money ? new String[]{a.hospName(h), plan, done, money2(s.hh[h] * perHour(h))}
+                String[] r = money ? new String[]{a.hospName(h), plan, done, money2(pay(s.hh[h], h))}
                     : new String[]{a.hospName(h), plan, done};
                 D.row(r, hw, 22, a.mix(a.hospColor(h), 0.85f), 0xFF111827, false);
-                totPlan += s.hh[h] * perHour(h);
+                totPlan += pay(s.hh[h], h);
             }
             // two hospitals' shifts do not add up into one count, so only the money has a total
             if (money) D.row(new String[]{Loc.s(R.string.k46), "—", "—", money2(totPlan)}, hw, 22, 0xFFF3F4F6, 0xFF111827, true);
@@ -818,7 +815,7 @@ class Extras {
                     int col = a.sc(x);
                     p.setStyle(Paint.Style.FILL); p.setColor(col);
                     cv.drawRoundRect(new RectF(cx0, cy0, cx1, cy1), 30, 30, p);
-                    p.setColor(MainActivity.lum(col) ? 0xFF0B1020 : Color.WHITE); p.setFakeBoldText(true);
+                    p.setColor(UiKit.contrast(0xFF0B1020, col) >= UiKit.contrast(Color.WHITE, col) ? 0xFF0B1020 : Color.WHITE); p.setFakeBoldText(true);
                     String t = MainActivity.off(x[0]) ? MainActivity.KIND_NAME[x[0]] : MainActivity.KIND_NAME[x[0]] + " ● " + a.hospName(x[1]);
                     // the story is a picture he forwards: a night he worked and a night he took as leave read the same
                     int stx = x.length > 2 ? x[2] : 0;
@@ -954,7 +951,7 @@ class Extras {
             box.addView(a.tv(DataLayer.coverageLine(at), 14, DataLayer.coverageColor(at), false));
         }
         box.addView(a.note(Loc.s(R.string.calc_swap_hint)));
-        TextView close = a.tv(Loc.s(R.string.s23), 15, Color.BLACK, true);
+        TextView close = a.tv(Loc.s(R.string.s23), 15, a.btnInk(MainActivity.CYAN), true);
         close.setGravity(Gravity.CENTER);
         close.setBackground(a.btn(MainActivity.CYAN));
         close.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
@@ -1036,18 +1033,18 @@ class Extras {
         Calendar cc = (Calendar) ps.clone();
         while (!cc.after(pe)) { if (a.clashOn(MainActivity.key(cc))) clashDays++; cc.add(Calendar.DAY_OF_MONTH, 1); }
         if (clashDays > 0) w.add(Loc.s(R.string.clash) + " (" + MainActivity.ar(clashDays) + ")");
-        int lim = a.sp.getInt("weekLimit", 0);
-        if (lim > 0) {
-            Calendar ws = (Calendar) ps.clone();
-            ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
-            while (!ws.after(pe)) {
-                double h = 0;
-                Calendar d = (Calendar) ws.clone();
-                for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
-                    for (int[] x : a.shiftsOnL("d_", MainActivity.key(d))) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) h += MainActivity.KIND_HOURS[x[0]];
-                if (h > lim) w.add(Loc.f(R.string.k203, dl(ws)));
-                ws.add(Calendar.DAY_OF_MONTH, 7);
-            }
+        Calendar ws = (Calendar) ps.clone();
+        ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
+        while (!ws.after(pe)) {
+            int[] hours = new int[10];
+            Calendar d = (Calendar) ws.clone();
+            for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
+                for (int[] x : a.shiftsOnL("d_", MainActivity.key(d)))
+                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < 10)
+                        hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
+            int over = overWeekLimit(a, hours);
+            if (over >= 0) w.add(Loc.f(R.string.k203, dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))));
+            ws.add(Calendar.DAY_OF_MONTH, 7);
         }
         if (w.isEmpty()) return null;
         final LinearLayout card = a.card(MainActivity.AMBER);
@@ -1061,6 +1058,24 @@ class Extras {
         head.setOnClickListener(v -> { fatOpen = !fatOpen; body.setVisibility(fatOpen ? View.VISIBLE : View.GONE); head.setText(title + (fatOpen ? "  ▴" : "  ▾")); });
         card.addView(head); card.addView(body);
         return card;
+    }
+
+    /**
+     * The hospital a week's limit warning belongs to, or -1 when the week is inside the limit. Each hospital's hours
+     * count against that hospital's own limit, so a week split between a 12-hour and a 24-hour hospital is weighed
+     * in shifts of each. With one limit for every hospital, as every limit saved before Beta 1 is, this is exactly
+     * the old check: the week's hours over the limit. The warning goes to the hospital with the most hours that week.
+     */
+    static int overWeekLimit(DataLayer a, int[] hours) {
+        double load = 0;
+        int top = -1;
+        for (int h = 0; h < hours.length; h++) {
+            int lim = hours[h] > 0 ? a.weekLimitHours(h) : 0;
+            if (lim <= 0) continue;
+            load += (double) hours[h] / lim;
+            if (top < 0 || hours[h] > hours[top]) top = h;
+        }
+        return load > 1 + 1e-9 ? top : -1;
     }
 
     // ---------- copy ----------

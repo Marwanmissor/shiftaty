@@ -16,11 +16,6 @@
     <item>D</item><item>N</item><item>X</item><item>Off</item><item></item>
     <item>A</item><item>B</item><item></item><item>AC</item><item>BC</item>
   </string-array>
-  <string-array name="kind_full">
-    <item>Day 8am-8pm (12h)</item><item>Night 8pm-8am (12h)</item><item>X full day (24h)</item>
-    <item>Day off</item><item></item><item>A 8am-2pm (6h)</item><item>B 2pm-8pm (6h)</item>
-    <item></item><item>AC morning + night (18h)</item><item>BC (18h)</item>
-  </string-array>
   <string-array name="theme_names">
     <item>Matte dark</item><item>Matte light</item><item>Follow system</item><item>Monet dark</item><item>Monet light</item><item>AMOLED black</item><item>Calm Glass</item>
   <item>Paper Editorial</item>
@@ -178,7 +173,7 @@
   <string name="k200">"Short rest between two shifts on %1$s"</string>
   <string name="k201">"Short rest between %1$s and %2$s"</string>
   <string name="k202">"%1$s nights in a row, from %2$s to %3$s"</string>
-  <string name="k203">"Week of %1$s: over the limit you set"</string>
+  <string name="k203">"Week of %1$s: over your limit (%2$s a week)"</string>
   <string name="k204">"Copied %1$s days"</string>
   <string name="k205">"Copied %1$s days from the last cycle"</string>
   <string name="s0">"Cancel selection"</string>
@@ -215,7 +210,7 @@
   <string name="saveonly">"Save"</string>
   <string name="clash">"Careful: overlapping shifts"</string>
   <string name="shift_times">"Shift times"</string>
-  <string name="shift_times_hint">"Start hour (0-23) and the hours each shift counts. AC starts with A and BC with B, and both end at 08:00 next morning. Shifts that overlap get a warning."</string>
+  <string name="shift_times_hint">"Start and end hour (0-23) of each shift. AC starts with A and BC with B, and both end when the night ends. A shift may run past midnight."</string>
   <string name="s38">"Done"</string>
   <string name="s39">"Today's shift changed"</string>
   <string name="s40">"Hospital"</string>
@@ -233,7 +228,7 @@
   <string name="s54">"Delete this hospital and all its shifts?"</string>
   <string name="s55">"Delete"</string>
   <string name="s58s">"Cycle start day"</string>
-  <string name="s59s">"Weekly hour limit"</string>
+  <string name="s59s">"Most shifts in a week"</string>
   <string name="s64s">"Day of the month for the wishes reminder"</string>
   <string name="target_unit">"Hours a target shift counts"</string>
   <string name="target_shifts">"Number of shifts"</string>
@@ -320,13 +315,10 @@
   <string name="s150">"Save balance"</string>
   <string name="s151">"Leave days recorded"</string>
   <string name="s152">"💰 Expected earnings"</string>
-  <string name="s153">"Optional. Leave it empty to hide it. Calculated from hours in the actual roster, without deductions."</string>
-  <string name="s154">"Hourly rate"</string>
-  <string name="s155">"Shift rate (12h)"</string>
-  <string name="s156">"General rate (EGP)"</string>
-  <string name="s157">"Rate for one hospital (optional, empty = general rate)"</string>
+  <string name="s153">"Optional. Leave it empty and nothing shows. Worked out from the shifts in the actual roster, before deductions."</string>
+  <string name="s156">"Rate per shift (EGP)"</string>
+  <string name="s157">"A different rate for one hospital (optional, empty = the general rate)"</string>
   <string name="s158">"Current cycle: "</string>
-  <string name="s159">" hours × "</string>
   <string name="s160">" EGP"</string>
   <string name="s161">"🎨 App look"</string>
   <string name="s162">"Pick the theme you like. Hospital colours stay the same."</string>
@@ -400,10 +392,8 @@
   <string name="s245">"8 AM"</string>
   <string name="s246">"2 PM"</string>
   <string name="s247">"8 PM"</string>
-  <string name="s248">"24h shift (X)"</string>
   <string name="s249">"Shift "</string>
-  <string name="s250">" hours)"</string>
-  <string name="s251">"Your shift is in 12 hours"</string>
+  <string name="s251">"Your shift is coming up"</string>
   <string name="s253">"Previous cycle"</string>
   <string name="s254">"Next cycle"</string>
   <string name="s255">"AM"</string>
@@ -505,10 +495,8 @@
   <string name="cmp_prev_val">"(previous: leave %1$s • absent %2$s)"</string>
   <string name="sb_build">"build %1$s · %2$s"</string>
   <string name="roster_start">"Starts"</string>
-  <string name="roster_hours">"Hours"</string>
   <string name="roster_combo_note">"%1$s then the night"</string>
   <string name="roster_start_of">"Start hour of %1$s"</string>
-  <string name="roster_hours_of">"Hours of %1$s"</string>
   <string name="sb_exit">"Press back again to exit"</string>
   <string name="pray_card_title">"Prayer times"</string>
   <string name="pray_method_eg">"Egyptian method"</string>
@@ -615,4 +603,6 @@
   <string name="wish_over">"%1$s of %2$s, %3$s over"</string>
   <string name="wish_exact">"%1$s of %2$s, right on target"</string>
   <string name="wish_none">"%1$s, no target set"</string>
+  <string name="roster_end">"Ends"</string>
+  <string name="roster_end_of">"End hour of %1$s"</string>
 </resources>

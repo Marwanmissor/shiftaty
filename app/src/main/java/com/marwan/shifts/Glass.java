@@ -478,7 +478,7 @@ final class Glass {
             } else { c.save(); c.translate(lensX, getHeight() / 2f); lens.draw(c); c.restore(); }
             for (int i = 0; i < n; i++) {
                 boolean on = i == sel;
-                tp.setColor(on ? (UiKit.lum(colors[i]) ? Color.BLACK : Color.WHITE) : UiKit.MUTED);
+                tp.setColor(on ? UiKit.inkOnSolid(UiKit.solid(colors[i])) : UiKit.MUTED);
                 c.drawText(labels[i], cx(i), getHeight() / 2f + tp.getTextSize() * 0.35f, tp);
             }
         }

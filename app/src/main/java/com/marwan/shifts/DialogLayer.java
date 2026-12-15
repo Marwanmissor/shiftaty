@@ -64,7 +64,7 @@ abstract class DialogLayer extends ExportLayer {
         box.addView(ur);
         // the primary action of the dialog, so it wears the direction's accent and not the hospital's own colour:
         // a hospital colour is data, and it tells him which hospital a day belongs to
-        TextView save = tv(Loc.s(R.string.s27), 15, ON_ACC, true);
+        TextView save = tv(Loc.s(R.string.s27), 15, btnInk(CYAN), true);
         save.setGravity(Gravity.CENTER); save.setBackground(btn(CYAN)); save.setPadding(dp(8), dp(12), dp(8), dp(12));
         save.setOnClickListener(v -> {
             TargetCount t = TargetCount.parse(es.getText().toString());
@@ -203,7 +203,7 @@ abstract class DialogLayer extends ExportLayer {
         if (!off(selKind) && !hids().isEmpty()) {
             List<Integer> hs1 = hids();
             if (!hs1.contains(selHosp)) selHosp = hs1.get(0);
-            int shown = Math.min(hs1.size(), 3);
+            int shown = hs1.size();
             int half = (getResources().getDisplayMetrics().widthPixels - dp(36)) / 2 - dp(20);
             for (int g = 0; g < shown; g += 2) {
                 LinearLayout hr = new LinearLayout(this);
@@ -437,7 +437,7 @@ abstract class DialogLayer extends ExportLayer {
         box.addView(tv(Loc.s(R.string.s42), 19, 0xFFFF5470, true));
         final EditText e = field(note(k, s), false);
         box.addView(e, gap());
-        TextView save = tv(Loc.s(R.string.s27), 17, Color.BLACK, true);
+        TextView save = tv(Loc.s(R.string.s27), 17, btnInk(0xFFFF5470), true);
         save.setGravity(Gravity.CENTER); save.setBackground(btn(0xFFFF5470)); save.setPadding(dp(8), dp(14), dp(8), dp(14));
         save.setOnClickListener(v -> {
             String t = e.getText().toString().replace(",", " ").replace("~", " ").trim();
@@ -463,7 +463,7 @@ abstract class DialogLayer extends ExportLayer {
         rp.addView(nEt, nl);
         rp.addView(tv(Loc.s(R.string.s45), 14, TXT, false));
         box.addView(rp);
-        TextView go = tv(Loc.s(R.string.s46), 15, Color.BLACK, true);
+        TextView go = tv(Loc.s(R.string.s46), 15, btnInk(CYAN), true);
         go.setGravity(Gravity.CENTER); go.setBackground(btn(CYAN)); go.setPadding(dp(8), dp(12), dp(8), dp(12));
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2); gl.topMargin = dp(10);
         go.setOnClickListener(v -> {
@@ -500,7 +500,7 @@ abstract class DialogLayer extends ExportLayer {
         box.removeAllViews();
         box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + Loc.s(R.string.s10), 19, CYAN, true));
         pickers(box, new Runnable() { public void run() { buildBulk(box, dlg); } });
-        TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + Loc.s(R.string.s10), 17, Color.BLACK, true);
+        TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + Loc.s(R.string.s10), 17, btnInk(CYAN), true);
         add.setGravity(Gravity.CENTER);
         add.setBackground(btn(CYAN));
         add.setPadding(dp(8), dp(14), dp(8), dp(14));
