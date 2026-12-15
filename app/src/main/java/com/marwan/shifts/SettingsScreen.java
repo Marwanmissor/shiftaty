@@ -638,7 +638,7 @@ class SettingsScreen {
         ed.remove("hr" + hid).remove("hk" + hid).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
                 .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid);
         String hf = a.sp.getString("hfilt", "");
-        hf = hf.replace(String.valueOf((char) ('0' + hid)), "");
+        hf = hf.replace(String.valueOf(ShiftStore.idChar(hid)), "");
         ed.putString("hfilt", hf);
         for (String k : new ArrayList<>(a.sp.getAll().keySet()))
             if (k.startsWith("ht_" + hid + "_") || k.startsWith("hs_" + hid + "_")) ed.remove(k);

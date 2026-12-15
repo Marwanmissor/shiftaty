@@ -249,12 +249,20 @@ final class RosterDb extends SQLiteOpenHelper {
     /** One entry in the canonical spelling: "kind hosp" plus the two-digit status, the same form everywhere. */
     private static void appendEntry(StringBuilder sb, int kind, int hosp, int status, int nap) {
         if (sb.length() > 0) sb.append(',');
-        sb.append(kind).append(hosp).append(ShiftStore.statusStr(status));
+        sb.append(kind).append(ShiftStore.idChar(hosp)).append(ShiftStore.statusStr(status));
         // the nap is the optional fourth token: a day saved before it existed reads back exactly as it did
         if (nap >= 0) sb.append('n').append(nap);
     }
 
     private static String layerOf(String l) { return l.substring(0, 1); }
+
+    /** Attended-or-rostered shift count per hospital record in the personal roster (off and leave excluded). */
+    synchronized int[] shiftCounts() {
+        int[] r = new int[ShiftStore.MAX_IDS];
+        Cursor c = getReadableDatabase().rawQuery("SELECT hosp, COUNT(*) FROM shifts WHERE layer='d' AND kind NOT IN (3,4) GROUP BY hosp", null);
+        try { while (c.moveToNext()) if (c.getInt(0) >= 0 && c.getInt(0) < r.length) r[c.getInt(0)] = c.getInt(1); } finally { c.close(); }
+        return r;
+    }
 
     synchronized String getDay(String layer, String date) {
         SQLiteDatabase db = getReadableDatabase();
@@ -287,7 +295,7 @@ final class RosterDb extends SQLiteOpenHelper {
     synchronized Map<String, String> getNotesBetween(String from, String to) {
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
         Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,note FROM notes WHERE date>=? AND date<=?", new String[]{from, to});
-        try { while (c.moveToNext()) out.put(c.getString(0) + "_" + c.getInt(1) + c.getInt(2), c.getString(3)); } finally { c.close(); }
+        try { while (c.moveToNext()) out.put(c.getString(0) + "_" + c.getInt(1) + ShiftStore.idChar(c.getInt(2)), c.getString(3)); } finally { c.close(); }
         return out;
     }
 
@@ -317,7 +325,7 @@ final class RosterDb extends SQLiteOpenHelper {
     synchronized List<String> noteKeys(String date) {
         List<String> r = new ArrayList<>();
         Cursor c = getReadableDatabase().rawQuery("SELECT kind,hosp FROM notes WHERE date=?", new String[]{date});
-        try { while (c.moveToNext()) r.add("n_" + date + "_" + c.getInt(0) + c.getInt(1)); } finally { c.close(); }
+        try { while (c.moveToNext()) r.add("n_" + date + "_" + c.getInt(0) + ShiftStore.idChar(c.getInt(1))); } finally { c.close(); }
         return r;
     }
 
@@ -328,14 +336,14 @@ final class RosterDb extends SQLiteOpenHelper {
             return s.length() == 0 ? null : s;
         }
         if (key.startsWith("n_") && key.length() == 15 && key.charAt(12) == '_') {
-            String s = getNote(key.substring(2, 12), key.charAt(13) - '0', key.charAt(14) - '0');
+            String s = getNote(key.substring(2, 12), key.charAt(13) - '0', ShiftStore.idOf(key.charAt(14)));
             return s.length() == 0 ? null : s;
         }
         return null;
     }
     synchronized void putRaw(String key, String v) {
         if ((key.startsWith("d_") || key.startsWith("r_")) && key.length() == 12) putDay(key, key.substring(2), v == null || v.length() == 0 ? null : v);
-        else if (key.startsWith("n_") && key.length() == 15 && key.charAt(12) == '_') setNote(key.substring(2, 12), key.charAt(13) - '0', key.charAt(14) - '0', v);
+        else if (key.startsWith("n_") && key.length() == 15 && key.charAt(12) == '_') setNote(key.substring(2, 12), key.charAt(13) - '0', ShiftStore.idOf(key.charAt(14)), v);
     }
 
     synchronized Map<String, String> exportAll() {
@@ -353,7 +361,7 @@ final class RosterDb extends SQLiteOpenHelper {
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
         for (Map.Entry<String, StringBuilder> e : days.entrySet()) out.put(e.getKey(), e.getValue().toString());
         c = db.rawQuery("SELECT date,kind,hosp,note FROM notes ORDER BY date,kind,hosp", null);
-        try { while (c.moveToNext()) out.put("n_" + c.getString(0) + "_" + c.getInt(1) + c.getInt(2), c.getString(3)); } finally { c.close(); }
+        try { while (c.moveToNext()) out.put("n_" + c.getString(0) + "_" + c.getInt(1) + ShiftStore.idChar(c.getInt(2)), c.getString(3)); } finally { c.close(); }
         return out;
     }
 
@@ -369,7 +377,7 @@ final class RosterDb extends SQLiteOpenHelper {
                 if ((k.startsWith("d_") || k.startsWith("r_")) && k.length() == 12) putDayIn(db, k.substring(0, 1), k.substring(2), v);
                 else if (k.startsWith("n_") && k.length() == 15 && k.charAt(12) == '_' && v != null && v.length() > 0) {
                     ContentValues cv = new ContentValues();
-                    cv.put("date", k.substring(2, 12)); cv.put("kind", k.charAt(13) - '0'); cv.put("hosp", k.charAt(14) - '0'); cv.put("note", v);
+                    cv.put("date", k.substring(2, 12)); cv.put("kind", k.charAt(13) - '0'); cv.put("hosp", ShiftStore.idOf(k.charAt(14))); cv.put("note", v);
                     db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
                 }
             }
@@ -410,7 +418,7 @@ final class RosterDb extends SQLiteOpenHelper {
     }
 
     private static boolean isRosterKey(String k) {
-        return k.matches("[dr]_" + DAY_RE) || k.matches("n_" + DAY_RE + "_\\d+");
+        return k.matches("[dr]_" + DAY_RE) || k.matches("n_" + DAY_RE + "_\\d[0-9a-z]");
     }
 
     private void migrate(Context ctx) {
@@ -434,7 +442,7 @@ final class RosterDb extends SQLiteOpenHelper {
                 if (k.charAt(0) == 'd' || k.charAt(0) == 'r') putDayIn(db, k.substring(0, 1), k.substring(2), v);
                 else if (k.length() == 15 && v.length() > 0) {
                     ContentValues cv = new ContentValues();
-                    cv.put("date", k.substring(2, 12)); cv.put("kind", ShiftStore.normKind(k.charAt(13) - '0')); cv.put("hosp", k.charAt(14) - '0'); cv.put("note", v);
+                    cv.put("date", k.substring(2, 12)); cv.put("kind", ShiftStore.normKind(k.charAt(13) - '0')); cv.put("hosp", ShiftStore.idOf(k.charAt(14))); cv.put("note", v);
                     db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
                 }
             }
@@ -445,7 +453,7 @@ final class RosterDb extends SQLiteOpenHelper {
                     String back = getDayIn(db, k.substring(0, 1), k.substring(2));
                     if (!norm(v).equals(back)) throw new IllegalStateException("migration mismatch " + k);
                 } else if (k.length() == 15 && v.length() > 0) {
-                    Cursor c = db.rawQuery("SELECT note FROM notes WHERE date=? AND kind=? AND hosp=?", new String[]{k.substring(2, 12), "" + ShiftStore.normKind(k.charAt(13) - '0'), "" + (k.charAt(14) - '0')});
+                    Cursor c = db.rawQuery("SELECT note FROM notes WHERE date=? AND kind=? AND hosp=?", new String[]{k.substring(2, 12), "" + ShiftStore.normKind(k.charAt(13) - '0'), "" + ShiftStore.idOf(k.charAt(14))});
                     try { if (!c.moveToFirst() || !v.equals(c.getString(0))) throw new IllegalStateException("migration mismatch " + k); } finally { c.close(); }
                 }
             }

@@ -614,4 +614,14 @@
   <string name="roster_new">"New roster"</string>
   <string name="roster_rename">"Rename this roster"</string>
   <string name="roster_switch_cd">"%1$s, tap to switch roster"</string>
+    <string name="chooser_title">A roster has more than four hospitals</string>
+    <string name="chooser_body">This roster has %1$s hospitals, and a roster holds four. Pick the four to keep; move the rest to another roster or delete them.</string>
+    <string name="chooser_count">%1$s shifts</string>
+    <string name="chooser_move">Move the rest to another roster</string>
+    <string name="chooser_delete">Delete the rest</string>
+    <string name="chooser_later">Not now</string>
+    <string name="chooser_pick">Pick exactly four</string>
+    <string name="chooser_delete_title">Delete these hospitals?</string>
+    <string name="chooser_delete_body">Every shift in them will be deleted, and this cannot be undone.</string>
+    <string name="chooser_moved">Moved to another roster.</string>
 </resources>

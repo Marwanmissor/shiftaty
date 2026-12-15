@@ -52,14 +52,14 @@ abstract class DataLayer extends UiKit {
     static List<Integer> allHids(SharedPreferences sp) {
         List<Integer> r = new ArrayList<>();
         for (String x : sp.getString("hids", "0").split(","))
-            if (x.length() == 1 && ShiftStore.dig(x.charAt(0)) && !r.contains(x.charAt(0) - '0')) r.add(x.charAt(0) - '0');
+            if (x.length() == 1 && ShiftStore.idOf(x.charAt(0)) >= 0 && !r.contains(ShiftStore.idOf(x.charAt(0)))) r.add(ShiftStore.idOf(x.charAt(0)));
         if (r.isEmpty()) r.add(0);
         return r;
     }
     /** Hospitals a roster may hold (the owner's decision, item 6). It is about hospitals, never about the target. */
     static final int MAX_PER_ROSTER = 4;
     /** Hospital records the storage can name: one digit per shift entry, so ten across every roster. */
-    static final int MAX_IDS = 10;
+    static final int MAX_IDS = ShiftStore.MAX_IDS;
     /** The roster a hospital belongs to; every hospital of an install older than Beta 1 is in «روستر ١». */
     int rosterOf(int h) { return Math.max(1, sp.getInt("hr" + h, 1)); }
     int activeRoster() {
@@ -93,7 +93,7 @@ abstract class DataLayer extends UiKit {
     /** Writes the full list of hospital records, every roster's, in the order given. */
     void putHids(SharedPreferences.Editor e, List<Integer> all) {
         StringBuilder sb = new StringBuilder();
-        for (int h : all) { if (sb.length() > 0) sb.append(','); sb.append(h); }
+        for (int h : all) { if (sb.length() > 0) sb.append(','); sb.append(ShiftStore.idChar(h)); }
         e.putString("hids", sb.toString());
     }
     /**
@@ -140,7 +140,7 @@ abstract class DataLayer extends UiKit {
     void cleanSeededEnglishNames() {
         if (sp.getBoolean("clean_en", false)) return;
         SharedPreferences.Editor e = sp.edit();
-        for (int i = 0; i < 10; i++) {
+        for (int i = 0; i < MAX_IDS; i++) {
             String v = sp.getString("he" + i, "");
             if (v.equals("Sednaoui Hospital") || v.equals("Air Force Specialized Hospital")) e.remove("he" + i);
         }
@@ -242,7 +242,7 @@ abstract class DataLayer extends UiKit {
      * is none of the three reads as the default, so every screen agrees on it instead of each keeping its own guess.
      */
     int unitOf(int h) {
-        int u = h >= 0 && h < 10 ? sp.getInt("htu_" + h, UNIT_H) : UNIT_H;
+        int u = h >= 0 && h < MAX_IDS ? sp.getInt("htu_" + h, UNIT_H) : UNIT_H;
         return u == 18 || u == 24 ? u : UNIT_H;
     }
     /**
@@ -507,7 +507,7 @@ abstract class DataLayer extends UiKit {
         }
         if (!need) return;
         java.util.Map<String, String> m = db().getDays(pf, key(from), key(to));
-        boolean[] act = new boolean[10];
+        boolean[] act = new boolean[MAX_IDS];
         for (int h : hids()) act[h] = true;
         c = (Calendar) from.clone();
         synchronized (parseCache) {
@@ -531,7 +531,7 @@ abstract class DataLayer extends UiKit {
             String s = db().getDay(pf, k);
             if (s.length() == 0) c = new ArrayList<>();
             else {
-                boolean[] act = new boolean[10];
+                boolean[] act = new boolean[MAX_IDS];
                 for (int h : hids()) act[h] = true;
                 c = ShiftStore.parse(s, act);
             }
@@ -671,4 +671,33 @@ abstract class DataLayer extends UiKit {
     int fillOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? HDR : AMBER) : hospColor(s[1]); }
     int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? TXT : Color.BLACK) : inkOnSolid(hospColor(s[1])); }
     String kindLbl(int[] s) { return KIND_NAME[s[0]] + (!reqMode && s.length > 2 ? stMarks(s[2]) : ""); }
+
+    /** Parent record of a work track; a hospital that is not a track is its own parent. */
+    int parentOf(int h) { return sp.getInt("hp" + h, h); }
+    boolean isTrack(int h) { return parentOf(h) != h; }
+
+    /** The hospitals that own a place of their own: tracks are counted with their hospital, not as places. */
+    List<Integer> hospitals() {
+        List<Integer> r = new ArrayList<>();
+        for (int h : hids()) if (!isTrack(h)) r.add(h);
+        return r;
+    }
+
+    /** Removes one hospital record and everything stored for it: settings, filters, targets and its shifts. */
+    void deleteHospital(int hid) {
+        List<Integer> all = new ArrayList<>(allHids());
+        all.remove((Integer) hid);
+        SharedPreferences.Editor ed = sp.edit();
+        putHids(ed, all);
+        ed.remove("hr" + hid).remove("hk" + hid).remove("hp" + hid).remove("tn" + hid)
+                .remove("h" + hid).remove("hc" + hid).remove("he" + hid)
+                .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid);
+        ed.putString("hfilt", sp.getString("hfilt", "").replace(String.valueOf(ShiftStore.idChar(hid)), ""));
+        for (String k : new ArrayList<>(sp.getAll().keySet()))
+            if (k.startsWith("ht_" + hid + "_") || k.startsWith("hs_" + hid + "_")) ed.remove(k);
+        ed.apply();
+        db().removeHospital(hid);
+        dbChanged();
+        hidsC = null;
+    }
 }

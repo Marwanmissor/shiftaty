@@ -102,7 +102,7 @@ public class MainActivity extends DialogLayer {
                 .setNegativeButton(Loc.s(R.string.s215), (dd, w0) -> { RosterDb.reset(); recreate(); }).show();
             return;
         }
-        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("hr\\d")) hidsC = null; } };
+        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
         applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
         ex = new Extras(this);
@@ -196,6 +196,8 @@ public class MainActivity extends DialogLayer {
             if (f0.getName().endsWith(".tmp") || System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
         listenForBack();
         render();
+        // an old install or backup can hold more than four hospitals in one roster: let him choose (item 6)
+        HospitalChooser.maybeShow(this);
         if (undone) new android.app.AlertDialog.Builder(this).setMessage(Loc.s(R.string.restore_interrupted))
                 .setPositiveButton(Loc.s(R.string.s23), null).show();
         final Context appc = getApplicationContext();

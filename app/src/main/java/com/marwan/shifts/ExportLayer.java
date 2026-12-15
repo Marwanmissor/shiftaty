@@ -283,7 +283,7 @@ abstract class ExportLayer extends DataLayer {
     void shareRoster() {
         Calendar ps = periodStart(), pe = periodEnd(), c = (Calendar) ps.clone();
         StringBuilder sb = new StringBuilder((reqMode ? Loc.s(com.marwan.shifts.R.string.s86) : Loc.s(com.marwan.shifts.R.string.s87)) + ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + Loc.s(com.marwan.shifts.R.string.s88) + ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + "\n\n");
-        double[] hh = new double[10];
+        double[] hh = new double[DataLayer.MAX_IDS];
         while (!c.after(pe)) {
             List<int[]> l = shiftsOn(key(c));
             if (!l.isEmpty()) {
@@ -456,8 +456,8 @@ abstract class ExportLayer extends DataLayer {
                     // A day value is a list of shifts, each two or more digits with its own optional nap token:
                     // "10n1,00" is a night with a nap plus a second shift. The pattern before this one allowed a
                     // single token at the very end, so it dropped every day that held two shifts and a nap.
-                    if (k.matches("[dr]_.*") && !v.matches("([0-9]{2,}(n[0-9]+)?)(,[0-9]{2,}(n[0-9]+)?)*")) continue;
-                    if (k.equals("hids") && !v.matches("[0-9](,[0-9])*")) continue;
+                    if (k.matches("[dr]_.*") && !v.matches("[0-9][0-9a-z][0-9]*(n[0-9]+)?(,[0-9][0-9a-z][0-9]*(n[0-9]+)?)*")) continue;
+                    if (k.equals("hids") && !v.matches("[0-9a-z](,[0-9a-z])*")) continue;
                     if (k.equals("lang") && !v.matches("device|ar|en")) continue;
                     if ((k.startsWith("hs_") || k.startsWith("hsl_")) && !TargetCount.validStore(v)) continue;
                     if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);

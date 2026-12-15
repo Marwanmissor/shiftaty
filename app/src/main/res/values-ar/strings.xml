@@ -614,4 +614,14 @@
   <string name="roster_new">"روستر جديد"</string>
   <string name="roster_rename">"غيّر اسم الروستر"</string>
   <string name="roster_switch_cd">"%1$s، دوس عشان تغيّر الروستر"</string>
+    <string name="chooser_title">فيه روستر فيه أكتر من أربعة مستشفيات</string>
+    <string name="chooser_body">الروستر ده فيه %1$s مستشفيات، والروستر بيقبل أربعة بس. اختار الأربعة اللي هتفضل، والباقي انقله لروستر تاني أو امسحه.</string>
+    <string name="chooser_count">%1$s شيفت</string>
+    <string name="chooser_move">انقل الباقي لروستر تاني</string>
+    <string name="chooser_delete">امسح الباقي</string>
+    <string name="chooser_later">مش دلوقتي</string>
+    <string name="chooser_pick">اختار أربعة بالظبط</string>
+    <string name="chooser_delete_title">نمسح المستشفيات دي؟</string>
+    <string name="chooser_delete_body">هيتمسح كل شيفت فيها، ومفيش رجوع.</string>
+    <string name="chooser_moved">اتنقلوا لروستر تاني.</string>
 </resources>

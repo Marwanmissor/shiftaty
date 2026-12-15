@@ -79,9 +79,22 @@ final class ShiftStore {
     /** ASCII digit only. Character.isDigit() also accepts Arabic-Indic digits, and c - '0' then gives garbage. */
     static boolean dig(char c) { return c >= '0' && c <= '9'; }
 
+    /** Hospital records: 0-9 as today, then a-z, so one character still names one record (36 in all). */
+    static final int MAX_IDS = 36;
+
+    /** The record id of one character, or -1 when it is not an id. */
+    static int idOf(char c) {
+        if (dig(c)) return c - '0';
+        if (c >= 'a' && c <= 'z') return 10 + (c - 'a');
+        return -1;
+    }
+
+    /** The one character that stores a record id: the inverse of idOf. */
+    static char idChar(int h) { return h < 10 ? (char) ('0' + h) : (char) ('a' + h - 10); }
+
     static boolean[] activeOf(String hidsCsv) {
-        boolean[] a = new boolean[10];
-        for (String x : hidsCsv.split(",")) if (x.length() == 1 && dig(x.charAt(0))) a[x.charAt(0) - '0'] = true;
+        boolean[] a = new boolean[MAX_IDS];
+        for (String x : hidsCsv.split(",")) if (x.length() == 1 && idOf(x.charAt(0)) >= 0) a[idOf(x.charAt(0))] = true;
         return a;
     }
 
@@ -114,7 +127,8 @@ final class ShiftStore {
         return st == 0 ? "" : (st < 10 ? "0" + st : String.valueOf(st));
     }
 
-    private static final boolean[] ALL_HOSP = {true, true, true, true, true, true, true, true, true, true};
+    private static final boolean[] ALL_HOSP = new boolean[MAX_IDS];
+    static { java.util.Arrays.fill(ALL_HOSP, true); }
 
     /** Every entry of a day string whatever hospital it names: storage and backups must not drop anything. */
     static List<int[]> parseAll(String s) { return parse(s, ALL_HOSP); }
@@ -127,8 +141,8 @@ final class ShiftStore {
         List<Boolean> remapped = new ArrayList<>();
         if (s == null || s.length() == 0) return r;
         for (String p : s.split(",")) {
-            if (p.length() < 2 || !dig(p.charAt(0)) || !dig(p.charAt(1))) continue;
-            int raw = p.charAt(0) - '0', h = p.charAt(1) - '0';
+            if (p.length() < 2 || !dig(p.charAt(0)) || idOf(p.charAt(1)) < 0) continue;
+            int raw = p.charAt(0) - '0', h = idOf(p.charAt(1));
             int nap = parseNap(p);
             int k = normKind(raw), st = normStatus(raw, parseStatus(p));
             if (!off(k) && !active[h]) continue;
@@ -151,7 +165,7 @@ final class ShiftStore {
         StringBuilder sb = new StringBuilder();
         for (int[] s : l) {
             if (sb.length() > 0) sb.append(',');
-            sb.append(s[0]).append(s[1]);
+            sb.append(s[0]).append(idChar(s[1]));
             int st = s.length > 2 ? (s[2] & 63) : 0;
             if (st > 0) sb.append(st < 10 ? "0" + st : String.valueOf(st));
             // the nap is the optional fourth token: n0 and n1 are the two halves of the night, and nothing at all
