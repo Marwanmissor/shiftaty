@@ -249,7 +249,6 @@
   <string name="s72">"روستر شهر "</string>
   <string name="s73">"رغبات الدورة "</string>
   <string name="s74">"روستر الدورة "</string>
-  <string name="s75">"  •  رغبات (مش نهائية)"</string>
   <string name="s80">"تصدير "</string>
   <string name="s81">"ورقة A4 عرضية بيضاء للطباعة: صف لكل مستشفى والأيام فوق"</string>
   <string name="s82">"📄 ملف PDF"</string>
@@ -266,7 +265,6 @@
   <string name="s95">"هتستبدل كل البيانات الحالية بالنسخة دي ("</string>
   <string name="s96">" عنصر). تكمل؟"</string>
   <string name="s97">"استرجع"</string>
-  <string name="s98">"مقدرتش أقرا الملف: "</string>
   <string name="s99">"اتسترجعت البيانات ✓"</string>
   <string name="s100">"لسه مفيش شيفتات في الروستر الفعلي للدورة دي."</string>
   <string name="s105">"🗓 الويكند: جمعة "</string>
@@ -399,9 +397,6 @@
   <string name="s255">"ص"</string>
   <string name="s256">"م"</string>
   <string name="s257">"مقدرناش ننقل البيانات"</string>
-  <string name="s258">"النهاردة: "</string>
-  <string name="s259">"بكرة: "</string>
-  <string name="s260">"بعدها: "</string>
   <string name="s280">"كل حاجة تحت إيدك"</string>
   <string name="s281">"الجدول"</string>
   <string name="s282">"الفلوس والإجازات"</string>

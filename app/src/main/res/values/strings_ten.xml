@@ -2,9 +2,7 @@
 <resources>
   <string name="ten_title">"Shift tools"</string>
   <string name="ten_sub">"Ten small tools for the shift"</string>
-  <string name="ten_cancel">"Cancel"</string>
   <string name="ten_save">"Save"</string>
-  <string name="ten_delete">"Delete"</string>
   <string name="ten_share">"Share"</string>
   <string name="ten_add">"Add"</string>
   <string name="ten_empty">"Nothing here yet"</string>
@@ -34,17 +32,14 @@
   <string name="ten_hand_rule">"Do not write patient details here."</string>
   <string name="ten_hand_title">"Shift handover"</string>
   <string name="ten_hand_empty">"No notes for the next shift"</string>
-  <string name="ten_hand_done">"Done"</string>
   <string name="ten_hand_share_head">"Shift handover"</string>
   <string name="ten_hand_hint">"Equipment, stock, admin"</string>
   <string name="ten_swap_title">"Swap request"</string>
-  <string name="ten_swap_mine">"My shift"</string>
   <string name="ten_swap_want">"The shift I want"</string>
   <string name="ten_swap_pick">"Tap the shift you want to give"</string>
   <string name="ten_swap_build">"Build the message"</string>
   <string name="ten_swap_body">"Good day, could I swap my shift (%1$s) for yours (%2$s)? If it works for you, let me know. Thank you."</string>
   <string name="ten_swap_none">"No shifts coming up"</string>
-  <string name="ten_rest_head">"Longest rest"</string>
   <string name="ten_work_head">"Working days in a row"</string>
   <string name="ten_night_head">"Nights in a row"</string>
   <string name="ten_run_line">"%1$s to %2$s, %3$s days"</string>
@@ -61,7 +56,6 @@
   <string name="ten_duty_name">"Name or ward"</string>
   <string name="ten_duty_num">"Number"</string>
   <string name="ten_duty_hosp">"Hospital"</string>
-  <string name="ten_duty_call">"Call"</string>
   <string name="ten_trav_title">"When to leave"</string>
   <string name="ten_trav_min">"Travel minutes"</string>
   <string name="ten_leave_at">"Leave at %1$s"</string>

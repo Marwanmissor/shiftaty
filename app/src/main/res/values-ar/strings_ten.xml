@@ -2,9 +2,7 @@
 <resources>
   <string name="ten_title">"أدوات الشيفت"</string>
   <string name="ten_sub">"عشر أدوات صغيرة للشيفت"</string>
-  <string name="ten_cancel">"إلغاء"</string>
   <string name="ten_save">"احفظ"</string>
-  <string name="ten_delete">"احذف"</string>
   <string name="ten_share">"شارك"</string>
   <string name="ten_add">"ضيف"</string>
   <string name="ten_empty">"مفيش حاجة هنا لسه"</string>
@@ -34,17 +32,14 @@
   <string name="ten_hand_rule">"متكتبش بيانات مرضى هنا."</string>
   <string name="ten_hand_title">"تسليم الشيفت"</string>
   <string name="ten_hand_empty">"مفيش ملاحظات للشيفت الجاي"</string>
-  <string name="ten_hand_done">"تم"</string>
   <string name="ten_hand_share_head">"تسليم الشيفت"</string>
   <string name="ten_hand_hint">"أجهزة، مخزون، إدارة"</string>
   <string name="ten_swap_title">"رسالة تبديل"</string>
-  <string name="ten_swap_mine">"شيفتي"</string>
   <string name="ten_swap_want">"الشيفت اللي عايزه"</string>
   <string name="ten_swap_pick">"اختار الشيفت اللي هتبدله"</string>
   <string name="ten_swap_build">"اعمل الرسالة"</string>
   <string name="ten_swap_body">"السلام عليكم، ممكن نبدّل شيفتي (%1$s) بشيفتك (%2$s)؟ لو ينفع قولّي، وشكرًا جدًا."</string>
   <string name="ten_swap_none">"مفيش شيفتات جاية"</string>
-  <string name="ten_rest_head">"أطول راحة"</string>
   <string name="ten_work_head">"أيام شغل ورا بعض"</string>
   <string name="ten_night_head">"نايتات ورا بعض"</string>
   <string name="ten_run_line">"من %1$s لحد %2$s، %3$s يوم"</string>
@@ -61,7 +56,6 @@
   <string name="ten_duty_name">"الاسم أو القسم"</string>
   <string name="ten_duty_num">"الرقم"</string>
   <string name="ten_duty_hosp">"المستشفى"</string>
-  <string name="ten_duty_call">"اتصل"</string>
   <string name="ten_trav_title">"اتحرك إمتى"</string>
   <string name="ten_trav_min">"دقايق المشوار"</string>
   <string name="ten_leave_at">"اتحرك %1$s"</string>

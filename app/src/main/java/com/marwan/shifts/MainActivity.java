@@ -514,8 +514,6 @@ public class MainActivity extends DialogLayer {
         if (settings == null) settings = new SettingsScreen(this);
         settings.page = SettingsScreen.PAGE_BOARD;
         settingsOpen = true;
-        // the tab bar has nothing to switch to on the settings screen: hide it, restored on return (goTab, handleBack)
-        if (tabBar != null) tabBar.setVisibility(View.GONE);
         nav.clear();
         nav.push(N_SETTINGS);
         exitArmedAt = 0;
@@ -573,7 +571,7 @@ public class MainActivity extends DialogLayer {
         exitArmedAt = 0;
         String top = nav.pop();
         if (top != null) {
-            if (N_SETTINGS.equals(top)) { settingsOpen = false; if (tabBar != null) tabBar.setVisibility(View.VISIBLE); }
+            if (N_SETTINGS.equals(top)) settingsOpen = false;
             else if (settings != null) settings.page = SettingsScreen.PAGE_BOARD;
             animNext = true;
             if (sv != null) sv.scrollTo(0, 0);
@@ -582,7 +580,6 @@ public class MainActivity extends DialogLayer {
         }
         if (settingsOpen) {
             settingsOpen = false;
-            if (tabBar != null) tabBar.setVisibility(View.VISIBLE);
             animNext = true;
             if (sv != null) sv.scrollTo(0, 0);
             render();

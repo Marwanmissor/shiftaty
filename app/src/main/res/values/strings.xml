@@ -249,7 +249,6 @@
   <string name="s72">"Roster for "</string>
   <string name="s73">"Cycle wishes "</string>
   <string name="s74">"Cycle roster "</string>
-  <string name="s75">"  •  Wishes (not final)"</string>
   <string name="s80">"Export "</string>
   <string name="s81">"White A4 landscape sheet for printing: one row per hospital, days across the top"</string>
   <string name="s82">"📄 PDF file"</string>
@@ -266,7 +265,6 @@
   <string name="s95">"This replaces all current data with this backup ("</string>
   <string name="s96">" items). Continue?"</string>
   <string name="s97">"Restore"</string>
-  <string name="s98">"Couldn't read the file: "</string>
   <string name="s99">"Data restored ✓"</string>
   <string name="s100">"No shifts in the actual roster for this cycle yet."</string>
   <string name="s105">"🗓 Weekend: Fri "</string>
@@ -399,9 +397,6 @@
   <string name="s255">"AM"</string>
   <string name="s256">"PM"</string>
   <string name="s257">"Couldn't move the data"</string>
-  <string name="s258">"Today: "</string>
-  <string name="s259">"Tomorrow: "</string>
-  <string name="s260">"Then: "</string>
   <string name="s280">"Everything at hand"</string>
   <string name="s281">"Schedule"</string>
   <string name="s282">"Money and leave"</string>
