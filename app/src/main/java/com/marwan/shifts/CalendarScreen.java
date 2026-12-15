@@ -121,9 +121,8 @@ class CalendarScreen extends Screen {
     // ---------- the month's two hospitals ----------
 
     /**
-     * The month's two hospitals as the sheet draws them above the grid: a pale card each, the hours done over the
-     * hours planned, and a line filled to that ratio. A hospital with no target still gets its card, showing the
-     * hours worked alone.
+     * The period's hospitals as the sheet draws them above the grid: a pale card each, the shifts attended over the
+     * shifts in the roster (Today's figure, from the same totals), and a line filled to that ratio.
      */
     View balanceRow(Calendar td) {
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
@@ -138,12 +137,7 @@ class CalendarScreen extends Screen {
         LinearLayout row = null;
         for (int i = 0; i < hs.size(); i++) {
             int h = hs.get(i);
-            // what he attended at this hospital, on the days that have come: leave and absence are not work,
-            // and a day still ahead is not work yet. The plan keeps the leave day, because the target is set
-            // against the shifts he was scheduled for. Both sides are hours: the attended figure here used to be
-            // units, so a card reading «٢ من ١٣٢ ساعة» put a count of shifts beside a count of hours and drew
-            // a two per cent bar for a day and a half of work.
-            double done = g.hd[h], plan = g.hh[h];
+            Attendance at = Attendance.of(g, h, a.target(h));
             LinearLayout c = new LinearLayout(a);
             c.setOrientation(LinearLayout.VERTICAL);
             if (UiKit.M.flat) {
@@ -169,12 +163,12 @@ class CalendarScreen extends Screen {
                 nm.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             top.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
             c.addView(top);
-            // the hours carry their unit the way the rest of the app states them: a bare «٢٤ / ١٣٢» reads either
-            // way round in Arabic, and «من» says which number is which
-            String figTxt = plan > 0 ? Loc.f(R.string.tod_of, a.numLoc(done), a.numLoc(plan))
-                                     : Loc.f(R.string.k35, a.numLoc(done));
-            TextView fig = a.tv(figTxt, UiKit.T_MICRO, MainActivity.MUTED, true);
+            // «من» says which number is which: a bare «٧ / ٢١» reads either way round in Arabic
+            TextView fig = a.tv(at.hasRoster() ? DataLayer.attendedLine(at) : Loc.s(R.string.att_empty),
+                    UiKit.T_MICRO, MainActivity.MUTED, true);
             fig.setMaxLines(1);
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                fig.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             fig.setPadding(0, dp(5), 0, 0);
             c.addView(fig);
             LinearLayout track = new LinearLayout(a);
@@ -184,7 +178,7 @@ class CalendarScreen extends Screen {
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, dp(5));
             tlp.topMargin = dp(8);
             track.setLayoutParams(tlp);
-            double ratio = plan > 0 ? Math.max(0, Math.min(1, done / plan)) : 0;
+            double ratio = at.percent() / 100.0;
             if (ratio > 0) {
                 View fill = new View(a);
                 fill.setBackground(a.box(a.hospColor(h), 0, UiKit.M.radiusPill));

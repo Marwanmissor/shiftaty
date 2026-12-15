@@ -124,8 +124,8 @@ public class RotationDialogTest {
         String typed = first.getString(SheetFragment.A_TYPED_SHIFTS);
         assertNotNull("the first save carries the number", typed);
         // the next save lands before anything is built on this path: neither the fields nor the activity's
-        f.shiftsField = null; f.hoursField = null;
-        a.targetShiftsField = null; a.targetHoursField = null;
+        f.shiftsField = null;
+        a.targetShiftsField = null;
         Bundle second = new Bundle();
         f.onSaveInstanceState(second);
         assertEquals("the number survives it", typed, second.getString(SheetFragment.A_TYPED_SHIFTS));
@@ -146,8 +146,8 @@ public class RotationDialogTest {
         a.targetShiftsField.setText("7");
         idle();
         String typedShifts = a.targetShiftsField.getText().toString();
-        String typedHours = a.targetHoursField.getText().toString();
-        assertEquals("the typed count fills the hours field", 84, Extras.parseNum(typedHours), 0.001);
+        // the unit chip he picked and has not saved is part of what the rotation must keep
+        a.targetTypedUnit = 24;
 
         ctl.recreate();
         MainActivity a2 = ctl.get();
@@ -157,6 +157,6 @@ public class RotationDialogTest {
         assertTrue("still on screen", f2.getDialog() != null && f2.getDialog().isShowing());
         assertFalse("still the target", f2.isDay());
         assertEquals("with the number he had typed", typedShifts, a2.targetShiftsField.getText().toString());
-        assertEquals("and the hours worked out from it", typedHours, a2.targetHoursField.getText().toString());
+        assertEquals("and the unit he had picked", 24, a2.targetTypedUnit);
     }
 }

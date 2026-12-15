@@ -91,73 +91,46 @@ class TodayScreen extends Screen {
         row.addView(ch, lp);
     }
 
-    /** The hospitals that carry a target, in the order the app lists them. */
-    int[] targetHospitals() {
-        int n = 0;
-        for (int h = 0; h < 10; h++) if (a.hTarget(h) > 0) n++;
-        int[] r = new int[n];
-        n = 0;
-        for (int h = 0; h < 10; h++) if (a.hTarget(h) > 0) r[n++] = h;
-        return r;
-    }
-
-    /** One hospital's target in its own units: its stored hours over the unit he picked for it. */
-    double unitsTargetAt(int h) { return DataLayer.unitsOf(a.hTarget(h), a.unitOf(h)); }
+    /** One hospital's attendance and coverage for the period on screen: the figures every row here reads. */
+    Attendance attendanceAt(PeriodAgg g, int h) { return Attendance.of(g, h, a.target(h)); }
 
     /**
-     * What he attended at one hospital, in that hospital's own units, on the days that have come. The aggregate
-     * already holds units, so this is a read and not a conversion: dividing by the unit again made every figure
-     * on this screen a twelfth of the truth, and the ring beside it read eight per cent for a full target.
-     */
-    double unitsWorkedAt(PeriodAgg g, int h) { return g.huPast[h]; }
-
-    /**
-     * The figure the screen is about, once per hospital that has a target: what he attended there, in that
-     * hospital's own unit. A unit is the length of that hospital's own shift, so two hospitals' units are two
-     * different lengths and there is no honest number that adds them: each row reads its own attended figure over
-     * its own target, and nothing here is a sum across hospitals.
+     * One row per hospital, in the order the app lists them, each answering two separate questions: what he
+     * attended of the shifts in the roster (the figure, and the ring), and how the roster compares with the target
+     * (the coloured line). A hospital with no target is still listed, with its attendance. A unit is that
+     * hospital's own shift length, so two hospitals' figures are never added together.
      */
     LinearLayout perHospital(PeriodAgg g, int step, int ringDp, String ringHint) {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        int[] hs = targetHospitals();
-        // one ring per hospital, so the element he chose stays and the figure inside it is that hospital's own.
-        // Past four hospitals a ring at this size is decoration, and the rows run the full width instead.
-        boolean rings = hs.length > 0 && hs.length <= 4;
-        for (int i = 0; i < hs.length; i++) {
-            int h = hs[i];
-            double tgt = unitsTargetAt(h), got = unitsWorkedAt(g, h);
+        List<Integer> hs = a.hids();
+        // a ring per hospital up to the four a roster holds; an older install past four reads rows only
+        boolean rings = hs.size() <= 4;
+        for (int i = 0; i < hs.size(); i++) {
+            int h = hs.get(i);
+            Attendance at = attendanceAt(g, h);
             LinearLayout r = new LinearLayout(a);
             r.setGravity(Gravity.CENTER_VERTICAL);
             if (i > 0) r.setPadding(0, dp(6), 0, 0);
             LinearLayout text = new LinearLayout(a);
             text.setOrientation(LinearLayout.VERTICAL);
             text.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
-            // the figure is what he attended at this hospital, in its own unit. The remainder used to be the figure
-            // here, which printed ٠ the day he was exactly on target and −٤ the day he was past it; both are numbers
-            // he would call wrong, and he would be right. What is left over is a word on the line under the figure.
-            TextView big = f(a.unitNum(got), step, MainActivity.TXT, true);
+            TextView big = f(at.hasRoster() ? DataLayer.attendedLine(at) : Loc.s(R.string.att_empty),
+                    at.hasRoster() ? step : F_BODY, MainActivity.TXT, true);
             big.setTypeface(Fonts.title());
             big.setIncludeFontPadding(false);
             text.addView(big);
-            double rem = tgt - got;
-            String left = rem > 0.0001 ? Loc.f(R.string.tod_rem_left, a.unitNum(rem))
-                    : rem < -0.0001 ? Loc.f(R.string.tod_rem_over, a.unitNum(-rem))
-                    : Loc.s(R.string.tod_rem_done);
-            text.addView(f(Loc.f(R.string.tod_target_line, a.unitNum(tgt)) + " · " + left,
-                    F_MICRO, MainActivity.MUTED, false));
-            // the name and the figure stay at the row's right edge, the ring anchors the left edge, and the row
-            // spans the card: two ends of one dashboard row, not two islands with a dead band between them
+            TextView cov = f(Loc.s(R.string.cov_tag) + " \u00b7 " + DataLayer.coverageLine(at), F_MICRO,
+                    DataLayer.coverageColor(at), false);
+            cov.setOnClickListener(v -> a.targetDialog(h));
+            text.addView(cov);
             text.setGravity(Gravity.END);
             r.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
-            if (rings) {
-                int pct = (int) Math.round(100.0 * got / tgt);
-                Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%",
-                        hs.length == 1 ? ringHint : "");
+            if (rings && at.hasRoster()) {
+                Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%",
+                        hs.size() == 1 ? ringHint : "");
                 ring.arcColor = 0xFF3B6FD4;
-                // with more than one hospital the ring is the row's anchor, so it is drawn larger than the single
-                // hospital's, where the figure and the ring already share one centred group
-                int d = hs.length == 1 ? ringDp : Math.max(72, ringDp);
+                int d = hs.size() == 1 ? ringDp : Math.max(72, ringDp);
                 r.addView(ring, new LinearLayout.LayoutParams(dp(d), dp(d)));
             }
             col.addView(r, new LinearLayout.LayoutParams(-1, -2));
@@ -165,52 +138,11 @@ class TodayScreen extends Screen {
         return col;
     }
 
-    /**
-     * The block the four directions share: a row per hospital, and the ring only when a single hospital carries a
-     * target, because a ring over two hospitals would be the summed figure again under another shape.
-     */
+    /** The block the four directions share: the per-hospital rows, one ring each. */
     LinearLayout heroRow(PeriodAgg g, int ringDp, String ringHint) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        int[] hs = targetHospitals();
-        if (hs.length == 0) {
-            // with no target anywhere there is still one attended figure per hospital, in that hospital's own
-            // unit: a single figure here was every hospital's units added up, which is the sum he forbade
-            LinearLayout col = new LinearLayout(a);
-            col.setOrientation(LinearLayout.VERTICAL);
-            boolean any = false;
-            for (int h : a.hids()) {
-                double got = unitsWorkedAt(g, h);
-                if (got <= 0.0001) continue;
-                any = true;
-                LinearLayout t = new LinearLayout(a);
-                t.setOrientation(LinearLayout.VERTICAL);
-                t.setGravity(Gravity.END);
-                t.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
-                TextView v = f(a.unitNum(got), F_TITLE, MainActivity.TXT, true);
-                v.setTypeface(Fonts.title());
-                v.setIncludeFontPadding(false);
-                t.addView(v);
-                t.addView(f(Loc.s(R.string.tod_attended), F_MICRO, MainActivity.MUTED, false));
-                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
-                if (any && col.getChildCount() > 0) tlp.topMargin = dp(6);
-                col.addView(t, tlp);
-            }
-            if (!any) {
-                col.addView(f(Loc.s(R.string.tod_attended), F_BODY, MainActivity.MUTED, false));
-                TextView only = f(a.unitNum(0), F_HERO, MainActivity.TXT, true);
-                only.setTypeface(Fonts.title());
-                only.setIncludeFontPadding(false);
-                col.addView(only);
-            }
-            TextView set = f(Loc.s(R.string.tod_no_target), F_BODY, MainActivity.CYAN, true);
-            set.setPadding(0, dp(4), 0, 0);
-            set.setOnClickListener(v -> a.targetDialog(0));
-            col.addView(set);
-            row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-            return row;
-        }
-        row.addView(perHospital(g, hs.length == 1 ? F_HERO : F_TITLE, ringDp, ringHint),
+        row.addView(perHospital(g, a.hids().size() == 1 ? F_HERO : F_TITLE, ringDp, ringHint),
                 new LinearLayout.LayoutParams(0, -2, 1));
         return row;
     }
@@ -365,15 +297,33 @@ class TodayScreen extends Screen {
         return ShiftStore.END_MIN[s[0]] <= ShiftStore.START_MIN[s[0]] ? en + 24L * 3600L * 1000L : en;
     }
 
-    /** How far off the shift is: to its start when it is still ahead, to its end when it is running now. */
+    /**
+     * When the shift starts, or when it ends while it is running, as a time on the clock: «النهاردة ٨م», «بكرة ٨ص»,
+     * «بعد ٣ أيام». It used to count down hours and minutes, and an hour figure is not shown anywhere (decision 1).
+     */
     String countdown(int[] s, Calendar day) {
-        final long now = System.currentTimeMillis();
+        Calendar now = Calendar.getInstance();
         long st = at(day, ShiftStore.START_MIN[s[0]]), en = endAt(day, s);
-        if (st <= now && now < en) return Loc.s(R.string.tod_ends_in) + " " + span(en - now);
-        return Loc.s(R.string.tod_starts_in) + " " + span(Math.max(0, st - now));
+        long t = now.getTimeInMillis();
+        if (st <= t && t < en) return Loc.s(R.string.tod_ends_in) + " " + when(now, en);
+        return Loc.s(R.string.tod_starts_in) + " " + when(now, Math.max(t, st));
     }
 
-    String span(long ms) { return left(ms); }
+    /** A moment as he would say it from now: today or tomorrow with the clock, further off as a number of days. */
+    static String when(Calendar now, long at) {
+        Calendar c = Calendar.getInstance(now.getTimeZone());
+        c.setTimeInMillis(at);
+        int days = dayIndex(c) - dayIndex(now);
+        int min = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+        if (days <= 0) return Loc.s(R.string.s243) + " " + ShiftWidget.clockMin(min);
+        if (days == 1) return Loc.s(R.string.s244) + " " + ShiftWidget.clockMin(min);
+        return Loc.f(R.string.tod_in_days, DataLayer.daysWord(days));
+    }
+
+    /** Days since the epoch on the calendar, so a gap across midnight or a month end counts whole days. */
+    static int dayIndex(Calendar c) {
+        return (int) ((c.getTimeInMillis() + c.get(Calendar.ZONE_OFFSET) + c.get(Calendar.DST_OFFSET)) / 86400000L);
+    }
 
     long nextShiftAt(Calendar td) {
         int[] s = nextShift(td);
@@ -415,7 +365,7 @@ class TodayScreen extends Screen {
 
         root.addView(headBlock(td, false));
 
-        LinearLayout hero = heroRow(g, 84, Loc.s(R.string.tod_of_target));
+        LinearLayout hero = heroRow(g, 84, Loc.s(R.string.tod_of_roster));
         hero.setPadding(dp(4), dp(4), dp(4), dp(2));
         root.addView(hero);
 
@@ -583,36 +533,31 @@ class TodayScreen extends Screen {
         LinearLayout tbl = new LinearLayout(a);
         tbl.setOrientation(LinearLayout.VERTICAL);
         tbl.setPadding(dp(14), 0, dp(14), 0);
-        int[] hs = targetHospitals();
+        List<Integer> hs = a.hids();
         for (int h : hs) {
-            double tgt = unitsTargetAt(h), got = unitsWorkedAt(g, h);
-            // one hospital, two printed rows: what he attended of its target, and what is left of it. Cramming
-            // both figures into one row clipped the remainder, which on a sheet is worse than a second line.
-            tbl.addView(sheetRow(a.hospNameShort(h), a.unitNum(got) + " " + Loc.s(R.string.tod_out_of) + " "
-                    + a.unitNum(tgt), MainActivity.TXT, F_BODY));
+            Attendance at = attendanceAt(g, h);
+            // one hospital, two printed rows: what he attended of the roster, and how the roster stands against
+            // the target. The second row used to print max(0, target - attended), which read 0 on a roster four
+            // over its target and turned a schedule question into a count of what is left.
+            tbl.addView(sheetRow(a.hospNameShort(h), a.unitNum(at.attended) + " / " + a.unitNum(at.roster),
+                    MainActivity.TXT, F_BODY));
             tbl.addView(a.rule());
-            tbl.addView(sheetRow(cap(Loc.s(R.string.tod_left)),
-                    a.unitNum(Math.max(0, tgt - got)), MainActivity.TXT, F_TITLE));
+            tbl.addView(sheetRow(cap(Loc.s(R.string.cov_tag)), DataLayer.coverageLine(at),
+                    DataLayer.coverageColor(at), F_BODY));
             tbl.addView(a.rule());
         }
-        if (hs.length == 1) {
+        if (hs.size() == 1 && attendanceAt(g, hs.get(0)).hasRoster()) {
+            int pct = attendanceAt(g, hs.get(0)).percent();
             tbl.addView(a.rule());
             LinearLayout rr = new LinearLayout(a);
             rr.setGravity(Gravity.CENTER_VERTICAL);
             rr.setPadding(0, dp(1), 0, dp(1));
-            rr.addView(f(Loc.s(R.string.tod_of_target), F_BODY, MainActivity.MUTED, false));
+            rr.addView(f(Loc.s(R.string.tod_of_roster), F_BODY, MainActivity.MUTED, false));
             rr.addView(leader(), leaderParams());
-            int pct = (int) Math.round(100.0 * unitsWorkedAt(g, hs[0]) / unitsTargetAt(hs[0]));
             Glass.Ring ring = new Glass.Ring(a, pct, 0, 100, false, a.numLoc(pct) + "%", "");
             ring.arcColor = 0xFF3B6FD4;
             rr.addView(ring, new LinearLayout.LayoutParams(dp(46), dp(46)));
             tbl.addView(rr);
-        }
-        if (hs.length == 0) {
-            TextView set = f(Loc.s(R.string.tod_no_target), F_BODY, MainActivity.CYAN, true);
-            set.setPadding(0, dp(10), 0, dp(10));
-            set.setOnClickListener(v -> a.targetDialog(0));
-            tbl.addView(set);
         }
         root.addView(tbl);
         TextView split = f(splitLine(g), F_MICRO, MainActivity.MUTED, false);
@@ -750,24 +695,6 @@ class TodayScreen extends Screen {
     static String hhmm(int minutes) {
         int m = ((minutes % 1440) + 1440) % 1440;
         return Extras.arDigits((m / 60 < 10 ? "0" : "") + (m / 60) + ":" + (m % 60 < 10 ? "0" : "") + (m % 60));
-    }
-
-    String left(long ms) {
-        long mins = Math.max(1, ms / 60000L);
-        long d = mins / 1440, h = (mins % 1440) / 60, m = mins % 60;
-        StringBuilder sb = new StringBuilder();
-        if (d > 0) sb.append(Loc.plural((int) d, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many));
-        if (h > 0) sb.append(sb.length() > 0 ? (Loc.en ? " " : " و") : "").append(a.ar((int) h)).append(Loc.s(R.string.cd_h));
-        if (m > 0 || sb.length() == 0) sb.append(sb.length() > 0 ? " " : "").append(a.ar((int) m)).append(Loc.s(R.string.cd_m));
-        return sb.toString();
-    }
-
-    /** How long is left, as a clock: 00:45, and 1 ي 04:00 once it passes a day. */
-    String countdown(long ms) {
-        long mins = Math.max(0, ms / 60000L);
-        long d = mins / 1440, h = (mins % 1440) / 60, m = mins % 60;
-        String hm = Extras.arDigits((h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m);
-        return d > 0 ? a.ar((int) d) + (Loc.en ? "d " : "ي ") + hm : hm;
     }
 
     /** Today's work shifts: leave and absence are on the roster but are not shifts he will work. */

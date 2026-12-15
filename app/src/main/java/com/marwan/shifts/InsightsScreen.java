@@ -31,47 +31,13 @@ class InsightsScreen extends Screen {
     /** A figure with its sign, or a range, kept in reading order inside an Arabic paragraph. */
     String ltr(String t) { return Loc.en ? t : "\u202A" + t + "\u202C"; }
 
-    /** A signed figure: the sign and the number are one run so Arabic keeps them together, the unit follows. */
-    String signed(double h) {
-        // the month over month figure is hours, not units: it is a mean across every hospital he worked, and a
-        // mean cannot be stated in one hospital's unit when two of them count different lengths
-        int n = (int) Math.round(Math.abs(h));
-        // two hours is the dual, which carries its own two: «+٢ ساعتين» would say it twice
-        if (!Loc.en && Math.abs(n) == 2) return ltr(h >= 0 ? "+" : "\u2212") + " " + Loc.s(R.string.unit_hour_2);
-        return ltr((h >= 0 ? "+" : "\u2212") + a.numLoc(n)) + " " + hourWord(n);
-    }
-
-    /** Days with the word agreeing with the count, for the leave note. */
-    String daysWord(int n) {
-        // one day is said as a word, not as «١ يوم», and the dual already says two, so it takes no digit either:
-        // «٢ يومين» was the bug he caught on the Statistics line
-        if (Loc.en) return MainActivity.ar(n) + " " + Loc.plural(n, R.string.day_1, R.string.day_2,
-                R.string.day_few, R.string.day_many);
-        int m = Math.abs(n) % 100;
-        if (n == 1) return "يوم واحد";
-        if (n == 2) return Loc.s(R.string.day_2);
-        return MainActivity.ar(n) + " " + Loc.s(m >= 3 && m <= 10 ? R.string.day_few : R.string.day_many);
-    }
-
-    /** Hours with the word agreeing with the count: «٣ ساعات», «٢٧٫٥ ساعة». */
-    String hoursWord(double h) { return a.hoursTxt(h); }
-    /** The word alone, for a line that carries its own figures. */
-    String hourWord(double h) {
-        int n = Math.abs(h - Math.rint(h)) < 0.001 ? (int) Math.rint(h) : 11;
-        if (Loc.en) return Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2,
-                R.string.unit_hour_few, R.string.unit_hour_many);
-        int m = Math.abs(n) % 100;
-        if (n == 2) return Loc.s(R.string.unit_hour_2);
-        if (n == 1) return Loc.s(R.string.unit_hour_1);
-        return Loc.s(m >= 3 && m <= 10 ? R.string.unit_hour_few : R.string.unit_hour_many);
-    }
-
     /**
-     * Average hours between one shift ending and the next starting, over the period, and the sleep the shift itself
-     * carries. A gap is measured on worked days only: an off day in between is still rest, so it counts in full.
+     * Average hours between one shift ending and the next starting, over the period. A gap is measured on worked
+     * days only: an off day in between is still rest, so it counts in full. The figure itself is never shown
+     * (decision 1): it only decides whether the rest card says the rest is fine or tight.
      */
-    double[] restFatigue(Calendar ps, Calendar pe, Calendar td) {
-        double gapSum = 0, nap = 0;
+    double restGap(Calendar ps, Calendar pe) {
+        double gapSum = 0;
         int gaps = 0;
         long prevEnd = Long.MIN_VALUE;
         Calendar c = (Calendar) ps.clone();
@@ -79,7 +45,6 @@ class InsightsScreen extends Screen {
             String k = MainActivity.key(c);
             for (int[] x : a.shiftsOnL("d_", k)) {
                 if (ShiftStore.off(x[0])) continue;
-                if (ShiftStore.napOf(x) >= 0) nap += ShiftStore.NAP_HOURS;
                 long st = TodayScreen.at(c, ShiftStore.START_MIN[x[0]]);
                 long en = TodayScreen.at(c, ShiftStore.END_MIN[x[0]]);
                 if (en <= st) en += 24 * 60 * 60 * 1000L;             // a night shift ends the next morning
@@ -88,7 +53,7 @@ class InsightsScreen extends Screen {
             }
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
-        return new double[]{gaps > 0 ? gapSum / gaps : 0, nap};
+        return gaps > 0 ? gapSum / gaps : 0;
     }
 
     @Override void build(LinearLayout root) {
@@ -111,7 +76,6 @@ class InsightsScreen extends Screen {
 
         // the sheet's four above the detail: the page's shape and order, carrying our own figures
         Extras.St pv = a.ex.stats(-1);
-        double dH = g.planned - pv.planned;
 
         LinearLayout tc = a.card(0);
         tc.addView(a.label(Loc.s(R.string.stat_targets)));
@@ -127,24 +91,24 @@ class InsightsScreen extends Screen {
             dlp.setMarginEnd(dp(6));
             row.addView(dot, dlp);
             row.addView(a.nameText(a.hospName(i), 13, MainActivity.TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
-            int tgt = a.hTarget(i);
-            // the units worked on days that have come, over the units the target is worth at this hospital's own
-            // shift length, then the hours. Counting entries here made an X worth one where its target charged two.
-            String fig = (tgt > 0 ? a.unitNum(g.huPast[i]) + "/" + a.unitNum(DataLayer.unitsOf(tgt, a.unitOf(i))) + " · " : "")
-                    + a.hrs(s.hh[i]) + (Loc.en ? "h" : " " + Loc.s(R.string.unit_hour_1));
-            TextView fg = a.tv(fig, 13, MainActivity.MUTED, true);
+            // attended over the roster in this hospital's own units, and under it the roster against the target
+            Attendance at = Attendance.of(g, i, a.target(i));
+            TextView fg = a.tv(a.unitNum(at.attended) + " / " + a.unitNum(at.roster), 13, MainActivity.TXT, true);
             fg.setGravity(Gravity.END);
             fg.setMaxLines(1);
             row.addView(fg);
             row.setOnClickListener(v -> a.targetDialog(i));
             a.pressFx(row);
             tc.addView(row);
+            TextView cov = a.tv(DataLayer.coverageLine(at), UiKit.T_MICRO, DataLayer.coverageColor(at), false);
+            cov.setPadding(dp(13), dp(1), 0, 0);
+            tc.addView(cov);
         }
         if (g.leaveCnt > 0) {
             // this line used to add both hospitals' leave hours into one figure and call it «الإجمالي», which reads
             // as a total of his targets. A leave day sits inside its own hospital's scheduled hours, so the line says
             // that in plain words and counts only the days, which are not a sum of shifts or of targets.
-            TextView tn = a.tv(Loc.f(R.string.stat_totals_note, daysWord(g.leaveCnt)),
+            TextView tn = a.tv(Loc.f(R.string.stat_totals_note, DataLayer.daysWord(g.leaveCnt)),
                     UiKit.T_MICRO, MainActivity.MUTED, false);
             tn.setPadding(0, dp(9), 0, 0);
             tc.addView(tn);
@@ -155,17 +119,18 @@ class InsightsScreen extends Screen {
         LinearLayout.LayoutParams twoLp = new LinearLayout.LayoutParams(-1, -2);
         twoLp.topMargin = dp(10);
         two.setLayoutParams(twoLp);
-        // with no last month to compare against, the card states the month itself rather than a delta from nothing
-        // a signed figure and a range of figures read left to right even in Arabic, so they carry an isolate
-        // with no last month the card states the month's own hours: the figure alone, and the unit under it as a
-        // phrase. It used to print the label and the hour word one after the other, which read «المجدول ساعة».
-        two.addView(figCard(Loc.s(R.string.stat_mom),
-                pv.planned > 0 ? signed(dH) : a.numLoc((int) Math.round(g.planned)),
-                pv.planned > 0 ? ltr(a.numLoc((int) Math.round(pv.planned)) + UiKit.arrow() + a.numLoc((int) Math.round(g.planned)))
-                        + " " + hourWord(g.planned)
-                        : Loc.s(R.string.stat_hour_scheduled),
-                pv.planned > 0 && dH < 0 ? MainActivity.MUTED : MainActivity.GREEN), a.weight());
-        double[] rf = restFatigue(ps, pe, td);
+        // the roster at each hospital in its own shift units, beside last period's: hours across hospitals were
+        // the only figure that used to fit here, and hours are no longer shown (decision 1)
+        StringBuilder mom = new StringBuilder();
+        for (int h : a.hids()) {
+            if (mom.length() > 0) mom.append('\n');
+            double now = g.hu[h], before = DataLayer.unitsOf(pv.hh[h], a.unitOf(h));
+            mom.append(a.hospNameShort(h)).append(' ').append(a.unitNum(now));
+            if (pv.shifts > 0) mom.append(' ').append(ltr("(" + (now >= before ? "+" : "\u2212") + a.unitNum(Math.abs(now - before)) + ")"));
+        }
+        two.addView(figCard(Loc.s(R.string.stat_mom), mom.toString(),
+                Loc.s(pv.shifts > 0 ? R.string.stat_mom_sub : R.string.stat_roster_sub), MainActivity.TXT), a.weight());
+        double rest = restGap(ps, pe);
         LinearLayout lc2 = new LinearLayout(a);
         lc2.setOrientation(LinearLayout.VERTICAL);
         lc2.setBackground(UiKit.M.flat ? a.box(MainActivity.DEEP, MainActivity.LINE, UiKit.M.radius)
@@ -176,11 +141,6 @@ class InsightsScreen extends Screen {
         lf.setPadding(0, dp(6), 0, 0);
         lc2.addView(lf);
         lc2.addView(a.tv(Loc.s(R.string.stat_in_target), UiKit.T_MICRO, MainActivity.MUTED, false));
-        if (rf[1] > 0) {
-            TextView sl = a.tv(Loc.f(R.string.stat_sleep_in, hoursWord(rf[1])), UiKit.T_MICRO, MainActivity.MUTED, false);
-            sl.setPadding(0, dp(2), 0, 0);
-            lc2.addView(sl);
-        }
         LinearLayout.LayoutParams figLp = new LinearLayout.LayoutParams(0, -2, 1);
         figLp.setMarginStart(dp(8));
         two.addView(lc2, figLp);
@@ -190,29 +150,23 @@ class InsightsScreen extends Screen {
         LinearLayout rh = new LinearLayout(a);
         rh.setGravity(Gravity.CENTER_VERTICAL);
         rh.addView(a.label(Loc.s(R.string.stat_rest)), new LinearLayout.LayoutParams(0, -2, 1));
-        boolean ok = rf[0] >= 12;
-        // rest between shifts is a length of time, not a count of shifts, so the chip says hours whatever the setting
-        rh.addView(a.chip(Loc.s(ok ? R.string.stat_safe : R.string.stat_tight) + " · " + a.hrs(rf[0])
-                        + (Loc.en ? "h" : " " + Loc.s(R.string.unit_hour_1)),
+        boolean ok = rest >= 12;
+        // a warning with no figure: the chip and the line say whether the rest is fine, never how many hours
+        rh.addView(a.chip(Loc.s(ok ? R.string.stat_safe : R.string.stat_tight),
                 UiKit.al(0x1E, ok ? MainActivity.GREEN : MainActivity.AMBER),
                 ok ? MainActivity.GREEN : MainActivity.AMBER, true));
         rc.addView(rh);
-        TextView rl = a.tv(Loc.f(R.string.stat_rest_avg, hoursWord(rf[0])), UiKit.T_SMALL, MainActivity.TXT, true);
+        TextView rl = a.tv(Loc.s(ok ? R.string.stat_rest_ok : R.string.stat_rest_low), UiKit.T_SMALL, MainActivity.TXT, true);
         rl.setPadding(0, dp(7), 0, 0);
         rc.addView(rl);
-        if (rf[1] > 0) {
-            TextView rn = a.tv(Loc.f(R.string.stat_rest_note, hoursWord(rf[1])), UiKit.T_MICRO, MainActivity.MUTED, false);
-            rn.setPadding(0, dp(4), 0, 0);
-            rc.addView(rn);
-        }
         root.addView(rc);
 
-        // hours per week, bars grow in
+        // shifts attended per week, bars grow in: a week still ahead adds nothing until its days come
         LinearLayout wc = a.card(0);
         wc.addView(a.label(Loc.s(R.string.s201)));
         double[] wv = new double[g.weeks];
         String[] wl = new String[g.weeks];
-        for (int i = 0; i < g.weeks; i++) { wv[i] = g.wkWorkPast[i]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); }
+        for (int i = 0; i < g.weeks; i++) { wv[i] = g.wkCntPast[i]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); }
         Glass.Bars bars = new Glass.Bars(a, wv, wl, MainActivity.CYAN);
         wc.addView(bars, lp(-1, dp(150), 8));
         if (a.curAnim) bars.growIn(250);

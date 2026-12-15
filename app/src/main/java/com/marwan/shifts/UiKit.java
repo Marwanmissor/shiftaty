@@ -628,6 +628,17 @@ abstract class UiKit extends Activity {
         return Glass.surface(radiusDp, edgeA | 0xFF000000, ((fill >>> 24) >= 0xE0) ? 1f : 0.55f);
     }
     /** Neon palette colours are unreadable as text on the light theme: darken them there. */
+    /**
+     * A colour used as small text on a card: the colour itself when it reads at 4.5:1 there, otherwise the least
+     * step toward the text colour that does, so the hue still says green or red but the words stay readable.
+     */
+    static int legible(int c) {
+        for (int i = 0; i <= 10; i++) {
+            int x = blend(c, TXT, i / 10f);
+            if (contrast(x, CARD) >= 4.5) return x;
+        }
+        return TXT;
+    }
     static int txtOn(int c) { return LIGHT ? Color.rgb((int) (Color.red(c) * 0.55), (int) (Color.green(c) * 0.55), (int) (Color.blue(c) * 0.55)) : c; }
     static boolean lum(int c) { return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 140; }
     void appear(View v, int delay) {

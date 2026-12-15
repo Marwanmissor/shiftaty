@@ -89,7 +89,7 @@ abstract class ExportLayer extends DataLayer {
         float footH = 84 * u;
         int blocks = n > 16 ? 2 : 1;
         int per = (n + blocks - 1) / blocks;
-        float hdrH = 36 * u, totH = 16 * u, gap = 14 * u;
+        float hdrH = 36 * u, totH = 0, gap = 14 * u;   // no totals row: a day's total was hours across hospitals
         float avail = H - top - m - footH;
         float rowH = Math.min(44 * u, (avail - blocks * (hdrH + totH) - (blocks - 1) * gap) / (hs.size() * blocks));
         float nameW = 112 * u, R = W - m, L = m;
@@ -98,7 +98,6 @@ abstract class ExportLayer extends DataLayer {
         // right edge and the hospital names beyond it.
         boolean rtl = Loc.rtl;
         float colW = (W - 2 * m - nameW) / per;
-        double[] hh = new double[10];
         for (int bI = 0; bI < blocks; bI++) {
             int from = bI * per, to = Math.min(n, from + per);
             float y0 = top + bI * (hdrH + totH + hs.size() * rowH + gap);
@@ -154,7 +153,6 @@ abstract class ExportLayer extends DataLayer {
                             if (ShiftStore.isLeave(st)) k += "(" + Loc.s(com.marwan.shifts.R.string.word_leave) + ")";
                             else if (ShiftStore.isAbsent(st)) k += "(" + Loc.s(com.marwan.shifts.R.string.word_absent) + ")";
                             t = t.length() > 0 ? t + "+" + k : k;
-                            hh[h] += totalHoursOf(x);
                         }
                     }
                     if (t.length() > 0) {
@@ -164,19 +162,6 @@ abstract class ExportLayer extends DataLayer {
                         p.setFakeBoldText(!offd); p.setColor(offd ? 0xFF6B7280 : 0xFF0B1020);
                         fitText(cv, p, t, cx, ry + rowH / 2, colW * 0.88f, offd ? 9 * u : 13 * u);
                     }
-                }
-            }
-            // totals row
-            float ty = y0 + hdrH + hs.size() * rowH;
-            p.setFakeBoldText(true); p.setColor(0xFF6B7280);
-            fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k13), ncx, ty + totH / 2, nameW * 0.9f, 8 * u);
-            for (int j = from; j < to; j++) {
-                double dh = 0;
-                for (int[] x : shiftsOn(key(days.get(j)))) dh += totalHoursOf(x);
-                if (dh > 0) {
-                    float a = cL + dir * (j - from) * colW;
-                    p.setFakeBoldText(false); p.setColor(0xFF374151);
-                    fitText(cv, p, en((int) dh), a + dir * colW / 2, ty + totH / 2, colW * 0.9f, 9 * u);
                 }
             }
             // grid
@@ -193,6 +178,9 @@ abstract class ExportLayer extends DataLayer {
         }
         // footer cards: one per hospital, each against its own target. There is no total card.
         float fy = top + blocks * (hdrH + totH + hs.size() * rowH) + (blocks - 1) * gap + 16 * u;
+        // the period's totals as Today reads them, so the page and the screen cannot disagree (absence included
+        // in the roster, never in attended: decision 2)
+        PeriodAgg g = PeriodAgg.of((MainActivity) this, ps, pe, today());
         int k = hs.size();
         float cg = 8 * u, cwid = (W - 2 * m - (k - 1) * cg) / k, chh = 52 * u;
         for (int q = 0; q < k; q++) {
@@ -204,20 +192,38 @@ abstract class ExportLayer extends DataLayer {
             p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(1f * u); p.setColor(deep(hc));
             cv.drawRoundRect(rf, 8 * u, 8 * u, p);
             p.setStyle(android.graphics.Paint.Style.FILL);
-            double hours = hh[hs.get(q)];
-            int tg = hTarget(hs.get(q));   // stored in hours
+            // the same two lines as Today, from the same period totals: what he attended of the roster, and the
+            // roster against the target, coloured. Latin digits, as on every line of this page.
+            Attendance at = Attendance.of(g, hs.get(q), target(hs.get(q)));
             p.setFakeBoldText(true); p.setColor(0xFF374151);
             fitText(cv, p, hospName(hs.get(q)), (x0 + x1) / 2, fy + 12 * u, cwid - 10 * u, 10 * u);
             p.setColor(0xFF111827);
-            // the count in the picture is the hours over this hospital's own shift length, and the target is
-            // worth its hours over the same length, so the picture and the screen cannot disagree
-            int unit = unitOf(hs.get(q));
-            fitText(cv, p, hrsEn(DataLayer.unitsOf(hours, unit)) + (tg > 0 ? " / " + num(DataLayer.unitsOf(tg, unit)) : "") + Loc.s(com.marwan.shifts.R.string.s78), (x0 + x1) / 2, fy + 28 * u, cwid - 10 * u, 14 * u);
-            p.setFakeBoldText(false); p.setColor(0xFF6B7280);
-            fitText(cv, p, en((int) hours) + Loc.s(com.marwan.shifts.R.string.s77), (x0 + x1) / 2, fy + 42 * u, cwid - 10 * u, 9 * u);
+            fitText(cv, p, Extras.latinDigits(DataLayer.attendedLine(at)), (x0 + x1) / 2, fy + 28 * u, cwid - 10 * u, 11 * u);
+            p.setFakeBoldText(false);
+            p.setColor(!at.target.isSet() ? 0xFF6B7280 : at.coverage() >= 0 ? 0xFF2F6B47 : 0xFFA3262A);
+            fitText(cv, p, Extras.latinDigits(DataLayer.coverageLine(at)), (x0 + x1) / 2, fy + 42 * u, cwid - 10 * u, 9 * u);
         }
         p.setFakeBoldText(false); p.setColor(0xFF9CA3AF);
-        fitText(cv, p,Loc.s(com.marwan.shifts.R.string.k14), W / 2, H - m + 6 * u, W - 2 * m, 8 * u);
+        fitText(cv, p, Extras.latinDigits(legend()), W / 2, H - m + 6 * u, W - 2 * m, 8 * u);
+    }
+
+    /**
+     * The key under the sheet: each kind's own clock times as they are set in Settings, and AC and BC by what they
+     * are made of. It used to be a fixed sentence with hour lengths in it, which went wrong the day he moved a
+     * start time, and an hour length is not shown anywhere (decision 1).
+     */
+    static String legend() {
+        StringBuilder b = new StringBuilder();
+        for (int k : new int[]{0, 1, 5, 6}) {
+            if (b.length() > 0) b.append("  •  ");
+            b.append(KIND_NAME[k]).append(' ').append(ShiftWidget.clockMin(ShiftStore.START_MIN[k]))
+             .append('–').append(ShiftWidget.clockMin(ShiftStore.END_MIN[k]));
+        }
+        b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_x, KIND_NAME[2],
+                ShiftWidget.clockMin(ShiftStore.START_MIN[2]), ShiftWidget.clockMin(ShiftStore.END_MIN[2])));
+        b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[8], KIND_NAME[5], KIND_NAME[1]));
+        b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[9], KIND_NAME[6], KIND_NAME[1]));
+        return b.toString();
     }
     void exportDialog() {
         LinearLayout box = dialogBox();
@@ -288,13 +294,15 @@ abstract class ExportLayer extends DataLayer {
             }
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
-        // one line per hospital, each against its own target: there is no combined total
+        // one line per hospital, each against its own target: there is no combined total. This text keeps its
+        // hours pair on purpose: the owner parked changing it (decision 11), so it prints what it always printed,
+        // the target as the hours its count is worth at that hospital's unit.
         StringBuilder sl = new StringBuilder();
         for (int h : hids()) {
-            int ht = hTarget(h);
+            TargetCount t = target(h);
             if (sl.length() > 0) sl.append("\n");
             sl.append("● ").append(hospName(h)).append(": ").append(hrs(hh[h]));
-            if (ht > 0) sl.append(" / ").append(hrs(ht));
+            if (t.isSet()) sl.append(" / ").append(hrs(t.value() * unitOf(h)));
         }
         if (sl.length() > 0) sb.append("\n").append(sl);
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
@@ -447,6 +455,7 @@ abstract class ExportLayer extends DataLayer {
                     if (k.matches("[dr]_.*") && !v.matches("([0-9]{2,}(n[0-9]+)?)(,[0-9]{2,}(n[0-9]+)?)*")) continue;
                     if (k.equals("hids") && !v.matches("[0-9](,[0-9])*")) continue;
                     if (k.equals("lang") && !v.matches("device|ar|en")) continue;
+                    if ((k.startsWith("hs_") || k.startsWith("hsl_")) && !TargetCount.validStore(v)) continue;
                     if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);
                 } else if (want == 'i') prefs.put(k, clampInt(k, x.getInt("v")));
                 else prefs.put(k, x.getBoolean("v"));

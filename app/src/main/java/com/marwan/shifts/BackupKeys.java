@@ -17,8 +17,10 @@ final class BackupKeys {
         // the prayer preferences are settings like any other: without them a restore on a new phone turns the
         // alerts off, or loses the per-prayer choice. A new prayer key has to be added here too.
         if (k.matches("prayOn|prayPre|prayOn\\d|prayPre\\d")) return 'b';
-        if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|inShifts|ht_hours")) return 'b';
+        if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|ht_hours")) return 'b';
         if (k.equals("prayCity")) return 's';
+        // a target as the exact count he typed, "n/d" (Beta 1): the file carries it as written, never as hours
+        if (k.matches("hs_\\d_\\d{4}-\\d{2}-\\d{2}|hsl_\\d")) return 's';
         return 0;
     }
 

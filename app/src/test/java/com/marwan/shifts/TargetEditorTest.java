@@ -13,9 +13,10 @@ import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
 /**
- * His own acceptance case for the target sheet, in his words: the hours hold 204 and he moves the shift-hours
- * selector from 12 to 24, the 204 hours stay and the count reads eight and a half. Whichever of the two fields he
- * touched last is the input and the other follows, so hours he typed are never rescaled under him.
+ * Rule 3, decided on 14 December: the count he types is the target and the 12 / 18 / 24 chip only says what one
+ * shift is worth. Moving the chip never rewrites the count, on the sheet or on the Settings page, and the two
+ * editors give the same result for the same tap. (This test used to pin the opposite: the hours held and the
+ * count moved to 8.5. The owner's later decision replaced that behaviour, and the hours field is gone.)
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
@@ -46,35 +47,70 @@ public class TargetEditorTest {
 
     static MainActivity open() {
         MainActivity a = ShotTest.open("ar", 1, true);
-        ShotTest.seedTargets(a);          // hospital 1 carries 204 hours on twelve hour units
+        ShotTest.seedTargets(a);          // hospital 1 carries 204 hours on twelve hour units: 17 shifts
         return a;
     }
 
-    @Test public void theHoursHeTypedStayWhenHeMovesTheUnitToTwentyFour() {
+    @Test public void theCountHeSetStaysWhenHeMovesTheUnitOnTheSheet() {
         MainActivity a = open();
         a.targetDialog(1);
         idle();
-        assertEquals("the hours field opens on the 204 he set", 204.0,
-                Extras.parseNum(a.targetHoursField.getText().toString()), 0.001);
-        assertEquals("with the count that follows from twelve hour units", 17.0,
+        assertEquals("the sheet opens on the seventeen his 204 hours always showed", 17.0,
                 Extras.parseNum(a.targetShiftsField.getText().toString()), 0.001);
 
         TextView p24 = label(a, MainActivity.ar(24) + Loc.s(R.string.target_unit_h));
         assertNotNull("the twenty four pill is on the sheet", p24);
         p24.performClick();
         idle();
-
-        assertEquals("the hours stay at 204", 204.0,
-                Extras.parseNum(a.targetHoursField.getText().toString()), 0.001);
-        assertEquals("and the count becomes eight and a half", 8.5,
+        assertEquals("the count does not move under the chip", 17.0,
                 Extras.parseNum(a.targetShiftsField.getText().toString()), 0.001);
 
         TextView save = label(a, Loc.s(R.string.s27));
         assertNotNull("the sheet has its save action", save);
         save.performClick();
         idle();
-        assertEquals("the saved target is still 204 hours", 204, a.hTarget(1));
-        assertEquals("on twenty four hour units", 24, a.sp.getInt("htu_1", 12));
-        assertEquals("which is eight and a half shifts", 8.5, DataLayer.unitsOf(204, 24), 0.001);
+        assertEquals("the saved target is still seventeen shifts", TargetCount.of(17, 1), a.target(1));
+        assertEquals("on twenty four hour units", 24, a.unitOf(1));
+    }
+
+    @Test public void theSettingsPageGivesTheSameResultForTheSameTap() {
+        MainActivity a = open();
+        a.setUnit(1, 24);
+        assertEquals("the Settings route: the same seventeen after the same move to twenty four",
+                TargetCount.of(17, 1), a.target(1));
+        assertEquals(24, a.unitOf(1));
+    }
+
+    /** 17 through 12, 18 and 24 and back, in both orders: the count never changes, only what a shift is worth. */
+    @Test public void seventeenSurvivesEveryUnit() {
+        MainActivity a = open();
+        a.setTarget(1, TargetCount.parse("١٧"));
+        for (int u : new int[]{18, 24, 12, 24, 18, 12}) {
+            a.setUnit(1, u);
+            assertEquals("after " + u, TargetCount.of(17, 1), a.target(1));
+        }
+    }
+
+    /** An «٨٫٥» typed with the Arabic decimal mark is eight and a half, never zero (K-1). */
+    @Test public void theArabicDecimalMarkIsAHalfNotZero() {
+        MainActivity a = open();
+        a.targetDialog(1);
+        idle();
+        a.targetShiftsField.setText("٨٫٥");
+        label(a, Loc.s(R.string.s27)).performClick();
+        idle();
+        assertEquals(TargetCount.of(17, 2), a.target(1));
+    }
+
+    /** Text that is not a count is refused with a word in the box; the saved target stays as it was. */
+    @Test public void junkIsRefusedAndNothingChanges() {
+        MainActivity a = open();
+        a.targetDialog(1);
+        idle();
+        a.targetShiftsField.setText("abc");
+        label(a, Loc.s(R.string.s27)).performClick();
+        idle();
+        assertNotNull("the box says what is wrong", a.targetShiftsField.getError());
+        assertEquals("and the target is untouched", TargetCount.of(17, 1), a.target(1));
     }
 }

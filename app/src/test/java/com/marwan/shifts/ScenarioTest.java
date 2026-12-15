@@ -91,8 +91,8 @@ public class ScenarioTest {
         assertEquals("planned hours", 180.0, g.planned, 0.0001);
         assertEquals("worked hours", 180.0, g.done, 0.0001);
         assertEquals("units at this hospital", 15.0, g.hu[0], 0.0001);
-        assertEquals("the target it is measured against", 15.0, DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
-        assertEquals("no shortfall", "0", num(g.hu[0] - DataLayer.unitsOf(a.hTarget(0), a.unitOf(0))));
+        assertEquals("the target it is measured against", 15.0, a.target(0).value(), 0.0001);
+        assertEquals("no shortfall", "0", num(g.hu[0] - a.target(0).value()));
         assertEquals("shifts counted", 15, g.cnt);
     }
 
@@ -104,7 +104,7 @@ public class ScenarioTest {
         assertEquals(204.0, g.done, 0.0001);
         assertEquals(17.0, g.hu[0], 0.0001);
         assertEquals("two units over the fifteen he was asked for", 2.0,
-                g.hu[0] - DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
+                g.hu[0] - a.target(0).value(), 0.0001);
     }
 
     // ---- an eighteen-hour unit: a twelve-hour shift is two thirds of a unit ----
@@ -318,7 +318,7 @@ public class ScenarioTest {
         assertEquals("every elapsed day worked", 12.0 * elapsed, g.done, 0.0001);
         assertEquals("the target is exactly those shifts in units", elapsed, g.hu[0], 0.0001);
         assertEquals("met exactly, nothing over", 0.0,
-                g.hu[0] - DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
+                g.hu[0] - a.target(0).value(), 0.0001);
         assertEquals("and nothing scheduled beyond them yet", 12.0 * elapsed, g.planned, 0.0001);
     }
 
@@ -392,7 +392,7 @@ public class ScenarioTest {
         PeriodAgg g = agg(a);
         assertEquals("no hours at the hospital with the target", 0.0, g.hh[0], 0.0001);
         assertEquals("no units either", 0.0, g.hu[0], 0.0001);
-        assertEquals("and its target still stands", 15.0, DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
+        assertEquals("and its target still stands", 15.0, a.target(0).value(), 0.0001);
     }
 
     @Test public void aHospitalWithShiftsAndNoTargetReadsNothingToCompare() {
@@ -401,8 +401,8 @@ public class ScenarioTest {
         shift(a, 1, 0, 0);
         PeriodAgg g = agg(a);
         assertEquals(24.0, g.done, 0.0001);
-        assertEquals("no target stored", 0, a.hTarget(0));
-        assertEquals("so nothing to divide it by", 0.0, DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
+        assertFalse("no target stored", a.target(0).isSet());
+        assertEquals("so nothing to divide it by", 0.0, a.target(0).value(), 0.0001);
     }
 
     @Test public void aThirdHospitalWithNothingInItStaysEmpty() {

@@ -163,8 +163,16 @@ abstract class DataLayer extends UiKit {
      * A hospital's unit is what one shift means there, so it is read wherever a count is formed, never assumed.
      */
     static final int UNIT_H = 12;
-    /** The shift length one hospital counts its shifts and its target in: 12, 18 or 24, the chip he picked. */
-    int unitOf(int h) { return h >= 0 && h < 10 ? sp.getInt("htu_" + h, UNIT_H) : UNIT_H; }
+    /** The three shift lengths a unit can be, in the order the chips show them. */
+    static final int[] UNITS = {12, 18, 24};
+    /**
+     * The shift length one hospital counts its shifts in: 12, 18 or 24, the chip he picked. A stored value that
+     * is none of the three reads as the default, so every screen agrees on it instead of each keeping its own guess.
+     */
+    int unitOf(int h) {
+        int u = h >= 0 && h < 10 ? sp.getInt("htu_" + h, UNIT_H) : UNIT_H;
+        return u == 18 || u == 24 ? u : UNIT_H;
+    }
     /**
      * Hours as the units they are worth at one hospital: a shift contributes its own hours over that hospital's
      * unit. At 12 an X is two units and a six-hour kind is half; at 18 the same X is one and a third.
@@ -177,8 +185,6 @@ abstract class DataLayer extends UiKit {
      * shift and under-counted a twenty-four hour one, and disagreed with the hours the same day carried elsewhere.
      */
     int leaveHours(int kind, int hosp) { return ShiftStore.off(kind) ? unitOf(hosp) : KIND_HOURS[kind]; }
-    /** Does he read his progress in units or in hours? Editable, defaults to units. */
-    boolean inShifts() { return sp.getBoolean("inShifts", true); }
     /**
      * A count of shift units as he would read it: 15, 4.5, 1.33. A fraction is never rounded to a half: half a
      * unit is a six-hour shift and a third of one is real at an eighteen-hour hospital, so rounding it away
@@ -195,12 +201,9 @@ abstract class DataLayer extends UiKit {
     /** The count a plural word agrees with: a fraction takes the "many" form. */
     static int unitWord(double units) { return Math.abs(units - Math.rint(units)) < 0.001 ? (int) Math.rint(units) : 11; }
     /** The same number at one hospital's own unit: the count that hospital's own target is measured in. */
-    String duNumAt(double hours, int h) { return inShifts() ? unitNum(unitsOf(hours, unitOf(h))) : hrs(hours); }
-    /** The same count with its unit word, at one hospital's own unit: the form a per-hospital line prints. */
-    String duAt(double hours, int h) {
-        return Loc.f(R.string.unit_fmt, duNumAt(hours, h),
-                duUnit(inShifts() ? unitWord(unitsOf(hours, unitOf(h))) : (int) Math.round(hours)));
-    }
+    String duNumAt(double hours, int h) { return unitNum(unitsOf(hours, unitOf(h))); }
+    /** The same count with its word, at one hospital's own unit: the form a per-hospital line prints. */
+    String duAt(double hours, int h) { return shiftsCount(unitsOf(hours, unitOf(h))); }
     /**
      * Hours said as hours, whatever unit he reads targets in, with a word that agrees with the count: «٤٣٢ ساعة»,
      * «ساعتين», «٣ ساعات». This is the only figure a line may carry when it covers more than one hospital: units
@@ -215,14 +218,53 @@ abstract class DataLayer extends UiKit {
         if (n == 1) return hrs(h) + " " + Loc.s(R.string.unit_hour_1);
         return hrs(h) + " " + Loc.s(m >= 3 && m <= 10 ? R.string.unit_hour_few : R.string.unit_hour_many);
     }
-    String duUnit() { return duUnit(-1); }
-    /** The unit for a count: Arabic says ساعتين for two and ساعات for three to ten, so the number decides the word. */
-    String duUnit(int n) {
-        if (inShifts()) return Loc.plural(n, R.string.unit_shift_1, R.string.unit_shift_2, R.string.unit_shift_few, R.string.unit_shift_many);
-        return Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2, R.string.unit_hour_few, R.string.unit_hour_many);
+    /**
+     * A count of shift units with the word agreeing with it, the way Arabic says a count: one and two are the word
+     * alone («شيفت», «شيفتين»), three to ten take «شيفتات» («٤ شيفتات»), a fraction or more takes «شيفت»
+     * («٤٫٥ شيفت», «٢١ شيفت»). The figure in front of the dual used to print «٢ شيفتتين».
+     */
+    /** Days with the word agreeing with the count, for the leave note and the countdown. */
+    static String daysWord(int n) {
+        // one day is said as a word, not as «١ يوم», and the dual already says two, so it takes no digit either:
+        // «٢ يومين» was the bug he caught on the Statistics line
+        if (Loc.en) return MainActivity.ar(n) + " " + Loc.plural(n, R.string.day_1, R.string.day_2,
+                R.string.day_few, R.string.day_many);
+        int m = Math.abs(n) % 100;
+        if (n == 1) return "يوم واحد";
+        if (n == 2) return Loc.s(R.string.day_2);
+        return MainActivity.ar(n) + " " + Loc.s(m >= 3 && m <= 10 ? R.string.day_few : R.string.day_many);
     }
-    /** A count of units with the word agreeing with it: «١٠ شيفتات», «١ شيفت», «٤٫٥ شيفت». */
-    String shiftsCount(double units) { return unitNum(units) + " " + duUnit(unitWord(units)); }
+
+    static String shiftsCount(double units) {
+        int n = unitWord(units);
+        // the count itself decides, not its last two digits: 102 shifts are «١٠٢ شيفت», never a dual
+        String word = Loc.s(n == 1 ? R.string.unit_shift_1 : n == 2 ? R.string.unit_shift_2
+                : n >= 3 && n <= 10 ? R.string.unit_shift_few : R.string.unit_shift_many);
+        if (!Loc.en && (n == 1 || n == 2)) return word;
+        return Loc.f(R.string.unit_fmt, unitNum(units), word);
+    }
+    /** «حضرت ٧ من ٢١ شيفت في الروستر»: attended over the roster, one hospital, no target in it. */
+    static String attendedLine(Attendance at) {
+        return Loc.f(R.string.att_line, unitNum(at.attended), shiftsCount(at.roster));
+    }
+    /**
+     * The separate line that compares the roster with the target. It says the roster carries more or fewer shifts
+     * than the target, never that the target was met or how many are left to work.
+     */
+    static String coverageLine(Attendance at) {
+        if (!at.target.isSet()) return Loc.s(R.string.cov_none);
+        String r = unitNum(at.roster), t = unitNum(at.target.value());
+        switch (at.coverage()) {
+            case 1: return Loc.f(R.string.cov_over, r, t, shiftsCount(at.gap()));
+            case -1: return Loc.f(R.string.cov_short, r, t, shiftsCount(at.gap()));
+            default: return Loc.f(R.string.cov_exact, t);
+        }
+    }
+    /** Green when the roster reaches the target, red when it falls short, quiet when there is no target. */
+    static int coverageColor(Attendance at) {
+        if (!at.target.isSet()) return MUTED;
+        return UiKit.legible(at.coverage() >= 0 ? GREEN : UiKit.ST_COL[2]);
+    }
     /** A number as he would type it: whole numbers plain, halves as 8.5. */
     static String num(double v) {
         if (Math.abs(v - Math.rint(v)) < 0.001) return String.valueOf((long) Math.rint(v));
@@ -270,10 +312,48 @@ abstract class DataLayer extends UiKit {
     boolean reqMode = false;
     String pre() { return reqMode ? "r_" : "d_"; }
     List<int[]> shiftsOn(String k) { return shiftsOnL(pre(), k); }
-    /** The target of one hospital, in hours (0 = he has not set one). There is no combined target any more. */
-    int hTarget(int h) {
-        String k = "ht_" + h + "_" + key(periodStart());
-        return sp.contains(k) ? sp.getInt(k, 0) : sp.getInt("htl_" + h, 0);
+    /**
+     * One hospital's target for the period on screen, in shifts exactly as he set it (TargetCount.NONE when he has
+     * not). This period's own value wins over the latest one, which later periods start from. There is no combined
+     * target. A target saved before 5.0 is hours (ht_, htl_), read as the count it always showed at that hospital's
+     * unit; freezeTargets turns it into a stored count before anything can change the unit under it.
+     */
+    TargetCount target(int h) {
+        String p = key(periodStart());
+        if (sp.contains("hs_" + h + "_" + p)) return TargetCount.fromStore(sp.getString("hs_" + h + "_" + p, ""));
+        if (sp.contains("ht_" + h + "_" + p)) return TargetCount.ofHours(sp.getInt("ht_" + h + "_" + p, 0), unitOf(h));
+        if (sp.contains("hsl_" + h)) return TargetCount.fromStore(sp.getString("hsl_" + h, ""));
+        return TargetCount.ofHours(sp.getInt("htl_" + h, 0), unitOf(h));
+    }
+    /** Saves this period's target, and the one later periods start from. Both target editors save through here. */
+    void setTarget(int h, TargetCount t) {
+        freezeTargets(h);
+        sp.edit().putString("hs_" + h + "_" + key(periodStart()), t.store()).putString("hsl_" + h, t.store()).apply();
+    }
+    /** What one shift is worth at a hospital. It only converts: the count he typed stays what he typed (rule 3). */
+    void setUnit(int h, int unit) {
+        freezeTargets(h);
+        sp.edit().putInt("htu_" + h, unit == 18 || unit == 24 ? unit : UNIT_H).apply();
+    }
+    /**
+     * Turns every hours target of one hospital, in every period, into the count it shows at today's unit, and
+     * removes the hours. It runs before a unit or a target is saved, so an older value can never be read through a
+     * unit it was not set in: 204 hours at 12 stays 17 when the unit becomes 24, instead of turning into 8.5.
+     */
+    void freezeTargets(int h) {
+        int u = unitOf(h);
+        SharedPreferences.Editor e = sp.edit();
+        boolean any = false;
+        for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+            String k = en.getKey();
+            if (!(en.getValue() instanceof Integer)) continue;
+            String to = k.startsWith("ht_" + h + "_") ? "hs_" + k.substring(3) : k.equals("htl_" + h) ? "hsl_" + h : null;
+            if (to == null) continue;
+            if (!sp.contains(to)) e.putString(to, TargetCount.ofHours((Integer) en.getValue(), u).store());
+            e.remove(k);
+            any = true;
+        }
+        if (any) e.apply();
     }
     /**
      * Days already parsed. Static on purpose: it is a plain map from a date to that date's shifts, it is cleared

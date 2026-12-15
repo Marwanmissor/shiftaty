@@ -31,9 +31,6 @@ final class PeriodAgg {
      * eighteen-hour one. `hu` is every entry at that hospital; `huPast` is the ones worked on days that have come.
      */
     final double[] hu = new double[10], huPast = new double[10];
-    /** Units worked on days that have come, added up over the hospitals; only meaningful when they share a unit. */
-    /** Units of every entry in the period, added up over the hospitals, a leave day with no hospital included. */
-    /** Hours the period's leave entries add: each one's own hours, never a flat twelve. */
     /**
      * How much of the period's calendar has gone, 0 to 1: the days up to and including today over all its days.
      * It lives here so the ring on Today and the stats tab cannot disagree about it.
@@ -42,16 +39,10 @@ final class PeriodAgg {
     /** Hours per week of the period, first week = the week that holds the first day. */
     final double[] week = new double[7];
     /**
-     * The same weeks, counting only hours actually worked: leave and absence are out. This is the number the
-     * weekly limit is about, and the only one the week chart shows, so the chart and the warning agree.
+     * Shifts attended per week, on days that have come: the count the weekly chart draws. A week still ahead is not
+     * work he has done, so it adds nothing until its days come; leave and absence add nothing either.
      */
-    final double[] wkWork = new double[7];
-    /**
-     * The same weeks over the days that have come. The chart draws this one: a week still ahead is not work he
-     * has done, and a bar that counts it reads as though the week had already been worked. The weekly limit keeps
-     * reading the scheduled figure, because a limit is about what he is down to work, not what he has finished.
-     */
-    final double[] wkWorkPast = new double[7];
+    final double[] wkCntPast = new double[7];
     int weeks;
 
     /** The statuses a day carries, counted the same way wherever the entry is handled. */
@@ -107,8 +98,7 @@ final class PeriodAgg {
                 } else {
                     g.workedCnt++;
                     if (past) { g.workedPast++; g.huPast[s[1]] += u; }
-                    g.wkWork[wk] += h;
-                    if (past) { g.wkWorkPast[wk] += h; g.done += h; g.hd[s[1]] += h; }
+                    if (past) { g.wkCntPast[wk]++; g.done += h; g.hd[s[1]] += h; }
                 }
                 countStatus(g, a, st);
                 if (!a.reqMode && ShiftStore.any(st)) {
