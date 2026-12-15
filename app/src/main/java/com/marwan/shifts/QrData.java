@@ -25,8 +25,9 @@ final class QrData {
     static boolean dark(int x, int y) {
         if (x < 0 || y < 0 || x >= N || y >= N) return false;
         String row = ROWS[y];
-        // the row is padded to a whole number of hex digits, so the leftmost module is the highest bit of the value
-        int bit = row.length() * 4 - 1 - x;
+        // the row is an N-bit value written in whole hex digits, so the zero padding is at the top: the leftmost
+        // module is bit N-1, not the highest bit of the padded string (C-6)
+        int bit = N - 1 - x;
         int hexIdx = row.length() - 1 - bit / 4;
         int nibble = Character.digit(row.charAt(hexIdx), 16);
         return ((nibble >> (bit % 4)) & 1) == 1;

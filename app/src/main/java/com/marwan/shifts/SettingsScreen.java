@@ -308,9 +308,10 @@ class SettingsScreen {
         // second hospital and print the target in hours with nothing saying what the figure was
         for (int i = 0; i < ids.size(); i++) {
             if (i > 0) hs.append(" \u00b7 ");
-            int h = ids.get(i), t = a.hTarget(h);
+            int h = ids.get(i);
+            TargetCount t = a.target(h);
             hs.append(a.hospName(h));
-            if (t > 0) hs.append(" (").append(a.shiftsCount(DataLayer.unitsOf(t, a.unitOf(h)))).append(")");
+            if (t.isSet()) hs.append(" (").append(DataLayer.shiftsCount(t.value())).append(")");
         }
         if (ids.isEmpty()) hs.append(Loc.s(R.string.sb_no_hosp));
         c.addView(sheetRow(Loc.s(R.string.st_row_hosp), hs.toString(), dotsFor(ids),
@@ -625,11 +626,12 @@ class SettingsScreen {
         for (int h : ids) { if (sb.length() > 0) sb.append(','); sb.append(h); }
         android.content.SharedPreferences.Editor ed = a.sp.edit();
         ed.putString("hids", sb.toString()).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
-                .remove("htl_" + hid).remove("htu_" + hid).remove("rate_" + hid);
+                .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid);
         String hf = a.sp.getString("hfilt", "");
         hf = hf.replace(String.valueOf((char) ('0' + hid)), "");
         ed.putString("hfilt", hf);
-        for (String k : new ArrayList<>(a.sp.getAll().keySet())) if (k.startsWith("ht_" + hid + "_")) ed.remove(k);
+        for (String k : new ArrayList<>(a.sp.getAll().keySet()))
+            if (k.startsWith("ht_" + hid + "_") || k.startsWith("hs_" + hid + "_")) ed.remove(k);
         ed.apply();
         a.db().removeHospital(hid);
         a.dbChanged();
@@ -695,14 +697,12 @@ class SettingsScreen {
         final List<Integer> ids = a.hids();
         int h = ids.isEmpty() ? -1 : (ids.contains(sel) ? sel : ids.get(0));
         if (h >= 0) {
-            int t = a.hTarget(h);
-            int unit = a.sp.getInt("htu_" + h, 12);
+            TargetCount t = a.target(h);
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(4), 0, 0);
             row.addView(txt(a.hospName(h), UiKit.T_SMALL, a.hospText(h), true), new LinearLayout.LayoutParams(0, -2, 1));
-            String val = t <= 0 ? Loc.s(R.string.sb_unset)
-                    : Loc.f(R.string.sb_hours_value, MainActivity.ar(t), a.unitNum(DataLayer.unitsOf(t, unit)));
+            String val = t.isSet() ? DataLayer.shiftsCount(t.value()) : Loc.s(R.string.sb_unset);
             row.addView(txt(val, 12.5f, UiKit.INK2, false));
             c.addView(row);
         }
@@ -710,8 +710,8 @@ class SettingsScreen {
         c.addView(kv(Loc.s(R.string.sb_start_day), MainActivity.ar(a.startDay()) + " " + Loc.s(R.string.sb_of_month)));
         c.addView(kv(Loc.s(R.string.sb_day), a.shiftRange(0)));
         c.addView(kv(Loc.s(R.string.sb_night), a.shiftRange(ShiftTimes.NIGHT)));
-        int wl = a.sp.getInt("weekLimit", 0);
-        c.addView(kv(Loc.s(R.string.sb_week_limit), wl <= 0 ? Loc.s(R.string.sb_open) : MainActivity.ar(wl)));
+        double wl = sel >= 0 ? a.weekLimitShifts(sel) : 0;
+        c.addView(kv(Loc.s(R.string.sb_week_limit), wl <= 0 ? Loc.s(R.string.sb_open) : DataLayer.shiftsCount(wl)));
         c.setOnClickListener(v -> openPage(PAGE_ROSTER));
         a.pressFx(c);
         return c;
@@ -897,9 +897,7 @@ class SettingsScreen {
         if (ids.isEmpty()) return;
         if (sel < 0 || !ids.contains(sel)) sel = ids.get(0);
         final int h = sel;
-        final int unit0 = a.sp.getInt("htu_" + h, 12);
-        final int hours0 = Math.max(0, a.hTarget(h));
-        final double shifts0 = unit0 > 0 ? hours0 / (double) unit0 : hours0 / 12.0;
+        final TargetCount t0 = a.target(h);
 
         LinearLayout tc = card();
         tc.addView(head(Glyphs.TARGET, Loc.s(R.string.sb_target), a.hospName(h), a.hospText(h)));
@@ -931,40 +929,38 @@ class SettingsScreen {
         LinearLayout.LayoutParams hsvLp = new LinearLayout.LayoutParams(-1, -2);
         hsvLp.topMargin = dp(2);
         tc.addView(hsv, hsvLp);
-        final EditText es = a.field(shifts0 > 0 ? DataLayer.numLoc(shifts0) : "", true);
+        // the count he types is the target, and the chips only say what one shift is worth here: a chip never
+        // rewrites the count (rule 3). The sheet on Today saves through the same two calls, so both agree.
+        final EditText es = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
         es.setContentDescription(Loc.s(R.string.target_shifts));
         tc.addView(es, a.gap());
-        final TextView hoursLabel = txt("", UiKit.T_SMALL, UiKit.INK2, true);
-        hoursLabel.setPadding(0, dp(2), 0, dp(8));
-        tc.addView(hoursLabel);
-        final int[] unit = {unit0};
         LinearLayout ur = new LinearLayout(a);
-        final TextView[] pills = new TextView[3];
-        final int[] opts = {12, 18, 24};
-        for (int i = 0; i < 3; i++) {
-            final int u = opts[i];
-            final TextView p = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), UiKit.GREEN, unit[0] == u);
+        final TextView[] pills = new TextView[DataLayer.UNITS.length];
+        for (int i = 0; i < pills.length; i++) {
+            final int u = DataLayer.UNITS[i];
+            final TextView p = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), UiKit.GREEN, a.unitOf(h) == u);
             p.setTextSize(sp(UiKit.T_SMALL));
             pills[i] = p;
             p.setOnClickListener(v -> {
-                unit[0] = u;
-                for (int q = 0; q < 3; q++) a.setPillOn(pills[q], UiKit.GREEN, opts[q] == u);
-                saveTarget(h, es.getText().toString(), unit[0]);
-                hoursLabel.setText(hoursText(h));
+                a.setUnit(h, u);
+                for (int q = 0; q < pills.length; q++) a.setPillOn(pills[q], UiKit.GREEN, DataLayer.UNITS[q] == u);
+                a.animNext = false;
             });
             ur.addView(p, a.weight());
         }
         tc.addView(ur);
-        final Runnable apply = () -> {
-            saveTarget(h, es.getText().toString(), unit[0]);
-            hoursLabel.setText(hoursText(h));
-        };
         es.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
             public void onTextChanged(CharSequence s, int st, int b, int c) {}
-            public void afterTextChanged(Editable e) { apply.run(); }
+            public void afterTextChanged(Editable e) {
+                // a value that is not a count yet (half typed, or a stray letter) is not saved as no target: the
+                // box says so and the saved target stays what it was
+                TargetCount t = TargetCount.parse(e.toString());
+                if (t == null) { es.setError(Loc.s(R.string.target_bad)); return; }
+                a.setTarget(h, t);
+                a.animNext = false;
+            }
         });
-        hoursLabel.setText(hoursText(h));
         root.addView(tc, fullLp());
 
         LinearLayout cc = card();
@@ -982,17 +978,18 @@ class SettingsScreen {
                 a.periodOffset = a.reqMode ? 1 : 0;
             }
         });
-        final int wl0 = a.sp.getInt("weekLimit", 0);
-        // empty means no weekly limit, which is what the board card calls مفتوح; a 0 in the box read like a real limit
-        final EditText wl = a.field(wl0 > 0 ? MainActivity.ar(wl0) : "", true);
+        // typed and shown in shifts, kept in hours at each hospital's own unit; empty means no weekly limit, which
+        // is what the board card calls مفتوح, and a 0 in the box read like a real limit
+        final double wl0 = a.weekLimitShifts(h);
+        final EditText wl = a.field(wl0 > 0 ? DataLayer.unitNum(wl0) : "", true);
         cc.addView(a.valueRow(Loc.s(R.string.s59s), wl));
         wl.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
             public void onTextChanged(CharSequence s, int st, int b, int c) {}
             public void afterTextChanged(Editable e) {
-                int v = intOf(e.toString(), 0);
-                if (v < 0) v = 0;
-                a.sp.edit().putInt("weekLimit", v).apply();
+                TargetCount t = TargetCount.parse(e.toString());
+                if (t == null) { wl.setError(Loc.s(R.string.target_bad)); return; }
+                a.setWeekLimit(t.value());
             }
         });
         root.addView(cc, fullLp());
@@ -1006,7 +1003,7 @@ class SettingsScreen {
         hdr.setPadding(0, dp(10), 0, 0);
         hdr.addView(new android.view.View(a), new LinearLayout.LayoutParams(0, 1, 1));
         hdr.addView(colHead(Loc.s(R.string.roster_start)), colLp());
-        hdr.addView(colHead(Loc.s(R.string.roster_hours)), colLp());
+        hdr.addView(colHead(Loc.s(R.string.roster_end)), colLp());
         sc.addView(hdr);
         for (int k = 0; k < 10; k++) {
             if (!ShiftTimes.timed(k) || ShiftStore.retired(k)) continue;
@@ -1046,21 +1043,29 @@ class SettingsScreen {
                 });
                 rowT.addView(e1, colLp());
             }
-            final int kk = k;
-            final EditText e2 = a.field(MainActivity.ar(ShiftTimes.hours(k)), true);
-            e2.setContentDescription(Loc.f(R.string.roster_hours_of, MainActivity.KIND_NAME[k]));
-            e2.addTextChangedListener(new TextWatcher() {
-                public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-                public void onTextChanged(CharSequence s, int st, int b, int c) {}
-                public void afterTextChanged(Editable e) {
-                    int v = intOf(e.toString(), ShiftTimes.hours(kk));
-                    if (v < 1) v = 1;
-                    if (v > 24) v = 24;
-                    a.sp.edit().putInt("sh_" + kk, v).apply();
-                    a.applyTimes(a.sp);
-                }
-            });
-            rowT.addView(e2, colLp());
+            // the end on the clock, not a length: the length is worked out from the two times and never written
+            // (decision 9). The stored value stays the length, so every count it feeds is the same as before.
+            if (combo) {
+                TextView en = txt(TodayScreen.hhmm(ShiftStore.END_MIN[k]), UiKit.T_BODY, UiKit.MUTED, false);
+                en.setGravity(Gravity.CENTER);
+                rowT.addView(en, colLp());
+            } else {
+                final int kk = k;
+                final EditText e2 = a.field(MainActivity.ar(ShiftTimes.endHour(k)), true);
+                e2.setContentDescription(Loc.f(R.string.roster_end_of, MainActivity.KIND_NAME[k]));
+                e2.addTextChangedListener(new TextWatcher() {
+                    public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
+                    public void onTextChanged(CharSequence s, int st, int b, int c) {}
+                    public void afterTextChanged(Editable e) {
+                        int v = intOf(e.toString(), ShiftTimes.endHour(kk));
+                        if (v < 0) v = 0;
+                        if (v > 23) v = 23;
+                        a.sp.edit().putInt("sh_" + kk, ShiftTimes.lengthTo(kk, v)).apply();
+                        a.applyTimes(a.sp);
+                    }
+                });
+                rowT.addView(e2, colLp());
+            }
             sc.addView(rowT);
         }
         root.addView(sc, fullLp());
@@ -1080,26 +1085,6 @@ class SettingsScreen {
 
     static int intOf(String s, int dflt) {
         try { return Integer.parseInt(plainDigits(s).trim()); } catch (Exception e) { return dflt; }
-    }
-
-    /**
-     * The hours under the shift field. It reads the same value the field does, this period's target, so the two
-     * cannot describe two different targets: it used to read the last value saved for any period, which is why the
-     * line and the box above it could disagree after a period rolled over.
-     */
-    String hoursText(int h) {
-        int hours = Math.max(0, a.hTarget(h));
-        return Loc.f(R.string.sb_hours_value, MainActivity.ar(hours),
-                a.unitNum(DataLayer.unitsOf(hours, a.unitOf(h))));
-    }
-
-    void saveTarget(int h, String shiftsText, int unit) {
-        double v = 0;
-        try { v = Double.parseDouble(plainDigits(shiftsText).trim()); } catch (Exception ignored) {}
-        int hours = (int) Math.round(Math.max(0, v) * unit);
-        a.sp.edit().putInt("ht_" + h + "_" + DataLayer.key(a.periodStart()), hours)
-                .putInt("htl_" + h, hours).putInt("htu_" + h, unit).apply();
-        a.animNext = false;
     }
 
     void alertsPage(LinearLayout root) {
@@ -1248,12 +1233,6 @@ class SettingsScreen {
         more.addView(a.switchRow(Loc.s(R.string.s65), sbg, () -> {
             a.sp.edit().putBoolean("staticBg", sbg[0]).apply();
             if (a.aurora != null) { a.aurora.stop(); a.aurora.start(); }
-        }));
-        final boolean[] inS = {a.sp.getBoolean("inShifts", true)};
-        more.addView(a.switchRow(Loc.s(R.string.in_shifts), inS, () -> {
-            a.sp.edit().putBoolean("inShifts", inS[0]).apply();
-            a.animNext = false;
-            a.render();
         }));
         root.addView(more, fullLp());
 

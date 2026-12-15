@@ -40,6 +40,7 @@ public class ShiftWidget extends AppWidgetProvider {
     private static void post(final Context app, final int[] only) {
         if (!QUEUED.compareAndSet(false, true)) return;
         WORKER.execute(() -> {
+            QUEUED.set(false);   // before the roster is read: a change that lands during this build queues one more
             try {
                 Loc.attach(app);   // the widget can run in a fresh process, so the tables must be loaded here
                 MainActivity.applyTimes(app.getSharedPreferences("shifts", Context.MODE_PRIVATE));
@@ -49,8 +50,6 @@ public class ShiftWidget extends AppWidgetProvider {
                 RemoteViews rv = build(app);
                 for (int id : ids) m.updateAppWidget(id, rv);
             } catch (Throwable ignored) {
-            } finally {
-                QUEUED.set(false);
             }
         });
     }
@@ -116,7 +115,7 @@ public class ShiftWidget extends AppWidgetProvider {
         Calendar n = (Calendar) c.clone(); n.add(Calendar.DAY_OF_MONTH, 2);
         for (int i = 0; i < 40 && next.length() == 0; i++, n.add(Calendar.DAY_OF_MONTH, 1)) {
             List<int[]> l = at(mp, MainActivity.key(n));
-            boolean w = false; for (int[] x : l) if (!MainActivity.off(x[0])) w = true;
+            boolean w = false; for (int[] x : l) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) w = true;
             if (w) {
                 int wd = (n.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
                 next = new android.text.SpannableStringBuilder(Loc.s(R.string.s260) + MainActivity.DAYS[wd] + " " + MainActivity.ar(n.get(Calendar.DAY_OF_MONTH)) + " - ").append(line(sp, l));
@@ -129,7 +128,7 @@ public class ShiftWidget extends AppWidgetProvider {
     }
 
     static int color(SharedPreferences sp, List<int[]> l) {
-        for (int[] x : l) if (!MainActivity.off(x[0])) return 0xFFE6F1FF;
+        for (int[] x : l) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) return 0xFFE6F1FF;
         return 0xFF7A8BA8;
     }
 }

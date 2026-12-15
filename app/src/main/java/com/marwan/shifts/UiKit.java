@@ -74,7 +74,6 @@ abstract class UiKit extends Activity {
     }
 
     static final String[] KIND_NAME = new String[10];
-    static final String[] KIND_FULL = new String[10];
     static final int[] KIND_HOURS = {12, 12, 24, 0, 0, 6, 6, 12, 18, 18};
     /** Loads the editable shift start times and hours (also into ShiftStore's tables). The app, the reminders and the widget run in different processes, so each entry point calls this. */
     static void applyTimes(android.content.SharedPreferences sp) {
@@ -303,7 +302,7 @@ abstract class UiKit extends Activity {
             0xFF98A6A4, 0xFF2C333C, 0xFF1B222A, 0xFF10161C, 0xFF1E262E, 0xFF6FCFA8, 0xFFE0A44F};
 
     /** Page 2: warm sand ground, paper cards, navy accent, ink text. Flat, 1px rules, 8-10dp corners. */
-    static final int[] PAPER = {0xFFE6E2D7, 0xFFF6F3EC, 0xFF214771, 0xFF84473E, 0xFF4F6070, 0xFF15130F, 0xFF7A766B,
+    static final int[] PAPER = {0xFFE6E2D7, 0xFFF6F3EC, 0xFF214771, 0xFF84473E, 0xFF4F6070, 0xFF15130F, 0xFF67645A,
             0xFFD8D1C2, 0xFFFAF9F4, 0xFFEFECE5, 0xFFE5ECF4, 0xFF3C6B4A, 0xFFA8762A};
     static final Metrics M_PAPER = new Metrics(10, 12, 15, 20, 28, 18, 1.22f, 10, 6, 8, 18, 14, 14, 10, 16, 1, true, true, true);
 
@@ -316,7 +315,7 @@ abstract class UiKit extends Activity {
             0xFFA9A292, 0xFF3A362E, 0xFF2B2822, 0xFF14130F, 0xFF332F28, 0xFF6FC79A, 0xFFE0B05A};
 
     /** Page 3: cool grey ground, white cards, one blue, figures on an 8px grid with 1px rules. */
-    static final int[] DASH = {0xFFEFF2F7, 0xFFFFFFFF, 0xFF235688, 0xFF5A7696, 0xFF8FA6BF, 0xFF16202B, 0xFF6B7280,
+    static final int[] DASH = {0xFFEFF2F7, 0xFFFFFFFF, 0xFF235688, 0xFF5A7696, 0xFF8FA6BF, 0xFF16202B, 0xFF676E7C,
             0xFFE3E6EB, 0xFFF7F8FC, 0xFFE8EDF4, 0xFFEDF1F7, 0xFF2C7A5B, 0xFFB4762A};
     static final Metrics M_DASH = new Metrics(9, 11, 14, 18, 26, 20, 1.18f, 8, 4, 6, 14, 12, 12, 8, 12, 1, true, true, true);
 
@@ -331,7 +330,7 @@ abstract class UiKit extends Activity {
             0xFF232833, 0xFF1C2029, 0xFF101319, 0xFF181C25, 0xFF6FBF9A, 0xFFE5A54B};
     /** Its day: the same amber, darkened until it reads on paper, and the same cool cast in the greys. */
     static final int[] NIGHTFIRST_DAY = {0xFFF2F3F7, 0xFFFFFFFF, 0xFFB87A18, 0xFFB07A5A, 0xFF6F7F9E, 0xFF14161C,
-            0xFF6B7180, 0xFFE1E4EB, 0xFFEDEFF4, 0xFFF7F8FA, 0xFFF0F2F6, 0xFF2F7A5A, 0xFFB87A18};
+            0xFF686E7D, 0xFFE1E4EB, 0xFFEDEFF4, 0xFFF7F8FA, 0xFFF0F2F6, 0xFF2F7A5A, 0xFFB87A18};
     static final Metrics M_NIGHTFIRST = new Metrics(10, 12, 14, 17, 24, 18, 1.2f, 12, 8, 999, 14, 14, 12, 10, 12, 1,
             true, true, true);
 
@@ -350,7 +349,7 @@ abstract class UiKit extends Activity {
             0xFF9A9A93, 0xFF3A3A38, 0xFF1F211E, 0xFF0E0F0D, 0xFF242622, 0xFF6FC79A, 0xFFD9A45E};
 
     /** Page 12 of the sheets: direction 7, Cardboard. Muted sand paper, a muted teal, soft corners. */
-    static final int[] CARDBOARD = {0xFFF4EFEB, 0xFFFAF7F0, 0xFF1F7A6E, 0xFFAE523C, 0xFFCAA46C, 0xFF221F1A, 0xFF7A7268,
+    static final int[] CARDBOARD = {0xFFF4EFEB, 0xFFFAF7F0, 0xFF1F7A6E, 0xFFAE523C, 0xFFCAA46C, 0xFF221F1A, 0xFF726B61,
             0xFFE4DBD2, 0xFFEFE8E2, 0xFFF7F2EC, 0xFFEFE8E2, 0xFF2F7A5A, 0xFF8A5A16};
     /** 18dp corners and 16dp padding: the sheet's cards are the softest on the block bar Timetable's rules. */
     static final Metrics M_CARDBOARD = new Metrics(11, 13, 15, 18, 26, 18, 1.25f, 18, 12, 999, 16, 16, 14, 10, 14, 1,
@@ -366,13 +365,13 @@ abstract class UiKit extends Activity {
     /** Dusk's day: the same violet hue at high value and low saturation, so it reads as the same family in
      *  daylight, and the lavender keeps its hue and its chroma while its value drops until it carries ink. */
     static final int[] DUSK_DAY = {0xFFE8E4F5, 0xFFF9F7FF, 0xFF7A689C, 0xFF7A3759, 0xFF6B5CA5, 0xFF14121A,
-            0xFF6D6A75, 0xFFC8C1DB, 0xFFEEEAF9, 0xFFDCD5ED, 0xFFEEEAF9, 0xFF2F7A5A, 0xFF8A5A16};
+            0xFF686570, 0xFFC8C1DB, 0xFFEEEAF9, 0xFFDCD5ED, 0xFFEEEAF9, 0xFF2F7A5A, 0xFF8A5A16};
     static final Metrics M_DUSK = new Metrics(11, 13, 15, 18, 26, 20, 1.24f, 20, 12, 999, 16, 16, 14, 10, 14, 1,
             false, false, true);
 
     /** Page 14 of the sheets: direction 9, Deep Clinical Blue. White cards on a pale blue-grey, one strong blue. */
     static final int[] DEEP_CLINICAL = {0xFFE8EDF1, 0xFFFFFFFF, 0xFF0B5FFF, 0xFF0D2237, 0xFF4F7090, 0xFF0D2237,
-            0xFF6B7C8C, 0xFFD7E0E7, 0xFFF1F5F8, 0xFFF7FAFC, 0xFFEAF0F4, 0xFF1F7A5C, 0xFFA8762A};
+            0xFF5D6B79, 0xFFD7E0E7, 0xFFF1F5F8, 0xFFF7FAFC, 0xFFEAF0F4, 0xFF1F7A5C, 0xFFA8762A};
     /** After dark the navy takes the ground and the blue lifts until it reads as text; the fill stays #0B5FFF,
      *  which carries white at 5.13:1 on either side. */
     static final int[] DEEP_CLINICAL_NIGHT = {0xFF081827, 0xFF0D2237, 0xFF6B9BFF, 0xFFA8C4E8, 0xFF7FA0C0, 0xFFFFFFFF,
@@ -409,7 +408,7 @@ abstract class UiKit extends Activity {
             false, false, true);
 
     /** Page 18 of the sheets: direction 13, Sandstone. The same build as Emerald on warm sand, one terracotta. */
-    static final int[] SANDSTONE = {0xFFF6EDE4, 0xFFFFFDFA, 0xFFA95032, 0xFF6B5B4A, 0xFFA98467, 0xFF2A211A, 0xFF7A6A5C,
+    static final int[] SANDSTONE = {0xFFF6EDE4, 0xFFFFFDFA, 0xFFA95032, 0xFF6B5B4A, 0xFFA98467, 0xFF2A211A, 0xFF78685B,
             0xFFE2D5C6, 0xFFEEE6DB, 0xFFE9E0D1, 0xFFE2D6C5, 0xFF2F7A5A, 0xFFA8762A};
     static final int[] SANDSTONE_NIGHT = {0xFF171210, 0xFF201917, 0xFFE08A6A, 0xFFC4A98F, 0xFFA98467, 0xFFF7EFE6,
             0xFFA08D7C, 0xFF352A24, 0xFF241C19, 0xFF241C19, 0xFF2A211D, 0xFF6FC79A, 0xFFD9A45E};
@@ -628,6 +627,17 @@ abstract class UiKit extends Activity {
         return Glass.surface(radiusDp, edgeA | 0xFF000000, ((fill >>> 24) >= 0xE0) ? 1f : 0.55f);
     }
     /** Neon palette colours are unreadable as text on the light theme: darken them there. */
+    /**
+     * A colour used as small text on a card: the colour itself when it reads at 4.5:1 there, otherwise the least
+     * step toward the text colour that does, so the hue still says green or red but the words stay readable.
+     */
+    static int legible(int c) {
+        for (int i = 0; i <= 10; i++) {
+            int x = blend(c, TXT, i / 10f);
+            if (contrast(x, CARD) >= 4.5) return x;
+        }
+        return TXT;
+    }
     static int txtOn(int c) { return LIGHT ? Color.rgb((int) (Color.red(c) * 0.55), (int) (Color.green(c) * 0.55), (int) (Color.blue(c) * 0.55)) : c; }
     static boolean lum(int c) { return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 140; }
     void appear(View v, int delay) {
@@ -971,6 +981,8 @@ abstract class UiKit extends Activity {
     }
     /** Primary action button background: glossy solid colour. */
     android.graphics.drawable.Drawable btn(int color) { return Glass.accent(16, solid(color)); }
+    /** The ink for a label written on btn(color): measured on the fill btn() draws, which solid() may have darkened. */
+    int btnInk(int color) { return inkOnSolid(solid(color)); }
     /** Selected pills are solid glossy colour, unselected ones are clear glass with coloured text. */
     void setPillOn(TextView v, int color, boolean on) {
         int fill = solid(color);

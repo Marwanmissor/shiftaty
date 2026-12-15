@@ -109,8 +109,8 @@ public class HospitalSwitchTest {
         MainActivity a = openRoster();
         chip(a, 1).performClick();
         targetBox(a).setText("20");
-        assertEquals("twenty shifts at the second hospital, in its own twelve hour unit", 240, a.hTarget(1));
-        assertEquals("the first hospital keeps the target it had", 180, a.hTarget(0));
+        assertEquals("twenty shifts at the second hospital, as he typed them", TargetCount.of(20, 1), a.target(1));
+        assertEquals("the first hospital keeps the target it had (180 hours at twelve)", TargetCount.of(15, 1), a.target(0));
     }
 
     /**

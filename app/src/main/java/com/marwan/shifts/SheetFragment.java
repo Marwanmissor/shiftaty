@@ -24,16 +24,17 @@ import android.widget.LinearLayout;
 public class SheetFragment extends DialogFragment {
     static final String TAG = "sheet";
     static final String A_KIND = "kind", A_DAY = "day", A_SELKIND = "selKind", A_SELHOSP = "selHosp",
-            A_HOSP = "hosp", A_TYPED_SHIFTS = "typedShifts", A_TYPED_HOURS = "typedHours", A_LAST_HOURS = "lastHours";
+            A_HOSP = "hosp", A_TYPED_SHIFTS = "typedShifts", A_TYPED_UNIT = "typedUnit";
     static final String DAY = "day", TARGET = "target";
 
     /** The day sheet's selection, kept here as well as in the activity. */
     int selKind = -1, selHosp = 0;
-    /** The target sheet's two fields, kept for the save: they are built once, and live as long as the activity. */
-    EditText shiftsField, hoursField;
-    boolean lastHours;
-    /** What this sheet last knew he had typed, so a save that lands before the fields exist still carries it. */
-    String typedShifts, typedHours;
+    /** The target sheet's count field, kept for the save: it is built once, and lives as long as the activity. */
+    EditText shiftsField;
+    /** What this sheet last knew he had typed and picked, so a save that lands before the field exists still carries it. */
+    String typedShifts;
+    /** The unit chip he picked and has not saved yet; 0 while he has not touched one. */
+    int typedUnit;
 
     /** The day sheet for one day key; rKind/rHosp are the shift it should open on, -1 for whatever the day holds. */
     static SheetFragment day(String key, int rKind, int rHosp) {
@@ -71,8 +72,8 @@ public class SheetFragment extends DialogFragment {
     /** The activity tells the sheet what it is showing, every time the body is drawn. */
     void selection(int kind, int hosp) { selKind = kind; selHosp = hosp; }
 
-    /** The target's two fields, so the save reads them even when the activity is already detached. */
-    void watchTarget(EditText shifts, EditText hours) { shiftsField = shifts; hoursField = hours; }
+    /** The target's count field, so the save reads it even when the activity is already detached. */
+    void watchTarget(EditText shifts) { shiftsField = shifts; }
 
     @Override public Dialog onCreateDialog(Bundle state) {
         MainActivity m = act();
@@ -83,10 +84,9 @@ public class SheetFragment extends DialogFragment {
             AlertDialog dlg = m.styled(box);
             if (state != null) {
                 typedShifts = state.getString(A_TYPED_SHIFTS);
-                typedHours = state.getString(A_TYPED_HOURS);
-                lastHours = state.getBoolean(A_LAST_HOURS, false);
+                typedUnit = state.getInt(A_TYPED_UNIT, 0);
             }
-            m.fillTarget(this, box, dlg, a.getInt(A_HOSP, 0), typedShifts, typedHours, lastHours);
+            m.fillTarget(this, box, dlg, a.getInt(A_HOSP, 0), typedShifts, typedUnit);
             return dlg;
         }
         // the shift he had picked inside the sheet is part of it: a rotation puts the same one back, not the one
@@ -105,19 +105,15 @@ public class SheetFragment extends DialogFragment {
             o.putInt(A_SELHOSP, selHosp);
             return;
         }
-        if (m != null && m.targetShiftsField != null && m.targetHoursField != null) {
-            watchTarget(m.targetShiftsField, m.targetHoursField);
-            lastHours = m.targetLastHours;
+        if (m != null && m.targetShiftsField != null) {
+            watchTarget(m.targetShiftsField);
+            typedUnit = m.targetTypedUnit;
         }
-        if (shiftsField != null) {
-            typedShifts = shiftsField.getText().toString();
-            typedHours = hoursField.getText().toString();
-        }
-        // the fields may not be built yet when the framework asks: what this sheet already held is what the next
+        if (shiftsField != null) typedShifts = shiftsField.getText().toString();
+        // the field may not be built yet when the framework asks: what this sheet already held is what the next
         // state carries, so the text the state before it carried is never dropped on the way through
         if (typedShifts != null) o.putString(A_TYPED_SHIFTS, typedShifts);
-        if (typedHours != null) o.putString(A_TYPED_HOURS, typedHours);
-        o.putBoolean(A_LAST_HOURS, lastHours);
+        o.putInt(A_TYPED_UNIT, typedUnit);
     }
 
     @Override public void onStart() {

@@ -63,12 +63,12 @@ public class ExportFooterTest {
 
         Extras.St s = a.ex.stats();
         assertEquals("the first hospital's scheduled hours", 180.0, s.hh[0], 0.0001);
-        assertEquals("its target in units", 15.0, DataLayer.unitsOf(a.hTarget(0), a.unitOf(0)), 0.0001);
+        assertEquals("its target in units", 15.0, a.target(0).value(), 0.0001);
         assertEquals("so its row reads fifteen of fifteen", 15.0, s.hh[0] / a.unitOf(0), 0.0001);
 
         assertEquals("the second hospital's hours carry its leave day", 192.0, s.hh[1], 0.0001);
         assertEquals("sixteen units against a target of seventeen", 16.0, s.hh[1] / a.unitOf(1), 0.0001);
-        assertEquals("and that target", 17.0, DataLayer.unitsOf(a.hTarget(1), a.unitOf(1)), 0.0001);
+        assertEquals("and that target", 17.0, a.target(1).value(), 0.0001);
 
         assertEquals("the month those rows add up to", 372.0, s.planned, 0.0001);
         assertEquals("thirty one entries on the roster", 31, s.shifts);

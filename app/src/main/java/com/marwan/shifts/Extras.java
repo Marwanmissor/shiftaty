@@ -33,6 +33,12 @@ class Extras {
         for (int i = 0; i < s.length(); i++) { if (i > 0 && (s.length() - i) % 3 == 0) o.append(Loc.en ? ',' : '٬'); o.append(s.charAt(i)); }
         return arDigits((r < 0 ? "-" : "") + o);
     }
+    /** The other way: Latin digits and a point, for the pages that print Latin digits on every line. */
+    static String latinDigits(String s) {
+        StringBuilder o = new StringBuilder();
+        for (char ch : s.toCharArray()) o.append(ch >= '\u0660' && ch <= '\u0669' ? (char) ('0' + ch - '\u0660') : ch == '\u066B' ? '.' : ch);
+        return o.toString();
+    }
     static String arDigits(String s) {
         if (Loc.en) return s;
         StringBuilder o = new StringBuilder();
@@ -250,25 +256,11 @@ class Extras {
                 new int[]{MainActivity.CYAN, MainActivity.CYAN, MainActivity.CYAN, MainActivity.CYAN,
                           MainActivity.CYAN, MainActivity.CYAN, MainActivity.MUTED, MainActivity.MUTED,
                           MainActivity.AMBER, MainActivity.CYAN});
-            St pv = stats(-1);
-            if (pv.shifts > 0) {
-                double dh = s.planned - pv.planned;
-                // both sides are every hospital's hours added up, and hours are the one thing two hospitals add
-                // in. Turning that total into shifts divided it by a fixed twelve, so the line read 36 shifts for
-                // 21 at one hospital plus 15 at the other: a count that belongs to neither hospital.
-                String sg = dh > 0 ? "+" : dh < 0 ? "−" : "";
-                String delta = dh == 0 ? Loc.s(R.string.s103) : sg + a.hoursTxt(Math.abs(dh));
-                String prevTxt = a.hoursTxt(pv.planned);
-                String cmpLine = Loc.s(R.string.s101) + prevTxt + Loc.s(R.string.cmp_close) + delta;
-                box.addView(line(cmpLine, 13, dh > 0 ? MainActivity.GREEN : MainActivity.MUTED, false, 12));
-            }
             box.addView(line(Loc.s(R.string.s105)+ MainActivity.ar(s.fri) + Loc.s(R.string.s106) + MainActivity.ar(s.sat), 14, MainActivity.TXT, true, 14));
             box.addView(line(Loc.s(R.string.s107) + MainActivity.ar(s.streak) + (s.streak == 1 ? Loc.s(R.string.s10) : s.streak == 2 ? Loc.s(R.string.s108) : s.streak <= 10 ? Loc.s(R.string.s109) : Loc.s(R.string.s10)) + (s.streakTxt.length() > 0 ? "\n" + s.streakTxt : ""), 14, MainActivity.AMBER, true, 10));
             box.addView(line(Loc.s(R.string.s110), 12, MainActivity.MUTED, false, 14));
-            // the count first, then the hours that hospital actually carries: du() would turn the hours into a
-            // second shift count for the same hospital, which is the number that disagreed with its own count
-            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + a.duNumAt(s.hh[h], h) + Loc.s(R.string.s111)
-                    + a.hrs(s.hh[h]) + (Loc.en ? "h" : " " + Loc.s(R.string.unit_hour_1)), 14, a.hospText(h), true, 4));
+            // each hospital's roster in its own shift units, with the word that agrees with the count; no hours
+            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + a.duAt(s.hh[h], h), 14, a.hospText(h), true, 4));
             box.addView(line(Loc.s(R.string.s112) + MainActivity.ar(s.stc[0]) + Loc.s(R.string.s113) + MainActivity.ar(s.stc[1]) + Loc.s(R.string.s114) + MainActivity.ar(s.stc[2]) + Loc.s(R.string.s116) + MainActivity.ar(s.stc[3]) + Loc.s(R.string.s117) + MainActivity.ar(s.stc[4]), 12, MainActivity.MUTED, false, 12));
         }
     }
@@ -384,7 +376,7 @@ class Extras {
         box.addView(dt, top(6));
         p0.setOnClickListener(v -> { dir[0] = 0; a.setPillOn(p0, MainActivity.CYAN, true); a.setPillOn(p1, MainActivity.MAG, false); });
         p1.setOnClickListener(v -> { dir[0] = 1; a.setPillOn(p1, MainActivity.MAG, true); a.setPillOn(p0, MainActivity.CYAN, false); });
-        TextView add = a.tv(Loc.s(R.string.s136), 15, Color.BLACK, true);
+        TextView add = a.tv(Loc.s(R.string.s136), 15, a.btnInk(MainActivity.GREEN), true);
         add.setGravity(Gravity.CENTER); add.setBackground(a.btn(MainActivity.GREEN)); add.setPadding(a.dp(8), a.dp(11), a.dp(8), a.dp(11));
         add.setOnClickListener(v -> {
             String w = who.getText().toString().trim(); if (w.length() > 40) w = w.substring(0, 40);
@@ -491,13 +483,16 @@ class Extras {
 
     // ---------- earnings ----------
     double rateOf(String key) { try { return Double.parseDouble(a.sp.getString(key, "").trim()); } catch (Exception e) { return 0; } }
-    double perHour(int h) {
-        double r = rateOf("rate_" + h); if (r <= 0) r = rateOf("rate");
-        // a rate set per shift is the rate for one shift at that hospital, so its hourly value is that rate over
-        // the length of a shift there: at an eighteen hour hospital an eighteen hour shift pays one rate, and the
-        // same shift at a twelve hour hospital pays one and a half
-        return a.sp.getInt("rateMode", 0) == 1 ? r / Math.max(1, a.unitOf(h)) : r;
+    /** What one shift pays at a hospital: its own rate, or the general one. Rates are per shift only (decision 9). */
+    double perShift(int h) {
+        double r = rateOf("rate_" + h);
+        return r > 0 ? r : rateOf("rate");
     }
+    /**
+     * The money a period's hours are worth at one hospital: the shifts they make in that hospital's own unit, times
+     * its rate. An X at a twelve hour hospital is two shifts and pays two rates.
+     */
+    double pay(double hours, int h) { return DataLayer.unitsOf(hours, a.unitOf(h)) * perShift(h); }
     boolean hasRates() {
         if (rateOf("rate") > 0) return true;
         for (int h : a.hids()) if (rateOf("rate_" + h) > 0) return true;
@@ -505,7 +500,7 @@ class Extras {
     }
     double[] earn(St s) {
         double plan = 0, done = 0;
-        for (int h : a.hids()) { double r = perHour(h); plan += s.hh[h] * r; done += s.hd[h] * r; }
+        for (int h : a.hids()) { plan += pay(s.hh[h], h); done += pay(s.hd[h], h); }
         return new double[]{plan, done};
     }
     void earningsDialog() {
@@ -526,13 +521,6 @@ class Extras {
         box.removeAllViews();
         box.addView(a.tv(Loc.s(R.string.s152), 18, MainActivity.GREEN, true));
         box.addView(a.tv(Loc.s(R.string.s153), 12, MainActivity.MUTED, false));
-        final int[] mode = {a.sp.getInt("rateMode", 0)};
-        LinearLayout mr = new LinearLayout(a);
-        final TextView m0 = a.pill(Loc.s(R.string.s154), MainActivity.CYAN, mode[0] == 0), m1 = a.pill(Loc.s(R.string.s155), MainActivity.MAG, mode[0] == 1);
-        mr.addView(m0, a.weight()); mr.addView(m1, a.weight());
-        box.addView(mr, top(8));
-        m0.setOnClickListener(v -> { mode[0] = 0; a.setPillOn(m0, MainActivity.CYAN, true); a.setPillOn(m1, MainActivity.MAG, false); });
-        m1.setOnClickListener(v -> { mode[0] = 1; a.setPillOn(m1, MainActivity.MAG, true); a.setPillOn(m0, MainActivity.CYAN, false); });
         box.addView(line(Loc.s(R.string.s156), 12, MainActivity.MUTED, false, 10));
         final EditText g = decField(a.sp.getString("rate", "")); box.addView(g, a.gap());
         box.addView(line(Loc.s(R.string.s157), 12, MainActivity.MUTED, false, 4));
@@ -544,7 +532,6 @@ class Extras {
         TextView sv = a.pill(Loc.s(R.string.s27), MainActivity.GREEN, true);
         sv.setOnClickListener(v -> {
             SharedPreferences.Editor ed = a.sp.edit();
-            ed.putInt("rateMode", mode[0]);
             String gv = cleanNum(g.getText().toString());
             if (gv.length() == 0) ed.remove("rate"); else ed.putString("rate", gv);
             for (int h : a.hids()) {
@@ -560,7 +547,9 @@ class Extras {
             St s = stats(); double[] e = earn(s);
             box.addView(line(Loc.s(R.string.s158) + periodLabel(), 12, MainActivity.MUTED, false, 14));
             chips(box, new String[][]{{money(e[0]),Loc.s(R.string.k31)}, {money(e[1]),Loc.s(R.string.k32)}}, new int[]{MainActivity.GREEN, MainActivity.CYAN});
-            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + MainActivity.hrs(s.hh[h]) + Loc.s(R.string.s159) + arDigits(trim(perHour(h))) + " = " + money(s.hh[h] * perHour(h)) + Loc.s(R.string.s160), 13, a.hospText(h), true, 6));
+            // each hospital's roster in its own shifts, times what one shift pays there: no hours, no hourly rate
+            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + a.duAt(s.hh[h], h) + " × "
+                    + arDigits(trim(perShift(h))) + " = " + money(pay(s.hh[h], h)) + Loc.s(R.string.s160), 13, a.hospText(h), true, 6));
         }
         box.addView(closeBtn(d), top(14));
     }
@@ -708,20 +697,20 @@ class Extras {
             D.y += 10;
             boolean money = hasRates();
             D.text(Loc.s(R.string.s110), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
-            String[] hh = money ? new String[]{Loc.s(R.string.k12),Loc.s(R.string.k43),Loc.s(R.string.k20),Loc.s(R.string.k44),Loc.s(R.string.k45)} : new String[]{Loc.s(R.string.k12),Loc.s(R.string.k43),Loc.s(R.string.k20),Loc.s(R.string.k44)};
-            float[] hw = money ? new float[]{0.28f, 0.14f, 0.19f, 0.19f, 0.20f} : new float[]{0.34f, 0.18f, 0.24f, 0.24f};
+            // each hospital in its own shift units, roster then attended: no hours (decision 1)
+            String[] hh = money ? new String[]{Loc.s(R.string.k12),Loc.s(R.string.k20),Loc.s(R.string.k44),Loc.s(R.string.k45)} : new String[]{Loc.s(R.string.k12),Loc.s(R.string.k20),Loc.s(R.string.k44)};
+            float[] hw = money ? new float[]{0.34f, 0.22f, 0.22f, 0.22f} : new float[]{0.40f, 0.30f, 0.30f};
             D.row(hh, hw, 22, 0xFFF3F4F6, 0xFF374151, true);
             double totPlan = 0;
             for (int h : a.hids()) {
-                String[] r = money ? new String[]{a.hospName(h), en(s.hcnt[h]), MainActivity.hrsEn(s.hh[h]), MainActivity.hrsEn(s.hd[h]), money2(s.hh[h] * perHour(h))}
-                    : new String[]{a.hospName(h), en(s.hcnt[h]), MainActivity.hrsEn(s.hh[h]), MainActivity.hrsEn(s.hd[h])};
+                String plan = latinDigits(a.duNumAt(s.hh[h], h)), done = latinDigits(a.duNumAt(s.hd[h], h));
+                String[] r = money ? new String[]{a.hospName(h), plan, done, money2(pay(s.hh[h], h))}
+                    : new String[]{a.hospName(h), plan, done};
                 D.row(r, hw, 22, a.mix(a.hospColor(h), 0.85f), 0xFF111827, false);
-                totPlan += s.hh[h] * perHour(h);
+                totPlan += pay(s.hh[h], h);
             }
-            // the total row adds the hospitals, so the one column that cannot be added is left blank: a count of
-            // shifts under a column headed «شيفتات» was twenty-one at one hospital plus fifteen at the other
-            String[] tr = money ? new String[]{Loc.s(R.string.k46), "—", MainActivity.hrsEn(s.planned), MainActivity.hrsEn(s.done), money2(totPlan)} : new String[]{Loc.s(R.string.k46), "—", MainActivity.hrsEn(s.planned), MainActivity.hrsEn(s.done)};
-            D.row(tr, hw, 22, 0xFFF3F4F6, 0xFF111827, true);
+            // two hospitals' shifts do not add up into one count, so only the money has a total
+            if (money) D.row(new String[]{Loc.s(R.string.k46), "—", "—", money2(totPlan)}, hw, 22, 0xFFF3F4F6, 0xFF111827, true);
             D.y += 10;
             D.text(Loc.s(R.string.s168), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
             float[] q3 = {1f / 3f, 1f / 3f, 1f / 3f};
@@ -789,7 +778,7 @@ class Extras {
         // English, with the shift cards filling the rest
         boolean rtl = Loc.rtl;
         String pf = req ? "r_" : "d_";
-        float y0 = 380, rowH = 182, gap = 14; double hours = 0;
+        float y0 = 380, rowH = 182, gap = 14; double[] units = new double[10];
         for (int i = 0; i < 7; i++) {
             Calendar c = (Calendar) ws.clone(); c.add(Calendar.DAY_OF_MONTH, i);
             List<int[]> l = a.shiftsOnL(pf, MainActivity.key(c));
@@ -818,14 +807,15 @@ class Extras {
                     int[] x = l.get(q);
                     // the same rule the export uses, so the picture and the sheet say the same number: the plan
                     // counts a scheduled absence, the actual roster counts what was worked
-                    hours += ExportLayer.totalHoursOf(x, req, a.unitOf(x[1]));
+                    // each hospital in its own shift units; a plain leave day belongs to no hospital (K-7)
+                    if (!MainActivity.off(x[0])) units[x[1]] += DataLayer.unitsOf(ExportLayer.totalHoursOf(x, req, a.unitOf(x[1])), a.unitOf(x[1]));
                     float cx0, cx1, cy0, cy1;
                     if (horiz) { float cw = (ax1 - ax0 - (n - 1) * 14) / n; cx0 = rtl ? ax1 - q * (cw + 14) - cw : ax0 + q * (cw + 14); cx1 = cx0 + cw; cy0 = top + 28; cy1 = top + rowH - 28; }
                     else { float ch = (rowH - 24 - (n - 1) * 8) / n; cx0 = ax0; cx1 = ax1; cy0 = top + 12 + q * (ch + 8); cy1 = cy0 + ch; }
                     int col = a.sc(x);
                     p.setStyle(Paint.Style.FILL); p.setColor(col);
                     cv.drawRoundRect(new RectF(cx0, cy0, cx1, cy1), 30, 30, p);
-                    p.setColor(MainActivity.lum(col) ? 0xFF0B1020 : Color.WHITE); p.setFakeBoldText(true);
+                    p.setColor(UiKit.contrast(0xFF0B1020, col) >= UiKit.contrast(Color.WHITE, col) ? 0xFF0B1020 : Color.WHITE); p.setFakeBoldText(true);
                     String t = MainActivity.off(x[0]) ? MainActivity.KIND_NAME[x[0]] : MainActivity.KIND_NAME[x[0]] + " ● " + a.hospName(x[1]);
                     // the story is a picture he forwards: a night he worked and a night he took as leave read the same
                     int stx = x.length > 2 ? x[2] : 0;
@@ -839,7 +829,13 @@ class Extras {
         p.setColor(MainActivity.TXT); p.setFakeBoldText(true);
         // the export is the plan and the story is what happened; the total is the same figure either way, so it
         // says which roster it is counting rather than leaving the reader to guess
-        a.fitText(cv, p, Loc.f(R.string.k59, MainActivity.hrsEn(hours)) + " · " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual), W / 2, 1750, 900, 44);
+        StringBuilder wk = new StringBuilder();
+        for (int h : a.hids()) {
+            if (units[h] <= 0) continue;
+            if (wk.length() > 0) wk.append(" · ");
+            wk.append(a.hospNameShort(h)).append(' ').append(a.unitNum(units[h]));
+        }
+        a.fitText(cv, p, Loc.f(R.string.k59, wk.length() > 0 ? wk.toString() : a.unitNum(0)) + " · " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual), W / 2, 1750, 900, 44);
         p.setColor(MainActivity.al(0xAA, MainActivity.MUTED)); p.setFakeBoldText(false);
         a.fitText(cv, p,Loc.s(R.string.k58), W / 2, 1830, 400, 32);
         return bm;
@@ -910,14 +906,20 @@ class Extras {
     /** Comparison card: average shifts per cycle, the hospital used most, leave and absence. */
     View compareCard() {
         St s = stats(), pv = stats(-1), p2 = stats(-2);
-        int n = 0; double tot = 0;
-        for (St x : new St[]{s, pv, p2}) if (x.shifts > 0) { n++; tot += x.planned; }
+        int n = 0;
+        double[] tot = new double[10];
+        for (St x : new St[]{s, pv, p2}) if (x.shifts > 0) { n++; for (int h : a.hids()) tot[h] += x.hh[h]; }
         if (n == 0) return null;
         LinearLayout c = a.card(0);
         c.addView(a.tv(Loc.s(R.string.cmp_title), 13, MainActivity.MUTED, true));
-        // the average is hours over every hospital, so it says hours: as a count of shifts it divided a two-hospital
-        // total by twelve, which is the same number that belongs to neither hospital
-        c.addView(cmpRow(Loc.s(R.string.cmp_avg), a.hoursTxt(tot / n), MainActivity.CYAN));
+        // the average per cycle, each hospital in its own shift units: two hospitals' shifts do not add into one
+        // count, and hours are not shown (decision 1)
+        StringBuilder avg = new StringBuilder();
+        for (int h : a.hids()) {
+            if (avg.length() > 0) avg.append(" · ");
+            avg.append(a.hospNameShort(h)).append(' ').append(a.duNumAt(tot[h] / n, h));
+        }
+        c.addView(cmpRow(Loc.s(R.string.cmp_avg), avg.toString(), MainActivity.CYAN));
         // the same figure the workload tiles show: shifts of 12 hours for that hospital, halves included
         int best = -1; double bc = 0;
         for (int h : a.hids()) if (s.hh[h] > bc) { bc = s.hh[h]; best = h; }
@@ -937,47 +939,19 @@ class Extras {
         LinearLayout box = a.dialogBox();
         final AlertDialog dlg = a.styled(box);
         box.addView(a.tv(Loc.s(R.string.calc_title), 19, MainActivity.CYAN, true));
-        Extras.St st0 = stats();
-        // the question is what the period will come to, not what it has come to: the hours already scheduled
-        // ahead of today count, or halfway through the period it says he is short when he is not
-        final double[] done = new double[10];
-        for (int h : a.hids()) done[h] = st0.hh[h];
-        final EditText leave = a.field("0", true);
-        box.addView(a.valueRow(Loc.s(R.string.calc_leave), leave));
-        box.addView(a.note(Loc.s(R.string.calc_leave_hint)));
-        // a swap was an input here that changed nothing: it was read and never used, because a swap keeps the
-        // hours it started with. It says that as a line now instead of asking for a number that does not move.
+        // one line per hospital: the roster against that hospital's own target, as the schedule stands. It used to
+        // take a number of leave days and add them to every hospital, and answer «فاضل للتارجت»: a plain leave day
+        // belongs to no hospital (K-7), and a count of what is left is not a figure this app gives (rule 1).
+        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
+        for (int h : a.hids()) {
+            Attendance at = Attendance.of(g, h, a.target(h));
+            TextView nm = a.tv("● " + a.hospName(h), 14, a.hospText(h), true);
+            nm.setPadding(0, a.dp(10), 0, 0);
+            box.addView(nm);
+            box.addView(a.tv(DataLayer.coverageLine(at), 14, DataLayer.coverageColor(at), false));
+        }
         box.addView(a.note(Loc.s(R.string.calc_swap_hint)));
-        final TextView out = a.tv("", 14, MainActivity.TXT, false);
-        out.setPadding(0, a.dp(10), 0, a.dp(6));
-        box.addView(out);
-        final Runnable calc = () -> {
-            double lv = num(leave);
-            StringBuilder line = new StringBuilder();
-            // one answer per hospital: each target is its own, so there is no single number to compare against
-            for (int h : a.hids()) {
-                int ht = a.hTarget(h);
-                if (ht <= 0) continue;
-                double after = done[h] + lv * a.leaveHours(3, h);            // a leave day is one shift at that hospital
-                double left = ht - after;
-                if (line.length() > 0) line.append("\n\n");
-                line.append("● ").append(a.hospName(h)).append("\n");
-                // every line here is one hospital's own target, so the count is that hospital's unit and never a
-                // fixed twelve: an eighteen-hour hospital was reading its target through the wrong length
-                line.append(Loc.f(R.string.calc_after, a.duAt(after, h), a.duAt(ht, h)));
-                line.append("\n").append(left > 0 ? Loc.f(R.string.calc_left, a.duAt(left, h)) : Loc.s(R.string.calc_met));
-            }
-            if (line.length() == 0) line.append(Loc.s(R.string.s210));
-            out.setText(line.toString());
-        };
-        android.text.TextWatcher w = new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s1, int i1, int i2, int i3) {}
-            public void onTextChanged(CharSequence s1, int i1, int i2, int i3) {}
-            public void afterTextChanged(android.text.Editable e1) { calc.run(); }
-        };
-        leave.addTextChangedListener(w);
-        calc.run();
-        TextView close = a.tv(Loc.s(R.string.s23), 15, Color.BLACK, true);
+        TextView close = a.tv(Loc.s(R.string.s23), 15, a.btnInk(MainActivity.CYAN), true);
         close.setGravity(Gravity.CENTER);
         close.setBackground(a.btn(MainActivity.CYAN));
         close.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
@@ -998,11 +972,6 @@ class Extras {
             else if (ch != '\u066C' && ch != ' ') o.append(ch);
         }
         try { return Double.parseDouble(o.toString()); } catch (Exception e) { return Double.NaN; }
-    }
-
-    private double num(EditText e) {
-        double v = parseNum(e.getText().toString());
-        return Double.isNaN(v) ? 0 : Math.max(0, v);
     }
 
     private View cmpRow(String label, String value, int color) {
@@ -1056,26 +1025,26 @@ class Extras {
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
         for (Fatigue.Warn f : Fatigue.analyze(days)) {
-            if (f.type == Fatigue.REST && f.from == f.to) w.add(Loc.f(R.string.k200, MainActivity.ar(Math.max(f.value, 0)), dl(cals.get(f.from)), MainActivity.ar(Fatigue.MIN_REST)));
-            else if (f.type == Fatigue.REST) w.add(Loc.f(R.string.k201, MainActivity.ar(Math.max(f.value, 0)), dl(cals.get(f.from)), dl(cals.get(f.to)), MainActivity.ar(Fatigue.MIN_REST)));
+            if (f.type == Fatigue.REST && f.from == f.to) w.add(Loc.f(R.string.k200, dl(cals.get(f.from))));   // a warning, no figure (decision 1)
+            else if (f.type == Fatigue.REST) w.add(Loc.f(R.string.k201, dl(cals.get(f.from)), dl(cals.get(f.to))));
             else w.add(Loc.f(R.string.k202, MainActivity.ar(f.value), dl(cals.get(f.from)), dl(cals.get(f.to))));
         }
         int clashDays = 0;
         Calendar cc = (Calendar) ps.clone();
         while (!cc.after(pe)) { if (a.clashOn(MainActivity.key(cc))) clashDays++; cc.add(Calendar.DAY_OF_MONTH, 1); }
         if (clashDays > 0) w.add(Loc.s(R.string.clash) + " (" + MainActivity.ar(clashDays) + ")");
-        int lim = a.sp.getInt("weekLimit", 0);
-        if (lim > 0) {
-            Calendar ws = (Calendar) ps.clone();
-            ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
-            while (!ws.after(pe)) {
-                double h = 0;
-                Calendar d = (Calendar) ws.clone();
-                for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
-                    for (int[] x : a.shiftsOnL("d_", MainActivity.key(d))) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) h += MainActivity.KIND_HOURS[x[0]];
-                if (h > lim) w.add(Loc.f(R.string.k203, dl(ws), MainActivity.hrsEn(h), MainActivity.ar(lim)));
-                ws.add(Calendar.DAY_OF_MONTH, 7);
-            }
+        Calendar ws = (Calendar) ps.clone();
+        ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
+        while (!ws.after(pe)) {
+            int[] hours = new int[10];
+            Calendar d = (Calendar) ws.clone();
+            for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
+                for (int[] x : a.shiftsOnL("d_", MainActivity.key(d)))
+                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < 10)
+                        hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
+            int over = overWeekLimit(a, hours);
+            if (over >= 0) w.add(Loc.f(R.string.k203, dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))));
+            ws.add(Calendar.DAY_OF_MONTH, 7);
         }
         if (w.isEmpty()) return null;
         final LinearLayout card = a.card(MainActivity.AMBER);
@@ -1089,6 +1058,24 @@ class Extras {
         head.setOnClickListener(v -> { fatOpen = !fatOpen; body.setVisibility(fatOpen ? View.VISIBLE : View.GONE); head.setText(title + (fatOpen ? "  ▴" : "  ▾")); });
         card.addView(head); card.addView(body);
         return card;
+    }
+
+    /**
+     * The hospital a week's limit warning belongs to, or -1 when the week is inside the limit. Each hospital's hours
+     * count against that hospital's own limit, so a week split between a 12-hour and a 24-hour hospital is weighed
+     * in shifts of each. With one limit for every hospital, as every limit saved before Beta 1 is, this is exactly
+     * the old check: the week's hours over the limit. The warning goes to the hospital with the most hours that week.
+     */
+    static int overWeekLimit(DataLayer a, int[] hours) {
+        double load = 0;
+        int top = -1;
+        for (int h = 0; h < hours.length; h++) {
+            int lim = hours[h] > 0 ? a.weekLimitHours(h) : 0;
+            if (lim <= 0) continue;
+            load += (double) hours[h] / lim;
+            if (top < 0 || hours[h] > hours[top]) top = h;
+        }
+        return load > 1 + 1e-9 ? top : -1;
     }
 
     // ---------- copy ----------

@@ -1,0 +1,94 @@
+package com.marwan.shifts;
+
+/**
+ * A target in shifts, held exactly as he typed it (pure logic, unit tested).
+ *
+ * The target used to be stored as hours and turned back into shifts through the hospital's unit, so a change of
+ * unit had to rewrite one of the two: the sheet kept the hours and moved his 17 to 8.5, the Settings page kept the
+ * 17 and moved the hours. The count is now the stored value and the unit never touches it. It is a fraction, not a
+ * double, so a count carried over from an old hours value (200 hours at 12 is 50/3) keeps every digit it had and
+ * prints exactly what the screens printed before.
+ */
+final class TargetCount {
+    /** A period cannot hold more shifts than a person can work; the same ceiling as the sheet always had. */
+    static final long MAX = 500;
+    static final TargetCount NONE = new TargetCount(0, 1);
+
+    final long num, den;
+
+    private TargetCount(long num, long den) {
+        long g = gcd(Math.abs(num), den);
+        this.num = g == 0 ? 0 : num / g;
+        this.den = g == 0 ? 1 : den / g;
+    }
+
+    private static long gcd(long a, long b) { while (b != 0) { long t = a % b; a = b; b = t; } return a; }
+
+    /** The count, kept at most at MAX and never below zero. */
+    private static TargetCount bounded(long num, long den) {
+        if (num <= 0 || den <= 0) return NONE;
+        if (num > MAX * den) return new TargetCount(MAX, 1);
+        return new TargetCount(num, den);
+    }
+
+    static TargetCount of(long num, long den) { return bounded(num, den); }
+
+    /** An older target stored in hours, as the count it showed at that hospital's unit: 204 h at 12 is 17. */
+    static TargetCount ofHours(long hours, int unit) { return unit <= 0 ? NONE : bounded(hours, unit); }
+
+    /**
+     * What he typed: Arabic-Indic or Persian digits, the Arabic decimal mark «٫», a comma or a point, spaces and the
+     * Arabic thousands mark ignored. An empty field is no target. Anything else is null, so a half-typed or wrong
+     * value never silently becomes zero the way the Settings box once saved «٨٫٥» as no target at all.
+     */
+    static TargetCount parse(String typed) {
+        if (typed == null) return null;
+        StringBuilder b = new StringBuilder();
+        for (char ch : typed.trim().toCharArray()) {
+            if (ch >= '0' && ch <= '9') b.append(ch);
+            else if (ch >= '\u0660' && ch <= '\u0669') b.append((char) ('0' + ch - '\u0660'));
+            else if (ch >= '\u06F0' && ch <= '\u06F9') b.append((char) ('0' + ch - '\u06F0'));
+            else if (ch == '\u066B' || ch == ',' || ch == '.') b.append('.');
+            else if (ch == '\u066C' || ch == ' ' || ch == '\u00A0') continue;
+            else return null;
+        }
+        String s = b.toString();
+        if (s.isEmpty()) return NONE;
+        int dot = s.indexOf('.');
+        if (dot != s.lastIndexOf('.') || s.equals(".")) return null;
+        String whole = dot < 0 ? s : s.substring(0, dot), frac = dot < 0 ? "" : s.substring(dot + 1);
+        // a count past the ceiling is the ceiling; more than nine digits either side cannot be a real count
+        if (whole.length() > 9 || frac.length() > 9) return whole.length() > 9 ? new TargetCount(MAX, 1) : null;
+        long den = 1;
+        for (int i = 0; i < frac.length(); i++) den *= 10;
+        long num = (whole.isEmpty() ? 0 : Long.parseLong(whole)) * den + (frac.isEmpty() ? 0 : Long.parseLong(frac));
+        return bounded(num, den);
+    }
+
+    /** The stored form, «17/1» or «50/3»: exact, and readable in a backup file. */
+    String store() { return num + "/" + den; }
+
+    /** The stored form back; anything malformed is no target rather than a crash on start. */
+    static TargetCount fromStore(String s) {
+        if (s == null) return NONE;
+        int slash = s.indexOf('/');
+        if (slash <= 0 || slash != s.lastIndexOf('/')) return NONE;
+        try {
+            return bounded(Long.parseLong(s.substring(0, slash)), Long.parseLong(s.substring(slash + 1)));
+        } catch (NumberFormatException e) { return NONE; }
+    }
+
+    static boolean validStore(String s) { return s != null && s.matches("\\d{1,9}/[1-9]\\d{0,9}"); }
+
+    boolean isSet() { return num > 0; }
+
+    double value() { return (double) num / den; }
+
+    @Override public boolean equals(Object o) {
+        return o instanceof TargetCount && ((TargetCount) o).num == num && ((TargetCount) o).den == den;
+    }
+
+    @Override public int hashCode() { return (int) (num * 31 + den); }
+
+    @Override public String toString() { return store(); }
+}

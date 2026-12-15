@@ -54,7 +54,7 @@ class ToolsScreen extends Screen {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(a.label(Loc.s(R.string.tools_last_backup)), new LinearLayout.LayoutParams(0, -2, 1));
         TextView go = a.tv(Loc.s(R.string.tools_backup_now), UiKit.T_MICRO,
-                UiKit.lum(MainActivity.CYAN) ? 0xFF000000 : 0xFFFFFFFF, true);
+                UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)), true);
         go.setGravity(Gravity.CENTER);
         go.setPadding(dp(11), dp(7), dp(11), dp(7));
         go.setBackground(UiKit.M.flat ? a.box(UiKit.solid(MainActivity.CYAN), 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.CYAN));

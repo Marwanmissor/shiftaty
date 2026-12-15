@@ -184,7 +184,7 @@ public class ShotTest {
         workToday(a);
         android.content.SharedPreferences.Editor ed = a.sp.edit();
         for (String k : new java.util.ArrayList<>(a.sp.getAll().keySet())) {
-            if (k.startsWith("ht_") || k.startsWith("htl_") || k.startsWith("htu_") || k.equals("target")) ed.remove(k);
+            if (k.startsWith("ht_") || k.startsWith("htl_") || k.startsWith("hs_") || k.startsWith("hsl_") || k.startsWith("htu_") || k.equals("target")) ed.remove(k);
         }
         ed.commit();
         a.tab = 0;
@@ -737,8 +737,8 @@ public class ShotTest {
         shot(a, "case-roster-h2-ar");
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
         System.out.println("CASE hd0=" + g.hd[0] + " hh0=" + g.hh[0] + " hd1=" + g.hd[1] + " hh1=" + g.hh[1]
-            + " ht0=" + a.hTarget(0) + " ht1=" + a.hTarget(1) + " pct0=" + Math.round(100.0 * g.hd[0] / a.hTarget(0))
-            + " pct1=" + Math.round(100.0 * g.hd[1] / a.hTarget(1)));
+            + " t0=" + a.target(0) + " t1=" + a.target(1)
+            + " pct0=" + Attendance.of(g, 0, a.target(0)).percent() + " pct1=" + Attendance.of(g, 1, a.target(1)).percent());
     }
 
     /**
@@ -947,8 +947,12 @@ public class ShotTest {
         }
     }
 
-    /** Shifts, hours and the 12/18/24 multiplier are linked: the last one he touches wins, halves allowed. */
-    @Test public void targetFieldsAreLinked() throws Exception {
+    /**
+     * The target sheet has one field, the count, and the 12/18/24 chips beside it. Decision 12 (Beta 1): a chip
+     * never rewrites the count. This test used to pin the hours field and 17 turning into 8.5 on the 24 chip; that
+     * behaviour was replaced on purpose, and the hours field is gone.
+     */
+    @Test public void targetCountStaysAcrossUnits() throws Exception {
         MainActivity a = open("en-rUS", 1, true);
         seed(a);
         a.targetDialog(0);
@@ -957,26 +961,16 @@ public class ShotTest {
         View root = dl.getWindow().getDecorView();
         java.util.List<android.widget.EditText> eds = new java.util.ArrayList<>();
         edits(root, eds);
-        assertEquals(2, eds.size());
-        android.widget.EditText shifts = eds.get(0), hours = eds.get(1);
-        hours.setText("204");
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200));
-        assertEquals("17", shifts.getText().toString());
-        android.widget.TextView p24 = findButton(root, "24");
-        assertNotNull(p24);
-        p24.performClick();
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200));
-        assertEquals("8.5", shifts.getText().toString());     // 204 / 24, halves kept
-        assertEquals("204", hours.getText().toString());
-        android.widget.TextView p12 = findButton(root, "12");
-        assertNotNull(p12);
-        p12.performClick();
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200));
-        assertEquals("17", shifts.getText().toString());
-        // typing shifts drives the hours the other way
-        shifts.setText("10");
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200));
-        assertEquals("120", hours.getText().toString());
+        assertEquals("one field: the count", 1, eds.size());
+        android.widget.EditText shifts = eds.get(0);
+        shifts.setText("17");
+        for (String u : new String[]{"24", "18", "12"}) {
+            android.widget.TextView p = findButton(root, u);
+            assertNotNull(u, p);
+            p.performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200));
+            assertEquals("after " + u, "17", shifts.getText().toString());
+        }
         dialogShot(a, "target-linked-en-light");
     }
 

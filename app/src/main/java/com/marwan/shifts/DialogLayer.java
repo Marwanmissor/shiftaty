@@ -25,114 +25,64 @@ import java.util.Calendar;
 import java.util.List;
 
 abstract class DialogLayer extends ExportLayer {
-    /** A period cannot hold more shifts than a person can work, and the same ceiling a restore already applies. */
-    static final double MAX_SHIFTS = 500, MAX_TARGET_HOURS = 2000;
     /**
-     * Per-hospital target: shifts, hours and the hours a target shift counts, all three linked.
-     * Whichever he touches last is the input; the other two follow. Halves are allowed (204 h at 24 = 8.5 shifts).
+     * Per-hospital target: the count of shifts he types, and the 12 / 18 / 24 hours one shift is worth there. The
+     * count is the target and the unit only converts, so a chip never rewrites the count (rule 3), exactly as on the
+     * Settings page: both editors save through DataLayer.setTarget and setUnit.
      */
     void targetDialog(final int h) { showSheet(SheetFragment.target(h)); }
 
     /**
-     * The target's body: three linked fields for one hospital's period. The sheet's fragment builds it, so a
-     * rotation puts the same hospital back with the numbers he had typed but not yet saved.
+     * The target's body for one hospital's period. The sheet's fragment builds it, so a rotation puts the same
+     * hospital back with the count he had typed and the chip he had picked, neither saved yet.
      */
     void fillTarget(final SheetFragment sheet, final LinearLayout box, final AlertDialog dlg, final int h,
-                    String typedShifts, String typedHours, boolean lastWasHours) {
+                    String typedShifts, int typedUnit) {
         this.sheet = sheet;
         box.addView(tv(Loc.s(R.string.s25) + hospName(h), 19, hospText(h), true));
         box.addView(tv(Loc.s(R.string.s26), 12, MUTED, false));
-        final int[] unit = {sp.getInt("htu_" + h, 12)};
-        final double[] hours = {Math.max(0, hTarget(h))};
-        final double[] shifts = {unit[0] > 0 ? hours[0] / unit[0] : hours[0] / 12.0};
-        final boolean[] busy = {false};
-        final EditText es = field(shifts[0] > 0 ? numLoc(shifts[0]) : "", true);
-        final EditText ehE = field(hours[0] > 0 ? numLoc(hours[0]) : "", true);
+        TargetCount t0 = target(h);
+        final EditText es = field(t0.isSet() ? numLoc(t0.value()) : "", true);
         box.addView(tv(Loc.s(R.string.target_shifts), 12, MUTED, false));
         box.addView(es, gap());
         box.addView(tv(Loc.s(R.string.target_unit), 12, MUTED, false));
+        final int[] unit = {typedUnit > 0 ? typedUnit : unitOf(h)};
+        targetTypedUnit = typedUnit;
         LinearLayout ur = new LinearLayout(this);
-        final TextView[] ps = new TextView[3];
-        for (int i = 0; i < 3; i++) {
-            final int fu = new int[]{12, 18, 24}[i];
+        final TextView[] ps = new TextView[UNITS.length];
+        for (int i = 0; i < UNITS.length; i++) {
+            final int fu = UNITS[i];
             final TextView p = pill(MainActivity.ar(fu) + Loc.s(R.string.target_unit_h), GREEN, unit[0] == fu);
             ps[i] = p;
             p.setOnClickListener(v -> {
                 unit[0] = fu;
-                for (int q = 0; q < 3; q++) setPillOn(ps[q], GREEN, ps[q] == v);
-                busy[0] = true;
-                shifts[0] = fu > 0 ? hours[0] / fu : 0;          // the hours stay, the shift count follows
-                es.setText(numLoc(shifts[0]));
-                busy[0] = false;
+                targetTypedUnit = fu;
+                for (int q = 0; q < ps.length; q++) setPillOn(ps[q], GREEN, ps[q] == v);
             });
             ur.addView(p, weight());
         }
         box.addView(ur);
-        box.addView(tv(Loc.s(R.string.target_hours_field), 12, MUTED, false));
-        box.addView(ehE, gap());
-        es.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s1, int a1, int b1, int c1) {}
-            public void onTextChanged(CharSequence s1, int a1, int b1, int c1) {}
-            public void afterTextChanged(android.text.Editable ed0) {
-                if (busy[0]) return;
-                targetLastHours = false;
-                // he types Arabic-Indic digits and the Arabic decimal mark; parseNum reads both
-                double v = Extras.parseNum(ed0.toString());
-                if (Double.isNaN(v)) v = 0;
-                // a period cannot hold more shifts than it has days, and the field used to take any number he
-                // typed and store it: the count is capped and the field is rewritten, so the ceiling is visible
-                double capped = Math.min(MAX_SHIFTS, Math.max(0, v));
-                shifts[0] = capped;
-                hours[0] = capped * unit[0];
-                busy[0] = true;
-                ehE.setText(hours[0] > 0 ? numLoc(hours[0]) : "");
-                if (capped != v) es.setText(numLoc(capped));
-                busy[0] = false;
-            }
-        });
-        ehE.addTextChangedListener(new android.text.TextWatcher() {
-            public void beforeTextChanged(CharSequence s1, int a1, int b1, int c1) {}
-            public void onTextChanged(CharSequence s1, int a1, int b1, int c1) {}
-            public void afterTextChanged(android.text.Editable ed0) {
-                if (busy[0]) return;
-                targetLastHours = true;
-                // he types Arabic-Indic digits and the Arabic decimal mark; parseNum reads both
-                double v = Extras.parseNum(ed0.toString());
-                if (Double.isNaN(v)) v = 0;
-                // the same ceiling as the shift count, in hours: a restore already clamps at this value, so the
-                // field and the file now agree instead of the field accepting 9999
-                double capped = Math.min(MAX_TARGET_HOURS, Math.max(0, v));
-                hours[0] = capped;
-                shifts[0] = unit[0] > 0 ? hours[0] / unit[0] : hours[0] / 12.0;
-                busy[0] = true;
-                es.setText(shifts[0] > 0 ? numLoc(shifts[0]) : "");
-                if (capped != v) ehE.setText(numLoc(capped));
-                busy[0] = false;
-            }
-        });
         // the primary action of the dialog, so it wears the direction's accent and not the hospital's own colour:
         // a hospital colour is data, and it tells him which hospital a day belongs to
-        TextView save = tv(Loc.s(R.string.s27), 15, ON_ACC, true);
+        TextView save = tv(Loc.s(R.string.s27), 15, btnInk(CYAN), true);
         save.setGravity(Gravity.CENTER); save.setBackground(btn(CYAN)); save.setPadding(dp(8), dp(12), dp(8), dp(12));
         save.setOnClickListener(v -> {
-            int t = (int) Math.round(hours[0]);
-            sp.edit().putInt("ht_" + h + "_" + key(periodStart()), t).putInt("htl_" + h, t).putInt("htu_" + h, unit[0]).apply();
+            TargetCount t = TargetCount.parse(es.getText().toString());
+            if (t == null) { es.setError(Loc.s(R.string.target_bad)); return; }
+            setUnit(h, unit[0]);
+            setTarget(h, t);
             dlg.dismiss(); render();
         });
         box.addView(save);
-        targetShiftsField = es; targetHoursField = ehE;
-        if (sheet != null) sheet.watchTarget(es, ehE);
-        // a value he typed and the rotation caught: putting the text back runs the watcher above, so the other
-        // field is worked out from it the same way a keystroke would. The field he was last in is the one put
-        // back, so he sees exactly the digits he had left there.
-        if (typedShifts == null && typedHours == null) return;
-        if (typedHours != null && (lastWasHours || typedShifts == null)) ehE.setText(typedHours);
-        else if (typedShifts != null) es.setText(typedShifts);
+        targetShiftsField = es;
+        if (sheet != null) sheet.watchTarget(es);
+        // a count he typed and the rotation caught goes back exactly as he left it
+        if (typedShifts != null) es.setText(typedShifts);
     }
-    /** The two fields of the open target sheet, so a rotation can carry what he typed and has not saved. */
-    EditText targetShiftsField, targetHoursField;
-    /** Which of the two he was typing in, so the rotation puts that field back and not the one derived from it. */
-    boolean targetLastHours;
+    /** The open target sheet's count field, so a rotation can carry what he typed and has not saved. */
+    EditText targetShiftsField;
+    /** The chip he picked on the open target sheet and has not saved; 0 while he has not touched one. */
+    int targetTypedUnit;
     int selKind = 0, selHosp = 0;
     // snapshot the day before something replaces its shifts (which also drops their attendance status and notes),
     // so the dialog can offer undo for 5 seconds
@@ -253,7 +203,7 @@ abstract class DialogLayer extends ExportLayer {
         if (!off(selKind) && !hids().isEmpty()) {
             List<Integer> hs1 = hids();
             if (!hs1.contains(selHosp)) selHosp = hs1.get(0);
-            int shown = Math.min(hs1.size(), 3);
+            int shown = hs1.size();
             int half = (getResources().getDisplayMetrics().widthPixels - dp(36)) / 2 - dp(20);
             for (int g = 0; g < shown; g += 2) {
                 LinearLayout hr = new LinearLayout(this);
@@ -487,7 +437,7 @@ abstract class DialogLayer extends ExportLayer {
         box.addView(tv(Loc.s(R.string.s42), 19, 0xFFFF5470, true));
         final EditText e = field(note(k, s), false);
         box.addView(e, gap());
-        TextView save = tv(Loc.s(R.string.s27), 17, Color.BLACK, true);
+        TextView save = tv(Loc.s(R.string.s27), 17, btnInk(0xFFFF5470), true);
         save.setGravity(Gravity.CENTER); save.setBackground(btn(0xFFFF5470)); save.setPadding(dp(8), dp(14), dp(8), dp(14));
         save.setOnClickListener(v -> {
             String t = e.getText().toString().replace(",", " ").replace("~", " ").trim();
@@ -513,7 +463,7 @@ abstract class DialogLayer extends ExportLayer {
         rp.addView(nEt, nl);
         rp.addView(tv(Loc.s(R.string.s45), 14, TXT, false));
         box.addView(rp);
-        TextView go = tv(Loc.s(R.string.s46), 15, Color.BLACK, true);
+        TextView go = tv(Loc.s(R.string.s46), 15, btnInk(CYAN), true);
         go.setGravity(Gravity.CENTER); go.setBackground(btn(CYAN)); go.setPadding(dp(8), dp(12), dp(8), dp(12));
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2); gl.topMargin = dp(10);
         go.setOnClickListener(v -> {
@@ -550,7 +500,7 @@ abstract class DialogLayer extends ExportLayer {
         box.removeAllViews();
         box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + Loc.s(R.string.s10), 19, CYAN, true));
         pickers(box, new Runnable() { public void run() { buildBulk(box, dlg); } });
-        TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + Loc.s(R.string.s10), 17, Color.BLACK, true);
+        TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + Loc.s(R.string.s10), 17, btnInk(CYAN), true);
         add.setGravity(Gravity.CENTER);
         add.setBackground(btn(CYAN));
         add.setPadding(dp(8), dp(14), dp(8), dp(14));

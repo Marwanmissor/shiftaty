@@ -81,7 +81,6 @@ final class Loc {
         copy(R.array.days_short, UiKit.DAYS_SHORT);
         copy(R.array.months, UiKit.MONTHS);
         copy(R.array.kind_names, UiKit.KIND_NAME);
-        copy(R.array.kind_full, UiKit.KIND_FULL);
         copy(R.array.theme_names, UiKit.THEME_NAME);
         copy(R.array.status_names, UiKit.ST_NAME);
     }

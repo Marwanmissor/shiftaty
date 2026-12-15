@@ -391,10 +391,10 @@ final class RosterDb extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
     }
 
-    /** Every day of the actual roster that is leave: an off day carrying the leave mark. */
+    /** Every date of the actual roster that carries the leave mark, plain leave or a shift taken as leave (C-5): one per date. */
     synchronized List<String> leaveDates(int year) {
         List<String> r = new ArrayList<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT DISTINCT date FROM shifts WHERE layer='d' AND kind=3 AND (status&" + ShiftStore.ST_LEAVE + ")<>0 AND date LIKE ? ORDER BY date", new String[]{year + "-%"});
+        Cursor c = getReadableDatabase().rawQuery("SELECT DISTINCT date FROM shifts WHERE layer='d' AND (status&" + ShiftStore.ST_LEAVE + ")<>0 AND date LIKE ? ORDER BY date", new String[]{year + "-%"});
         try { while (c.moveToNext()) r.add(c.getString(0)); } finally { c.close(); }
         return r;
     }

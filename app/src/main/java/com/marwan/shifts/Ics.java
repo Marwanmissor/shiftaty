@@ -17,7 +17,10 @@ final class Ics {
     /** "2026-12-09" plus minutes after midnight (may pass 1440 for the next day) -> "20261209T200000". */
     static String stamp(String date, int minutes) {
         int y = Integer.parseInt(date.substring(0, 4)), m = Integer.parseInt(date.substring(5, 7)), d = Integer.parseInt(date.substring(8, 10));
-        java.util.Calendar c = new java.util.GregorianCalendar(y, m - 1, d, 0, 0, 0);
+        // UTC on purpose: these are floating wall-clock strings, so no zone's clock change may move them (C-1)
+        java.util.Calendar c = new java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC"));
+        c.clear();
+        c.set(y, m - 1, d, 0, 0, 0);
         c.add(java.util.Calendar.MINUTE, minutes);
         return c.get(java.util.Calendar.YEAR) + two(c.get(java.util.Calendar.MONTH) + 1) + two(c.get(java.util.Calendar.DAY_OF_MONTH))
                 + "T" + two(c.get(java.util.Calendar.HOUR_OF_DAY)) + two(c.get(java.util.Calendar.MINUTE)) + "00";
@@ -61,6 +64,16 @@ final class Ics {
         private final StringBuilder sb = new StringBuilder();
         private final String stampNow;
         private int n = 0;
+        private final java.util.HashMap<String, Integer> seen = new java.util.HashMap<>();
+
+        /** The same event gets the same UID on every export: its date and start, and how many were already in that slot (C-8). */
+        private String uid(String slot) {
+            Integer k = seen.get(slot);
+            int i = k == null ? 0 : k;
+            seen.put(slot, i + 1);
+            n++;
+            return "UID:shiftaty-" + slot + "-" + i + "@shiftaty";
+        }
 
         Builder(String calName, String nowStamp) {
             stampNow = nowStamp;
@@ -74,7 +87,7 @@ final class Ics {
         /** A timed event; start and end are minutes after midnight of `date` (end may pass 1440). */
         Builder timed(String date, int startMin, int endMin, String summary, String desc) {
             fold(sb, "BEGIN:VEVENT");
-            fold(sb, "UID:shiftaty-" + date + "-" + startMin + "-" + (n++) + "@shiftaty");
+            fold(sb, uid(date + "-" + startMin));
             fold(sb, "DTSTAMP:" + stampNow);
             fold(sb, "DTSTART:" + stamp(date, startMin));
             fold(sb, "DTEND:" + stamp(date, endMin));
@@ -87,7 +100,7 @@ final class Ics {
         /** An all-day event (leave). */
         Builder allDay(String date, String summary) {
             fold(sb, "BEGIN:VEVENT");
-            fold(sb, "UID:shiftaty-" + date + "-day-" + (n++) + "@shiftaty");
+            fold(sb, uid(date + "-day"));
             fold(sb, "DTSTAMP:" + stampNow);
             fold(sb, "DTSTART;VALUE=DATE:" + dateOnly(date, 0));
             fold(sb, "DTEND;VALUE=DATE:" + dateOnly(date, 1));
