@@ -66,6 +66,8 @@ final class PeriodAgg {
                     int lh = a.leaveHours(s[0], s[1]);
                     g.planned += lh; g.week[wk] += lh;
                     g.cnt++; g.leaveCnt++;
+                    // a regular leave day counts in its hospital's hours and units, the same way a shift does
+                    g.hh[s[1]] += lh; g.hc[s[1]]++; g.hu[s[1]] += DataLayer.unitsOf(lh, a.unitOf(s[1]));
                     // a leave day is on the roster and counts toward the target, but nobody attended it
                     if (!c.after(td)) g.pastCnt++;
                     countStatus(g, a, st);
