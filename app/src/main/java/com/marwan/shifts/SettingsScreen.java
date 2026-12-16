@@ -1012,6 +1012,8 @@ class SettingsScreen {
     void openPage(int p) { a.openPage(p); }
 
     void rosterPage(LinearLayout root) {
+        // the hospitals card first: add, rename, colour, delete and the roster photo are all reached from here
+        root.addView(hospCard(), fullLp());
         List<Integer> ids = a.hids();
         if (ids.isEmpty()) return;
         if (sel < 0 || !ids.contains(sel)) sel = ids.get(0);
