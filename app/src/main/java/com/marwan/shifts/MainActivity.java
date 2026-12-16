@@ -692,8 +692,11 @@ public class MainActivity extends DialogLayer {
     void rescheduleReminders() {
         try {
             Reminder.schedule(this, sp.getBoolean("remind", false));
-            if ((sp.getBoolean("remind", false) || sp.getBoolean("remindPre", false) || sp.getBoolean("remindReq", false))
-                    && android.os.Build.VERSION.SDK_INT >= 33)
+            // a switch turned on books its alarms now, not at the next launch: the shift reminders and the prayers
+            Reminder.rescheduleAll(this);
+            Reminder.schedulePrayers(this);
+            if ((sp.getBoolean("remind", false) || sp.getBoolean("remindPre", false) || sp.getBoolean("remind1h", true)
+                    || sp.getBoolean("remindReq", false)) && android.os.Build.VERSION.SDK_INT >= 33)
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         } catch (Exception ignored) {}
         animNext = false;
