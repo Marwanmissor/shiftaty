@@ -258,112 +258,87 @@ abstract class DialogLayer extends ExportLayer {
             box.addView(kr);
         }
 
-        // the shift already on the day: its time, its marks, its nap, and the way to remove it
-        if (!l.isEmpty()) {
-            final int[] s0 = l.get(0);
-            if (!off(s0[0])) {
-                LinearLayout tr = new LinearLayout(this);
-                tr.setGravity(Gravity.CENTER_VERTICAL);
-                tr.setPadding(0, dp(14), 0, 0);
-                String times = "\u202A" + TodayScreen.hhmm(ShiftStore.START_MIN[s0[0]]) + " \u2013 " + TodayScreen.hhmm(ShiftStore.END_MIN[s0[0]]) + "\u202C";
-                TextView tt = tv(Loc.s(R.string.day_time) + times, T_SMALL, TXT, true);
-                tt.setMaxLines(1);
-                tr.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
-                TextView del = tv(Loc.s(R.string.s31), T_MICRO, 0xFFFF5470, true);
-                del.setPadding(dp(10), dp(8), dp(4), dp(8));
-                del.setOnClickListener(v -> {
-                    undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
-                    delNote(k, s0); l.remove(0); saveShifts(k, l); render(); buildDay(box, d, k, dlg);
-                });
-                tr.addView(del);
-                box.addView(tr);
-                final int cur = s0.length > 2 ? s0[2] : 0;
-                LinearLayout mr = new LinearLayout(this);
-                mr.setPadding(0, dp(8), 0, 0);
-                for (int q = 0; q < MainActivity.ST_NAME.length; q++) {
-                    final int fq = q;
-                    TextView sb3 = sheetChip(ST_NAME[q], ShiftStore.has(cur, ShiftStore.ST_BIT[q]), ST_COL[q]);
-                    sb3.setTextSize(T_MICRO - 1);
-                    sb3.setContentDescription(ST_NAME[q]);
-                    sb3.setOnClickListener(v -> {
-                        int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
-                        l.set(0, new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1});
-                        saveShifts(k, l);
-                        render();
-                        if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
-                        else buildDay(box, d, k, dlg);
-                    });
-                    LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1);
-                    mlp.setMarginStart(dp(2)); mlp.setMarginEnd(dp(2));
-                    mr.addView(sb3, mlp);
-                }
-                box.addView(mr);
-                if (ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) {
-                    String nt1 = note(k, s0);
-                    TextView nv = tv(Loc.s(R.string.s32) + (nt1.length() > 0 ? nt1 : Loc.s(R.string.s33)), 12, 0xFFFF5470, false);
-                    box.addView(nv);
-                }
-                // the nap card: what the shift carries, the way the sheet draws it
-                if (ShiftStore.napAllowed(s0[0])) {
-                    LinearLayout nc = new LinearLayout(this);
-                    nc.setOrientation(LinearLayout.VERTICAL);
-                    // a paper card with its hairline, the same card as everything else on the sheet
-                    nc.setBackground(box(CARD, LINE, M.radius));
-                    nc.setPadding(dp(12), dp(10), dp(12), dp(12));
-                    LinearLayout.LayoutParams nclp = new LinearLayout.LayoutParams(-1, -2);
-                    nclp.topMargin = dp(12);
-                    nc.setLayoutParams(nclp);
-                    nc.addView(tv(Loc.s(R.string.nap_card_title), T_MICRO, MUTED, true));
-                    final int cn = ShiftStore.napOf(s0);
-                    LinearLayout nr = new LinearLayout(this);
-                    nr.setPadding(0, dp(8), 0, 0);
-                    String[] nl = {Loc.s(R.string.nap_none), Loc.s(R.string.nap_window_1), Loc.s(R.string.nap_window_2)};
-                    for (int q = 0; q < 3; q++) {
-                        final int nq2 = q - 1;
-                        TextView nb = sheetChip(nl[q], cn == nq2 || (cn < 0 && nq2 < 0), nq2 < 0 ? MUTED : CYAN);
-                        nb.setContentDescription(nl[q]);
-                        nb.setOnClickListener(v -> {
-                            l.set(0, ShiftStore.withNap(s0, nq2));
-                            saveShifts(k, l); render(); buildDay(box, d, k, dlg);
-                        });
-                        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
-                        nlp.setMarginStart(dp(3)); nlp.setMarginEnd(dp(3));
-                        nr.addView(nb, nlp);
-                    }
-                    nc.addView(nr);
-                    box.addView(nc);
-                }
+        // every shift on the day gets its own line, its delete, and for a work shift its own marks and nap card, so a
+        // second shift at another hospital is marked on its own and never through the first one's chips
+        for (int si = 0; si < l.size(); si++) {
+            final int fi = si;
+            final int[] s0 = l.get(si);
+            LinearLayout tr = new LinearLayout(this);
+            tr.setGravity(Gravity.CENTER_VERTICAL);
+            tr.setPadding(0, dp(si == 0 ? 14 : 8), 0, 0);
+            TextView tt;
+            if (si == 0 && !off(s0[0])) {
+                String times = "‪" + TodayScreen.hhmm(ShiftStore.START_MIN[s0[0]]) + " – " + TodayScreen.hhmm(ShiftStore.END_MIN[s0[0]]) + "‬";
+                tt = tv(Loc.s(R.string.day_time) + times, T_SMALL, TXT, true);
             } else {
-                // an Off day has no time and no marks, but it still has a line and a way to clear it
-                LinearLayout orow = new LinearLayout(this);
-                orow.setGravity(Gravity.CENTER_VERTICAL);
-                orow.setPadding(0, dp(14), 0, 0);
-                orow.addView(tv("● " + KIND_NAME[s0[0]], T_SMALL, scText(s0), true), new LinearLayout.LayoutParams(0, -2, 1));
-                TextView odel = tv(Loc.s(R.string.s31), T_MICRO, 0xFFFF5470, true);
-                odel.setPadding(dp(10), dp(8), dp(4), dp(8));
-                odel.setOnClickListener(v -> {
-                    undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
-                    delNote(k, s0); l.remove(0); saveShifts(k, l); render(); buildDay(box, d, k, dlg);
-                });
-                orow.addView(odel);
-                box.addView(orow);
+                tt = tv("● " + (off(s0[0]) ? KIND_NAME[s0[0]] : KIND_NAME[s0[0]] + " (" + ar(KIND_HOURS[s0[0]]) + Loc.s(R.string.s30) + hospName(s0[1])), si == 0 ? T_SMALL : 14, scText(s0), true);
             }
-            // a second shift on the same day keeps its own line, so nothing the app allows becomes invisible
-            for (int i = 1; i < l.size(); i++) {
-                final int fi = i; final int[] s = l.get(i);
-                LinearLayout row = new LinearLayout(this);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(0, dp(8), 0, 0);
-                TextView t = tv("\u25cf " + (off(s[0]) ? KIND_NAME[s[0]] : KIND_NAME[s[0]] + " (" + ar(KIND_HOURS[s[0]]) + Loc.s(R.string.s30) + hospName(s[1])), 14, scText(s), true);
-                row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-                TextView del = tv(Loc.s(R.string.s31), 13, 0xFFFF5470, true);
-                del.setPadding(dp(12), dp(6), dp(12), dp(6));
-                del.setOnClickListener(v -> {
-                    undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
-                    delNote(k, s); l.remove(fi); saveShifts(k, l); render(); buildDay(box, d, k, dlg);
+            tt.setMaxLines(1);
+            tr.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView del = tv(Loc.s(R.string.s31), si == 0 ? T_MICRO : 13, 0xFFFF5470, true);
+            del.setPadding(dp(10), dp(8), dp(4), dp(8));
+            del.setOnClickListener(v -> {
+                undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
+                delNote(k, s0); l.remove(fi); saveShifts(k, l); render(); buildDay(box, d, k, dlg);
+            });
+            tr.addView(del);
+            box.addView(tr);
+            if (off(s0[0])) continue;
+            final int cur = s0.length > 2 ? s0[2] : 0;
+            LinearLayout mr = new LinearLayout(this);
+            mr.setPadding(0, dp(8), 0, 0);
+            for (int q = 0; q < MainActivity.ST_NAME.length; q++) {
+                final int fq = q;
+                TextView sb3 = sheetChip(ST_NAME[q], ShiftStore.has(cur, ShiftStore.ST_BIT[q]), ST_COL[q]);
+                sb3.setTextSize(T_MICRO - 1);
+                sb3.setContentDescription(ST_NAME[q]);
+                sb3.setOnClickListener(v -> {
+                    int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
+                    l.set(fi, new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1});
+                    saveShifts(k, l);
+                    render();
+                    if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
+                    else buildDay(box, d, k, dlg);
                 });
-                row.addView(del);
-                box.addView(row);
+                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1);
+                mlp.setMarginStart(dp(2)); mlp.setMarginEnd(dp(2));
+                mr.addView(sb3, mlp);
+            }
+            box.addView(mr);
+            if (ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) {
+                String nt1 = note(k, s0);
+                TextView nv = tv(Loc.s(R.string.s32) + (nt1.length() > 0 ? nt1 : Loc.s(R.string.s33)), 12, 0xFFFF5470, false);
+                box.addView(nv);
+            }
+            // the nap card: what the shift carries, the way the sheet draws it
+            if (ShiftStore.napAllowed(s0[0])) {
+                LinearLayout nc = new LinearLayout(this);
+                nc.setOrientation(LinearLayout.VERTICAL);
+                // a paper card with its hairline, the same card as everything else on the sheet
+                nc.setBackground(box(CARD, LINE, M.radius));
+                nc.setPadding(dp(12), dp(10), dp(12), dp(12));
+                LinearLayout.LayoutParams nclp = new LinearLayout.LayoutParams(-1, -2);
+                nclp.topMargin = dp(12);
+                nc.setLayoutParams(nclp);
+                nc.addView(tv(Loc.s(R.string.nap_card_title), T_MICRO, MUTED, true));
+                final int cn = ShiftStore.napOf(s0);
+                LinearLayout nr = new LinearLayout(this);
+                nr.setPadding(0, dp(8), 0, 0);
+                String[] nl = {Loc.s(R.string.nap_none), Loc.s(R.string.nap_window_1), Loc.s(R.string.nap_window_2)};
+                for (int q = 0; q < 3; q++) {
+                    final int nq2 = q - 1;
+                    TextView nb = sheetChip(nl[q], cn == nq2 || (cn < 0 && nq2 < 0), nq2 < 0 ? MUTED : CYAN);
+                    nb.setContentDescription(nl[q]);
+                    nb.setOnClickListener(v -> {
+                        l.set(fi, ShiftStore.withNap(s0, nq2));
+                        saveShifts(k, l); render(); buildDay(box, d, k, dlg);
+                    });
+                    LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
+                    nlp.setMarginStart(dp(3)); nlp.setMarginEnd(dp(3));
+                    nr.addView(nb, nlp);
+                }
+                nc.addView(nr);
+                box.addView(nc);
             }
         }
 
