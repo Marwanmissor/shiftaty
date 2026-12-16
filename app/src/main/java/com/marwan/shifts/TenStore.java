@@ -11,6 +11,7 @@ import java.util.TimeZone;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 /**
  * Pure logic for the ten tools (no Views). Roster reads arrive as day maps (date key -> shifts), so every rule
@@ -249,6 +250,21 @@ final class TenStore {
     static String writeArr(JSONArray a) {
         String s = a.toString();
         return s.length() > CAP ? null : s;
+    }
+
+    /**
+     * True when a stored value is there but cannot be read (not JSON, or past the cap). The screens refuse to
+     * save over it, so the stored value is kept for the user to see and fix.
+     */
+    static boolean damaged(String raw) {
+        if (raw == null || raw.length() == 0) return false;
+        if (raw.length() > CAP) return true;
+        try {
+            new JSONTokener(raw).nextValue();
+            return false;
+        } catch (JSONException e) {
+            return true;
+        }
     }
 
     /** Reads a stored object. A missing, corrupt or oversized value reads as empty. */

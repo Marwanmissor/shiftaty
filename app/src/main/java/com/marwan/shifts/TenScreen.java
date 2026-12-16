@@ -130,7 +130,9 @@ final class TenScreen {
         return e;
     }
 
-    private void toast(int id) { Toast.makeText(a, Loc.s(id), Toast.LENGTH_LONG).show(); }
+    private void toast(int id) { toastText(Loc.s(id)); }
+
+    private void toastText(String s) { Toast.makeText(a, s, Toast.LENGTH_LONG).show(); }
 
     private void share(String body) {
         Intent i = new Intent(Intent.ACTION_SEND);
@@ -149,9 +151,23 @@ final class TenScreen {
         return a.getSharedPreferences(TenStore.PREFS, Context.MODE_PRIVATE);
     }
 
-    private JSONArray load(String key) { return TenStore.readArr(prefs().getString(key, null)); }
+    private JSONArray load(String key) {
+        if (guard(key)) return new JSONArray();
+        return TenStore.readArr(prefs().getString(key, null));
+    }
 
-    private JSONObject loadObj(String key) { return TenStore.readObj(prefs().getString(key, null)); }
+    private JSONObject loadObj(String key) {
+        if (guard(key)) return new JSONObject();
+        return TenStore.readObj(prefs().getString(key, null));
+    }
+
+    /** A stored value that cannot be read: the user is told, and nothing is saved over it. True when damaged. */
+    private boolean guard(String key) {
+        String raw = prefs().getString(key, null);
+        if (!TenStore.damaged(raw)) return false;
+        toastText(Loc.f(R.string.ten_rev_line, MainActivity.ar(raw.length()), Loc.s(R.string.team_save_failed)));
+        return true;
+    }
 
     /** JSONArray.put(index, value) is checked; the index is always inside the array here. */
     private static void setAt(JSONArray arr, int i, Object v) {
@@ -164,12 +180,14 @@ final class TenScreen {
 
     /** Saves an array; over the cap nothing is written and the user is told. */
     private void saveArr(String key, JSONArray arr) {
+        if (guard(key)) return;
         String s = TenStore.writeArr(arr);
         if (s == null) toast(R.string.ten_full);
         else prefs().edit().putString(key, s).apply();
     }
 
     private void saveObj(String key, JSONObject o) {
+        if (guard(key)) return;
         String s = TenStore.writeObj(o);
         if (s == null) toast(R.string.ten_full);
         else prefs().edit().putString(key, s).apply();
