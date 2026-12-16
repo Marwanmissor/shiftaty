@@ -676,6 +676,8 @@ class SettingsScreen {
             if (k.startsWith("ht_" + hid + "_") || k.startsWith("hs_" + hid + "_")) ed.remove(k);
         ed.apply();
         a.db().removeHospital(hid);
+        // its roster photos go too, as DataLayer.deleteHospital does
+        RosterPhoto.deleteAll(a, hid);
         a.dbChanged();
         a.hidsC = null;
         // the card stays on the hospital he was editing: deleting a different one used to send him back to the first
