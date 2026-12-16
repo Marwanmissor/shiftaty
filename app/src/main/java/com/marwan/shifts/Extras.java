@@ -347,7 +347,7 @@ class Extras {
         for (java.util.Map.Entry<String, Integer> e : bal.entrySet()) {
             int v = e.getValue();
             if (v == 0) continue;
-            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + Loc.s(R.string.s10) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + Loc.s(R.string.s10), 13, v > 0 ? MainActivity.GREEN : MainActivity.AMBER, true, 6));
+            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + UiKit.dayWord(v) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + UiKit.dayWord(-v), 13, v > 0 ? MainActivity.GREEN : MainActivity.AMBER, true, 6));
         }
         LinearLayout dr = new LinearLayout(a);
         final TextView p0 = a.pill(Loc.s(R.string.s132), MainActivity.CYAN, dir[0] == 0), p1 = a.pill(Loc.s(R.string.s133), MainActivity.MAG, dir[0] == 1);

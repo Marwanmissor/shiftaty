@@ -536,7 +536,7 @@ abstract class DialogLayer extends ExportLayer {
             } catch (RuntimeException bx) { batchFail(); throw bx; } finally { endBatch(); }
             syncOut();
             render(); dlg.dismiss();
-            showUndo(Loc.s(R.string.s47) + ar(tk.size()) + Loc.s(R.string.s10), () -> restoreSnap(snap, tk));
+            showUndo(Loc.s(R.string.s47) + ar(tk.size()) + UiKit.dayWord(tk.size()), () -> restoreSnap(snap, tk));
         });
         box.addView(go, gl);
         dlg.show();
@@ -551,9 +551,9 @@ abstract class DialogLayer extends ExportLayer {
     }
     void buildBulk(final LinearLayout box, final AlertDialog dlg) {
         box.removeAllViews();
-        box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + Loc.s(R.string.s10), 19, CYAN, true));
+        box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + UiKit.dayWord(selected.size()), 19, CYAN, true));
         pickers(box, new Runnable() { public void run() { buildBulk(box, dlg); } });
-        TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + Loc.s(R.string.s10), 17, btnInk(CYAN), true);
+        TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + UiKit.dayWord(selected.size()), 17, btnInk(CYAN), true);
         add.setGravity(Gravity.CENTER);
         add.setBackground(btn(CYAN));
         add.setPadding(dp(8), dp(14), dp(8), dp(14));
@@ -570,7 +570,7 @@ abstract class DialogLayer extends ExportLayer {
             } catch (RuntimeException bx) { batchFail(); throw bx; } finally { endBatch(); }
             syncOut();
             selected.clear(); selMode = false; dlg.dismiss(); render();
-            showUndo(Loc.s(R.string.s50) + ar(tk.size()) + Loc.s(R.string.s10), () -> restoreSnap(snap, tk));
+            showUndo(Loc.s(R.string.s50) + ar(tk.size()) + UiKit.dayWord(tk.size()), () -> restoreSnap(snap, tk));
         });
         box.addView(add, ap);
     }
