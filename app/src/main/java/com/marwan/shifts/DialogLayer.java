@@ -42,7 +42,9 @@ abstract class DialogLayer extends ExportLayer {
         box.addView(tv(Loc.s(R.string.s25) + hospName(h), 19, hospText(h), true));
         box.addView(tv(Loc.s(R.string.s26), 12, MUTED, false));
         TargetCount t0 = target(h);
-        final EditText es = field(t0.isSet() ? numLoc(t0.value()) : "", true);
+        // the count as it is stored, not rounded: a fraction such as 50/3 or a small count keeps its value on open
+        final String shown0 = t0.isSet() ? targetText(t0) : "";
+        final EditText es = field(shown0, true);
         box.addView(tv(Loc.s(R.string.target_shifts), 12, MUTED, false));
         box.addView(es, gap());
         box.addView(tv(Loc.s(R.string.target_unit), 12, MUTED, false));
@@ -67,7 +69,8 @@ abstract class DialogLayer extends ExportLayer {
         TextView save = tv(Loc.s(R.string.s27), 15, btnInk(CYAN), true);
         save.setGravity(Gravity.CENTER); save.setBackground(btn(CYAN)); save.setPadding(dp(8), dp(12), dp(8), dp(12));
         save.setOnClickListener(v -> {
-            TargetCount t = TargetCount.parse(es.getText().toString());
+            // a field he never changed saves the count exactly as it was stored, never a rounded copy of it
+            TargetCount t = es.getText().toString().equals(shown0) ? t0 : TargetCount.parse(es.getText().toString());
             if (t == null) { es.setError(Loc.s(R.string.target_bad)); return; }
             setUnit(h, unit[0]);
             setTarget(h, t);
@@ -78,6 +81,12 @@ abstract class DialogLayer extends ExportLayer {
         if (sheet != null) sheet.watchTarget(es);
         // a count he typed and the rotation caught goes back exactly as he left it
         if (typedShifts != null) es.setText(typedShifts);
+    }
+    /** A stored count as the field shows it: exact to twelve places, trailing zeros dropped, in the screen's digits. */
+    String targetText(TargetCount t) {
+        String v = new java.math.BigDecimal(t.num).divide(new java.math.BigDecimal(t.den), 12, java.math.RoundingMode.HALF_EVEN)
+                .stripTrailingZeros().toPlainString();
+        return Loc.en ? v : Extras.arDigits(v.replace(".", Loc.s(R.string.s285)));
     }
     /** The open target sheet's count field, so a rotation can carry what he typed and has not saved. */
     EditText targetShiftsField;
