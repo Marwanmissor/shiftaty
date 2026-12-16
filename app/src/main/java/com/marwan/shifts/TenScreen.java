@@ -124,10 +124,8 @@ final class TenScreen {
     }
 
     private EditText field(String hint, int inputType) {
-        EditText e = new EditText(a);
+        EditText e = a.field("", false);   // the styled field the other screens use
         e.setHint(hint);
-        e.setTextColor(UiKit.TXT);
-        e.setHintTextColor(UiKit.MUTED);
         e.setInputType(inputType);
         return e;
     }
