@@ -275,7 +275,13 @@ abstract class ExportLayer extends DataLayer {
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == 80 || req == 81) { new TeamScreen((MainActivity) this).onResult(req, res, data); return; }
+        if (req == 80 || req == 81) {
+            if (res != RESULT_OK || data == null || data.getData() == null) return;
+            TeamScreen ts = new TeamScreen((MainActivity) this);
+            ts.open();   // sets the store and the team, which onResult needs
+            ts.onResult(req, res, data);
+            return;
+        }
         if (req == RosterPhoto.REQ_PICK) { RosterPhoto.onPicked((MainActivity) this, res, data); return; }
         if (req == 78) {
             if (res != RESULT_OK || data == null || data.getData() == null) return;
