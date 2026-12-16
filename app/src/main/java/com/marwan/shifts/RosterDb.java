@@ -304,6 +304,20 @@ final class RosterDb extends SQLiteOpenHelper {
         try { return c.moveToFirst(); } finally { c.close(); }
     }
 
+    /** Turns one day's stored value into the value to write back. */
+    interface DayEdit { String apply(String raw); }
+
+    /** Reads one day, lets the edit build its replacement, and writes it, all in one transaction. */
+    synchronized void editDay(String layer, String date, DayEdit edit) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            String l = layerOf(layer);
+            putDayIn(db, l, date, edit.apply(getDayIn(db, l, date)));
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+
     synchronized void putDay(String layer, String date, String raw) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();

@@ -629,12 +629,17 @@ abstract class DataLayer extends UiKit {
     void saveShifts(String k, List<int[]> l, boolean notify) {
         // the day as he sees it holds only this roster's shifts: another roster's shifts on the same date are kept
         // exactly as they are, never dropped by a save made here (item 8)
-        List<Integer> mine = hids();
-        List<int[]> keep = new ArrayList<>(l);
-        for (int[] x : ShiftStore.parseAll(db().getDay(pre(), k)))
-            if (!off(x[0]) && !mine.contains(x[1]) && allHids().contains(x[1])) keep.add(x);
-        String enc = ShiftStore.encode(keep);
-        db().putDay(pre(), k, enc);
+        final List<Integer> mine = hids();
+        final List<int[]> ours = l;
+        // the read and the write are one transaction, so another write cannot land between them
+        db().editDay(pre(), k, new RosterDb.DayEdit() {
+            @Override public String apply(String raw) {
+                List<int[]> keep = new ArrayList<>(ours);
+                for (int[] x : ShiftStore.parseAll(raw))
+                    if (!mine.contains(x[1]) && allHids().contains(x[1])) keep.add(x);
+                return ShiftStore.encode(keep);
+            }
+        });
         synchronized (parseCache) { parseCache.remove(pre() + k); }
         if (notify) syncOut();
     }
