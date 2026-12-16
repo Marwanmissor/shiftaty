@@ -71,7 +71,9 @@ public class WeekLimitTest {
         h[0] = 36; h[1] = 24;
         assertEquals("60 of 60 is inside", -1, Extras.overWeekLimit(a, h));
         h[1] = 36;
-        assertEquals("72 of 60 is over, on the hospital with most hours", 0, Extras.overWeekLimit(a, h));
+        assertEquals("two hospitals each at 60 of 60 is no warning", -1, Extras.overWeekLimit(a, h));
+        h[0] = 72; h[1] = 0;
+        assertEquals("72 of 60 at one hospital is over, on that hospital", 0, Extras.overWeekLimit(a, h));
     }
 
     /** A split week is weighed in each hospital's shifts: 3 at 12 h and 2 at 24 h is five shifts. */
@@ -81,7 +83,7 @@ public class WeekLimitTest {
         int[] h = new int[10];
         h[0] = 36; h[1] = 48;
         assertEquals("five of five is inside", -1, Extras.overWeekLimit(a, h));
-        h[1] = 72;
+        h[1] = 144;
         assertEquals("six of five is over, on the 24-hour hospital", 1, Extras.overWeekLimit(a, h));
         assertEquals("its warning reads the 24-hour hospital's five, not 2.5",
                 5, a.weekLimitShifts(1), 1e-9);
