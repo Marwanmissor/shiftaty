@@ -134,6 +134,11 @@ final class TenScreen {
 
     private void toastText(String s) { Toast.makeText(a, s, Toast.LENGTH_LONG).show(); }
 
+    /** The cap was hit: say how many items are saved and that nothing more fits. */
+    private void capped(int count) {
+        toastText(Loc.f(R.string.ten_rev_line, MainActivity.ar(count), Loc.s(R.string.ten_full)));
+    }
+
     private void share(String body) {
         Intent i = new Intent(Intent.ACTION_SEND);
         i.setType("text/plain");
@@ -182,14 +187,14 @@ final class TenScreen {
     private void saveArr(String key, JSONArray arr) {
         if (guard(key)) return;
         String s = TenStore.writeArr(arr);
-        if (s == null) toast(R.string.ten_full);
+        if (s == null) capped(arr.length());
         else prefs().edit().putString(key, s).apply();
     }
 
     private void saveObj(String key, JSONObject o) {
         if (guard(key)) return;
         String s = TenStore.writeObj(o);
-        if (s == null) toast(R.string.ten_full);
+        if (s == null) capped(o.length());
         else prefs().edit().putString(key, s).apply();
     }
 
