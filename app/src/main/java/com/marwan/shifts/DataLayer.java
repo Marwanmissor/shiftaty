@@ -124,14 +124,17 @@ abstract class DataLayer extends UiKit {
         String full = hospName(i).trim();
         StringBuilder sb = new StringBuilder();
         int keep = 0;
+        boolean letter = false;
         for (String w : full.split("\\s+")) {
             if (w.length() == 0 || SHARED_NAME_WORDS.contains(w.toLowerCase(java.util.Locale.ROOT))) continue;
             if (keep == 2) break;
             if (sb.length() > 0) sb.append(' ');
             sb.append(w);
             keep++;
+            for (int j = 0; j < w.length(); j++) if (Character.isLetter(w.charAt(j))) letter = true;
         }
-        return sb.length() == 0 ? full : sb.toString();
+        // a default name («مستشفى ١») keeps only its number: a bare digit names nothing, so the full name stays
+        return sb.length() == 0 || !letter ? full : sb.toString();
     }
 
     /** The words that name a kind of place rather than a place: dropped before a name is shortened. */
