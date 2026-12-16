@@ -1076,18 +1076,21 @@ class SettingsScreen {
             ur.addView(p, a.weight());
         }
         tc.addView(ur);
-        es.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-            public void onTextChanged(CharSequence s, int st, int b, int c) {}
-            public void afterTextChanged(Editable e) {
-                // a value that is not a count yet (half typed, or a stray letter) is not saved as no target: the
-                // box says so and the saved target stays what it was
-                TargetCount t = TargetCount.parse(e.toString());
-                if (t == null) { es.setError(Loc.s(R.string.target_bad)); return; }
-                a.setTarget(h, t);
-                a.animNext = false;
-            }
+        // saved when he leaves the box or presses done, not on every keystroke. A value that is not a count yet (half
+        // typed, or a stray letter) is not saved as no target: the box says so and the saved target stays what it was
+        final String[] shownTarget = {es.getText().toString()};
+        es.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) return;
+            String now = es.getText().toString();
+            if (now.equals(shownTarget[0])) return;
+            TargetCount t = TargetCount.parse(now);
+            if (t == null) { es.setError(Loc.s(R.string.target_bad)); return; }
+            es.setError(null);
+            shownTarget[0] = now;
+            a.setTarget(h, t);
+            a.animNext = false;
         });
+        es.setOnEditorActionListener((tv, actionId, ev) -> { es.clearFocus(); return true; });
         root.addView(tc, fullLp());
 
         LinearLayout cc = card();
@@ -1110,15 +1113,19 @@ class SettingsScreen {
         final double wl0 = a.weekLimitShifts(h);
         final EditText wl = a.field(wl0 > 0 ? DataLayer.unitNum(wl0) : "", true);
         cc.addView(a.valueRow(Loc.s(R.string.s59s), wl));
-        wl.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-            public void onTextChanged(CharSequence s, int st, int b, int c) {}
-            public void afterTextChanged(Editable e) {
-                TargetCount t = TargetCount.parse(e.toString());
-                if (t == null) { wl.setError(Loc.s(R.string.target_bad)); return; }
-                a.setWeekLimit(t.value());
-            }
+        // saved when he leaves the box or presses done, not on every keystroke
+        final String[] shownLimit = {wl.getText().toString()};
+        wl.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) return;
+            String now = wl.getText().toString();
+            if (now.equals(shownLimit[0])) return;
+            TargetCount t = TargetCount.parse(now);
+            if (t == null) { wl.setError(Loc.s(R.string.target_bad)); return; }
+            wl.setError(null);
+            shownLimit[0] = now;
+            a.setWeekLimit(t.value());
         });
+        wl.setOnEditorActionListener((tv, actionId, ev) -> { wl.clearFocus(); return true; });
         root.addView(cc, fullLp());
 
         LinearLayout sc = card();
