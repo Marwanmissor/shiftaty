@@ -492,16 +492,18 @@ abstract class DialogLayer extends ExportLayer {
         dlg.show();
         dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92), -2);
     }
-    void repeatDialog(final Calendar d) {
+    void repeatDialog(final Calendar d) { repeatDialog(d, "3"); }
+    /** The repeat sheet with its count as he typed it, so a picker that closes and reopens it keeps that number. */
+    void repeatDialog(final Calendar d, final String typedCount) {
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.s(R.string.s43), 19, CYAN, true));
-        pickers(box, new Runnable() { public void run() { dlg.dismiss(); repeatDialog(d); } });
+        final EditText nEt = field(typedCount, true);
+        pickers(box, new Runnable() { public void run() { dlg.dismiss(); repeatDialog(d, nEt.getText().toString()); } });
         LinearLayout rp = new LinearLayout(this);
         rp.setGravity(Gravity.CENTER_VERTICAL);
         rp.setPadding(0, dp(10), 0, 0);
         rp.addView(tv(Loc.s(R.string.s44), 14, TXT, false));
-        final EditText nEt = field("3", true);
         nEt.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(dp(60), -2); nl.setMargins(dp(8), 0, dp(8), 0);
         rp.addView(nEt, nl);
