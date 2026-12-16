@@ -333,6 +333,20 @@ abstract class DialogLayer extends ExportLayer {
                     nc.addView(nr);
                     box.addView(nc);
                 }
+            } else {
+                // an Off day has no time and no marks, but it still has a line and a way to clear it
+                LinearLayout orow = new LinearLayout(this);
+                orow.setGravity(Gravity.CENTER_VERTICAL);
+                orow.setPadding(0, dp(14), 0, 0);
+                orow.addView(tv("● " + KIND_NAME[s0[0]], T_SMALL, scText(s0), true), new LinearLayout.LayoutParams(0, -2, 1));
+                TextView odel = tv(Loc.s(R.string.s31), T_MICRO, 0xFFFF5470, true);
+                odel.setPadding(dp(10), dp(8), dp(4), dp(8));
+                odel.setOnClickListener(v -> {
+                    undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
+                    delNote(k, s0); l.remove(0); saveShifts(k, l); render(); buildDay(box, d, k, dlg);
+                });
+                orow.addView(odel);
+                box.addView(orow);
             }
             // a second shift on the same day keeps its own line, so nothing the app allows becomes invisible
             for (int i = 1; i < l.size(); i++) {
@@ -400,6 +414,22 @@ abstract class DialogLayer extends ExportLayer {
     /** Save: write the selected hospital and shift type, and change nothing when that is already on the day. */
     void saveDay(String k, List<int[]> l, AlertDialog dlg) {
         final int ak = selKind, ah = off(selKind) ? 0 : selHosp;
+        // an Off day saved as Off again is cleared; re-picking a work shift that is already there stays a no-op
+        if (off(ak)) {
+            boolean hadOff = false;
+            for (int[] x : l) if (off(x[0])) hadOff = true;
+            if (hadOff) {
+                final java.util.LinkedHashMap<String, String> sn0 = snapDays(java.util.Collections.singletonList(k));
+                for (int i = l.size() - 1; i >= 0; i--) if (off(l.get(i)[0])) { delNote(k, l.get(i)); l.remove(i); }
+                saveShifts(k, l);
+                picked = false;
+                render();
+                bumpDay(k);
+                showUndo(Loc.s(R.string.s39), () -> restoreSnap(sn0, java.util.Collections.singletonList(k)));
+                dlg.dismiss();
+                return;
+            }
+        }
         boolean same = false;
         for (int[] x : l) if (x[0] == ak && (off(ak) || x[1] == ah)) same = true;
         if (!same) {
