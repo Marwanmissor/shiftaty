@@ -1017,6 +1017,28 @@ class SettingsScreen {
     // ---------- pages ----------
     void openPage(int p) { a.openPage(p); }
 
+    /** A short warning for the first week of the period on screen that runs over its hospital's weekly limit. */
+    void warnOverWeek() {
+        Calendar ps = a.periodStart(), pe = a.periodEnd();
+        Calendar ws = (Calendar) ps.clone();
+        ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
+        while (!ws.after(pe)) {
+            int[] hours = new int[DataLayer.MAX_IDS];
+            Calendar d = (Calendar) ws.clone();
+            for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
+                for (int[] x : a.shiftsOnL("d_", MainActivity.key(d)))
+                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
+                        hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
+            int over = Extras.overWeekLimit(a, hours);
+            if (over >= 0) {
+                android.widget.Toast.makeText(a, Loc.f(R.string.k203, a.ex.dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))),
+                        android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            ws.add(Calendar.DAY_OF_MONTH, 7);
+        }
+    }
+
     void rosterPage(LinearLayout root) {
         // the hospitals card first: add, rename, colour, delete and the roster photo are all reached from here
         root.addView(hospCard(), fullLp());
@@ -1124,6 +1146,7 @@ class SettingsScreen {
             wl.setError(null);
             shownLimit[0] = now;
             a.setWeekLimit(t.value());
+            warnOverWeek();
         });
         wl.setOnEditorActionListener((tv, actionId, ev) -> { wl.clearFocus(); return true; });
         root.addView(cc, fullLp());
