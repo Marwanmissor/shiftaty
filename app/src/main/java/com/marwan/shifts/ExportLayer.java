@@ -338,6 +338,11 @@ abstract class ExportLayer extends DataLayer {
                 } else if (want == 'i') prefs.put(k, clampInt(k, x.getInt("v")));
                 else prefs.put(k, x.getBoolean("v"));
             }
+            // a track's parent must be a hospital, not another track: drop a link that points at a track
+            for (String k : new java.util.ArrayList<>(prefs.keySet())) {
+                if (!k.matches("hp\\d{1,2}") || !(prefs.get(k) instanceof Integer)) continue;
+                if (prefs.containsKey("hp" + prefs.get(k))) prefs.remove(k);
+            }
     }
 
     void applyBackup(org.json.JSONObject d) {
