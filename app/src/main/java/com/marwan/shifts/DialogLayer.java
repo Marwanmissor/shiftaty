@@ -134,7 +134,14 @@ abstract class DialogLayer extends ExportLayer {
         bg.setStroke(dp(1), UiKit.LINE);
         box.setBackground(bg);
         box.setPadding(dp(18), dp(14), dp(18), dp(18) + insetBottom);
-        final AlertDialog dlg = styledZoom(box, k);
+        // a bottom sheet docked to the foot of the screen: the full width, flush with the bottom edge, not a card that
+        // sizes to its content and floats mid-screen
+        final AlertDialog dlg = styled(box);
+        Window dw = dlg.getWindow();
+        dw.setLayout(-1, -2);
+        WindowManager.LayoutParams dlp = dw.getAttributes();
+        dlp.y = 0;
+        dw.setAttributes(dlp);
         sheet.selection(selKind, selHosp);
         buildDay(box, PatternLearn.cal(k), k, dlg);
         // the sheet is open for exactly as long as its fragment is: the fragment clears this when it goes
