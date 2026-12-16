@@ -101,24 +101,18 @@ final class TenStore {
         return out;
     }
 
-    /** Absolute minutes of a shift within its own day: {start, end}, end may pass 1440. */
-    static int[] span(int[] s) { return new int[]{ShiftStore.START_MIN[s[0]], ShiftStore.END_MIN[s[0]]}; }
-
-    static boolean overlap(int[] a, int[] b) { return a[0] < b[1] && b[0] < a[1]; }
-
     /** True when today's working shifts overlap each other, or yesterday's night runs into them. */
     static boolean clashAt(List<int[]> today, List<int[]> prev) {
         List<int[]> t = new ArrayList<>();
         for (int[] s : today) if (working(s)) t.add(s);
+        // ShiftTimes works out the real spans, so AC and BC count as their two parts (A or B, then the night)
         for (int i = 0; i < t.size(); i++)
             for (int j = i + 1; j < t.size(); j++)
-                if (overlap(span(t.get(i)), span(t.get(j)))) return true;
+                if (ShiftTimes.overlap(t.get(i)[0], 0, t.get(j)[0], 0)) return true;
         if (prev == null) return false;
         for (int[] p : prev) {
             if (!working(p)) continue;
-            int[] ps = span(p);
-            int[] rel = {ps[0] - 1440, ps[1] - 1440};   // yesterday's shift, seen from today
-            for (int[] s : t) if (overlap(rel, span(s))) return true;
+            for (int[] s : t) if (ShiftTimes.overlap(p[0], -1, s[0], 0)) return true;   // yesterday's shift, seen from today
         }
         return false;
     }
