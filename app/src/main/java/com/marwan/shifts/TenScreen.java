@@ -29,6 +29,7 @@ import org.json.JSONObject;
 final class TenScreen {
     private final MainActivity a;
     private AlertDialog cur;
+    private LinearLayout host;   // the content view of cur, kept so a new screen can be swapped into it
 
     TenScreen(MainActivity a) { this.a = a; }
 
@@ -59,8 +60,18 @@ final class TenScreen {
 
     private int dp(int v) { return a.dp(v); }
 
+    /** Shows the content. While the dialog is open its content is swapped in place, so scroll stays put. */
     private void show(LinearLayout box) {
-        if (cur != null) cur.dismiss();
+        if (cur != null && cur.isShowing() && host != null) {
+            host.removeAllViews();
+            while (box.getChildCount() > 0) {
+                View v = box.getChildAt(0);
+                box.removeViewAt(0);
+                host.addView(v);
+            }
+            return;
+        }
+        host = box;
         cur = a.styled(box);
         cur.show();
     }
