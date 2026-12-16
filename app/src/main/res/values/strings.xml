@@ -130,7 +130,6 @@
   <string name="k57">"Status"</string>
   <string name="k58">"Shiftaty"</string>
   <string name="k59">"Week: %1$s"</string>
-  <string name="k62">"⚠ Fatigue alerts (%1$s)"</string>
   <string name="k63">"Nothing to copy (the source is empty, or the past days in the actual roster are locked)"</string>
   <string name="k65">"Week %1$s"</string>
   <string name="k66">"Stats"</string>
@@ -170,9 +169,6 @@
   <string name="k103">"Save your data"</string>
   <string name="k104">"Themes"</string>
   <string name="k105">"Change colours"</string>
-  <string name="k200">"Short rest between two shifts on %1$s"</string>
-  <string name="k201">"Short rest between %1$s and %2$s"</string>
-  <string name="k202">"%1$s nights in a row, from %2$s to %3$s"</string>
   <string name="k203">"Week of %1$s: over your limit (%2$s a week)"</string>
   <string name="k204">"Copied %1$s days"</string>
   <string name="k205">"Copied %1$s days from the last cycle"</string>
@@ -278,8 +274,6 @@
   <string name="s114">" • deducted "</string>
   <string name="s116">" • leave "</string>
   <string name="s117">" • absent "</string>
-  <string name="s118">"📊 Cycle stats"</string>
-  <string name="s119">" (actual roster)"</string>
   <string name="s120">"🔍 Wishes vs actual roster"</string>
   <string name="s121">"No shift"</string>
   <string name="s122">"No wishes saved for this cycle."</string>

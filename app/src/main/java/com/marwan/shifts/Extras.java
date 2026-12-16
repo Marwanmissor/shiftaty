@@ -264,17 +264,6 @@ class Extras {
             box.addView(line(Loc.s(R.string.s112) + MainActivity.ar(s.stc[0]) + Loc.s(R.string.s113) + MainActivity.ar(s.stc[1]) + Loc.s(R.string.s114) + MainActivity.ar(s.stc[2]) + Loc.s(R.string.s116) + MainActivity.ar(s.stc[3]) + Loc.s(R.string.s117) + MainActivity.ar(s.stc[4]), 12, MainActivity.MUTED, false, 12));
         }
     }
-    void statsDialog() {
-        St s = stats();
-        LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.s118), 19, MainActivity.CYAN, true));
-        box.addView(a.tv(periodLabel() + Loc.s(R.string.s119), 12, MainActivity.MUTED, false));
-        statsInto(box, s);
-        final AlertDialog[] d = new AlertDialog[1];
-        box.addView(closeBtn(d), top(14));
-        d[0] = show(box);
-    }
-
     // ---------- compare requests vs actual ----------
     String labelOf(int[] x) { return a.shiftLabel(x); }
     void compareDialog() {
@@ -1022,58 +1011,9 @@ class Extras {
         }
     }
 
-    // ---------- fatigue warnings ----------
-    static boolean fatOpen = false;
+    // ---------- week limit ----------
     static boolean nightType(int kind) { return ShiftStore.nightType(kind); }
     String dl(Calendar c) { return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)]; }
-    View fatigueCard(Calendar ps, Calendar pe) {
-        if (a.reqMode) return null;
-        List<String> w = new ArrayList<>();
-        Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
-        List<List<int[]>> days = new ArrayList<>();
-        List<Calendar> cals = new ArrayList<>();
-        Calendar c = (Calendar) from.clone();
-        while (!c.after(pe)) {
-            List<int[]> l = new ArrayList<>();
-            for (int[] x : a.shiftsOnL("d_", MainActivity.key(c))) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) l.add(x);
-            days.add(l); cals.add((Calendar) c.clone());
-            c.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        for (Fatigue.Warn f : Fatigue.analyze(days)) {
-            if (f.type == Fatigue.REST && f.from == f.to) w.add(Loc.f(R.string.k200, dl(cals.get(f.from))));   // a warning, no figure (decision 1)
-            else if (f.type == Fatigue.REST) w.add(Loc.f(R.string.k201, dl(cals.get(f.from)), dl(cals.get(f.to))));
-            else w.add(Loc.f(R.string.k202, MainActivity.ar(f.value), dl(cals.get(f.from)), dl(cals.get(f.to))));
-        }
-        int clashDays = 0;
-        Calendar cc = (Calendar) ps.clone();
-        while (!cc.after(pe)) { if (a.clashOn(MainActivity.key(cc))) clashDays++; cc.add(Calendar.DAY_OF_MONTH, 1); }
-        if (clashDays > 0) w.add(Loc.s(R.string.clash) + " (" + MainActivity.ar(clashDays) + ")");
-        Calendar ws = (Calendar) ps.clone();
-        ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
-        while (!ws.after(pe)) {
-            int[] hours = new int[DataLayer.MAX_IDS];
-            Calendar d = (Calendar) ws.clone();
-            for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
-                for (int[] x : a.shiftsOnL("d_", MainActivity.key(d)))
-                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
-                        hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
-            int over = overWeekLimit(a, hours);
-            if (over >= 0) w.add(Loc.f(R.string.k203, dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))));
-            ws.add(Calendar.DAY_OF_MONTH, 7);
-        }
-        if (w.isEmpty()) return null;
-        final LinearLayout card = a.card(MainActivity.AMBER);
-        final TextView head = a.tv("", 14, MainActivity.AMBER, true);
-        head.setMinimumHeight(a.dp(48)); head.setGravity(Gravity.CENTER_VERTICAL);
-        final LinearLayout body = new LinearLayout(a); body.setOrientation(LinearLayout.VERTICAL);
-        for (String s : w) { TextView t = a.tv("• " + s, 13, MainActivity.TXT, false); t.setPadding(0, a.dp(3), 0, a.dp(3)); body.addView(t); }
-        final String title =Loc.f(R.string.k62, MainActivity.ar(w.size()));
-        head.setText(title + (fatOpen ? "  ▴" : "  ▾"));
-        body.setVisibility(fatOpen ? View.VISIBLE : View.GONE);
-        head.setOnClickListener(v -> { fatOpen = !fatOpen; body.setVisibility(fatOpen ? View.VISIBLE : View.GONE); head.setText(title + (fatOpen ? "  ▴" : "  ▾")); });
-        card.addView(head); card.addView(body);
-        return card;
-    }
 
     /**
      * The hospital whose own week is over its own limit, or -1 when no hospital's week is over. Each hospital is

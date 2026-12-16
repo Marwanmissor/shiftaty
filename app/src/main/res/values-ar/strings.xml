@@ -130,7 +130,6 @@
   <string name="k57">"الحالة"</string>
   <string name="k58">"شيفتاتي"</string>
   <string name="k59">"الأسبوع: %1$s"</string>
-  <string name="k62">"⚠ تنبيهات إرهاق (%s)"</string>
   <string name="k63">"مفيش أيام تتنسخ (المصدر فاضي، أو الأيام اللي عدّت في الروستر الفعلي مش بتتلمس)"</string>
   <string name="k65">"أسبوع %s"</string>
   <string name="k66">"إحصائيات"</string>
@@ -170,9 +169,6 @@
   <string name="k103">"احفظ بياناتك"</string>
   <string name="k104">"الثيمات"</string>
   <string name="k105">"غيّر الألوان"</string>
-  <string name="k200">"الراحة قليلة بين الشيفتين في %1$s"</string>
-  <string name="k201">"الراحة قليلة بين %1$s و%2$s"</string>
-  <string name="k202">"%1$s ليالي ورا بعض من %2$s لـ %3$s"</string>
   <string name="k203">"أسبوع %1$s: فوق حدّك (%2$s في الأسبوع)"</string>
   <string name="k204">"اتنسخ %s يوم"</string>
   <string name="k205">"اتنسخ %s يوم من الدورة اللي فاتت"</string>
@@ -278,8 +274,6 @@
   <string name="s114">" • اتخصم "</string>
   <string name="s116">" • إجازة "</string>
   <string name="s117">" • غياب "</string>
-  <string name="s118">"📊 إحصائيات الدورة"</string>
-  <string name="s119">" (الروستر الفعلي)"</string>
   <string name="s120">"🔍 الرغبات مقابل الروستر الفعلي"</string>
   <string name="s121">"مفيش شيفت"</string>
   <string name="s122">"مفيش رغبات متسجلة للدورة دي."</string>
