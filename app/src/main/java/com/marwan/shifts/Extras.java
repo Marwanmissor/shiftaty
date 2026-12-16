@@ -1076,21 +1076,19 @@ class Extras {
     }
 
     /**
-     * The hospital a week's limit warning belongs to, or -1 when the week is inside the limit. Each hospital's hours
-     * count against that hospital's own limit, so a week split between a 12-hour and a 24-hour hospital is weighed
-     * in shifts of each. With one limit for every hospital, as every limit saved before Beta 1 is, this is exactly
-     * the old check: the week's hours over the limit. The warning goes to the hospital with the most hours that week.
+     * The hospital whose own week is over its own limit, or -1 when no hospital's week is over. Each hospital is
+     * weighed only against its own limit: two hospitals each at 60% of their own limits is not a warning. When more
+     * than one hospital is over its limit, the one with the most hours that week is named.
      */
     static int overWeekLimit(DataLayer a, int[] hours) {
-        double load = 0;
         int top = -1;
         for (int h = 0; h < hours.length; h++) {
             int lim = hours[h] > 0 ? a.weekLimitHours(h) : 0;
             if (lim <= 0) continue;
-            load += (double) hours[h] / lim;
+            if ((double) hours[h] / lim <= 1 + 1e-9) continue;
             if (top < 0 || hours[h] > hours[top]) top = h;
         }
-        return load > 1 + 1e-9 ? top : -1;
+        return top;
     }
 
     // ---------- copy ----------
