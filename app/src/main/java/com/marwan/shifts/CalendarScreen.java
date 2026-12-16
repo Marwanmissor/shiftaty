@@ -534,7 +534,7 @@ class CalendarScreen extends Screen {
                 boolean rest = MainActivity.off(x[0]) && x[0] == 3;
                 c.addView(a.cellText(rest && !Loc.en ? Loc.s(R.string.st_rest) : a.kindLbl(x), 13,
                         UiKit.M.flat ? (rest ? a.readableOn(MainActivity.MUTED) : a.scText(x)) : ink, true));
-                if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat) c.addView(a.cellText(MainActivity.ar(x[1] + 1), 10, ink, false));
+                if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat) c.addView(a.cellText(MainActivity.ar(a.hids().indexOf(x[1]) + 1), 10, ink, false));
             }
         } else {
             c.setBackground(Glass.surface(16, MainActivity.CYAN, 0.35f));
