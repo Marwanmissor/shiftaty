@@ -232,7 +232,12 @@ public class Reminder extends BroadcastReceiver {
             if (am == null) return;
             StringBuilder codes = new StringBuilder();
             Set<Integer> booked = new HashSet<>();
-            if (!sp.getBoolean("prayOn", true)) { sp.edit().putString(PRAY_CODES, "").apply(); return; }
+            if (!sp.getBoolean("prayOn", true)) {
+                // switched off: the prayer alarms already booked must go too, not only the record of them
+                cancelBooked(ctx, am, sp.getString(PRAY_CODES, ""), ACT_PRAYER, booked);
+                sp.edit().putString(PRAY_CODES, "").apply();
+                return;
+            }
             java.util.Map<String, String[]> cache = PrayerCache.days(sp);
             long now = System.currentTimeMillis();
             Calendar day = cairoDay(0);
@@ -267,17 +272,22 @@ public class Reminder extends BroadcastReceiver {
                 }
             }
             // the old bookings go only after the new ones are in place
-            for (String c : sp.getString(PRAY_CODES, "").split(",")) {
-                if (c.length() == 0) continue;
-                try {
-                    int code = Integer.parseInt(c);
-                    if (booked.contains(code)) continue;
-                    PendingIntent old = pi(ctx, code, new Intent(ctx, Reminder.class).setAction(ACT_PRAYER), PendingIntent.FLAG_NO_CREATE);
-                    if (old != null) { am.cancel(old); old.cancel(); }
-                } catch (Throwable ignored) {}
-            }
+            cancelBooked(ctx, am, sp.getString(PRAY_CODES, ""), ACT_PRAYER, booked);
             sp.edit().putString(PRAY_CODES, codes.toString()).apply();
         } catch (Throwable ignored) {}
+    }
+
+    /** Cancels the alarms named by a stored comma list of codes, except the ones in {@code keep}. */
+    static void cancelBooked(Context ctx, AlarmManager am, String csv, String action, Set<Integer> keep) {
+        for (String c : csv.split(",")) {
+            if (c.length() == 0) continue;
+            try {
+                int code = Integer.parseInt(c);
+                if (keep.contains(code)) continue;
+                PendingIntent old = pi(ctx, code, new Intent(ctx, Reminder.class).setAction(action), PendingIntent.FLAG_NO_CREATE);
+                if (old != null) { am.cancel(old); old.cancel(); }
+            } catch (Throwable ignored) {}
+        }
     }
 
     /** The twice a day trip to the network, morning and evening. One alarm each, re-booked when it fires. */
