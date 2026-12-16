@@ -11,6 +11,7 @@ import java.util.TimeZone;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 /**
  * Pure logic for the ten tools (no Views). Roster reads arrive as day maps (date key -> shifts), so every rule
@@ -101,27 +102,24 @@ final class TenStore {
         return out;
     }
 
-    /** Absolute minutes of a shift within its own day: {start, end}, end may pass 1440. */
-    static int[] span(int[] s) { return new int[]{ShiftStore.START_MIN[s[0]], ShiftStore.END_MIN[s[0]]}; }
-
-    static boolean overlap(int[] a, int[] b) { return a[0] < b[1] && b[0] < a[1]; }
-
     /** True when today's working shifts overlap each other, or yesterday's night runs into them. */
     static boolean clashAt(List<int[]> today, List<int[]> prev) {
         List<int[]> t = new ArrayList<>();
         for (int[] s : today) if (working(s)) t.add(s);
+        // ShiftTimes works out the real spans, so AC and BC count as their two parts (A or B, then the night)
         for (int i = 0; i < t.size(); i++)
             for (int j = i + 1; j < t.size(); j++)
-                if (overlap(span(t.get(i)), span(t.get(j)))) return true;
+                if (ShiftTimes.overlap(t.get(i)[0], 0, t.get(j)[0], 0)) return true;
         if (prev == null) return false;
         for (int[] p : prev) {
             if (!working(p)) continue;
-            int[] ps = span(p);
-            int[] rel = {ps[0] - 1440, ps[1] - 1440};   // yesterday's shift, seen from today
-            for (int[] s : t) if (overlap(rel, span(s))) return true;
+            for (int[] s : t) if (ShiftTimes.overlap(p[0], -1, s[0], 0)) return true;   // yesterday's shift, seen from today
         }
         return false;
     }
+
+    /** A note key as RosterDb.getNotesBetween writes it: "date_kindhosp". */
+    static String noteKey(String date, int[] s) { return date + "_" + s[0] + ShiftStore.idChar(s[1]); }
 
     /**
      * Days that need a look, as {dayIndex, reason} in date order. Reasons: a deduction with no note on that day,
@@ -136,9 +134,10 @@ final class TenStore {
             boolean ded = false, abs = false;
             for (int[] s : l) {
                 if (ShiftStore.isAbsent(s[2])) abs = true;
-                if (working(s) && ShiftStore.has(s[2], ShiftStore.ST_DEDUCT)) ded = true;
+                if (working(s) && ShiftStore.has(s[2], ShiftStore.ST_DEDUCT)
+                        && !(daysWithNote != null && daysWithNote.contains(noteKey(d, s)))) ded = true;
             }
-            if (ded && !(daysWithNote != null && daysWithNote.contains(d))) out.add(new int[]{i, R_DEDUCT});
+            if (ded) out.add(new int[]{i, R_DEDUCT});
             List<int[]> prev = i > 0 ? m.get(days.get(i - 1)) : null;
             if (clashAt(l, prev)) out.add(new int[]{i, R_CLASH});
             if (abs) out.add(new int[]{i, R_ABSENT});
@@ -251,6 +250,21 @@ final class TenStore {
     static String writeArr(JSONArray a) {
         String s = a.toString();
         return s.length() > CAP ? null : s;
+    }
+
+    /**
+     * True when a stored value is there but cannot be read (not JSON, or past the cap). The screens refuse to
+     * save over it, so the stored value is kept for the user to see and fix.
+     */
+    static boolean damaged(String raw) {
+        if (raw == null || raw.length() == 0) return false;
+        if (raw.length() > CAP) return true;
+        try {
+            new JSONTokener(raw).nextValue();
+            return false;
+        } catch (JSONException e) {
+            return true;
+        }
     }
 
     /** Reads a stored object. A missing, corrupt or oversized value reads as empty. */
