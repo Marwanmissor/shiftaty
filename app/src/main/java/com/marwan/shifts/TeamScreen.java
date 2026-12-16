@@ -150,6 +150,8 @@ final class TeamScreen {
                 }
             } catch (RuntimeException e) {
                 toast(R.string.team_save_failed);
+                load();   // show what is really saved, not the grid as it was tapped
+                rebuild();
                 return;
             }
             for (TeamStore.Change c : ch) changed.add(c.staff + "|" + c.date);
@@ -165,6 +167,8 @@ final class TeamScreen {
             store.apply(team.id, inv);
         } catch (RuntimeException e) {
             toast(R.string.team_save_failed);
+            load();   // show what is really saved
+            rebuild();
             return;
         }
         load();
