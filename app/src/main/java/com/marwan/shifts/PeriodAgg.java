@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * Totals for one period of the roster currently shown (actual or wishes): hours, per-hospital hours, attendance counts.
  * A shift marked إجازة counts the hours of the shift it replaced toward the total but not as hours worked in a
- * hospital; a leave day with no shift counts one shift at that hospital, which is its unit. A shift marked غياب adds nothing to "planned" or "done".
+ * hospital; a leave day with no shift counts one shift at that hospital, which is its unit. A shift marked غياب keeps its scheduled hours in "planned" and adds nothing to "done".
  */
 final class PeriodAgg {
     /** Counts per status, in ShiftStore.ST_BIT order: early, late, deduct, left fine, leave, absent. */
@@ -91,8 +91,7 @@ final class PeriodAgg {
                     countStatus(g, a, st);
                     continue;
                 }
-                if (!ShiftStore.isAbsent(st)) g.planned += h;
-                g.hh[s[1]] += h; g.cnt++; g.hc[s[1]]++; g.week[wk] += h;
+                g.planned += h; g.hh[s[1]] += h; g.cnt++; g.hc[s[1]]++; g.week[wk] += h;
                 double u = DataLayer.unitsOf(h, a.unitOf(s[1]));
                 g.hu[s[1]] += u;
                 if (past) g.pastCnt++;
