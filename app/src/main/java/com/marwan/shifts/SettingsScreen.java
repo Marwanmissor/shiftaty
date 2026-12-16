@@ -597,9 +597,8 @@ class SettingsScreen {
         cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, UiKit.MUTED), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
         cam.setContentDescription(Loc.s(R.string.photo_change));
         cam.setOnClickListener(v -> {
-            Calendar t = a.today();
-            String mk = String.format(java.util.Locale.US, "%04d-%02d", t.get(Calendar.YEAR), t.get(Calendar.MONTH) + 1);
-            RosterPhoto.open(a, hid, mk);
+            // the month of the period on screen, not the month of today
+            RosterPhoto.open(a, hid, Sync.monthKey(a.periodStart()));
         });
         a.pressFx(cam);
         row.addView(cam, new LinearLayout.LayoutParams(dp(24), dp(24)));
