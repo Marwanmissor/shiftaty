@@ -483,7 +483,8 @@ abstract class DialogLayer extends ExportLayer {
         TextView save = tv(Loc.s(R.string.s27), 17, btnInk(0xFFFF5470), true);
         save.setGravity(Gravity.CENTER); save.setBackground(btn(0xFFFF5470)); save.setPadding(dp(8), dp(14), dp(8), dp(14));
         save.setOnClickListener(v -> {
-            String t = e.getText().toString().replace(",", " ").replace("~", " ").trim();
+            // the note is kept as he typed it: a comma or a tilde in «50,000» is part of the amount
+            String t = e.getText().toString().trim();
             setNote(k, s, t);
             dlg.dismiss(); render(); dayDialog(d);
         });
