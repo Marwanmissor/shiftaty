@@ -464,7 +464,7 @@ class CalendarScreen extends Screen {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackground(Glass.surface(28, UiKit.solid(MainActivity.CYAN), 1f));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
-        TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) + Loc.s(R.string.s10), MainActivity.CYAN, true);
+        TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) + " " + Loc.plural(a.selected.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), MainActivity.CYAN, true);
         add.setOnClickListener(v -> { if (a.selected.isEmpty()) return; a.bulkDialog(); });
         TextView del = a.pill(Loc.s(R.string.s11), 0xFFFF5470, false);
         del.setOnClickListener(v -> {
@@ -477,7 +477,7 @@ class CalendarScreen extends Screen {
             } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
             a.syncOut();
             a.selected.clear(); a.render();
-            a.showUndo(Loc.s(R.string.s12) + MainActivity.ar(days0.size()) + Loc.s(R.string.s10), () -> a.restoreSnap(snap, days0));
+            a.showUndo(Loc.s(R.string.s12) + MainActivity.ar(days0.size()) + " " + Loc.plural(days0.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), () -> a.restoreSnap(snap, days0));
         });
         bar.addView(add, a.weight()); bar.addView(del, a.weight());
         a.setOverlay(bar, 98);
