@@ -123,6 +123,9 @@ final class TenStore {
         return false;
     }
 
+    /** A note key as RosterDb.getNotesBetween writes it: "date_kindhosp". */
+    static String noteKey(String date, int[] s) { return date + "_" + s[0] + ShiftStore.idChar(s[1]); }
+
     /**
      * Days that need a look, as {dayIndex, reason} in date order. Reasons: a deduction with no note on that day,
      * two working shifts that overlap in time, and an absence.
@@ -136,9 +139,10 @@ final class TenStore {
             boolean ded = false, abs = false;
             for (int[] s : l) {
                 if (ShiftStore.isAbsent(s[2])) abs = true;
-                if (working(s) && ShiftStore.has(s[2], ShiftStore.ST_DEDUCT)) ded = true;
+                if (working(s) && ShiftStore.has(s[2], ShiftStore.ST_DEDUCT)
+                        && !(daysWithNote != null && daysWithNote.contains(noteKey(d, s)))) ded = true;
             }
-            if (ded && !(daysWithNote != null && daysWithNote.contains(d))) out.add(new int[]{i, R_DEDUCT});
+            if (ded) out.add(new int[]{i, R_DEDUCT});
             List<int[]> prev = i > 0 ? m.get(days.get(i - 1)) : null;
             if (clashAt(l, prev)) out.add(new int[]{i, R_CLASH});
             if (abs) out.add(new int[]{i, R_ABSENT});
