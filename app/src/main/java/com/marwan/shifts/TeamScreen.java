@@ -484,13 +484,13 @@ final class TeamScreen {
             a.pressFx(t);
             final int idx = indexOfStaff(is.staff);
             final TeamStore.Staff s = idx >= 0 ? staff.get(idx) : null;
-            final int day = Integer.parseInt(is.date.substring(8));
+            final int day = is.date.length() >= 10 ? Integer.parseInt(is.date.substring(8)) : -1;
             t.setOnClickListener(v -> {
                 if (s == null) return;
                 if (sub != null) sub.dismiss();
                 hl = idx;
                 rebuild();
-                cellSheet(s, day);
+                if (day > 0) cellSheet(s, day);
             });
             box.addView(t);
         }
@@ -498,6 +498,8 @@ final class TeamScreen {
     }
 
     private String issueLine(TeamRules.Issue is) {
+        // month-wide problems (OVER) carry no date: show the name and the problem, no day
+        if (is.date == null || is.date.length() < 10) return nameOf(is.staff) + ": " + Loc.s(issueRes(is.type));
         return Loc.f(R.string.team_issue_line, nameOf(is.staff), is.date.substring(8), Loc.s(issueRes(is.type)));
     }
 
