@@ -493,7 +493,11 @@ abstract class DataLayer extends UiKit {
      * on every change, and keeping it across a rotation is the difference between reading the roster again on the
      * main thread and not.
      */
-    static final java.util.HashMap<String, List<int[]>> parseCache = new java.util.HashMap<>();
+    static final int PARSE_CACHE_MAX = 1024;
+    /** Capped: past PARSE_CACHE_MAX days the oldest entries are evicted, so a long session cannot grow it without bound. */
+    static final java.util.LinkedHashMap<String, List<int[]>> parseCache = new java.util.LinkedHashMap<String, List<int[]>>(64, 0.75f, false) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, List<int[]>> eldest) { return size() > PARSE_CACHE_MAX; }
+    };
     /** Bumped on every change to the roster or its settings, so a cached period total knows it is stale. */
     static int dataVer = 0;
     SharedPreferences.OnSharedPreferenceChangeListener cacheL;
