@@ -249,7 +249,12 @@ public class Reminder extends BroadcastReceiver {
                     if (!prayOn(sp, i)) continue;
                     int m = Prayer.min(t[i]);
                     if (m < 0) continue;
-                    long at = day.getTimeInMillis() + m * 60000L;
+                    // the clock minute of that day, as TodayScreen.at reads it: elapsed minutes put the alarm an hour
+                    // off on the days the clocks change
+                    Calendar when = (Calendar) day.clone();
+                    when.set(Calendar.HOUR_OF_DAY, 0); when.set(Calendar.SECOND, 0); when.set(Calendar.MILLISECOND, 0);
+                    when.set(Calendar.MINUTE, m);
+                    long at = when.getTimeInMillis();
                     Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRAYER).putExtra("idx", i).putExtra("day", key);
                     if (at > now) {
                         int code = 3000 + d * 20 + i * 2;
