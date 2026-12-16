@@ -172,7 +172,9 @@ public class Reminder extends BroadcastReceiver {
                             if (off == 1 && !pre1) continue;
                             long t = start - off * 3600000L;
                             if (t <= now) continue;
-                            int code = dayIdx * 1000 + x[0] * 100 + x[1] * 10 + (off == 12 ? 1 : 2);
+                            // alarm id scheme: dayIdx * 10000 + kind * 1000 + hosp * 10 + (1 for the 12h, 2 for the 1h).
+                            // kind is 0-9 and hosp 0-35, so each field has its own digits and no two bookings share an id
+                            int code = dayIdx * 10000 + x[0] * 1000 + x[1] * 10 + (off == 12 ? 1 : 2);
                             Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRE)
                                 .putExtra("k", key).putExtra("kind", x[0]).putExtra("h", x[1]).putExtra("off", off).putExtra("start", start);
                             // one booking that throws must not stop the rest of the nine days
