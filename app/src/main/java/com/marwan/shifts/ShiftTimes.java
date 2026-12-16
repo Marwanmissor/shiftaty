@@ -33,11 +33,6 @@ final class ShiftTimes {
             12, 12, 24, 0, 0, 6, 6, 12, 18, 18
     };
 
-    /** AC has a 14:00-20:00 break between the morning and the night, so its span is 6h longer than its hours. */
-    static final int[] GAP = {
-            0, 0, 0, 0, 0, 0, 0, 0, 6 * 60, 0
-    };
-
     static final int[] START = START_DEF.clone();
     static final int[] HOURS = HOURS_DEF.clone();
 
@@ -128,17 +123,6 @@ final class ShiftTimes {
 
     /** End of the shift, in the same absolute minutes. */
     static long endAt(int kind, long day) { return startAt(kind, day) + dur(kind); }
-
-    /**
-     * True when two shifts overlap in real time, on any hospital and across midnight.
-     * Shifts that only touch (one ends exactly when the other starts) do not overlap.
-     */
-    static boolean overlap(int kindA, long dayA, int kindB, long dayB) {
-        for (long[] a : spans(kindA, dayA))
-            for (long[] b : spans(kindB, dayB))
-                if (a[0] < b[1] && b[0] < a[1]) return true;
-        return false;
-    }
 
     /** "08:00" / "20:00" style clock label for a start minute. */
     static String clock(int minutes) {
