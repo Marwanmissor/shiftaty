@@ -584,6 +584,11 @@ class SettingsScreen {
             String tracks = a.trackName(hid) + "  ·  " + a.trackName(a.trackOf(hid));
             col.addView(txt(tracks, 10.5f, UiKit.ACC_INK, false));
         }
+        // the work type saved in the edit dialog (hk<h>): shown only once one has been saved for this hospital
+        if (a.sp.contains("hk" + hid)) {
+            int kindNow = a.sp.getInt("hk" + hid, 0);
+            col.addView(txt(Loc.s(kindNow == 1 ? R.string.track_work_contract : R.string.track_work_basic), 10.5f, UiKit.ACC_INK, true));
+        }
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
         clp.setMarginStart(dp(2));
         row.addView(col, clp);
