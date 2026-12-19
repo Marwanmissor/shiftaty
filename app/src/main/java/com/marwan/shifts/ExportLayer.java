@@ -302,6 +302,11 @@ abstract class ExportLayer extends DataLayer {
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == AppLock.REQ_CREDENTIAL) {
+            AppLock lk = ((MainActivity) this).lock;
+            if (lk != null) lk.onCredentialResult(res);
+            return;
+        }
         if (req == 80 || req == 81) {
             if (res != RESULT_OK || data == null || data.getData() == null) return;
             TeamScreen ts = new TeamScreen((MainActivity) this);

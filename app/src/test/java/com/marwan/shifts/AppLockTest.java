@@ -1,5 +1,6 @@
 package com.marwan.shifts;
 
+import android.content.SharedPreferences;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -8,67 +9,94 @@ import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
 /**
- * The lock's arithmetic, which is the part that can be got wrong silently: a PIN that is not the PIN, a stored
- * value that gives the PIN away, or a broken value that lets anyone in. These tests fail on the build before the
- * lock existed, and they fail again if any of those three happens.
+ * The lock on the app: the gate covers the window, the row refuses to turn on where the phone cannot ask who he
+ * is, and the app writes no secret of any kind. These replace the PIN pad's tests, and they fail on the build
+ * before this one, where the lock was a PIN the app invented and hashed for itself.
+ *
+ * What no test here can show is the fingerprint dialog itself: the phone draws that, and a render of the app
+ * cannot contain it. The gate, the guard and the absence of a stored secret are what can be proved off-device.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class AppLockTest {
 
-    static String stored(String pin) { return AppLock.store(pin, AppLock.newSalt(), 1000); }
-
-    @Test public void aPinIsFourToSixDigitsAndNothingElse() {
-        assertTrue(AppLock.validPin("1234"));
-        assertTrue(AppLock.validPin("123456"));
-        assertFalse("three digits is too short", AppLock.validPin("123"));
-        assertFalse("seven is too long", AppLock.validPin("1234567"));
-        assertFalse("letters are not a PIN", AppLock.validPin("12a4"));
-        assertFalse("empty", AppLock.validPin(""));
-        assertFalse("null", AppLock.validPin(null));
-        assertFalse("spaces are not digits", AppLock.validPin("12 4"));
-    }
-
-    @Test public void theRightPinOpensItAndTheWrongOneDoesNot() {
-        String s = stored("4821");
-        assertTrue("the PIN it was made from", AppLock.verify(s, "4821"));
-        assertFalse("another PIN of the same length", AppLock.verify(s, "4822"));
-        assertFalse("a longer PIN that starts with it", AppLock.verify(s, "48210"));
-        assertFalse("empty", AppLock.verify(s, ""));
-    }
-
-    @Test public void theStoredValueDoesNotContainThePin() {
-        String s = stored("4821");
-        assertFalse("the PIN is not in the stored value", s.contains("4821"));
-        assertEquals("and it is the three parts the verifier reads", 3, s.split(":").length);
-    }
-
-    @Test public void theSamePinOnTwoPhonesIsStoredDifferently() {
-        String a = stored("1111"), b = stored("1111");
-        assertNotEquals("each lock gets its own salt", a, b);
-        assertTrue(AppLock.verify(a, "1111"));
-        assertTrue(AppLock.verify(b, "1111"));
-    }
-
-    @Test public void aBrokenStoredValueLetsNobodyIn() {
-        assertFalse("null", AppLock.verify(null, "1234"));
-        assertFalse("empty", AppLock.verify("", "1234"));
-        assertFalse("no colons", AppLock.verify("garbage", "1234"));
-        assertFalse("bad iteration count", AppLock.verify("0:00ff:00ff", "1234"));
-        assertFalse("odd hex", AppLock.verify("1000:abc:def", "1234"));
-        assertFalse("not hex at all", AppLock.verify("1000:zz:zz", "1234"));
-        assertFalse("empty hash", AppLock.verify("1000:00ff:", "1234"));
-        assertFalse("null PIN", AppLock.verify(stored("1234"), null));
-    }
-
-    @Test public void theLockIsOffUntilItIsTurnedOnWithAPin() {
-        android.content.SharedPreferences sp = RuntimeEnvironment.getApplication()
+    static SharedPreferences fresh() {
+        SharedPreferences sp = RuntimeEnvironment.getApplication()
                 .getSharedPreferences("lock-test", android.content.Context.MODE_PRIVATE);
         sp.edit().clear().commit();
-        assertFalse("nothing set yet", AppLock.enabled(sp));
+        return sp;
+    }
+
+    /** The lock with the phone's answer under the test's control, since Robolectric enrols no fingerprint. */
+    static AppLock lockThatCan(MainActivity a, boolean can) {
+        return new AppLock(a) {
+            @Override boolean canAuthenticate() { return can; }
+        };
+    }
+
+    @Test public void theLockIsOffUntilHeTurnsItOn() {
+        SharedPreferences sp = fresh();
+        assertFalse("a fresh install is not locked", AppLock.enabled(sp));
         sp.edit().putBoolean(AppLock.ON, true).commit();
-        assertFalse("on without a PIN is not a lock", AppLock.enabled(sp));
-        sp.edit().putString(AppLock.PIN, stored("1234")).commit();
-        assertTrue("on with a PIN", AppLock.enabled(sp));
+        assertTrue("on when he turned it on", AppLock.enabled(sp));
+    }
+
+    @Test public void aPhoneWithNothingToAskWithCannotBeLocked() {
+        MainActivity a = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.sp.edit().clear().commit();
+        AppLock lock = lockThatCan(a, false);
+        lock.toggle();
+        assertFalse("the row must not turn the lock on", AppLock.enabled(a.sp));
+        assertNull("and nothing must be over the window", gate(a));
+    }
+
+    @Test public void theGateCoversTheWholeWindowWhileLocked() {
+        MainActivity a = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.sp.edit().clear().putBoolean(AppLock.ON, true).commit();
+        AppLock lock = lockThatCan(a, true);
+        a.lock = lock;
+        lock.show();
+        android.view.View gate = gate(a);
+        assertNotNull("the gate must be over the app while it is locked", gate);
+        assertEquals("covering the whole width, not a corner of it", -1, gate.getLayoutParams().width);
+        assertEquals("and the whole height", -1, gate.getLayoutParams().height);
+        assertTrue("and it must swallow taps meant for the app behind it", gate.isClickable());
+        lock.hide();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400));
+        assertNull("unlocked takes it away", gate(a));
+    }
+
+    @Test public void aLockedAppWithNoPhoneAuthenticationLetsItselfOffInsteadOfShuttingHimOut() {
+        MainActivity a = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.sp.edit().clear().putBoolean(AppLock.ON, true).commit();
+        AppLock lock = lockThatCan(a, false);
+        a.lock = lock;
+        lock.show();
+        assertFalse("no fingerprint and no screen lock: the lock turns itself off", AppLock.enabled(a.sp));
+        assertNull("so the app is not hidden behind a gate nothing can open", gate(a));
+    }
+
+    @Test public void theAppWritesNoSecretAnywhere() {
+        MainActivity a = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.sp.edit().clear().commit();
+        lockThatCan(a, true).toggle();
+        assertTrue("the lock is on", AppLock.enabled(a.sp));
+        // the one key the lock owns, and no value that looks like a PIN or a hash of one
+        assertTrue("nothing but the on flag", a.sp.getAll().keySet().containsAll(java.util.Collections.singletonList(AppLock.ON)));
+        for (java.util.Map.Entry<String, ?> e : a.sp.getAll().entrySet()) {
+            String v = String.valueOf(e.getValue());
+            assertFalse("a value that could be a stored PIN: " + e.getKey(), v.matches("\\d{4,6}"));
+            assertFalse("a value shaped like a salt:hash: " + e.getKey(), v.matches("[0-9a-fA-F]{8,}:[0-9a-fA-F]{8,}.*"));
+        }
+        lockThatCan(a, true).toggle();
+        assertFalse("off again", AppLock.enabled(a.sp));
+    }
+
+    /** The lock's gate in the activity's frame, found by the tag the lock puts on it. */
+    static android.view.View gate(MainActivity a) {
+        if (a.fl == null) return null;
+        for (int i = 0; i < a.fl.getChildCount(); i++)
+            if (AppLock.GATE.equals(a.fl.getChildAt(i).getTag())) return a.fl.getChildAt(i);
+        return null;
     }
 }

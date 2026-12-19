@@ -142,9 +142,10 @@ public class QuranShotTest {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
             String lang = loc.startsWith("ar") ? "ar" : "en";
             MainActivity a = ShotTest.open(loc, 1);
-            a.sp.edit().putString(AppLock.PIN, AppLock.store("4821", AppLock.newSalt(), 50000))
-                    .putInt(AppLock.LEN, 4).putBoolean(AppLock.ON, true).commit();
-            a.lock = new AppLock(a);
+            // the cover over the app while it is locked. The fingerprint sheet itself is the phone's own window
+            // and no render of the app can contain it, so what this shows is the gate underneath it
+            a.sp.edit().putBoolean(AppLock.ON, true).commit();
+            a.lock = new AppLock(a) { @Override boolean canAuthenticate() { return true; } };
             a.lock.show();
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
             ShotTest.shot(a, "lock-" + lang);
