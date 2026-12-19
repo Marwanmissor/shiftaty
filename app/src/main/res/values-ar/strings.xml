@@ -145,7 +145,7 @@
   <string name="k85">"كرّر دورة شيفتات"</string>
   <string name="k86">"نسخ الجدول"</string>
   <string name="k87">"من أسبوع أو دورة"</string>
-  <string name="k88">"رغبات vs فعلي"</string>
+  <string name="k88">"رغبات مقابل الفعلي"</string>
   <string name="k89">"قارن اللي طلبته باللي اتحط"</string>
   <string name="k90">"سجل التبديل"</string>
   <string name="k91">"اللي بدّلته مع زمايلك"</string>
@@ -374,7 +374,8 @@
   <string name="s256">"م"</string>
   <string name="s257">"مقدرناش ننقل البيانات"</string>
   <string name="s280">"كل حاجة تحت إيدك"</string>
-  <string name="s281">"الجدول"</string>
+  <string name="s281">"الدورة والنسخ"</string>
+  <string name="tools_s2">"الرغبات والتبديل"</string>
   <string name="s282">"الفلوس والإجازات"</string>
   <string name="s283">"مشاركة"</string>
   <string name="s285">"٫"</string>
@@ -495,7 +496,7 @@
   <string name="pat_label">"اقتراح النمط"</string>
   <string name="pat_preview">"معاينة وتطبيق"</string>
   <string name="pat_week_line">"آخر ٣ شهور: %1$s %2$s"</string>
-  <string name="stat_mom">"شهر لشهر"</string>
+  <string name="stat_mom">"مقارنة بالدورة اللي فاتت"</string>
   <string name="stat_rest">"الراحة والإجهاد"</string>
   <string name="stat_in_target">"محسوبة في المجدول"</string>
   <string name="stat_tight">"مشدود"</string>

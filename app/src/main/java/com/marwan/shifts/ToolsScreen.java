@@ -18,7 +18,7 @@ class ToolsScreen extends Screen {
         root.addView(eyebrow(R.string.s281, 1));
         delay = row(root, delay, tile(Glyphs.CYCLE,Loc.s(R.string.k84),Loc.s(R.string.k85), UiKit.ACC, () -> a.qk.patternDialog()),
                   tile(Glyphs.COPY,Loc.s(R.string.k86),Loc.s(R.string.k87), UiKit.ACC, () -> a.ex.copyDialog()));
-        root.addView(eyebrow(R.string.s281, 2));
+        root.addView(eyebrow(R.string.tools_s2, 2));
         delay = row(root, delay, tile(Glyphs.COMPARE,Loc.s(R.string.k88),Loc.s(R.string.k89), UiKit.ACC, () -> a.ex.compareDialog()),
                   tile(Glyphs.SWAP,Loc.s(R.string.k90),Loc.s(R.string.k91), UiKit.ACC, () -> a.ex.swapsDialog()));
         root.addView(eyebrow(R.string.s282, 3));

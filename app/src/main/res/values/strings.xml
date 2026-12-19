@@ -145,7 +145,7 @@
   <string name="k85">"Repeat a shift cycle"</string>
   <string name="k86">"Copy schedule"</string>
   <string name="k87">"From a week or a cycle"</string>
-  <string name="k88">"Wishes vs actual"</string>
+  <string name="k88">"Wishes against actual"</string>
   <string name="k89">"Compare what you asked for with what you got"</string>
   <string name="k90">"Swap log"</string>
   <string name="k91">"Swaps you made with colleagues"</string>
@@ -374,7 +374,8 @@
   <string name="s256">"PM"</string>
   <string name="s257">"Couldn't move the data"</string>
   <string name="s280">"Everything at hand"</string>
-  <string name="s281">"Schedule"</string>
+  <string name="s281">"Pattern and copy"</string>
+  <string name="tools_s2">"Wishes and swaps"</string>
   <string name="s282">"Money and leave"</string>
   <string name="s283">"Share"</string>
   <string name="s285">"."</string>
@@ -495,7 +496,7 @@
   <string name="pat_label">"Pattern suggestion"</string>
   <string name="pat_preview">"Preview and apply"</string>
   <string name="pat_week_line">"Last 3 months: %1$s on %2$s"</string>
-  <string name="stat_mom">"Month over month"</string>
+  <string name="stat_mom">"Against last period"</string>
   <string name="stat_rest">"Rest &amp; fatigue balance"</string>
   <string name="stat_in_target">"Counted in scheduled"</string>
   <string name="stat_tight">"Tight"</string>
