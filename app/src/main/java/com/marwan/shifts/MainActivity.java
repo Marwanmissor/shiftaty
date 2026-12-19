@@ -484,14 +484,18 @@ public class MainActivity extends DialogLayer {
     void syncBarSpace() {
         if (sv != null && sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
             android.widget.FrameLayout.LayoutParams sl = (android.widget.FrameLayout.LayoutParams) sv.getLayoutParams();
-            if (sl.bottomMargin != insetBottom) {
-                sl.bottomMargin = insetBottom;
+            // the page ends above the floating bar, not under it: the last row of every screen has to be readable at
+            // rest, without scrolling it out from behind the glass
+            int want = insetBottom + barSpace() + barGap();
+            if (sl.bottomMargin != want) {
+                sl.bottomMargin = want;
                 sv.setLayoutParams(sl);
             }
         }
         if (root == null) return;
         int side = Math.max(dp(M.gutter), (getResources().getDisplayMetrics().widthPixels - dp(840)) / 2);
-        root.setPadding(side + insetSide, insetTop + dp(10), side + insetSide, barSpace() + barGap());
+        // the room the bar takes is now the scroll view's own margin, so the page keeps only its small tail here
+        root.setPadding(side + insetSide, insetTop + dp(10), side + insetSide, barGap());
     }
     void applyInsets() {
         if (root == null) return;

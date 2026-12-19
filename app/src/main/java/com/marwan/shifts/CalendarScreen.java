@@ -40,6 +40,7 @@ class CalendarScreen extends Screen {
             if (plan != null) root.addView(plan);
         }
 
+        final int calIndex = root.getChildCount();
         LinearLayout cal = a.card(0);
         cal.setPadding(dp(8), dp(12), dp(8), dp(10));
         LinearLayout hdr = new LinearLayout(a);
@@ -86,6 +87,8 @@ class CalendarScreen extends Screen {
         for (int g = 0; g < lids.size(); g += 2) {
             LinearLayout lg = new LinearLayout(a);
             lg.setGravity(Gravity.CENTER);
+            // the legend is the last row of the page: it carries the room the floating bar takes, so the last chip
+            // comes to rest above it instead of under the glass
             lg.setPadding(0, dp(g == 0 ? 12 : 6), 0, 0);
             for (int q = g; q < g + 2; q++) {
                 if (q >= lids.size()) { lg.addView(new View(a), new LinearLayout.LayoutParams(0, -2, 1)); continue; }
@@ -113,7 +116,9 @@ class CalendarScreen extends Screen {
                 p.setMargins(dp(4), 0, dp(4), 0);
                 lg.addView(t, p);
             }
-            root.addView(lg);
+            // inserted above the grid rather than appended: the page is taller than the window, so the last row of it
+            // was always cut in half at the fold, and a legend cut in half reads as a broken screen
+            root.addView(lg, calIndex + (g / 2));
         }
         TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, MainActivity.MUTED, false);
         hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
