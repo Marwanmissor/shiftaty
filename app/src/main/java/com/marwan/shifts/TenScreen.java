@@ -179,11 +179,27 @@ final class TenScreen {
 
     private Map<String, List<int[]>> roster(Calendar from, Calendar to) {
         Map<String, String> raw = a.db().getDays("d", MainActivity.key(from), MainActivity.key(to));
+        // every roster, the way the reminders read it: a rest day or a clash is a fact about him, not about the
+        // roster that happens to be on screen
         boolean[] act = new boolean[ShiftStore.MAX_IDS];
-        for (int h : a.hids()) act[h] = true;
+        for (int h : a.allHids()) act[h] = true;
         Map<String, List<int[]>> m = new HashMap<>();
         for (Map.Entry<String, String> e : raw.entrySet()) m.put(e.getKey(), ShiftStore.parse(e.getValue(), act));
         return m;
+    }
+
+    /** The hospitals whose shifts that day, or the night running into it, are the ones that overlap. */
+    private String clashHospitals(Map<String, List<int[]>> m, List<String> ks, int i) {
+        java.util.LinkedHashSet<Integer> hs = new java.util.LinkedHashSet<>();
+        List<int[]> l = m.get(ks.get(i));
+        if (l != null) for (int[] s : l) if (!MainActivity.off(s[0])) hs.add(s[1]);
+        if (i > 0) {
+            List<int[]> p = m.get(ks.get(i - 1));
+            if (p != null) for (int[] s : p) if (!MainActivity.off(s[0]) && ShiftStore.nightType(s[0])) hs.add(s[1]);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int h : hs) { if (sb.length() > 0) sb.append(" / "); sb.append(a.hospNameShort(h)); }
+        return sb.toString();
     }
 
     private List<String> keys(Calendar from, Calendar to) {
@@ -616,9 +632,10 @@ final class TenScreen {
         // index 0 is the day before the period, read only so the first day can see a night that runs in
         for (int[] x : TenStore.review(ks, m, withNote)) {
             if (x[0] == 0) continue;
-            int why = x[1] == TenStore.R_DEDUCT ? R.string.ten_rev_deduct
-                    : x[1] == TenStore.R_CLASH ? R.string.ten_rev_clash : R.string.ten_rev_absent;
-            box.addView(text(Loc.f(R.string.ten_rev_line, dateText(ks.get(x[0])), Loc.s(why))));
+            String why = x[1] == TenStore.R_DEDUCT ? Loc.s(R.string.ten_rev_deduct)
+                    : x[1] == TenStore.R_CLASH ? Loc.f(R.string.ten_rev_clash_at, clashHospitals(m, ks, x[0]))
+                    : Loc.s(R.string.ten_rev_absent);
+            box.addView(text(Loc.f(R.string.ten_rev_line, dateText(ks.get(x[0])), why)));
             shown++;
         }
         if (shown == 0) box.addView(muted(Loc.s(R.string.ten_rev_none)));

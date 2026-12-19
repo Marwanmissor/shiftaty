@@ -77,4 +77,7 @@
   <string name="team_import_failed">"This file could not be read"</string>
   <string name="team_logo_done">"Logo saved"</string>
   <string name="team_logo_failed">"Could not use that image"</string>
+  <string name="team_staff_restore">"Bring back"</string>
+  <string name="team_staff_deactivate_q">"She leaves the grid and the auto-fill; her earlier shifts stay saved. Continue?"</string>
+  <string name="team_key">"D day · N night · X 24 h · A 8-2 · B 2-8 · OFF off · LV leave"</string>
 </resources>

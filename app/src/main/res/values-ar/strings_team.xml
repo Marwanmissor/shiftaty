@@ -77,4 +77,7 @@
   <string name="team_import_failed">"الملف ده ما اتقراش"</string>
   <string name="team_logo_done">"اتحفظ اللوجو"</string>
   <string name="team_logo_failed">"الصورة دي ما ينفعش تتستخدم"</string>
+  <string name="team_staff_restore">"رجّعه"</string>
+  <string name="team_staff_deactivate_q">"هتتشال من الجدول والتوزيع، وشيفتاتها القديمة تفضل محفوظة. نكمل؟"</string>
+  <string name="team_key">"D صباح · N ليل · X ٢٤ ساعة · A ٨–٢ · B ٢–٨ · OFF أوف · LV إجازة"</string>
 </resources>

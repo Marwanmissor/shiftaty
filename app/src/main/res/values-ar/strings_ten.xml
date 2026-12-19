@@ -72,8 +72,8 @@
   <string name="ten_mis_share_head">"مأموريات وأذونات، %1$s"</string>
   <string name="ten_rev_title">"مراجعة قبل قفل الشهر"</string>
   <string name="ten_rev_deduct">"اتخصم من غير ملاحظة"</string>
-  <string name="ten_rev_clash">"شيفتين متداخلين"</string>
   <string name="ten_rev_absent">"غياب"</string>
   <string name="ten_rev_none">"كل حاجة تمام"</string>
   <string name="ten_rev_line">"%1$s، %2$s"</string>
+  <string name="ten_rev_clash_at">"شيفتين متداخلين · %1$s"</string>
 </resources>
