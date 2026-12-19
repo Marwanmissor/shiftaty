@@ -234,8 +234,8 @@
   <string name="target_shifts">"عدد الشيفتات"</string>
   <string name="target_bad">"اكتب عدد شيفتات، زي ١٧ أو ٨٫٥"</string>
   <string name="att_line">"حضرت %1$s من %2$s في الروستر"</string>
-  <string name="cov_over">"الروستر %1$s والتارجت %2$s · زيادة %3$s"</string>
-  <string name="cov_short">"الروستر %1$s والتارجت %2$s · ناقص %3$s"</string>
+  <string name="cov_over">"الهدف %2$s وحاطط %1$s · عندك %3$s زيادة"</string>
+  <string name="cov_short">"الهدف %2$s وحاطط %1$s · ناقص %3$s"</string>
   <string name="cov_exact">"الروستر مغطي التارجت بالظبط (%1$s)"</string>
   <string name="cov_none">"مفيش تارجت متحدد"</string>
   <string name="cov_tag">"جدول"</string>
