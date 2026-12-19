@@ -191,6 +191,16 @@ class CalendarScreen extends Screen {
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 nm.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             top.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
+            // the roster photo for the month this card shows, not only for the month of today: filled in the accent
+            // when a photo exists, muted when it does not, so an empty one is not a surprise gallery
+            final String photoMonth = Sync.monthKey(a.periodStart());
+            final boolean hasPhoto = RosterPhoto.file(a, h, photoMonth).exists();
+            android.widget.FrameLayout cam = new android.widget.FrameLayout(a);
+            cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? MainActivity.CYAN : UiKit.MUTED),
+                    new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
+            cam.setContentDescription(Loc.s(R.string.photo_change));
+            cam.setOnClickListener(v -> RosterPhoto.open(a, h, photoMonth));
+            top.addView(cam, new LinearLayout.LayoutParams(dp(22), dp(22)));
             c.addView(top);
             // «من» says which number is which: a bare «٧ / ٢١» reads either way round in Arabic
             TextView fig = a.tv(at.hasRoster() ? DataLayer.attendedLine(at) : Loc.s(R.string.att_empty),
