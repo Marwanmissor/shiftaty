@@ -968,14 +968,25 @@ class Extras {
         return c;
     }
 
-    /** Shifts calculator: what leave days or a swapped shift do to the target. */
+    /** Shifts calculator: the roster against each hospital's own target, as the schedule stands. */
     void calcDialog() {
         LinearLayout box = a.dialogBox();
         final AlertDialog dlg = a.styled(box);
+        calcInto(box, dlg);
+        dlg.show();
+        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
+        dlg.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+    }
+
+    /**
+     * The calculator's content, on its own: the dialog fills its sheet with this, and the documentation's
+     * screenshot renders the same content over the day screen. A null dialog means nothing to dismiss.
+     */
+    void calcInto(LinearLayout box, final AlertDialog dlg) {
         box.addView(a.tv(Loc.s(R.string.calc_title), 19, MainActivity.CYAN, true));
-        // one line per hospital: the roster against that hospital's own target, as the schedule stands. It used to
-        // take a number of leave days and add them to every hospital, and answer «فاضل للتارجت»: a plain leave day
-        // belongs to no hospital (K-7), and a count of what is left is not a figure this app gives (rule 1).
+        // one line per hospital: the roster against that hospital's own target. It used to take a number of leave
+        // days and add them to every hospital, and answer «فاضل للتارجت»: a plain leave day belongs to no hospital
+        // (K-7), and a count of what is left is not a figure this app gives (rule 1).
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
         for (int h : a.hids()) {
             Attendance at = Attendance.of(g, h, a.target(h));
@@ -989,11 +1000,8 @@ class Extras {
         close.setGravity(Gravity.CENTER);
         close.setBackground(a.btn(MainActivity.CYAN));
         close.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
-        close.setOnClickListener(v -> dlg.dismiss());
+        close.setOnClickListener(v -> { if (dlg != null) dlg.dismiss(); });
         box.addView(close);
-        dlg.show();
-        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
-        dlg.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
 
     /** A number typed with Arabic-Indic digits or a decimal comma still parses. NaN-safe: bad input is NaN. */
