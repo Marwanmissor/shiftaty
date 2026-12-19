@@ -185,7 +185,8 @@ public class ShiftWidget extends AppWidgetProvider {
         int labelColor = UiKit.contrast(muted, card) >= 4.5 ? muted : txt;
         boolean twoLines = layout != R.layout.widget;
         rv.setInt(R.id.w_bg, "setColorFilter", bg);
-        rv.setTextColor(R.id.w_title, accent);
+        // the app name is not data, but it still has to be readable: the accent fell under 4.5:1 on four light themes
+        rv.setTextColor(R.id.w_title, UiKit.contrast(accent, bg) >= 4.5 ? accent : txt);
         for (int i = 0; i < 3; i++) {
             int[] ids = ROWS[i];
             Day day = d.days[i];

@@ -574,14 +574,12 @@
   <string name="roster_n">"روستر %1$s"</string>
   <string name="sb_hosp_records">"مفيش مكان لمستشفى جديدة على الموبايل. امسح مستشفى مش محتاجها الأول."</string>
   <string name="roster_pick">"الروسترات"</string>
-  <string name="roster_hosp_count">"%1$s مستشفى"</string>
   <string name="roster_now">"دلوقتي إنت في %1$s"</string>
   <string name="roster_new">"روستر جديد"</string>
   <string name="roster_rename">"غيّر اسم الروستر"</string>
   <string name="roster_switch_cd">"%1$s، دوس عشان تغيّر الروستر"</string>
     <string name="chooser_title">فيه روستر فيه أكتر من أربعة مستشفيات</string>
-    <string name="chooser_body">الروستر ده فيه %1$s مستشفيات، والروستر بيقبل أربعة بس. اختار الأربعة اللي هتفضل، والباقي انقله لروستر تاني أو امسحه.</string>
-    <string name="chooser_count">%1$s شيفت</string>
+    <string name="chooser_body">الروستر ده فيه أكتر من أربعة مستشفيات، والروستر بيقبل أربعة بس. اختار الأربعة اللي هتفضل، والباقي انقله لروستر تاني أو امسحه.</string>
     <string name="chooser_move">انقل الباقي لروستر تاني</string>
     <string name="chooser_delete">امسح الباقي</string>
     <string name="chooser_later">مش دلوقتي</string>
@@ -596,4 +594,9 @@
     <string name="tools_team_sub">جدول فريقك وتوزيع الشيفتات</string>
     <string name="tools_ten">أدوات زيادة</string>
     <string name="tools_ten_sub">تسليم، أوراق، تليفونات، ومراجعة الشهر</string>
+  <string name="stat_of">"%1$s من %2$s"</string>
+  <string name="roster_hosp_1">"مستشفى واحد"</string>
+  <string name="roster_hosp_2">"مستشفين"</string>
+  <string name="roster_hosp_few">"%1$s مستشفيات"</string>
+  <string name="roster_hosp_many">"%1$s مستشفى"</string>
 </resources>

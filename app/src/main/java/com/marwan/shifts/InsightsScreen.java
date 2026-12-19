@@ -78,7 +78,8 @@ class InsightsScreen extends Screen {
             row.addView(a.nameText(a.hospName(i), 13, MainActivity.TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
             // attended over the roster in this hospital's own units, and under it the roster against the target
             Attendance at = Attendance.of(g, i, a.target(i));
-            TextView fg = a.tv(a.unitNum(at.attended) + " / " + a.unitNum(at.roster), 13, MainActivity.TXT, true);
+            // «٧ من ٢١», the wording the Calendar card and the brief use: a bare slash reads either way round in Arabic
+            TextView fg = a.tv(Loc.f(R.string.stat_of, a.unitNum(at.attended), a.unitNum(at.roster)), 13, MainActivity.TXT, true);
             fg.setGravity(Gravity.END);
             fg.setMaxLines(1);
             row.addView(fg);

@@ -44,7 +44,7 @@ final class HospitalChooser {
         LinearLayout box = a.dialogBox();
         final AlertDialog dlg = a.styled(box);
         box.addView(a.tv(Loc.s(R.string.chooser_title), 17, UiKit.TXT, true));
-        box.addView(a.tv(Loc.f(R.string.chooser_body, MainActivity.ar(all.size())), 14, UiKit.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.chooser_body), 14, UiKit.MUTED, false));
 
         final TextView move = a.tv(Loc.s(R.string.chooser_move), 15, UiKit.ACC, true);
         final TextView del = a.tv(Loc.s(R.string.chooser_delete), 15, UiKit.ACC, true);
@@ -64,7 +64,7 @@ final class HospitalChooser {
             CheckBox cb = new CheckBox(a);
             // the count is the hospital's shifts and its second track's, because both go when it is deleted
             int n = counts[h] + (a.trackOf(h) >= 0 ? counts[a.trackOf(h)] : 0);
-            cb.setText(a.hospName(h) + "  ·  " + Loc.f(R.string.chooser_count, MainActivity.ar(n)));
+            cb.setText(a.hospName(h) + "  ·  " + DataLayer.shiftsCount(n));
             cb.setOnCheckedChangeListener((v, on) -> {
                 if (on) keep.add(h); else keep.remove(h);
                 refresh.run();

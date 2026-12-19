@@ -43,7 +43,7 @@ final class BackupKeys {
         if (k.startsWith("hp")) return Math.max(0, Math.min(DataLayer.MAX_IDS - 1, v));
         if (k.equals("leaveTotal")) return Math.max(0, Math.min(365, v));
         if (k.equals("rateMode")) return v == 1 ? 1 : 0;
-        if (k.equals("lasthosp")) return Math.max(0, Math.min(9, v));
+        if (k.equals("lasthosp")) return Math.max(0, Math.min(ShiftStore.MAX_IDS - 1, v));
         if (k.startsWith("ht_") || k.startsWith("htl_")) return Math.max(0, Math.min(1000, v));
         return v;
     }
