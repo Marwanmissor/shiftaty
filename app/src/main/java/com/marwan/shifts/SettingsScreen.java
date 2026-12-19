@@ -419,7 +419,10 @@ class SettingsScreen {
         row.setGravity(Gravity.CENTER_VERTICAL);
         // the dots read in the same order as the names in the line above them, in either language
         row.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        for (int i = 0; i < ids.size() && i < 4; i++) {
+        // one dot per record, and a count for the rest: a roster of four hospitals with tracks has more than four
+        // records, and the dots used to stop at four while the names above them did not
+        int dots = Math.min(ids.size(), 4);
+        for (int i = 0; i < dots; i++) {
             View d = new View(a);
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
@@ -428,6 +431,12 @@ class SettingsScreen {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(9), dp(9));
             lp.setMarginStart(i == 0 ? 0 : dp(4));
             row.addView(d, lp);
+        }
+        if (ids.size() > dots) {
+            TextView more = txt("+" + MainActivity.ar(ids.size() - dots), 9, UiKit.MUTED, false);
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+            mlp.setMarginStart(dp(3));
+            row.addView(more, mlp);
         }
         return row;
     }

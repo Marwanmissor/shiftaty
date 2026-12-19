@@ -23,7 +23,6 @@
   <string name="team_staff_empty">"ضيف موظفين الأول"</string>
   <string name="team_cell_title">"%1$s، يوم %2$s"</string>
   <string name="team_issues_none">"مفيش ملاحظات الشهر ده"</string>
-  <string name="team_issues_count">"%1$s ملاحظات"</string>
   <string name="team_issues_title">"الملاحظات"</string>
   <string name="team_issue_line">"%1$s، يوم %2$s: %3$s"</string>
   <string name="team_issue_gap">"احتياج مش متغطي"</string>
@@ -45,7 +44,7 @@
   <string name="team_auto_rules">"التوزيع بيمشي على القواعد دي. مفيش حاجة هتتكتب غير لما تطبّق:"</string>
   <string name="team_auto_go">"كمّل"</string>
   <string name="team_auto_none">"مفيش حاجة تتضاف"</string>
-  <string name="team_preview_info">"مقترح: %1$s خانة. احتياج لسه مش متغطي: %2$s."</string>
+  <string name="team_preview_info">"مقترح: %1$s. احتياج لسه مش متغطي: %2$s."</string>
   <string name="team_preview_apply">"طبّق"</string>
   <string name="team_preview_drop">"إلغي"</string>
   <string name="team_undo_none">"مفيش حاجة ترجع"</string>
@@ -80,4 +79,12 @@
   <string name="team_staff_restore">"رجّعه"</string>
   <string name="team_staff_deactivate_q">"هتتشال من الجدول والتوزيع، وشيفتاتها القديمة تفضل محفوظة. نكمل؟"</string>
   <string name="team_key">"D صباح · N ليل · X ٢٤ ساعة · A ٨–٢ · B ٢–٨ · OFF أوف · LV إجازة"</string>
+  <string name="team_issues_1">"ملاحظة واحدة"</string>
+  <string name="team_issues_2">"ملاحظتين"</string>
+  <string name="team_issues_few">"%1$s ملاحظات"</string>
+  <string name="team_issues_many">"%1$s ملاحظة"</string>
+  <string name="team_cells_1">"خانة واحدة"</string>
+  <string name="team_cells_2">"خانتين"</string>
+  <string name="team_cells_few">"%1$s خانات"</string>
+  <string name="team_cells_many">"%1$s خانة"</string>
 </resources>

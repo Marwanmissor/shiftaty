@@ -336,7 +336,7 @@ final class TenScreen {
         for (int i = 0; i < r.size() && i < max; i++) {
             int[] x = r.get(i);
             box.addView(text(Loc.f(R.string.ten_run_line, dateText(ks.get(x[0])),
-                    dateText(ks.get(x[0] + x[1] - 1)), MainActivity.ar(x[1]))));
+                    dateText(ks.get(x[0] + x[1] - 1)), DataLayer.daysWord(x[1]))));
         }
     }
 
@@ -404,7 +404,7 @@ final class TenScreen {
                 col.addView(st);
             } else if (TenStore.flagged(left)) {
                 TextView st = muted(Loc.s(R.string.ten_doc_soon) + " · "
-                        + Loc.f(R.string.ten_doc_left, MainActivity.ar((int) left)));
+                        + (left == 0 ? Loc.s(R.string.ten_doc_today) : Loc.f(R.string.ten_doc_left, DataLayer.daysWord((int) left))));
                 st.setTextColor(UiKit.AMBER);
                 col.addView(st);
             }

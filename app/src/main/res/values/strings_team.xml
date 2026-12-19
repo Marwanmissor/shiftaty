@@ -23,7 +23,6 @@
   <string name="team_staff_empty">"Add staff first"</string>
   <string name="team_cell_title">"%1$s, day %2$s"</string>
   <string name="team_issues_none">"No notes this month"</string>
-  <string name="team_issues_count">"%1$s notes"</string>
   <string name="team_issues_title">"Notes"</string>
   <string name="team_issue_line">"%1$s, day %2$s: %3$s"</string>
   <string name="team_issue_gap">"Need not covered"</string>
@@ -45,7 +44,7 @@
   <string name="team_auto_rules">"The plan follows these checks. Nothing is written until you apply it:"</string>
   <string name="team_auto_go">"Continue"</string>
   <string name="team_auto_none">"Nothing to add"</string>
-  <string name="team_preview_info">"Proposed: %1$s cells. Needs still uncovered: %2$s."</string>
+  <string name="team_preview_info">"Proposed: %1$s. Needs still uncovered: %2$s."</string>
   <string name="team_preview_apply">"Apply"</string>
   <string name="team_preview_drop">"Discard"</string>
   <string name="team_undo_none">"Nothing to undo"</string>
@@ -80,4 +79,12 @@
   <string name="team_staff_restore">"Bring back"</string>
   <string name="team_staff_deactivate_q">"She leaves the grid and the auto-fill; her earlier shifts stay saved. Continue?"</string>
   <string name="team_key">"D day · N night · X 24 h · A 8-2 · B 2-8 · OFF off · LV leave"</string>
+  <string name="team_issues_1">"%1$s note"</string>
+  <string name="team_issues_2">"%1$s notes"</string>
+  <string name="team_issues_few">"%1$s notes"</string>
+  <string name="team_issues_many">"%1$s notes"</string>
+  <string name="team_cells_1">"%1$s cell"</string>
+  <string name="team_cells_2">"%1$s cells"</string>
+  <string name="team_cells_few">"%1$s cells"</string>
+  <string name="team_cells_many">"%1$s cells"</string>
 </resources>

@@ -602,7 +602,7 @@
   <string name="roster_end_of">"End hour of %1$s"</string>
   <string name="restore_interrupted">"The restore was cut off before it finished, so your roster and settings are back exactly as they were before it."</string>
   <string name="roster_n">"Roster %1$s"</string>
-  <string name="sb_hosp_records">"No room for another hospital on this phone (ten across all rosters). Delete one you no longer need first."</string>
+  <string name="sb_hosp_records">"No room for another hospital on this phone. Delete one you no longer need first."</string>
   <string name="roster_pick">"Rosters"</string>
   <string name="roster_hosp_count">"%1$s hospitals"</string>
   <string name="roster_now">"Now showing %1$s"</string>
