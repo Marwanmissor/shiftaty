@@ -66,7 +66,7 @@
   <string name="team_qr_note">"ده مش كود تحميل التطبيق"</string>
   <string name="team_qr_too_big">"التفاصيل أكتر من اللازم لكود QR واحد"</string>
   <string name="team_import_title">"استيراد Excel"</string>
-  <string name="team_import_info">"خانات متطابقة: %1$s. موظفين جداد: %2$s. خانات مش مفهومة: %3$s."</string>
+  <string name="team_import_info">"الشهر: %1$s. خانات متطابقة: %2$s. موظفين جداد: %3$s. خانات مش مفهومة: %4$s."</string>
   <string name="team_import_new">"أسماء جديدة (هتتضاف كموظفين):"</string>
   <string name="team_import_bad">"مش مقروءة (هتفضل زي ما هي):"</string>
   <string name="team_import_none">"مفيش حاجة مقروءة في الملف ده"</string>

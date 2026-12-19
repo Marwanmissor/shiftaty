@@ -133,7 +133,11 @@ final class TenScreen {
     private void dial(String raw) {
         String d = TenStore.dialable(raw);
         if (d.length() == 0) return;
-        a.startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + d)));
+        try {
+            a.startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + d)));
+        } catch (android.content.ActivityNotFoundException e) {
+            // a device with no dialer: nothing to open, and the number stays on the screen to copy
+        }
     }
 
     private android.content.SharedPreferences prefs() {
@@ -516,8 +520,14 @@ final class TenScreen {
             ins.add(e);
             if (mins > 0) {
                 int[] nx = TenStore.nextShift(ks, m, h, 0);
+                // a shift that already started today is not a departure he can still make: skip it the way the
+                // Today screen's next-shift line does, and print the day so the time is never read as today's
+                Calendar nw = a.today();
+                int nowMin = nw.get(Calendar.HOUR_OF_DAY) * 60 + nw.get(Calendar.MINUTE);
+                while (nx != null && nx[0] == 0 && ShiftStore.START_MIN[nx[1]] <= nowMin) nx = TenStore.nextShift(ks, m, h, 1);
                 String line = nx == null ? Loc.s(R.string.ten_trav_none)
-                        : Loc.f(R.string.ten_leave_at, clock(TenStore.departMin(ShiftStore.START_MIN[nx[1]], mins)));
+                        : Loc.f(R.string.ten_leave_at, clock(TenStore.departMin(ShiftStore.START_MIN[nx[1]], mins)),
+                                dateText(ks.get(nx[0])));
                 box.addView(muted(line));
             }
         }

@@ -58,7 +58,7 @@
   <string name="ten_duty_hosp">"المستشفى"</string>
   <string name="ten_trav_title">"اتحرك إمتى"</string>
   <string name="ten_trav_min">"دقايق المشوار"</string>
-  <string name="ten_leave_at">"اتحرك %1$s"</string>
+  <string name="ten_leave_at">"اتحرك %1$s يوم %2$s"</string>
   <string name="ten_trav_none">"مفيش شيفت جاي في المستشفى ده"</string>
   <string name="ten_am">"ص"</string>
   <string name="ten_pm">"م"</string>

@@ -276,7 +276,10 @@ final class Xlsx {
                     if ("v".equals(n) || "t".equals(n)) {
                         capture = false;
                     } else if ("c".equals(n) && val != null) {
-                        place(rows, ref, resolve(type, val.toString(), sst));
+                        // an empty styled cell is still a cell, and a sheet is written with them far past the last
+                        // real value: it says nothing, so it must not trip the row or column limits
+                        String cell = resolve(type, val.toString(), sst);
+                        if (cell != null && !cell.isEmpty()) place(rows, ref, cell);
                         val = null;
                     }
                 }

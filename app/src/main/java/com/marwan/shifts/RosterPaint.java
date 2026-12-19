@@ -53,9 +53,11 @@ final class RosterPaint {
         Calendar ps = a.periodStart(), pe = a.periodEnd(), td = a.today();
         Model m = new Model();
         m.title = a.exportTitle();
-        m.sub = ps.get(Calendar.DAY_OF_MONTH) + " " + UiKit.MONTHS[ps.get(Calendar.MONTH)] + " - "
-                + pe.get(Calendar.DAY_OF_MONTH) + " " + UiKit.MONTHS[pe.get(Calendar.MONTH)] + " " + pe.get(Calendar.YEAR);
-        m.date = td.get(Calendar.DAY_OF_MONTH) + " " + UiKit.MONTHS[td.get(Calendar.MONTH)] + " " + td.get(Calendar.YEAR);
+        m.sub = DataLayer.unitNum(ps.get(Calendar.DAY_OF_MONTH)) + " " + UiKit.MONTHS[ps.get(Calendar.MONTH)] + " - "
+                + DataLayer.unitNum(pe.get(Calendar.DAY_OF_MONTH)) + " " + UiKit.MONTHS[pe.get(Calendar.MONTH)] + " "
+                + DataLayer.unitNum(pe.get(Calendar.YEAR));
+        m.date = DataLayer.unitNum(td.get(Calendar.DAY_OF_MONTH)) + " " + UiKit.MONTHS[td.get(Calendar.MONTH)] + " "
+                + DataLayer.unitNum(td.get(Calendar.YEAR));
         m.legend = ExportLayer.legend();
         m.wishes = a.reqMode;
         m.lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
@@ -162,7 +164,7 @@ final class RosterPaint {
             p.setStyle(Paint.Style.FILL); p.setFakeBoldText(false); p.setColor(ink);
             p.setTextAlign(rtl ? Paint.Align.RIGHT : Paint.Align.LEFT);
             float nx = rtl ? cx1 - 4 * u : cx0 + 4 * u;
-            text(cv, p, String.valueOf(d.dom), nx, cy0 + 9 * u, cellW * 0.4f, 9 * u);
+            text(cv, p, DataLayer.unitNum(d.dom), nx, cy0 + 9 * u, cellW * 0.4f, 9 * u);
             p.setTextAlign(Paint.Align.CENTER);
             int n = d.shifts.size();
             if (n == 0) continue;
@@ -294,7 +296,7 @@ final class RosterPaint {
 
     /** Draws text centred on cx, shrinking until it fits maxW, with Latin digits as the page prints them. */
     private static void text(Canvas cv, Paint p, String t, float cx, float cy, float maxW, float size) {
-        String s = Extras.latinDigits(t == null ? "" : t);
+        String s = t == null ? "" : t;
         p.setTextSize(size);
         while (p.measureText(s) > maxW && size > 4) { size -= 0.5f; p.setTextSize(size); }
         cv.drawText(s, cx, cy + size * 0.35f, p);

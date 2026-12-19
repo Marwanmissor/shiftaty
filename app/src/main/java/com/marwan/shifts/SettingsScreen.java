@@ -846,6 +846,7 @@ class SettingsScreen {
         LinearLayout cc = card();
         cc.addView(head(Glyphs.CYCLE, Loc.s(R.string.sb_cycle), null, UiKit.MUTED));
         final EditText sd = a.field(MainActivity.ar(a.startDay()), true);
+        sd.setHint(Loc.s(R.string.cycle_day_hint));
         cc.addView(a.valueRow(Loc.s(R.string.s58s), sd));
         sd.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
@@ -862,6 +863,7 @@ class SettingsScreen {
         // is what the board card calls مفتوح, and a 0 in the box read like a real limit
         final double wl0 = a.weekLimitShifts(h);
         final EditText wl = a.field(wl0 > 0 ? DataLayer.unitNum(wl0) : "", true);
+        wl.setHint(Loc.s(R.string.week_open));
         cc.addView(a.valueRow(Loc.s(R.string.s59s), wl));
         wl.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {}

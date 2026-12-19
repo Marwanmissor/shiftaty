@@ -332,7 +332,14 @@ abstract class DataLayer extends UiKit {
     }
     /** «حضرت ٧ من ٢١ شيفت في الروستر»: attended over the roster, one hospital, no target in it. */
     static String attendedLine(Attendance at) {
+        // no roster at all is a state of its own: «٠ من ٠» reads as a real count of nothing
+        if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
         return Loc.f(R.string.att_line, unitNum(at.attended), shiftsCount(at.roster));
+    }
+    /** The same comparison as a bare pair, «٤ من ١١»: what the Statistics row prints, and the card's short form. */
+    static String attendedOf(Attendance at) {
+        if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
+        return Loc.f(R.string.stat_of, unitNum(at.attended), unitNum(at.roster));
     }
     /**
      * The separate line that compares the roster with the target. It says the roster carries more or fewer shifts

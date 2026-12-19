@@ -59,8 +59,13 @@ final class TenStore {
     static List<int[]> runs(List<String> days, Map<String, List<int[]>> m, int mode) {
         List<int[]> out = new ArrayList<>();
         int start = -1;
+        // days after the last one anybody entered are not days off: they are days not written yet, and counting
+        // them turns an empty next month into the longest rest of the year
+        int lastEntered = -1;
+        if (mode == MODE_FREE) for (int i = 0; i < days.size(); i++) if (m.get(days.get(i)) != null) lastEntered = i;
         for (int i = 0; i <= days.size(); i++) {
-            boolean on = i < days.size() && dayHas(m.get(days.get(i)), mode);
+            boolean on = i < days.size() && dayHas(m.get(days.get(i)), mode)
+                    && (mode != MODE_FREE || i <= lastEntered);
             if (on && start < 0) start = i;
             if (!on && start >= 0) { out.add(new int[]{start, i - start}); start = -1; }
         }
