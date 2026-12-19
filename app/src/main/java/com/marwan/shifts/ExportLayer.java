@@ -62,8 +62,8 @@ abstract class ExportLayer extends DataLayer {
     String exportTitle() {
         Calendar ps = periodStart(), pe = periodEnd();
         String t = (reqMode ? Loc.s(com.marwan.shifts.R.string.s71) : Loc.s(com.marwan.shifts.R.string.s72));
-        if (startDay() == 1) return t + MONTHS[ps.get(Calendar.MONTH)] + " " + ps.get(Calendar.YEAR);
-        return (reqMode ? Loc.s(com.marwan.shifts.R.string.s73) : Loc.s(com.marwan.shifts.R.string.s74)) + ps.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[ps.get(Calendar.MONTH)] + " - " + pe.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[pe.get(Calendar.MONTH)] + " " + pe.get(Calendar.YEAR);
+        if (startDay() == 1) return t + MONTHS[ps.get(Calendar.MONTH)] + " " + Loc.num(ps.get(Calendar.YEAR));
+        return (reqMode ? Loc.s(com.marwan.shifts.R.string.s73) : Loc.s(com.marwan.shifts.R.string.s74)) + ps.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[ps.get(Calendar.MONTH)] + " - " + pe.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[pe.get(Calendar.MONTH)] + " " + Loc.num(pe.get(Calendar.YEAR));
     }
     /** The roster page is drawn by RosterPaint, the one layout the export and the screen share. PDF keeps the cards column. */
     void drawRoster(android.graphics.Canvas cv, float W, float H) { drawRoster(cv, W, H, true); }
@@ -275,7 +275,13 @@ abstract class ExportLayer extends DataLayer {
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == 80 || req == 81) { new TeamScreen((MainActivity) this).onResult(req, res, data); return; }
+        if (req == 80 || req == 81) {
+            if (res != RESULT_OK || data == null || data.getData() == null) return;
+            TeamScreen ts = new TeamScreen((MainActivity) this);
+            ts.open();   // sets the store and the team, which onResult needs
+            ts.onResult(req, res, data);
+            return;
+        }
         if (req == RosterPhoto.REQ_PICK) { RosterPhoto.onPicked((MainActivity) this, res, data); return; }
         if (req == 78) {
             if (res != RESULT_OK || data == null || data.getData() == null) return;
@@ -331,6 +337,11 @@ abstract class ExportLayer extends DataLayer {
                     if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);
                 } else if (want == 'i') prefs.put(k, clampInt(k, x.getInt("v")));
                 else prefs.put(k, x.getBoolean("v"));
+            }
+            // a track's parent must be a hospital, not another track: drop a link that points at a track
+            for (String k : new java.util.ArrayList<>(prefs.keySet())) {
+                if (!k.matches("hp\\d{1,2}") || !(prefs.get(k) instanceof Integer)) continue;
+                if (prefs.containsKey("hp" + prefs.get(k))) prefs.remove(k);
             }
     }
 

@@ -264,17 +264,6 @@ class Extras {
             box.addView(line(Loc.s(R.string.s112) + MainActivity.ar(s.stc[0]) + Loc.s(R.string.s113) + MainActivity.ar(s.stc[1]) + Loc.s(R.string.s114) + MainActivity.ar(s.stc[2]) + Loc.s(R.string.s116) + MainActivity.ar(s.stc[3]) + Loc.s(R.string.s117) + MainActivity.ar(s.stc[4]), 12, MainActivity.MUTED, false, 12));
         }
     }
-    void statsDialog() {
-        St s = stats();
-        LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.s118), 19, MainActivity.CYAN, true));
-        box.addView(a.tv(periodLabel() + Loc.s(R.string.s119), 12, MainActivity.MUTED, false));
-        statsInto(box, s);
-        final AlertDialog[] d = new AlertDialog[1];
-        box.addView(closeBtn(d), top(14));
-        d[0] = show(box);
-    }
-
     // ---------- compare requests vs actual ----------
     String labelOf(int[] x) { return a.shiftLabel(x); }
     void compareDialog() {
@@ -358,7 +347,7 @@ class Extras {
         for (java.util.Map.Entry<String, Integer> e : bal.entrySet()) {
             int v = e.getValue();
             if (v == 0) continue;
-            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + Loc.s(R.string.s10) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + Loc.s(R.string.s10), 13, v > 0 ? MainActivity.GREEN : MainActivity.AMBER, true, 6));
+            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + UiKit.dayWord(v) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + UiKit.dayWord(-v), 13, v > 0 ? MainActivity.GREEN : MainActivity.AMBER, true, 6));
         }
         LinearLayout dr = new LinearLayout(a);
         final TextView p0 = a.pill(Loc.s(R.string.s132), MainActivity.CYAN, dir[0] == 0), p1 = a.pill(Loc.s(R.string.s133), MainActivity.MAG, dir[0] == 1);
@@ -1022,75 +1011,24 @@ class Extras {
         }
     }
 
-    // ---------- fatigue warnings ----------
-    static boolean fatOpen = false;
+    // ---------- week limit ----------
     static boolean nightType(int kind) { return ShiftStore.nightType(kind); }
     String dl(Calendar c) { return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)]; }
-    View fatigueCard(Calendar ps, Calendar pe) {
-        if (a.reqMode) return null;
-        List<String> w = new ArrayList<>();
-        Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
-        List<List<int[]>> days = new ArrayList<>();
-        List<Calendar> cals = new ArrayList<>();
-        Calendar c = (Calendar) from.clone();
-        while (!c.after(pe)) {
-            List<int[]> l = new ArrayList<>();
-            for (int[] x : a.shiftsOnL("d_", MainActivity.key(c))) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) l.add(x);
-            days.add(l); cals.add((Calendar) c.clone());
-            c.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        for (Fatigue.Warn f : Fatigue.analyze(days)) {
-            if (f.type == Fatigue.REST && f.from == f.to) w.add(Loc.f(R.string.k200, dl(cals.get(f.from))));   // a warning, no figure (decision 1)
-            else if (f.type == Fatigue.REST) w.add(Loc.f(R.string.k201, dl(cals.get(f.from)), dl(cals.get(f.to))));
-            else w.add(Loc.f(R.string.k202, MainActivity.ar(f.value), dl(cals.get(f.from)), dl(cals.get(f.to))));
-        }
-        int clashDays = 0;
-        Calendar cc = (Calendar) ps.clone();
-        while (!cc.after(pe)) { if (a.clashOn(MainActivity.key(cc))) clashDays++; cc.add(Calendar.DAY_OF_MONTH, 1); }
-        if (clashDays > 0) w.add(Loc.s(R.string.clash) + " (" + MainActivity.ar(clashDays) + ")");
-        Calendar ws = (Calendar) ps.clone();
-        ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
-        while (!ws.after(pe)) {
-            int[] hours = new int[DataLayer.MAX_IDS];
-            Calendar d = (Calendar) ws.clone();
-            for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
-                for (int[] x : a.shiftsOnL("d_", MainActivity.key(d)))
-                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
-                        hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
-            int over = overWeekLimit(a, hours);
-            if (over >= 0) w.add(Loc.f(R.string.k203, dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))));
-            ws.add(Calendar.DAY_OF_MONTH, 7);
-        }
-        if (w.isEmpty()) return null;
-        final LinearLayout card = a.card(MainActivity.AMBER);
-        final TextView head = a.tv("", 14, MainActivity.AMBER, true);
-        head.setMinimumHeight(a.dp(48)); head.setGravity(Gravity.CENTER_VERTICAL);
-        final LinearLayout body = new LinearLayout(a); body.setOrientation(LinearLayout.VERTICAL);
-        for (String s : w) { TextView t = a.tv("• " + s, 13, MainActivity.TXT, false); t.setPadding(0, a.dp(3), 0, a.dp(3)); body.addView(t); }
-        final String title =Loc.f(R.string.k62, MainActivity.ar(w.size()));
-        head.setText(title + (fatOpen ? "  ▴" : "  ▾"));
-        body.setVisibility(fatOpen ? View.VISIBLE : View.GONE);
-        head.setOnClickListener(v -> { fatOpen = !fatOpen; body.setVisibility(fatOpen ? View.VISIBLE : View.GONE); head.setText(title + (fatOpen ? "  ▴" : "  ▾")); });
-        card.addView(head); card.addView(body);
-        return card;
-    }
 
     /**
-     * The hospital a week's limit warning belongs to, or -1 when the week is inside the limit. Each hospital's hours
-     * count against that hospital's own limit, so a week split between a 12-hour and a 24-hour hospital is weighed
-     * in shifts of each. With one limit for every hospital, as every limit saved before Beta 1 is, this is exactly
-     * the old check: the week's hours over the limit. The warning goes to the hospital with the most hours that week.
+     * The hospital whose own week is over its own limit, or -1 when no hospital's week is over. Each hospital is
+     * weighed only against its own limit: two hospitals each at 60% of their own limits is not a warning. When more
+     * than one hospital is over its limit, the one with the most hours that week is named.
      */
     static int overWeekLimit(DataLayer a, int[] hours) {
-        double load = 0;
         int top = -1;
         for (int h = 0; h < hours.length; h++) {
             int lim = hours[h] > 0 ? a.weekLimitHours(h) : 0;
             if (lim <= 0) continue;
-            load += (double) hours[h] / lim;
+            if ((double) hours[h] / lim <= 1 + 1e-9) continue;
             if (top < 0 || hours[h] > hours[top]) top = h;
         }
-        return load > 1 + 1e-9 ? top : -1;
+        return top;
     }
 
     // ---------- copy ----------

@@ -42,7 +42,9 @@ abstract class DialogLayer extends ExportLayer {
         box.addView(tv(Loc.s(R.string.s25) + hospName(h), 19, hospText(h), true));
         box.addView(tv(Loc.s(R.string.s26), 12, MUTED, false));
         TargetCount t0 = target(h);
-        final EditText es = field(t0.isSet() ? numLoc(t0.value()) : "", true);
+        // the count as it is stored, not rounded: a fraction such as 50/3 or a small count keeps its value on open
+        final String shown0 = t0.isSet() ? targetText(t0) : "";
+        final EditText es = field(shown0, true);
         box.addView(tv(Loc.s(R.string.target_shifts), 12, MUTED, false));
         box.addView(es, gap());
         box.addView(tv(Loc.s(R.string.target_unit), 12, MUTED, false));
@@ -67,7 +69,8 @@ abstract class DialogLayer extends ExportLayer {
         TextView save = tv(Loc.s(R.string.s27), 15, btnInk(CYAN), true);
         save.setGravity(Gravity.CENTER); save.setBackground(btn(CYAN)); save.setPadding(dp(8), dp(12), dp(8), dp(12));
         save.setOnClickListener(v -> {
-            TargetCount t = TargetCount.parse(es.getText().toString());
+            // a field he never changed saves the count exactly as it was stored, never a rounded copy of it
+            TargetCount t = es.getText().toString().equals(shown0) ? t0 : TargetCount.parse(es.getText().toString());
             if (t == null) { es.setError(Loc.s(R.string.target_bad)); return; }
             setUnit(h, unit[0]);
             setTarget(h, t);
@@ -78,6 +81,12 @@ abstract class DialogLayer extends ExportLayer {
         if (sheet != null) sheet.watchTarget(es);
         // a count he typed and the rotation caught goes back exactly as he left it
         if (typedShifts != null) es.setText(typedShifts);
+    }
+    /** A stored count as the field shows it: exact to twelve places, trailing zeros dropped, in the screen's digits. */
+    String targetText(TargetCount t) {
+        String v = new java.math.BigDecimal(t.num).divide(new java.math.BigDecimal(t.den), 12, java.math.RoundingMode.HALF_EVEN)
+                .stripTrailingZeros().toPlainString();
+        return Loc.en ? v : Extras.arDigits(v.replace(".", Loc.s(R.string.s285)));
     }
     /** The open target sheet's count field, so a rotation can carry what he typed and has not saved. */
     EditText targetShiftsField;
@@ -125,7 +134,14 @@ abstract class DialogLayer extends ExportLayer {
         bg.setStroke(dp(1), UiKit.LINE);
         box.setBackground(bg);
         box.setPadding(dp(18), dp(14), dp(18), dp(18) + insetBottom);
-        final AlertDialog dlg = styledZoom(box, k);
+        // a bottom sheet docked to the foot of the screen: the full width, flush with the bottom edge, not a card that
+        // sizes to its content and floats mid-screen
+        final AlertDialog dlg = styled(box);
+        Window dw = dlg.getWindow();
+        dw.setLayout(-1, -2);
+        WindowManager.LayoutParams dlp = dw.getAttributes();
+        dlp.y = 0;
+        dw.setAttributes(dlp);
         sheet.selection(selKind, selHosp);
         buildDay(box, PatternLearn.cal(k), k, dlg);
         // the sheet is open for exactly as long as its fragment is: the fragment clears this when it goes
@@ -258,98 +274,87 @@ abstract class DialogLayer extends ExportLayer {
             box.addView(kr);
         }
 
-        // the shift already on the day: its time, its marks, its nap, and the way to remove it
-        if (!l.isEmpty()) {
-            final int[] s0 = l.get(0);
-            if (!off(s0[0])) {
-                LinearLayout tr = new LinearLayout(this);
-                tr.setGravity(Gravity.CENTER_VERTICAL);
-                tr.setPadding(0, dp(14), 0, 0);
-                String times = "\u202A" + TodayScreen.hhmm(ShiftStore.START_MIN[s0[0]]) + " \u2013 " + TodayScreen.hhmm(ShiftStore.END_MIN[s0[0]]) + "\u202C";
-                TextView tt = tv(Loc.s(R.string.day_time) + times, T_SMALL, TXT, true);
-                tt.setMaxLines(1);
-                tr.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
-                TextView del = tv(Loc.s(R.string.s31), T_MICRO, 0xFFFF5470, true);
-                del.setPadding(dp(10), dp(8), dp(4), dp(8));
-                del.setOnClickListener(v -> {
-                    undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
-                    delNote(k, s0); l.remove(0); saveShifts(k, l); render(); buildDay(box, d, k, dlg);
-                });
-                tr.addView(del);
-                box.addView(tr);
-                final int cur = s0.length > 2 ? s0[2] : 0;
-                LinearLayout mr = new LinearLayout(this);
-                mr.setPadding(0, dp(8), 0, 0);
-                for (int q = 0; q < MainActivity.ST_NAME.length; q++) {
-                    final int fq = q;
-                    TextView sb3 = sheetChip(ST_NAME[q], ShiftStore.has(cur, ShiftStore.ST_BIT[q]), ST_COL[q]);
-                    sb3.setTextSize(T_MICRO - 1);
-                    sb3.setContentDescription(ST_NAME[q]);
-                    sb3.setOnClickListener(v -> {
-                        int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
-                        l.set(0, new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1});
-                        saveShifts(k, l);
-                        render();
-                        if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
-                        else buildDay(box, d, k, dlg);
-                    });
-                    LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1);
-                    mlp.setMarginStart(dp(2)); mlp.setMarginEnd(dp(2));
-                    mr.addView(sb3, mlp);
-                }
-                box.addView(mr);
-                if (ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) {
-                    String nt1 = note(k, s0);
-                    TextView nv = tv(Loc.s(R.string.s32) + (nt1.length() > 0 ? nt1 : Loc.s(R.string.s33)), 12, 0xFFFF5470, false);
-                    box.addView(nv);
-                }
-                // the nap card: what the shift carries, the way the sheet draws it
-                if (ShiftStore.napAllowed(s0[0])) {
-                    LinearLayout nc = new LinearLayout(this);
-                    nc.setOrientation(LinearLayout.VERTICAL);
-                    // a paper card with its hairline, the same card as everything else on the sheet
-                    nc.setBackground(box(CARD, LINE, M.radius));
-                    nc.setPadding(dp(12), dp(10), dp(12), dp(12));
-                    LinearLayout.LayoutParams nclp = new LinearLayout.LayoutParams(-1, -2);
-                    nclp.topMargin = dp(12);
-                    nc.setLayoutParams(nclp);
-                    nc.addView(tv(Loc.s(R.string.nap_card_title), T_MICRO, MUTED, true));
-                    final int cn = ShiftStore.napOf(s0);
-                    LinearLayout nr = new LinearLayout(this);
-                    nr.setPadding(0, dp(8), 0, 0);
-                    String[] nl = {Loc.s(R.string.nap_none), Loc.s(R.string.nap_window_1), Loc.s(R.string.nap_window_2)};
-                    for (int q = 0; q < 3; q++) {
-                        final int nq2 = q - 1;
-                        TextView nb = sheetChip(nl[q], cn == nq2 || (cn < 0 && nq2 < 0), nq2 < 0 ? MUTED : CYAN);
-                        nb.setContentDescription(nl[q]);
-                        nb.setOnClickListener(v -> {
-                            l.set(0, ShiftStore.withNap(s0, nq2));
-                            saveShifts(k, l); render(); buildDay(box, d, k, dlg);
-                        });
-                        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
-                        nlp.setMarginStart(dp(3)); nlp.setMarginEnd(dp(3));
-                        nr.addView(nb, nlp);
-                    }
-                    nc.addView(nr);
-                    box.addView(nc);
-                }
+        // every shift on the day gets its own line, its delete, and for a work shift its own marks and nap card, so a
+        // second shift at another hospital is marked on its own and never through the first one's chips
+        for (int si = 0; si < l.size(); si++) {
+            final int fi = si;
+            final int[] s0 = l.get(si);
+            LinearLayout tr = new LinearLayout(this);
+            tr.setGravity(Gravity.CENTER_VERTICAL);
+            tr.setPadding(0, dp(si == 0 ? 14 : 8), 0, 0);
+            TextView tt;
+            if (si == 0 && !off(s0[0])) {
+                String times = "‪" + TodayScreen.hhmm(ShiftStore.START_MIN[s0[0]]) + " – " + TodayScreen.hhmm(ShiftStore.END_MIN[s0[0]]) + "‬";
+                tt = tv(Loc.s(R.string.day_time) + times, T_SMALL, TXT, true);
+            } else {
+                tt = tv("● " + (off(s0[0]) ? KIND_NAME[s0[0]] : KIND_NAME[s0[0]] + " (" + ar(KIND_HOURS[s0[0]]) + Loc.s(R.string.s30) + hospName(s0[1])), si == 0 ? T_SMALL : 14, scText(s0), true);
             }
-            // a second shift on the same day keeps its own line, so nothing the app allows becomes invisible
-            for (int i = 1; i < l.size(); i++) {
-                final int fi = i; final int[] s = l.get(i);
-                LinearLayout row = new LinearLayout(this);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(0, dp(8), 0, 0);
-                TextView t = tv("\u25cf " + (off(s[0]) ? KIND_NAME[s[0]] : KIND_NAME[s[0]] + " (" + ar(KIND_HOURS[s[0]]) + Loc.s(R.string.s30) + hospName(s[1])), 14, scText(s), true);
-                row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-                TextView del = tv(Loc.s(R.string.s31), 13, 0xFFFF5470, true);
-                del.setPadding(dp(12), dp(6), dp(12), dp(6));
-                del.setOnClickListener(v -> {
-                    undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
-                    delNote(k, s); l.remove(fi); saveShifts(k, l); render(); buildDay(box, d, k, dlg);
+            tt.setMaxLines(1);
+            tr.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView del = tv(Loc.s(R.string.s31), si == 0 ? T_MICRO : 13, 0xFFFF5470, true);
+            del.setPadding(dp(10), dp(8), dp(4), dp(8));
+            del.setOnClickListener(v -> {
+                undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
+                delNote(k, s0); l.remove(fi); saveShifts(k, l); render(); buildDay(box, d, k, dlg);
+            });
+            tr.addView(del);
+            box.addView(tr);
+            if (off(s0[0])) continue;
+            final int cur = s0.length > 2 ? s0[2] : 0;
+            LinearLayout mr = new LinearLayout(this);
+            mr.setPadding(0, dp(8), 0, 0);
+            for (int q = 0; q < MainActivity.ST_NAME.length; q++) {
+                final int fq = q;
+                TextView sb3 = sheetChip(ST_NAME[q], ShiftStore.has(cur, ShiftStore.ST_BIT[q]), ST_COL[q]);
+                sb3.setTextSize(T_MICRO - 1);
+                sb3.setContentDescription(ST_NAME[q]);
+                sb3.setOnClickListener(v -> {
+                    int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
+                    l.set(fi, new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1});
+                    saveShifts(k, l);
+                    render();
+                    if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
+                    else buildDay(box, d, k, dlg);
                 });
-                row.addView(del);
-                box.addView(row);
+                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1);
+                mlp.setMarginStart(dp(2)); mlp.setMarginEnd(dp(2));
+                mr.addView(sb3, mlp);
+            }
+            box.addView(mr);
+            if (ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) {
+                String nt1 = note(k, s0);
+                TextView nv = tv(Loc.s(R.string.s32) + (nt1.length() > 0 ? nt1 : Loc.s(R.string.s33)), 12, 0xFFFF5470, false);
+                box.addView(nv);
+            }
+            // the nap card: what the shift carries, the way the sheet draws it
+            if (ShiftStore.napAllowed(s0[0])) {
+                LinearLayout nc = new LinearLayout(this);
+                nc.setOrientation(LinearLayout.VERTICAL);
+                // a paper card with its hairline, the same card as everything else on the sheet
+                nc.setBackground(box(CARD, LINE, M.radius));
+                nc.setPadding(dp(12), dp(10), dp(12), dp(12));
+                LinearLayout.LayoutParams nclp = new LinearLayout.LayoutParams(-1, -2);
+                nclp.topMargin = dp(12);
+                nc.setLayoutParams(nclp);
+                nc.addView(tv(Loc.s(R.string.nap_card_title), T_MICRO, MUTED, true));
+                final int cn = ShiftStore.napOf(s0);
+                LinearLayout nr = new LinearLayout(this);
+                nr.setPadding(0, dp(8), 0, 0);
+                String[] nl = {Loc.s(R.string.nap_none), Loc.s(R.string.nap_window_1), Loc.s(R.string.nap_window_2)};
+                for (int q = 0; q < 3; q++) {
+                    final int nq2 = q - 1;
+                    TextView nb = sheetChip(nl[q], cn == nq2 || (cn < 0 && nq2 < 0), nq2 < 0 ? MUTED : CYAN);
+                    nb.setContentDescription(nl[q]);
+                    nb.setOnClickListener(v -> {
+                        l.set(fi, ShiftStore.withNap(s0, nq2));
+                        saveShifts(k, l); render(); buildDay(box, d, k, dlg);
+                    });
+                    LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
+                    nlp.setMarginStart(dp(3)); nlp.setMarginEnd(dp(3));
+                    nr.addView(nb, nlp);
+                }
+                nc.addView(nr);
+                box.addView(nc);
             }
         }
 
@@ -400,6 +405,22 @@ abstract class DialogLayer extends ExportLayer {
     /** Save: write the selected hospital and shift type, and change nothing when that is already on the day. */
     void saveDay(String k, List<int[]> l, AlertDialog dlg) {
         final int ak = selKind, ah = off(selKind) ? 0 : selHosp;
+        // an Off day saved as Off again is cleared; re-picking a work shift that is already there stays a no-op
+        if (off(ak)) {
+            boolean hadOff = false;
+            for (int[] x : l) if (off(x[0])) hadOff = true;
+            if (hadOff) {
+                final java.util.LinkedHashMap<String, String> sn0 = snapDays(java.util.Collections.singletonList(k));
+                for (int i = l.size() - 1; i >= 0; i--) if (off(l.get(i)[0])) { delNote(k, l.get(i)); l.remove(i); }
+                saveShifts(k, l);
+                picked = false;
+                render();
+                bumpDay(k);
+                showUndo(Loc.s(R.string.s39), () -> restoreSnap(sn0, java.util.Collections.singletonList(k)));
+                dlg.dismiss();
+                return;
+            }
+        }
         boolean same = false;
         for (int[] x : l) if (x[0] == ak && (off(ak) || x[1] == ah)) same = true;
         if (!same) {
@@ -469,7 +490,8 @@ abstract class DialogLayer extends ExportLayer {
         TextView save = tv(Loc.s(R.string.s27), 17, btnInk(0xFFFF5470), true);
         save.setGravity(Gravity.CENTER); save.setBackground(btn(0xFFFF5470)); save.setPadding(dp(8), dp(14), dp(8), dp(14));
         save.setOnClickListener(v -> {
-            String t = e.getText().toString().replace(",", " ").replace("~", " ").trim();
+            // the note is kept as he typed it: a comma or a tilde in «50,000» is part of the amount
+            String t = e.getText().toString().trim();
             setNote(k, s, t);
             dlg.dismiss(); render(); dayDialog(d);
         });
@@ -477,16 +499,18 @@ abstract class DialogLayer extends ExportLayer {
         dlg.show();
         dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92), -2);
     }
-    void repeatDialog(final Calendar d) {
+    void repeatDialog(final Calendar d) { repeatDialog(d, "3"); }
+    /** The repeat sheet with its count as he typed it, so a picker that closes and reopens it keeps that number. */
+    void repeatDialog(final Calendar d, final String typedCount) {
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.s(R.string.s43), 19, CYAN, true));
-        pickers(box, new Runnable() { public void run() { dlg.dismiss(); repeatDialog(d); } });
+        final EditText nEt = field(typedCount, true);
+        pickers(box, new Runnable() { public void run() { dlg.dismiss(); repeatDialog(d, nEt.getText().toString()); } });
         LinearLayout rp = new LinearLayout(this);
         rp.setGravity(Gravity.CENTER_VERTICAL);
         rp.setPadding(0, dp(10), 0, 0);
         rp.addView(tv(Loc.s(R.string.s44), 14, TXT, false));
-        final EditText nEt = field("3", true);
         nEt.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(dp(60), -2); nl.setMargins(dp(8), 0, dp(8), 0);
         rp.addView(nEt, nl);
@@ -512,7 +536,7 @@ abstract class DialogLayer extends ExportLayer {
             } catch (RuntimeException bx) { batchFail(); throw bx; } finally { endBatch(); }
             syncOut();
             render(); dlg.dismiss();
-            showUndo(Loc.s(R.string.s47) + ar(tk.size()) + Loc.s(R.string.s10), () -> restoreSnap(snap, tk));
+            showUndo(Loc.s(R.string.s47) + ar(tk.size()) + UiKit.dayWord(tk.size()), () -> restoreSnap(snap, tk));
         });
         box.addView(go, gl);
         dlg.show();
@@ -527,9 +551,9 @@ abstract class DialogLayer extends ExportLayer {
     }
     void buildBulk(final LinearLayout box, final AlertDialog dlg) {
         box.removeAllViews();
-        box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + Loc.s(R.string.s10), 19, CYAN, true));
+        box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + UiKit.dayWord(selected.size()), 19, CYAN, true));
         pickers(box, new Runnable() { public void run() { buildBulk(box, dlg); } });
-        TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + Loc.s(R.string.s10), 17, btnInk(CYAN), true);
+        TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + UiKit.dayWord(selected.size()), 17, btnInk(CYAN), true);
         add.setGravity(Gravity.CENTER);
         add.setBackground(btn(CYAN));
         add.setPadding(dp(8), dp(14), dp(8), dp(14));
@@ -546,7 +570,7 @@ abstract class DialogLayer extends ExportLayer {
             } catch (RuntimeException bx) { batchFail(); throw bx; } finally { endBatch(); }
             syncOut();
             selected.clear(); selMode = false; dlg.dismiss(); render();
-            showUndo(Loc.s(R.string.s50) + ar(tk.size()) + Loc.s(R.string.s10), () -> restoreSnap(snap, tk));
+            showUndo(Loc.s(R.string.s50) + ar(tk.size()) + UiKit.dayWord(tk.size()), () -> restoreSnap(snap, tk));
         });
         box.addView(add, ap);
     }

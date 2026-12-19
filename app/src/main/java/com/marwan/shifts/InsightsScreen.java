@@ -44,7 +44,7 @@ class InsightsScreen extends Screen {
         while (!c.after(pe)) {
             String k = MainActivity.key(c);
             for (int[] x : a.shiftsOnL("d_", k)) {
-                if (ShiftStore.off(x[0])) continue;
+                if (ShiftStore.off(x[0]) || (x.length > 2 && ShiftStore.noWork(x[2]))) continue;
                 long st = TodayScreen.at(c, ShiftStore.START_MIN[x[0]]);
                 long en = TodayScreen.at(c, ShiftStore.END_MIN[x[0]]);
                 if (en <= st) en += 24 * 60 * 60 * 1000L;             // a night shift ends the next morning
