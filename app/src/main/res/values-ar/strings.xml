@@ -211,11 +211,6 @@
   <string name="s41">"نوع الشيفت"</string>
   <string name="s42">"سبب الخصم"</string>
   <string name="day_time">"الوقت: "</string>
-  <string name="s43">"تكرار الشيفت"</string>
-  <string name="s44">"كرر كل"</string>
-  <string name="s45">"يوم لحد آخر الدورة"</string>
-  <string name="s46">"↻ كرر"</string>
-  <string name="s47">"اتكرر على "</string>
   <string name="s48">"شيفت لـ "</string>
   <string name="s49">"حفظ على "</string>
   <string name="s50">"اتضاف على "</string>
@@ -384,8 +379,6 @@
   <string name="ics_sub">"ابعت الشيفتات لتقويم تليفونك"</string>
   <string name="ics_share">"ضيف الروستر للتقويم"</string>
   <string name="ics_empty">"مفيش شيفتات تتبعت في الدورة دي والجاية"</string>
-  <string name="att_title">"الحضور"</string>
-  <string name="att_tap">"دوس عشان تسجّل النهاردة"</string>
   <string name="range_fmt">"%1$s ← %2$s"</string>
   <string name="smart_fill">"املأ الأيام الفاضية فقط"</string>
   <string name="smart_fill_none">"مفيش أيام فاضية قابلة للتعديل في الفترة دي"</string>

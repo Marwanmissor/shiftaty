@@ -495,49 +495,6 @@ abstract class DialogLayer extends ExportLayer {
         dlg.show();
         dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
-    void repeatDialog(final Calendar d) { repeatDialog(d, "3"); }
-    /** The repeat sheet with its count as he typed it, so a picker that closes and reopens it keeps that number. */
-    void repeatDialog(final Calendar d, final String typedCount) {
-        final LinearLayout box = dialogBox();
-        final AlertDialog dlg = styled(box);
-        box.addView(tv(Loc.s(R.string.s43), 19, CYAN, true));
-        final EditText nEt = field(typedCount, true);
-        pickers(box, new Runnable() { public void run() { dlg.dismiss(); repeatDialog(d, nEt.getText().toString()); } });
-        LinearLayout rp = new LinearLayout(this);
-        rp.setGravity(Gravity.CENTER_VERTICAL);
-        rp.setPadding(0, dp(10), 0, 0);
-        rp.addView(tv(Loc.s(R.string.s44), 14, TXT, false));
-        nEt.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(dp(60), -2); nl.setMargins(dp(8), 0, dp(8), 0);
-        rp.addView(nEt, nl);
-        rp.addView(tv(Loc.s(R.string.s45), 14, TXT, false));
-        box.addView(rp);
-        TextView go = tv(Loc.s(R.string.s46), 15, btnInk(CYAN), true);
-        go.setGravity(Gravity.CENTER); go.setBackground(btn(CYAN)); go.setPadding(dp(8), dp(12), dp(8), dp(12));
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2); gl.topMargin = dp(10);
-        go.setOnClickListener(v -> {
-            int n = 3;
-            try { n = Integer.parseInt(SettingsScreen.plainDigits(nEt.getText().toString()).trim()); } catch (Exception ignored) {}
-            if (n < 1) n = 1;
-            int kind = selKind, hosp = off(selKind) ? 0 : selHosp;
-            Calendar e = periodEnd();
-            final List<String> tk = new ArrayList<>();
-            for (Calendar c2 = (Calendar) d.clone(); !c2.after(e); c2.add(Calendar.DAY_OF_MONTH, n)) tk.add(key(c2));
-            final java.util.LinkedHashMap<String, String> snap = snapDays(tk);
-            beginBatch(); try {
-            for (String kk : tk) {
-                List<int[]> ll = shiftsOn(kk);
-                putShift(kk, ll, kind, hosp); saveShifts(kk, ll, false);
-            }
-            } catch (RuntimeException bx) { batchFail(); throw bx; } finally { endBatch(); }
-            syncOut();
-            render(); dlg.dismiss();
-            showUndo(Loc.s(R.string.s47) + ar(tk.size()) + UiKit.dayWord(tk.size()), () -> restoreSnap(snap, tk));
-        });
-        box.addView(go, gl);
-        dlg.show();
-        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
-    }
     void bulkDialog() {
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
