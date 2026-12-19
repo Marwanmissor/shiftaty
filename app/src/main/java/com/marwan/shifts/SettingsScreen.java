@@ -334,10 +334,12 @@ class SettingsScreen {
 
         c.addView(rowLine());
 
-        // the lock: the row only opens the PIN sheet, because turning it on or off is never one tap
+        // the lock: his fingerprint, or the phone's own screen lock — nothing of the app's own. On a phone with
+        // neither set up the row says so and cannot be turned on, rather than falling back to something weaker
         boolean locked = AppLock.enabled(a.sp);
+        boolean canLock = locked || AppLock.available(a);
         c.addView(sheetRow(Loc.s(R.string.lock_row),
-                Loc.s(locked ? R.string.lock_on : R.string.lock_off), chevron(),
+                Loc.s(locked ? R.string.lock_on : canLock ? R.string.lock_off : R.string.lock_off_none), chevron(),
                 () -> new AppLock(a).toggle()));
 
         c.addView(rowLine());

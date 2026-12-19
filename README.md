@@ -141,8 +141,9 @@
 - **الأذكار:** «حصن المسلم من أذكار الكتاب والسنة» للشيخ سعيد بن علي بن وهف القحطاني، من موقع دار الإسلام
   (islamhouse.com). النص زي ما هو: كل ذكر بين قوسين الكتاب وتحته التخريج اللي الكتاب بيذكره، 132 فصل
   و265 ذكر. المصدر وكل حرف اتصلّح أثناء النقل مكتوبين في [docs/azkar-source.md](docs/azkar-source.md).
-- **قفل التطبيق:** اختياري، برقم سري من 4 لـ6 أرقام. بيغطي التطبيق كله وبيطلب الرقم كل مرة ترجع له.
-  الرقم نفسه مش بيتخزن، المخزّن بصمة PBKDF2 بملح عشوائي لكل جهاز. بيتشغّل ويتقفل من الإعدادات، ومابيمنعكش
+- **قفل التطبيق:** اختياري، ببصمتك أو بقفل الموبايل بتاعك — زي واتساب. بيغطي التطبيق كله وبيطلب منك
+  كل مرة ترجع له. التطبيق نفسه مش بيعرف ولا بيخزن أي سر: الموبايل هو اللي بيرد. لو الموبايل مافيهوش
+  بصمة ولا قفل شاشة، القفل مابيتشغّلش ومابيقفلش عليك حاجة. بيتشغّل ويتقفل من الإعدادات، ومابيمنعكش
   من النسخة الاحتياطية ولا من الاسترجاع.
 - شروط استخدام النصوص والخطوط في [NOTICE.md](NOTICE.md).
 
@@ -216,7 +217,7 @@ Shiftaty is an Android roster app for nurses working in more than one hospital.
 One roster, separate targets and colors per hospital, and every hour counted.
 It tracks attendance, reminders, warnings, leaves, swaps, and exports.
 No account and no server of its own. The only network calls are a GitHub release check and Cairo prayer times, twice a day; no roster data is sent. Android Auto Backup is off.
-It also carries the Quran (Tanzil's Uthmani text, unchanged, credited and linked), Hisn al-Muslim's azkar (from IslamHouse, with each dhikr's reference, credited and linked), and an optional PIN lock that stores only a salted PBKDF2 hash.
+It also carries the Quran (Tanzil's Uthmani text, unchanged, credited and linked), Hisn al-Muslim's azkar (from IslamHouse, with each dhikr's reference, credited and linked), and an optional app lock that uses the phone's own fingerprint or screen lock, with no secret stored in the app.
 The app is free: no ads and no billing. If selling it is ever proposed, the azkar text comes out until that is settled with the rights holder.
 Third-party content and its terms: [NOTICE.md](NOTICE.md).
 Build it from the source in this repo.
