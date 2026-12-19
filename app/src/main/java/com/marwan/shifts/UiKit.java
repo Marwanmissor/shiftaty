@@ -28,7 +28,8 @@ abstract class UiKit extends Activity {
     abstract void render();
     /** Attendance states in display order (index matches ShiftStore.ST_BIT): 0 early, 1 late, 2 deduct, 3 leave, 4 absence. */
     static final String[] ST_NAME = new String[5];
-    static final String[] ST_MARK = {" ▲", " ⏰", " ✕", " 🏖", " ⊘"};
+    // the marks are drawn characters, one family, one weight: an emoji in this row reads as a sticker among them
+    static final String[] ST_MARK = {" ▲", " ◷", " ✕", " ▽", " ⊘"};
     static final int[] ST_COL = {0xFF4DB38A, 0xFFD9A441, 0xFFD9605E, 0xFFB69CEB, 0xFF9AA3B2};
     /** "حضر بدري • مشي تمام" for a shift's status mask. */
     static String stText(int st) {

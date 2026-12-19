@@ -80,6 +80,7 @@ class CalendarScreen extends Screen {
             rowN++;
         }
         root.addView(cal);
+        root.addView(marksKey());
 
         // the hospital chips row is gone: the three cards above it already carry the same names with the same
         // colour dots, so it repeated them, and it pushed the grid's last row past the fold. Hiding a hospital from
@@ -475,6 +476,21 @@ class CalendarScreen extends Screen {
 
     /** The phone's own text scale, never below 1: the cell and what it holds are sized from it. */
     float fontScale() { return Math.max(1f, a.getResources().getConfiguration().fontScale); }
+
+    /**
+     * What the marks in the cells mean, one line under the grid: the same five states the day sheet offers, each in
+     * its own colour, so a reader who was not told can read the month without tapping it.
+     */
+    LinearLayout marksKey() {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER);
+        for (int i = 0; i < UiKit.ST_MARK.length; i++) {
+            TextView t = a.tv(UiKit.ST_MARK[i].trim() + " " + UiKit.ST_NAME[i], 10, UiKit.ST_COL[i], false);
+            t.setPadding(dp(4), dp(8), dp(4), 0);
+            row.addView(t);
+        }
+        return row;
+    }
 
     LinearLayout.LayoutParams cellLp() {
         // 56 dp holds the number and the code at the default size only: the cell grows with the system font (B-5)

@@ -459,7 +459,7 @@
   <string name="cmp_top_val">"%1$s (%2$s)"</string>
   <string name="cmp_leave_val">"إجازة %1$s • غياب %2$s"</string>
   <string name="cmp_prev_val">"(اللي فات: إجازة %1$s • غياب %2$s)"</string>
-  <string name="sb_build">"بناء %1$s · %2$s"</string>
+  <string name="sb_build">"بناء %1$s"</string>
   <string name="roster_start">"تبدأ"</string>
   <string name="roster_combo_note">"%1$s وبعدها النايت"</string>
   <string name="roster_start_of">"ساعة بداية %1$s"</string>
