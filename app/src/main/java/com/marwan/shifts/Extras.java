@@ -1026,20 +1026,35 @@ class Extras {
     static boolean fatOpen = false;
     static boolean nightType(int kind) { return ShiftStore.nightType(kind); }
     String dl(Calendar c) { return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)]; }
+    /**
+     * The work days the fatigue analysis reads, with the day before the period first so a night that runs into it
+     * still counts as a night he worked. Off days and leave are dropped: a day he was not on shift is rest.
+     */
+    List<List<int[]>> fatigueDays(Calendar ps, Calendar pe) {
+        Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
+        List<List<int[]>> days = new ArrayList<>();
+        Calendar c = (Calendar) from.clone();
+        while (!c.after(pe)) {
+            List<int[]> l = new ArrayList<>();
+            for (int[] x : a.shiftsOnL("d_", MainActivity.key(c)))
+                if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) l.add(x);
+            days.add(l);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return days;
+    }
+
+    /** One analysis for the warning card and the rest chip, so the two can never disagree about the same roster. */
+    List<Fatigue.Warn> fatigueWarns(Calendar ps, Calendar pe) { return Fatigue.analyze(fatigueDays(ps, pe)); }
+
     View fatigueCard(Calendar ps, Calendar pe) {
         if (a.reqMode) return null;
         List<String> w = new ArrayList<>();
         Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
-        List<List<int[]>> days = new ArrayList<>();
         List<Calendar> cals = new ArrayList<>();
         Calendar c = (Calendar) from.clone();
-        while (!c.after(pe)) {
-            List<int[]> l = new ArrayList<>();
-            for (int[] x : a.shiftsOnL("d_", MainActivity.key(c))) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) l.add(x);
-            days.add(l); cals.add((Calendar) c.clone());
-            c.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        for (Fatigue.Warn f : Fatigue.analyze(days)) {
+        while (!c.after(pe)) { cals.add((Calendar) c.clone()); c.add(Calendar.DAY_OF_MONTH, 1); }
+        for (Fatigue.Warn f : fatigueWarns(ps, pe)) {
             if (f.type == Fatigue.REST && f.from == f.to) w.add(Loc.f(R.string.k200, dl(cals.get(f.from))));   // a warning, no figure (decision 1)
             else if (f.type == Fatigue.REST) w.add(Loc.f(R.string.k201, dl(cals.get(f.from)), dl(cals.get(f.to))));
             else w.add(Loc.f(R.string.k202, MainActivity.ar(f.value), dl(cals.get(f.from)), dl(cals.get(f.to))));
@@ -1058,7 +1073,7 @@ class Extras {
                     if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
                         hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
             int over = overWeekLimit(a, hours);
-            if (over >= 0) w.add(Loc.f(R.string.k203, dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))));
+            if (over >= 0) w.add(Loc.f(R.string.k203, dl(ws), a.hospName(over), DataLayer.shiftsCount(a.weekLimitShifts(over))));
             ws.add(Calendar.DAY_OF_MONTH, 7);
         }
         if (w.isEmpty()) return null;
@@ -1076,21 +1091,32 @@ class Extras {
     }
 
     /**
-     * The hospital a week's limit warning belongs to, or -1 when the week is inside the limit. Each hospital's hours
-     * count against that hospital's own limit, so a week split between a 12-hour and a 24-hour hospital is weighed
-     * in shifts of each. With one limit for every hospital, as every limit saved before Beta 1 is, this is exactly
-     * the old check: the week's hours over the limit. The warning goes to the hospital with the most hours that week.
+     * The hospital whose own week passes its own limit, or -1 when no hospital does. Each hospital is weighed on its
+     * own shifts and against its own limit and is never added to another's: a week split between a twelve-hour and a
+     * twenty-four-hour hospital used to be summed into one fraction, which rule 6 forbids, so a week of three shifts
+     * at one and two at the other warned as five of four when neither hospital was over. The one exception is the
+     * single hours figure older installs saved, which is a budget in hours and is checked as it always was.
      */
     static int overWeekLimit(DataLayer a, int[] hours) {
-        double load = 0;
-        int top = -1;
-        for (int h = 0; h < hours.length; h++) {
-            int lim = hours[h] > 0 ? a.weekLimitHours(h) : 0;
-            if (lim <= 0) continue;
-            load += (double) hours[h] / lim;
-            if (top < 0 || hours[h] > hours[top]) top = h;
+        if (a.weekLimitIsOneFigure()) {
+            int total = 0, lim = 0, top = -1;
+            for (int h = 0; h < hours.length; h++) {
+                total += hours[h];
+                if (top < 0 || hours[h] > hours[top]) top = h;
+                lim = Math.max(lim, a.weekLimitHours(h));
+            }
+            return lim > 0 && total > lim ? top : -1;
         }
-        return load > 1 + 1e-9 ? top : -1;
+        int worst = -1;
+        double worstOver = 1;
+        for (int h = 0; h < hours.length; h++) {
+            if (hours[h] <= 0) continue;
+            int lim = a.weekLimitHours(h);
+            if (lim <= 0) continue;
+            double over = (double) hours[h] / lim;
+            if (over > worstOver + 1e-9) { worstOver = over; worst = h; }
+        }
+        return worst;
     }
 
     // ---------- copy ----------

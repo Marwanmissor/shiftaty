@@ -76,7 +76,7 @@ final class RosterPaint {
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
         for (int h : a.hids()) {
             Card cd = new Card();
-            cd.name = a.hospName(h);
+            cd.name = a.nameBesideTag(h);
             cd.type = a.typeTag(h);
             cd.color = a.hospColor(h);
             cd.at = Attendance.of(g, h, a.target(h));

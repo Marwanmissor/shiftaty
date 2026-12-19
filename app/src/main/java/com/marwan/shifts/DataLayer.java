@@ -480,6 +480,17 @@ abstract class DataLayer extends UiKit {
     }
     static final int WEEK_HOURS = 168;
     /** Saves the limit he typed, in shifts, as each hospital's hours at that hospital's own unit; 0 clears it. */
+    /**
+     * True when the limit is the single hours figure older installs saved, one for every hospital. That figure is a
+     * budget in hours, and hours add up honestly across hospitals (rule 6 is about units), so it keeps the check it
+     * always had; a limit typed in Beta 1 or later is per hospital and is never added to another's.
+     */
+    boolean weekLimitIsOneFigure() {
+        if (!sp.contains("weekLimit")) return false;
+        for (int h : allHids()) if (sp.contains("wlh_" + h)) return false;
+        return true;
+    }
+
     void setWeekLimit(double shifts) {
         SharedPreferences.Editor e = sp.edit().remove("weekLimit");
         for (int h : allHids()) {
@@ -734,6 +745,22 @@ abstract class DataLayer extends UiKit {
     boolean showsType(int h) { return workType(h) == 1 || isTrack(h) || trackOf(h) >= 0; }
     /** The tag that belongs beside a record's name, or null when there is nothing to add. */
     String typeTag(int h) { return showsType(h) ? typeWord(workType(h)) : null; }
+    /** True when the track has no name of his own, so its name is the word of its type. */
+    boolean nameIsTypeWord(int h) { return sp.getString("tn" + h, "").trim().length() == 0; }
+    /**
+     * The name to draw beside the type tag. A track he never named stops at its hospital and the tag says the rest,
+     * so the same word is not printed twice («خاص» beside «خاص»). Every surface that draws the tag reads this, and
+     * every surface without a tag keeps the track's name, so two tracks of one hospital stay distinguishable.
+     */
+    String nameBesideTag(int h) {
+        if (typeTag(h) == null || !nameIsTypeWord(h)) return hospName(h);
+        return hospNameBase(isTrack(h) ? parentOf(h) : h);
+    }
+    /** The shortened form of {@link #nameBesideTag}, for the lines that have one row of room. */
+    String shortBesideTag(int h) {
+        if (typeTag(h) == null || !nameIsTypeWord(h)) return hospNameShort(h);
+        return shortOf(hospNameBase(isTrack(h) ? parentOf(h) : h));
+    }
     /** Adds a second track right after its hospital. Returns the new record id, or -1 when none is free. */
     int addTrack(int parent) {
         int nid = freeHid();

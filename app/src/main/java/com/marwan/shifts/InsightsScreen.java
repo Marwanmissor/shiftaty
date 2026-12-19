@@ -32,28 +32,13 @@ class InsightsScreen extends Screen {
     String ltr(String t) { return Loc.en ? t : "\u202A" + t + "\u202C"; }
 
     /**
-     * Average hours between one shift ending and the next starting, over the period. A gap is measured on worked
-     * days only: an off day in between is still rest, so it counts in full. The figure itself is never shown
-     * (decision 1): it only decides whether the rest card says the rest is fine or tight.
+     * The rest card reads the same analysis the warning card does (R-45): one shift used to make the average zero
+     * and call the rest tight, and one zero-rest pair among long gaps disappeared into the average. No pair of
+     * shifts at all is safe, and only a real rest warning makes the card say tight.
      */
-    double restGap(Calendar ps, Calendar pe) {
-        double gapSum = 0;
-        int gaps = 0;
-        long prevEnd = Long.MIN_VALUE;
-        Calendar c = (Calendar) ps.clone();
-        while (!c.after(pe)) {
-            String k = MainActivity.key(c);
-            for (int[] x : a.shiftsOnL("d_", k)) {
-                if (ShiftStore.off(x[0])) continue;
-                long st = TodayScreen.at(c, ShiftStore.START_MIN[x[0]]);
-                long en = TodayScreen.at(c, ShiftStore.END_MIN[x[0]]);
-                if (en <= st) en += 24 * 60 * 60 * 1000L;             // a night shift ends the next morning
-                if (prevEnd != Long.MIN_VALUE && st > prevEnd) { gapSum += (st - prevEnd) / 3600000.0; gaps++; }
-                if (en > prevEnd) prevEnd = en;
-            }
-            c.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        return gaps > 0 ? gapSum / gaps : 0;
+    boolean restIsFine(Calendar ps, Calendar pe) {
+        for (Fatigue.Warn f : a.ex.fatigueWarns(ps, pe)) if (f.type == Fatigue.REST) return false;
+        return true;
     }
 
     @Override void build(LinearLayout root) {
@@ -130,7 +115,7 @@ class InsightsScreen extends Screen {
         }
         two.addView(figCard(Loc.s(R.string.stat_mom), mom.toString(),
                 Loc.s(pv.shifts > 0 ? R.string.stat_mom_sub : R.string.stat_roster_sub), MainActivity.TXT), a.weight());
-        double rest = restGap(ps, pe);
+        boolean ok = restIsFine(ps, pe);
         LinearLayout lc2 = new LinearLayout(a);
         lc2.setOrientation(LinearLayout.VERTICAL);
         lc2.setBackground(UiKit.M.flat ? a.box(MainActivity.DEEP, MainActivity.LINE, UiKit.M.radius)
@@ -150,7 +135,6 @@ class InsightsScreen extends Screen {
         LinearLayout rh = new LinearLayout(a);
         rh.setGravity(Gravity.CENTER_VERTICAL);
         rh.addView(a.label(Loc.s(R.string.stat_rest)), new LinearLayout.LayoutParams(0, -2, 1));
-        boolean ok = rest >= 12;
         // a warning with no figure: the chip and the line say whether the rest is fine, never how many hours
         rh.addView(a.chip(Loc.s(ok ? R.string.stat_safe : R.string.stat_tight),
                 UiKit.al(0x1E, ok ? MainActivity.GREEN : MainActivity.AMBER),
@@ -160,6 +144,10 @@ class InsightsScreen extends Screen {
         rl.setPadding(0, dp(7), 0, 0);
         rc.addView(rl);
         root.addView(rc);
+        // rest, night-run and weekly-limit warnings: null when there is nothing to say. Nothing called this card
+        // since 4.4.14, so the limit he typed in Settings warned no one, himself included (R-44).
+        View fat = a.ex.fatigueCard(ps, pe);
+        if (fat != null) root.addView(fat, lp(-1, -2, 10));
 
         // shifts attended per week, bars grow in: a week still ahead adds nothing until its days come
         LinearLayout wc = a.card(0);
