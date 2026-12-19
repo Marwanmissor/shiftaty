@@ -227,7 +227,7 @@ final class RosterPaint {
      * running under it, and the pair stays centred as one line, so a long name and a tag always fit the card.
      */
     private static void nameWithTag(Canvas cv, Paint p, Card c, float cx, float cy, float cw, float u) {
-        String name = Extras.latinDigits(c.name), tag = Extras.latinDigits(c.type);
+        String name = c.name == null ? "" : c.name, tag = c.type == null ? "" : c.type;
         float tagSize = 7f * u, nameSize = 12 * u;
         p.setTextSize(tagSize);
         float tagW = p.measureText(tag) + 10 * u, tagH = tagSize + 5 * u;
