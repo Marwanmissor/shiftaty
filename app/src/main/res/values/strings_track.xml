@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="track_dup_roster">"A hospital with this name is already in another roster."</string>
-  <string name="track_new_roster">"New roster"</string>
   <string name="track_work_type">"Work type"</string>
   <string name="track_two_tracks">"Two work tracks in the same hospital"</string>
   <string name="track_no_room">"There is no free record for a second track."</string>

@@ -87,10 +87,6 @@ abstract class DialogLayer extends ExportLayer {
     // snapshot the day before something replaces its shifts (which also drops their attendance status and notes),
     // so the dialog can offer undo for 5 seconds
     void armUndo(String k) { undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis(); }
-    void putGuarded(String k, List<int[]> l, int kind, int hosp) {
-        if (ShiftStore.replaces(l, kind, hosp)) armUndo(k); else undoSnap = null;
-        putShift(k, l, kind, hosp);
-    }
     /** The day key of the open day sheet, or null. A rotation rebuilds the activity, and the sheet comes back. */
     String openDayKey;
 

@@ -245,8 +245,9 @@ public class Reminder extends BroadcastReceiver {
             if (am == null) return;
             StringBuilder codes = new StringBuilder();
             Set<Integer> booked = new HashSet<>();
-            if (!sp.getBoolean("prayOn", true)) { sp.edit().putString(PRAY_CODES, "").apply(); return; }
-            java.util.Map<String, String[]> cache = PrayerCache.days(sp);
+            // switched off: nothing is booked, and the cancel loop below drops what an earlier pass booked. Clearing
+            // the record of codes here left up to thirty stale alarms still waking the app for nothing.
+            java.util.Map<String, String[]> cache = sp.getBoolean("prayOn", true) ? PrayerCache.days(sp) : new java.util.HashMap<String, String[]>();
             long now = System.currentTimeMillis();
             Calendar day = cairoDay(0);
             for (int d = 0; d < 3; d++, day.add(Calendar.DAY_OF_MONTH, 1)) {

@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="track_dup_roster">"في مستشفى بنفس الاسم ده في روستر تاني."</string>
-  <string name="track_new_roster">"روستر جديد"</string>
   <string name="track_work_type">"نوع الشغل"</string>
   <string name="track_two_tracks">"مسارين شغل في نفس المستشفى"</string>
   <string name="track_no_room">"مفيش مكان لمسار تاني."</string>

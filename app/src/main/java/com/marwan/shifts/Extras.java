@@ -264,17 +264,6 @@ class Extras {
             box.addView(line(Loc.s(R.string.s112) + MainActivity.ar(s.stc[0]) + Loc.s(R.string.s113) + MainActivity.ar(s.stc[1]) + Loc.s(R.string.s114) + MainActivity.ar(s.stc[2]) + Loc.s(R.string.s116) + MainActivity.ar(s.stc[3]) + Loc.s(R.string.s117) + MainActivity.ar(s.stc[4]), 12, MainActivity.MUTED, false, 12));
         }
     }
-    void statsDialog() {
-        St s = stats();
-        LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.s118), 19, MainActivity.CYAN, true));
-        box.addView(a.tv(periodLabel() + Loc.s(R.string.s119), 12, MainActivity.MUTED, false));
-        statsInto(box, s);
-        final AlertDialog[] d = new AlertDialog[1];
-        box.addView(closeBtn(d), top(14));
-        d[0] = show(box);
-    }
-
     // ---------- compare requests vs actual ----------
     String labelOf(int[] x) { return a.shiftLabel(x); }
     void compareDialog() {
@@ -569,11 +558,14 @@ class Extras {
             String now = new java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(new java.util.Date());
             Ics.Builder b = new Ics.Builder(Loc.s(R.string.app_name), now);
             Calendar c = (Calendar) ps.clone();
+            // one all-day leave event per date, as the balance counts it: two shifts on one date both marked leave
+            // wrote the same event twice
+            java.util.Set<String> leaveDone = new java.util.HashSet<>();
             while (!c.after(pe)) {
                 String k = MainActivity.key(c);
                 for (int[] x : a.shiftsOnL("d_", k)) {
                     int st = x.length > 2 ? x[2] : 0;
-                    if (ShiftStore.isLeave(st)) { b.allDay(k, MainActivity.ST_NAME[3]); continue; }   // leave stays in the calendar
+                    if (ShiftStore.isLeave(st)) { if (leaveDone.add(k)) b.allDay(k, MainActivity.ST_NAME[3]); continue; }   // leave stays in the calendar
                     if (x[0] == 3 || ShiftStore.isAbsent(st)) continue;
                     String summary = MainActivity.KIND_NAME[x[0]] + " • " + a.hospName(x[1]);
                     String note = a.note(k, x);
