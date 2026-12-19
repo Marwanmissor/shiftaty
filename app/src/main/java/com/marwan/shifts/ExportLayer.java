@@ -80,19 +80,29 @@ abstract class ExportLayer extends DataLayer {
      */
     static String legend() {
         StringBuilder b = new StringBuilder();
-        for (int k : new int[]{0, 1, 5, 6}) {
-            if (b.length() > 0) b.append("  •  ");
-            b.append(KIND_NAME[k]).append(' ').append(ShiftWidget.clockMin(ShiftStore.START_MIN[k]))
-             .append('–').append(ShiftWidget.clockMin(ShiftStore.END_MIN[k]));
-        }
-        b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_x, KIND_NAME[2],
+        for (String part : legendParts()) { if (b.length() > 0) b.append("  •  "); b.append(part); }
+        return b.toString();
+    }
+
+    /**
+     * The legend as separate segments. The page draws them one at a time so each code keeps its own run; a single
+     * line let bidi reorder the codes against the words between them.
+     */
+    static String[] legendParts() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (int k : new int[]{0, 1, 5, 6}) out.add(clock(KIND_NAME[k], ShiftStore.START_MIN[k], ShiftStore.END_MIN[k]));
+        out.add(Loc.f(com.marwan.shifts.R.string.legend_x, KIND_NAME[2],
                 ShiftWidget.clockMin(ShiftStore.START_MIN[2]), ShiftWidget.clockMin(ShiftStore.END_MIN[2])));
-        b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[8], KIND_NAME[5], KIND_NAME[1]));
-        b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[9], KIND_NAME[6], KIND_NAME[1]));
-        // a clock range is read left to right even inside an Arabic line: without this the dash lets bidi turn
-        // «٨ص–٨م» into «٨م–٨ص» on the drawn page, which reads as the wrong hours
-        return b.toString().replaceAll("([\\u0660-\\u0669]+[\\u0635\\u0645])\u2013([\\u0660-\\u0669]+[\\u0635\\u0645])",
-                "\u202A$1\u2013$2\u202C");
+        out.add(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[8], KIND_NAME[5], KIND_NAME[1]));
+        out.add(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[9], KIND_NAME[6], KIND_NAME[1]));
+        String[] a = new String[out.size()];
+        for (int i = 0; i < a.length; i++) a[i] = out.get(i);
+        return a;
+    }
+
+    /** A code and its clock range; the range is read left to right even inside an Arabic line. */
+    private static String clock(String name, int from, int to) {
+        return name + " " + "\u202A" + ShiftWidget.clockMin(from) + "–" + ShiftWidget.clockMin(to) + "\u202C";
     }
     void exportDialog() {
         LinearLayout box = dialogBox();
