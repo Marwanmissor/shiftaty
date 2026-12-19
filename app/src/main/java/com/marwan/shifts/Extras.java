@@ -168,7 +168,7 @@ class Extras {
                 if (kd == 3 && !leave) { st.off++; continue; }
                 String nt = notes.get(k + "_" + kd + x[1]);
                 if (nt == null) nt = "";
-                String[] rec = {dlabelEn(c), a.hospName(x[1]), MainActivity.KIND_NAME[kd], ShiftStore.any(stt) ? MainActivity.stText(stt) : "", nt};
+                String[] rec = {dlabel(c), a.hospName(x[1]), MainActivity.KIND_NAME[kd], ShiftStore.any(stt) ? MainActivity.stText(stt) : "", nt};
                 if (leave) {
                     // a leave day, or a scheduled shift taken as leave: counts the hours of the shift it replaced,
                     // or one shift at that hospital when there was no shift to replace.
@@ -624,6 +624,12 @@ class Extras {
     }
 
     // ---------- report PDF ----------
+    /**
+     * Off-device the framework has no PDF writer, so a render test sets this and each page is drawn onto a bitmap
+     * instead of a PdfDocument page, through exactly the same drawing calls. Null in the app.
+     */
+    static java.util.List<Bitmap> pdfShots;
+    Bitmap shotPage;
     class Doc {
         final android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
         android.graphics.pdf.PdfDocument.Page pg; Canvas cv; float y; int no = 0;
@@ -631,7 +637,13 @@ class Extras {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         void page() {
             if (pg != null) { footer(); doc.finishPage(pg); }
+            if (shotPage != null) { pdfShots.add(shotPage); shotPage = null; }
             no++;
+            if (pdfShots != null) {
+                shotPage = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888);
+                cv = new Canvas(shotPage); cv.drawColor(Color.WHITE); y = m;
+                return;
+            }
             pg = doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, no).create());
             cv = pg.getCanvas(); cv.drawColor(Color.WHITE); y = m;
         }
@@ -679,9 +691,17 @@ class Extras {
             String title =Loc.f(R.string.k33, MainActivity.MONTHS[ps.get(Calendar.MONTH)], MainActivity.ar(ps.get(Calendar.YEAR)));
             D.text(title, 22, 0xFF101828, true, Paint.Align.CENTER, 2);
             D.text(periodLabel().replace(MainActivity.arrow(), Loc.s(R.string.s166)).replace("→", Loc.s(R.string.s166)), 10, 0xFF6B7280, false, Paint.Align.CENTER, 8);
-            float bw = 120f / Math.max(1, a.hids().size());
-            for (int i = 0; i < a.hids().size(); i++) { D.p.setColor(a.hospColor(a.hids().get(i))); D.p.setStyle(Paint.Style.FILL); D.cv.drawRect(D.W / 2 - 60 + i * bw, D.y, D.W / 2 - 60 + (i + 1) * bw, D.y + 3, D.p); }
-            D.y += 16;
+            float bw = 300f / Math.max(1, a.hids().size());
+            for (int i = 0; i < a.hids().size(); i++) { D.p.setColor(a.hospColor(a.hids().get(i))); D.p.setStyle(Paint.Style.FILL); D.cv.drawRect(D.W / 2 - 150 + i * bw, D.y, D.W / 2 - 60 + (i + 1) * bw, D.y + 3, D.p); }
+            // the bar is a key only if it says which hospital each colour is: the report has no cards under it
+            D.p.setFakeBoldText(false); D.p.setColor(0xFF374151); D.p.setTextAlign(Paint.Align.CENTER);
+            for (int i = 0; i < a.hids().size(); i++) {
+                String nm = a.hospName(a.hids().get(i));
+                float fs = 7; D.p.setTextSize(fs);
+                while (D.p.measureText(nm) > bw - 4 && fs > 4) { fs -= 0.5f; D.p.setTextSize(fs); }
+                D.cv.drawText(nm, D.W / 2 - 150 + i * bw + bw / 2, D.y + 13, D.p);
+            }
+            D.y += 24;
             float[] sw = {0.6f, 0.4f};
             D.text(Loc.s(R.string.s167), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
             D.row(new String[]{Loc.s(R.string.k39), MainActivity.ar(s.nightC) + " / " + MainActivity.ar(s.dayC) + " / " + MainActivity.ar(s.xC) + " / " + MainActivity.ar(s.mixC)}, sw, 20, 0, 0xFF111827, false);
@@ -727,7 +747,9 @@ class Extras {
             D.text(Loc.s(R.string.s173), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
             D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k57)}, lw, 20, 0xFFF3F4F6, 0xFF374151, true);
             for (String[] r : s.all) D.row(new String[]{r[0], r[1], r[2], r[3]}, lw, 19, 0, 0xFF111827, false);
-            D.footer(); D.doc.finishPage(D.pg);
+            D.footer();
+            if (pdfShots != null) { if (shotPage != null) pdfShots.add(shotPage); return null; }
+            D.doc.finishPage(D.pg);
             java.io.File f = new java.io.File(exportDir(), "report-" + ps.get(Calendar.YEAR) + "-" + (ps.get(Calendar.MONTH) + 1) + ".pdf");
             java.io.FileOutputStream o = new java.io.FileOutputStream(f); D.doc.writeTo(o); o.close(); D.doc.close();
             return f;
