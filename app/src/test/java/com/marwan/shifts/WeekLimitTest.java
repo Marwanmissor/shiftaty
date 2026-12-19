@@ -99,6 +99,8 @@ public class WeekLimitTest {
         assertEquals("the 24-hour hospital is over its own five", 1, Extras.overWeekLimit(a, h));
         h[1] = 48; h[0] = 72;                       // 6 of 5 at the 12-hour hospital, 2 at the other
         assertEquals("the 12-hour hospital is over its own five", 0, Extras.overWeekLimit(a, h));
+        assertEquals("its warning reads the 24-hour hospital's five, not 2.5",
+                5, a.weekLimitShifts(1), 1e-9);
     }
 
     /** A backup carries the per-hospital hours and clamps them to the hours a week has. */

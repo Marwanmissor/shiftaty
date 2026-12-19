@@ -9,4 +9,7 @@
   <string name="track_name_1">"اسم المسار الأول"</string>
   <string name="track_name_2">"اسم المسار الثاني"</string>
   <string name="track_tasbih">"تسبيح"</string>
+  <string name="track_work_basic">"أساسي / توزيع"</string>
+  <string name="track_work_contract">"خاص / تعاقد"</string>
+  <string name="track_new_roster">"روستر جديد"</string>
 </resources>

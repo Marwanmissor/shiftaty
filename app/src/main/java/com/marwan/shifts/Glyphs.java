@@ -12,6 +12,8 @@ import android.view.View;
  * One tint per icon keeps the tools grid calm and readable in both themes.
  */
 final class Glyphs {
+    /** Reused for every moon draw, so onDraw allocates nothing. Only the UI thread draws. */
+    private static final Path MOON_CUT = new Path();
     private Glyphs() {}
 
     static final int CYCLE = 0, COPY = 1, COMPARE = 2, SWAP = 3, WALLET = 4, UMBRELLA = 5,
@@ -233,9 +235,9 @@ final class Glyphs {
                 case MOON: {
                     path.reset();
                     path.addCircle(12 * u, 12 * u, 7.6f * u, android.graphics.Path.Direction.CW);
-                    Path cut = new Path();
-                    cut.addCircle(15.2f * u, 9.2f * u, 6.4f * u, android.graphics.Path.Direction.CW);
-                    path.op(cut, android.graphics.Path.Op.DIFFERENCE);
+                    MOON_CUT.reset();
+                    MOON_CUT.addCircle(15.2f * u, 9.2f * u, 6.4f * u, android.graphics.Path.Direction.CW);
+                    path.op(MOON_CUT, android.graphics.Path.Op.DIFFERENCE);
                     cv.drawPath(path, p);
                     break;
                 }

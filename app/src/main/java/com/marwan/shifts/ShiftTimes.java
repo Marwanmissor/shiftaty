@@ -33,11 +33,6 @@ final class ShiftTimes {
             12, 12, 24, 0, 0, 6, 6, 12, 18, 18
     };
 
-    /** AC has a 14:00-20:00 break between the morning and the night, so its span is 6h longer than its hours. */
-    static final int[] GAP = {
-            0, 0, 0, 0, 0, 0, 0, 0, 6 * 60, 0
-    };
-
     static final int[] START = START_DEF.clone();
     static final int[] HOURS = HOURS_DEF.clone();
 

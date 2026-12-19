@@ -469,6 +469,78 @@ class SettingsScreen {
     }
 
     // ---------- hospitals ----------
+    LinearLayout hospCard() {
+        LinearLayout c = card();
+        LinearLayout h = new LinearLayout(a);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.FrameLayout box = new android.widget.FrameLayout(a);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(UiKit.ACC_SOFT);
+        g.setCornerRadius(dp(8));
+        box.setBackground(g);
+        box.addView(new Glyphs.Icon(a, Glyphs.BUILDING, UiKit.ACC), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
+        h.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+        tl.setMarginStart(dp(8));
+        h.addView(txt(Loc.s(R.string.sb_hospitals), UiKit.T_BODY, UiKit.TXT, true), tl);
+        TextView add = txt("+ " + Loc.s(R.string.sb_add), UiKit.T_MICRO, UiKit.ACC, true);
+        add.setPadding(dp(8), dp(6), dp(2), dp(6));
+        add.setOnClickListener(v -> addHospital());
+        h.addView(add);
+        c.addView(h);
+        // with two rosters or more, the card says which one is in front of him
+        if (a.rosters().size() >= 2) c.addView(txt(a.rosterName(a.activeRoster()), 10.5f, UiKit.MUTED, false));
+
+        // tracks are not listed as hospitals of their own: each row shows its track names under the hospital
+        final List<Integer> ids = a.hospitals();
+        for (final int hid : ids) c.addView(hospRow(hid, ids.size() > 1));
+        if (ids.isEmpty()) c.addView(txt(Loc.s(R.string.sb_no_hosp), UiKit.T_MICRO, UiKit.MUTED, false));
+        TextView newRoster = txt("+ " + Loc.s(R.string.track_new_roster), UiKit.T_MICRO, UiKit.ACC, true);
+        newRoster.setPadding(dp(2), dp(6), dp(2), dp(6));
+        newRoster.setOnClickListener(v -> a.newRoster());
+        a.pressFx(newRoster);
+        c.addView(newRoster);
+
+        if (sel >= 0 && ids.contains(sel)) {
+            View div = divider();
+            c.addView(div);
+            TextView lab = txt(Loc.s(R.string.sb_palette), 10.5f, UiKit.MUTED, false);
+            lab.setPadding(dp(2), dp(2), dp(2), dp(6));
+            c.addView(lab);
+            LinearLayout dots = new LinearLayout(a);
+            for (final int col : a.PALETTE) {
+                final boolean on = a.hospColorRaw(sel) == col;
+                android.widget.FrameLayout wrap = new android.widget.FrameLayout(a);
+                View dot = new View(a);
+                GradientDrawable d = new GradientDrawable();
+                d.setShape(GradientDrawable.OVAL);
+                d.setColor(col);
+                dot.setBackground(d);
+                android.widget.FrameLayout.LayoutParams dlp = new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER);
+                wrap.addView(dot, dlp);
+                if (on) {
+                    GradientDrawable ring = new GradientDrawable();
+                    ring.setShape(GradientDrawable.OVAL);
+                    ring.setColor(Color.TRANSPARENT);
+                    ring.setStroke(dp(1), UiKit.TXT);
+                    View rv = new View(a);
+                    rv.setBackground(ring);
+                    wrap.addView(rv, new android.widget.FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+                }
+                wrap.setOnClickListener(v -> {
+                    a.sp.edit().putInt("hc" + sel, col).apply();
+                    a.animNext = false;
+                    a.render();
+                });
+                a.pressFx(wrap);
+                LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, dp(22), 1);
+                dots.addView(wrap, wl);
+            }
+            c.addView(dots);
+        }
+        return c;
+    }
+
     View hospRow(final int hid, final boolean deletable) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -513,6 +585,11 @@ class SettingsScreen {
             String tracks = a.trackName(hid) + "  ·  " + a.trackName(a.trackOf(hid));
             col.addView(txt(tracks, 10.5f, UiKit.ACC_INK, false));
         }
+        // the work type saved in the edit dialog (hk<h>): shown only once one has been saved for this hospital
+        if (a.sp.contains("hk" + hid)) {
+            int kindNow = a.sp.getInt("hk" + hid, 0);
+            col.addView(txt(Loc.s(kindNow == 1 ? R.string.track_work_contract : R.string.track_work_basic), 10.5f, UiKit.ACC_INK, true));
+        }
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
         clp.setMarginStart(dp(2));
         row.addView(col, clp);
@@ -521,9 +598,8 @@ class SettingsScreen {
         cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, UiKit.MUTED), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
         cam.setContentDescription(Loc.s(R.string.photo_change));
         cam.setOnClickListener(v -> {
-            Calendar t = a.today();
-            String mk = String.format(java.util.Locale.US, "%04d-%02d", t.get(Calendar.YEAR), t.get(Calendar.MONTH) + 1);
-            RosterPhoto.open(a, hid, mk);
+            // the month of the period on screen, not the month of today
+            RosterPhoto.open(a, hid, Sync.monthKey(a.periodStart()));
         });
         a.pressFx(cam);
         row.addView(cam, new LinearLayout.LayoutParams(dp(24), dp(24)));
@@ -772,7 +848,31 @@ class SettingsScreen {
     // ---------- pages ----------
     void openPage(int p) { a.openPage(p); }
 
+    /** A short warning for the first week of the period on screen that runs over its hospital's weekly limit. */
+    void warnOverWeek() {
+        Calendar ps = a.periodStart(), pe = a.periodEnd();
+        Calendar ws = (Calendar) ps.clone();
+        ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
+        while (!ws.after(pe)) {
+            int[] hours = new int[DataLayer.MAX_IDS];
+            Calendar d = (Calendar) ws.clone();
+            for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
+                for (int[] x : a.shiftsOnL("d_", MainActivity.key(d)))
+                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
+                        hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
+            int over = Extras.overWeekLimit(a, hours);
+            if (over >= 0) {
+                android.widget.Toast.makeText(a, Loc.f(R.string.k203, a.ex.dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))),
+                        android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            ws.add(Calendar.DAY_OF_MONTH, 7);
+        }
+    }
+
     void rosterPage(LinearLayout root) {
+        // the hospitals card first: add, rename, colour, delete and the roster photo are all reached from here
+        root.addView(hospCard(), fullLp());
         List<Integer> ids = a.hids();
         if (ids.isEmpty()) return;
         if (sel < 0 || !ids.contains(sel)) sel = ids.get(0);
@@ -829,18 +929,21 @@ class SettingsScreen {
             ur.addView(p, a.weight());
         }
         tc.addView(ur);
-        es.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-            public void onTextChanged(CharSequence s, int st, int b, int c) {}
-            public void afterTextChanged(Editable e) {
-                // a value that is not a count yet (half typed, or a stray letter) is not saved as no target: the
-                // box says so and the saved target stays what it was
-                TargetCount t = TargetCount.parse(e.toString());
-                if (t == null) { es.setError(Loc.s(R.string.target_bad)); return; }
-                a.setTarget(h, t);
-                a.animNext = false;
-            }
+        // saved when he leaves the box or presses done, not on every keystroke. A value that is not a count yet (half
+        // typed, or a stray letter) is not saved as no target: the box says so and the saved target stays what it was
+        final String[] shownTarget = {es.getText().toString()};
+        es.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) return;
+            String now = es.getText().toString();
+            if (now.equals(shownTarget[0])) return;
+            TargetCount t = TargetCount.parse(now);
+            if (t == null) { es.setError(Loc.s(R.string.target_bad)); return; }
+            es.setError(null);
+            shownTarget[0] = now;
+            a.setTarget(h, t);
+            a.animNext = false;
         });
+        es.setOnEditorActionListener((tv, actionId, ev) -> { es.clearFocus(); return true; });
         root.addView(tc, fullLp());
 
         LinearLayout cc = card();
@@ -865,15 +968,20 @@ class SettingsScreen {
         final EditText wl = a.field(wl0 > 0 ? DataLayer.unitNum(wl0) : "", true);
         wl.setHint(Loc.s(R.string.week_open));
         cc.addView(a.valueRow(Loc.s(R.string.s59s), wl));
-        wl.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-            public void onTextChanged(CharSequence s, int st, int b, int c) {}
-            public void afterTextChanged(Editable e) {
-                TargetCount t = TargetCount.parse(e.toString());
-                if (t == null) { wl.setError(Loc.s(R.string.target_bad)); return; }
-                a.setWeekLimit(t.value());
-            }
+        // saved when he leaves the box or presses done, not on every keystroke
+        final String[] shownLimit = {wl.getText().toString()};
+        wl.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) return;
+            String now = wl.getText().toString();
+            if (now.equals(shownLimit[0])) return;
+            TargetCount t = TargetCount.parse(now);
+            if (t == null) { wl.setError(Loc.s(R.string.target_bad)); return; }
+            wl.setError(null);
+            shownLimit[0] = now;
+            a.setWeekLimit(t.value());
+            warnOverWeek();
         });
+        wl.setOnEditorActionListener((tv, actionId, ev) -> { wl.clearFocus(); return true; });
         root.addView(cc, fullLp());
 
         LinearLayout sc = card();

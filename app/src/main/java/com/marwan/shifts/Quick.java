@@ -234,7 +234,7 @@ class Quick {
             }
         } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
         a.syncOut(); a.render();
-        String msg = (fillEmptyOnly ? Loc.s(R.string.smart_fill_done) : Loc.s(R.string.s242)) + MainActivity.ar(keys.size()) + Loc.s(R.string.s10);
+        String msg = (fillEmptyOnly ? Loc.s(R.string.smart_fill_done) : Loc.s(R.string.s242)) + MainActivity.ar(keys.size()) + UiKit.dayWord(keys.size());
         a.showUndo(msg, () -> a.restoreSnap(snap, days));
     }
 }

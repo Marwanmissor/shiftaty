@@ -130,7 +130,6 @@
   <string name="k57">"Status"</string>
   <string name="k58">"Shiftaty"</string>
   <string name="k59">"Week: %1$s"</string>
-  <string name="k62">"⚠ Fatigue alerts (%1$s)"</string>
   <string name="k63">"Nothing to copy (the source is empty, or the past days in the actual roster are locked)"</string>
   <string name="k65">"Week %1$s"</string>
   <string name="k66">"Stats"</string>
@@ -170,6 +169,7 @@
   <string name="k103">"Save your data"</string>
   <string name="k104">"Themes"</string>
   <string name="k105">"Change colours"</string>
+  <string name="k62">"⚠ Fatigue alerts (%1$s)"</string>
   <string name="k200">"Short rest between two shifts on %1$s"</string>
   <string name="k201">"Short rest between %1$s and %2$s"</string>
   <string name="k202">"%1$s nights in a row, from %2$s to %3$s"</string>
@@ -592,6 +592,7 @@
     <string name="track_assigned">Assigned</string>
     <string name="track_special">Private</string>
     <string name="tools_s8">TEAM // 08</string>
+    <string name="tools_s5">Export</string>
     <string name="tools_team">روستر إشراف</string>
     <string name="tools_team_sub">جدول فريقك وتوزيع الشيفتات</string>
     <string name="tools_ten">أدوات زيادة</string>
@@ -601,4 +602,7 @@
   <string name="roster_hosp_2">"%1$s hospitals"</string>
   <string name="roster_hosp_few">"%1$s hospitals"</string>
   <string name="roster_hosp_many">"%1$s hospitals"</string>
+  <string name="sb_hospitals">"Hospitals"</string>
+  <string name="sb_add">"Add"</string>
+  <string name="sb_palette">"Colour of the selected hospital in the roster"</string>
 </resources>

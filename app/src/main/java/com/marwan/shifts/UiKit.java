@@ -810,6 +810,15 @@ abstract class UiKit extends Activity {
         return v;
     }
     static String ar(int n) { return Loc.num(n); }
+
+    /** The Arabic word for days after a count: one, two, three to ten, then the singular again. */
+    static String dayWord(int n) {
+        if (!Loc.rtl) return Loc.s(R.string.s10);
+        if (n == 1) return " يوم";
+        if (n == 2) return " يومين";
+        if (n >= 3 && n <= 10) return " أيام";
+        return " يوم";
+    }
     /** Between the two ends of a date range: the arrow points the way the language reads. */
     static String arrow() { return RTL ? " ← " : " → "; }
     static String hrs(double h) {

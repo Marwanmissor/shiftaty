@@ -20,6 +20,8 @@ import java.util.Calendar;
 import java.util.List;
 
 class Extras {
+    /** The warning card's own open state: a field, so it survives a rebuild of the screen. */
+    boolean fatOpen;
     final MainActivity a;
     Extras(MainActivity a) { this.a = a; }
 
@@ -347,7 +349,7 @@ class Extras {
         for (java.util.Map.Entry<String, Integer> e : bal.entrySet()) {
             int v = e.getValue();
             if (v == 0) continue;
-            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + Loc.s(R.string.s10) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + Loc.s(R.string.s10), 13, v > 0 ? MainActivity.GREEN : MainActivity.AMBER, true, 6));
+            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + UiKit.dayWord(v) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + UiKit.dayWord(-v), 13, v > 0 ? MainActivity.GREEN : MainActivity.AMBER, true, 6));
         }
         LinearLayout dr = new LinearLayout(a);
         final TextView p0 = a.pill(Loc.s(R.string.s132), MainActivity.CYAN, dir[0] == 0), p1 = a.pill(Loc.s(R.string.s133), MainActivity.MAG, dir[0] == 1);
@@ -1017,8 +1019,7 @@ class Extras {
         }
     }
 
-    // ---------- fatigue warnings ----------
-    static boolean fatOpen = false;
+    // ---------- week limit ----------
     static boolean nightType(int kind) { return ShiftStore.nightType(kind); }
     String dl(Calendar c) { return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)]; }
     /**
@@ -1094,16 +1095,17 @@ class Extras {
      * decided by another hospital's week.
      */
     static int overWeekLimit(DataLayer a, int[] hours) {
-        int worst = -1;
-        double worstOver = 1;
+        // the owner's rule (Dec 15): when a week is over at more than one hospital, the warning goes to the one
+        // with the most hours that week. Each hospital is still weighed only against its own limit.
+        int top = -1;
         for (int h = 0; h < hours.length; h++) {
             if (hours[h] <= 0) continue;
             int lim = a.weekLimitHours(h);
             if (lim <= 0) continue;
-            double over = (double) hours[h] / lim;
-            if (over > worstOver + 1e-9) { worstOver = over; worst = h; }
+            if ((double) hours[h] / lim <= 1 + 1e-9) continue;
+            if (top < 0 || hours[h] > hours[top]) top = h;
         }
-        return worst;
+        return top;
     }
 
     // ---------- copy ----------

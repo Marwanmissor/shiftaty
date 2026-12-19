@@ -130,7 +130,6 @@
   <string name="k57">"الحالة"</string>
   <string name="k58">"شيفتاتي"</string>
   <string name="k59">"الأسبوع: %1$s"</string>
-  <string name="k62">"⚠ تنبيهات إرهاق (%s)"</string>
   <string name="k63">"مفيش أيام تتنسخ (المصدر فاضي، أو الأيام اللي عدّت في الروستر الفعلي مش بتتلمس)"</string>
   <string name="k65">"أسبوع %s"</string>
   <string name="k66">"إحصائيات"</string>
@@ -170,6 +169,7 @@
   <string name="k103">"احفظ بياناتك"</string>
   <string name="k104">"الثيمات"</string>
   <string name="k105">"غيّر الألوان"</string>
+  <string name="k62">"⚠ تنبيهات إرهاق (%s)"</string>
   <string name="k200">"الراحة قليلة بين الشيفتين في %1$s"</string>
   <string name="k201">"الراحة قليلة بين %1$s و%2$s"</string>
   <string name="k202">"%1$s ليالي ورا بعض من %2$s لـ %3$s"</string>
@@ -592,6 +592,7 @@
     <string name="track_assigned">تكليف</string>
     <string name="track_special">خاص</string>
     <string name="tools_s8">TEAM // 08</string>
+    <string name="tools_s5">تصدير</string>
     <string name="tools_team">روستر إشراف</string>
     <string name="tools_team_sub">جدول فريقك وتوزيع الشيفتات</string>
     <string name="tools_ten">أدوات زيادة</string>
@@ -601,4 +602,7 @@
   <string name="roster_hosp_2">"مستشفين"</string>
   <string name="roster_hosp_few">"%1$s مستشفيات"</string>
   <string name="roster_hosp_many">"%1$s مستشفى"</string>
+  <string name="sb_hospitals">"المستشفيات"</string>
+  <string name="sb_add">"إضافة"</string>
+  <string name="sb_palette">"لون المستشفى المحدد في الروستر"</string>
 </resources>
