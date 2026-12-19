@@ -826,7 +826,7 @@ class SettingsScreen {
         });
         box.addView(save);
         dlg.show();
-        dlg.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
     }
 
     // ---------- roster + target ----------

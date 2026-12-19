@@ -122,7 +122,7 @@ class ShareApp {
         box.addView(row);
 
         dlg.show();
-        dlg.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
     }
 
     /** Kept for the notification-free path: the raw link, if anything else needs it. */
