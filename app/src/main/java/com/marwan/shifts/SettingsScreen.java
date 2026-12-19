@@ -870,6 +870,16 @@ class SettingsScreen {
         }
     }
 
+    /** The last settings write, so a burst of keystrokes writes once instead of once per character. */
+    private Runnable pendingSave;
+    private final android.os.Handler saveH = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private void later(final Runnable r) {
+        if (pendingSave != null) saveH.removeCallbacks(pendingSave);
+        pendingSave = r;
+        saveH.postDelayed(r, 450);
+    }
+
     void rosterPage(LinearLayout root) {
         // the hospitals card first: add, rename, colour, delete and the roster photo are all reached from here
         root.addView(hospCard(), fullLp());
@@ -955,11 +965,14 @@ class SettingsScreen {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
             public void onTextChanged(CharSequence s, int st, int b, int c) {}
             public void afterTextChanged(Editable e) {
-                int v = intOf(e.toString(), 1);
+final String txt = e.toString();
+                later(() -> {
+                int v = intOf(txt, 1);
                 if (v < 1) v = 1;
                 if (v > 28) v = 28;
                 a.sp.edit().putInt("startday", v).apply();
                 a.periodOffset = a.reqMode ? 1 : 0;
+                });
             }
         });
         // typed and shown in shifts, kept in hours at each hospital's own unit; empty means no weekly limit, which
@@ -1024,11 +1037,14 @@ class SettingsScreen {
                     public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
                     public void onTextChanged(CharSequence s, int st, int b, int c) {}
                     public void afterTextChanged(Editable e) {
-                        int v = intOf(e.toString(), ShiftTimes.start(kk) / 60);
+final String txt = e.toString();
+                later(() -> {
+                        int v = intOf(txt, ShiftTimes.start(kk) / 60);
                         if (v < 0) v = 0;
                         if (v > 23) v = 23;
                         a.sp.edit().putInt("st_" + kk, v * 60).apply();
                         a.applyTimes(a.sp);
+                        });
                     }
                 });
                 rowT.addView(e1, colLp());
@@ -1047,11 +1063,14 @@ class SettingsScreen {
                     public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
                     public void onTextChanged(CharSequence s, int st, int b, int c) {}
                     public void afterTextChanged(Editable e) {
-                        int v = intOf(e.toString(), ShiftTimes.endHour(kk));
+final String txt = e.toString();
+                later(() -> {
+                        int v = intOf(txt, ShiftTimes.endHour(kk));
                         if (v < 0) v = 0;
                         if (v > 23) v = 23;
                         a.sp.edit().putInt("sh_" + kk, ShiftTimes.lengthTo(kk, v)).apply();
                         a.applyTimes(a.sp);
+                        });
                     }
                 });
                 rowT.addView(e2, colLp());
@@ -1125,11 +1144,14 @@ class SettingsScreen {
             public void beforeTextChanged(CharSequence s, int st, int c2, int af) {}
             public void onTextChanged(CharSequence s, int st, int b, int c2) {}
             public void afterTextChanged(Editable e) {
-                int v = intOf(e.toString(), 15);
+final String txt = e.toString();
+                later(() -> {
+                int v = intOf(txt, 15);
                 if (v < 1) v = 1;
                 if (v > 28) v = 28;
                 a.sp.edit().putInt("reqDay", v).apply();
                 a.rescheduleReminders();
+                });
             }
         });
         // The phone's own battery saving is what actually kills alarms, and no app can lift it without a tap.

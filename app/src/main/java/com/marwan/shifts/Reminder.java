@@ -155,7 +155,12 @@ public class Reminder extends BroadcastReceiver {
     }
 
     // reminders 12h before each upcoming shift (next 9 days)
-    static synchronized void rescheduleAll(Context ctx) {
+    static synchronized void rescheduleAll(Context ctx) { reschedule(ctx, true); }
+
+    /** Books again only when something that decides an alarm has changed since the last booking. */
+    static synchronized void rescheduleIfChanged(Context ctx) { reschedule(ctx, false); }
+
+    static synchronized void reschedule(Context ctx, boolean force) {
         try {
             SharedPreferences sp = sp(ctx);
             MainActivity.applyTimes(sp);   // start times he edited in Settings
@@ -172,6 +177,17 @@ public class Reminder extends BroadcastReceiver {
                 c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
                 int count = 0;
                 java.util.Map<String, List<int[]>> map = shiftsMap(ctx, sp, c, 9);
+                // the same nine days and the same switches as last time means every alarm that should exist already
+                // does: re-booking them on every save woke the alarm manager for nothing
+                if (!force) {
+                    String sig = pre12 + "/" + pre1 + "/" + java.util.Arrays.toString(ShiftStore.START_MIN) + "/"
+                            + map.toString();
+                    String last = sp.getString("alarmSig", "");
+                    if (last.equals(sig)) return;
+                    sp.edit().putString("alarmSig", sig).apply();
+                } else {
+                    sp.edit().remove("alarmSig").apply();
+                }
                 for (int day = 0; day < 9 && count < 90; day++, c.add(Calendar.DAY_OF_MONTH, 1)) {
                     String key = MainActivity.key(c);
                     List<int[]> sl = map.get(key);
