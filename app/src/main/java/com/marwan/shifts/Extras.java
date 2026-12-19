@@ -474,17 +474,31 @@ class Extras {
 
     // ---------- earnings ----------
     double rateOf(String key) { try { return Double.parseDouble(a.sp.getString(key, "").trim()); } catch (Exception e) { return 0; } }
-    /** What one shift pays at a hospital: its own rate, or the general one. Rates are per shift only (decision 9). */
+    /**
+     * What one shift pays at a hospital: its own rate, or the general one. A track is paid like its hospital, so the
+     * lookup walks to the parent — otherwise a track line printed zero beside a hospital that has its own price.
+     */
     double perShift(int h) {
-        double r = rateOf("rate_" + h);
-        return r > 0 ? r : rateOf("rate");
+        double r = rateOf("rate_" + a.parentOf(h));
+        if (r > 0) return r;
+        double g = rateOf("rate");
+        // the general price is stated for twelve hours, so a hospital whose shift is eighteen pays one and a half
+        // of it and one whose shift is twenty-four pays two: the number follows the unit the field names
+        return g > 0 ? g * a.unitOf(h) / 12.0 : 0;
     }
     /**
      * The money a period's hours are worth at one hospital: the shifts they make in that hospital's own unit, times
      * its rate. An X at a twelve hour hospital is two shifts and pays two rates.
      */
     double pay(double hours, int h) { return DataLayer.unitsOf(hours, a.unitOf(h)) * perShift(h); }
+    /**
+     * Whether there is anything to price at all. A period with no contract hospital has no estimate, whatever the
+     * general price says: the sheet and the report used to print a row of zeros for money that cannot exist.
+     */
     boolean hasRates() {
+        boolean anyPaid = false;
+        for (int h : a.hids()) if (a.paidPerShift(h)) { anyPaid = true; break; }
+        if (!anyPaid) return false;
         if (rateOf("rate") > 0) return true;
         for (int h : a.hids()) if (a.paidPerShift(h) && rateOf("rate_" + h) > 0) return true;
         return false;
@@ -521,7 +535,9 @@ class Extras {
         box.addView(line(Loc.s(R.string.s157), 12, MainActivity.MUTED, false, 4));
         final EditText[] he = new EditText[DataLayer.MAX_IDS];
         java.util.List<Integer> paid = new java.util.ArrayList<>(), gov = new java.util.ArrayList<>();
-        for (int h : a.hids()) {
+        // the fields belong to the hospital, not to a track: a track is paid like its hospital, and listing it
+        // again would name one salary hospital twice
+        for (int h : a.hospitals()) {
             // a hospital on a monthly salary gets no price field and no line in the estimate, and it is named
             // below rather than dropped without a word
             if (!a.paidPerShift(h)) { gov.add(h); continue; }
@@ -733,10 +749,12 @@ class Extras {
             double totPlan = 0;
             for (int h : a.hids()) {
                 String plan = a.duNumAt(s.hh[h], h), done = a.duNumAt(s.hd[h], h);
-                String[] r = money ? new String[]{a.hospName(h), plan, done, money2(pay(s.hh[h], h))}
+                // a hospital on a salary has no price, so its money cell is a dash and it adds nothing to the total
+                boolean paid = a.paidPerShift(h);
+                String[] r = money ? new String[]{a.hospName(h), plan, done, paid ? money2(pay(s.hh[h], h)) : "—"}
                     : new String[]{a.hospName(h), plan, done};
                 D.row(r, hw, 22, a.mix(a.hospColor(h), 0.85f), 0xFF111827, false);
-                totPlan += pay(s.hh[h], h);
+                if (paid) totPlan += pay(s.hh[h], h);
             }
             // two hospitals' shifts do not add up into one count, so only the money has a total
             if (money) D.row(new String[]{Loc.s(R.string.k46), "—", "—", money2(totPlan)}, hw, 22, 0xFFF3F4F6, 0xFF111827, true);

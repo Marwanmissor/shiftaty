@@ -175,7 +175,6 @@ abstract class ExportLayer extends DataLayer {
     void shareRoster() {
         Calendar ps = periodStart(), pe = periodEnd(), c = DataLayer.dayCursor(ps), peDay = DataLayer.dayCursor(pe);
         StringBuilder sb = new StringBuilder((reqMode ? Loc.s(com.marwan.shifts.R.string.s86) : Loc.s(com.marwan.shifts.R.string.s87)) + ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + Loc.s(com.marwan.shifts.R.string.s88) + ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + "\n\n");
-        double[] hh = new double[DataLayer.MAX_IDS];
         while (!c.after(peDay)) {
             List<int[]> l = shiftsOn(key(c));
             if (!l.isEmpty()) {
@@ -184,7 +183,6 @@ abstract class ExportLayer extends DataLayer {
                 for (int i = 0; i < l.size(); i++) {
                     if (i > 0) sb.append(" + ");
                     sb.append(exportLabel(l.get(i)).replace(" ● ", " - "));
-                    if (!off(l.get(i)[0])) hh[l.get(i)[1]] += totalHoursOf(l.get(i));
                 }
                 sb.append("\n");
             }
@@ -193,23 +191,30 @@ abstract class ExportLayer extends DataLayer {
         // one line per hospital, each against its own target: there is no combined total. This text keeps its
         // hours pair on purpose: the owner parked changing it (decision 11), so it prints what it always printed,
         // the target as the hours its count is worth at that hospital's unit.
+        // the counts come from the period aggregate every other surface reads, so the text cannot disagree with
+        // the screen: a rostered shift marked leave or absence still counts on its hospital, and only attendance
+        // leaves it out. Walking the month here dropped those days and reported fewer shifts than the app showed.
         StringBuilder sl = new StringBuilder();
-        for (int h : hids()) {
+        PeriodAgg g = PeriodAgg.of((MainActivity) this, ps, pe, today());
+        for (int h : hospitals()) {
             TargetCount t = target(h);
             if (sl.length() > 0) sl.append("\n");
             // the shared text speaks in shifts, the way he counts them: «١٢ شيفت من ١٧», not a pair of hours.
             // The hours pair was parked as decision 11; he has unparked it.
-            sl.append("● ").append(hospName(h)).append(": ").append(shareLine(h, hh[h], t));
+            sl.append("● ").append(hospName(h)).append(": ").append(shareLine(g.hu[h], t.value(), t.isSet()));
         }
         if (sl.length() > 0) sb.append("\n").append(sl);
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
         i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, sb.toString());
         chooser(i, com.marwan.shifts.R.string.s91);
     }
-    /** One hospital's line in the shared text: what he has and what the target is, both counted in shifts. */
-    String shareLine(int h, double hours, TargetCount t) {
-        String line = duAt(hours, h);
-        if (t.isSet()) line += " / " + shiftsCount(t.value());
+    /**
+     * One hospital's line in the shared text: what he has and what the target is, both counted in shifts. The count
+     * arrives already in that hospital's units, the same number the screen shows.
+     */
+    String shareLine(double units, double target, boolean targetSet) {
+        String line = shiftsCount(units);
+        if (targetSet) line += " / " + shiftsCount(target);
         return line;
     }
 
