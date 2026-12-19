@@ -26,49 +26,6 @@ class Quick {
      * حضر بدري and مشي تمام are independent toggles, so both can be on; the rest replace each other.
      * إجازة and غياب sit on their own row: the shift was scheduled but not worked.
      */
-    void attendance(LinearLayout nc, final Calendar d) {
-        if (a.reqMode) return;
-        final String k = MainActivity.key(d);
-        List<int[]> l = a.shiftsOnL("d_", k);
-        int work = 0;
-        for (int[] s : l) if (!ShiftStore.off(s[0])) work++;
-        for (int[] s : l) {
-            if (ShiftStore.off(s[0])) continue;
-            final int kind = s[0], hosp = s[1], cur = s.length > 2 ? s[2] : 0;
-            if (work > 1) {
-                TextView lb = a.tv(MainActivity.KIND_NAME[kind] + " ● " + a.hospName(hosp), 11, MainActivity.MUTED, false);
-                lb.setPadding(0, a.dp(6), 0, 0);
-                nc.addView(lb);
-            }
-            // one quiet line (what is marked now); the five buttons open under it on tap
-            LinearLayout head = new LinearLayout(a);
-            head.setGravity(Gravity.CENTER_VERTICAL);
-            head.setMinimumHeight(a.dp(44));
-            head.addView(a.tv(Loc.s(R.string.att_title), 12, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
-            head.addView(a.tv(cur != 0 ? MainActivity.stText(cur) : Loc.s(R.string.att_tap), 12, cur != 0 ? MainActivity.CYAN : MainActivity.MUTED, cur != 0));
-            final TextView chev = a.tv(attOpen ? "▴" : "▾", 14, MainActivity.MUTED, true);
-            chev.setPadding(a.dp(8), 0, 0, 0);
-            head.addView(chev);
-            nc.addView(head);
-            final LinearLayout pills = new LinearLayout(a);
-            pills.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout row = new LinearLayout(a);
-            for (int q = 0; q < 3 && q < MainActivity.ST_NAME.length; q++) row.addView(statePill(d, k, kind, hosp, cur, q, 12, 40), a.weight());
-            pills.addView(row);
-            LinearLayout row2 = new LinearLayout(a);
-            for (int q = 3; q < MainActivity.ST_NAME.length; q++) row2.addView(statePill(d, k, kind, hosp, cur, q, 12, 40), a.weight());
-            pills.addView(row2);
-            pills.setVisibility(attOpen ? View.VISIBLE : View.GONE);
-            nc.addView(pills);
-            head.setOnClickListener(v -> {
-                attOpen = !attOpen;
-                pills.setVisibility(attOpen ? View.VISIBLE : View.GONE);
-                chev.setText(attOpen ? "▴" : "▾");
-            });
-            head.setContentDescription(Loc.s(R.string.att_title));
-        }
-    }
-
     TextView statePill(final Calendar d, final String k, final int kind, final int hosp, int cur, final int q, int size, int minH) {
         final int bit = ShiftStore.ST_BIT[q];
         TextView p = a.pill(MainActivity.ST_NAME[q], MainActivity.ST_COL[q], ShiftStore.has(cur, bit));

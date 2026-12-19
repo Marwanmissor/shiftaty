@@ -256,7 +256,6 @@ class CalendarScreen extends Screen {
      * nothing on its own.
      */
     View patternCard(Calendar td, Calendar ps) {
-        if (!a.sp.getBoolean("patOn", true)) return null;
         if (ps.get(Calendar.YEAR) != td.get(Calendar.YEAR) || ps.get(Calendar.MONTH) != td.get(Calendar.MONTH)) return null;
         final String mk = Sync.monthKey(ps);
         if (mk.equals(a.sp.getString("patDismissMonth", ""))) return null;

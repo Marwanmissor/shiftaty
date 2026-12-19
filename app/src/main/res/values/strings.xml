@@ -211,11 +211,6 @@
   <string name="s41">"Shift type"</string>
   <string name="s42">"Deduction reason"</string>
   <string name="day_time">"Time: "</string>
-  <string name="s43">"Repeat shift"</string>
-  <string name="s44">"Repeat every"</string>
-  <string name="s45">"days until the end of the cycle"</string>
-  <string name="s46">"↻ Repeat"</string>
-  <string name="s47">"Repeated on "</string>
   <string name="s48">"Shifts for "</string>
   <string name="s49">"Save to "</string>
   <string name="s50">"Added to "</string>
@@ -384,8 +379,6 @@
   <string name="ics_sub">"Send shifts to your phone calendar"</string>
   <string name="ics_share">"Add roster to calendar"</string>
   <string name="ics_empty">"No shifts to send in this and the next period"</string>
-  <string name="att_title">"Attendance"</string>
-  <string name="att_tap">"Tap to mark today"</string>
   <string name="range_fmt">"%1$s → %2$s"</string>
   <string name="smart_fill">"Fill empty days only"</string>
   <string name="smart_fill_none">"No empty editable days in this period"</string>
