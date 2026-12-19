@@ -304,7 +304,7 @@
   <string name="s140">"Took a day from "</string>
   <string name="s141">"Gave my day to "</string>
   <string name="s142">"Delete this swap?"</string>
-  <string name="s143">"🏖 Leave balance"</string>
+  <string name="s143">"▽ Leave balance"</string>
   <string name="s144">"Year "</string>
   <string name="s145">"over balance"</string>
   <string name="s146">"left"</string>
@@ -341,7 +341,7 @@
   <string name="s180">"Couldn't build the image: "</string>
   <string name="s181">"💰 Expected earnings this cycle"</string>
   <string name="s182">"So far "</string>
-  <string name="s183">"🏖 Leave "</string>
+  <string name="s183">"▽ Leave "</string>
   <string name="s184">": left "</string>
   <string name="s185">" of "</string>
   <string name="s186">"📋 Copy schedule"</string>
