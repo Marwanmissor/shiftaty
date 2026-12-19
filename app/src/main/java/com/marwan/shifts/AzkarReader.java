@@ -90,6 +90,9 @@ final class AzkarReader {
 
         list = new ListView(a);
         list.setDividerHeight(0);
+        // room at the end of the scroll for the credit under it: without it the last line of a long dhikr
+        // comes to rest against the credit band and is cut in half
+        list.setPadding(0, 0, 0, a.dp(16));
         list.setAdapter(adapter);
         list.setOnScrollListener(new AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(AbsListView v, int state) {
