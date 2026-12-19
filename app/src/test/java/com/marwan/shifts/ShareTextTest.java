@@ -1,5 +1,6 @@
 package com.marwan.shifts;
 
+import java.util.Calendar;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -23,26 +24,45 @@ public class ShareTextTest {
 
     @Test public void theSharedLineCountsShiftsNotHours() {
         MainActivity a = oneHospital(12);
-        String line = a.shareLine(0, 144, TargetCount.of(17, 1));   // 144 hours at a 12-hour unit is 12 shifts
+        String line = a.shareLine(12, 17, true);   // twelve counted shifts of a target of seventeen
         assertTrue("the count is in shifts: " + line, line.contains(Loc.s(R.string.unit_shift_many)) || line.contains(Loc.s(R.string.unit_shift_few)) || line.contains(Loc.s(R.string.unit_shift_1)));
         assertFalse("and no hours marker is left in it: " + line, line.contains(Loc.s(R.string.s285)));
-        assertTrue("what he has comes first: " + line, line.startsWith(a.duAt(144, 0)));
+        assertTrue("what he has comes first: " + line, line.startsWith(a.shiftsCount(12)));
         assertTrue("then the target, in shifts: " + line, line.endsWith(a.shiftsCount(17)));
     }
 
     @Test public void aHospitalWithNoTargetPrintsOnlyWhatHeHas() {
         MainActivity a = oneHospital(24);
-        String line = a.shareLine(0, 48, TargetCount.NONE);       // 48 hours at a 24-hour unit is two shifts
-        assertEquals(a.duAt(48, 0), line);
+        String line = a.shareLine(2, 0, false);                   // two counted shifts and no target
+        assertEquals(a.shiftsCount(2), line);
         assertFalse("no separator without a target: " + line, line.contains(" / "));
     }
 
-    @Test public void theSameHoursReadDifferentlyAtEachUnit() {
-        MainActivity a = oneHospital(12);
-        String at12 = a.shareLine(0, 48, TargetCount.NONE);
-        a.sp.edit().putInt("htu_0", 24).commit();
-        a.hidsC = null;
-        String at24 = a.shareLine(0, 48, TargetCount.NONE);
-        assertNotEquals("four shifts at 12 hours, two at 24", at12, at24);
+    /**
+     * A rostered day marked leave still counts on its hospital in the shared text, the same number the screen shows.
+     * The text used to walk the month itself and drop those days, so it printed fewer shifts than the app. This
+     * proves the difference on the seeded month, which carries a shift taken as leave and an absence.
+     */
+    @Test public void aRosteredLeaveDayCountsInTheSharedLine() {
+        MainActivity a = StatsAgreementTest.seeded();
+        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
+        // what the old walk printed at hospital 0: only the days that are neither leave nor absence
+        double withoutLeave = 0;
+        Calendar c = (Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) {
+            for (int[] x : a.shiftsOnL("d_", a.key(c))) {
+                if (x.length < 2 || x[1] != 0 || ShiftStore.off(x[0])) continue;
+                int st = x.length > 2 ? x[2] : 0;
+                if (ShiftStore.isLeave(st) || ShiftStore.isAbsent(st)) continue;
+                withoutLeave += DataLayer.unitsOf(ExportLayer.hoursOf(x, a.unitOf(0)), a.unitOf(0));
+            }
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        assertTrue("the seeded month carries leave at this hospital, so the two numbers differ",
+                g.hu[0] > withoutLeave + 0.0001);
+        String expected = a.shiftsCount(g.hu[0])
+                + (a.target(0).isSet() ? " / " + a.shiftsCount(a.target(0).value()) : "");
+        assertEquals("the shared line prints the counted number, leave included",
+                expected, a.shareLine(g.hu[0], a.target(0).value(), a.target(0).isSet()));
     }
 }

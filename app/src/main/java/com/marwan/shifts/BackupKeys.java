@@ -16,6 +16,9 @@ final class BackupKeys {
         // it cannot tell a real 24-hour target from an old 24-shift one
         // the prayer preferences are settings like any other: without them a restore on a new phone turns the
         // alerts off, or loses the per-prayer choice. A new prayer key has to be added here too.
+        // how a hospital pays him: without it a restore flips every contract hospital back to a salary while
+        // its price survives, and a new hospital reusing a deleted id is born on the wrong arrangement
+        if (k.matches("htype_\\d{1,2}")) return 's';
         if (k.matches("prayOn|prayPre|prayOn\\d|prayPre\\d")) return 'b';
         if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|ht_hours")) return 'b';
         if (k.equals("prayCity")) return 's';

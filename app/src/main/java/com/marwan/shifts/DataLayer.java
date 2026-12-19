@@ -310,8 +310,17 @@ abstract class DataLayer extends UiKit {
      * because the other default would have every new hospital invent earnings it does not have.
      */
     String payType(int h) {
-        String t = h >= 0 && h < MAX_IDS ? sp.getString("htype_" + parentOf(h), PAY_SALARY) : PAY_SALARY;
-        return PAY_SHIFT.equals(t) ? PAY_SHIFT : PAY_SALARY;
+        if (h < 0 || h >= MAX_IDS) return PAY_SALARY;
+        int p = parentOf(h);
+        String t = sp.getString("htype_" + p, null);
+        if (t != null) return PAY_SHIFT.equals(t) ? PAY_SHIFT : PAY_SALARY;
+        // no answer yet. A price he had already typed for this hospital is evidence he is paid per shift there:
+        // the field did not exist before this version, and calling that hospital a salary would delete the money
+        // he had already entered on the upgrade
+        try {
+            if (Double.parseDouble(sp.getString("rate_" + p, "").trim()) > 0) return PAY_SHIFT;
+        } catch (Exception ignored) { }
+        return PAY_SALARY;
     }
     boolean paidPerShift(int h) { return PAY_SHIFT.equals(payType(h)); }
     void setPayType(int h, String type) {
@@ -877,7 +886,8 @@ abstract class DataLayer extends UiKit {
         putHids(ed, all);
         ed.remove("hr" + hid).remove("hk" + hid).remove("hp" + hid).remove("tn" + hid)
                 .remove("h" + hid).remove("hc" + hid).remove("he" + hid)
-                .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid);
+                .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid)
+                .remove("htype_" + hid);
         ed.putString("hfilt", sp.getString("hfilt", "").replace(String.valueOf(ShiftStore.idChar(hid)), ""));
         for (String k : new ArrayList<>(sp.getAll().keySet()))
             if (k.startsWith("ht_" + hid + "_") || k.startsWith("hs_" + hid + "_")) ed.remove(k);
