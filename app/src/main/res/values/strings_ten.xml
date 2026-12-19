@@ -58,7 +58,7 @@
   <string name="ten_duty_hosp">"Hospital"</string>
   <string name="ten_trav_title">"When to leave"</string>
   <string name="ten_trav_min">"Travel minutes"</string>
-  <string name="ten_leave_at">"Leave at %1$s"</string>
+  <string name="ten_leave_at">"Leave at %1$s on %2$s"</string>
   <string name="ten_trav_none">"No shift coming up there"</string>
   <string name="ten_am">"am"</string>
   <string name="ten_pm">"pm"</string>

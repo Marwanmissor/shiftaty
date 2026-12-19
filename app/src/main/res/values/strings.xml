@@ -241,6 +241,9 @@
   <string name="cov_tag">"schedule"</string>
   <string name="tod_of_roster">"of the roster"</string>
   <string name="att_empty">"No shifts in the roster yet"</string>
+  <string name="att_no_roster">"No roster yet"</string>
+  <string name="week_open">"Open"</string>
+  <string name="cycle_day_hint">"Day of month"</string>
   <string name="target_unit_h">"h"</string>
   <string name="s61">"Tomorrow's shift reminder at 8 PM"</string>
   <string name="s63">"Wishes reminder (10 AM)"</string>

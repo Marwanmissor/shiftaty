@@ -62,8 +62,9 @@ abstract class ExportLayer extends DataLayer {
     String exportTitle() {
         Calendar ps = periodStart(), pe = periodEnd();
         String t = (reqMode ? Loc.s(com.marwan.shifts.R.string.s71) : Loc.s(com.marwan.shifts.R.string.s72));
-        if (startDay() == 1) return t + MONTHS[ps.get(Calendar.MONTH)] + " " + ps.get(Calendar.YEAR);
-        return (reqMode ? Loc.s(com.marwan.shifts.R.string.s73) : Loc.s(com.marwan.shifts.R.string.s74)) + ps.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[ps.get(Calendar.MONTH)] + " - " + pe.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[pe.get(Calendar.MONTH)] + " " + pe.get(Calendar.YEAR);
+        // the year in the app's own numerals, so the exported card reads like the screen it came from
+        if (startDay() == 1) return t + MONTHS[ps.get(Calendar.MONTH)] + " " + DataLayer.unitNum(ps.get(Calendar.YEAR));
+        return (reqMode ? Loc.s(com.marwan.shifts.R.string.s73) : Loc.s(com.marwan.shifts.R.string.s74)) + DataLayer.unitNum(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + " - " + DataLayer.unitNum(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + " " + DataLayer.unitNum(pe.get(Calendar.YEAR));
     }
     /** The roster page is drawn by RosterPaint, the one layout the export and the screen share. PDF keeps the cards column. */
     void drawRoster(android.graphics.Canvas cv, float W, float H) { drawRoster(cv, W, H, true); }

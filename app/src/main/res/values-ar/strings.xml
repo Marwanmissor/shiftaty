@@ -241,6 +241,9 @@
   <string name="cov_tag">"جدول"</string>
   <string name="tod_of_roster">"من الروستر"</string>
   <string name="att_empty">"لسه مفيش شيفتات في الروستر"</string>
+  <string name="att_no_roster">"مفيش روستر"</string>
+  <string name="week_open">"مفتوح"</string>
+  <string name="cycle_day_hint">"يوم الشهر"</string>
   <string name="target_unit_h">"س"</string>
   <string name="s61">"تنبيه الشيفت اللي بكرة الساعة ٨ مساءً"</string>
   <string name="s63">"تذكير تقديم الرغبات (الساعة ١٠ الصبح)"</string>

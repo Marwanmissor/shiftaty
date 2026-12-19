@@ -51,9 +51,10 @@ public class TenStoreTest {
         put(m, 8, sh(3, 0, 0));
         put(m, 9, sh(0, 0, ShiftStore.ST_LEAVE));
         List<int[]> r = TenStore.runs(days(1, 10), m, TenStore.MODE_FREE);
-        // days 5 to 10 are free (leave counts as free), days 1 and 2 are free: longest first
+        // days 5 to 9 are free (leave counts as free), days 1 and 2 are free: longest first. Day 10 is past the
+        // last day anybody entered, so it is not a day off, it is a day not written yet (R-40)
         assertEquals(2, r.size());
-        assertArrayEquals(new int[]{4, 6}, r.get(0));
+        assertArrayEquals(new int[]{4, 5}, r.get(0));
         assertArrayEquals(new int[]{0, 2}, r.get(1));
     }
 

@@ -850,7 +850,8 @@ final class TeamScreen {
         for (int c = 1; c < head.size(); c++) dayAt[c] = dayOf(head.get(c));
 
         Map<String, Long> byName = new HashMap<>();
-        for (TeamStore.Staff s : store.staff(team.id)) byName.put(s.name.trim(), s.id);
+        // a deactivated person is not in the grid, so a name that matches one is a new person, not a match
+        for (TeamStore.Staff s : store.staff(team.id)) if (s.active) byName.put(s.name.trim(), s.id);
         List<ImportCell> cells = new ArrayList<>();
         List<String> newNames = new ArrayList<>();
         List<String> bad = new ArrayList<>();
@@ -899,7 +900,9 @@ final class TeamScreen {
     private void importPreview(final List<ImportCell> cells, final List<String> newNames, final List<String> bad) {
         LinearLayout box = a.dialogBox();
         box.addView(a.tv(Loc.s(R.string.team_import_title), 17, UiKit.TXT, true));
-        box.addView(a.tv(Loc.f(R.string.team_import_info, MainActivity.ar(cells.size()),
+        // the month on the screen is the month the cells land in, so the preview has to name it: a December file
+        // read while January is open writes into January
+        box.addView(a.tv(Loc.f(R.string.team_import_info, monthLabel(), MainActivity.ar(cells.size()),
                 MainActivity.ar(newNames.size()), MainActivity.ar(bad.size())), 14, UiKit.TXT, false));
         if (!newNames.isEmpty()) {
             box.addView(a.tv(Loc.s(R.string.team_import_new) + "\n" + TextUtils.join("، ", newNames),
@@ -937,7 +940,7 @@ final class TeamScreen {
         List<TeamStore.Change> all = new ArrayList<>();
         try {
             Map<String, Long> ids = new HashMap<>();
-            for (TeamStore.Staff s : store.staff(team.id)) ids.put(s.name.trim(), s.id);
+            for (TeamStore.Staff s : store.staff(team.id)) if (s.active) ids.put(s.name.trim(), s.id);
             for (String n : newNames) {
                 if (!ids.containsKey(n)) ids.put(n, store.addStaff(team.id, n, "", 0));
             }
