@@ -19,7 +19,6 @@
   <string name="team_btn_undo">"Undo last change"</string>
   <string name="team_btn_export">"Export and share"</string>
   <string name="team_btn_import">"Import Excel"</string>
-  <string name="team_btn_logo">"Logo"</string>
   <string name="team_staff_empty">"Add staff first"</string>
   <string name="team_cell_title">"%1$s, day %2$s"</string>
   <string name="team_issues_none">"No notes this month"</string>
@@ -74,8 +73,6 @@
   <string name="team_import_cancel">"Cancel"</string>
   <string name="team_import_done">"Imported. Undo takes it back."</string>
   <string name="team_import_failed">"This file could not be read"</string>
-  <string name="team_logo_done">"Logo saved"</string>
-  <string name="team_logo_failed">"Could not use that image"</string>
   <string name="team_staff_restore">"Bring back"</string>
   <string name="team_staff_deactivate_q">"She leaves the grid and the auto-fill; her earlier shifts stay saved. Continue?"</string>
   <string name="team_key">"D day · N night · X 24 h · A 8-2 · B 2-8 · OFF off · LV leave"</string>

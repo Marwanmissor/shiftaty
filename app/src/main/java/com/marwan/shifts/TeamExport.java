@@ -31,7 +31,6 @@ final class TeamExport {
 
     static final int PDF_PER_PAGE = 18;
     private static final long MAX_LOGO_BYTES = 8L * 1024 * 1024;
-    private static final int LOGO_PX = 512;
 
     static File exportDir(Context c) {
         File d = new File(c.getCacheDir(), "export");
@@ -39,48 +38,6 @@ final class TeamExport {
         return d;
     }
 
-    /** The logo lives under filesDir/team/ and is keyed by team id, so no database column is needed. */
-    static File logoFile(Context c, long team) {
-        File d = new File(c.getFilesDir(), "team");
-        d.mkdirs();
-        return new File(d, "logo_" + team + ".png");
-    }
-
-    static Bitmap logo(Context c, long team) {
-        File f = logoFile(c, team);
-        return f.exists() ? BitmapFactory.decodeFile(f.getPath()) : null;
-    }
-
-    /** Reads a picked image, scales it down to LOGO_PX and stores it as the team's logo. */
-    static void saveLogo(Context c, InputStream in, long team) throws IOException {
-        byte[] bytes = readAll(in);
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
-        if (o.outWidth <= 0 || o.outHeight <= 0) throw new IOException("not an image");
-        int s = 1;
-        while (Math.max(o.outWidth, o.outHeight) / s > LOGO_PX * 2) s *= 2;
-        o.inJustDecodeBounds = false;
-        o.inSampleSize = s;
-        Bitmap b = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
-        if (b == null) throw new IOException("bad image");
-        float k = LOGO_PX / (float) Math.max(b.getWidth(), b.getHeight());
-        Bitmap small = k < 1f
-                ? Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * k), Math.round(b.getHeight() * k), true)
-                : b;
-        File f = logoFile(c, team);
-        File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
-        try (FileOutputStream os = new FileOutputStream(tmp)) {
-            if (!small.compress(Bitmap.CompressFormat.PNG, 100, os)) throw new IOException("compress");
-        } finally {
-            if (small != b) small.recycle();
-            b.recycle();
-        }
-        if (!tmp.renameTo(f)) {
-            tmp.delete();
-            throw new IOException("rename");
-        }
-    }
 
     private static byte[] readAll(InputStream in) throws IOException {
         ByteArrayOutputStream bo = new ByteArrayOutputStream();
@@ -196,7 +153,7 @@ final class TeamExport {
     }
 
     static void writePdf(OutputStream out, String teamName, String ym, List<TeamStore.Staff> staff,
-                         Map<Long, Map<String, Set<String>>> month, Bitmap logo) throws IOException {
+                         Map<Long, Map<String, Set<String>>> month) throws IOException {
         PdfDocument doc = new PdfDocument();
         try {
             int w = 842, h = 595, margin = 20, nameW = 150;
@@ -207,7 +164,7 @@ final class TeamExport {
                 PdfDocument.Page pg = doc.startPage(new PdfDocument.PageInfo.Builder(w, h, p + 1).create());
                 Canvas c = pg.getCanvas();
                 c.drawColor(Color.WHITE);
-                title(c, teamName, ym, margin, logo);
+                title(c, teamName, ym, margin);
                 int from = p * PDF_PER_PAGE, to = Math.min(staff.size(), from + PDF_PER_PAGE);
                 drawGrid(c, ym, staff.subList(from, to), month, margin, 50, nameW, cellW, rowH);
                 keyLine(c, margin, h - margin + 4);
@@ -220,14 +177,14 @@ final class TeamExport {
     }
 
     static void writePng(OutputStream out, String teamName, String ym, List<TeamStore.Staff> staff,
-                         Map<Long, Map<String, Set<String>>> month, Bitmap logo) throws IOException {
+                         Map<Long, Map<String, Set<String>>> month) throws IOException {
         float nameW = 200f, cellW = 40f, rowH = 36f, top = 50f;
         int w = (int) (nameW + cellW * days(ym) + 20), h = (int) (top + rowH * (staff.size() + 1) + 44);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         try {
             Canvas c = new Canvas(b);
             c.drawColor(Color.WHITE);
-            title(c, teamName, ym, 10, logo);
+            title(c, teamName, ym, 10);
             drawGrid(c, ym, staff, month, 10, top, nameW, cellW, rowH);
             keyLine(c, 10, h - 14);
             if (!b.compress(Bitmap.CompressFormat.PNG, 100, out)) throw new IOException("png");
@@ -240,15 +197,9 @@ final class TeamExport {
      * The file's title, with the hospital's logo beside it when one is set: the logo used to be drawn on the
      * supervisor's own screen and on nothing that leaves the phone, which is the one place it is not needed.
      */
-    private static void title(Canvas c, String teamName, String ym, float x, Bitmap logo) {
+    private static void title(Canvas c, String teamName, String ym, float x) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         float at = x;
-        if (logo != null && logo.getHeight() > 0) {
-            float h = 28f, w = h * logo.getWidth() / logo.getHeight();
-            RectF dst = new RectF(at, 4f, at + w, 4f + h);
-            c.drawBitmap(logo, null, dst, p);
-            at += w + 8f;
-        }
         p.setColor(Color.rgb(20, 20, 20));
         p.setTextSize(18f);
         p.setTypeface(Typeface.DEFAULT_BOLD);
