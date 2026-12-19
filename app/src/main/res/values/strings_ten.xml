@@ -42,7 +42,7 @@
   <string name="ten_swap_none">"No shifts coming up"</string>
   <string name="ten_work_head">"Working days in a row"</string>
   <string name="ten_night_head">"Nights in a row"</string>
-  <string name="ten_run_line">"%1$s to %2$s, %3$s days"</string>
+  <string name="ten_run_line">"%1$s to %2$s, %3$s"</string>
   <string name="ten_none">"None"</string>
   <string name="ten_fri_title">"Your Fridays and nights"</string>
   <string name="ten_fri_line">"Fridays %1$s, nights %2$s"</string>
@@ -50,7 +50,7 @@
   <string name="ten_doc_name">"Paper name"</string>
   <string name="ten_doc_exp">"Expiry date, 2026-12-31"</string>
   <string name="ten_doc_gone">"Expired"</string>
-  <string name="ten_doc_left">"%1$s days left"</string>
+  <string name="ten_doc_left">"%1$s left"</string>
   <string name="ten_doc_soon">"Ends soon"</string>
   <string name="ten_duty_title">"Work phone numbers"</string>
   <string name="ten_duty_name">"Name or ward"</string>
@@ -76,4 +76,5 @@
   <string name="ten_rev_none">"Everything looks fine"</string>
   <string name="ten_rev_line">"%1$s, %2$s"</string>
   <string name="ten_rev_clash_at">"Two overlapping shifts · %1$s"</string>
+  <string name="ten_doc_today">"Expires today"</string>
 </resources>

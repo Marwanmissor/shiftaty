@@ -264,12 +264,26 @@ final class TeamScreen {
         parent.addView(v, lp);
     }
 
+    /**
+     * A count the way Arabic says it: one and two are words of their own, three to ten take the plural and eleven
+     * and up the singular, and only the last two forms carry the digit. The bare number in front of a plural read
+     * «١ ملاحظات» and «٢ خانة».
+     */
+    String count(int n, int one, int two, int few, int many) {
+        if (Loc.en) return Loc.f(n == 1 ? one : few, MainActivity.ar(n));
+        int m = Math.abs(n) % 100;
+        if (n == 1) return Loc.s(one);
+        if (n == 2) return Loc.s(two);
+        return Loc.f(m >= 3 && m <= 10 ? few : many, MainActivity.ar(n));
+    }
+
     private void previewBar() {
         LinearLayout b = new LinearLayout(a);
         b.setOrientation(LinearLayout.VERTICAL);
         b.setBackground(round(0x1F9B7CF0, 12));
         b.setPadding(a.dp(10), a.dp(8), a.dp(10), a.dp(8));
-        TextView info = a.tv(Loc.f(R.string.team_preview_info, MainActivity.ar(preview.size()),
+        TextView info = a.tv(Loc.f(R.string.team_preview_info,
+                count(preview.size(), R.string.team_cells_1, R.string.team_cells_2, R.string.team_cells_few, R.string.team_cells_many),
                 MainActivity.ar(previewGaps)), 14, UiKit.TXT, false);
         b.addView(info);
         LinearLayout r = row();
@@ -291,7 +305,7 @@ final class TeamScreen {
     private void issuesBar() {
         boolean none = issues.isEmpty();
         TextView t = a.tv(none ? Loc.s(R.string.team_issues_none)
-                : Loc.f(R.string.team_issues_count, MainActivity.ar(issues.size())), 14,
+                : count(issues.size(), R.string.team_issues_1, R.string.team_issues_2, R.string.team_issues_few, R.string.team_issues_many), 14,
                 none ? UiKit.MUTED : RED, true);
         t.setPadding(0, a.dp(8), 0, a.dp(4));
         if (!none) {

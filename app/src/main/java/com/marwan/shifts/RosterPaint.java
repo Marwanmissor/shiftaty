@@ -43,8 +43,10 @@ final class RosterPaint {
         int lead;
         List<Card> cards = new ArrayList<>();
         boolean wishes;
-        final String[] hospName = new String[10];
-        final int[] hospColor = new int[10];
+        // sized by the records the storage can name, not by ten: the painter used to draw record 10 and up
+        // grey and unmarked, quietly
+        final String[] hospName = new String[DataLayer.MAX_IDS];
+        final int[] hospColor = new int[DataLayer.MAX_IDS];
     }
 
     static Model of(MainActivity a) {
@@ -72,7 +74,7 @@ final class RosterPaint {
         }
         // whole weeks, at least five rows, so the grid never changes its height between months
         while (m.days.size() < 35 || m.days.size() % 7 != 0) m.days.add(new Day());
-        for (int h = 0; h < 10; h++) { m.hospName[h] = a.hospName(h); m.hospColor[h] = a.hospColor(h); }
+        for (int h = 0; h < DataLayer.MAX_IDS; h++) { m.hospName[h] = a.hospName(h); m.hospColor[h] = a.hospColor(h); }
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
         for (int h : a.hids()) {
             Card cd = new Card();
@@ -198,8 +200,8 @@ final class RosterPaint {
             text(cv, p, label, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 - 4 * u, Math.min(11 * u, (y1 - y0) * 0.6f));
             return;
         }
-        int hc = h >= 0 && h < 10 ? m.hospColor[h] : 0xFF9CA3AF;
-        String mark = h >= 0 && h < 10 ? mark(m.hospName[h]) : "";
+        int hc = h >= 0 && h < m.hospColor.length ? m.hospColor[h] : 0xFF9CA3AF;
+        String mark = h >= 0 && h < m.hospName.length ? mark(m.hospName[h]) : "";
         String label = UiKit.KIND_NAME[k] + (mark.isEmpty() ? "" : " " + mark);
         p.setStyle(Paint.Style.FILL);
         int ink2;

@@ -602,7 +602,7 @@
   <string name="roster_end_of">"ساعة نهاية %1$s"</string>
   <string name="restore_interrupted">"الاسترجاع اتقطع قبل ما يخلص، فرجّعنا الروستر والإعدادات زي ما كانوا قبله بالظبط."</string>
   <string name="roster_n">"روستر %1$s"</string>
-  <string name="sb_hosp_records">"مفيش مكان لمستشفى جديدة على الموبايل (١٠ مستشفيات في كل الروسترات). امسح مستشفى مش محتاجها الأول."</string>
+  <string name="sb_hosp_records">"مفيش مكان لمستشفى جديدة على الموبايل. امسح مستشفى مش محتاجها الأول."</string>
   <string name="roster_pick">"الروسترات"</string>
   <string name="roster_hosp_count">"%1$s مستشفى"</string>
   <string name="roster_now">"دلوقتي إنت في %1$s"</string>
