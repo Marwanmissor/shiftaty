@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -100,20 +101,32 @@ abstract class DataLayer extends UiKit {
      * The name for the phone's language. In English: what he typed in the English field, else the ordinary
      * words translated and the rest spelled phonetically, else the Arabic name itself rather than blank.
      */
-    String hospName(int i) {
-        if (isTrack(i)) return hospName(parentOf(i)) + " \u00B7 " + trackName(i);
-        if (trackOf(i) >= 0) return hospNameBase(i) + " \u00B7 " + trackName(i);
-        return hospNameBase(i);
+    String hospName(int i) { return recordName(getResources(), sp, i); }
+    String hospNameBase(int i) { return baseName(getResources(), sp, i); }
+
+    /**
+     * The name of one record wherever it is read: a screen, a reminder, the widget or an export. A work track is its
+     * hospital's name, then the separator, then its own name, and the hospital's name is never repeated: the second
+     * track used to read «مستشفى النور · تكليف · تعاقد», and the widget and the reminders had no track rule at all,
+     * so a track there was «مستشفى ٦». One rule, in one place, so no two surfaces can disagree about a name.
+     */
+    static String recordName(Resources res, SharedPreferences sp, int i) {
+        int p = parentOf(sp, i);
+        if (p != i) return baseName(res, sp, p) + " \u00B7 " + trackName(sp, i);
+        if (trackOf(sp, i) >= 0) return baseName(res, sp, i) + " \u00B7 " + trackName(sp, i);
+        return baseName(res, sp, i);
     }
-    private String hospNameBase(int i) {
+
+    /** The name he typed for a hospital, with no track after it. */
+    static String baseName(Resources res, SharedPreferences sp, int i) {
         String a = sp.getString("h" + i, "").trim(), e = sp.getString("he" + i, "").trim();
         if (Loc.en) {
             if (e.length() > 0) return e;
-            String auto = HospName.en(getResources(), a);
+            String auto = HospName.en(res, a);
             if (auto.length() > 0) return auto;
-            return a.length() > 0 ? a : Loc.s(R.string.s18) + ar(i + 1);
+            return a.length() > 0 ? a : Loc.s(R.string.s18) + MainActivity.ar(i + 1);
         }
-        return a.length() > 0 ? a : (e.length() > 0 ? e : Loc.s(R.string.s18) + ar(i + 1));
+        return a.length() > 0 ? a : (e.length() > 0 ? e : Loc.s(R.string.s18) + MainActivity.ar(i + 1));
     }
     /**
      * The name cut to what tells one hospital from another: the words every hospital shares (hospital,
@@ -121,17 +134,27 @@ abstract class DataLayer extends UiKit {
      * Falls back to the whole name when nothing would be left.
      */
     String hospNameShort(int i) {
-        String full = hospName(i).trim();
+        int p = parentOf(i);
+        // a record of a two-track hospital is shortened to the hospital, then named by its own track, so the two
+        // tracks of one hospital never read the same: both used to come out «النور ·»
+        boolean track = p != i || trackOf(i) >= 0;
+        String base = shortOf(hospNameBase(track ? p : i));
+        return track ? base + " \u00B7 " + trackName(i) : base;
+    }
+
+    /** A name cut to the words that tell one hospital from another: the kind words dropped, two words kept. */
+    private static String shortOf(String full) {
+        String f = full.trim();
         StringBuilder sb = new StringBuilder();
         int keep = 0;
-        for (String w : full.split("\\s+")) {
+        for (String w : f.split("\\s+")) {
             if (w.length() == 0 || SHARED_NAME_WORDS.contains(w.toLowerCase(java.util.Locale.ROOT))) continue;
             if (keep == 2) break;
             if (sb.length() > 0) sb.append(' ');
             sb.append(w);
             keep++;
         }
-        return sb.length() == 0 ? full : sb.toString();
+        return sb.length() == 0 ? f : sb.toString();
     }
 
     /** The words that name a kind of place rather than a place: dropped before a name is shortened. */
@@ -680,16 +703,37 @@ abstract class DataLayer extends UiKit {
     String kindLbl(int[] s) { return KIND_NAME[s[0]] + (!reqMode && s.length > 2 ? stMarks(s[2]) : ""); }
 
     /** The record of a second track of this hospital, or -1 when it has only one. */
-    int trackOf(int h) {
-        for (int t : allHids()) if (t != h && isTrack(t) && parentOf(t) == h) return t;
+    int trackOf(int h) { return trackOf(sp, h); }
+    static int trackOf(SharedPreferences sp, int h) {
+        for (int t : allHids(sp)) if (t != h && isTrack(sp, t) && parentOf(sp, t) == h) return t;
         return -1;
     }
-    /** Name of a track: «تكليف» for the first, «خاص» for the second, unless he renamed it. */
-    String trackName(int h) {
+    /**
+     * Name of a track: his own name for it, else the word of its work type. The type he sets is what names the
+     * track, so the two tracks of one hospital are «تكليف» and «خاص» by default and a private hospital is «خاص».
+     */
+    String trackName(int h) { return trackName(sp, h); }
+    static String trackName(SharedPreferences sp, int h) {
         String n = sp.getString("tn" + h, "").trim();
-        if (n.length() > 0) return n;
-        return isTrack(h) ? Loc.s(R.string.track_special) : Loc.s(R.string.track_assigned);
+        return n.length() > 0 ? n : typeWord(workType(sp, h));
     }
+    /**
+     * The work type of one record, the pills in its editor: 0 is assigned (تكليف), 1 is private (خاص). A hospital
+     * stores its own type, and its second track carries the other one, so a two-track hospital always reads one of
+     * each and the stored type is never a setting nothing uses.
+     */
+    static int workType(SharedPreferences sp, int i) {
+        int p = parentOf(sp, i);
+        int k = sp.getInt("hk" + p, 0) == 1 ? 1 : 0;
+        return p == i ? k : 1 - k;
+    }
+    int workType(int i) { return workType(sp, i); }
+    /** The word a work type is called, in the app's language. */
+    static String typeWord(int kind) { return Loc.s(kind == 1 ? R.string.track_special : R.string.track_assigned); }
+    /** True when a record's type is worth a tag beside its name: a private one, or one of two tracks. */
+    boolean showsType(int h) { return workType(h) == 1 || isTrack(h) || trackOf(h) >= 0; }
+    /** The tag that belongs beside a record's name, or null when there is nothing to add. */
+    String typeTag(int h) { return showsType(h) ? typeWord(workType(h)) : null; }
     /** Adds a second track right after its hospital. Returns the new record id, or -1 when none is free. */
     int addTrack(int parent) {
         int nid = freeHid();
@@ -704,8 +748,10 @@ abstract class DataLayer extends UiKit {
         return nid;
     }
     /** Parent record of a work track; a hospital that is not a track is its own parent. */
-    int parentOf(int h) { return sp.getInt("hp" + h, h); }
-    boolean isTrack(int h) { return parentOf(h) != h; }
+    int parentOf(int h) { return parentOf(sp, h); }
+    static int parentOf(SharedPreferences sp, int h) { return sp.getInt("hp" + h, h); }
+    boolean isTrack(int h) { return isTrack(sp, h); }
+    static boolean isTrack(SharedPreferences sp, int h) { return parentOf(sp, h) != h; }
 
     /** The hospitals that own a place of their own: tracks are counted with their hospital, not as places. */
     List<Integer> hospitals() {

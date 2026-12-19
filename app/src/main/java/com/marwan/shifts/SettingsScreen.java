@@ -577,7 +577,19 @@ class SettingsScreen {
         if (nm.length() == 0) nm = Loc.f(R.string.sb_unnamed_n, MainActivity.ar(a.hids().indexOf(hid) + 1));
         TextView name = txt(nm, UiKit.T_BODY, UiKit.TXT, true);
         TextView en = txt(a.hospNameEnShown(hid), 10.5f, UiKit.MUTED, false);
-        col.addView(name);
+        // the work type he set reads beside the name: a private hospital, or one of two tracks, says which it is
+        String tag = a.typeTag(hid);
+        if (tag == null) {
+            col.addView(name);
+        } else {
+            LinearLayout nr = new LinearLayout(a);
+            nr.setGravity(Gravity.CENTER_VERTICAL);
+            nr.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+            tp.setMarginStart(dp(6));
+            nr.addView(a.tagView(tag), tp);
+            col.addView(nr);
+        }
         col.addView(en);
         // a hospital with two work tracks shows both track names on one small line
         if (a.trackOf(hid) >= 0) {
@@ -647,7 +659,9 @@ class SettingsScreen {
      * -2 when the phone has no free record left. Pure, so the refusal is testable without a screen.
      */
     static int canAddHospital(DataLayer a) {
-        if (a.hids().size() >= DataLayer.MAX_PER_ROSTER) return -1;
+        // the cap counts hospitals, never records: two tracks of one hospital are one place, and counting records
+        // refused a third hospital to a roster that held two (item 6)
+        if (a.hospitals().size() >= DataLayer.MAX_PER_ROSTER) return -1;
         int nid = a.freeHid();
         return nid < 0 ? -2 : nid;
     }
@@ -692,13 +706,13 @@ class SettingsScreen {
         final TextView preview = a.tv("", UiKit.T_MICRO, UiKit.MUTED, false);
         preview.setPadding(dp(2), 0, dp(2), dp(8));
         box.addView(preview);
-        // the work type of this hospital, stored as hk<h>: 0 is basic (assigned), 1 is contract (private)
+        // the work type of this hospital, stored as hk<h>: 0 is assigned (تكليف), 1 is private (خاص)
         box.addView(a.tv(Loc.s(R.string.track_work_type), UiKit.T_MICRO, UiKit.MUTED, true));
         final int[] kind = {a.sp.getInt("hk" + hid, 0)};
         LinearLayout kr = new LinearLayout(a);
         kr.setPadding(0, dp(4), 0, dp(8));
-        final TextView kBasic = a.pill(Loc.s(R.string.track_work_basic), UiKit.ACC, kind[0] == 0);
-        final TextView kContract = a.pill(Loc.s(R.string.track_work_contract), UiKit.ACC, kind[0] == 1);
+        final TextView kBasic = a.pill(DataLayer.typeWord(0), UiKit.ACC, kind[0] == 0);
+        final TextView kContract = a.pill(DataLayer.typeWord(1), UiKit.ACC, kind[0] == 1);
         kBasic.setOnClickListener(v -> { kind[0] = 0; a.setPillOn(kBasic, UiKit.ACC, true); a.setPillOn(kContract, UiKit.ACC, false); });
         kContract.setOnClickListener(v -> { kind[0] = 1; a.setPillOn(kBasic, UiKit.ACC, false); a.setPillOn(kContract, UiKit.ACC, true); });
         LinearLayout.LayoutParams k1 = new LinearLayout.LayoutParams(0, -2, 1);

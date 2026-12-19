@@ -684,6 +684,20 @@ abstract class UiKit extends Activity {
         } else v.setTextSize(size * 0.85f);
         return v;
     }
+    /**
+     * A work type as a small tag beside a name: the accent's own soft tint behind the accent ink, so it reads as a
+     * label and not as a second name. Its ink is pushed to the contrast the cards get, so it stays readable in the
+     * light themes as well.
+     */
+    TextView tagView(String word) {
+        TextView v = tv(word, 9, legible(ACC_INK), true);
+        v.setPadding(dp(5), dp(1), dp(5), dp(2));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(ACC_SOFT);
+        g.setCornerRadius(dp(4));
+        v.setBackground(g);
+        return v;
+    }
     LinearLayout card(int stroke) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
