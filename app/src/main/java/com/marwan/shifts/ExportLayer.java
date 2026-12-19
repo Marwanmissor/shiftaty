@@ -173,10 +173,10 @@ abstract class ExportLayer extends DataLayer {
         });
     }
     void shareRoster() {
-        Calendar ps = periodStart(), pe = periodEnd(), c = (Calendar) ps.clone();
+        Calendar ps = periodStart(), pe = periodEnd(), c = DataLayer.dayCursor(ps), peDay = DataLayer.dayCursor(pe);
         StringBuilder sb = new StringBuilder((reqMode ? Loc.s(com.marwan.shifts.R.string.s86) : Loc.s(com.marwan.shifts.R.string.s87)) + ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + Loc.s(com.marwan.shifts.R.string.s88) + ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + "\n\n");
         double[] hh = new double[DataLayer.MAX_IDS];
-        while (!c.after(pe)) {
+        while (!c.after(peDay)) {
             List<int[]> l = shiftsOn(key(c));
             if (!l.isEmpty()) {
                 int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;

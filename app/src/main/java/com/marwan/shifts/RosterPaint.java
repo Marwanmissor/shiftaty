@@ -73,8 +73,8 @@ final class RosterPaint {
         m.lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         for (int i = 0; i < m.lead; i++) m.days.add(new Day());
         String todayKey = MainActivity.key(td);
-        Calendar c = (Calendar) ps.clone();
-        while (!c.after(pe)) {
+        Calendar c = DataLayer.dayCursor(ps), peDay = DataLayer.dayCursor(pe);
+        while (!c.after(peDay)) {
             String k = MainActivity.key(c);
             Day d = new Day();
             d.dom = c.get(Calendar.DAY_OF_MONTH);
