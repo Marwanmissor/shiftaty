@@ -23,7 +23,7 @@ final class BackupKeys {
         if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|ht_hours")) return 'b';
         if (k.equals("prayCity")) return 's';
         // the new small tools keep one JSON string each (Beta 1, item 12)
-        if (k.matches("x_(tasbih|handover|docs|duty|travel|missions)")) return 's';
+        if (k.matches("x_tasbih")) return 's';
         // a target as the exact count he typed, "n/d" (Beta 1): the file carries it as written, never as hours
         if (k.matches("hs_\\d{1,2}_\\d{4}-\\d{2}-\\d{2}|hsl_\\d{1,2}")) return 's';
         return 0;
