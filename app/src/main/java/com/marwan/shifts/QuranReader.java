@@ -95,9 +95,9 @@ final class QuranReader {
         title = a.tv("", 17, UiKit.TXT, true);
         title.setTypeface(Fonts.title());
         title.setMaxLines(1);
-        // the surah name is Arabic in both languages, so it follows the app's own direction: in English it reads
-        // from the start of the sheet instead of floating to the far end
-        title.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        // the surah name is Arabic in both languages, so its own text direction would always be right-to-left;
+        // the edge it sits on is the app's, not the text's: right in Arabic, left in English
+        title.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
         sub = a.tv("", 11, UiKit.MUTED, false);
         sub.setPadding(0, a.dp(3), 0, 0);
         col.addView(title);
@@ -202,7 +202,7 @@ final class QuranReader {
         n.setBackground(g);
         r.addView(n, new LinearLayout.LayoutParams(a.dp(30), a.dp(30)));
         TextView name = a.tv(s.name, 15, UiKit.TXT, true);
-        name.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        name.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
         name.setPadding(a.dp(11), 0, a.dp(11), 0);
         r.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         r.addView(a.tv(count(s.ayas), 11, UiKit.MUTED, false));
