@@ -412,7 +412,7 @@ final class TenScreen {
         box.addView(exp, gap(4));
         box.addView(button(Loc.s(R.string.ten_add), () -> {
             String n = name.getText().toString().trim();
-            String e = exp.getText().toString().trim();
+            String e = TenStore.asciiDate(exp.getText().toString());
             if (n.length() == 0) return;
             if (TenStore.epochDay(e) < 0) { toast(R.string.ten_bad_date); return; }
             arr.put(obj("n", n, "e", e));
@@ -577,7 +577,7 @@ final class TenScreen {
         box.addView(dateIn, gap(8));
         box.addView(noteIn, gap(4));
         box.addView(button(Loc.s(R.string.ten_add), () -> {
-            String d = dateIn.getText().toString().trim();
+            String d = TenStore.asciiDate(dateIn.getText().toString());
             if (TenStore.epochDay(d) < 0) { toast(R.string.ten_bad_date); return; }
             arr.put(obj("d", d, "t", type, "n", noteIn.getText().toString().trim()));
             saveArr(TenStore.K_MISSIONS, arr);

@@ -177,9 +177,25 @@ final class TenStore {
         return sb.toString();
     }
 
+    /**
+     * A date typed on an Arabic keyboard, written the one form the store compares and sorts. An Arabic-Indic digit
+     * is a digit to Integer.parseInt, so «٢٠٢٦-١٢-٢٠» was accepted and stored, and then sorted after «9999-12-31»
+     * and filtered out of every list: a mission he could not see or delete. One conversion, before the store.
+     */
+    static String asciiDate(String s) { return s == null ? "" : Extras.latinDigits(s.trim()); }
+
+    /** True when every character is an ASCII digit or a dash, the only form a stored date may take. */
+    private static boolean asciiDateOnly(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c != '-' && (c < '0' || c > '9')) return false;
+        }
+        return true;
+    }
+
     /** Day of an "yyyy-MM-dd" key counted from 1970-01-01 in UTC, or -1 when it is not a date. */
     static long epochDay(String key) {
-        if (key == null || key.length() != 10) return -1;
+        if (key == null || key.length() != 10 || !asciiDateOnly(key)) return -1;
         try {
             String[] p = key.split("-");
             if (p.length != 3) return -1;
