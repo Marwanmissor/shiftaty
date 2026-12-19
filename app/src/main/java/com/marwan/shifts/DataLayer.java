@@ -50,6 +50,16 @@ abstract class DataLayer extends UiKit {
     }
     /** Every hospital on the phone, in every roster: for storage, migrations, reminders and backups. */
     List<Integer> allHids() { return allHids(sp); }
+    /**
+     * The hospitals of the roster on screen, as a mask, for a caller that has the preferences but no screen: the
+     * home-screen widget draws one roster, never every hospital on the phone.
+     */
+    static boolean[] onScreenMask(SharedPreferences sp) {
+        int ro = sp.getInt("roster", 1);
+        boolean[] m = new boolean[ShiftStore.MAX_IDS];
+        for (int h : allHids(sp)) if (Math.max(1, sp.getInt("hr" + h, 1)) == ro) m[h] = true;
+        return m;
+    }
     static List<Integer> allHids(SharedPreferences sp) {
         List<Integer> r = new ArrayList<>();
         for (String x : sp.getString("hids", "0").split(","))
@@ -226,6 +236,15 @@ abstract class DataLayer extends UiKit {
      * 4.4.2 dropped the one combined target: a hospital that has never had a target of its own starts from the
      * old combined number instead of losing it. The old key is left alone, so an older backup still restores.
      */
+    /** The hospital a per-hospital target key belongs to, or -1 when the key carries none. */
+    static int hidOfTargetKey(String k) {
+        int i = k.startsWith("htl_") ? 4 : k.startsWith("ht_") ? 3 : -1;
+        if (i < 0 || i >= k.length()) return -1;
+        int n = 0, digits = 0;
+        while (i < k.length() && Character.isDigit(k.charAt(i))) { n = n * 10 + (k.charAt(i) - '0'); i++; digits++; }
+        return digits == 0 || n >= MAX_IDS ? -1 : n;
+    }
+
     void migrateTargets(boolean force) {
         if (!force && sp.getBoolean("ht_hours", false)) return;
         SharedPreferences.Editor e = sp.edit();
@@ -233,12 +252,16 @@ abstract class DataLayer extends UiKit {
             String k = en.getKey();
             if ((k.startsWith("ht_") || k.startsWith("htl_")) && en.getValue() instanceof Integer) {
                 int v = (Integer) en.getValue();
-                if (ShiftStore.targetHours(v) != v) e.putInt(k, ShiftStore.targetHours(v));
+                // at the unit of the hospital the key belongs to: an old target of five shifts is 60 hours at a
+                // twelve-hour hospital and 120 at a twenty-four-hour one, and a flat twelve halved the second
+                int unit = unitOf(hidOfTargetKey(k));
+                if (ShiftStore.targetHours(v, unit) != v) e.putInt(k, ShiftStore.targetHours(v, unit));
             }
         }
         if (sp.contains("target")) {
-            int old = ShiftStore.targetHours(sp.getInt("target", 0));
-            if (old > 0) for (int h : allHids()) if (!sp.contains("htl_" + h)) e.putInt("htl_" + h, old);
+            int old = sp.getInt("target", 0);
+            // the one combined target is handed to each hospital at that hospital's own unit
+            if (old > 0) for (int h : allHids()) if (!sp.contains("htl_" + h)) e.putInt("htl_" + h, ShiftStore.targetHours(old, unitOf(h)));
         }
         e.putBoolean("ht_hours", true).apply();
     }

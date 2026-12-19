@@ -45,10 +45,19 @@ public class Reminder extends BroadcastReceiver {
 
     /** Shifts for `days` days starting at `from` with a single query. Never throws. */
     static java.util.Map<String, List<int[]>> shiftsMap(Context ctx, SharedPreferences sp, Calendar from, int days) {
+        return shiftsMap(ctx, sp, from, days, null);
+    }
+
+    /**
+     * The same map for a caller that knows which hospitals it means. The home-screen widget passes the roster on
+     * screen, so a shift in another roster is not drawn in it; the reminders pass null and keep reading every
+     * hospital on the phone, because a shift rings wherever it is stored.
+     */
+    static java.util.Map<String, List<int[]>> shiftsMap(Context ctx, SharedPreferences sp, Calendar from, int days, boolean[] only) {
         java.util.Map<String, List<int[]>> r = new java.util.HashMap<>();
         try {
             Calendar to = (Calendar) from.clone(); to.add(Calendar.DAY_OF_MONTH, days - 1);
-            boolean[] act = ShiftStore.activeOf(sp.getString("hids", "0"));
+            boolean[] act = only != null ? only : ShiftStore.activeOf(sp.getString("hids", "0"));
             for (java.util.Map.Entry<String, String> e : RosterDb.get(ctx).getDays("d", MainActivity.key(from), MainActivity.key(to)).entrySet()) r.put(e.getKey(), ShiftStore.parse(e.getValue(), act));
         } catch (Exception ignored) {}
         return r;
