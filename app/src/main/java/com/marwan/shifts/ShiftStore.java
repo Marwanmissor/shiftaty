@@ -61,7 +61,17 @@ final class ShiftStore {
      * A saved per-hospital target. Old versions stored a number of shifts (16, 17), the app now stores hours
      * (192, 204). A value of 31 or less cannot be a real number of hours for a cycle, so it is read as shifts.
      */
-    static int targetHours(int stored) { return stored > 0 && stored <= 31 ? stored * 12 : stored; }
+    static int targetHours(int stored) { return targetHours(stored, 12); }
+
+    /**
+     * The same conversion at the hospital's own unit: a target of five shifts is 60 hours at a twelve-hour hospital
+     * and 120 at a twenty-four-hour one. Multiplying every old target by twelve turned a five-shift target at a
+     * 24-hour hospital into half of what he had set.
+     */
+    static int targetHours(int stored, int unit) {
+        int u = unit == 18 || unit == 24 ? unit : 12;
+        return stored > 0 && stored <= 31 ? stored * u : stored;
+    }
 
     /** True for a type that is no longer offered: the day still reads, it is just not a choice any more. */
     static boolean retired(int k) { return k == KIND_LEAVE_OLD || k == KIND_C_OLD; }

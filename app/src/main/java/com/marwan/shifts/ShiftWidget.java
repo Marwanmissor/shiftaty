@@ -110,7 +110,9 @@ public class ShiftWidget extends AppWidgetProvider {
         // read from yesterday too: a night shift that began yesterday and is still running belongs on today's row
         Calendar from = (Calendar) c.clone();
         from.add(Calendar.DAY_OF_MONTH, -1);
-        Map<String, List<int[]>> mp = Reminder.shiftsMap(ctx, sp, from, 46);
+        // only the roster on screen: the widget used to draw every hospital on the phone, so a shift that belongs
+        // to another roster showed up in it
+        Map<String, List<int[]>> mp = Reminder.shiftsMap(ctx, sp, from, 46, DataLayer.onScreenMask(sp));
         return new Data(false, rows(mp, c, c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)));
     }
 

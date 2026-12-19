@@ -108,5 +108,13 @@ public class ConsistencyTest {
         assertEquals(0, ShiftStore.targetHours(0));
         assertEquals(372, ShiftStore.targetHours(31));
         assertEquals(36, ShiftStore.targetHours(36));     // 3 shifts of 12 h typed as hours: not converted twice
+        // the upgrade case the review named: an old target of five shifts at a hospital that runs 24-hour shifts
+        assertEquals(120, ShiftStore.targetHours(5, 24));
+        assertEquals(90, ShiftStore.targetHours(5, 18));
+        assertEquals(60, ShiftStore.targetHours(5, 12));
+        assertEquals(204, ShiftStore.targetHours(204, 24));   // already hours: never touched, whatever the unit
+        assertEquals(2, DataLayer.hidOfTargetKey("htl_2"));
+        assertEquals(7, DataLayer.hidOfTargetKey("ht_7_2026-01-01"));
+        assertEquals(-1, DataLayer.hidOfTargetKey("target"));
     }
 }
