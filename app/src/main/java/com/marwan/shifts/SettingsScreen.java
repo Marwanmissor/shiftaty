@@ -670,23 +670,10 @@ class SettingsScreen {
         // a hospital's second track goes with it, so no track is left pointing at a record that is gone
         int track = a.trackOf(hid);
         if (track >= 0) a.deleteHospital(track);
-        List<Integer> all = new ArrayList<>(a.allHids());
-        all.remove((Integer) hid);
+        // one delete path. This was a second copy of it, key by key, and the copy had lost the line that deletes the
+        // roster photos, so the next hospital to take the same free record inherited the deleted one's photos.
+        a.deleteHospital(hid);
         List<Integer> ids = new ArrayList<>(a.hids());
-        ids.remove((Integer) hid);
-        android.content.SharedPreferences.Editor ed = a.sp.edit();
-        a.putHids(ed, all);
-        ed.remove("hr" + hid).remove("hk" + hid).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
-                .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid);
-        String hf = a.sp.getString("hfilt", "");
-        hf = hf.replace(String.valueOf(ShiftStore.idChar(hid)), "");
-        ed.putString("hfilt", hf);
-        for (String k : new ArrayList<>(a.sp.getAll().keySet()))
-            if (k.startsWith("ht_" + hid + "_") || k.startsWith("hs_" + hid + "_")) ed.remove(k);
-        ed.apply();
-        a.db().removeHospital(hid);
-        a.dbChanged();
-        a.hidsC = null;
         // the card stays on the hospital he was editing: deleting a different one used to send him back to the first
         sel = ids.isEmpty() ? -1 : (ids.contains(sel) ? sel : ids.get(0));
         a.animNext = false;
@@ -731,16 +718,17 @@ class SettingsScreen {
         final String[] typed = new String[2];
         final Runnable[] refresh = new Runnable[1];
         final BoolCb[] onTwo = new BoolCb[1];
+        final boolean[] wantTwo = {a.trackOf(hid) >= 0};
         refresh[0] = () -> {
             int t = a.trackOf(hid);
             for (int i = 0; i < 2; i++) if (tn[i] != null) typed[i] = tn[i].getText().toString();
-            if (t < 0) typed[1] = null;
+            if (t < 0 && !wantTwo[0]) typed[1] = null;
             swSlot.removeAllViews();
-            swSlot.addView(toggle(t >= 0, onTwo[0]));
+            swSlot.addView(toggle(t >= 0 || wantTwo[0], onTwo[0]));
             tracksBox.removeAllViews();
             tn[0] = null;
             tn[1] = null;
-            if (t >= 0) {
+            if (t >= 0 || wantTwo[0]) {
                 tn[0] = a.field(typed[0] != null ? typed[0] : a.sp.getString("tn" + hid, ""), false);
                 tn[0].setHint(Loc.s(R.string.track_name_1));
                 tn[1] = a.field(typed[1] != null ? typed[1] : a.sp.getString("tn" + t, ""), false);
@@ -751,8 +739,12 @@ class SettingsScreen {
         };
         onTwo[0] = on -> {
             if (on) {
-                if (a.addTrack(hid) < 0) android.widget.Toast.makeText(a, Loc.s(R.string.track_no_room), android.widget.Toast.LENGTH_LONG).show();
-                a.hidsC = null;
+                // the record is written on Save, not here: flipping the switch and backing out used to leave a
+                // second, unnamed record behind, and with the four-hospital guard it also took a place
+                if (a.freeHid() < 0) {
+                    android.widget.Toast.makeText(a, Loc.s(R.string.track_no_room), android.widget.Toast.LENGTH_LONG).show();
+                    wantTwo[0] = false;
+                } else wantTwo[0] = true;
                 refresh[0].run();
             } else {
                 new android.app.AlertDialog.Builder(a)
@@ -765,6 +757,7 @@ class SettingsScreen {
                                 else a.deleteHospital(t);
                             }
                             a.hidsC = null;
+                            wantTwo[0] = false;
                             refresh[0].run();
                         })
                         .setNegativeButton(Loc.s(R.string.s8), (d, w) -> refresh[0].run())
@@ -805,11 +798,14 @@ class SettingsScreen {
                     }
                 }
             }
+            // the second record is created here, with his Save, so backing out of the dialog changes nothing
+            int track = a.trackOf(hid);
+            if (wantTwo[0] && track < 0) { track = a.addTrack(hid); wantTwo[0] = track >= 0; }
+            if (!wantTwo[0] && track < 0) track = -1;
             android.content.SharedPreferences.Editor e = a.sp.edit()
                     .putString("h" + hid, arName)
                     .putString("he" + hid, en.getText().toString().trim())
                     .putInt("hk" + hid, kind[0]);
-            int track = a.trackOf(hid);
             if (tn[0] != null) e.putString("tn" + hid, tn[0].getText().toString().trim());
             if (tn[1] != null && track >= 0) e.putString("tn" + track, tn[1].getText().toString().trim());
             e.apply();

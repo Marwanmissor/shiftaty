@@ -180,4 +180,19 @@ public class TenStoreTest {
         for (int i = 0; i < TenStore.CAP; i++) big.append('a');
         assertNull(TenStore.writeArr(new JSONArray().put(big.toString())));
     }
+
+    /**
+     * R-38: a date typed on an Arabic keyboard is written in the one form the store compares and sorts. «٢٠٢٦-١٢-٢٠»
+     * used to be accepted and then sorted after «9999-12-31», so the record vanished from every list, and the store
+     * now refuses a date that is not ASCII.
+     */
+    @Test public void anArabicDigitDateIsStoredInTheFormThatSorts() {
+        String d = TenStore.asciiDate("\u0662\u0660\u0662\u0666-\u0661\u0662-\u0662\u0660");
+        assertEquals("2026-12-20", d);
+        assertEquals(TenStore.epochDay("2026-12-20"), TenStore.epochDay(d));
+        assertTrue("it sorts where it belongs", d.compareTo("9999-12-31") < 0);
+        assertEquals("a date the store may not hold", -1, TenStore.epochDay("\u0662\u0660\u0662\u0666-\u0661\u0662-\u0662\u0660"));
+        assertEquals(-1, TenStore.epochDay("2026-13-01"));
+        assertEquals(-1, TenStore.epochDay("2026/12/20"));
+    }
 }

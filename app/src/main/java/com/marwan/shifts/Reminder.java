@@ -54,6 +54,15 @@ public class Reminder extends BroadcastReceiver {
         return r;
     }
 
+    /**
+     * The code of one pre-shift alarm: day, kind, hospital record and lead time each own a digit group, so no two
+     * bookings can share one. Written when there were ten records, the old formula gave the day shift at record 10
+     * the same code as the night shift at record 0, and FLAG_UPDATE_CURRENT let one reminder replace the other.
+     */
+    static int preCode(int dayIdx, int kind, int rec, int off) {
+        return ((dayIdx * 10 + kind) * DataLayer.MAX_IDS + rec) * 2 + (off == 12 ? 0 : 1);
+    }
+
     static PendingIntent pi(Context ctx, int code, Intent in, int flags) {
         return PendingIntent.getBroadcast(ctx, code, in, flags | PendingIntent.FLAG_IMMUTABLE);
     }
@@ -176,7 +185,7 @@ public class Reminder extends BroadcastReceiver {
                             if (off == 1 && !pre1) continue;
                             long t = start - off * 3600000L;
                             if (t <= now) continue;
-                            int code = dayIdx * 1000 + x[0] * 100 + x[1] * 10 + (off == 12 ? 1 : 2);
+                            int code = preCode(dayIdx, x[0], x[1], off);
                             Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRE)
                                 .putExtra("k", key).putExtra("kind", x[0]).putExtra("h", x[1]).putExtra("off", off).putExtra("start", start);
                             // one booking that throws must not stop the rest of the nine days
