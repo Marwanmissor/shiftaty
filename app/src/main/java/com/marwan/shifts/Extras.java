@@ -707,7 +707,7 @@ class Extras {
             D.row(new String[]{Loc.s(R.string.k39), MainActivity.ar(s.nightC) + " / " + MainActivity.ar(s.dayC) + " / " + MainActivity.ar(s.xC) + " / " + MainActivity.ar(s.mixC)}, sw, 20, 0, 0xFF111827, false);
             D.row(new String[]{Loc.s(R.string.k40), MainActivity.ar(s.fri) + " / " + MainActivity.ar(s.sat)}, sw, 20, 0, 0xFF111827, false);
             D.row(new String[]{Loc.s(R.string.k41), MainActivity.ar(s.streak)}, sw, 20, 0, 0xFF111827, false);
-            D.row(new String[]{Loc.s(R.string.k42), MainActivity.ar(s.off) + " / " + MainActivity.ar(s.leave) + " / " + MainActivity.ar(s.absent)}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.f(R.string.k42, Loc.s(R.string.word_off), Loc.s(R.string.word_leave), Loc.s(R.string.word_absent)), MainActivity.ar(s.off) + " / " + MainActivity.ar(s.leave) + " / " + MainActivity.ar(s.absent)}, sw, 20, 0, 0xFF111827, false);
             D.y += 10;
             boolean money = hasRates();
             D.text(Loc.s(R.string.s110), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
@@ -737,7 +737,7 @@ class Extras {
             float[] lw = {0.28f, 0.24f, 0.14f, 0.34f};
             D.text(Loc.s(R.string.s169) + MainActivity.ar(s.lates.size()) + ")", 13, 0xFFB45309, true, Paint.Align.RIGHT, 2);
             if (s.lates.isEmpty()) D.text(Loc.s(R.string.s170), 10, 0xFF6B7280, false, Paint.Align.RIGHT, 2);
-            else { D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k55)}, lw, 20, 0xFFFEF3C7, 0xFF78350F, true); for (String[] r : s.lates) D.row(new String[]{r[0], r[1], r[2], r[4]}, lw, 20, 0, 0xFF111827, false); }
+            else { D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k55)}, lw, 20, 0xFFFEF3C7, 0xFF78350F, true); for (String[] r : s.lates) D.row(new String[]{r[0], r[1], r[2], r[4].length() > 0 ? r[4] : Loc.s(R.string.no_time_recorded)}, lw, 20, 0, 0xFF111827, false); }
             D.y += 10;
             D.text(Loc.s(R.string.s171) + MainActivity.ar(s.deds.size()) + ")", 13, 0xFFB91C1C, true, Paint.Align.RIGHT, 2);
             if (s.deds.isEmpty()) D.text(Loc.s(R.string.s172), 10, 0xFF6B7280, false, Paint.Align.RIGHT, 2);
