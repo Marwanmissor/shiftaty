@@ -1321,6 +1321,11 @@ final String txt = e.toString();
         q.setLineSpacing(dp(3), 1f);
         box.addView(q);
 
+        TextView az = txt(Loc.s(R.string.about_azkar), UiKit.T_SMALL, UiKit.MUTED, false);
+        az.setPadding(0, dp(10), 0, 0);
+        az.setLineSpacing(dp(3), 1f);
+        box.addView(az);
+
         TextView link = a.pill(Loc.s(R.string.quran_link), UiKit.ACC, false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.topMargin = dp(10);

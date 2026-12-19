@@ -88,21 +88,17 @@ final class QuranReader {
         // in Arabic the surah number sits on the reading edge and the credit starts from the right
         root.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
 
+        // the title gets its own row: beside the pill its line box came out short and the marks under the
+        // letters were cut off, which no padding inside the title could fix
+        title = a.tv("", 16, UiKit.TXT, true);
+        title.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
+        // the face draws its marks below the line box: the row is given the height they need
+        title.setMinHeight(a.dp(36));
+        root.addView(title);
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        title = a.tv("", 17, UiKit.TXT, true);
-        title.setTypeface(Fonts.title());
-        title.setMaxLines(1);
-        // the surah name is Arabic in both languages, so its own text direction would always be right-to-left;
-        // the edge it sits on is the app's, not the text's: right in Arabic, left in English
-        title.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
         sub = a.tv("", 11, UiKit.MUTED, false);
-        sub.setPadding(0, a.dp(3), 0, 0);
-        col.addView(title);
-        col.addView(sub);
-        top.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+        top.addView(sub, new LinearLayout.LayoutParams(0, -2, 1));
         back = a.pill(Loc.s(R.string.quran_back), UiKit.ACC, false);
         back.setMinimumHeight(a.dp(36));
         back.setOnClickListener(v -> showSurahs());
@@ -123,7 +119,10 @@ final class QuranReader {
         // Tanzil's terms, on every screen of the reader: the source named, and a link that opens tanzil.net
         LinearLayout foot = new LinearLayout(a);
         foot.setGravity(Gravity.CENTER_VERTICAL);
-        foot.setPadding(0, a.dp(4), 0, 0);
+        // the foot is opaque: the list's last row is cut at its edge, and a half glyph under the credit reads
+        // as a rendering fault rather than as a scroll boundary
+        foot.setBackgroundColor(UiKit.CARD);
+        foot.setPadding(0, a.dp(6), 0, 0);
         TextView credit = a.tv(Loc.s(R.string.quran_credit), 10, UiKit.MUTED, false);
         foot.addView(credit, new LinearLayout.LayoutParams(0, -2, 1));
         TextView link = a.tv(Loc.s(R.string.quran_link), 10, UiKit.ACC, true);

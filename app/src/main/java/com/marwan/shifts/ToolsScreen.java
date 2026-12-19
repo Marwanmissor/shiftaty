@@ -41,8 +41,15 @@ class ToolsScreen extends Screen {
         row(root, delay, tile(Glyphs.TEAM,Loc.s(R.string.tools_team),Loc.s(R.string.tools_team_sub), UiKit.ACC, () -> new TeamScreen(a).open()),
                   tile(Glyphs.CHECKLIST,Loc.s(R.string.tools_ten),Loc.s(R.string.tools_ten_sub), UiKit.ACC, () -> new TenScreen(a).open()));
         root.addView(eyebrow(R.string.tools_sec_quran, 9));
-        row(root, delay, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), UiKit.ACC, () -> new QuranReader(a).open()),
-                  tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), UiKit.ACC, () -> new Tasbih(a).open()));
+        delay = row(root, delay, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), UiKit.ACC, () -> new QuranReader(a).open()),
+                  tile(Glyphs.DOC,Loc.s(R.string.tools_azkar),Loc.s(R.string.tools_azkar_sub), UiKit.ACC, () -> new AzkarReader(a).open()));
+        // the counter is the third tile of the module and sits on its own line, full width: a row of two would
+        // leave a hole where the fourth tile is not
+        View tasbih = tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), UiKit.ACC, () -> new Tasbih(a).open());
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
+        tp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        root.addView(tasbih, tp);
+        if (a.curAnim) Glass.enter(tasbih, delay);
         root.addView(lastBackupCard());
     }
 
