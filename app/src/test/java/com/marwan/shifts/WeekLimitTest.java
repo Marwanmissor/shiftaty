@@ -63,15 +63,23 @@ public class WeekLimitTest {
         assertEquals(96, a.weekLimitHours(1));
     }
 
-    /** One hours limit for every hospital, as older installs have, gives exactly the old check: total hours over it. */
-    @Test public void anOlderLimitWarnsExactlyAsBefore() {
+    /**
+     * The single hours figure an older install saved is read per hospital too: the warning names one hospital, so
+     * another hospital's week may not decide it. 36 hours at one and 24 at the other is inside 60 at each of them,
+     * though the two added up are exactly the figure; 72 hours at one is over that one.
+     */
+    @Test public void anOlderHoursLimitIsCheckedAtEachHospital() {
         MainActivity a = twoHospitals(12, 12);
         a.sp.edit().putInt("weekLimit", 60).commit();
         int[] h = new int[10];
         h[0] = 36; h[1] = 24;
-        assertEquals("60 of 60 is inside", -1, Extras.overWeekLimit(a, h));
+        assertEquals("inside 60 at each hospital, though 60 in all", -1, Extras.overWeekLimit(a, h));
         h[1] = 36;
-        assertEquals("72 of 60 is over, on the hospital with most hours", 0, Extras.overWeekLimit(a, h));
+        assertEquals("72 in all is still inside 60 at each", -1, Extras.overWeekLimit(a, h));
+        h[1] = 0; h[0] = 72;
+        assertEquals("72 at one hospital is over that one", 0, Extras.overWeekLimit(a, h));
+        h[0] = 24; h[1] = 84;
+        assertEquals("over at the second hospital only", 1, Extras.overWeekLimit(a, h));
     }
 
     /**
