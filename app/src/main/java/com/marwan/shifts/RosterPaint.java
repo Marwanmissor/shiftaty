@@ -263,9 +263,11 @@ final class RosterPaint {
         p.setFakeBoldText(true); p.setColor(0xFF374151);
         if (c.type == null) text(cv, p, c.name, cx, y0 + 16 * u, cw, 12 * u);
         else nameWithTag(cv, p, c, cx, y0 + 16 * u, cw, u);
-        // roster over target as one big figure; with no target there is no slash, only the roster
-        String big = at.target.isSet() ? DataLayer.unitNum(at.roster) + " / " + DataLayer.unitNum(at.target.value())
-                : DataLayer.unitNum(at.roster);
+        // roster against the target as one big figure, in the app's own «من»: a bare slash between Arabic-Indic
+        // digits is laid out either way round, so the card could read target-over-roster. With no target there is
+        // no «من», only the roster, and nothing at all when there is no roster either: the words below say why
+        String big = at.target.isSet() ? Loc.f(R.string.stat_of, DataLayer.unitNum(at.roster), DataLayer.unitNum(at.target.value()))
+                : at.roster > 0 ? DataLayer.unitNum(at.roster) : "—";
         p.setColor(0xFF111827);
         text(cv, p, big, cx, y0 + 44 * u, cw, 24 * u);
         p.setFakeBoldText(false);

@@ -623,8 +623,12 @@ final class TeamScreen {
         h[0] = sheet(box);
     }
 
+    /** The export file is named after the team, so a name long enough to break the file name is cut at the field. */
+    private static final int NAME_MAX = 60;
+
     private EditText field(String hint, String value, boolean number) {
         EditText e = new EditText(a);
+        if (!number) e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(NAME_MAX)});
         e.setHint(hint);
         e.setText(value);
         e.setSingleLine(true);

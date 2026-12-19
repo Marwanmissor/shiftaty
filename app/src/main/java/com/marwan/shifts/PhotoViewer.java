@@ -56,6 +56,12 @@ final class PhotoViewer {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         root.addView(bar, lp);
+        // on a phone with gesture navigation the buttons must sit above the system bar, not under it
+        root.setOnApplyWindowInsetsListener((v, ins) -> {
+            int bottom = ins.getSystemWindowInsetBottom();
+            bar.setPadding(pad, pad, pad, pad + Math.max(0, bottom));
+            return ins;
+        });
 
         d.setContentView(root);
         d.show();
