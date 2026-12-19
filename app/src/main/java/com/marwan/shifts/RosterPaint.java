@@ -53,6 +53,8 @@ final class RosterPaint {
         int bg = 0xFFFFFFFF;
         /** The legend, one segment per entry, so each code is drawn as its own run. */
         String[] legendParts = new String[0];
+        /** The legend split into lines: hour codes, then combinations. */
+        String[][] legendLines = new String[0][];
     }
 
     static Model of(MainActivity a) {
@@ -66,6 +68,7 @@ final class RosterPaint {
                 + DataLayer.unitNum(td.get(Calendar.YEAR));
         m.legend = ExportLayer.legend();
         m.legendParts = ExportLayer.legendParts();
+        m.legendLines = ExportLayer.legendLines();
         m.wishes = a.reqMode;
         m.lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         for (int i = 0; i < m.lead; i++) m.days.add(new Day());
@@ -127,9 +130,10 @@ final class RosterPaint {
         }
         // the key first: on a page with no cards the chip colour is the only thing naming a hospital, and the
         // legend under it mixes Arabic with the shift letters, so it is laid out by bidi rather than by the canvas
-        colourKey(cv, p, m, W / 2, H - mg - 4 * u, W - 2 * mg, u, 0xFF374151);
+        colourKey(cv, p, m, W / 2, H - mg - 15 * u, W - 2 * mg, u, 0xFF374151);
         p.setFakeBoldText(false);
-        legendRow(cv, p, m.legendParts, W / 2, H - mg + 7 * u, W - 2 * mg, 8 * u, 0xFF9CA3AF);
+        legendRow(cv, p, m.legendLines.length > 0 ? m.legendLines[0] : null, W / 2, H - mg - 3 * u, W - 2 * mg, 8 * u, 0xFF9CA3AF);
+        legendRow(cv, p, m.legendLines.length > 1 ? m.legendLines[1] : null, W / 2, H - mg + 8 * u, W - 2 * mg, 8 * u, 0xFF9CA3AF);
     }
 
     /**
@@ -200,6 +204,19 @@ final class RosterPaint {
             b.append(c);
         }
         return b.length() > 0 ? b.toString() : (t.isEmpty() ? "" : t.substring(0, 1));
+    }
+
+    /**
+     * The tag a shared image carries: the hospital's own short name («صيدناوي», «الجوي»), because a picture he
+     * forwards has room for a name and two letters do not say which hospital it is. The two-letter form stays for
+     * the tight places.
+     */
+    static String shortTag(String shortName) {
+        if (shortName == null) return "";
+        String t = shortName.trim();
+        int sp = t.indexOf(' ');
+        String first = sp > 0 ? t.substring(0, sp) : t;
+        return first.isEmpty() ? t : first;
     }
 
     /** A line that mixes Arabic with the shift letters and clock times: the canvas does no bidi, so lay it out. */
@@ -290,8 +307,11 @@ final class RosterPaint {
         float r = 3 * u;
         p.setTextAlign(Paint.Align.CENTER);
         if (ShiftStore.off(k) || leave || absent) {
-            String word = absent ? Loc.s(R.string.out_absent) : leave ? Loc.s(R.string.out_leave) : "";
-            String label = word.isEmpty() ? UiKit.KIND_NAME[k] : ShiftStore.off(k) ? word : UiKit.KIND_NAME[k] + " " + word;
+            // the status word leads and the shift letter follows it, so «إجازة D» never reads as a shift called
+            // «إجازة»; a plain day off says its word and nothing else, in the app's language («راحة», not «Off»)
+            String word = absent ? Loc.s(R.string.out_absent) : leave ? Loc.s(R.string.out_leave) : Loc.s(R.string.word_off);
+            String label = ShiftStore.off(k) && !leave && !absent ? word
+                    : ShiftStore.off(k) ? word : word + " " + UiKit.KIND_NAME[k];
             p.setStyle(Paint.Style.FILL); p.setColor(m.bg);
             cv.drawRoundRect(rf, r, r, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.9f * u); p.setColor(mix(ink, 0.55f));
@@ -303,23 +323,15 @@ final class RosterPaint {
             return;
         }
         int hc = h >= 0 && h < m.hospColor.length ? m.hospColor[h] : 0xFF9CA3AF;
-        String mark = h >= 0 && h < m.hospShort.length ? tag(m.hospShort[h]) : "";
+        String mark = h >= 0 && h < m.hospShort.length ? shortTag(m.hospShort[h]) : "";
         String label = UiKit.KIND_NAME[k] + (mark.isEmpty() ? "" : " " + mark);
         p.setStyle(Paint.Style.FILL);
-        int ink2;
-        if (future) {
-            p.setColor(Color.argb(115, Color.red(hc), Color.green(hc), Color.blue(hc)));
-            cv.drawRoundRect(rf, r, r, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1 * u); p.setColor(deep(hc));
-            cv.drawRoundRect(rf, r, r, p);
-            // the fill is translucent, so on a dark page the chip sits on a dark ground: the label takes the page's
-            // own ink instead of the hospital colour, which used to leave a future shift almost unreadable
-            ink2 = ink;
-        } else {
-            p.setColor(hc);
-            cv.drawRoundRect(rf, r, r, p);
-            ink2 = UiKit.inkOnSolid(hc);
-        }
+        // one palette for the whole month: a day still ahead keeps its hospital's full colour on a page he shares.
+        // The screen dims what has not happened yet; a month graphic with two strengths of the same colour reads as
+        // two different months.
+        p.setColor(hc);
+        cv.drawRoundRect(rf, r, r, p);
+        int ink2 = UiKit.inkOnSolid(hc);
         p.setStyle(Paint.Style.FILL); p.setFakeBoldText(true); p.setColor(ink2);
         text(cv, p, label, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 - 4 * u, Math.min(13 * u, (y1 - y0) * 0.6f));
     }
