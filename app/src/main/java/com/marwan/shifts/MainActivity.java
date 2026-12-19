@@ -624,7 +624,6 @@ public class MainActivity extends DialogLayer {
 
     int wDp() { return getResources().getConfiguration().screenWidthDp; }
     boolean narrow() { return wDp() <= 360; }
-    boolean twoCol() { return wDp() > 360; }
     boolean tablet() { return wDp() >= 600; }
 
     String verName;
@@ -661,18 +660,6 @@ public class MainActivity extends DialogLayer {
     boolean[] alertStates() {
         return new boolean[]{sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true),
                 sp.getBoolean("remindReq", false), sp.getBoolean("remind", false)};
-    }
-
-    int alertCount() {
-        int n = 0;
-        for (boolean b : alertStates()) if (b) n++;
-        return n;
-    }
-
-    /** "8 PM" for an hour of the day. */
-    String tvTime(int hour) {
-        int h12 = hour % 12 == 0 ? 12 : hour % 12;
-        return ar(h12) + " " + Loc.s(hour < 12 ? R.string.sb_am : R.string.sb_pm);
     }
 
     /** Where and when the last backup went. */

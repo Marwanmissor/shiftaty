@@ -33,7 +33,6 @@ final class Glass {
     static float D = 3f;
     static int dp(float v) { return (int) (v * D + 0.5f); }
     static int al(int a, int c) { return (a << 24) | (c & 0xFFFFFF); }
-    static int scaleA(int c, float f) { return al(Math.max(0, Math.min(255, Math.round(Color.alpha(c) * f))), c); }
     static int mixWhite(int c, float t) { return Color.rgb((int) (Color.red(c) * (1 - t) + 255 * t), (int) (Color.green(c) * (1 - t) + 255 * t), (int) (Color.blue(c) * (1 - t) + 255 * t)); }
     static int deeper(int c, float f) { return Color.rgb((int) (Color.red(c) * f), (int) (Color.green(c) * f), (int) (Color.blue(c) * f)); }
 

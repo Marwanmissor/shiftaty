@@ -59,7 +59,7 @@ abstract class DataLayer extends UiKit {
     }
     /** Hospitals a roster may hold (the owner's decision, item 6). It is about hospitals, never about the target. */
     static final int MAX_PER_ROSTER = 4;
-    /** Hospital records the storage can name: one digit per shift entry, so ten across every roster. */
+    /** Hospital records the storage can name, across every roster: one id character per shift entry. */
     static final int MAX_IDS = ShiftStore.MAX_IDS;
     /** The roster a hospital belongs to; every hospital of an install older than Beta 1 is in «روستر ١». */
     int rosterOf(int h) { return Math.max(1, sp.getInt("hr" + h, 1)); }
@@ -85,7 +85,7 @@ abstract class DataLayer extends UiKit {
         synchronized (parseCache) { parseCache.clear(); }
         dataVer++;
     }
-    /** The lowest free hospital record, or -1 when all ten are in use. */
+    /** The lowest free hospital record, or -1 when all 36 are in use. */
     int freeHid() {
         List<Integer> all = allHids();
         for (int i = 0; i < MAX_IDS; i++) if (!all.contains(i)) return i;
@@ -305,20 +305,6 @@ abstract class DataLayer extends UiKit {
     String duNumAt(double hours, int h) { return unitNum(unitsOf(hours, unitOf(h))); }
     /** The same count with its word, at one hospital's own unit: the form a per-hospital line prints. */
     String duAt(double hours, int h) { return shiftsCount(unitsOf(hours, unitOf(h))); }
-    /**
-     * Hours said as hours, whatever unit he reads targets in, with a word that agrees with the count: «٤٣٢ ساعة»,
-     * «ساعتين», «٣ ساعات». This is the only figure a line may carry when it covers more than one hospital: units
-     * are two different lengths there and their sum belongs to neither, while hours add up honestly.
-     */
-    String hoursTxt(double h) {
-        int n = Math.abs(h - Math.rint(h)) < 0.001 ? (int) Math.rint(h) : 11;   // a fraction takes the many form
-        if (Loc.en) return hrs(h) + " " + Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2,
-                R.string.unit_hour_few, R.string.unit_hour_many);
-        int m = Math.abs(n) % 100;
-        if (n == 2) return Loc.s(R.string.unit_hour_2);                        // the dual says two on its own
-        if (n == 1) return hrs(h) + " " + Loc.s(R.string.unit_hour_1);
-        return hrs(h) + " " + Loc.s(m >= 3 && m <= 10 ? R.string.unit_hour_few : R.string.unit_hour_many);
-    }
     /**
      * A count of shift units with the word agreeing with it, the way Arabic says a count: one and two are the word
      * alone («شيفت», «شيفتين»), three to ten take «شيفتات» («٤ شيفتات»), a fraction or more takes «شيفت»

@@ -90,7 +90,7 @@ final class PrayerCache {
         } catch (Throwable ignored) {}
     }
 
-    /** "9 ديسمبر": the day the times were last written. */
+    /** "9-12-2026": the day the times were last written, in the app's own date form. */
     static String monthDay() {
         java.util.Calendar c = java.util.Calendar.getInstance();
         return c.get(java.util.Calendar.DAY_OF_MONTH) + "-" + (c.get(java.util.Calendar.MONTH) + 1) + "-" + c.get(java.util.Calendar.YEAR);
