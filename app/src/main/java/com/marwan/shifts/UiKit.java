@@ -697,7 +697,8 @@ abstract class UiKit extends Activity {
     /** A section label the way the sheets set one: small, spaced out, and upper case where the script has case. */
     TextView label(String t) {
         TextView v = tv(M.flat && Loc.en ? t.toUpperCase(java.util.Locale.US) : t, T_MICRO, MUTED, true);
-        if (M.flat) v.setLetterSpacing(0.09f);
+        // tracking on Arabic pulls the joined letters apart for no gain: it is set for the Latin script only
+        if (M.flat && Loc.en) v.setLetterSpacing(0.09f);
         return v;
     }
     /** A drawn rule at the theme's own weight: the sheets use a line where 4.4.4 used a shadow. */

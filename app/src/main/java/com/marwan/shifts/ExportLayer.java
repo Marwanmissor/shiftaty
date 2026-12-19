@@ -382,6 +382,9 @@ abstract class ExportLayer extends DataLayer {
         final java.util.Map<String, ?> prefsBefore;
         try {
             readBackup(d, prefs, roster);
+            // a file that carries nothing usable must never empty the phone: readBackup skips every entry it cannot
+            // read, so an empty result here means the file was junk, not that he has no data
+            if (prefs.isEmpty() && roster.isEmpty()) throw new java.io.IOException("no usable data in the file");
             // the snapshot is the safety net. If it cannot be taken there is nothing to put back, so the file is not
             // applied at all - a restore that runs unprotected is worse than one that refuses and says so.
             rosterBefore = db().exportAll();
@@ -391,8 +394,9 @@ abstract class ExportLayer extends DataLayer {
             writeJournal(rosterBefore, prefsBefore);
         } catch (Exception e) { RosterPhoto.discardStaged(this); restoreFailed(e, false); return; }
         try {
-            // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed
-            db().replaceAll(roster); dbChanged();
+            // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed. A file with
+            // settings and no roster leaves his roster alone instead of replacing it with nothing
+            if (!roster.isEmpty()) { db().replaceAll(roster); dbChanged(); }
             // 3. then the settings. Every setting a backup can carry is replaced; local ones (theme, backup folder, alarms) stay.
             SharedPreferences.Editor ed = sp.edit();
             for (String k : new ArrayList<>(sp.getAll().keySet()))

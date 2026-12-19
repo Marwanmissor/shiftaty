@@ -236,6 +236,10 @@ final class RosterPhoto {
             String text = b0 == 'P' && b1 == 'K' ? stageZip(c, in) : readCapped(in, JSON_CAP);
             JSONObject o = new JSONObject(text);
             if (!"shifts-planner".equals(o.optString("app"))) throw new IOException(Loc.s(R.string.s94));
+            // the file says which format it is. A newer one is refused rather than half-read: it was written by a
+            // version that knows fields this one does not, and reading it as if it did is how data gets lost
+            int v = o.optInt("v", 0);
+            if (v > 2) throw new IOException(Loc.s(R.string.s94));
             return o.getJSONObject("data");
         } catch (Exception e) {
             discardStaged(c);
