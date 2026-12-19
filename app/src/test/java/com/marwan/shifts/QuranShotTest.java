@@ -8,6 +8,7 @@ import android.widget.LinearLayout;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
@@ -70,6 +71,70 @@ public class QuranShotTest {
 
             sheet(new SettingsScreen(a).aboutView(), "azkar-about-" + lang + ".png", true);
         }
+    }
+
+    /**
+     * The phone with its text turned up: the calendar cells, the tab bar and the day screen at 1.3x and 2x, which
+     * is where a fixed height clips. Robolectric takes the scale through the configuration, then the activity is
+     * rebuilt the way the phone rebuilds it.
+     */
+    @Test public void rendersWithLargeText() throws Exception {
+        for (float fs : new float[]{1.3f, 2.0f}) {
+            MainActivity a = ShotTest.open("ar", 1);
+            ShotTest.seed(a);
+            android.content.res.Resources res = RuntimeEnvironment.getApplication().getResources();
+            android.content.res.Configuration c = new android.content.res.Configuration(res.getConfiguration());
+            c.fontScale = fs;
+            res.updateConfiguration(c, res.getDisplayMetrics());
+            a = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            a.tab = 0;
+            ShotTest.shot(a, "font" + (int) (fs * 10) + "-today");
+            a.tab = 1;
+            a.render();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            ShotTest.shot(a, "font" + (int) (fs * 10) + "-calendar");
+            // the cell has to be tall enough for every line it holds: at 2x the hospital's number line was the
+            // one that fell outside the cell and showed as a cut sliver at its edge
+            int rows = 0, cells = 0, worst = 0;
+            for (android.view.ViewGroup row : rowsOf(a.getWindow().getDecorView())) {
+                rows++;
+                for (int i = 0; i < row.getChildCount(); i++) {
+                    android.view.View cell = row.getChildAt(i);
+                    if (!(cell instanceof android.view.ViewGroup) || ((android.view.ViewGroup) cell).getChildCount() == 0) continue;
+                    cells++;
+                    int need = cell.getPaddingTop() + cell.getPaddingBottom();
+                    for (int k = 0; k < ((android.view.ViewGroup) cell).getChildCount(); k++) {
+                        android.view.View kid = ((android.view.ViewGroup) cell).getChildAt(k);
+                        if (kid.getVisibility() != android.view.View.VISIBLE) continue;
+                        // what the line needs against the room it was given: a TextView laid out shorter than its
+                        // own text is the cut sliver, and its height alone would not show it
+                        int ws = android.view.View.MeasureSpec.makeMeasureSpec(Math.max(1, kid.getWidth()), android.view.View.MeasureSpec.EXACTLY);
+                        kid.measure(ws, android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+                        worst = Math.max(worst, kid.getMeasuredHeight() - kid.getHeight());
+                        need += kid.getHeight();
+                    }
+                    worst = Math.max(worst, need - cell.getHeight());
+                }
+            }
+            System.out.println("FONT " + fs + " rows=" + rows + " cells=" + cells + " overflowPx=" + worst);
+            org.junit.Assert.assertTrue("a day cell is shorter than the lines it holds at fontScale " + fs + " (overflow " + worst + " px)", worst <= 2); // a pixel of rounding is not a cut line: anything more is
+        }
+    }
+
+    /** Every LinearLayout in the tree that holds a week of days, found by shape rather than by id. */
+    static java.util.List<android.view.ViewGroup> rowsOf(android.view.View v) {
+        java.util.List<android.view.ViewGroup> out = new java.util.ArrayList<>();
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            if (g.getChildCount() == 7) {
+                boolean week = true;
+                for (int i = 0; i < 7; i++) if (!(g.getChildAt(i) instanceof android.view.ViewGroup)) { week = false; break; }
+                if (week) out.add(g);
+            }
+            for (int i = 0; i < g.getChildCount(); i++) out.addAll(rowsOf(g.getChildAt(i)));
+        }
+        return out;
     }
 
     /** The lock over the whole app, in both languages. */

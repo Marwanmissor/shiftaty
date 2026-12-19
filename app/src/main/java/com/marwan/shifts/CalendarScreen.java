@@ -473,9 +473,12 @@ class CalendarScreen extends Screen {
         a.setOverlay(bar, 98);
     }
 
+    /** The phone's own text scale, never below 1: the cell and what it holds are sized from it. */
+    float fontScale() { return Math.max(1f, a.getResources().getConfiguration().fontScale); }
+
     LinearLayout.LayoutParams cellLp() {
         // 56 dp holds the number and the code at the default size only: the cell grows with the system font (B-5)
-        float fs = Math.max(1f, a.getResources().getConfiguration().fontScale);
+        float fs = fontScale();
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Math.round(dp(56) * fs), 1);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
         return p;
@@ -524,7 +527,11 @@ class CalendarScreen extends Screen {
                 boolean rest = MainActivity.off(x[0]) && x[0] == 3;
                 c.addView(a.cellText(rest && !Loc.en ? Loc.s(R.string.st_rest) : a.kindLbl(x), 13,
                         UiKit.M.flat ? (rest ? a.readableOn(MainActivity.MUTED) : a.scText(x)) : ink, true));
-                if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat) c.addView(a.cellText(MainActivity.ar(a.hids().indexOf(x[1]) + 1), 10, ink, false));
+                // the third line is the hospital's number, which the code's own colour already carries: with the
+                // phone's text turned up it was the line that got cut to a sliver at the cell's edge, so it is the
+                // one that gives way — the day and its code stay whole at every scale
+                if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat && fontScale() <= 1.15f)
+                    c.addView(a.cellText(MainActivity.ar(a.hids().indexOf(x[1]) + 1), 10, ink, false));
             }
         } else {
             c.setBackground(Glass.surface(16, MainActivity.CYAN, 0.35f));
