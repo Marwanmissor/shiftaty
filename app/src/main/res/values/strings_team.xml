@@ -28,7 +28,7 @@
   <string name="team_issue_gap">"Need not covered"</string>
   <string name="team_issue_double">"Two shifts on one day"</string>
   <string name="team_issue_rest">"Rest break missing"</string>
-  <string name="team_issue_onoff">"Off then shift straight away"</string>
+  <string name="team_issue_onoff">"Shift on a day off or on leave"</string>
   <string name="team_issue_over">"Over the maximum shifts"</string>
   <string name="team_staff_title">"Staff"</string>
   <string name="team_staff_add">"New staff member"</string>

@@ -28,7 +28,7 @@
   <string name="team_issue_gap">"احتياج مش متغطي"</string>
   <string name="team_issue_double">"شيفتين في نفس اليوم"</string>
   <string name="team_issue_rest">"راحة بعد النوبتجي ناقصة"</string>
-  <string name="team_issue_onoff">"إجازة وبعدها شيفت على طول"</string>
+  <string name="team_issue_onoff">"شيفت في يوم إجازة"</string>
   <string name="team_issue_over">"عدّى الحد الأقصى للشيفتات"</string>
   <string name="team_staff_title">"الموظفين"</string>
   <string name="team_staff_add">"موظف جديد"</string>

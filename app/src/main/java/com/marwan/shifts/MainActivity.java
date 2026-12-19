@@ -663,6 +663,15 @@ public class MainActivity extends DialogLayer {
     }
 
     /** Where and when the last backup went. */
+    /** A count of hospitals the way Arabic says it: «مستشفى واحد», «مستشفين», «٣ مستشفيات», «١١ مستشفى». */
+    String hospitalsWord(int n) {
+        if (Loc.en) return Loc.f(n == 1 ? R.string.roster_hosp_1 : R.string.roster_hosp_few, ar(n));
+        int m = Math.abs(n) % 100;
+        if (n == 1) return Loc.s(R.string.roster_hosp_1);
+        if (n == 2) return Loc.s(R.string.roster_hosp_2);
+        return Loc.f(m >= 3 && m <= 10 ? R.string.roster_hosp_few : R.string.roster_hosp_many, ar(n));
+    }
+
     String backupLine() {
         long last = Math.max(sp.getLong("lastAuto", 0L), sp.getLong("lastBackup", 0L));
         String when = last <= 0 ? Loc.s(R.string.sb_never) : dayLabel(last);
@@ -870,9 +879,10 @@ public class MainActivity extends DialogLayer {
         box.addView(tv(Loc.s(R.string.roster_pick), 17, UiKit.TXT, true));
         final int cur = activeRoster();
         for (final int r : rosters()) {
+            // the count is hospitals, not records: one hospital with two tracks read «٢ مستشفى»
             int n = 0;
-            for (int h : allHids()) if (rosterOf(h) == r) n++;
-            TextView row = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + Loc.f(R.string.roster_hosp_count, ar(n)),
+            for (int h : allHids()) if (!isTrack(h) && rosterOf(h) == r) n++;
+            TextView row = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + hospitalsWord(n),
                     15, r == cur ? UiKit.ACC : UiKit.TXT, r == cur);
             row.setPadding(dp(4), dp(12), dp(4), dp(12));
             row.setOnClickListener(v -> {
