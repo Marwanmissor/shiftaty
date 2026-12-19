@@ -197,14 +197,22 @@ abstract class ExportLayer extends DataLayer {
         for (int h : hids()) {
             TargetCount t = target(h);
             if (sl.length() > 0) sl.append("\n");
-            sl.append("● ").append(hospName(h)).append(": ").append(hrs(hh[h]));
-            if (t.isSet()) sl.append(" / ").append(hrs(t.value() * unitOf(h)));
+            // the shared text speaks in shifts, the way he counts them: «١٢ شيفت من ١٧», not a pair of hours.
+            // The hours pair was parked as decision 11; he has unparked it.
+            sl.append("● ").append(hospName(h)).append(": ").append(shareLine(h, hh[h], t));
         }
         if (sl.length() > 0) sb.append("\n").append(sl);
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
         i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, sb.toString());
         chooser(i, com.marwan.shifts.R.string.s91);
     }
+    /** One hospital's line in the shared text: what he has and what the target is, both counted in shifts. */
+    String shareLine(int h, double hours, TargetCount t) {
+        String line = duAt(hours, h);
+        if (t.isSet()) line += " / " + shiftsCount(t.value());
+        return line;
+    }
+
     // ---------- backup / restore ----------
     static char keyType(String k) { return BackupKeys.type(k); }
     static boolean allowedKey(String k) { return BackupKeys.allowed(k); }
