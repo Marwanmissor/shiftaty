@@ -578,8 +578,6 @@
     <string name="tools_s5">تصدير</string>
     <string name="tools_team">روستر إشراف</string>
     <string name="tools_team_sub">جدول فريقك وتوزيع الشيفتات</string>
-    <string name="tools_ten">أدوات زيادة</string>
-    <string name="tools_ten_sub">تسليم، أوراق، تليفونات، ومراجعة الشهر</string>
   <string name="stat_of">"%1$s من %2$s"</string>
   <string name="roster_hosp_1">"مستشفى واحد"</string>
   <string name="roster_hosp_2">"مستشفين"</string>

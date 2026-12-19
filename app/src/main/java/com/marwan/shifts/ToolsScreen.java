@@ -38,8 +38,12 @@ class ToolsScreen extends Screen {
         row(root, delay, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), UiKit.ACC, () -> a.backup()),
                   tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), UiKit.ACC, () -> a.ex.themeDialog()));
         root.addView(eyebrow(R.string.tools_s8, 8));
-        row(root, delay, tile(Glyphs.TEAM,Loc.s(R.string.tools_team),Loc.s(R.string.tools_team_sub), UiKit.ACC, () -> new TeamScreen(a).open()),
-                  tile(Glyphs.CHECKLIST,Loc.s(R.string.tools_ten),Loc.s(R.string.tools_ten_sub), UiKit.ACC, () -> new TenScreen(a).open()));
+        // the team roster is the module's only tool now: «أدوات زيادة» is gone, so its tile takes the full width
+        View team = tile(Glyphs.TEAM,Loc.s(R.string.tools_team),Loc.s(R.string.tools_team_sub), UiKit.ACC, () -> new TeamScreen(a).open());
+        LinearLayout.LayoutParams teamLp = new LinearLayout.LayoutParams(-1, -2);
+        teamLp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        root.addView(team, teamLp);
+        if (a.curAnim) Glass.enter(team, delay);
         root.addView(eyebrow(R.string.tools_sec_quran, 9));
         delay = row(root, delay, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), UiKit.ACC, () -> new QuranReader(a).open()),
                   tile(Glyphs.DOC,Loc.s(R.string.tools_azkar),Loc.s(R.string.tools_azkar_sub), UiKit.ACC, () -> new AzkarReader(a).open()));
