@@ -89,7 +89,10 @@ abstract class ExportLayer extends DataLayer {
                 ShiftWidget.clockMin(ShiftStore.START_MIN[2]), ShiftWidget.clockMin(ShiftStore.END_MIN[2])));
         b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[8], KIND_NAME[5], KIND_NAME[1]));
         b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[9], KIND_NAME[6], KIND_NAME[1]));
-        return b.toString();
+        // a clock range is read left to right even inside an Arabic line: without this the dash lets bidi turn
+        // «٨ص–٨م» into «٨م–٨ص» on the drawn page, which reads as the wrong hours
+        return b.toString().replaceAll("([\\u0660-\\u0669]+[\\u0635\\u0645])\u2013([\\u0660-\\u0669]+[\\u0635\\u0645])",
+                "\u202A$1\u2013$2\u202C");
     }
     void exportDialog() {
         LinearLayout box = dialogBox();
@@ -131,7 +134,9 @@ abstract class ExportLayer extends DataLayer {
                 java.io.FileOutputStream o = new java.io.FileOutputStream(tmp); doc.writeTo(o); o.close(); doc.close();
             } else {
                 android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1754, 1240, android.graphics.Bitmap.Config.ARGB_8888);
-                drawRoster(new android.graphics.Canvas(bm), 1754, 1240, false);
+                // the wishes export carries each hospital's name and its target line; the roster image keeps the
+                // grid alone and takes its names from the colour key under it
+                drawRoster(new android.graphics.Canvas(bm), 1754, 1240, reqMode);
                 java.io.FileOutputStream o = new java.io.FileOutputStream(tmp); bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); o.close();
                 bm.recycle();
             }

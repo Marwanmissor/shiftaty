@@ -118,8 +118,59 @@ final class RosterPaint {
                 drawCard(cv, p, m.cards.get(i), x0, top + row * (cardH + gap), cardW, cardH, u, m.wishes);
             }
         }
-        p.setFakeBoldText(false); p.setColor(0xFF9CA3AF);
-        text(cv, p, m.legend, W / 2, H - mg + 6 * u, W - 2 * mg, 8 * u);
+        // the key first: on a page with no cards the chip colour is the only thing naming a hospital, and the
+        // legend under it mixes Arabic with the shift letters, so it is laid out by bidi rather than by the canvas
+        colourKey(cv, p, m, W / 2, H - mg - 4 * u, W - 2 * mg, u, 0xFF374151);
+        p.setFakeBoldText(false);
+        textBidi(cv, p, m.legend, W / 2, H - mg + 7 * u, W - 2 * mg, 8 * u, 0xFF9CA3AF);
+    }
+
+    /** One colour square and the hospital's own name, in reading order, shrunk until the row fits. */
+    private static void colourKey(Canvas cv, Paint p, Model m, float cx, float y, float maxW, float u, int ink) {
+        int n = m.cards.size();
+        if (n == 0) return;
+        float sw = 7 * u, pad = 3 * u, gap = 10 * u, size = 8 * u;
+        p.setFakeBoldText(false);
+        float total = 0;
+        while (true) {
+            p.setTextSize(size);
+            total = 0;
+            for (int i = 0; i < n; i++) total += sw + pad + p.measureText(nm(m.cards.get(i).name)) + (i < n - 1 ? gap : 0);
+            if (total <= maxW || size <= 4.5f) break;
+            size -= 0.5f;
+        }
+        p.setTextSize(size);
+        float x = cx - total / 2;
+        for (int i = 0; i < n; i++) {
+            Card c = m.cards.get(Loc.rtl ? n - 1 - i : i);
+            p.setStyle(Paint.Style.FILL); p.setColor(c.color);
+            cv.drawRoundRect(new RectF(x, y - sw + 1.5f * u, x + sw, y + 1.5f * u), 2 * u, 2 * u, p);
+            x += sw + pad;
+            p.setColor(ink); p.setTextAlign(Paint.Align.LEFT);
+            cv.drawText(nm(c.name), x, y, p);
+            x += p.measureText(nm(c.name)) + gap;
+        }
+        p.setTextAlign(Paint.Align.CENTER);
+    }
+
+    private static String nm(String s) { return s == null ? "" : s; }
+
+    /** A line that mixes Arabic with the shift letters and clock times: the canvas does no bidi, so lay it out. */
+    private static void textBidi(Canvas cv, Paint p, String t, float cx, float cy, float maxW, float size, int ink) {
+        if (t == null || t.length() == 0) return;
+        android.text.TextPaint tp = new android.text.TextPaint(p);
+        tp.setColor(ink); tp.setTextAlign(Paint.Align.LEFT);
+        tp.setTextSize(size);
+        while (tp.measureText(t) > maxW && size > 4) { size -= 0.5f; tp.setTextSize(size); }
+        android.text.StaticLayout sl = android.text.StaticLayout.Builder
+                .obtain(t, 0, t.length(), tp, (int) Math.ceil(maxW))
+                .setAlignment(android.text.Layout.Alignment.ALIGN_CENTER)
+                .setTextDirection(Loc.rtl ? android.text.TextDirectionHeuristics.RTL : android.text.TextDirectionHeuristics.LTR)
+                .setIncludePad(false).build();
+        cv.save();
+        cv.translate(cx - maxW / 2, cy - sl.getHeight() / 2);
+        sl.draw(cv);
+        cv.restore();
     }
 
     /** A 1080 by 1920 story. Nothing is drawn in the top or the bottom 250 px. */
@@ -137,6 +188,8 @@ final class RosterPaint {
         cv.drawRect(W / 2 - 60, 420, W / 2 + 60, 426, p);
         // the band between the two 250 px margins
         calendar(cv, p, m, 40, 460, W - 80, 1140, 2f, Loc.rtl, ink, mix(ink, 0.7f), mix(ink, 0.9f));
+        p.setFakeBoldText(false);
+        colourKey(cv, p, m, W / 2, 1650, W - 160, 2f, mix(ink, 0.35f));
     }
 
     private static void calendar(Canvas cv, Paint p, Model m, float x0, float y0, float w, float h, float u,
@@ -212,7 +265,9 @@ final class RosterPaint {
             cv.drawRoundRect(rf, r, r, p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1 * u); p.setColor(deep(hc));
             cv.drawRoundRect(rf, r, r, p);
-            ink2 = deep(hc);
+            // the fill is translucent, so on a dark page the chip sits on a dark ground: the label takes the page's
+            // own ink instead of the hospital colour, which used to leave a future shift almost unreadable
+            ink2 = ink;
         } else {
             p.setColor(hc);
             cv.drawRoundRect(rf, r, r, p);
