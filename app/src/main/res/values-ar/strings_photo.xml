@@ -2,9 +2,9 @@
 <resources>
   <string name="photo_change">"غيّر الصورة"</string>
   <string name="photo_delete">"امسح"</string>
-  <string name="photo_close">"إغلاق"</string>
-  <string name="photo_cancel">"إلغاء"</string>
-  <string name="photo_delete_confirm">"تمسح هذه الصورة؟ لا يمكن التراجع عن هذا."</string>
-  <string name="photo_not_image">"هذا الملف ليس صورة."</string>
-  <string name="photo_save_failed">"تعذّر حفظ الصورة."</string>
+  <string name="photo_close">"اقفل"</string>
+  <string name="photo_cancel">"لا"</string>
+  <string name="photo_delete_confirm">"تمسح الصورة دي؟ مفيش رجوع."</string>
+  <string name="photo_not_image">"الملف ده مش صورة."</string>
+  <string name="photo_save_failed">"معرفتش أحفظ الصورة."</string>
 </resources>

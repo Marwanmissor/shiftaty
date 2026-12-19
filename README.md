@@ -47,6 +47,11 @@
 | <img src="docs/settings-ar.png" width="250" alt="الإعدادات"> | <img src="docs/amoled-ar.png" width="250" alt="الثيم الأسود"> |
 | المستشفيات واللغة والثيمات | أسود AMOLED حقيقي |
 
+| القرآن | الأذكار | قفل التطبيق |
+|:---:|:---:|:---:|
+| <img src="docs/quran-ar.png" width="250" alt="القرآن"> | <img src="docs/azkar-ar.png" width="250" alt="الأذكار"> | <img src="docs/lock-ar.png" width="250" alt="قفل التطبيق"> |
+| السور، والقراءة بترجعك لمكانك | حصن المسلم بتخريج الحديث | رقم سري اختياري |
+
 ---
 
 ## الرستر
@@ -128,6 +133,26 @@
 
 ---
 
+## القرآن والأذكار
+
+- **القرآن:** نص تنزيل (Tanzil) العثماني، منقول زي ما هو بالحرف، من غير أي تعديل. 114 سورة، وقراءة بخط
+  شهرزاد اللي شايل التشكيل كامل، وعلامة الآية على شكل المصحف. التطبيق بيرجعك للسورة والآية اللي كنت واقف
+  عندها. المصدر واللينك تحت شاشة القراءة وفي «عن التطبيق».
+- **الأذكار:** «حصن المسلم من أذكار الكتاب والسنة» للشيخ سعيد بن علي بن وهف القحطاني، من موقع دار الإسلام
+  (islamhouse.com). النص زي ما هو: كل ذكر بين قوسين الكتاب وتحته التخريج اللي الكتاب بيذكره، 132 فصل
+  و265 ذكر. المصدر وكل حرف اتصلّح أثناء النقل مكتوبين في [docs/azkar-source.md](docs/azkar-source.md).
+- **قفل التطبيق:** اختياري، ببصمتك أو بقفل الموبايل بتاعك — زي واتساب. بيغطي التطبيق كله وبيطلب منك
+  كل مرة ترجع له. التطبيق نفسه مش بيعرف ولا بيخزن أي سر: الموبايل هو اللي بيرد. لو الموبايل مافيهوش
+  بصمة ولا قفل شاشة، القفل مابيتشغّلش ومابيقفلش عليك حاجة. على أندرويد ٨ وأقدم مفيش بصمة في القفل،
+  بيبقى قفل شاشة الموبايل بس. بيتشغّل ويتقفل من الإعدادات، ومابيمنعكش
+  من النسخة الاحتياطية ولا من الاسترجاع.
+- شروط استخدام النصوص والخطوط في [NOTICE.md](NOTICE.md).
+
+**التطبيق مجاني، بلا إعلانات وبلا شراء من جوه التطبيق. ولو اتقرر بيعه يوم، نص الأذكار بيتشال من التطبيق
+لحد ما الموضوع يتسوّى مع صاحب الحق.**
+
+---
+
 ## طريقة الحساب
 
 ساعات كل نوع شيفت (تقدر تعدلها من الإعدادات):
@@ -160,14 +185,14 @@
 
 ## التقنيات
 
-- Java، موديول واحد، حوالي 6500 سطر في 27 كلاس، من غير أي مكتبة خارجية: الواجهة مبنية بالكود، ومفيش layouts غير ويدجت الشاشة الرئيسية.
-- minSdk 21 (أندرويد 5.0)، targetSdk 34، compileSdk 34، AGP 8.2.2.
+- Java، موديول واحد، حوالي 21 ألف سطر في 66 ملف. مفيش أي مكتبة واجهة ولا مكتبة نت: الواجهة مبنية بالكود، ومفيش layouts غير ويدجت الشاشة الرئيسية. المكتبة الوحيدة من برّه هي AndroidX biometric: بتتسأل سؤال واحد بس — إذا كان الموبايل يقدر يتأكد من هويتك (بصمة أو قفل شاشة) — عشان قفل التطبيق، ومش بتشوف ولا بتخزّن أي سر.
+- minSdk 21 (أندرويد 5.0)، targetSdk 36، compileSdk 36، AGP 8.13.2.
 - النت: التطبيق بيطلب صفحتين عامتين بس، مرتين في اليوم (٨ الصبح و٨ بالليل) ولما تفتحه لو عدّى أربع ساعات على آخر طلب: آخر إصدار على GitHub (api.github.com)، ومواقيت صلاة القاهرة (api.aladhan.com). مفيش رستر ولا أسماء مستشفيات ولا مكانك بيتبعت لحد، واللي بيوصلهم بس عنوان الشبكة (IP) واسم التطبيق ورقم إصداره. مفيش زرار يوقّفهم.
 - الصلاحيات كلها في AndroidManifest.xml: النت وحالة الشبكة، والإشعارات، والتشغيل بعد الريستارت، والمنبهات الدقيقة، واستثناء التطبيق من توفير البطارية، وتثبيت الحزم (عشان التحديث من جوه التطبيق بس).
 - النسخ الاحتياطي التلقائي بتاع أندرويد (allowBackup) مقفول، فالرستر مابيتنسخش على حساب Google. النسخة الوحيدة هي اللي بتعملها إنت بإيدك أو النسخة الأسبوعية في فولدر بتختاره.
 - التخزين: SQLite مع ترحيل تلقائي من التخزين القديم.
 - التذكيرات: AlarmManager مع receiver بيصحى بعد إعادة تشغيل الموبايل.
-- النسخ الاحتياطي: ملف JSON في فولدر بتختاره بنظام SAF، من غير صلاحية تخزين.
+- النسخ الاحتياطي: ملف JSON، وبيبقى zip لما يكون فيه صور روستر، في فولدر بتختاره بنظام SAF، من غير صلاحية تخزين.
 - اختبارات وحدة للمنطق (الدورة، الرستر، الأوقات، الحضور، الإرهاق، المستهدف، أسماء المستشفيات) من غير أندرويد، واختبارات Robolectric بتصور الشاشات الحقيقية على الكمبيوتر.
 - الترجمة: كل النصوص في res/values و res/values-ar، واللغة بتتغير من جوه التطبيق من غير إعادة تشغيل.
 
@@ -181,7 +206,7 @@
 
 **ولو عايز تبنيها بنفسك:**
 
-1. افتح الفولدر في Android Studio (AGP 8.2.2)، وGradle wrapper هيتولد لوحده.
+1. افتح الفولدر في Android Studio (AGP 8.13.2، Gradle 8.14.3، JDK 17)، وGradle wrapper هيتولد لوحده.
 2. Build > Build APK، وبعدين ثبّت الـAPK على الموبايل.
 3. أندرويد هيعرض رسالة "المطور غير موثوق" لأي تطبيق بيتثبت من بره المتجر، ودي رسالة عادية.
 
@@ -193,4 +218,9 @@ Shiftaty is an Android roster app for nurses working in more than one hospital.
 One roster, separate targets and colors per hospital, and every hour counted.
 It tracks attendance, reminders, warnings, leaves, swaps, and exports.
 No account and no server of its own. The only network calls are a GitHub release check and Cairo prayer times, twice a day; no roster data is sent. Android Auto Backup is off.
+It also carries the Quran (Tanzil's Uthmani text, unchanged, credited and linked), Hisn al-Muslim's azkar (from IslamHouse, with each dhikr's reference, credited and linked), and an optional app lock that uses the phone's own fingerprint or screen lock, with no secret stored in the app.
+The app is free: no ads and no billing. If selling it is ever proposed, the azkar text comes out until that is settled with the rights holder.
+Third-party content and its terms: [NOTICE.md](NOTICE.md).
 Build it from the source in this repo.
+
+No third-party UI or network library is used: the interface is drawn in code, and the only layouts are the home-screen widget's. The single outside dependency is AndroidX biometric, asked one question only — whether the phone can authenticate at all (a fingerprint or its own screen lock) — for the optional app lock, and it never sees or stores a secret.

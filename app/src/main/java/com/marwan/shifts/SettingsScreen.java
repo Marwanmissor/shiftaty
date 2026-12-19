@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -189,26 +190,6 @@ class SettingsScreen {
         return r;
     }
 
-    LinearLayout bigValue(String big, String unit, String under) {
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.BOTTOM);
-        row.addView(txt(big, a.narrow() ? 28 : 33, UiKit.TXT, true));
-        if (unit != null) {
-            TextView u = txt(unit, 11.5f, UiKit.MUTED, false);
-            u.setPadding(dp(5), 0, 0, dp(2));
-            row.addView(u);
-        }
-        col.addView(row);
-        if (under != null) {
-            TextView un = txt(under, UiKit.T_SMALL, UiKit.INK2, false);
-            un.setPadding(0, dp(4), 0, 0);
-            col.addView(un);
-        }
-        return col;
-    }
-
     TextView button(String label, boolean primary, final Runnable run) {
         TextView b = txt(label, 11.5f, primary ? UiKit.ON_ACC : UiKit.INK2, true);
         b.setGravity(Gravity.CENTER);
@@ -238,8 +219,13 @@ class SettingsScreen {
         col.setOrientation(LinearLayout.VERTICAL);
         String t = title == null ? Loc.s(R.string.sb_title) : title;
         col.addView(txt(t, UiKit.T_DISPLAY, UiKit.TXT, true));
-        if (title == null) col.addView(txt(Loc.f(R.string.sb_sub, Loc.arabicDigits(a.ver()), a.langLabel()), UiKit.T_MICRO, UiKit.MUTED, false));
-        if (title == null) col.addView(txt(Loc.f(R.string.sb_build, BuildConfig.GIT_HASH, BuildConfig.BUILD_DATE), UiKit.T_MICRO, UiKit.MUTED, false));
+        // the version as it is written on the release: 5.0.0-beta2. The digits are not turned into Arabic-Indic
+        // ones here, because a version is a name, not a count, and the conversion reordered its tail. The build
+        // number stays; the commit hash and the build clock belong in a bug report, not on a screen he shares.
+        // the version is a Latin run inside an Arabic line, so it is wrapped in an explicit left-to-right mark:
+        // without it the bidi pass prints «beta2-5.0.0» and the number reads backwards
+        if (title == null) col.addView(txt(Loc.f(R.string.sb_sub, "\u202A" + a.ver() + "\u202C", a.langLabel()), UiKit.T_MICRO, UiKit.MUTED, false));
+        if (title == null) col.addView(txt(Loc.f(R.string.sb_build, Loc.num(BuildConfig.VERSION_CODE)), UiKit.T_MICRO, UiKit.MUTED, false));
         row.addView(backButton(), new LinearLayout.LayoutParams(dp(32), dp(32)));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
         cl.setMarginStart(dp(10));
@@ -351,6 +337,23 @@ class SettingsScreen {
         c.addView(sheetRow(Loc.s(R.string.st_row_backup), Loc.s(R.string.st_backup_sub), chevron(),
                 () -> openPage(PAGE_BACKUP)));
 
+        c.addView(rowLine());
+
+        // the lock: his fingerprint, or the phone's own screen lock — nothing of the app's own. On a phone with
+        // neither set up the row says so and cannot be turned on, rather than falling back to something weaker
+        boolean locked = AppLock.enabled(a.sp);
+        boolean canLock = locked || AppLock.available(a);
+        c.addView(sheetRow(Loc.s(R.string.lock_row),
+                Loc.s(locked ? R.string.lock_on : canLock ? R.string.lock_off : R.string.lock_off_none), chevron(),
+                () -> new AppLock(a).toggle()));
+
+        c.addView(rowLine());
+
+        // what the app is, where the Quran text comes from, and the one honest line about the internet: the
+        // roster is offline, prayer times and the update check are not
+        c.addView(sheetRow(Loc.s(R.string.about_title), Loc.s(R.string.about_row_sub), chevron(),
+                this::aboutDialog));
+
         root.addView(c, fullLp());
         root.addView(updateCard(), fullLp());
     }
@@ -419,7 +422,10 @@ class SettingsScreen {
         row.setGravity(Gravity.CENTER_VERTICAL);
         // the dots read in the same order as the names in the line above them, in either language
         row.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        for (int i = 0; i < ids.size() && i < 4; i++) {
+        // one dot per record, and a count for the rest: a roster of four hospitals with tracks has more than four
+        // records, and the dots used to stop at four while the names above them did not
+        int dots = Math.min(ids.size(), 4);
+        for (int i = 0; i < dots; i++) {
             View d = new View(a);
             GradientDrawable g = new GradientDrawable();
             g.setShape(GradientDrawable.OVAL);
@@ -428,6 +434,12 @@ class SettingsScreen {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(9), dp(9));
             lp.setMarginStart(i == 0 ? 0 : dp(4));
             row.addView(d, lp);
+        }
+        if (ids.size() > dots) {
+            TextView more = txt("+" + MainActivity.ar(ids.size() - dots), 9, UiKit.MUTED, false);
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+            mlp.setMarginStart(dp(3));
+            row.addView(more, mlp);
         }
         return row;
     }
@@ -577,13 +589,32 @@ class SettingsScreen {
         if (nm.length() == 0) nm = Loc.f(R.string.sb_unnamed_n, MainActivity.ar(a.hids().indexOf(hid) + 1));
         TextView name = txt(nm, UiKit.T_BODY, UiKit.TXT, true);
         TextView en = txt(a.hospNameEnShown(hid), 10.5f, UiKit.MUTED, false);
-        col.addView(name);
+        // the work type he set reads beside the name: a private hospital, or one of two tracks, says which it is
+        // the work line under the name can begin with the same word as the tag («خاص» beside «خاص / تعاقد»), and
+        // then the row says the same thing twice. The line wins; the tag goes
+        final String workLine = a.sp.contains("hk" + hid)
+                ? Loc.s(a.sp.getInt("hk" + hid, 0) == 1 ? R.string.track_work_contract : R.string.track_work_basic) : null;
+        String tag = a.typeTag(hid);
+        if (tag != null && workLine != null && workLine.trim().startsWith(tag)) tag = null;
+        if (tag == null) {
+            col.addView(name);
+        } else {
+            LinearLayout nr = new LinearLayout(a);
+            nr.setGravity(Gravity.CENTER_VERTICAL);
+            nr.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+            tp.setMarginStart(dp(6));
+            nr.addView(a.tagView(tag), tp);
+            col.addView(nr);
+        }
         col.addView(en);
         // a hospital with two work tracks shows both track names on one small line
         if (a.trackOf(hid) >= 0) {
             String tracks = a.trackName(hid) + "  ·  " + a.trackName(a.trackOf(hid));
             col.addView(txt(tracks, 10.5f, UiKit.ACC_INK, false));
         }
+        // the work type saved in the edit dialog (hk<h>): shown only once one has been saved for this hospital
+        if (workLine != null) col.addView(txt(workLine, 10.5f, UiKit.ACC_INK, true));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
         clp.setMarginStart(dp(2));
         row.addView(col, clp);
@@ -592,9 +623,8 @@ class SettingsScreen {
         cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, UiKit.MUTED), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
         cam.setContentDescription(Loc.s(R.string.photo_change));
         cam.setOnClickListener(v -> {
-            Calendar t = a.today();
-            String mk = String.format(java.util.Locale.US, "%04d-%02d", t.get(Calendar.YEAR), t.get(Calendar.MONTH) + 1);
-            RosterPhoto.open(a, hid, mk);
+            // the month of the period on screen, not the month of today
+            RosterPhoto.open(a, hid, Sync.monthKey(a.periodStart()));
         });
         a.pressFx(cam);
         row.addView(cam, new LinearLayout.LayoutParams(dp(24), dp(24)));
@@ -647,7 +677,9 @@ class SettingsScreen {
      * -2 when the phone has no free record left. Pure, so the refusal is testable without a screen.
      */
     static int canAddHospital(DataLayer a) {
-        if (a.hids().size() >= DataLayer.MAX_PER_ROSTER) return -1;
+        // the cap counts hospitals, never records: two tracks of one hospital are one place, and counting records
+        // refused a third hospital to a roster that held two (item 6)
+        if (a.hospitals().size() >= DataLayer.MAX_PER_ROSTER) return -1;
         int nid = a.freeHid();
         return nid < 0 ? -2 : nid;
     }
@@ -656,23 +688,10 @@ class SettingsScreen {
         // a hospital's second track goes with it, so no track is left pointing at a record that is gone
         int track = a.trackOf(hid);
         if (track >= 0) a.deleteHospital(track);
-        List<Integer> all = new ArrayList<>(a.allHids());
-        all.remove((Integer) hid);
+        // one delete path. This was a second copy of it, key by key, and the copy had lost the line that deletes the
+        // roster photos, so the next hospital to take the same free record inherited the deleted one's photos.
+        a.deleteHospital(hid);
         List<Integer> ids = new ArrayList<>(a.hids());
-        ids.remove((Integer) hid);
-        android.content.SharedPreferences.Editor ed = a.sp.edit();
-        a.putHids(ed, all);
-        ed.remove("hr" + hid).remove("hk" + hid).remove("h" + hid).remove("hc" + hid).remove("he" + hid)
-                .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid);
-        String hf = a.sp.getString("hfilt", "");
-        hf = hf.replace(String.valueOf(ShiftStore.idChar(hid)), "");
-        ed.putString("hfilt", hf);
-        for (String k : new ArrayList<>(a.sp.getAll().keySet()))
-            if (k.startsWith("ht_" + hid + "_") || k.startsWith("hs_" + hid + "_")) ed.remove(k);
-        ed.apply();
-        a.db().removeHospital(hid);
-        a.dbChanged();
-        a.hidsC = null;
         // the card stays on the hospital he was editing: deleting a different one used to send him back to the first
         sel = ids.isEmpty() ? -1 : (ids.contains(sel) ? sel : ids.get(0));
         a.animNext = false;
@@ -692,13 +711,13 @@ class SettingsScreen {
         final TextView preview = a.tv("", UiKit.T_MICRO, UiKit.MUTED, false);
         preview.setPadding(dp(2), 0, dp(2), dp(8));
         box.addView(preview);
-        // the work type of this hospital, stored as hk<h>: 0 is basic (assigned), 1 is contract (private)
+        // the work type of this hospital, stored as hk<h>: 0 is assigned (تكليف), 1 is private (خاص)
         box.addView(a.tv(Loc.s(R.string.track_work_type), UiKit.T_MICRO, UiKit.MUTED, true));
         final int[] kind = {a.sp.getInt("hk" + hid, 0)};
         LinearLayout kr = new LinearLayout(a);
         kr.setPadding(0, dp(4), 0, dp(8));
-        final TextView kBasic = a.pill(Loc.s(R.string.track_work_basic), UiKit.ACC, kind[0] == 0);
-        final TextView kContract = a.pill(Loc.s(R.string.track_work_contract), UiKit.ACC, kind[0] == 1);
+        final TextView kBasic = a.pill(DataLayer.typeWord(0), UiKit.ACC, kind[0] == 0);
+        final TextView kContract = a.pill(DataLayer.typeWord(1), UiKit.ACC, kind[0] == 1);
         kBasic.setOnClickListener(v -> { kind[0] = 0; a.setPillOn(kBasic, UiKit.ACC, true); a.setPillOn(kContract, UiKit.ACC, false); });
         kContract.setOnClickListener(v -> { kind[0] = 1; a.setPillOn(kBasic, UiKit.ACC, false); a.setPillOn(kContract, UiKit.ACC, true); });
         LinearLayout.LayoutParams k1 = new LinearLayout.LayoutParams(0, -2, 1);
@@ -717,16 +736,17 @@ class SettingsScreen {
         final String[] typed = new String[2];
         final Runnable[] refresh = new Runnable[1];
         final BoolCb[] onTwo = new BoolCb[1];
+        final boolean[] wantTwo = {a.trackOf(hid) >= 0};
         refresh[0] = () -> {
             int t = a.trackOf(hid);
             for (int i = 0; i < 2; i++) if (tn[i] != null) typed[i] = tn[i].getText().toString();
-            if (t < 0) typed[1] = null;
+            if (t < 0 && !wantTwo[0]) typed[1] = null;
             swSlot.removeAllViews();
-            swSlot.addView(toggle(t >= 0, onTwo[0]));
+            swSlot.addView(toggle(t >= 0 || wantTwo[0], onTwo[0]));
             tracksBox.removeAllViews();
             tn[0] = null;
             tn[1] = null;
-            if (t >= 0) {
+            if (t >= 0 || wantTwo[0]) {
                 tn[0] = a.field(typed[0] != null ? typed[0] : a.sp.getString("tn" + hid, ""), false);
                 tn[0].setHint(Loc.s(R.string.track_name_1));
                 tn[1] = a.field(typed[1] != null ? typed[1] : a.sp.getString("tn" + t, ""), false);
@@ -737,8 +757,12 @@ class SettingsScreen {
         };
         onTwo[0] = on -> {
             if (on) {
-                if (a.addTrack(hid) < 0) android.widget.Toast.makeText(a, Loc.s(R.string.track_no_room), android.widget.Toast.LENGTH_LONG).show();
-                a.hidsC = null;
+                // the record is written on Save, not here: flipping the switch and backing out used to leave a
+                // second, unnamed record behind, and with the four-hospital guard it also took a place
+                if (a.freeHid() < 0) {
+                    android.widget.Toast.makeText(a, Loc.s(R.string.track_no_room), android.widget.Toast.LENGTH_LONG).show();
+                    wantTwo[0] = false;
+                } else wantTwo[0] = true;
                 refresh[0].run();
             } else {
                 new android.app.AlertDialog.Builder(a)
@@ -751,6 +775,7 @@ class SettingsScreen {
                                 else a.deleteHospital(t);
                             }
                             a.hidsC = null;
+                            wantTwo[0] = false;
                             refresh[0].run();
                         })
                         .setNegativeButton(Loc.s(R.string.s8), (d, w) -> refresh[0].run())
@@ -791,11 +816,14 @@ class SettingsScreen {
                     }
                 }
             }
+            // the second record is created here, with his Save, so backing out of the dialog changes nothing
+            int track = a.trackOf(hid);
+            if (wantTwo[0] && track < 0) { track = a.addTrack(hid); wantTwo[0] = track >= 0; }
+            if (!wantTwo[0] && track < 0) track = -1;
             android.content.SharedPreferences.Editor e = a.sp.edit()
                     .putString("h" + hid, arName)
                     .putString("he" + hid, en.getText().toString().trim())
                     .putInt("hk" + hid, kind[0]);
-            int track = a.trackOf(hid);
             if (tn[0] != null) e.putString("tn" + hid, tn[0].getText().toString().trim());
             if (tn[1] != null && track >= 0) e.putString("tn" + track, tn[1].getText().toString().trim());
             e.apply();
@@ -805,142 +833,11 @@ class SettingsScreen {
         });
         box.addView(save);
         dlg.show();
-        dlg.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
     }
 
     // ---------- roster + target ----------
-    LinearLayout rosterCard() {
-        LinearLayout c = card();
-        c.addView(head(Glyphs.TARGET, Loc.s(R.string.sb_roster), null, UiKit.MUTED));
-        // the hospital selected at the top is this card's context: one hospital's roster and target, not both
-        final List<Integer> ids = a.hids();
-        int h = ids.isEmpty() ? -1 : (ids.contains(sel) ? sel : ids.get(0));
-        if (h >= 0) {
-            TargetCount t = a.target(h);
-            LinearLayout row = new LinearLayout(a);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(4), 0, 0);
-            row.addView(txt(a.hospName(h), UiKit.T_SMALL, a.hospText(h), true), new LinearLayout.LayoutParams(0, -2, 1));
-            String val = t.isSet() ? DataLayer.shiftsCount(t.value()) : Loc.s(R.string.sb_unset);
-            row.addView(txt(val, 12.5f, UiKit.INK2, false));
-            c.addView(row);
-        }
-        c.addView(divider());
-        c.addView(kv(Loc.s(R.string.sb_start_day), MainActivity.ar(a.startDay()) + " " + Loc.s(R.string.sb_of_month)));
-        c.addView(kv(Loc.s(R.string.sb_day), a.shiftRange(0)));
-        c.addView(kv(Loc.s(R.string.sb_night), a.shiftRange(ShiftTimes.NIGHT)));
-        double wl = sel >= 0 ? a.weekLimitShifts(sel) : 0;
-        c.addView(kv(Loc.s(R.string.sb_week_limit), wl <= 0 ? Loc.s(R.string.sb_open) : DataLayer.shiftsCount(wl)));
-        c.setOnClickListener(v -> openPage(PAGE_ROSTER));
-        a.pressFx(c);
-        return c;
-    }
-
-    LinearLayout alertsCard() {
-        LinearLayout c = card();
-        // the four switches on the page below, nothing else: the count used to come from every alert the app has
-        boolean[] st = {a.sp.getBoolean("remind", false), a.sp.getBoolean("remind1h", true),
-                a.sp.getBoolean("remindPre", false), a.sp.getBoolean("remindReq", false)};
-        int on = 0;
-        for (boolean b : st) if (b) on++;
-        c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
-        TextView count = txt(Loc.f(R.string.sb_alerts_line, MainActivity.ar(on), MainActivity.ar(st.length)), UiKit.T_BODY, UiKit.TXT, true);
-        count.setPadding(0, dp(6), 0, 0);
-        c.addView(count);
-        LinearLayout dots = new LinearLayout(a);
-        dots.setPadding(0, dp(6), 0, 0);
-        for (int i = 0; i < st.length; i++) {
-            View d = new View(a);
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(st[i] ? UiKit.ACC : UiKit.LINE);
-            d.setBackground(g);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(8), dp(8));
-            lp.setMarginEnd(dp(4));
-            dots.addView(d, lp);
-        }
-        c.addView(dots);
-        c.addView(divider());
-        // the four switches the reminders page actually has, each with its own state
-        c.addView(kv(Loc.s(R.string.sb_prev12), a.sp.getBoolean("remindPre", false) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
-        c.addView(kv(Loc.s(R.string.sb_hour_before), a.sp.getBoolean("remind1h", true) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
-        c.addView(kv(Loc.s(R.string.sb_tomorrow), a.sp.getBoolean("remind", false) ? Loc.s(R.string.sb_on) : Loc.s(R.string.sb_off)));
-        c.addView(kv(Loc.s(R.string.sb_wishes), a.sp.getBoolean("remindReq", false)
-                ? Loc.f(R.string.sb_day_n, MainActivity.ar(a.sp.getInt("reqDay", 15))) : Loc.s(R.string.sb_off)));
-        c.setOnClickListener(v -> openPage(PAGE_ALERTS));
-        a.pressFx(c);
-        return c;
-    }
-
     // ---------- look ----------
-    LinearLayout lookCard() {
-        LinearLayout c = card();
-        String cur = UiKit.THEME_NAME[UiKit.concrete(a, UiKit.stored(a.sp))];
-        c.addView(head(Glyphs.MOON, Loc.s(R.string.sb_look), cur, UiKit.ACC));
-        LinearLayout tiles = new LinearLayout(a);
-        tiles.setPadding(0, dp(10), 0, 0);
-        final int[] themes = {1, 0, UiKit.THEME_AMOLED};
-        // what is on screen now, which for a direction is one of its two sides rather than the row
-        final int drawn = UiKit.concrete(a, UiKit.stored(a.sp));
-        for (int i = 0; i < themes.length; i++) {
-            final int t = themes[i];
-            final int idx = i;
-            // a direction cannot be named by three fixed tiles, so the tile that is on is the side being drawn and
-            // pressing one switches inside the family instead of dropping the direction for a legacy look
-            final boolean on = drawn == UiKit.THEME_AMOLED ? i == 2
-                    : (i < 2 && (i == 0) == UiKit.LIGHT);   // System resolves when it is drawn, so ask what is drawn
-            LinearLayout tile = new LinearLayout(a);
-            tile.setOrientation(LinearLayout.VERTICAL);
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(on ? UiKit.ACC_SOFT : UiKit.CARD);
-            bg.setCornerRadius(dp(11));
-            bg.setStroke(dp(1), on ? UiKit.ACC : UiKit.LINE);
-            tile.setBackground(bg);
-            tile.setPadding(dp(6), dp(6), dp(6), dp(6));
-            int[] prev = UiKit.previewOf(t);
-            LinearLayout preview = new LinearLayout(a);
-            preview.setOrientation(LinearLayout.VERTICAL);
-            preview.setGravity(Gravity.CENTER_VERTICAL);
-            GradientDrawable pg = new GradientDrawable();
-            pg.setColor(prev[0]);
-            pg.setCornerRadius(dp(7));
-            pg.setStroke(dp(1), UiKit.LINE);
-            preview.setBackground(pg);
-            preview.setPadding(dp(7), dp(6), dp(7), dp(6));
-            for (int q = 0; q < 2; q++) {
-                View bar = new View(a);
-                GradientDrawable b = new GradientDrawable();
-                b.setColor(q == 0 ? prev[3] : prev[1]);
-                b.setCornerRadius(dp(2));
-                bar.setBackground(b);
-                LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(q == 0 ? dp(34) : dp(20), dp(4));
-                bl.topMargin = q == 0 ? 0 : dp(4);
-                preview.addView(bar, bl);
-            }
-            tile.addView(preview, new LinearLayout.LayoutParams(-1, dp(30)));
-            TextView lab = txt(UiKit.THEME_NAME[t], UiKit.T_MICRO, on ? UiKit.ACC_INK : UiKit.MUTED, on);
-            lab.setMaxLines(1);
-            lab.setPadding(0, dp(4), 0, 0);
-            tile.addView(lab);
-            tile.setOnClickListener(v -> {
-                if (idx == 2) { a.clearThemeSides(); a.themeLive(UiKit.THEME_AMOLED); }
-                else a.themeLive(a.familyTheme(idx == 0));
-            });
-            a.pressFx(tile);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-            lp.setMarginEnd(i < 2 ? dp(6) : 0);
-            tiles.addView(tile, lp);
-        }
-        c.addView(tiles);
-        TextView more = txt(Loc.s(R.string.sb_more_themes), 10.5f, UiKit.ACC, false);
-        more.setPadding(0, dp(8), 0, 0);
-        more.setOnClickListener(v -> a.ex.themeDialog());
-        c.addView(more);
-        c.addView(divider());
-        c.addView(languageSegment());
-        return c;
-    }
-
     View languageSegment() {
         LinearLayout seg = new LinearLayout(a);
         GradientDrawable bg = new GradientDrawable();
@@ -973,45 +870,44 @@ class SettingsScreen {
     }
 
     // ---------- backup ----------
-    LinearLayout backupCard() {
-        LinearLayout c = card();
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        android.widget.FrameLayout box = new android.widget.FrameLayout(a);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(UiKit.ACC_SOFT);
-        g.setCornerRadius(dp(8));
-        box.setBackground(g);
-        box.addView(new Glyphs.Icon(a, Glyphs.DATABASE, UiKit.ACC), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
-        row.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
-        clp.setMarginStart(dp(8));
-        TextView t = txt(Loc.s(R.string.sb_backup), UiKit.T_BODY, UiKit.TXT, true);
-        TextView sub = txt(a.backupLine(), 10.5f, UiKit.MUTED, false);
-        col.addView(t);
-        col.addView(sub);
-        col.setOnClickListener(v -> openPage(PAGE_BACKUP));
-        row.addView(col, clp);
-        LinearLayout btns = new LinearLayout(a);
-        TextView save = button(Loc.s(R.string.sb_save_now), true, a::backup);
-        TextView restore = button(Loc.s(R.string.sb_restore), false, a::pickBackup);
-        btns.addView(save);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-2, -2);
-        rlp.setMarginStart(dp(6));
-        btns.addView(restore, rlp);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
-        blp.setMarginStart(dp(10));
-        row.addView(btns, blp);
-        c.addView(row);
-        return c;
-    }
-
     // ---------- pages ----------
     void openPage(int p) { a.openPage(p); }
 
+    /** A short warning for the first week of the period on screen that runs over its hospital's weekly limit. */
+    void warnOverWeek() {
+        Calendar ps = a.periodStart(), pe = a.periodEnd();
+        Calendar ws = (Calendar) ps.clone();
+        ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
+        while (!ws.after(pe)) {
+            int[] hours = new int[DataLayer.MAX_IDS];
+            Calendar d = (Calendar) ws.clone();
+            for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
+                for (int[] x : a.shiftsOnL("d_", MainActivity.key(d)))
+                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
+                        hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
+            int over = Extras.overWeekLimit(a, hours);
+            if (over >= 0) {
+                android.widget.Toast.makeText(a, Loc.f(R.string.k203, a.ex.dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))),
+                        android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            ws.add(Calendar.DAY_OF_MONTH, 7);
+        }
+    }
+
+    /** The last settings write, so a burst of keystrokes writes once instead of once per character. */
+    private Runnable pendingSave;
+    private final android.os.Handler saveH = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    private void later(final Runnable r) {
+        if (pendingSave != null) saveH.removeCallbacks(pendingSave);
+        pendingSave = r;
+        saveH.postDelayed(r, 450);
+    }
+
     void rosterPage(LinearLayout root) {
+        // the hospitals card first: add, rename, colour, delete and the roster photo are all reached from here
+        root.addView(hospCard(), fullLp());
         List<Integer> ids = a.hids();
         if (ids.isEmpty()) return;
         if (sel < 0 || !ids.contains(sel)) sel = ids.get(0);
@@ -1068,49 +964,87 @@ class SettingsScreen {
             ur.addView(p, a.weight());
         }
         tc.addView(ur);
-        es.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-            public void onTextChanged(CharSequence s, int st, int b, int c) {}
-            public void afterTextChanged(Editable e) {
-                // a value that is not a count yet (half typed, or a stray letter) is not saved as no target: the
-                // box says so and the saved target stays what it was
-                TargetCount t = TargetCount.parse(e.toString());
-                if (t == null) { es.setError(Loc.s(R.string.target_bad)); return; }
-                a.setTarget(h, t);
+        // government or private, next to the target because it changes what the target and the price mean: a
+        // government hospital is on a monthly salary, so the earnings sheet gives it no price field and leaves it
+        // out of the estimate. The words say so, so the setting is not a bare toggle he has to guess at.
+        TextView hl = txt(Loc.s(R.string.htype_row), 10.5f, UiKit.MUTED, false);
+        hl.setPadding(dp(2), dp(6), dp(2), dp(4));
+        tc.addView(hl);
+        LinearLayout tr = new LinearLayout(a);
+        final String[] TYPES = {DataLayer.PAY_SALARY, DataLayer.PAY_SHIFT};
+        final TextView[] tpills = new TextView[TYPES.length];
+        for (int i = 0; i < TYPES.length; i++) {
+            final String ty = TYPES[i];
+            final TextView p = a.pill(Loc.s(DataLayer.PAY_SALARY.equals(ty) ? R.string.htype_gov : R.string.htype_priv),
+                    UiKit.GREEN, a.payType(h).equals(ty));
+            p.setTextSize(sp(UiKit.T_SMALL));
+            tpills[i] = p;
+            p.setOnClickListener(v -> {
+                if (a.payType(h).equals(ty)) return;
+                a.setPayType(h, ty);
+                for (int q = 0; q < tpills.length; q++)
+                    a.setPillOn(tpills[q], UiKit.GREEN, TYPES[q].equals(ty));
                 a.animNext = false;
-            }
+            });
+            tr.addView(p, a.weight());
+        }
+        tc.addView(tr);
+        // saved when he leaves the box or presses done, not on every keystroke. A value that is not a count yet (half
+        // typed, or a stray letter) is not saved as no target: the box says so and the saved target stays what it was
+        final String[] shownTarget = {es.getText().toString()};
+        es.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) return;
+            String now = es.getText().toString();
+            if (now.equals(shownTarget[0])) return;
+            TargetCount t = TargetCount.parse(now);
+            if (t == null) { es.setError(Loc.s(R.string.target_bad)); return; }
+            es.setError(null);
+            shownTarget[0] = now;
+            a.setTarget(h, t);
+            a.animNext = false;
         });
+        es.setOnEditorActionListener((tv, actionId, ev) -> { es.clearFocus(); return true; });
         root.addView(tc, fullLp());
 
         LinearLayout cc = card();
         cc.addView(head(Glyphs.CYCLE, Loc.s(R.string.sb_cycle), null, UiKit.MUTED));
         final EditText sd = a.field(MainActivity.ar(a.startDay()), true);
+        sd.setHint(Loc.s(R.string.cycle_day_hint));
         cc.addView(a.valueRow(Loc.s(R.string.s58s), sd));
         sd.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
             public void onTextChanged(CharSequence s, int st, int b, int c) {}
             public void afterTextChanged(Editable e) {
-                int v = intOf(e.toString(), 1);
+final String txt = e.toString();
+                later(() -> {
+                int v = intOf(txt, 1);
                 if (v < 1) v = 1;
                 if (v > 28) v = 28;
                 a.sp.edit().putInt("startday", v).apply();
                 a.periodOffset = a.reqMode ? 1 : 0;
+                });
             }
         });
         // typed and shown in shifts, kept in hours at each hospital's own unit; empty means no weekly limit, which
         // is what the board card calls مفتوح, and a 0 in the box read like a real limit
         final double wl0 = a.weekLimitShifts(h);
         final EditText wl = a.field(wl0 > 0 ? DataLayer.unitNum(wl0) : "", true);
+        wl.setHint(Loc.s(R.string.week_open));
         cc.addView(a.valueRow(Loc.s(R.string.s59s), wl));
-        wl.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-            public void onTextChanged(CharSequence s, int st, int b, int c) {}
-            public void afterTextChanged(Editable e) {
-                TargetCount t = TargetCount.parse(e.toString());
-                if (t == null) { wl.setError(Loc.s(R.string.target_bad)); return; }
-                a.setWeekLimit(t.value());
-            }
+        // saved when he leaves the box or presses done, not on every keystroke
+        final String[] shownLimit = {wl.getText().toString()};
+        wl.setOnFocusChangeListener((v, hasFocus) -> {
+            if (hasFocus) return;
+            String now = wl.getText().toString();
+            if (now.equals(shownLimit[0])) return;
+            TargetCount t = TargetCount.parse(now);
+            if (t == null) { wl.setError(Loc.s(R.string.target_bad)); return; }
+            wl.setError(null);
+            shownLimit[0] = now;
+            a.setWeekLimit(t.value());
+            warnOverWeek();
         });
+        wl.setOnEditorActionListener((tv, actionId, ev) -> { wl.clearFocus(); return true; });
         root.addView(cc, fullLp());
 
         LinearLayout sc = card();
@@ -1153,11 +1087,14 @@ class SettingsScreen {
                     public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
                     public void onTextChanged(CharSequence s, int st, int b, int c) {}
                     public void afterTextChanged(Editable e) {
-                        int v = intOf(e.toString(), ShiftTimes.start(kk) / 60);
+final String txt = e.toString();
+                later(() -> {
+                        int v = intOf(txt, ShiftTimes.start(kk) / 60);
                         if (v < 0) v = 0;
                         if (v > 23) v = 23;
                         a.sp.edit().putInt("st_" + kk, v * 60).apply();
                         a.applyTimes(a.sp);
+                        });
                     }
                 });
                 rowT.addView(e1, colLp());
@@ -1176,11 +1113,14 @@ class SettingsScreen {
                     public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
                     public void onTextChanged(CharSequence s, int st, int b, int c) {}
                     public void afterTextChanged(Editable e) {
-                        int v = intOf(e.toString(), ShiftTimes.endHour(kk));
+final String txt = e.toString();
+                later(() -> {
+                        int v = intOf(txt, ShiftTimes.endHour(kk));
                         if (v < 0) v = 0;
                         if (v > 23) v = 23;
                         a.sp.edit().putInt("sh_" + kk, ShiftTimes.lengthTo(kk, v)).apply();
                         a.applyTimes(a.sp);
+                        });
                     }
                 });
                 rowT.addView(e2, colLp());
@@ -1254,11 +1194,14 @@ class SettingsScreen {
             public void beforeTextChanged(CharSequence s, int st, int c2, int af) {}
             public void onTextChanged(CharSequence s, int st, int b, int c2) {}
             public void afterTextChanged(Editable e) {
-                int v = intOf(e.toString(), 15);
+final String txt = e.toString();
+                later(() -> {
+                int v = intOf(txt, 15);
                 if (v < 1) v = 1;
                 if (v > 28) v = 28;
                 a.sp.edit().putInt("reqDay", v).apply();
                 a.rescheduleReminders();
+                });
             }
         });
         // The phone's own battery saving is what actually kills alarms, and no app can lift it without a tap.
@@ -1389,5 +1332,50 @@ class SettingsScreen {
         auto.addView(pick, pl);
         auto.addView(a.note(Loc.s(R.string.folder_note)));
         root.addView(auto, fullLp());
+    }
+
+    /**
+     * The About sheet. It carries the two things a person reading it needs to be told plainly: the Quran text is
+     * Tanzil's, copied unchanged, with the link their terms ask for; and the app is offline for the roster while
+     * prayer times and the update check use the internet. No screen in the app may claim it is fully offline.
+     */
+    void aboutDialog() { a.styled(aboutView()).show(); }
+
+    /** The About sheet's contents, as one view, so the render test can draw it without a window. */
+    LinearLayout aboutView() {
+        LinearLayout box = a.dialogBox();
+        box.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = txt(Loc.s(R.string.about_title), UiKit.T_TITLE, UiKit.TXT, true);
+        t.setTypeface(Fonts.title());
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        head.addView(txt(a.ver(), UiKit.T_MICRO, UiKit.MUTED, false));
+        box.addView(head);
+
+        TextView off = txt(Loc.s(R.string.about_offline), UiKit.T_SMALL, UiKit.TXT, false);
+        off.setPadding(0, dp(10), 0, 0);
+        off.setLineSpacing(dp(3), 1f);
+        box.addView(off);
+
+        TextView q = txt(Loc.s(R.string.about_quran), UiKit.T_SMALL, UiKit.MUTED, false);
+        q.setPadding(0, dp(10), 0, 0);
+        q.setLineSpacing(dp(3), 1f);
+        box.addView(q);
+
+        TextView az = txt(Loc.s(R.string.about_azkar), UiKit.T_SMALL, UiKit.MUTED, false);
+        az.setPadding(0, dp(10), 0, 0);
+        az.setLineSpacing(dp(3), 1f);
+        box.addView(az);
+
+        TextView link = a.pill(Loc.s(R.string.quran_link), UiKit.ACC, false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.topMargin = dp(10);
+        link.setOnClickListener(v -> {
+            try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://tanzil.net/"))); }
+            catch (Exception ignored) {}
+        });
+        box.addView(link, lp);
+        return box;
     }
 }

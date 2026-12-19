@@ -95,52 +95,7 @@ class Quick {
 
 
     // ---------- empty period ----------
-    /** Offer to copy the previous period when this one has nothing in it. */
-    View emptyCard(Calendar pe, Calendar td, int shiftsInPeriod) {
-        if (shiftsInPeriod > 0) return null;
-        if (!a.reqMode && pe.before(td)) return null; // past periods of the actual roster are not editable by copying
-        Calendar prev = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), prevEnd = PeriodCalc.end(prev);
-        a.prefetch(a.pre(), prev, prevEnd);
-        boolean any = false;
-        Calendar c = (Calendar) prev.clone();
-        while (!c.after(prevEnd) && !any) { if (!a.shiftsOnL(a.pre(), MainActivity.key(c)).isEmpty()) any = true; c.add(Calendar.DAY_OF_MONTH, 1); }
-        if (!any) return null;
-        LinearLayout card = a.card(0);
-        card.addView(a.tv(Loc.s(R.string.s224), 14, MainActivity.AMBER, true));
-        card.addView(a.tv(Loc.s(R.string.s225), 12, MainActivity.MUTED, false));
-        TextView go = a.pill(Loc.s(R.string.s196), MainActivity.CYAN, true);
-        go.setOnClickListener(v -> new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s197))
-            .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> ex.copyPrev()).setNegativeButton(Loc.s(R.string.s8), null).show());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = a.dp(8);
-        card.addView(go, lp);
-        return card;
-    }
-
     // ---------- backup reminder ----------
-    /** Amber card when there is data and no backup was shared for 30 days. "lastBackup" starts counting at the first launch that knows about it. */
-    View backupNudge() {
-        if (a.reqMode) return null;
-        long now = System.currentTimeMillis();
-        long last = a.sp.getLong("lastBackup", 0);
-        if (last == 0) { a.sp.edit().putLong("lastBackup", now).apply(); return null; }
-        if (now - last < 30 * DAY_MS || now < a.sp.getLong("nudgeUntil", 0)) return null;
-        if (!a.db().hasAnyShift()) return null;
-        final LinearLayout card = a.card(0);
-        card.setBackground(a.glass(MainActivity.al(0xB3, MainActivity.CARD), 20, MainActivity.AMBER, MainActivity.al(0x22, MainActivity.AMBER)));
-        long days = (now - last) / DAY_MS;
-        card.addView(a.tv(Loc.s(R.string.s226) + MainActivity.ar((int) days) + Loc.s(R.string.s10), 14, MainActivity.AMBER, true));
-        card.addView(a.tv(Loc.s(R.string.s227), 12, MainActivity.MUTED, false));
-        LinearLayout row = new LinearLayout(a);
-        row.setPadding(0, a.dp(8), 0, 0);
-        TextView go = a.pill(Loc.s(R.string.s228), MainActivity.AMBER, true);
-        go.setOnClickListener(v -> a.backup());
-        TextView later = a.pill(Loc.s(R.string.s229), MainActivity.AMBER, false);
-        later.setOnClickListener(v -> { a.sp.edit().putLong("nudgeUntil", System.currentTimeMillis() + 14 * DAY_MS).apply(); a.render(); });
-        row.addView(go, a.weight()); row.addView(later, a.weight());
-        card.addView(row);
-        return card;
-    }
-
     // ---------- repeating pattern ----------
     static final String DEFAULT_PATTERN = "0:0,1:0,-1:0,-1:0";
 
@@ -231,7 +186,7 @@ class Quick {
         };
         redraw[0].run();
         dlg.show();
-        dlg.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
         dlg.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
 
@@ -279,7 +234,7 @@ class Quick {
             }
         } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
         a.syncOut(); a.render();
-        String msg = (fillEmptyOnly ? Loc.s(R.string.smart_fill_done) : Loc.s(R.string.s242)) + MainActivity.ar(keys.size()) + Loc.s(R.string.s10);
+        String msg = (fillEmptyOnly ? Loc.s(R.string.smart_fill_done) : Loc.s(R.string.s242)) + MainActivity.ar(keys.size()) + UiKit.dayWord(keys.size());
         a.showUndo(msg, () -> a.restoreSnap(snap, days));
     }
 }

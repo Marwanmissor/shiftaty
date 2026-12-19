@@ -150,6 +150,8 @@ final class TeamScreen {
                 }
             } catch (RuntimeException e) {
                 toast(R.string.team_save_failed);
+                load();   // show what is really saved, not the grid as it was tapped
+                rebuild();
                 return;
             }
             for (TeamStore.Change c : ch) changed.add(c.staff + "|" + c.date);
@@ -165,6 +167,8 @@ final class TeamScreen {
             store.apply(team.id, inv);
         } catch (RuntimeException e) {
             toast(R.string.team_save_failed);
+            load();   // show what is really saved
+            rebuild();
             return;
         }
         load();
@@ -223,6 +227,12 @@ final class TeamScreen {
             ym = shiftMonth(ym, delta);
             dayCount = TeamExport.days(ym);
             hl = -1;
+            // a proposal and an undo belong to the month they were made in: the bar stayed on the new month and
+            // «طبّق» then wrote the other month's cells while he was looking at this one
+            preview = null;
+            previewCodes.clear();
+            changed.clear();
+            undo.clear();
             load();
             rebuild();
         });
@@ -258,12 +268,26 @@ final class TeamScreen {
         parent.addView(v, lp);
     }
 
+    /**
+     * A count the way Arabic says it: one and two are words of their own, three to ten take the plural and eleven
+     * and up the singular, and only the last two forms carry the digit. The bare number in front of a plural read
+     * «١ ملاحظات» and «٢ خانة».
+     */
+    String count(int n, int one, int two, int few, int many) {
+        if (Loc.en) return Loc.f(n == 1 ? one : few, MainActivity.ar(n));
+        int m = Math.abs(n) % 100;
+        if (n == 1) return Loc.s(one);
+        if (n == 2) return Loc.s(two);
+        return Loc.f(m >= 3 && m <= 10 ? few : many, MainActivity.ar(n));
+    }
+
     private void previewBar() {
         LinearLayout b = new LinearLayout(a);
         b.setOrientation(LinearLayout.VERTICAL);
         b.setBackground(round(0x1F9B7CF0, 12));
         b.setPadding(a.dp(10), a.dp(8), a.dp(10), a.dp(8));
-        TextView info = a.tv(Loc.f(R.string.team_preview_info, MainActivity.ar(preview.size()),
+        TextView info = a.tv(Loc.f(R.string.team_preview_info,
+                count(preview.size(), R.string.team_cells_1, R.string.team_cells_2, R.string.team_cells_few, R.string.team_cells_many),
                 MainActivity.ar(previewGaps)), 14, UiKit.TXT, false);
         b.addView(info);
         LinearLayout r = row();
@@ -285,7 +309,7 @@ final class TeamScreen {
     private void issuesBar() {
         boolean none = issues.isEmpty();
         TextView t = a.tv(none ? Loc.s(R.string.team_issues_none)
-                : Loc.f(R.string.team_issues_count, MainActivity.ar(issues.size())), 14,
+                : count(issues.size(), R.string.team_issues_1, R.string.team_issues_2, R.string.team_issues_few, R.string.team_issues_many), 14,
                 none ? UiKit.MUTED : RED, true);
         t.setPadding(0, a.dp(8), 0, a.dp(4));
         if (!none) {
@@ -484,13 +508,13 @@ final class TeamScreen {
             a.pressFx(t);
             final int idx = indexOfStaff(is.staff);
             final TeamStore.Staff s = idx >= 0 ? staff.get(idx) : null;
-            final int day = Integer.parseInt(is.date.substring(8));
+            final int day = is.date.length() >= 10 ? Integer.parseInt(is.date.substring(8)) : -1;
             t.setOnClickListener(v -> {
                 if (s == null) return;
                 if (sub != null) sub.dismiss();
                 hl = idx;
                 rebuild();
-                cellSheet(s, day);
+                if (day > 0) cellSheet(s, day);
             });
             box.addView(t);
         }
@@ -498,6 +522,8 @@ final class TeamScreen {
     }
 
     private String issueLine(TeamRules.Issue is) {
+        // month-wide problems (OVER) carry no date: show the name and the problem, no day
+        if (is.date == null || is.date.length() < 10) return nameOf(is.staff) + ": " + Loc.s(issueRes(is.type));
         return Loc.f(R.string.team_issue_line, nameOf(is.staff), is.date.substring(8), Loc.s(issueRes(is.type)));
     }
 
@@ -558,11 +584,22 @@ final class TeamScreen {
         if (s != null && s.active) {
             TextView off = textBtn(R.string.team_staff_deactivate, RED);
             off.setOnClickListener(v -> {
-                try { store.deactivateStaff(s.id); } catch (RuntimeException e) { toast(R.string.team_save_failed); }
+                h[0].dismiss();
+                confirm(R.string.team_staff_deactivate_q, () -> {
+                    try { store.setActive(s.id, false); } catch (RuntimeException e) { toast(R.string.team_save_failed); }
+                    staffSheet();
+                });
+            });
+            acts.addView(off);
+        } else if (s != null) {
+            // she keeps her history: the button that hid her is the one that brings her back
+            TextView back = textBtn(R.string.team_staff_restore, UiKit.ACC);
+            back.setOnClickListener(v -> {
+                try { store.setActive(s.id, true); } catch (RuntimeException e) { toast(R.string.team_save_failed); }
                 h[0].dismiss();
                 staffSheet();
             });
-            acts.addView(off);
+            acts.addView(back);
         }
         TextView cancel = textBtn(R.string.team_cancel, UiKit.MUTED);
         cancel.setOnClickListener(v -> { h[0].dismiss(); staffSheet(); });
@@ -592,8 +629,12 @@ final class TeamScreen {
         h[0] = sheet(box);
     }
 
+    /** The export file is named after the team, so a name long enough to break the file name is cut at the field. */
+    private static final int NAME_MAX = 60;
+
     private EditText field(String hint, String value, boolean number) {
         EditText e = new EditText(a);
+        if (!number) e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(NAME_MAX)});
         e.setHint(hint);
         e.setText(value);
         e.setSingleLine(true);
@@ -819,7 +860,8 @@ final class TeamScreen {
         for (int c = 1; c < head.size(); c++) dayAt[c] = dayOf(head.get(c));
 
         Map<String, Long> byName = new HashMap<>();
-        for (TeamStore.Staff s : store.staff(team.id)) byName.put(s.name.trim(), s.id);
+        // a deactivated person is not in the grid, so a name that matches one is a new person, not a match
+        for (TeamStore.Staff s : store.staff(team.id)) if (s.active) byName.put(s.name.trim(), s.id);
         List<ImportCell> cells = new ArrayList<>();
         List<String> newNames = new ArrayList<>();
         List<String> bad = new ArrayList<>();
@@ -868,7 +910,9 @@ final class TeamScreen {
     private void importPreview(final List<ImportCell> cells, final List<String> newNames, final List<String> bad) {
         LinearLayout box = a.dialogBox();
         box.addView(a.tv(Loc.s(R.string.team_import_title), 17, UiKit.TXT, true));
-        box.addView(a.tv(Loc.f(R.string.team_import_info, MainActivity.ar(cells.size()),
+        // the month on the screen is the month the cells land in, so the preview has to name it: a December file
+        // read while January is open writes into January
+        box.addView(a.tv(Loc.f(R.string.team_import_info, monthLabel(), MainActivity.ar(cells.size()),
                 MainActivity.ar(newNames.size()), MainActivity.ar(bad.size())), 14, UiKit.TXT, false));
         if (!newNames.isEmpty()) {
             box.addView(a.tv(Loc.s(R.string.team_import_new) + "\n" + TextUtils.join("، ", newNames),
@@ -906,7 +950,7 @@ final class TeamScreen {
         List<TeamStore.Change> all = new ArrayList<>();
         try {
             Map<String, Long> ids = new HashMap<>();
-            for (TeamStore.Staff s : store.staff(team.id)) ids.put(s.name.trim(), s.id);
+            for (TeamStore.Staff s : store.staff(team.id)) if (s.active) ids.put(s.name.trim(), s.id);
             for (String n : newNames) {
                 if (!ids.containsKey(n)) ids.put(n, store.addStaff(team.id, n, "", 0));
             }
@@ -992,9 +1036,9 @@ final class TeamScreen {
                 if ("xlsx".equals(kind)) {
                     TeamExport.writeXlsx(os, tn, TeamExport.rows(month0, st, mon, Loc.s(R.string.team_col_name)));
                 } else if ("pdf".equals(kind)) {
-                    TeamExport.writePdf(os, tn, month0, st, mon);
+                    TeamExport.writePdf(os, tn, month0, st, mon, TeamExport.logo(a, team.id));
                 } else {
-                    TeamExport.writePng(os, tn, month0, st, mon);
+                    TeamExport.writePng(os, tn, month0, st, mon, TeamExport.logo(a, team.id));
                 }
             } catch (Exception e) {
                 f.delete();

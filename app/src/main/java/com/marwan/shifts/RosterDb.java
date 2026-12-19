@@ -304,6 +304,20 @@ final class RosterDb extends SQLiteOpenHelper {
         try { return c.moveToFirst(); } finally { c.close(); }
     }
 
+    /** Turns one day's stored value into the value to write back. */
+    interface DayEdit { String apply(String raw); }
+
+    /** Reads one day, lets the edit build its replacement, and writes it, all in one transaction. */
+    synchronized void editDay(String layer, String date, DayEdit edit) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            String l = layerOf(layer);
+            putDayIn(db, l, date, edit.apply(getDayIn(db, l, date)));
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+
     synchronized void putDay(String layer, String date, String raw) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
@@ -377,7 +391,7 @@ final class RosterDb extends SQLiteOpenHelper {
                 if ((k.startsWith("d_") || k.startsWith("r_")) && k.length() == 12) putDayIn(db, k.substring(0, 1), k.substring(2), v);
                 else if (k.startsWith("n_") && k.length() == 15 && k.charAt(12) == '_' && v != null && v.length() > 0) {
                     ContentValues cv = new ContentValues();
-                    cv.put("date", k.substring(2, 12)); cv.put("kind", k.charAt(13) - '0'); cv.put("hosp", ShiftStore.idOf(k.charAt(14))); cv.put("note", v);
+                    cv.put("date", k.substring(2, 12)); cv.put("kind", ShiftStore.normKind(k.charAt(13) - '0')); cv.put("hosp", ShiftStore.idOf(k.charAt(14))); cv.put("note", v);
                     db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
                 }
             }
@@ -385,7 +399,6 @@ final class RosterDb extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
     }
 
-    /** Delete a hospital's work shifts (both layers) and their notes. Off/leave rows are kept. */
     /**
      * Moves every shift and note of one record to another, in one transaction. A clash on the same day and kind
      * (or the same note day) stops the whole move: nothing is merged silently. Returns the clashing date or null.
@@ -409,15 +422,13 @@ final class RosterDb extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
     }
 
+    /** Deletes every shift row (work, off and leave, both layers) and every note of one hospital, in one transaction. */
     synchronized void removeHospital(int h) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            Cursor c = db.rawQuery("SELECT date,kind FROM shifts WHERE hosp=? AND kind NOT IN (3,4)", new String[]{"" + h});
-            try {
-                while (c.moveToNext()) db.delete("notes", "date=? AND kind=? AND hosp=?", new String[]{c.getString(0), "" + c.getInt(1), "" + h});
-            } finally { c.close(); }
-            db.delete("shifts", "hosp=? AND kind NOT IN (3,4)", new String[]{"" + h});
+            db.delete("notes", "hosp=?", new String[]{"" + h});
+            db.delete("shifts", "hosp=?", new String[]{"" + h});
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
     }
@@ -444,6 +455,24 @@ final class RosterDb extends SQLiteOpenHelper {
         return k.matches("[dr]_" + DAY_RE) || k.matches("n_" + DAY_RE + "_\\d[0-9a-z]");
     }
 
+    /** True when this note key carries a kind that a later version retired, so it normalises onto another kind. */
+    private static boolean retiredNote(String k, SharedPreferences sp) {
+        if (k == null || k.length() != 15 || k.charAt(0) != 'n') return false;
+        int kd = k.charAt(13) - '0';
+        return ShiftStore.normKind(kd) != kd;
+    }
+
+    /** A day string with identical repeats folded away, the way the day writer stores it. */
+    static String uniq(String v) {
+        if (v == null) return "";
+        java.util.LinkedHashSet<String> s = new java.util.LinkedHashSet<>();
+        for (String p : v.split(",")) if (p.length() > 0) s.add(p);
+        return String.join(",", s);
+    }
+
+    /** Test seam: the one-time migration, run on demand so its failure modes can be held by a test. */
+    void migrateForTest(Context ctx) { migrate(ctx); }
+
     private void migrate(Context ctx) {
         SQLiteDatabase db = getWritableDatabase();
         SharedPreferences sp = ctx.getSharedPreferences("shifts", Context.MODE_PRIVATE);
@@ -460,13 +489,19 @@ final class RosterDb extends SQLiteOpenHelper {
             // rebuild from scratch so a repeated run can never duplicate rows
             db.delete("shifts", null, null);
             db.delete("notes", null, null);
-            for (String k : keys) {
+            // a note on a kind that was retired normalises onto the kind that replaced it. Two such keys can land on
+            // one row, so the live kind goes in first and the retired one never overwrites it; the key that loses is
+            // left out of the check below instead of failing the whole migration and blocking the app at startup
+            java.util.Set<String> collided = new java.util.HashSet<>();
+            java.util.List<String> ordered = new java.util.ArrayList<>(keys);
+            ordered.sort((x, y) -> Boolean.compare(retiredNote(x, sp), retiredNote(y, sp)));
+            for (String k : ordered) {
                 String v = sp.getString(k, "");
                 if (k.charAt(0) == 'd' || k.charAt(0) == 'r') putDayIn(db, k.substring(0, 1), k.substring(2), v);
                 else if (k.length() == 15 && v.length() > 0) {
                     ContentValues cv = new ContentValues();
                     cv.put("date", k.substring(2, 12)); cv.put("kind", ShiftStore.normKind(k.charAt(13) - '0')); cv.put("hosp", ShiftStore.idOf(k.charAt(14))); cv.put("note", v);
-                    db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+                    if (db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_IGNORE) == -1) collided.add(k);
                 }
             }
             // verify every old key reads back identically before anything is deleted
@@ -474,8 +509,10 @@ final class RosterDb extends SQLiteOpenHelper {
                 String v = sp.getString(k, "");
                 if (k.charAt(0) == 'd' || k.charAt(0) == 'r') {
                     String back = getDayIn(db, k.substring(0, 1), k.substring(2));
-                    if (!norm(v).equals(back)) throw new IllegalStateException("migration mismatch " + k);
+                    // the day writer folds identical repeats into one shift, so the comparison folds them too
+                    if (!uniq(norm(v)).equals(uniq(back))) throw new IllegalStateException("migration mismatch " + k);
                 } else if (k.length() == 15 && v.length() > 0) {
+                    if (collided.contains(k)) continue;
                     Cursor c = db.rawQuery("SELECT note FROM notes WHERE date=? AND kind=? AND hosp=?", new String[]{k.substring(2, 12), "" + ShiftStore.normKind(k.charAt(13) - '0'), "" + ShiftStore.idOf(k.charAt(14))});
                     try { if (!c.moveToFirst() || !v.equals(c.getString(0))) throw new IllegalStateException("migration mismatch " + k); } finally { c.close(); }
                 }

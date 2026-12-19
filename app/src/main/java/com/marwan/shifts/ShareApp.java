@@ -8,7 +8,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
-import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -123,9 +122,8 @@ class ShareApp {
         box.addView(row);
 
         dlg.show();
-        dlg.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
     }
 
     /** Kept for the notification-free path: the raw link, if anything else needs it. */
-    static Uri uri() { return Uri.parse(LINK); }
 }

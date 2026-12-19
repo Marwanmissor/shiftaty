@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="lock_row">"App lock"</string>
+  <string name="lock_on">"On, your fingerprint or the phone\'s lock"</string>
+  <string name="lock_off">"Off"</string>
+  <string name="lock_title">"Unlock Shiftaty"</string>
+  <string name="lock_sub">"Your fingerprint, or the phone\'s own screen lock."</string>
+  <string name="lock_try_again">"Try again"</string>
+  <string name="lock_off_none">"Off, this phone has no fingerprint or screen lock"</string>
+  <string name="lock_none_title">"Nothing to unlock with"</string>
+  <string name="lock_unavailable">"This phone has no fingerprint enrolled and no screen lock set, so the app cannot be locked. Set either one in the phone\'s settings first."</string>
+</resources>

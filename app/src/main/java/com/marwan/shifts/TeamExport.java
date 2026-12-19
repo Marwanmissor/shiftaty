@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.pdf.PdfDocument;
 import java.io.ByteArrayOutputStream;
@@ -195,7 +196,7 @@ final class TeamExport {
     }
 
     static void writePdf(OutputStream out, String teamName, String ym, List<TeamStore.Staff> staff,
-                         Map<Long, Map<String, Set<String>>> month) throws IOException {
+                         Map<Long, Map<String, Set<String>>> month, Bitmap logo) throws IOException {
         PdfDocument doc = new PdfDocument();
         try {
             int w = 842, h = 595, margin = 20, nameW = 150;
@@ -206,9 +207,10 @@ final class TeamExport {
                 PdfDocument.Page pg = doc.startPage(new PdfDocument.PageInfo.Builder(w, h, p + 1).create());
                 Canvas c = pg.getCanvas();
                 c.drawColor(Color.WHITE);
-                title(c, teamName, ym, margin);
+                title(c, teamName, ym, margin, logo);
                 int from = p * PDF_PER_PAGE, to = Math.min(staff.size(), from + PDF_PER_PAGE);
                 drawGrid(c, ym, staff.subList(from, to), month, margin, 50, nameW, cellW, rowH);
+                keyLine(c, margin, h - margin + 4);
                 doc.finishPage(pg);
             }
             doc.writeTo(out);
@@ -218,27 +220,47 @@ final class TeamExport {
     }
 
     static void writePng(OutputStream out, String teamName, String ym, List<TeamStore.Staff> staff,
-                         Map<Long, Map<String, Set<String>>> month) throws IOException {
+                         Map<Long, Map<String, Set<String>>> month, Bitmap logo) throws IOException {
         float nameW = 200f, cellW = 40f, rowH = 36f, top = 50f;
-        int w = (int) (nameW + cellW * days(ym) + 20), h = (int) (top + rowH * (staff.size() + 1) + 20);
+        int w = (int) (nameW + cellW * days(ym) + 20), h = (int) (top + rowH * (staff.size() + 1) + 44);
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         try {
             Canvas c = new Canvas(b);
             c.drawColor(Color.WHITE);
-            title(c, teamName, ym, 10);
+            title(c, teamName, ym, 10, logo);
             drawGrid(c, ym, staff, month, 10, top, nameW, cellW, rowH);
+            keyLine(c, 10, h - 14);
             if (!b.compress(Bitmap.CompressFormat.PNG, 100, out)) throw new IOException("png");
         } finally {
             b.recycle();
         }
     }
 
-    private static void title(Canvas c, String teamName, String ym, float x) {
+    /**
+     * The file's title, with the hospital's logo beside it when one is set: the logo used to be drawn on the
+     * supervisor's own screen and on nothing that leaves the phone, which is the one place it is not needed.
+     */
+    private static void title(Canvas c, String teamName, String ym, float x, Bitmap logo) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float at = x;
+        if (logo != null && logo.getHeight() > 0) {
+            float h = 28f, w = h * logo.getWidth() / logo.getHeight();
+            RectF dst = new RectF(at, 4f, at + w, 4f + h);
+            c.drawBitmap(logo, null, dst, p);
+            at += w + 8f;
+        }
         p.setColor(Color.rgb(20, 20, 20));
         p.setTextSize(18f);
         p.setTypeface(Typeface.DEFAULT_BOLD);
-        c.drawText(teamName + "  " + ym.substring(0, 4) + "-" + ym.substring(4, 6), x, 32f, p);
+        c.drawText(teamName + "  " + ym.substring(0, 4) + "-" + ym.substring(4, 6), at, 32f, p);
+    }
+
+    /** The key to the codes, under the grid: a colleague who receives the picture cannot guess what A or X mean. */
+    private static void keyLine(Canvas c, float x, float y) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.rgb(90, 90, 90));
+        p.setTextSize(9f);
+        c.drawText(Loc.s(R.string.team_key), x, y, p);
     }
 
     /** Draws the header and one block of staff rows; used for each PDF page and for the PNG. */

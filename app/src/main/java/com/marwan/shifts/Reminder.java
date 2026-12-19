@@ -29,9 +29,13 @@ public class Reminder extends BroadcastReceiver {
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("shifts", Context.MODE_PRIVATE); }
 
-    static String hname(SharedPreferences sp, int h) {
-        String n = sp.getString("h" + h, "");
-        return n.trim().length() > 0 ? n : Loc.s(R.string.s18) + MainActivity.ar(h + 1);
+    /**
+     * The name of a record in a notification or on the widget, read through the same rule the screens use: a work
+     * track is its hospital's name and then its own, and it used to fall through to «مستشفى ٦» here because a track
+     * has no name key of its own.
+     */
+    static String hname(Context ctx, SharedPreferences sp, int h) {
+        return DataLayer.recordName(ctx.getResources(), sp, h);
     }
 
     static List<int[]> shifts(Context ctx, SharedPreferences sp, String key) {
@@ -41,13 +45,31 @@ public class Reminder extends BroadcastReceiver {
 
     /** Shifts for `days` days starting at `from` with a single query. Never throws. */
     static java.util.Map<String, List<int[]>> shiftsMap(Context ctx, SharedPreferences sp, Calendar from, int days) {
+        return shiftsMap(ctx, sp, from, days, null);
+    }
+
+    /**
+     * The same map for a caller that knows which hospitals it means. The home-screen widget passes the roster on
+     * screen, so a shift in another roster is not drawn in it; the reminders pass null and keep reading every
+     * hospital on the phone, because a shift rings wherever it is stored.
+     */
+    static java.util.Map<String, List<int[]>> shiftsMap(Context ctx, SharedPreferences sp, Calendar from, int days, boolean[] only) {
         java.util.Map<String, List<int[]>> r = new java.util.HashMap<>();
         try {
             Calendar to = (Calendar) from.clone(); to.add(Calendar.DAY_OF_MONTH, days - 1);
-            boolean[] act = ShiftStore.activeOf(sp.getString("hids", "0"));
+            boolean[] act = only != null ? only : ShiftStore.activeOf(sp.getString("hids", "0"));
             for (java.util.Map.Entry<String, String> e : RosterDb.get(ctx).getDays("d", MainActivity.key(from), MainActivity.key(to)).entrySet()) r.put(e.getKey(), ShiftStore.parse(e.getValue(), act));
         } catch (Exception ignored) {}
         return r;
+    }
+
+    /**
+     * The code of one pre-shift alarm: day, kind, hospital record and lead time each own a digit group, so no two
+     * bookings can share one. Written when there were ten records, the old formula gave the day shift at record 10
+     * the same code as the night shift at record 0, and FLAG_UPDATE_CURRENT let one reminder replace the other.
+     */
+    static int preCode(int dayIdx, int kind, int rec, int off) {
+        return ((dayIdx * 10 + kind) * DataLayer.MAX_IDS + rec) * 2 + (off == 12 ? 0 : 1);
     }
 
     static PendingIntent pi(Context ctx, int code, Intent in, int flags) {
@@ -133,7 +155,12 @@ public class Reminder extends BroadcastReceiver {
     }
 
     // reminders 12h before each upcoming shift (next 9 days)
-    static synchronized void rescheduleAll(Context ctx) {
+    static synchronized void rescheduleAll(Context ctx) { reschedule(ctx, true); }
+
+    /** Books again only when something that decides an alarm has changed since the last booking. */
+    static synchronized void rescheduleIfChanged(Context ctx) { reschedule(ctx, false); }
+
+    static synchronized void reschedule(Context ctx, boolean force) {
         try {
             SharedPreferences sp = sp(ctx);
             MainActivity.applyTimes(sp);   // start times he edited in Settings
@@ -150,6 +177,17 @@ public class Reminder extends BroadcastReceiver {
                 c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
                 int count = 0;
                 java.util.Map<String, List<int[]>> map = shiftsMap(ctx, sp, c, 9);
+                // the same nine days and the same switches as last time means every alarm that should exist already
+                // does: re-booking them on every save woke the alarm manager for nothing
+                if (!force) {
+                    String sig = pre12 + "/" + pre1 + "/" + java.util.Arrays.toString(ShiftStore.START_MIN) + "/"
+                            + map.toString();
+                    String last = sp.getString("alarmSig", "");
+                    if (last.equals(sig)) return;
+                    sp.edit().putString("alarmSig", sig).apply();
+                } else {
+                    sp.edit().remove("alarmSig").apply();
+                }
                 for (int day = 0; day < 9 && count < 90; day++, c.add(Calendar.DAY_OF_MONTH, 1)) {
                     String key = MainActivity.key(c);
                     List<int[]> sl = map.get(key);
@@ -172,7 +210,7 @@ public class Reminder extends BroadcastReceiver {
                             if (off == 1 && !pre1) continue;
                             long t = start - off * 3600000L;
                             if (t <= now) continue;
-                            int code = dayIdx * 1000 + x[0] * 100 + x[1] * 10 + (off == 12 ? 1 : 2);
+                            int code = preCode(dayIdx, x[0], x[1], off);
                             Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRE)
                                 .putExtra("k", key).putExtra("kind", x[0]).putExtra("h", x[1]).putExtra("off", off).putExtra("start", start);
                             // one booking that throws must not stop the rest of the nine days
@@ -232,7 +270,12 @@ public class Reminder extends BroadcastReceiver {
             if (am == null) return;
             StringBuilder codes = new StringBuilder();
             Set<Integer> booked = new HashSet<>();
-            if (!sp.getBoolean("prayOn", true)) { sp.edit().putString(PRAY_CODES, "").apply(); return; }
+            if (!sp.getBoolean("prayOn", true)) {
+                // switched off: the prayer alarms already booked must go too, not only the record of them
+                cancelBooked(ctx, am, sp.getString(PRAY_CODES, ""), ACT_PRAYER, booked);
+                sp.edit().putString(PRAY_CODES, "").apply();
+                return;
+            }
             java.util.Map<String, String[]> cache = PrayerCache.days(sp);
             long now = System.currentTimeMillis();
             Calendar day = cairoDay(0);
@@ -244,7 +287,12 @@ public class Reminder extends BroadcastReceiver {
                     if (!prayOn(sp, i)) continue;
                     int m = Prayer.min(t[i]);
                     if (m < 0) continue;
-                    long at = day.getTimeInMillis() + m * 60000L;
+                    // the clock minute of that day, as TodayScreen.at reads it: elapsed minutes put the alarm an hour
+                    // off on the days the clocks change
+                    Calendar when = (Calendar) day.clone();
+                    when.set(Calendar.HOUR_OF_DAY, 0); when.set(Calendar.SECOND, 0); when.set(Calendar.MILLISECOND, 0);
+                    when.set(Calendar.MINUTE, m);
+                    long at = when.getTimeInMillis();
                     Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRAYER).putExtra("idx", i).putExtra("day", key);
                     if (at > now) {
                         int code = 3000 + d * 20 + i * 2;
@@ -267,17 +315,22 @@ public class Reminder extends BroadcastReceiver {
                 }
             }
             // the old bookings go only after the new ones are in place
-            for (String c : sp.getString(PRAY_CODES, "").split(",")) {
-                if (c.length() == 0) continue;
-                try {
-                    int code = Integer.parseInt(c);
-                    if (booked.contains(code)) continue;
-                    PendingIntent old = pi(ctx, code, new Intent(ctx, Reminder.class).setAction(ACT_PRAYER), PendingIntent.FLAG_NO_CREATE);
-                    if (old != null) { am.cancel(old); old.cancel(); }
-                } catch (Throwable ignored) {}
-            }
+            cancelBooked(ctx, am, sp.getString(PRAY_CODES, ""), ACT_PRAYER, booked);
             sp.edit().putString(PRAY_CODES, codes.toString()).apply();
         } catch (Throwable ignored) {}
+    }
+
+    /** Cancels the alarms named by a stored comma list of codes, except the ones in {@code keep}. */
+    static void cancelBooked(Context ctx, AlarmManager am, String csv, String action, Set<Integer> keep) {
+        for (String c : csv.split(",")) {
+            if (c.length() == 0) continue;
+            try {
+                int code = Integer.parseInt(c);
+                if (keep.contains(code)) continue;
+                PendingIntent old = pi(ctx, code, new Intent(ctx, Reminder.class).setAction(action), PendingIntent.FLAG_NO_CREATE);
+                if (old != null) { am.cancel(old); old.cancel(); }
+            } catch (Throwable ignored) {}
+        }
     }
 
     /** The twice a day trip to the network, morning and evening. One alarm each, re-booked when it fires. */
@@ -474,7 +527,7 @@ public class Reminder extends BroadcastReceiver {
             // the shift by its name; the line already carries its start on the clock, and no length is shown (C-7, rule 1)
             String shiftName = Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind];
             String title = off == 12 ? Loc.s(R.string.s251) : Loc.s(R.string.pre_1h);
-            String text = Loc.f(R.string.k69, shiftName, hname(sp, h), whenWord(now, key), hourWord(ShiftStore.START_MIN[kind]));
+            String text = Loc.f(R.string.k69, shiftName, hname(ctx, sp, h), whenWord(now, key), hourWord(ShiftStore.START_MIN[kind]));
             notifyMsg(ctx, "pre", Loc.s(R.string.k70), (int) (in.getLongExtra("start", 0L) / 3600000L % 200000L) * 100 + h * 10 + 1, title, text, false);
             return;
         }
@@ -512,7 +565,7 @@ public class Reminder extends BroadcastReceiver {
             if (!MainActivity.off(x[0]) && x.length > 2 && ShiftStore.noWork(x[2])) continue;
             if (sb.length() > 0) sb.append(" + ");
             if (MainActivity.off(x[0])) sb.append(MainActivity.KIND_NAME[x[0]]);
-            else { work = true; sb.append(MainActivity.KIND_NAME[x[0]]).append(" - ").append(hname(sp, x[1])); }
+            else { work = true; sb.append(MainActivity.KIND_NAME[x[0]]).append(" - ").append(hname(ctx, sp, x[1])); }
         }
         if (!work) return;
         notifyMsg(ctx, "remind", Loc.s(R.string.k74), 77, Loc.s(R.string.k75), sb.toString(), false);

@@ -125,7 +125,8 @@ public class SheetFragment extends DialogFragment {
             // time the fragment re-creates it
             Window w = d.getWindow();
             w.setGravity(Gravity.BOTTOM);
-            w.setLayout(getResources().getDisplayMetrics().widthPixels, -2);
+            MainActivity m = act();
+            w.setLayout(m == null ? getResources().getDisplayMetrics().widthPixels : m.dialogWidth(1f), -2);
         }
     }
 

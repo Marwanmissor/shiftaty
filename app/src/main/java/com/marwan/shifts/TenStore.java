@@ -11,6 +11,7 @@ import java.util.TimeZone;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 /**
  * Pure logic for the ten tools (no Views). Roster reads arrive as day maps (date key -> shifts), so every rule
@@ -59,8 +60,13 @@ final class TenStore {
     static List<int[]> runs(List<String> days, Map<String, List<int[]>> m, int mode) {
         List<int[]> out = new ArrayList<>();
         int start = -1;
+        // days after the last one anybody entered are not days off: they are days not written yet, and counting
+        // them turns an empty next month into the longest rest of the year
+        int lastEntered = -1;
+        if (mode == MODE_FREE) for (int i = 0; i < days.size(); i++) if (m.get(days.get(i)) != null) lastEntered = i;
         for (int i = 0; i <= days.size(); i++) {
-            boolean on = i < days.size() && dayHas(m.get(days.get(i)), mode);
+            boolean on = i < days.size() && dayHas(m.get(days.get(i)), mode)
+                    && (mode != MODE_FREE || i <= lastEntered);
             if (on && start < 0) start = i;
             if (!on && start >= 0) { out.add(new int[]{start, i - start}); start = -1; }
         }
@@ -101,27 +107,24 @@ final class TenStore {
         return out;
     }
 
-    /** Absolute minutes of a shift within its own day: {start, end}, end may pass 1440. */
-    static int[] span(int[] s) { return new int[]{ShiftStore.START_MIN[s[0]], ShiftStore.END_MIN[s[0]]}; }
-
-    static boolean overlap(int[] a, int[] b) { return a[0] < b[1] && b[0] < a[1]; }
-
     /** True when today's working shifts overlap each other, or yesterday's night runs into them. */
     static boolean clashAt(List<int[]> today, List<int[]> prev) {
         List<int[]> t = new ArrayList<>();
         for (int[] s : today) if (working(s)) t.add(s);
+        // ShiftTimes works out the real spans, so AC and BC count as their two parts (A or B, then the night)
         for (int i = 0; i < t.size(); i++)
             for (int j = i + 1; j < t.size(); j++)
-                if (overlap(span(t.get(i)), span(t.get(j)))) return true;
+                if (ShiftTimes.overlap(t.get(i)[0], 0, t.get(j)[0], 0)) return true;
         if (prev == null) return false;
         for (int[] p : prev) {
             if (!working(p)) continue;
-            int[] ps = span(p);
-            int[] rel = {ps[0] - 1440, ps[1] - 1440};   // yesterday's shift, seen from today
-            for (int[] s : t) if (overlap(rel, span(s))) return true;
+            for (int[] s : t) if (ShiftTimes.overlap(p[0], -1, s[0], 0)) return true;   // yesterday's shift, seen from today
         }
         return false;
     }
+
+    /** A note key as RosterDb.getNotesBetween writes it: "date_kindhosp". */
+    static String noteKey(String date, int[] s) { return date + "_" + s[0] + ShiftStore.idChar(s[1]); }
 
     /**
      * Days that need a look, as {dayIndex, reason} in date order. Reasons: a deduction with no note on that day,
@@ -136,9 +139,10 @@ final class TenStore {
             boolean ded = false, abs = false;
             for (int[] s : l) {
                 if (ShiftStore.isAbsent(s[2])) abs = true;
-                if (working(s) && ShiftStore.has(s[2], ShiftStore.ST_DEDUCT)) ded = true;
+                if (working(s) && ShiftStore.has(s[2], ShiftStore.ST_DEDUCT)
+                        && !(daysWithNote != null && daysWithNote.contains(noteKey(d, s)))) ded = true;
             }
-            if (ded && !(daysWithNote != null && daysWithNote.contains(d))) out.add(new int[]{i, R_DEDUCT});
+            if (ded) out.add(new int[]{i, R_DEDUCT});
             List<int[]> prev = i > 0 ? m.get(days.get(i - 1)) : null;
             if (clashAt(l, prev)) out.add(new int[]{i, R_CLASH});
             if (abs) out.add(new int[]{i, R_ABSENT});
@@ -177,9 +181,25 @@ final class TenStore {
         return sb.toString();
     }
 
+    /**
+     * A date typed on an Arabic keyboard, written the one form the store compares and sorts. An Arabic-Indic digit
+     * is a digit to Integer.parseInt, so «٢٠٢٦-١٢-٢٠» was accepted and stored, and then sorted after «9999-12-31»
+     * and filtered out of every list: a mission he could not see or delete. One conversion, before the store.
+     */
+    static String asciiDate(String s) { return s == null ? "" : Extras.latinDigits(s.trim()); }
+
+    /** True when every character is an ASCII digit or a dash, the only form a stored date may take. */
+    private static boolean asciiDateOnly(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c != '-' && (c < '0' || c > '9')) return false;
+        }
+        return true;
+    }
+
     /** Day of an "yyyy-MM-dd" key counted from 1970-01-01 in UTC, or -1 when it is not a date. */
     static long epochDay(String key) {
-        if (key == null || key.length() != 10) return -1;
+        if (key == null || key.length() != 10 || !asciiDateOnly(key)) return -1;
         try {
             String[] p = key.split("-");
             if (p.length != 3) return -1;
@@ -251,6 +271,21 @@ final class TenStore {
     static String writeArr(JSONArray a) {
         String s = a.toString();
         return s.length() > CAP ? null : s;
+    }
+
+    /**
+     * True when a stored value is there but cannot be read (not JSON, or past the cap). The screens refuse to
+     * save over it, so the stored value is kept for the user to see and fix.
+     */
+    static boolean damaged(String raw) {
+        if (raw == null || raw.length() == 0) return false;
+        if (raw.length() > CAP) return true;
+        try {
+            new JSONTokener(raw).nextValue();
+            return false;
+        } catch (JSONException e) {
+            return true;
+        }
     }
 
     /** Reads a stored object. A missing, corrupt or oversized value reads as empty. */

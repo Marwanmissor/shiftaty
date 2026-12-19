@@ -131,9 +131,4 @@ final class Prayer {
         return p >= startMin && p <= endMin;
     }
 
-    /** Every month in the cache, as day keys. Used to drop the months that are no longer needed. */
-    static Map<String, String[]> merge(Map<String, String[]> into, LinkedHashMap<String, String[]> add) {
-        if (add != null) into.putAll(add);
-        return into;
-    }
 }

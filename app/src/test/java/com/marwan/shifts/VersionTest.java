@@ -17,9 +17,39 @@ public class VersionTest {
         assertNull(Version.parse(null));
         assertNull(Version.parse(""));
         assertNull(Version.parse("v"));
-        assertNull(Version.parse("v4.4.4-beta"));
+        assertNull(Version.parse("v4.4.4-beta"));      // a beta with no number is not a version
+        assertNull(Version.parse("v5.0.0-rc1"));
+        assertNull(Version.parse("v5.0.0-beta0"));
+        assertNull(Version.parse("v5.0.0-beta"));
         assertNull(Version.parse("v4..4"));
         assertNull(Version.parse("v44444.1"));
+    }
+
+    @Test public void readsABetaTailAndKeepsItsNumber() {
+        assertArrayEquals(new int[]{5, 0, 0}, Version.parse("v5.0.0-beta2"));
+        assertArrayEquals(new int[]{5, 0, 0}, Version.parse("5.0.0-beta2"));
+        assertArrayEquals(new int[]{5, 0, 0}, Version.parse(" V5.0.0-BETA2 "));
+        assertEquals(2, Version.betaOf("v5.0.0-beta2"));
+        assertEquals(12, Version.betaOf("v5.0.0-beta12"));
+        assertEquals(0, Version.betaOf("v5.0.0"));
+        assertEquals(-1, Version.betaOf("v4.4.4-beta"));
+    }
+
+    @Test public void aBetaSortsAboveTheReleaseBeforeItAndBelowItsOwnRelease() {
+        assertTrue(Version.newer("v5.0.0-beta2", "4.9.1"));     // reaches a phone still on 4.9.1
+        assertFalse(Version.newer("v5.0.0-beta2", "5.0.0-beta2"));
+        assertTrue(Version.newer("v5.0.0-beta2", "5.0.0-beta1"));
+        assertFalse(Version.newer("v5.0.0-beta1", "5.0.0-beta2"));
+        assertTrue(Version.newer("v5.0.0", "5.0.0-beta2"));      // the release beats its own beta
+        assertFalse(Version.newer("v5.0.0-beta2", "5.0.0"));
+        assertTrue(Version.newer("v4.9.2", "4.9.1"));
+    }
+
+    @Test public void aTagThatIsNotAVersionIsStillNeverAnUpdate() {
+        assertFalse(Version.newer("nightly", "5.0.0-beta2"));
+        assertFalse(Version.newer("v5.0.0-rc1", "4.9.1"));
+        assertFalse(Version.newer("v5.0.0-beta", "4.9.1"));
+        assertFalse(Version.newer("v5.0.0-beta2", "nightly"));
     }
 
     @Test public void comparesByNumberAndNotByText() {

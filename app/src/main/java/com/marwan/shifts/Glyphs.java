@@ -12,12 +12,14 @@ import android.view.View;
  * One tint per icon keeps the tools grid calm and readable in both themes.
  */
 final class Glyphs {
+    /** Reused for every moon draw, so onDraw allocates nothing. Only the UI thread draws. */
+    private static final Path MOON_CUT = new Path();
     private Glyphs() {}
 
     static final int CYCLE = 0, COPY = 1, COMPARE = 2, SWAP = 3, WALLET = 4, UMBRELLA = 5,
             DOC = 6, PHONE = 7, SHARE = 8, SAVE = 9, PALETTE = 10, GEAR = 11, BUILDING = 12, CALENDAR = 13,
             TARGET = 14, BELL = 15, DATABASE = 16, TRASH = 17, BACK = 18, CHECK = 19, CLOCK = 20, MOON = 21, PLUS = 22, QR = 23,
-            BEADS = 24, TEAM = 25, CAMERA = 26, CHECKLIST = 27;
+            BEADS = 24, TEAM = 25, CAMERA = 26, CHECKLIST = 27, BOOK = 28;
 
     static class Icon extends View {
         final int kind, color;
@@ -90,6 +92,25 @@ final class Glyphs {
                     cv.drawLine(12 * u, 14 * u, 12 * u, 19 * u, p);
                     r.set(12 * u, 17 * u, 16 * u, 21 * u);
                     cv.drawArc(r, 0, 90, false, p);
+                    break;
+                }
+                case BOOK: {
+                    // an open book: two pages meeting at the spine
+                    cv.drawLine(12 * u, 6.2f * u, 12 * u, 19.4f * u, p);
+                    path.reset();
+                    path.moveTo(12 * u, 6.2f * u);
+                    path.cubicTo(9.2f * u, 4.8f * u, 6 * u, 4.8f * u, 3.6f * u, 5.6f * u);
+                    path.lineTo(3.6f * u, 18.6f * u);
+                    path.cubicTo(6 * u, 17.8f * u, 9.2f * u, 17.8f * u, 12 * u, 19.2f * u);
+                    path.close();
+                    cv.drawPath(path, p);
+                    path.reset();
+                    path.moveTo(12 * u, 6.2f * u);
+                    path.cubicTo(14.8f * u, 4.8f * u, 18 * u, 4.8f * u, 20.4f * u, 5.6f * u);
+                    path.lineTo(20.4f * u, 18.6f * u);
+                    path.cubicTo(18 * u, 17.8f * u, 14.8f * u, 17.8f * u, 12 * u, 19.2f * u);
+                    path.close();
+                    cv.drawPath(path, p);
                     break;
                 }
                 case DOC: {
@@ -233,9 +254,9 @@ final class Glyphs {
                 case MOON: {
                     path.reset();
                     path.addCircle(12 * u, 12 * u, 7.6f * u, android.graphics.Path.Direction.CW);
-                    Path cut = new Path();
-                    cut.addCircle(15.2f * u, 9.2f * u, 6.4f * u, android.graphics.Path.Direction.CW);
-                    path.op(cut, android.graphics.Path.Op.DIFFERENCE);
+                    MOON_CUT.reset();
+                    MOON_CUT.addCircle(15.2f * u, 9.2f * u, 6.4f * u, android.graphics.Path.Direction.CW);
+                    path.op(MOON_CUT, android.graphics.Path.Op.DIFFERENCE);
                     cv.drawPath(path, p);
                     break;
                 }

@@ -24,6 +24,7 @@ import java.util.ArrayList;
  */
 public class MainActivity extends DialogLayer {
     ScrollView sv;
+    AppLock lock;
     Screen[] screens;
     String renderedDay = "";
     /** الإعدادات is a full screen of its own now (the board plus four pages), not a sheet over the tabs. */
@@ -41,6 +42,8 @@ public class MainActivity extends DialogLayer {
     @Override protected void onPause() { super.onPause(); if (aurora != null) aurora.stop(); }
     @Override protected void onResume() {
         super.onResume();
+        // every return to the app, not only a cold start: that is what a lock is for
+        if (lock != null) lock.show();
         // a progress overlay must never survive a trip out to the share sheet and back
         closeBusy();
         if (aurora != null) aurora.start();
@@ -196,6 +199,9 @@ public class MainActivity extends DialogLayer {
             if (f0.getName().endsWith(".tmp") || System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
         listenForBack();
         render();
+        // the lock, if he turned it on, goes over everything before he can see or touch anything
+        lock = new AppLock(this);
+        lock.show();
         // an old install or backup can hold more than four hospitals in one roster: let him choose (item 6)
         HospitalChooser.maybeShow(this);
         if (undone) new android.app.AlertDialog.Builder(this).setMessage(Loc.s(R.string.restore_interrupted))
@@ -624,7 +630,6 @@ public class MainActivity extends DialogLayer {
 
     int wDp() { return getResources().getConfiguration().screenWidthDp; }
     boolean narrow() { return wDp() <= 360; }
-    boolean twoCol() { return wDp() > 360; }
     boolean tablet() { return wDp() >= 600; }
 
     String verName;
@@ -663,19 +668,16 @@ public class MainActivity extends DialogLayer {
                 sp.getBoolean("remindReq", false), sp.getBoolean("remind", false)};
     }
 
-    int alertCount() {
-        int n = 0;
-        for (boolean b : alertStates()) if (b) n++;
-        return n;
-    }
-
-    /** "8 PM" for an hour of the day. */
-    String tvTime(int hour) {
-        int h12 = hour % 12 == 0 ? 12 : hour % 12;
-        return ar(h12) + " " + Loc.s(hour < 12 ? R.string.sb_am : R.string.sb_pm);
-    }
-
     /** Where and when the last backup went. */
+    /** A count of hospitals the way Arabic says it: «مستشفى واحد», «مستشفين», «٣ مستشفيات», «١١ مستشفى». */
+    String hospitalsWord(int n) {
+        if (Loc.en) return Loc.f(n == 1 ? R.string.roster_hosp_1 : R.string.roster_hosp_few, ar(n));
+        int m = Math.abs(n) % 100;
+        if (n == 1) return Loc.s(R.string.roster_hosp_1);
+        if (n == 2) return Loc.s(R.string.roster_hosp_2);
+        return Loc.f(m >= 3 && m <= 10 ? R.string.roster_hosp_few : R.string.roster_hosp_many, ar(n));
+    }
+
     String backupLine() {
         long last = Math.max(sp.getLong("lastAuto", 0L), sp.getLong("lastBackup", 0L));
         String when = last <= 0 ? Loc.s(R.string.sb_never) : dayLabel(last);
@@ -692,8 +694,11 @@ public class MainActivity extends DialogLayer {
     void rescheduleReminders() {
         try {
             Reminder.schedule(this, sp.getBoolean("remind", false));
-            if ((sp.getBoolean("remind", false) || sp.getBoolean("remindPre", false) || sp.getBoolean("remindReq", false))
-                    && android.os.Build.VERSION.SDK_INT >= 33)
+            // a switch turned on books its alarms now, not at the next launch: the shift reminders and the prayers
+            Reminder.rescheduleAll(this);
+            Reminder.schedulePrayers(this);
+            if ((sp.getBoolean("remind", false) || sp.getBoolean("remindPre", false) || sp.getBoolean("remind1h", true)
+                    || sp.getBoolean("remindReq", false)) && android.os.Build.VERSION.SDK_INT >= 33)
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         } catch (Exception ignored) {}
         animNext = false;
@@ -883,9 +888,10 @@ public class MainActivity extends DialogLayer {
         box.addView(tv(Loc.s(R.string.roster_pick), 17, UiKit.TXT, true));
         final int cur = activeRoster();
         for (final int r : rosters()) {
+            // the count is hospitals, not records: one hospital with two tracks read «٢ مستشفى»
             int n = 0;
-            for (int h : allHids()) if (rosterOf(h) == r) n++;
-            TextView row = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + Loc.f(R.string.roster_hosp_count, ar(n)),
+            for (int h : allHids()) if (!isTrack(h) && rosterOf(h) == r) n++;
+            TextView row = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + hospitalsWord(n),
                     15, r == cur ? UiKit.ACC : UiKit.TXT, r == cur);
             row.setPadding(dp(4), dp(12), dp(4), dp(12));
             row.setOnClickListener(v -> {

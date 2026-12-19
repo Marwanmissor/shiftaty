@@ -20,6 +20,8 @@ import java.util.Calendar;
 import java.util.List;
 
 class Extras {
+    /** The warning card's own open state: a field, so it survives a rebuild of the screen. */
+    boolean fatOpen;
     final MainActivity a;
     Extras(MainActivity a) { this.a = a; }
 
@@ -65,7 +67,7 @@ class Extras {
     AlertDialog show(LinearLayout box) {
         AlertDialog d = a.styled(box);
         d.show();
-        d.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d.getWindow().setLayout(a.dialogWidth(0.92f), -2);
         return d;
     }
     LinearLayout.LayoutParams top(int dpv) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = a.dp(dpv); return p; }
@@ -166,7 +168,7 @@ class Extras {
                 if (kd == 3 && !leave) { st.off++; continue; }
                 String nt = notes.get(k + "_" + kd + x[1]);
                 if (nt == null) nt = "";
-                String[] rec = {dlabelEn(c), a.hospName(x[1]), MainActivity.KIND_NAME[kd], ShiftStore.any(stt) ? MainActivity.stText(stt) : "", nt};
+                String[] rec = {dlabel(c), a.hospName(x[1]), MainActivity.KIND_NAME[kd], ShiftStore.any(stt) ? MainActivity.stText(stt) : "", nt};
                 if (leave) {
                     // a leave day, or a scheduled shift taken as leave: counts the hours of the shift it replaced,
                     // or one shift at that hospital when there was no shift to replace.
@@ -264,17 +266,6 @@ class Extras {
             box.addView(line(Loc.s(R.string.s112) + MainActivity.ar(s.stc[0]) + Loc.s(R.string.s113) + MainActivity.ar(s.stc[1]) + Loc.s(R.string.s114) + MainActivity.ar(s.stc[2]) + Loc.s(R.string.s116) + MainActivity.ar(s.stc[3]) + Loc.s(R.string.s117) + MainActivity.ar(s.stc[4]), 12, MainActivity.MUTED, false, 12));
         }
     }
-    void statsDialog() {
-        St s = stats();
-        LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.s118), 19, MainActivity.CYAN, true));
-        box.addView(a.tv(periodLabel() + Loc.s(R.string.s119), 12, MainActivity.MUTED, false));
-        statsInto(box, s);
-        final AlertDialog[] d = new AlertDialog[1];
-        box.addView(closeBtn(d), top(14));
-        d[0] = show(box);
-    }
-
     // ---------- compare requests vs actual ----------
     String labelOf(int[] x) { return a.shiftLabel(x); }
     void compareDialog() {
@@ -340,7 +331,7 @@ class Extras {
         d[0] = a.styled(box);
         buildSwaps(box, d, new int[]{0}, new String[]{MainActivity.key(a.today())});
         d[0].show();
-        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().setLayout(a.dialogWidth(0.92f), -2);
         d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
     void buildSwaps(final LinearLayout box, final AlertDialog[] d, final int[] dir, final String[] date) {
@@ -358,7 +349,7 @@ class Extras {
         for (java.util.Map.Entry<String, Integer> e : bal.entrySet()) {
             int v = e.getValue();
             if (v == 0) continue;
-            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + Loc.s(R.string.s10) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + Loc.s(R.string.s10), 13, v > 0 ? MainActivity.GREEN : MainActivity.AMBER, true, 6));
+            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + UiKit.dayWord(v) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + UiKit.dayWord(-v), 13, v > 0 ? MainActivity.GREEN : MainActivity.AMBER, true, 6));
         }
         LinearLayout dr = new LinearLayout(a);
         final TextView p0 = a.pill(Loc.s(R.string.s132), MainActivity.CYAN, dir[0] == 0), p1 = a.pill(Loc.s(R.string.s133), MainActivity.MAG, dir[0] == 1);
@@ -436,7 +427,7 @@ class Extras {
         d[0] = a.styled(box);
         buildLeave(box, d, new int[]{a.today().get(Calendar.YEAR)});
         d[0].show();
-        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().setLayout(a.dialogWidth(0.92f), -2);
         d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
     void buildLeave(final LinearLayout box, final AlertDialog[] d, final int[] yr) {
@@ -495,12 +486,13 @@ class Extras {
     double pay(double hours, int h) { return DataLayer.unitsOf(hours, a.unitOf(h)) * perShift(h); }
     boolean hasRates() {
         if (rateOf("rate") > 0) return true;
-        for (int h : a.hids()) if (rateOf("rate_" + h) > 0) return true;
+        for (int h : a.hids()) if (a.paidPerShift(h) && rateOf("rate_" + h) > 0) return true;
         return false;
     }
     double[] earn(St s) {
         double plan = 0, done = 0;
-        for (int h : a.hids()) { plan += pay(s.hh[h], h); done += pay(s.hd[h], h); }
+        // a hospital on a monthly salary has no shift price, so its shifts stay out of the estimate
+        for (int h : a.hids()) { if (!a.paidPerShift(h)) continue; plan += pay(s.hh[h], h); done += pay(s.hd[h], h); }
         return new double[]{plan, done};
     }
     void earningsDialog() {
@@ -509,7 +501,7 @@ class Extras {
         d[0] = a.styled(box);
         buildEarn(box, d);
         d[0].show();
-        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().setLayout(a.dialogWidth(0.92f), -2);
         d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
     EditText decField(String v) {
@@ -521,37 +513,51 @@ class Extras {
         box.removeAllViews();
         box.addView(a.tv(Loc.s(R.string.s152), 18, MainActivity.GREEN, true));
         box.addView(a.tv(Loc.s(R.string.s153), 12, MainActivity.MUTED, false));
-        box.addView(line(Loc.s(R.string.s156), 12, MainActivity.MUTED, false, 10));
+        // the general price is stated at the base unit, and each hospital's own field names that hospital's unit as
+        // it stands in Settings this moment: a shift is 12, 18 or 24 hours there, and a price without its unit is
+        // a number that means nothing
+        box.addView(line(Loc.f(R.string.earn_unit_price, Loc.num(12)), 12, MainActivity.MUTED, false, 10));
         final EditText g = decField(a.sp.getString("rate", "")); box.addView(g, a.gap());
         box.addView(line(Loc.s(R.string.s157), 12, MainActivity.MUTED, false, 4));
         final EditText[] he = new EditText[DataLayer.MAX_IDS];
+        java.util.List<Integer> paid = new java.util.ArrayList<>(), gov = new java.util.ArrayList<>();
         for (int h : a.hids()) {
-            box.addView(line(a.hospName(h), 12, a.hospText(h), true, 4));
+            // a hospital on a monthly salary gets no price field and no line in the estimate, and it is named
+            // below rather than dropped without a word
+            if (!a.paidPerShift(h)) { gov.add(h); continue; }
+            paid.add(h);
+            box.addView(line(Loc.f(R.string.earn_hosp_price, a.hospName(h), Loc.num(a.unitOf(h))), 12, a.hospText(h), true, 4));
             he[h] = decField(a.sp.getString("rate_" + h, "")); box.addView(he[h], a.gap());
         }
+        for (int h : gov) box.addView(line(Loc.f(R.string.earn_gov_out, a.hospName(h)), 11, MainActivity.MUTED, false, 4));
+        // what the figure is made of, in shifts and never in hours
+        box.addView(line(Loc.s(R.string.earn_rule), 11, MainActivity.MUTED, false, 10));
+        // nothing on a per-shift price means nothing to estimate: one line says so rather than a row of zeros
+        if (paid.isEmpty()) box.addView(line(Loc.s(R.string.earn_none_paid), 11, MainActivity.MUTED, false, 10));
+        // one button: it saves what is typed and closes the sheet. A second «تمام» that saved nothing read as the
+        // same act and threw away whatever had just been typed
         TextView sv = a.pill(Loc.s(R.string.s27), MainActivity.GREEN, true);
         sv.setOnClickListener(v -> {
             SharedPreferences.Editor ed = a.sp.edit();
             String gv = cleanNum(g.getText().toString());
             if (gv.length() == 0) ed.remove("rate"); else ed.putString("rate", gv);
-            for (int h : a.hids()) {
+            for (int h : paid) {
                 String hv = cleanNum(he[h].getText().toString());
                 if (hv.length() == 0) ed.remove("rate_" + h); else ed.putString("rate_" + h, hv);
             }
             ed.apply();
+            if (d[0] != null) d[0].dismiss();
             a.render();
-            buildEarn(box, d);
         });
         box.addView(sv, top(4));
-        if (hasRates()) {
+        if (!paid.isEmpty() && hasRates()) {
             St s = stats(); double[] e = earn(s);
             box.addView(line(Loc.s(R.string.s158) + periodLabel(), 12, MainActivity.MUTED, false, 14));
             chips(box, new String[][]{{money(e[0]),Loc.s(R.string.k31)}, {money(e[1]),Loc.s(R.string.k32)}}, new int[]{MainActivity.GREEN, MainActivity.CYAN});
-            // each hospital's roster in its own shifts, times what one shift pays there: no hours, no hourly rate
-            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + a.duAt(s.hh[h], h) + " × "
-                    + arDigits(trim(perShift(h))) + " = " + money(pay(s.hh[h], h)) + Loc.s(R.string.s160), 13, a.hospText(h), true, 6));
+            // each paid hospital's roster in its own shifts, times what one shift pays there
+            for (int h : paid) box.addView(line("● " + Loc.f(R.string.earn_line, a.hospName(h), a.duAt(s.hh[h], h),
+                    arDigits(trim(perShift(h))), money(pay(s.hh[h], h)), Loc.s(R.string.s160)), 13, a.hospText(h), true, 6));
         }
-        box.addView(closeBtn(d), top(14));
     }
     static String trim(double v) { return v == Math.floor(v) ? String.valueOf((long) v) : String.format(java.util.Locale.US, "%.2f", v); }
     static String cleanNum(String s) {
@@ -569,11 +575,14 @@ class Extras {
             String now = new java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(new java.util.Date());
             Ics.Builder b = new Ics.Builder(Loc.s(R.string.app_name), now);
             Calendar c = (Calendar) ps.clone();
+            // one all-day leave event per date, as the balance counts it: two shifts on one date both marked leave
+            // wrote the same event twice
+            java.util.Set<String> leaveDone = new java.util.HashSet<>();
             while (!c.after(pe)) {
                 String k = MainActivity.key(c);
                 for (int[] x : a.shiftsOnL("d_", k)) {
                     int st = x.length > 2 ? x[2] : 0;
-                    if (ShiftStore.isLeave(st)) { b.allDay(k, MainActivity.ST_NAME[3]); continue; }   // leave stays in the calendar
+                    if (ShiftStore.isLeave(st)) { if (leaveDone.add(k)) b.allDay(k, MainActivity.ST_NAME[3]); continue; }   // leave stays in the calendar
                     if (x[0] == 3 || ShiftStore.isAbsent(st)) continue;
                     String summary = MainActivity.KIND_NAME[x[0]] + " • " + a.hospName(x[1]);
                     String note = a.note(k, x);
@@ -630,6 +639,12 @@ class Extras {
     }
 
     // ---------- report PDF ----------
+    /**
+     * Off-device the framework has no PDF writer, so a render test sets this and each page is drawn onto a bitmap
+     * instead of a PdfDocument page, through exactly the same drawing calls. Null in the app.
+     */
+    static java.util.List<Bitmap> pdfShots;
+    Bitmap shotPage;
     class Doc {
         final android.graphics.pdf.PdfDocument doc = new android.graphics.pdf.PdfDocument();
         android.graphics.pdf.PdfDocument.Page pg; Canvas cv; float y; int no = 0;
@@ -637,13 +652,19 @@ class Extras {
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         void page() {
             if (pg != null) { footer(); doc.finishPage(pg); }
+            if (shotPage != null) { pdfShots.add(shotPage); shotPage = null; }
             no++;
+            if (pdfShots != null) {
+                shotPage = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888);
+                cv = new Canvas(shotPage); cv.drawColor(Color.WHITE); y = m;
+                return;
+            }
             pg = doc.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, no).create());
             cv = pg.getCanvas(); cv.drawColor(Color.WHITE); y = m;
         }
         void footer() {
             p.setStyle(Paint.Style.FILL); p.setFakeBoldText(false); p.setColor(0xFF9CA3AF); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(8);
-            cv.drawText(Loc.s(R.string.s164) + no, W / 2, H - 18, p);
+            cv.drawText(Loc.s(R.string.s164) + MainActivity.ar(no), W / 2, H - 18, p);
         }
         void ensure(float h) { if (y + h > H - m - 6) page(); }
         void text(String t, float size, int color, boolean bold, Paint.Align al, float gapAfter) {
@@ -682,18 +703,26 @@ class Extras {
             St s = stats();
             Doc D = new Doc(); D.page();
             Calendar ps = a.periodStart();
-            String title =Loc.f(R.string.k33, MainActivity.MONTHS[ps.get(Calendar.MONTH)], ps.get(Calendar.YEAR));
+            String title =Loc.f(R.string.k33, MainActivity.MONTHS[ps.get(Calendar.MONTH)], MainActivity.ar(ps.get(Calendar.YEAR)));
             D.text(title, 22, 0xFF101828, true, Paint.Align.CENTER, 2);
             D.text(periodLabel().replace(MainActivity.arrow(), Loc.s(R.string.s166)).replace("→", Loc.s(R.string.s166)), 10, 0xFF6B7280, false, Paint.Align.CENTER, 8);
-            float bw = 120f / Math.max(1, a.hids().size());
-            for (int i = 0; i < a.hids().size(); i++) { D.p.setColor(a.hospColor(a.hids().get(i))); D.p.setStyle(Paint.Style.FILL); D.cv.drawRect(D.W / 2 - 60 + i * bw, D.y, D.W / 2 - 60 + (i + 1) * bw, D.y + 3, D.p); }
-            D.y += 16;
+            float bw = 300f / Math.max(1, a.hids().size());
+            for (int i = 0; i < a.hids().size(); i++) { D.p.setColor(a.hospColor(a.hids().get(i))); D.p.setStyle(Paint.Style.FILL); D.cv.drawRect(D.W / 2 - 150 + i * bw, D.y, D.W / 2 - 60 + (i + 1) * bw, D.y + 3, D.p); }
+            // the bar is a key only if it says which hospital each colour is: the report has no cards under it
+            D.p.setFakeBoldText(false); D.p.setColor(0xFF374151); D.p.setTextAlign(Paint.Align.CENTER);
+            for (int i = 0; i < a.hids().size(); i++) {
+                String nm = a.hospName(a.hids().get(i));
+                float fs = 7; D.p.setTextSize(fs);
+                while (D.p.measureText(nm) > bw - 4 && fs > 4) { fs -= 0.5f; D.p.setTextSize(fs); }
+                D.cv.drawText(nm, D.W / 2 - 150 + i * bw + bw / 2, D.y + 13, D.p);
+            }
+            D.y += 24;
             float[] sw = {0.6f, 0.4f};
             D.text(Loc.s(R.string.s167), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
-            D.row(new String[]{Loc.s(R.string.k39), s.nightC + " / " + s.dayC + " / " + s.xC + " / " + s.mixC}, sw, 20, 0, 0xFF111827, false);
-            D.row(new String[]{Loc.s(R.string.k40), s.fri + " / " + s.sat}, sw, 20, 0, 0xFF111827, false);
-            D.row(new String[]{Loc.s(R.string.k41), String.valueOf(s.streak)}, sw, 20, 0, 0xFF111827, false);
-            D.row(new String[]{Loc.s(R.string.k42), s.off + " / " + s.leave + " / " + s.absent}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.s(R.string.k39), MainActivity.ar(s.nightC) + " / " + MainActivity.ar(s.dayC) + " / " + MainActivity.ar(s.xC) + " / " + MainActivity.ar(s.mixC)}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.s(R.string.k40), MainActivity.ar(s.fri) + " / " + MainActivity.ar(s.sat)}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.s(R.string.k41), MainActivity.ar(s.streak)}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.f(R.string.k42, Loc.s(R.string.word_off), Loc.s(R.string.word_leave), Loc.s(R.string.word_absent)), MainActivity.ar(s.off) + " / " + MainActivity.ar(s.leave) + " / " + MainActivity.ar(s.absent)}, sw, 20, 0, 0xFF111827, false);
             D.y += 10;
             boolean money = hasRates();
             D.text(Loc.s(R.string.s110), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
@@ -703,7 +732,7 @@ class Extras {
             D.row(hh, hw, 22, 0xFFF3F4F6, 0xFF374151, true);
             double totPlan = 0;
             for (int h : a.hids()) {
-                String plan = latinDigits(a.duNumAt(s.hh[h], h)), done = latinDigits(a.duNumAt(s.hd[h], h));
+                String plan = a.duNumAt(s.hh[h], h), done = a.duNumAt(s.hd[h], h);
                 String[] r = money ? new String[]{a.hospName(h), plan, done, money2(pay(s.hh[h], h))}
                     : new String[]{a.hospName(h), plan, done};
                 D.row(r, hw, 22, a.mix(a.hospColor(h), 0.85f), 0xFF111827, false);
@@ -715,17 +744,17 @@ class Extras {
             D.text(Loc.s(R.string.s168), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
             float[] q3 = {1f / 3f, 1f / 3f, 1f / 3f};
             D.row(new String[]{Loc.s(R.string.k47),Loc.s(R.string.k48),Loc.s(R.string.k49)}, q3, 20, 0xFFF3F4F6, 0xFF374151, true);
-            D.row(new String[]{en(s.stc[0]), en(s.stc[1]), en(s.stc[2])}, q3, 22, 0, 0xFF111827, true);
+            D.row(new String[]{MainActivity.ar(s.stc[0]), MainActivity.ar(s.stc[1]), MainActivity.ar(s.stc[2])}, q3, 22, 0, 0xFF111827, true);
             float[] q2 = {0.5f, 0.5f};
             D.row(new String[]{Loc.s(R.string.k51),Loc.s(R.string.k52)}, q2, 20, 0xFFF3F4F6, 0xFF374151, true);
-            D.row(new String[]{en(s.stc[3]), en(s.stc[4])}, q2, 22, 0, 0xFF111827, true);
+            D.row(new String[]{MainActivity.ar(s.stc[3]), MainActivity.ar(s.stc[4])}, q2, 22, 0, 0xFF111827, true);
             D.y += 10;
             float[] lw = {0.28f, 0.24f, 0.14f, 0.34f};
-            D.text(Loc.s(R.string.s169) + s.lates.size() + ")", 13, 0xFFB45309, true, Paint.Align.RIGHT, 2);
+            D.text(Loc.s(R.string.s169) + MainActivity.ar(s.lates.size()) + ")", 13, 0xFFB45309, true, Paint.Align.RIGHT, 2);
             if (s.lates.isEmpty()) D.text(Loc.s(R.string.s170), 10, 0xFF6B7280, false, Paint.Align.RIGHT, 2);
-            else { D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k55)}, lw, 20, 0xFFFEF3C7, 0xFF78350F, true); for (String[] r : s.lates) D.row(new String[]{r[0], r[1], r[2], r[4]}, lw, 20, 0, 0xFF111827, false); }
+            else { D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k55)}, lw, 20, 0xFFFEF3C7, 0xFF78350F, true); for (String[] r : s.lates) D.row(new String[]{r[0], r[1], r[2], r[4].length() > 0 ? r[4] : Loc.s(R.string.no_time_recorded)}, lw, 20, 0, 0xFF111827, false); }
             D.y += 10;
-            D.text(Loc.s(R.string.s171) + s.deds.size() + ")", 13, 0xFFB91C1C, true, Paint.Align.RIGHT, 2);
+            D.text(Loc.s(R.string.s171) + MainActivity.ar(s.deds.size()) + ")", 13, 0xFFB91C1C, true, Paint.Align.RIGHT, 2);
             if (s.deds.isEmpty()) D.text(Loc.s(R.string.s172), 10, 0xFF6B7280, false, Paint.Align.RIGHT, 2);
             else { D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k56)}, lw, 20, 0xFFFEE2E2, 0xFF7F1D1D, true); for (String[] r : s.deds) D.row(new String[]{r[0], r[1], r[2], r[4]}, lw, 20, 0, 0xFF111827, false); }
             D.y += 10;
@@ -733,13 +762,15 @@ class Extras {
             D.text(Loc.s(R.string.s173), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
             D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k57)}, lw, 20, 0xFFF3F4F6, 0xFF374151, true);
             for (String[] r : s.all) D.row(new String[]{r[0], r[1], r[2], r[3]}, lw, 19, 0, 0xFF111827, false);
-            D.footer(); D.doc.finishPage(D.pg);
+            D.footer();
+            if (pdfShots != null) { if (shotPage != null) pdfShots.add(shotPage); return null; }
+            D.doc.finishPage(D.pg);
             java.io.File f = new java.io.File(exportDir(), "report-" + ps.get(Calendar.YEAR) + "-" + (ps.get(Calendar.MONTH) + 1) + ".pdf");
             java.io.FileOutputStream o = new java.io.FileOutputStream(f); D.doc.writeTo(o); o.close(); D.doc.close();
             return f;
         }
     }
-    String money2(double v) { return String.valueOf(Math.round(v)); }
+    String money2(double v) { return MainActivity.ar((int) Math.round(v)); }
 
     // ---------- story ----------
     Calendar weekStart(int off) {
@@ -783,13 +814,13 @@ class Extras {
         p.setColor(MainActivity.TXT); p.setFakeBoldText(true);
         a.fitText(cv, p, req ? Loc.s(R.string.s174) : Loc.s(R.string.s175), W / 2, 245, 800, 54);
         p.setColor(MainActivity.MUTED); p.setFakeBoldText(false);
-        a.fitText(cv, p, ws.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[ws.get(Calendar.MONTH)] + MainActivity.arrow() + we.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[we.get(Calendar.MONTH)], W / 2, 315, 800, 38);
+        a.fitText(cv, p, MainActivity.ar(ws.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ws.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(we.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[we.get(Calendar.MONTH)], W / 2, 315, 800, 38);
         Calendar td = a.today();
         // the day name leads the row in the app's own reading direction: on the right in Arabic, on the left in
         // English, with the shift cards filling the rest
         boolean rtl = Loc.rtl;
         String pf = req ? "r_" : "d_";
-        float y0 = 380, rowH = 182, gap = 14; double[] units = new double[DataLayer.MAX_IDS];
+        float y0 = 380, rowH = 182, gap = 14;
         for (int i = 0; i < 7; i++) {
             Calendar c = (Calendar) ws.clone(); c.add(Calendar.DAY_OF_MONTH, i);
             List<int[]> l = a.shiftsOnL(pf, MainActivity.key(c));
@@ -806,7 +837,7 @@ class Extras {
             float dx = rtl ? W - 60 - 130 : 60 + 130;
             a.fitText(cv, p, MainActivity.DAYS[i], dx, top + 68, 230, 52);
             p.setFakeBoldText(false); p.setColor(MainActivity.MUTED);
-            a.fitText(cv, p, c.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)], dx, top + 125, 230, 34);
+            a.fitText(cv, p, MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)], dx, top + 125, 230, 34);
             float ax0 = rtl ? 90 : 60 + 270, ax1 = rtl ? W - 60 - 270 : W - 90;
             int n = l.size();
             if (n == 0) {
@@ -819,7 +850,6 @@ class Extras {
                     // the same rule the export uses, so the picture and the sheet say the same number: the plan
                     // counts a scheduled absence, the actual roster counts what was worked
                     // each hospital in its own shift units; a plain leave day belongs to no hospital (K-7)
-                    if (!MainActivity.off(x[0])) units[x[1]] += DataLayer.unitsOf(ExportLayer.totalHoursOf(x, req, a.unitOf(x[1])), a.unitOf(x[1]));
                     float cx0, cx1, cy0, cy1;
                     if (horiz) { float cw = (ax1 - ax0 - (n - 1) * 14) / n; cx0 = rtl ? ax1 - q * (cw + 14) - cw : ax0 + q * (cw + 14); cx1 = cx0 + cw; cy0 = top + 28; cy1 = top + rowH - 28; }
                     else { float ch = (rowH - 24 - (n - 1) * 8) / n; cx0 = ax0; cx1 = ax1; cy0 = top + 12 + q * (ch + 8); cy1 = cy0 + ch; }
@@ -838,15 +868,19 @@ class Extras {
         }
         p.setStyle(Paint.Style.FILL); p.setTextAlign(Paint.Align.CENTER);
         p.setColor(MainActivity.TXT); p.setFakeBoldText(true);
-        // the export is the plan and the story is what happened; the total is the same figure either way, so it
-        // says which roster it is counting rather than leaving the reader to guess
+        // the week's own figures, from the same aggregation the PDF card prints: summing each shift's length was
+        // neither the roster count nor what he attended, so one week read 3 where the card said 1 of 4 (R-17).
+        // The plan counts the roster it holds; the actual week prints the card's own attended line.
+        PeriodAgg wg = PeriodAgg.of(a, ws, we, td);
         StringBuilder wk = new StringBuilder();
         for (int h : a.hids()) {
-            if (units[h] <= 0) continue;
-            if (wk.length() > 0) wk.append(" · ");
-            wk.append(a.hospNameShort(h)).append(' ').append(a.unitNum(units[h]));
+            Attendance at = Attendance.of(wg, h, a.target(h));
+            if (!at.hasRoster()) continue;
+            if (wk.length() > 0) wk.append(" \u00B7 ");
+            wk.append(a.hospNameShort(h)).append(' ')
+              .append(req ? DataLayer.shiftsCount(at.roster) : DataLayer.attendedLine(at));
         }
-        a.fitText(cv, p, Loc.f(R.string.k59, wk.length() > 0 ? wk.toString() : a.unitNum(0)) + " · " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual), W / 2, 1750, 900, 44);
+        a.fitText(cv, p, Loc.f(R.string.k59, wk.length() > 0 ? wk.toString() : DataLayer.shiftsCount(0)) + " \u00B7 " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual), W / 2, 1750, 900, 44);
         p.setColor(MainActivity.al(0xAA, MainActivity.MUTED)); p.setFakeBoldText(false);
         a.fitText(cv, p,Loc.s(R.string.k58), W / 2, 1830, 400, 32);
         return bm;
@@ -862,7 +896,7 @@ class Extras {
             storyPrev = null;
         });
         d[0].show();
-        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().setLayout(a.dialogWidth(0.92f), -2);
     }
     void buildStory(final LinearLayout box, final AlertDialog[] d, final int[] off, final boolean[] req) {
         box.removeAllViews();
@@ -949,14 +983,25 @@ class Extras {
         return c;
     }
 
-    /** Shifts calculator: what leave days or a swapped shift do to the target. */
+    /** Shifts calculator: the roster against each hospital's own target, as the schedule stands. */
     void calcDialog() {
         LinearLayout box = a.dialogBox();
         final AlertDialog dlg = a.styled(box);
+        calcInto(box, dlg);
+        dlg.show();
+        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
+        dlg.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+    }
+
+    /**
+     * The calculator's content, on its own: the dialog fills its sheet with this, and the documentation's
+     * screenshot renders the same content over the day screen. A null dialog means nothing to dismiss.
+     */
+    void calcInto(LinearLayout box, final AlertDialog dlg) {
         box.addView(a.tv(Loc.s(R.string.calc_title), 19, MainActivity.CYAN, true));
-        // one line per hospital: the roster against that hospital's own target, as the schedule stands. It used to
-        // take a number of leave days and add them to every hospital, and answer «فاضل للتارجت»: a plain leave day
-        // belongs to no hospital (K-7), and a count of what is left is not a figure this app gives (rule 1).
+        // one line per hospital: the roster against that hospital's own target. It used to take a number of leave
+        // days and add them to every hospital, and answer «فاضل للتارجت»: a plain leave day belongs to no hospital
+        // (K-7), and a count of what is left is not a figure this app gives (rule 1).
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
         for (int h : a.hids()) {
             Attendance at = Attendance.of(g, h, a.target(h));
@@ -970,11 +1015,8 @@ class Extras {
         close.setGravity(Gravity.CENTER);
         close.setBackground(a.btn(MainActivity.CYAN));
         close.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
-        close.setOnClickListener(v -> dlg.dismiss());
+        close.setOnClickListener(v -> { if (dlg != null) dlg.dismiss(); });
         box.addView(close);
-        dlg.show();
-        dlg.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
-        dlg.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
 
     /** A number typed with Arabic-Indic digits or a decimal comma still parses. NaN-safe: bad input is NaN. */
@@ -1022,24 +1064,38 @@ class Extras {
         }
     }
 
-    // ---------- fatigue warnings ----------
-    static boolean fatOpen = false;
+    // ---------- week limit ----------
     static boolean nightType(int kind) { return ShiftStore.nightType(kind); }
     String dl(Calendar c) { return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)]; }
+    /**
+     * The work days the fatigue analysis reads, with the day before the period first so a night that runs into it
+     * still counts as a night he worked. Off days and leave are dropped: a day he was not on shift is rest.
+     */
+    List<List<int[]>> fatigueDays(Calendar ps, Calendar pe) {
+        Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
+        List<List<int[]>> days = new ArrayList<>();
+        Calendar c = (Calendar) from.clone();
+        while (!c.after(pe)) {
+            List<int[]> l = new ArrayList<>();
+            for (int[] x : a.shiftsOnL("d_", MainActivity.key(c)))
+                if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) l.add(x);
+            days.add(l);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return days;
+    }
+
+    /** One analysis for the warning card and the rest chip, so the two can never disagree about the same roster. */
+    List<Fatigue.Warn> fatigueWarns(Calendar ps, Calendar pe) { return Fatigue.analyze(fatigueDays(ps, pe)); }
+
     View fatigueCard(Calendar ps, Calendar pe) {
         if (a.reqMode) return null;
         List<String> w = new ArrayList<>();
         Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
-        List<List<int[]>> days = new ArrayList<>();
         List<Calendar> cals = new ArrayList<>();
         Calendar c = (Calendar) from.clone();
-        while (!c.after(pe)) {
-            List<int[]> l = new ArrayList<>();
-            for (int[] x : a.shiftsOnL("d_", MainActivity.key(c))) if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) l.add(x);
-            days.add(l); cals.add((Calendar) c.clone());
-            c.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        for (Fatigue.Warn f : Fatigue.analyze(days)) {
+        while (!c.after(pe)) { cals.add((Calendar) c.clone()); c.add(Calendar.DAY_OF_MONTH, 1); }
+        for (Fatigue.Warn f : fatigueWarns(ps, pe)) {
             if (f.type == Fatigue.REST && f.from == f.to) w.add(Loc.f(R.string.k200, dl(cals.get(f.from))));   // a warning, no figure (decision 1)
             else if (f.type == Fatigue.REST) w.add(Loc.f(R.string.k201, dl(cals.get(f.from)), dl(cals.get(f.to))));
             else w.add(Loc.f(R.string.k202, MainActivity.ar(f.value), dl(cals.get(f.from)), dl(cals.get(f.to))));
@@ -1058,7 +1114,7 @@ class Extras {
                     if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
                         hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
             int over = overWeekLimit(a, hours);
-            if (over >= 0) w.add(Loc.f(R.string.k203, dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))));
+            if (over >= 0) w.add(Loc.f(R.string.k203, dl(ws), a.hospName(over), DataLayer.shiftsCount(a.weekLimitShifts(over))));
             ws.add(Calendar.DAY_OF_MONTH, 7);
         }
         if (w.isEmpty()) return null;
@@ -1076,21 +1132,25 @@ class Extras {
     }
 
     /**
-     * The hospital a week's limit warning belongs to, or -1 when the week is inside the limit. Each hospital's hours
-     * count against that hospital's own limit, so a week split between a 12-hour and a 24-hour hospital is weighed
-     * in shifts of each. With one limit for every hospital, as every limit saved before Beta 1 is, this is exactly
-     * the old check: the week's hours over the limit. The warning goes to the hospital with the most hours that week.
+     * The hospital whose own week passes its own limit, or -1 when no hospital does. Each hospital is weighed on its
+     * own shifts and against its own limit and is never added to another's: a week split between a twelve-hour and a
+     * twenty-four-hour hospital used to be summed into one fraction, which rule 6 forbids, so a week of three shifts
+     * at one and two at the other warned as five of four when neither hospital was over. The single hours figure an
+     * older install saved is read the same way, per hospital, because a warning that names one hospital cannot be
+     * decided by another hospital's week.
      */
     static int overWeekLimit(DataLayer a, int[] hours) {
-        double load = 0;
+        // the owner's rule (Dec 15): when a week is over at more than one hospital, the warning goes to the one
+        // with the most hours that week. Each hospital is still weighed only against its own limit.
         int top = -1;
         for (int h = 0; h < hours.length; h++) {
-            int lim = hours[h] > 0 ? a.weekLimitHours(h) : 0;
+            if (hours[h] <= 0) continue;
+            int lim = a.weekLimitHours(h);
             if (lim <= 0) continue;
-            load += (double) hours[h] / lim;
+            if ((double) hours[h] / lim <= 1 + 1e-9) continue;
             if (top < 0 || hours[h] > hours[top]) top = h;
         }
-        return load > 1 + 1e-9 ? top : -1;
+        return top;
     }
 
     // ---------- copy ----------
@@ -1127,7 +1187,7 @@ class Extras {
         box.addView(go2, top(6));
         box.addView(closeBtn(d), top(10));
         d[0].show();
-        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().setLayout(a.dialogWidth(0.92f), -2);
         d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
     // pairs of (source key, target key); applies and offers undo

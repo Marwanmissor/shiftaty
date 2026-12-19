@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="quran_title">"القرآن الكريم"</string>
+  <string name="quran_sub">"نص المصحف من مشروع تنزيل، كما هو"</string>
+  <string name="quran_credit">"النص من مشروع تنزيل (Tanzil)، من غير تعديل"</string>
+  <string name="quran_link">"tanzil.net"</string>
+  <string name="quran_back">"كل السور"</string>
+  <string name="quran_missing">"نص القرآن مش موجود في النسخة دي من التطبيق. ثبّته تاني."</string>
+  <string name="quran_surah">"سورة %1$s"</string>
+  <string name="quran_count_one">"آية واحدة"</string>
+  <string name="quran_count_two">"آيتين"</string>
+  <string name="quran_count_few">"%1$s آيات"</string>
+  <string name="quran_count_many">"%1$s آية"</string>
+  <string name="tools_sec_quran">"عبادة"</string>
+  <string name="tools_quran">"القرآن الكريم"</string>
+  <string name="tools_quran_sub">"اقرا، وكمّل من حيث وقفت"</string>
+  <string name="tools_tasbih">"تسبيح"</string>
+  <string name="tools_tasbih_sub">"عداد للتسبيح"</string>
+  <string name="about_title">"عن التطبيق"</string>
+  <string name="about_row_sub">"مصدر نص القرآن، واللي بيستخدم النت"</string>
+  <string name="about_offline">"الروستر والشيفتات محفوظين على الموبايل وبيشتغلوا من غير نت. مواقيت الصلاة وفحص التحديث هما الحاجتين الوحيدتين اللي بيستخدموا النت."</string>
+  <string name="about_quran">"نص القرآن من مشروع تنزيل (Tanzil)، منقول زي ما هو، وله لينك على tanzil.net"</string>
+</resources>

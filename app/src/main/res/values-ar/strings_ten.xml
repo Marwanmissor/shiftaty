@@ -42,7 +42,7 @@
   <string name="ten_swap_none">"مفيش شيفتات جاية"</string>
   <string name="ten_work_head">"أيام شغل ورا بعض"</string>
   <string name="ten_night_head">"نايتات ورا بعض"</string>
-  <string name="ten_run_line">"من %1$s لحد %2$s، %3$s يوم"</string>
+  <string name="ten_run_line">"من %1$s لحد %2$s، %3$s"</string>
   <string name="ten_none">"مفيش"</string>
   <string name="ten_fri_title">"نصيبك من الجُمع والنايت"</string>
   <string name="ten_fri_line">"جُمع %1$s، نايت %2$s"</string>
@@ -50,7 +50,7 @@
   <string name="ten_doc_name">"اسم الورقة"</string>
   <string name="ten_doc_exp">"تاريخ الانتهاء، 2026-12-31"</string>
   <string name="ten_doc_gone">"خلصت"</string>
-  <string name="ten_doc_left">"فاضل %1$s يوم"</string>
+  <string name="ten_doc_left">"فاضل %1$s"</string>
   <string name="ten_doc_soon">"قربت تخلص"</string>
   <string name="ten_duty_title">"تليفونات الشغل"</string>
   <string name="ten_duty_name">"الاسم أو القسم"</string>
@@ -58,7 +58,7 @@
   <string name="ten_duty_hosp">"المستشفى"</string>
   <string name="ten_trav_title">"اتحرك إمتى"</string>
   <string name="ten_trav_min">"دقايق المشوار"</string>
-  <string name="ten_leave_at">"اتحرك %1$s"</string>
+  <string name="ten_leave_at">"اتحرك %1$s يوم %2$s"</string>
   <string name="ten_trav_none">"مفيش شيفت جاي في المستشفى ده"</string>
   <string name="ten_am">"ص"</string>
   <string name="ten_pm">"م"</string>
@@ -72,8 +72,9 @@
   <string name="ten_mis_share_head">"مأموريات وأذونات، %1$s"</string>
   <string name="ten_rev_title">"مراجعة قبل قفل الشهر"</string>
   <string name="ten_rev_deduct">"اتخصم من غير ملاحظة"</string>
-  <string name="ten_rev_clash">"شيفتين متداخلين"</string>
   <string name="ten_rev_absent">"غياب"</string>
   <string name="ten_rev_none">"كل حاجة تمام"</string>
   <string name="ten_rev_line">"%1$s، %2$s"</string>
+  <string name="ten_rev_clash_at">"شيفتين متداخلين · %1$s"</string>
+  <string name="ten_doc_today">"بتخلص النهاردة"</string>
 </resources>

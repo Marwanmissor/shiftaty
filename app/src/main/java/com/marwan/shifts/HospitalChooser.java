@@ -44,7 +44,7 @@ final class HospitalChooser {
         LinearLayout box = a.dialogBox();
         final AlertDialog dlg = a.styled(box);
         box.addView(a.tv(Loc.s(R.string.chooser_title), 17, UiKit.TXT, true));
-        box.addView(a.tv(Loc.f(R.string.chooser_body, MainActivity.ar(all.size())), 14, UiKit.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.chooser_body), 14, UiKit.MUTED, false));
 
         final TextView move = a.tv(Loc.s(R.string.chooser_move), 15, UiKit.ACC, true);
         final TextView del = a.tv(Loc.s(R.string.chooser_delete), 15, UiKit.ACC, true);
@@ -62,7 +62,9 @@ final class HospitalChooser {
 
         for (final int h : all) {
             CheckBox cb = new CheckBox(a);
-            cb.setText(a.hospName(h) + "  ·  " + Loc.f(R.string.chooser_count, MainActivity.ar(counts[h])));
+            // the count is the hospital's shifts and its second track's, because both go when it is deleted
+            int n = counts[h] + (a.trackOf(h) >= 0 ? counts[a.trackOf(h)] : 0);
+            cb.setText(a.hospName(h) + "  ·  " + DataLayer.shiftsCount(n));
             cb.setOnCheckedChangeListener((v, on) -> {
                 if (on) keep.add(h); else keep.remove(h);
                 refresh.run();
@@ -81,7 +83,7 @@ final class HospitalChooser {
         del.setOnClickListener(v -> {
             if (keep.size() != DataLayer.MAX_PER_ROSTER) return;
             dlg.dismiss();
-            confirmDelete(a, roster, keep);
+            confirmDelete(a, roster, keep, counts);
         });
         TextView later = a.tv(Loc.s(R.string.chooser_later), 15, UiKit.MUTED, false);
         later.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
@@ -117,18 +119,35 @@ final class HospitalChooser {
         Toast.makeText(a, Loc.s(R.string.chooser_moved), Toast.LENGTH_SHORT).show();
     }
 
-    static void confirmDelete(final MainActivity a, final int roster, final Set<Integer> keep) {
+    static void confirmDelete(final MainActivity a, final int roster, final Set<Integer> keep, final int[] counts) {
+        // the last dialog before an irreversible delete says what will go: one line per hospital, with the shifts
+        // it carries and its second track's, which used to be deleted without being counted
+        StringBuilder body = new StringBuilder(Loc.s(R.string.chooser_delete_body));
+        for (int h : hospitalsOf(a, roster)) {
+            if (keep.contains(h)) continue;
+            int n = counts[h] + (a.trackOf(h) >= 0 ? counts[a.trackOf(h)] : 0);
+            body.append('\n').append("• ").append(a.hospNameBase(h)).append(" — ").append(DataLayer.shiftsCount(n));
+        }
         new AlertDialog.Builder(a)
                 .setTitle(Loc.s(R.string.chooser_delete_title))
-                .setMessage(Loc.s(R.string.chooser_delete_body))
+                .setMessage(body.toString())
                 .setPositiveButton(Loc.s(R.string.chooser_delete), (d, w) -> {
-                    for (int h : hospitalsOf(a, roster)) {
-                        if (keep.contains(h)) continue;
-                        for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) a.deleteHospital(t);
-                        a.deleteHospital(h);
+                    // one transaction: a crash halfway used to leave some hospitals gone and some kept
+                    a.db().begin();
+                    boolean ok = false;
+                    try {
+                        for (int h : hospitalsOf(a, roster)) {
+                            if (keep.contains(h)) continue;
+                            for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) a.deleteHospital(t);
+                            a.deleteHospital(h);
+                        }
+                        ok = true;
+                    } finally {
+                        a.db().end(ok);
                     }
                     a.render();
                 })
+                .setNeutralButton(Loc.s(R.string.sb_save_now), (d, w) -> a.backup())
                 .setNegativeButton(Loc.s(R.string.s8), null)
                 .show();
     }

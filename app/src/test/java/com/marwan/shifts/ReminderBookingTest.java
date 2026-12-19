@@ -136,4 +136,24 @@ public class ReminderBookingTest {
         assertFalse("the hour before is booked on its own", bookedCodes().isEmpty());
         assertEquals(bookedCodes(), preStoredCodes());
     }
+
+    /**
+     * R-46: every pre-shift booking owns a code of its own. The old formula gave the day shift at hospital record 10
+     * the same code as the night shift at record 0, and the second booking replaced the first.
+     */
+    @Test public void everyPreShiftAlarmOwnsItsCode() {
+        Set<Integer> seen = new HashSet<>();
+        int n = 0;
+        for (int day = 0; day < 3; day++)
+            for (int kind = 0; kind < 10; kind++)
+                for (int rec = 0; rec < ShiftStore.MAX_IDS; rec++)
+                    for (int off : new int[]{12, 1}) {
+                        assertTrue("a code used twice: day " + day + " kind " + kind + " record " + rec,
+                                seen.add(Reminder.preCode(day, kind, rec, off)));
+                        n++;
+                    }
+        assertEquals(3 * 10 * ShiftStore.MAX_IDS * 2, n);
+        // the pair that collided under the old formula
+        assertNotEquals(Reminder.preCode(2, 1, 0, 12), Reminder.preCode(2, 0, 10, 12));
+    }
 }

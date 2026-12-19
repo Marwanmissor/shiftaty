@@ -28,9 +28,9 @@ abstract class UiKit extends Activity {
     abstract void render();
     /** Attendance states in display order (index matches ShiftStore.ST_BIT): 0 early, 1 late, 2 deduct, 3 leave, 4 absence. */
     static final String[] ST_NAME = new String[5];
-    static final String[] ST_MARK = {" ▲", " ⏰", " ✕", " 🏖", " ⊘"};
+    // the marks are drawn characters, one family, one weight: an emoji in this row reads as a sticker among them
+    static final String[] ST_MARK = {" ▲", " ◷", " ✕", " ▽", " ⊘"};
     static final int[] ST_COL = {0xFF4DB38A, 0xFFD9A441, 0xFFD9605E, 0xFFB69CEB, 0xFF9AA3B2};
-    static int stBit(int i) { return ShiftStore.ST_BIT[i]; }
     /** "حضر بدري • مشي تمام" for a shift's status mask. */
     static String stText(int st) {
         StringBuilder sb = new StringBuilder();
@@ -621,7 +621,6 @@ abstract class UiKit extends Activity {
         hsv[1] = Math.min(hsv[1], 0.5f); hsv[2] = LIGHT ? Math.min(hsv[2], 0.78f) : Math.min(hsv[2], 0.86f);
         return Color.HSVToColor(hsv);
     }
-    int lighten(int c) { return Color.rgb(Math.min(255, Color.red(c) + 70), Math.min(255, Color.green(c) + 70), Math.min(255, Color.blue(c) + 70)); }
     /** Liquid-glass panel. The old fill/edge arguments are kept so existing callers still compile; edgeA is the accent. */
     android.graphics.drawable.Drawable glass(int fill, int radiusDp, int edgeA, int edgeB) {
         return Glass.surface(radiusDp, edgeA | 0xFF000000, ((fill >>> 24) >= 0xE0) ? 1f : 0.55f);
@@ -640,19 +639,7 @@ abstract class UiKit extends Activity {
     }
     static int txtOn(int c) { return LIGHT ? Color.rgb((int) (Color.red(c) * 0.55), (int) (Color.green(c) * 0.55), (int) (Color.blue(c) * 0.55)) : c; }
     static boolean lum(int c) { return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 140; }
-    void appear(View v, int delay) {
-        v.setAlpha(0f); v.setTranslationY(dp(18)); v.setScaleX(0.96f); v.setScaleY(0.96f);
-        v.animate().alpha(1f).translationY(0).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(420).withLayer()
-            .setInterpolator(new android.view.animation.OvershootInterpolator(0.9f)).start();
-    }
     void pressFx(final View v) { Glass.press(v); }
-    int darker(int c) { return Color.rgb((int) (Color.red(c) * 0.55), (int) (Color.green(c) * 0.55), (int) (Color.blue(c) * 0.55)); }
-    GradientDrawable grad(int fill, int stroke, int sw, float[] radii) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(fill); g.setCornerRadii(radii);
-        if (stroke != 0) g.setStroke(dp(sw), stroke);
-        return g;
-    }
     // ---------- ui helpers ----------
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
     GradientDrawable box(int fill, int stroke, int radiusDp) {
@@ -684,6 +671,20 @@ abstract class UiKit extends Activity {
         } else v.setTextSize(size * 0.85f);
         return v;
     }
+    /**
+     * A work type as a small tag beside a name: the accent's own soft tint behind the accent ink, so it reads as a
+     * label and not as a second name. Its ink is pushed to the contrast the cards get, so it stays readable in the
+     * light themes as well.
+     */
+    TextView tagView(String word) {
+        TextView v = tv(word, 9, legible(ACC_INK), true);
+        v.setPadding(dp(5), dp(1), dp(5), dp(2));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(ACC_SOFT);
+        g.setCornerRadius(dp(4));
+        v.setBackground(g);
+        return v;
+    }
     LinearLayout card(int stroke) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -697,7 +698,8 @@ abstract class UiKit extends Activity {
     /** A section label the way the sheets set one: small, spaced out, and upper case where the script has case. */
     TextView label(String t) {
         TextView v = tv(M.flat && Loc.en ? t.toUpperCase(java.util.Locale.US) : t, T_MICRO, MUTED, true);
-        if (M.flat) v.setLetterSpacing(0.09f);
+        // tracking on Arabic pulls the joined letters apart for no gain: it is set for the Latin script only
+        if (M.flat && Loc.en) v.setLetterSpacing(0.09f);
         return v;
     }
     /** A drawn rule at the theme's own weight: the sheets use a line where 4.4.4 used a shadow. */
@@ -810,6 +812,15 @@ abstract class UiKit extends Activity {
         return v;
     }
     static String ar(int n) { return Loc.num(n); }
+
+    /** The Arabic word for days after a count: one, two, three to ten, then the singular again. */
+    static String dayWord(int n) {
+        if (!Loc.rtl) return Loc.s(R.string.s10);
+        if (n == 1) return " يوم";
+        if (n == 2) return " يومين";
+        if (n >= 3 && n <= 10) return " أيام";
+        return " يوم";
+    }
     /** Between the two ends of a date range: the arrow points the way the language reads. */
     static String arrow() { return RTL ? " ← " : " → "; }
     static String hrs(double h) {
@@ -839,12 +850,6 @@ abstract class UiKit extends Activity {
                 p.setShader(null);
             }
         }
-    }
-    GradientDrawable boxR(int fill, int stroke, int strokeDp, float[] radii) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(fill); g.setCornerRadii(radii);
-        if (stroke != 0) g.setStroke(dp(strokeDp), stroke);
-        return g;
     }
     float[] rad(int tl, int tr, int br, int bl) {
         return new float[]{dp(tl), dp(tl), dp(tr), dp(tr), dp(br), dp(br), dp(bl), dp(bl)};
@@ -939,7 +944,7 @@ abstract class UiKit extends Activity {
         Window w = dlg.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(0x00000000));
         w.setGravity(Gravity.BOTTOM);
-        w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.94f), -2);
+        w.setLayout(dialogWidth(0.94f), -2);
         WindowManager.LayoutParams lp = w.getAttributes();
         lp.y = dp(14);
         w.setAttributes(lp);
@@ -954,6 +959,15 @@ abstract class UiKit extends Activity {
         });
         return dlg;
     }
+    /**
+     * How wide a dialog or sheet is: a share of the glass on a phone, and on a tablet the same readable column the
+     * screen itself uses (840 dp), instead of a sheet stretched across the whole display with a line of type a
+     * foot long. Every dialog width in the app comes through here.
+     */
+    int dialogWidth(float share) {
+        return Math.min((int) (getResources().getDisplayMetrics().widthPixels * share), dp(840));
+    }
+
     LinearLayout dialogBox() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
@@ -1020,8 +1034,6 @@ abstract class UiKit extends Activity {
         while (p.measureText(t) > maxW && size > 4) { size -= 0.5f; p.setTextSize(size); }
         cv.drawText(t, cx, cy + size * 0.35f, p);
     }
-    static String ar2(int n) { return String.valueOf(n); }
-    static String hrsEn(double h) { double r = Math.round(h * 10) / 10.0; return r == Math.floor(r) ? String.valueOf((int) r) : String.valueOf(r); }
     EditText field(String val, boolean num) {
         EditText e = new EditText(this);
         e.setText(val); e.setTextColor(TXT); e.setTextSize(T_BODY);
@@ -1034,8 +1046,6 @@ abstract class UiKit extends Activity {
         return e;
     }
     LinearLayout.LayoutParams gap() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(4); p.bottomMargin = dp(8); return p; }
-    LinearLayout.LayoutParams rtl2() { LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(-1, -2); q.bottomMargin = dp(10); return q; }
-
     /** A settings row: label on one side, a small switch on the other. One line, aligned with the rest. */
     LinearLayout switchRow(final String label, final boolean[] st) { return switchRow(label, st, null); }
     LinearLayout switchRow(final String label, final boolean[] st, final Runnable onChange) {

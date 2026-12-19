@@ -107,7 +107,12 @@ public class ShiftWidget extends AppWidgetProvider {
         try { RosterDb.get(ctx); okDb = RosterDb.migrationError == null; } catch (Exception e) { okDb = false; }
         if (!okDb) return new Data(true, null);
         Calendar c = Calendar.getInstance();
-        Map<String, List<int[]>> mp = Reminder.shiftsMap(ctx, sp, c, 45);
+        // read from yesterday too: a night shift that began yesterday and is still running belongs on today's row
+        Calendar from = (Calendar) c.clone();
+        from.add(Calendar.DAY_OF_MONTH, -1);
+        // only the roster on screen: the widget used to draw every hospital on the phone, so a shift that belongs
+        // to another roster showed up in it
+        Map<String, List<int[]>> mp = Reminder.shiftsMap(ctx, sp, from, 46, DataLayer.onScreenMask(sp));
         return new Data(false, rows(mp, c, c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)));
     }
 
@@ -185,7 +190,8 @@ public class ShiftWidget extends AppWidgetProvider {
         int labelColor = UiKit.contrast(muted, card) >= 4.5 ? muted : txt;
         boolean twoLines = layout != R.layout.widget;
         rv.setInt(R.id.w_bg, "setColorFilter", bg);
-        rv.setTextColor(R.id.w_title, accent);
+        // the app name is not data, but it still has to be readable: the accent fell under 4.5:1 on four light themes
+        rv.setTextColor(R.id.w_title, UiKit.contrast(accent, bg) >= 4.5 ? accent : txt);
         for (int i = 0; i < 3; i++) {
             int[] ids = ROWS[i];
             Day day = d.days[i];
@@ -229,7 +235,7 @@ public class ShiftWidget extends AppWidgetProvider {
                     shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ")
                             .append(clockMin(ShiftStore.START_MIN[x[0]])).append(" - ").append(clockMin(ShiftStore.END_MIN[x[0]]));
                 }
-                hosps.add(Reminder.hname(sp, x[1]));
+                hosps.add(Reminder.hname(ctx, sp, x[1]));
             }
             String hosp = join(hosps);
             if (twoLines) {
