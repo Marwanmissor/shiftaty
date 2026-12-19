@@ -72,8 +72,8 @@
   <string name="ten_mis_share_head">"Missions and permits, %1$s"</string>
   <string name="ten_rev_title">"Review before month end"</string>
   <string name="ten_rev_deduct">"Deducted without a note"</string>
-  <string name="ten_rev_clash">"Two shifts overlap"</string>
   <string name="ten_rev_absent">"Absence"</string>
   <string name="ten_rev_none">"Everything looks fine"</string>
   <string name="ten_rev_line">"%1$s, %2$s"</string>
+  <string name="ten_rev_clash_at">"Two overlapping shifts · %1$s"</string>
 </resources>

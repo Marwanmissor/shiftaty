@@ -223,6 +223,12 @@ final class TeamScreen {
             ym = shiftMonth(ym, delta);
             dayCount = TeamExport.days(ym);
             hl = -1;
+            // a proposal and an undo belong to the month they were made in: the bar stayed on the new month and
+            // «طبّق» then wrote the other month's cells while he was looking at this one
+            preview = null;
+            previewCodes.clear();
+            changed.clear();
+            undo.clear();
             load();
             rebuild();
         });
@@ -558,11 +564,22 @@ final class TeamScreen {
         if (s != null && s.active) {
             TextView off = textBtn(R.string.team_staff_deactivate, RED);
             off.setOnClickListener(v -> {
-                try { store.deactivateStaff(s.id); } catch (RuntimeException e) { toast(R.string.team_save_failed); }
+                h[0].dismiss();
+                confirm(R.string.team_staff_deactivate_q, () -> {
+                    try { store.setActive(s.id, false); } catch (RuntimeException e) { toast(R.string.team_save_failed); }
+                    staffSheet();
+                });
+            });
+            acts.addView(off);
+        } else if (s != null) {
+            // she keeps her history: the button that hid her is the one that brings her back
+            TextView back = textBtn(R.string.team_staff_restore, UiKit.ACC);
+            back.setOnClickListener(v -> {
+                try { store.setActive(s.id, true); } catch (RuntimeException e) { toast(R.string.team_save_failed); }
                 h[0].dismiss();
                 staffSheet();
             });
-            acts.addView(off);
+            acts.addView(back);
         }
         TextView cancel = textBtn(R.string.team_cancel, UiKit.MUTED);
         cancel.setOnClickListener(v -> { h[0].dismiss(); staffSheet(); });
@@ -992,9 +1009,9 @@ final class TeamScreen {
                 if ("xlsx".equals(kind)) {
                     TeamExport.writeXlsx(os, tn, TeamExport.rows(month0, st, mon, Loc.s(R.string.team_col_name)));
                 } else if ("pdf".equals(kind)) {
-                    TeamExport.writePdf(os, tn, month0, st, mon);
+                    TeamExport.writePdf(os, tn, month0, st, mon, TeamExport.logo(a, team.id));
                 } else {
-                    TeamExport.writePng(os, tn, month0, st, mon);
+                    TeamExport.writePng(os, tn, month0, st, mon, TeamExport.logo(a, team.id));
                 }
             } catch (Exception e) {
                 f.delete();

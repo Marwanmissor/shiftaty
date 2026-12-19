@@ -72,7 +72,7 @@ public class TeamStoreTest {
     }
 
     @Test public void deactivatedStaffStayListedButInactive() {
-        db.deactivateStaff(b);
+        db.setActive(b, false);
         List<TeamStore.Staff> staff = db.staff(team);
         assertEquals(2, staff.size());
         assertFalse(staff.get(1).active);
