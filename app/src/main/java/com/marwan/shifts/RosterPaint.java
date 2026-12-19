@@ -27,6 +27,8 @@ final class RosterPaint {
     /** One hospital's card. */
     static final class Card {
         String name;
+        /** The work type beside the name, or null when the record has none worth showing. */
+        String type;
         int color;
         Attendance at;
     }
@@ -75,6 +77,7 @@ final class RosterPaint {
         for (int h : a.hids()) {
             Card cd = new Card();
             cd.name = a.hospName(h);
+            cd.type = a.typeTag(h);
             cd.color = a.hospColor(h);
             cd.at = Attendance.of(g, h, a.target(h));
             m.cards.add(cd);
@@ -215,6 +218,33 @@ final class RosterPaint {
         text(cv, p, label, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 - 4 * u, Math.min(13 * u, (y1 - y0) * 0.6f));
     }
 
+    /**
+     * The card's name with its work type as a small tag beside it. The name gives up width to the tag rather than
+     * running under it, and the pair stays centred as one line, so a long name and a tag always fit the card.
+     */
+    private static void nameWithTag(Canvas cv, Paint p, Card c, float cx, float cy, float cw, float u) {
+        String name = Extras.latinDigits(c.name), tag = Extras.latinDigits(c.type);
+        float tagSize = 7f * u, nameSize = 12 * u;
+        p.setTextSize(tagSize);
+        float tagW = p.measureText(tag) + 10 * u, tagH = tagSize + 5 * u;
+        float avail = Math.max(cw * 0.5f, cw - tagW - 5 * u);
+        p.setTextSize(nameSize);
+        while (p.measureText(name) > avail && nameSize > 4) { nameSize -= 0.5f; p.setTextSize(nameSize); }
+        float nameW = p.measureText(name), gap = 4 * u, total = nameW + gap + tagW;
+        // the name first and the tag after it in the reading direction, the pair centred on the card
+        float nx = Loc.rtl ? cx + total / 2 - nameW : cx - total / 2;
+        float tx = Loc.rtl ? nx - gap - tagW : nx + nameW + gap;
+        p.setTextAlign(Paint.Align.LEFT); p.setTextSize(nameSize);
+        p.setFakeBoldText(true); p.setColor(0xFF374151);
+        cv.drawText(name, nx, cy + nameSize * 0.35f, p);
+        RectF tr = new RectF(tx, cy - tagH / 2, tx + tagW, cy + tagH / 2);
+        p.setStyle(Paint.Style.FILL); p.setColor(mix(c.color, 0.78f));
+        cv.drawRoundRect(tr, 3 * u, 3 * u, p);
+        p.setTextAlign(Paint.Align.CENTER); p.setTextSize(tagSize); p.setColor(deep(c.color));
+        cv.drawText(tag, tr.centerX(), cy + tagSize * 0.35f, p);
+        p.setTextAlign(Paint.Align.CENTER);
+    }
+
     private static void drawCard(Canvas cv, Paint p, Card c, float x0, float y0, float w, float h, float u, boolean wishes) {
         float x1 = x0 + w;
         RectF rf = new RectF(x0, y0, x1, y0 + h);
@@ -227,7 +257,8 @@ final class RosterPaint {
         float cx = (x0 + x1) / 2, cw = w - 10 * u;
         p.setTextAlign(Paint.Align.CENTER);
         p.setFakeBoldText(true); p.setColor(0xFF374151);
-        text(cv, p, c.name, cx, y0 + 16 * u, cw, 12 * u);
+        if (c.type == null) text(cv, p, c.name, cx, y0 + 16 * u, cw, 12 * u);
+        else nameWithTag(cv, p, c, cx, y0 + 16 * u, cw, u);
         // roster over target as one big figure; with no target there is no slash, only the roster
         String big = at.target.isSet() ? DataLayer.unitNum(at.roster) + " / " + DataLayer.unitNum(at.target.value())
                 : DataLayer.unitNum(at.roster);

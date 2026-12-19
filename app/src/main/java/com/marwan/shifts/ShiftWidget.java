@@ -229,7 +229,7 @@ public class ShiftWidget extends AppWidgetProvider {
                     shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ")
                             .append(clockMin(ShiftStore.START_MIN[x[0]])).append(" - ").append(clockMin(ShiftStore.END_MIN[x[0]]));
                 }
-                hosps.add(Reminder.hname(sp, x[1]));
+                hosps.add(Reminder.hname(ctx, sp, x[1]));
             }
             String hosp = join(hosps);
             if (twoLines) {

@@ -29,9 +29,13 @@ public class Reminder extends BroadcastReceiver {
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("shifts", Context.MODE_PRIVATE); }
 
-    static String hname(SharedPreferences sp, int h) {
-        String n = sp.getString("h" + h, "");
-        return n.trim().length() > 0 ? n : Loc.s(R.string.s18) + MainActivity.ar(h + 1);
+    /**
+     * The name of a record in a notification or on the widget, read through the same rule the screens use: a work
+     * track is its hospital's name and then its own, and it used to fall through to «مستشفى ٦» here because a track
+     * has no name key of its own.
+     */
+    static String hname(Context ctx, SharedPreferences sp, int h) {
+        return DataLayer.recordName(ctx.getResources(), sp, h);
     }
 
     static List<int[]> shifts(Context ctx, SharedPreferences sp, String key) {
@@ -474,7 +478,7 @@ public class Reminder extends BroadcastReceiver {
             // the shift by its name; the line already carries its start on the clock, and no length is shown (C-7, rule 1)
             String shiftName = Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind];
             String title = off == 12 ? Loc.s(R.string.s251) : Loc.s(R.string.pre_1h);
-            String text = Loc.f(R.string.k69, shiftName, hname(sp, h), whenWord(now, key), hourWord(ShiftStore.START_MIN[kind]));
+            String text = Loc.f(R.string.k69, shiftName, hname(ctx, sp, h), whenWord(now, key), hourWord(ShiftStore.START_MIN[kind]));
             notifyMsg(ctx, "pre", Loc.s(R.string.k70), (int) (in.getLongExtra("start", 0L) / 3600000L % 200000L) * 100 + h * 10 + 1, title, text, false);
             return;
         }
@@ -512,7 +516,7 @@ public class Reminder extends BroadcastReceiver {
             if (!MainActivity.off(x[0]) && x.length > 2 && ShiftStore.noWork(x[2])) continue;
             if (sb.length() > 0) sb.append(" + ");
             if (MainActivity.off(x[0])) sb.append(MainActivity.KIND_NAME[x[0]]);
-            else { work = true; sb.append(MainActivity.KIND_NAME[x[0]]).append(" - ").append(hname(sp, x[1])); }
+            else { work = true; sb.append(MainActivity.KIND_NAME[x[0]]).append(" - ").append(hname(ctx, sp, x[1])); }
         }
         if (!work) return;
         notifyMsg(ctx, "remind", Loc.s(R.string.k74), 77, Loc.s(R.string.k75), sb.toString(), false);
