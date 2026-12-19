@@ -32,12 +32,13 @@ public class ExportShotTest {
     @Test public void rendersTheThreeExports() throws Exception {
         MainActivity a = ShotTest.open("ar", 0, true);
         // his own two targets in hours at a 12-hour unit: 17 and 21 shifts
-        a.sp.edit().putInt("htl_0", 204).putInt("htl_1", 252).commit();
+        a.sp.edit().putInt("htl_0", 180).putInt("htl_1", 204).commit();
         // the wishes roster first, then the actual one, so both exports have their own month
         a.reqMode = true;
         ShotTest.seed(a);
         a.reqMode = false;
         ShotTest.seed(a);
+        for (int h : a.hids()) System.out.println("CARD " + h + " " + a.hospName(h) + " target=" + a.target(h).value() + " unit=" + a.unitOf(h));
         // the month report PDF: off-device the framework has no PDF writer, so the same Doc drawing calls go
         // onto one bitmap per page, which is what the PDF would print
         Extras.pdfShots = new java.util.ArrayList<>();
