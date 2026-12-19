@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="quran_title">"Quran"</string>
+  <string name="quran_sub">"Tanzil text, copied unchanged"</string>
+  <string name="quran_credit">"Text: Tanzil Project, unchanged"</string>
+  <string name="quran_link">"tanzil.net"</string>
+  <string name="quran_back">"All surahs"</string>
+  <string name="quran_missing">"The Quran text is missing from this copy of the app. Reinstall it."</string>
+  <string name="quran_surah">"Surah %1$s"</string>
+  <string name="quran_count_one">"1 ayah"</string>
+  <string name="quran_count_two">"2 ayahs"</string>
+  <string name="quran_count_few">"%1$s ayahs"</string>
+  <string name="quran_count_many">"%1$s ayahs"</string>
+  <string name="tools_sec_quran">"Worship"</string>
+  <string name="tools_quran">"Quran"</string>
+  <string name="tools_quran_sub">"Read, and pick up where you stopped"</string>
+  <string name="tools_tasbih">"Tasbih"</string>
+  <string name="tools_tasbih_sub">"A counter for dhikr"</string>
+  <string name="about_title">"About"</string>
+  <string name="about_row_sub">"Where the Quran text comes from, and what uses the internet"</string>
+  <string name="about_offline">"Your roster and your shifts are stored on this phone and work with no internet. Prayer times and the update check are the two things that use the internet."</string>
+  <string name="about_quran">"Quran text: Tanzil Project, copied unchanged, with a link to tanzil.net"</string>
+</resources>

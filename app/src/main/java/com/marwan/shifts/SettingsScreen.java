@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -330,6 +331,13 @@ class SettingsScreen {
 
         c.addView(sheetRow(Loc.s(R.string.st_row_backup), Loc.s(R.string.st_backup_sub), chevron(),
                 () -> openPage(PAGE_BACKUP)));
+
+        c.addView(rowLine());
+
+        // what the app is, where the Quran text comes from, and the one honest line about the internet: the
+        // roster is offline, prayer times and the update check are not
+        c.addView(sheetRow(Loc.s(R.string.about_title), Loc.s(R.string.about_row_sub), chevron(),
+                this::aboutDialog));
 
         root.addView(c, fullLp());
         root.addView(updateCard(), fullLp());
@@ -1282,5 +1290,45 @@ final String txt = e.toString();
         auto.addView(pick, pl);
         auto.addView(a.note(Loc.s(R.string.folder_note)));
         root.addView(auto, fullLp());
+    }
+
+    /**
+     * The About sheet. It carries the two things a person reading it needs to be told plainly: the Quran text is
+     * Tanzil's, copied unchanged, with the link their terms ask for; and the app is offline for the roster while
+     * prayer times and the update check use the internet. No screen in the app may claim it is fully offline.
+     */
+    void aboutDialog() { a.styled(aboutView()).show(); }
+
+    /** The About sheet's contents, as one view, so the render test can draw it without a window. */
+    LinearLayout aboutView() {
+        LinearLayout box = a.dialogBox();
+        box.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = txt(Loc.s(R.string.about_title), UiKit.T_TITLE, UiKit.TXT, true);
+        t.setTypeface(Fonts.title());
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        head.addView(txt(a.ver(), UiKit.T_MICRO, UiKit.MUTED, false));
+        box.addView(head);
+
+        TextView off = txt(Loc.s(R.string.about_offline), UiKit.T_SMALL, UiKit.TXT, false);
+        off.setPadding(0, dp(10), 0, 0);
+        off.setLineSpacing(dp(3), 1f);
+        box.addView(off);
+
+        TextView q = txt(Loc.s(R.string.about_quran), UiKit.T_SMALL, UiKit.MUTED, false);
+        q.setPadding(0, dp(10), 0, 0);
+        q.setLineSpacing(dp(3), 1f);
+        box.addView(q);
+
+        TextView link = a.pill(Loc.s(R.string.quran_link), UiKit.ACC, false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.topMargin = dp(10);
+        link.setOnClickListener(v -> {
+            try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://tanzil.net/"))); }
+            catch (Exception ignored) {}
+        });
+        box.addView(link, lp);
+        return box;
     }
 }
