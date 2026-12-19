@@ -97,7 +97,7 @@
   <string name="k39">"N / D / ٢٤ / AC-BC"</string>
   <string name="k40">"ويكند شغال (جمعة / سبت)"</string>
   <string name="k41">"أطول سلسلة شيفتات (أيام)"</string>
-  <string name="k42">"أيام Off / إجازة / غياب"</string>
+  <string name="k42">"أيام %1$s / %2$s / %3$s"</string>
   <string name="k44">"حضرت"</string>
   <string name="k45">"المستحقات (ج)"</string>
   <string name="k46">"الإجمالي"</string>
@@ -547,6 +547,7 @@
   <string name="word_leave">"إجازة"</string>
   <string name="word_absent">"غياب"</string>
   <string name="word_off">"راحة"</string>
+  <string name="no_time_recorded">"مفيش وقت مسجّل"</string>
   <string name="mode_actual">"الفعلي"</string>
   <string name="mode_plan">"المخطط"</string>
   <string name="exact_row">"اسمح بالمنبهات الدقيقة"</string>

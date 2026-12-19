@@ -97,7 +97,7 @@
   <string name="k39">"Night / Day / 24 / AC-BC"</string>
   <string name="k40">"Weekend shifts (Fri / Sat)"</string>
   <string name="k41">"Longest shift streak (days)"</string>
-  <string name="k42">"Days off / leave / absent"</string>
+  <string name="k42">"Days %1$s / %2$s / %3$s"</string>
   <string name="k44">"Attended"</string>
   <string name="k45">"Earnings (EGP)"</string>
   <string name="k46">"Total"</string>
@@ -547,6 +547,7 @@
   <string name="word_leave">"Leave"</string>
   <string name="word_absent">"Absence"</string>
   <string name="word_off">"Off"</string>
+  <string name="no_time_recorded">"No time recorded"</string>
   <string name="mode_actual">"Actual"</string>
   <string name="mode_plan">"Planned"</string>
   <string name="exact_row">"Allow exact alarms"</string>
