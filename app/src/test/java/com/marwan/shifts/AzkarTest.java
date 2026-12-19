@@ -76,6 +76,15 @@ public class AzkarTest {
         }
     }
 
+    /** The three characters the Word file lost are repaired in the asset itself, not only in the reader. */
+    @Test public void theAssetItselfCarriesNoLostGlyph() throws Exception {
+        String raw = asset();
+        assertFalse("the asset still holds a lost honorific: \u00d7", raw.contains("\u00d7"));
+        assertFalse("the asset still holds a lost companion honorific: ^", raw.contains("^"));
+        assertFalse("the asset still holds a lost muqatta'at: %", raw.contains("%"));
+        assertTrue("and the repair is really in there", raw.contains("\u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645"));
+    }
+
     @Test public void theFirstDhikrReadsAsTheBookPrintsIt() throws Exception {
         List<Azkar.Chapter> ch = Azkar.chapters(asset());
         Azkar.Entry first = ch.get(0).items.get(0);
