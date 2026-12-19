@@ -1,0 +1,52 @@
+package com.marwan.shifts;
+
+import org.junit.Test;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+/** The statistics screen after «تفاصيل الدورة» came out, in both languages, so the gap can be looked at. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class StatsShotTest {
+
+    /** The block is gone, and the four counts it alone carried are in the attendance card instead. */
+    @Test public void theCycleDetailsBlockIsGoneAndItsShiftCountsMoved() {
+        MainActivity a = ShotTest.open("ar-rEG", UiKit.THEME_LIGHT, true);
+        ShotTest.seed(a);
+        ShotTest.seedTargets(a);
+        a.tab = 2;
+        a.render();
+        StringBuilder all = new StringBuilder();
+        collect(a.getWindow().getDecorView(), all);
+        String screen = all.toString();
+        assertFalse("«تفاصيل الدورة» is gone", screen.contains("تفاصيل الدورة"));
+        assertTrue("the shift-type counts are in the attendance card", screen.contains("AC / BC"));
+        assertFalse("the weekend line went with it", screen.contains("ويكند"));
+        assertFalse("and the longest chain went with it", screen.contains("أطول سلسلة"));
+    }
+
+    static void collect(android.view.View v, StringBuilder out) {
+        if (v instanceof android.widget.TextView) out.append(((android.widget.TextView) v).getText()).append('\n');
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
+    }
+
+    @Test public void theStatisticsScreen() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            MainActivity a = ShotTest.open(loc, UiKit.THEME_LIGHT, true);
+            ShotTest.seed(a);
+            ShotTest.seedPrev(a);
+            ShotTest.seedTargets(a);
+            a.tab = 2;
+            a.render();
+            ShotTest.shot(a, "stats-" + (loc.startsWith("ar") ? "ar" : "en"));
+        }
+    }
+}

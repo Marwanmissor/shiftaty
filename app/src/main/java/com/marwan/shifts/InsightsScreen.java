@@ -163,13 +163,19 @@ class InsightsScreen extends Screen {
 
         // shift types, weekend, streak ...
         LinearLayout sc = a.card(0);
-        sc.addView(a.label(Loc.s(R.string.s205)));
-        a.ex.statsInto(sc, s);
+        // «تفاصيل الدورة» used to sit here: ten chips, a weekend line, a longest-chain line, a line per hospital and
+        // the attendance breakdown. The per-hospital figures are in the targets card above and the breakdown is the
+        // card below, so the block only repeated them; the four counts it alone carried moved into that card.
         root.addView(sc);
 
         // attendance log
         LinearLayout lc = a.card(0);
         lc.addView(a.tv(Loc.s(R.string.s212), 13, MainActivity.MUTED, true));
+        // the one thing the removed block alone carried: how many of each shift type he worked this period
+        lc.addView(a.tv(MainActivity.ar(s.nightC) + " " + Loc.s(R.string.k16) + "  ·  "
+                + MainActivity.ar(s.dayC) + " " + Loc.s(R.string.k17) + "  ·  "
+                + MainActivity.ar(s.xC) + " " + Loc.s(R.string.k18) + "  ·  "
+                + MainActivity.ar(s.mixC) + " AC / BC", 12, MainActivity.MUTED, false));
         for (int rowI = 0; rowI < 2; rowI++) {
             LinearLayout lr = new LinearLayout(a);
             lr.setPadding(0, dp(rowI == 0 ? 10 : 6), 0, 0);

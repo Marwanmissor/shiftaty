@@ -60,7 +60,6 @@
   <string name="k16">"Night"</string>
   <string name="k17">"D"</string>
   <string name="k18">"X"</string>
-  <string name="k19">"Work days"</string>
   <string name="lang_label">"Language"</string>
   <string name="lang_ar">"العربية"</string>
   <string name="lang_en">"English"</string>
@@ -79,12 +78,7 @@
   <string name="cmp_avg">"Average shifts per cycle"</string>
   <string name="cmp_top">"Most used hospital"</string>
   <string name="cmp_leave">"Leave / absence"</string>
-  <string name="k20s">"Scheduled"</string>
   <string name="k20">"Rostered"</string>
-  <string name="k21">"Days off"</string>
-  <string name="k22">"Leave days"</string>
-  <string name="k23">"Absent days"</string>
-  <string name="k24">"Weekend shifts"</string>
   <string name="k25">"Approved"</string>
   <string name="k26">"Not approved"</string>
   <string name="k27">"%1$s%%"</string>
@@ -269,18 +263,8 @@
   <string name="s96">" items). Continue?"</string>
   <string name="s97">"Restore"</string>
   <string name="s99">"Data restored ✓"</string>
-  <string name="s100">"No shifts in the actual roster for this cycle yet."</string>
-  <string name="s105">"🗓 Weekend: Fri "</string>
-  <string name="s106">" • Sat "</string>
-  <string name="s107">"🔥 Longest run of shifts: "</string>
-  <string name="s108">" days"</string>
   <string name="s109">" days"</string>
   <string name="s110">"By hospital"</string>
-  <string name="s112">"Attendance: early "</string>
-  <string name="s113">" • late "</string>
-  <string name="s114">" • deducted "</string>
-  <string name="s116">" • leave "</string>
-  <string name="s117">" • absent "</string>
   <string name="s120">"🔍 Wishes vs actual roster"</string>
   <string name="s121">"No shift"</string>
   <string name="s122">"No wishes saved for this cycle."</string>
@@ -358,7 +342,6 @@
   <string name="s199">"Stats"</string>
   <string name="s200">"No shifts in this cycle yet"</string>
   <string name="s201">"Shifts attended each week"</string>
-  <string name="s205">"Cycle details"</string>
   <string name="s212">"Attendance log for the cycle"</string>
   <string name="s214">"Close"</string>
   <string name="s213">"Couldn't move your data to the new storage. Your old data is intact and untouched. Reinstall the previous version and send this error:\n\n"</string>
