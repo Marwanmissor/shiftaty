@@ -637,7 +637,7 @@ class Extras {
         }
         void footer() {
             p.setStyle(Paint.Style.FILL); p.setFakeBoldText(false); p.setColor(0xFF9CA3AF); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(8);
-            cv.drawText(Loc.s(R.string.s164) + no, W / 2, H - 18, p);
+            cv.drawText(Loc.s(R.string.s164) + MainActivity.ar(no), W / 2, H - 18, p);
         }
         void ensure(float h) { if (y + h > H - m - 6) page(); }
         void text(String t, float size, int color, boolean bold, Paint.Align al, float gapAfter) {
@@ -676,7 +676,7 @@ class Extras {
             St s = stats();
             Doc D = new Doc(); D.page();
             Calendar ps = a.periodStart();
-            String title =Loc.f(R.string.k33, MainActivity.MONTHS[ps.get(Calendar.MONTH)], ps.get(Calendar.YEAR));
+            String title =Loc.f(R.string.k33, MainActivity.MONTHS[ps.get(Calendar.MONTH)], MainActivity.ar(ps.get(Calendar.YEAR)));
             D.text(title, 22, 0xFF101828, true, Paint.Align.CENTER, 2);
             D.text(periodLabel().replace(MainActivity.arrow(), Loc.s(R.string.s166)).replace("→", Loc.s(R.string.s166)), 10, 0xFF6B7280, false, Paint.Align.CENTER, 8);
             float bw = 120f / Math.max(1, a.hids().size());
@@ -684,10 +684,10 @@ class Extras {
             D.y += 16;
             float[] sw = {0.6f, 0.4f};
             D.text(Loc.s(R.string.s167), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
-            D.row(new String[]{Loc.s(R.string.k39), s.nightC + " / " + s.dayC + " / " + s.xC + " / " + s.mixC}, sw, 20, 0, 0xFF111827, false);
-            D.row(new String[]{Loc.s(R.string.k40), s.fri + " / " + s.sat}, sw, 20, 0, 0xFF111827, false);
-            D.row(new String[]{Loc.s(R.string.k41), String.valueOf(s.streak)}, sw, 20, 0, 0xFF111827, false);
-            D.row(new String[]{Loc.s(R.string.k42), s.off + " / " + s.leave + " / " + s.absent}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.s(R.string.k39), MainActivity.ar(s.nightC) + " / " + MainActivity.ar(s.dayC) + " / " + MainActivity.ar(s.xC) + " / " + MainActivity.ar(s.mixC)}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.s(R.string.k40), MainActivity.ar(s.fri) + " / " + MainActivity.ar(s.sat)}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.s(R.string.k41), MainActivity.ar(s.streak)}, sw, 20, 0, 0xFF111827, false);
+            D.row(new String[]{Loc.s(R.string.k42), MainActivity.ar(s.off) + " / " + MainActivity.ar(s.leave) + " / " + MainActivity.ar(s.absent)}, sw, 20, 0, 0xFF111827, false);
             D.y += 10;
             boolean money = hasRates();
             D.text(Loc.s(R.string.s110), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
@@ -697,7 +697,7 @@ class Extras {
             D.row(hh, hw, 22, 0xFFF3F4F6, 0xFF374151, true);
             double totPlan = 0;
             for (int h : a.hids()) {
-                String plan = latinDigits(a.duNumAt(s.hh[h], h)), done = latinDigits(a.duNumAt(s.hd[h], h));
+                String plan = a.duNumAt(s.hh[h], h), done = a.duNumAt(s.hd[h], h);
                 String[] r = money ? new String[]{a.hospName(h), plan, done, money2(pay(s.hh[h], h))}
                     : new String[]{a.hospName(h), plan, done};
                 D.row(r, hw, 22, a.mix(a.hospColor(h), 0.85f), 0xFF111827, false);
@@ -709,17 +709,17 @@ class Extras {
             D.text(Loc.s(R.string.s168), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
             float[] q3 = {1f / 3f, 1f / 3f, 1f / 3f};
             D.row(new String[]{Loc.s(R.string.k47),Loc.s(R.string.k48),Loc.s(R.string.k49)}, q3, 20, 0xFFF3F4F6, 0xFF374151, true);
-            D.row(new String[]{en(s.stc[0]), en(s.stc[1]), en(s.stc[2])}, q3, 22, 0, 0xFF111827, true);
+            D.row(new String[]{MainActivity.ar(s.stc[0]), MainActivity.ar(s.stc[1]), MainActivity.ar(s.stc[2])}, q3, 22, 0, 0xFF111827, true);
             float[] q2 = {0.5f, 0.5f};
             D.row(new String[]{Loc.s(R.string.k51),Loc.s(R.string.k52)}, q2, 20, 0xFFF3F4F6, 0xFF374151, true);
-            D.row(new String[]{en(s.stc[3]), en(s.stc[4])}, q2, 22, 0, 0xFF111827, true);
+            D.row(new String[]{MainActivity.ar(s.stc[3]), MainActivity.ar(s.stc[4])}, q2, 22, 0, 0xFF111827, true);
             D.y += 10;
             float[] lw = {0.28f, 0.24f, 0.14f, 0.34f};
-            D.text(Loc.s(R.string.s169) + s.lates.size() + ")", 13, 0xFFB45309, true, Paint.Align.RIGHT, 2);
+            D.text(Loc.s(R.string.s169) + MainActivity.ar(s.lates.size()) + ")", 13, 0xFFB45309, true, Paint.Align.RIGHT, 2);
             if (s.lates.isEmpty()) D.text(Loc.s(R.string.s170), 10, 0xFF6B7280, false, Paint.Align.RIGHT, 2);
             else { D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k55)}, lw, 20, 0xFFFEF3C7, 0xFF78350F, true); for (String[] r : s.lates) D.row(new String[]{r[0], r[1], r[2], r[4]}, lw, 20, 0, 0xFF111827, false); }
             D.y += 10;
-            D.text(Loc.s(R.string.s171) + s.deds.size() + ")", 13, 0xFFB91C1C, true, Paint.Align.RIGHT, 2);
+            D.text(Loc.s(R.string.s171) + MainActivity.ar(s.deds.size()) + ")", 13, 0xFFB91C1C, true, Paint.Align.RIGHT, 2);
             if (s.deds.isEmpty()) D.text(Loc.s(R.string.s172), 10, 0xFF6B7280, false, Paint.Align.RIGHT, 2);
             else { D.row(new String[]{Loc.s(R.string.k53),Loc.s(R.string.k12),Loc.s(R.string.k54),Loc.s(R.string.k56)}, lw, 20, 0xFFFEE2E2, 0xFF7F1D1D, true); for (String[] r : s.deds) D.row(new String[]{r[0], r[1], r[2], r[4]}, lw, 20, 0, 0xFF111827, false); }
             D.y += 10;
@@ -733,7 +733,7 @@ class Extras {
             return f;
         }
     }
-    String money2(double v) { return String.valueOf(Math.round(v)); }
+    String money2(double v) { return MainActivity.ar((int) Math.round(v)); }
 
     // ---------- story ----------
     Calendar weekStart(int off) {
@@ -777,7 +777,7 @@ class Extras {
         p.setColor(MainActivity.TXT); p.setFakeBoldText(true);
         a.fitText(cv, p, req ? Loc.s(R.string.s174) : Loc.s(R.string.s175), W / 2, 245, 800, 54);
         p.setColor(MainActivity.MUTED); p.setFakeBoldText(false);
-        a.fitText(cv, p, ws.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[ws.get(Calendar.MONTH)] + MainActivity.arrow() + we.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[we.get(Calendar.MONTH)], W / 2, 315, 800, 38);
+        a.fitText(cv, p, MainActivity.ar(ws.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ws.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(we.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[we.get(Calendar.MONTH)], W / 2, 315, 800, 38);
         Calendar td = a.today();
         // the day name leads the row in the app's own reading direction: on the right in Arabic, on the left in
         // English, with the shift cards filling the rest
@@ -800,7 +800,7 @@ class Extras {
             float dx = rtl ? W - 60 - 130 : 60 + 130;
             a.fitText(cv, p, MainActivity.DAYS[i], dx, top + 68, 230, 52);
             p.setFakeBoldText(false); p.setColor(MainActivity.MUTED);
-            a.fitText(cv, p, c.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)], dx, top + 125, 230, 34);
+            a.fitText(cv, p, MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)], dx, top + 125, 230, 34);
             float ax0 = rtl ? 90 : 60 + 270, ax1 = rtl ? W - 60 - 270 : W - 90;
             int n = l.size();
             if (n == 0) {
