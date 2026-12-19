@@ -395,7 +395,6 @@
   <string name="s281">"الجدول"</string>
   <string name="s282">"الفلوس والإجازات"</string>
   <string name="s283">"مشاركة"</string>
-  <string name="s284">"التطبيق"</string>
   <string name="s285">"٫"</string>
   <string name="s286">" (مقفول)"</string>
   <string name="ics_title">"ضيف للتقويم"</string>
@@ -605,4 +604,6 @@
   <string name="sb_hospitals">"المستشفيات"</string>
   <string name="sb_add">"إضافة"</string>
   <string name="sb_palette">"لون المستشفى المحدد في الروستر"</string>
+  <string name="tools_sec_app">"التطبيق"</string>
+  <string name="tools_sec_backup">"النسخ والمظهر"</string>
 </resources>
