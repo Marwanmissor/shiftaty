@@ -68,6 +68,10 @@ public class AzkarTest {
                 assertFalse("dhikr " + e.n + " carries an empty marker: " + e.text, e.text.contains("()"));
                 assertFalse("reference " + e.n + " carries an empty marker: " + e.ref, e.ref.contains("()"));
                 assertFalse("dhikr " + e.n + " carries markup in its reference: " + e.ref, e.ref.contains("<w:"));
+                assertFalse("dhikr " + e.n + " carries a lost glyph: " + e.text,
+                        e.text.contains("\u00d7") || e.text.contains("^") || e.text.contains("%"));
+                assertFalse("reference " + e.n + " carries a lost glyph: " + e.ref,
+                        e.ref.contains("\u00d7") || e.ref.contains("^") || e.ref.contains("%"));
             }
         }
     }

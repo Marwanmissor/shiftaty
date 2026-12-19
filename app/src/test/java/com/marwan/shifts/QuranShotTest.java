@@ -44,6 +44,10 @@ public class QuranShotTest {
             a.sp.edit().putString(Quran.POS_KEY, Quran.store(2, 255)).commit();
             sheet(new QuranReader(a).build(), "quran-ayah-" + lang + ".png", true);
 
+            // the end of the longest surah: the same case, on the other reader
+            a.sp.edit().putString(Quran.POS_KEY, Quran.store(2, 286)).commit();
+            sheet(new QuranReader(a).build(), "quran-end-" + lang + ".png", true);
+
             sheet(new SettingsScreen(a).aboutView(), "quran-about-" + lang + ".png", true);
         }
     }
@@ -58,6 +62,11 @@ public class QuranShotTest {
             // the first chapter, from its first dhikr, as the book prints it
             a.sp.edit().putString(Azkar.POS_KEY, Azkar.store(1, 0)).commit();
             sheet(new AzkarReader(a).build(), "azkar-dhikr-" + lang + ".png", true);
+
+            // the end of a long chapter, where the last line has to come to rest clear of the credit:
+            // this is the case that used to run under the footer and be cut in half
+            a.sp.edit().putString(Azkar.POS_KEY, Azkar.store(28, 12)).commit();
+            sheet(new AzkarReader(a).build(), "azkar-end-" + lang + ".png", true);
 
             sheet(new SettingsScreen(a).aboutView(), "azkar-about-" + lang + ".png", true);
         }
