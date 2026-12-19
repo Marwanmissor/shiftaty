@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="azkar_title">"الأذكار"</string>
+  <string name="azkar_sub">"حصن المسلم، كما هو"</string>
+  <string name="azkar_credit">"حصن المسلم — الشيخ سعيد بن علي بن وهف القحطاني. المصدر: موقع دار الإسلام"</string>
+  <string name="azkar_link">"islamhouse.com"</string>
+  <string name="azkar_back">"كل الفصول"</string>
+  <string name="azkar_missing">"نص الأذكار مش موجود في النسخة دي من التطبيق. ثبّته تاني."</string>
+  <string name="azkar_chapter">"فصل %1$s"</string>
+  <string name="azkar_count_one">"ذكر واحد"</string>
+  <string name="azkar_count_two">"ذكرين"</string>
+  <string name="azkar_count_few">"%1$s أذكار"</string>
+  <string name="azkar_count_many">"%1$s ذكر"</string>
+  <string name="tools_azkar">"الأذكار"</string>
+  <string name="tools_azkar_sub">"حصن المسلم، بتخريج الحديث"</string>
+  <string name="about_azkar">"الأذكار: حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني، النص زي ما هو، والمصدر موقع دار الإسلام (islamhouse.com). التطبيق مجاني، بلا إعلانات وبلا شراء؛ ولو اتقرر بيعه يوم، النص ده بيتشال لحد ما يتسوّى مع صاحب الحق."</string>
+</resources>

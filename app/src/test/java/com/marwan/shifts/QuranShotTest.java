@@ -48,6 +48,21 @@ public class QuranShotTest {
         }
     }
 
+    @Test public void rendersTheAzkarReader() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = ShotTest.open(loc, 0, true);
+            a.sp.edit().remove(Azkar.POS_KEY).commit();
+            sheet(new AzkarReader(a).build(), "azkar-list-" + lang + ".png", true);
+
+            // the first chapter, from its first dhikr, as the book prints it
+            a.sp.edit().putString(Azkar.POS_KEY, Azkar.store(1, 0)).commit();
+            sheet(new AzkarReader(a).build(), "azkar-dhikr-" + lang + ".png", true);
+
+            sheet(new SettingsScreen(a).aboutView(), "azkar-about-" + lang + ".png", true);
+        }
+    }
+
     /** The new Worship module at the foot of Tools, where the reader is reachable from. */
     @Test public void rendersTheToolsTile() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
