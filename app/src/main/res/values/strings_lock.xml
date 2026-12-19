@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="lock_row">"App lock"</string>
+  <string name="lock_on">"On, a PIN is asked for"</string>
+  <string name="lock_off">"Off"</string>
+  <string name="lock_title">"Enter your PIN"</string>
+  <string name="lock_sub">"The app is locked. Nothing in it can be seen until the PIN is in."</string>
+  <string name="lock_wrong">"Wrong PIN, try again"</string>
+  <string name="lock_choose">"Choose a PIN, four to six digits"</string>
+  <string name="lock_again">"Type it again"</string>
+  <string name="lock_next">"Next"</string>
+  <string name="lock_bad">"Four to six digits"</string>
+  <string name="lock_mismatch">"The two do not match, start again"</string>
+  <string name="lock_pin_hint">"PIN"</string>
+  <string name="lock_turn_off">"Turn the lock off: type the PIN"</string>
+  <string name="lock_turn_off_yes">"Turn it off"</string>
+</resources>

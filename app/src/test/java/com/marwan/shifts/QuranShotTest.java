@@ -72,6 +72,20 @@ public class QuranShotTest {
         }
     }
 
+    /** The lock over the whole app, in both languages. */
+    @Test public void rendersTheAppLock() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = ShotTest.open(loc, 1);
+            a.sp.edit().putString(AppLock.PIN, AppLock.store("4821", AppLock.newSalt(), 50000))
+                    .putInt(AppLock.LEN, 4).putBoolean(AppLock.ON, true).commit();
+            a.lock = new AppLock(a);
+            a.lock.show();
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            ShotTest.shot(a, "lock-" + lang);
+        }
+    }
+
     /** The new Worship module at the foot of Tools, where the reader is reachable from. */
     @Test public void rendersTheToolsTile() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {

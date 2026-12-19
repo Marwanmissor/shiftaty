@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="lock_row">"قفل التطبيق"</string>
+  <string name="lock_on">"شغّال، بيطلب رقم سري"</string>
+  <string name="lock_off">"مقفول"</string>
+  <string name="lock_title">"اكتب الرقم السري"</string>
+  <string name="lock_sub">"التطبيق مقفول. مش هيتفتح ولا حاجة فيه تبان غير بالرقم السري."</string>
+  <string name="lock_wrong">"الرقم غلط، جرّب تاني"</string>
+  <string name="lock_choose">"اختار رقم سري، من ٤ لـ ٦ أرقام"</string>
+  <string name="lock_again">"اكتبه تاني"</string>
+  <string name="lock_next">"اللي بعده"</string>
+  <string name="lock_bad">"من ٤ لـ ٦ أرقام"</string>
+  <string name="lock_mismatch">"الرقمين مش زي بعض، ابدأ تاني"</string>
+  <string name="lock_pin_hint">"الرقم السري"</string>
+  <string name="lock_turn_off">"تقفل القفل: اكتب الرقم السري"</string>
+  <string name="lock_turn_off_yes">"اقفله"</string>
+</resources>
