@@ -219,8 +219,13 @@ class SettingsScreen {
         col.setOrientation(LinearLayout.VERTICAL);
         String t = title == null ? Loc.s(R.string.sb_title) : title;
         col.addView(txt(t, UiKit.T_DISPLAY, UiKit.TXT, true));
-        if (title == null) col.addView(txt(Loc.f(R.string.sb_sub, Loc.arabicDigits(a.ver()), a.langLabel()), UiKit.T_MICRO, UiKit.MUTED, false));
-        if (title == null) col.addView(txt(Loc.f(R.string.sb_build, BuildConfig.GIT_HASH, BuildConfig.BUILD_DATE), UiKit.T_MICRO, UiKit.MUTED, false));
+        // the version as it is written on the release: 5.0.0-beta2. The digits are not turned into Arabic-Indic
+        // ones here, because a version is a name, not a count, and the conversion reordered its tail. The build
+        // number stays; the commit hash and the build clock belong in a bug report, not on a screen he shares.
+        // the version is a Latin run inside an Arabic line, so it is wrapped in an explicit left-to-right mark:
+        // without it the bidi pass prints «beta2-5.0.0» and the number reads backwards
+        if (title == null) col.addView(txt(Loc.f(R.string.sb_sub, "\u202A" + a.ver() + "\u202C", a.langLabel()), UiKit.T_MICRO, UiKit.MUTED, false));
+        if (title == null) col.addView(txt(Loc.f(R.string.sb_build, Loc.num(BuildConfig.VERSION_CODE)), UiKit.T_MICRO, UiKit.MUTED, false));
         row.addView(backButton(), new LinearLayout.LayoutParams(dp(32), dp(32)));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
         cl.setMarginStart(dp(10));
