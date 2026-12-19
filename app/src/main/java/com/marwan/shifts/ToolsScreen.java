@@ -30,10 +30,11 @@ class ToolsScreen extends Screen {
         root.addView(eyebrow(R.string.tools_s5, 5));
         delay = row(root, delay, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), UiKit.ACC, () -> a.exportDialog()),
                   tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), UiKit.ACC, () -> a.ex.icsExport()));
-        root.addView(eyebrow(R.string.s283, 6));
+        // the QR and the settings gear are not a share section: this one is the app itself
+        root.addView(eyebrow(R.string.tools_sec_app, 6));
         delay = row(root, delay, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), UiKit.ACC, () -> new ShareApp(a).open()),
                   tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), UiKit.ACC, () -> a.openSettings()));
-        root.addView(eyebrow(R.string.s284, 7));
+        root.addView(eyebrow(R.string.tools_sec_backup, 7));
         row(root, delay, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), UiKit.ACC, () -> a.backup()),
                   tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), UiKit.ACC, () -> a.ex.themeDialog()));
         root.addView(eyebrow(R.string.tools_s8, 8));

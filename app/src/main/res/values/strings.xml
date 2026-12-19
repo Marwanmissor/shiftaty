@@ -395,7 +395,6 @@
   <string name="s281">"Schedule"</string>
   <string name="s282">"Money and leave"</string>
   <string name="s283">"Share"</string>
-  <string name="s284">"App"</string>
   <string name="s285">"."</string>
   <string name="s286">" (off)"</string>
   <string name="ics_title">"Add to calendar"</string>
@@ -605,4 +604,6 @@
   <string name="sb_hospitals">"Hospitals"</string>
   <string name="sb_add">"Add"</string>
   <string name="sb_palette">"Colour of the selected hospital in the roster"</string>
+  <string name="tools_sec_app">"The app"</string>
+  <string name="tools_sec_backup">"Backup and look"</string>
 </resources>
