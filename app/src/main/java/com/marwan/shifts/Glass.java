@@ -14,6 +14,9 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.graphics.Typeface;
+import android.os.Bundle;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.graphics.drawable.Drawable;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -33,7 +36,6 @@ final class Glass {
     static float D = 3f;
     static int dp(float v) { return (int) (v * D + 0.5f); }
     static int al(int a, int c) { return (a << 24) | (c & 0xFFFFFF); }
-    static int scaleA(int c, float f) { return al(Math.max(0, Math.min(255, Math.round(Color.alpha(c) * f))), c); }
     static int mixWhite(int c, float t) { return Color.rgb((int) (Color.red(c) * (1 - t) + 255 * t), (int) (Color.green(c) * (1 - t) + 255 * t), (int) (Color.blue(c) * (1 - t) + 255 * t)); }
     static int deeper(int c, float f) { return Color.rgb((int) (Color.red(c) * f), (int) (Color.green(c) * f), (int) (Color.blue(c) * f)); }
 
@@ -199,6 +201,58 @@ final class Glass {
     static Drawable faint(int radiusDp) { return new Surface(dp(radiusDp), UiKit.FROST, 0f); }
 
     // ---------- tab bar with a lens you can drag ----------
+    /**
+     * One virtual child per tab. A bar drawn as a single view is one opaque node to TalkBack, so the tabs cannot be
+     * focused and a double tap lands on nothing; this gives each label its own node, its own click and its own name.
+     */
+    static final class TabsA11y extends AccessibilityNodeProvider {
+        interface Src { int sel(); void pick(int i); }
+        private final View host; private final String[] labels; private final Src src;
+
+        TabsA11y(View host, String[] labels, Src src) { this.host = host; this.labels = labels; this.src = src; }
+
+        private android.graphics.Rect bounds(int i) {
+            int w = host.getWidth(), h = host.getHeight(), n = labels.length;
+            float tw = w / (float) n;
+            // the first tab is on the right, the way the bar draws itself in Arabic
+            int right = Math.round(w - i * tw), left = Math.round(right - tw);
+            return new android.graphics.Rect(left, 0, right, h);
+        }
+
+        @Override public AccessibilityNodeInfo createAccessibilityNodeInfo(int id) {
+            if (id == View.NO_ID) {
+                AccessibilityNodeInfo root = AccessibilityNodeInfo.obtain(host);
+                host.onInitializeAccessibilityNodeInfo(root);
+                root.setClassName("android.widget.TabWidget");
+                for (int i = 0; i < labels.length; i++) root.addChild(host, i);
+                return root;
+            }
+            if (id < 0 || id >= labels.length) return null;
+            AccessibilityNodeInfo n = AccessibilityNodeInfo.obtain(host, id);
+            n.setSource(host, id);
+            n.setParent(host);
+            n.setPackageName(host.getContext().getPackageName());
+            n.setClassName("android.widget.Button");
+            n.setText(labels[id]);
+            n.setContentDescription(labels[id]);
+            n.setSelected(id == src.sel());
+            n.setClickable(true);
+            n.setEnabled(true);
+            n.setFocusable(true);
+            n.setBoundsInParent(bounds(id));
+            n.addAction(AccessibilityNodeInfo.ACTION_CLICK);
+            return n;
+        }
+
+        @Override public boolean performAction(int id, int action, Bundle args) {
+            if (id >= 0 && id < labels.length && action == AccessibilityNodeInfo.ACTION_CLICK) {
+                src.pick(id);
+                return true;
+            }
+            return false;
+        }
+    }
+
     static class TabBar extends View {
         interface OnTab { void pick(int i); }
         final String[] labels; final int n; int sel; final OnTab cb;
@@ -214,10 +268,37 @@ final class Glass {
             super(c);
             this.labels = labels; this.n = labels.length; this.sel = sel; this.cb = cb;
             ip.setStyle(Paint.Style.STROKE); ip.setStrokeCap(Paint.Cap.ROUND); ip.setStrokeJoin(Paint.Join.ROUND); ip.setStrokeWidth(dp(2));
-            tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(10.5f));
+            tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(labelSize());
             tp.setTypeface(Fonts.ui(true));
             setBackground(bar());
-            setContentDescription(Loc.s(R.string.s198));
+            // the tabs are the accessible things here, each with its own name; the bar itself is only their row
+            setContentDescription(null);
+            setFocusable(true);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            final TabsA11y a11y = new TabsA11y(this, labels, new TabsA11y.Src() {
+                @Override public int sel() { return sel; }
+                @Override public void pick(int i) { choose(i); }
+            });
+            setAccessibilityDelegate(new AccessibilityDelegate() {
+                @Override public AccessibilityNodeProvider getAccessibilityNodeProvider(View h) { return a11y; }
+            });
+        }
+        /**
+         * 12 sp at the default system size, larger when he has turned text up, and capped so it still fits the 68 dp
+         * bar: a label that ignores the system size is unreadable for the people who need it raised.
+         */
+        float labelSize() {
+            float fs = getResources().getConfiguration().fontScale;
+            return Math.min(dp(15f), Math.max(dp(12f), dp(12f) * fs));
+        }
+        /** A tab picked by finger or by TalkBack: the same lens move, haptic and callback either way. */
+        void choose(int i) {
+            if (i == sel) return;
+            sel = i; bump(i);
+            performHapticFeedback(android.os.Build.VERSION.SDK_INT >= 21 ? HapticFeedbackConstants.CLOCK_TICK : HapticFeedbackConstants.VIRTUAL_KEY);
+            cb.pick(i);
+            animateLens(cx(sel));
+            invalidate();
         }
         /** New labels in place, for a language switch that must not restart the app. */
         void setLabels(String[] l) {
@@ -373,7 +454,10 @@ final class Glass {
                 float cx = cx(i), cy = h * 0.37f;
                 icon(c, i, cx, cy, s);
                 tp.setColor(col);
-                tp.setTypeface(on ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+                tp.setTypeface(Fonts.ui(on));
+                float size = labelSize();
+                tp.setTextSize(size);
+                while (size > dp(9) && tp.measureText(labels[i]) > tabW() * 0.92f) { size -= dp(0.5f); tp.setTextSize(size); }
                 c.drawText(labels[i], cx, h * 0.8f, tp);
             }
         }
@@ -420,10 +504,32 @@ final class Glass {
         Segment(Context c, String[] labels, int[] colors, int sel, OnPick cb) {
             super(c);
             this.labels = labels; this.colors = colors; this.n = labels.length; this.sel = sel; this.cb = cb;
-            tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Typeface.DEFAULT_BOLD);
+            tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Fonts.ui(true));
             if (UiKit.M.flat) setBackground(solidBox(square() ? 0 : Math.min(22, UiKit.M.radius), UiKit.CARD,
                     UiKit.LINE, Math.max(1, UiKit.M.rule)));
             else setBackground(surface(22, UiKit.CYAN, 0.45f));
+            final TabsA11y a11y = new TabsA11y(this, labels, new TabsA11y.Src() {
+                @Override public int sel() { return sel; }
+                @Override public void pick(int i) { choose(i); }
+            });
+            setAccessibilityDelegate(new AccessibilityDelegate() {
+                @Override public AccessibilityNodeProvider getAccessibilityNodeProvider(View h) { return a11y; }
+            });
+        }
+        /** A cell picked by finger or by TalkBack: the same lens move and callback either way. */
+        void choose(int i) {
+            if (i == sel || i < 0 || i >= n) { performClick(); return; }
+            sel = i;
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            lens = segLens(i);
+            lens.setBounds((int) (-(tabW() - dp(6)) / 2), (int) (-(getHeight() - dp(6)) / 2f), (int) ((tabW() - dp(6)) / 2), (int) ((getHeight() - dp(6)) / 2f));
+            final float from = lensX, to = cx(i);
+            if (anim != null) anim.cancel();
+            anim = ValueAnimator.ofFloat(0f, 1f);
+            anim.setDuration(560); anim.setInterpolator(SPRING);
+            anim.addUpdateListener(a -> { lensX = from + (to - from) * (Float) a.getAnimatedValue(); invalidate(); });
+            anim.start();
+            cb.pick(i);
         }
         /** New labels in place, for a language switch that must not restart the app. */
         void setLabels(String[] l) {
@@ -440,20 +546,7 @@ final class Glass {
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                int i = Math.max(0, Math.min(n - 1, (int) ((getWidth() - e.getX()) / tabW())));
-                if (i != sel) {
-                    sel = i;
-                    performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                    lens = segLens(i);
-                    lens.setBounds((int) (-(tabW() - dp(6)) / 2), (int) (-(getHeight() - dp(6)) / 2f), (int) ((tabW() - dp(6)) / 2), (int) ((getHeight() - dp(6)) / 2f));
-                    final float from = lensX, to = cx(i);
-                    if (anim != null) anim.cancel();
-                    anim = ValueAnimator.ofFloat(0f, 1f);
-                    anim.setDuration(560); anim.setInterpolator(SPRING);
-                    anim.addUpdateListener(a -> { lensX = from + (to - from) * (Float) a.getAnimatedValue(); invalidate(); });
-                    anim.start();
-                    cb.pick(i);
-                } else performClick();
+                choose(Math.max(0, Math.min(n - 1, (int) ((getWidth() - e.getX()) / tabW()))));
             }
             return true;
         }

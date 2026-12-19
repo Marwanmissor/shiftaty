@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="lock_row">"قفل التطبيق"</string>
+  <string name="lock_on">"شغّال، ببصمتك أو بقفل الموبايل"</string>
+  <string name="lock_off">"مقفول"</string>
+  <string name="lock_title">"افتح شيفتاتي"</string>
+  <string name="lock_sub">"ببصمتك، أو بقفل الموبايل بتاعك."</string>
+  <string name="lock_try_again">"جرّب تاني"</string>
+  <string name="lock_off_none">"مقفول، مفيش بصمة ولا قفل شاشة على الموبايل"</string>
+  <string name="lock_none_title">"مفيش حاجة تفتح بيها"</string>
+  <string name="lock_unavailable">"الموبايل مافيهوش بصمة متسجلة ولا قفل شاشة، فمش ممكن نقفل التطبيق. سجّل واحدة منهم من إعدادات الموبايل الأول."</string>
+</resources>

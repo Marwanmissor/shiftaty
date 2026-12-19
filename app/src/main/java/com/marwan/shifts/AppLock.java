@@ -1,0 +1,185 @@
+package com.marwan.shifts;
+
+import android.app.KeyguardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.hardware.biometrics.BiometricPrompt;
+import android.os.Build;
+import android.os.CancellationSignal;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.biometric.BiometricManager;
+
+/**
+ * The optional lock on the app: his fingerprint, or the phone's own screen lock when the fingerprint is not
+ * there. It is the same lock WhatsApp asks for, because it is the same one the phone already keeps.
+ *
+ * The app stores no secret at all. There is no PIN of its own, no hash, no key: the only thing written down is
+ * the one flag that says he turned the lock on. Who he is, the phone answers, and the app never sees it. That is
+ * also why the lock can never shut him out: if the phone has no fingerprint enrolled and no screen lock set, the
+ * lock does not engage and turns itself off, and if the phone forgets both later it turns itself off too.
+ *
+ * The lock covers the whole window: it is the last child of the activity's frame, so it sits over the tabs, the
+ * sheets and the scroll view, and nothing underneath can be read or tapped until the phone has said who he is.
+ * It is asked for on every return to the app, not only on a cold start, which is what a lock is for.
+ */
+class AppLock {
+    static final String ON = "lock_on";      // true when the lock is on; the only thing this class writes
+    /** What the PIN pad of the first build wrote. Removed the moment the lock is read or turned off. */
+    private static final String OLD_PIN = "lock_pin", OLD_LEN = "lock_len", OLD_AT = "lock_at";
+    static final int REQ_CREDENTIAL = 91;    // the phone's own confirmation screen, on Android 8 and older
+    static final String GATE = "app-lock-gate";   // the tag the cover carries, so the gate can be found and proved
+
+    private final MainActivity a;
+    private View overlay;
+    private boolean asking;
+
+    AppLock(MainActivity a) { this.a = a; }
+
+    // ----- what the phone can do -----
+
+    /**
+     * True when this phone can prove who he is: a fingerprint enrolled, or the phone's own screen lock set. The
+     * library call is the one place that knows the difference between the Android versions.
+     */
+    static boolean available(Context c) {
+        try {
+            return BiometricManager.from(c).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK
+                    | BiometricManager.Authenticators.DEVICE_CREDENTIAL) == BiometricManager.BIOMETRIC_SUCCESS;
+        } catch (Throwable t) {
+            return false;   // a phone that cannot answer is a phone the app does not lock itself with
+        }
+    }
+
+    /** The answer the phone gives about itself. Overridden in tests, which cannot enrol a fingerprint. */
+    boolean canAuthenticate() { return available(a); }
+
+    static boolean enabled(SharedPreferences sp) { return sp.getBoolean(ON, false); }
+
+    // ----- the gate -----
+
+    /** Puts the lock over everything. Called from onCreate and from every return to the app. */
+    void show() {
+        if (overlay != null || asking) return;
+        if (!enabled(a.sp)) return;
+        if (!canAuthenticate()) { turnOff(); return; }   // never lock him out of his own roster
+        buildGate();
+        ask();
+    }
+
+    /** The full-window cover: the app behind it cannot be seen or touched until the phone says who he is. */
+    private void buildGate() {
+        FrameLayout gate = new FrameLayout(a);
+        gate.setTag(GATE);
+        gate.setBackgroundColor(UiKit.BG);
+        gate.setClickable(true);          // swallows taps meant for the app behind it
+        gate.setFocusable(true);
+        gate.setOnClickListener(v -> { }); // and swallows them even when nothing is listening
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(a.dp(24), a.dp(24), a.dp(24), a.dp(24));
+        TextView title = a.tv(Loc.s(R.string.lock_title), 20, UiKit.TXT, true);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+        TextView sub = a.tv(Loc.s(R.string.lock_sub), 12, UiKit.MUTED, false);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, a.dp(8), 0, a.dp(22));
+        box.addView(sub);
+        TextView again = a.pill(Loc.s(R.string.lock_try_again), UiKit.ACC, true);
+        again.setOnClickListener(v -> ask());
+        box.addView(again);
+        gate.addView(box, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
+        overlay = gate;
+        a.fl.addView(gate, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    /** Asks the phone who he is: fingerprint first, the phone's own screen lock as the way through when it fails. */
+    void ask() {
+        if (asking || overlay == null) return;
+        asking = true;
+        try {
+            if (Build.VERSION.SDK_INT >= 28) askWithBiometricPrompt();
+            else askWithKeyguard();
+        } catch (Throwable t) {
+            asking = false;   // no prompt, no unlock: the gate stays
+        }
+    }
+
+    private void askWithBiometricPrompt() {
+        BiometricPrompt.Builder b = new BiometricPrompt.Builder(a)
+                .setTitle(Loc.s(R.string.lock_title))
+                .setSubtitle(Loc.s(R.string.lock_sub));
+        if (Build.VERSION.SDK_INT >= 29) {
+            // weak biometrics (fingerprint, face) with the phone's PIN/pattern/password as the fallback: the
+            // app is a roster, not a bank, and a phone whose fingerprint is wet still has to get him in
+            b.setAllowedAuthenticators(0x00FF | 0x8000);
+        } else {
+            b.setDeviceCredentialAllowed(true);
+        }
+        b.build().authenticate(new CancellationSignal(), a.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                asking = false;
+                hide();
+            }
+            @Override public void onAuthenticationError(int code, CharSequence msg) {
+                asking = false;   // cancelled or refused: the gate stays, and the button asks again
+            }
+            @Override public void onAuthenticationFailed() {
+                // a finger that was not his: the phone keeps the prompt open by itself
+            }
+        });
+    }
+
+    /** Android 8 and older have no BiometricPrompt: the phone's own confirmation screen is the lock. */
+    private void askWithKeyguard() {
+        KeyguardManager km = (KeyguardManager) a.getSystemService(Context.KEYGUARD_SERVICE);
+        Intent i = km == null ? null : km.createConfirmDeviceCredentialIntent(
+                Loc.s(R.string.lock_title), Loc.s(R.string.lock_sub));
+        if (i == null) { asking = false; turnOff(); return; }
+        a.startActivityForResult(i, REQ_CREDENTIAL);
+    }
+
+    /** The phone's answer on Android 8 and older. Only its own OK lifts the gate. */
+    void onCredentialResult(int resultCode) {
+        asking = false;
+        if (resultCode == android.app.Activity.RESULT_OK) hide();
+    }
+
+    /** Lifts the gate. Nothing is written: the next return to the app asks again. */
+    void hide() {
+        if (overlay == null) return;
+        final View v = overlay;
+        overlay = null;
+        v.animate().alpha(0f).setDuration(160).withEndAction(() -> {
+            try { a.fl.removeView(v); } catch (Exception ignored) {}
+        }).start();
+    }
+
+    // ----- turning it on and off, from Settings -----
+
+    /** The row's tap: on turns it off, off turns it on — but only when the phone can actually do the asking. */
+    void toggle() {
+        if (enabled(a.sp)) { turnOff(); a.render(); return; }
+        if (!canAuthenticate()) {
+            new android.app.AlertDialog.Builder(a)
+                    .setTitle(Loc.s(R.string.lock_none_title))
+                    .setMessage(Loc.s(R.string.lock_unavailable))
+                    .setPositiveButton(Loc.s(R.string.s23), null)
+                    .show();
+            return;
+        }
+        a.sp.edit().putBoolean(ON, true).remove(OLD_PIN).remove(OLD_LEN).remove(OLD_AT).apply();
+        a.render();
+        show();
+    }
+
+    private void turnOff() {
+        a.sp.edit().putBoolean(ON, false).remove(OLD_PIN).remove(OLD_LEN).remove(OLD_AT).apply();
+        hide();
+    }
+}

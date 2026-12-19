@@ -53,4 +53,70 @@ public class TrackTest {
         assertEquals("one", a.db().getNote("2026-12-15", 1, 0));
         assertEquals("two", a.db().getNote("2026-12-15", 1, t));
     }
+
+    /**
+     * R-1: a work track is not a place. Four hospitals with a second track each hold eight records and still four
+     * places, and the fifth hospital is the one that is refused.
+     */
+    @Test public void fourHospitalsWithTwoTracksEachStillFitTheRoster() {
+        MainActivity a = start();
+        for (int h : a.hospitals()) if (a.trackOf(h) < 0) a.addTrack(h);
+        int n = 0;
+        while (a.hospitals().size() < DataLayer.MAX_PER_ROSTER) {
+            int h = SettingsScreen.canAddHospital(a);
+            assertTrue("hospital " + (++n) + " was refused with " + a.hospitals().size() + " in the roster", h >= 0);
+            java.util.List<Integer> all = new java.util.ArrayList<>(a.allHids());
+            all.add(h);
+            android.content.SharedPreferences.Editor e = a.sp.edit();
+            a.putHids(e, all);
+            e.putString("h" + h, "مستشفى " + n).putInt("hr" + h, a.activeRoster()).apply();
+            a.hidsC = null;
+            a.addTrack(h);
+        }
+        assertEquals(DataLayer.MAX_PER_ROSTER, a.hospitals().size());
+        assertEquals("eight records, four places", DataLayer.MAX_PER_ROSTER * 2, a.hids().size());
+        assertEquals("the fifth hospital is refused", -1, SettingsScreen.canAddHospital(a));
+    }
+
+    /** R-2 and R-3: the two tracks of one hospital read differently, and the hospital's name is said once. */
+    @Test public void twoTracksOfOneHospitalReadDifferentlyAndNameTheHospitalOnce() {
+        MainActivity a = start();
+        a.sp.edit().putString("h0", "مستشفى النور").apply();
+        int t = a.addTrack(0);
+        assertNotEquals(a.hospNameShort(0), a.hospNameShort(t));
+        assertTrue(a.hospNameShort(0).contains("النور"));
+        assertTrue(a.hospNameShort(t).contains("النور"));
+        assertEquals("مستشفى النور · أساسي", a.hospName(0));
+        assertEquals("مستشفى النور · خاص", a.hospName(t));
+        assertEquals("the hospital is named once", 1, a.hospName(t).split("\u00B7").length - 1);
+    }
+
+    /** R-18: a reminder and the widget read the same name the screens do, never «مستشفى ٦». */
+    @Test public void aReminderNamesATrackByItsHospital() {
+        MainActivity a = start();
+        a.sp.edit().putString("h0", "مستشفى النور").apply();
+        int t = a.addTrack(0);
+        assertEquals(a.hospName(t), Reminder.hname(a, a.sp, t));
+        assertTrue(Reminder.hname(a, a.sp, t).startsWith("مستشفى النور"));
+    }
+
+    /**
+     * R-25: the work type names a track by default and shows as a tag, and the word is never printed twice: a track
+     * he never named stops at its hospital and lets the tag say the type.
+     */
+    @Test public void theWorkTypeNamesTheTrackAndTagsItWithoutSayingTheWordTwice() {
+        MainActivity a = start();
+        a.sp.edit().putString("h0", "مستشفى النور").apply();
+        assertEquals("a single assigned hospital carries no tag", null, a.typeTag(0));
+        a.sp.edit().putInt("hk0", 1).apply();
+        assertEquals(Loc.s(R.string.track_special), a.typeTag(0));
+        int t = a.addTrack(0);
+        assertEquals("the second track carries the other type", 0, a.workType(t));
+        assertEquals(Loc.s(R.string.track_special), a.trackName(0));
+        assertEquals(Loc.s(R.string.track_assigned), a.trackName(t));
+        assertEquals("the tag carries the word, the name stops at the hospital", "مستشفى النور", a.nameBesideTag(t));
+        assertEquals("النور", a.shortBesideTag(t));
+        a.sp.edit().putString("tn" + t, "الخاص بيا").apply();
+        assertEquals("his own name wins and is shown in full", "مستشفى النور · الخاص بيا", a.nameBesideTag(t));
+    }
 }

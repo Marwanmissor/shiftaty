@@ -128,13 +128,6 @@ abstract class Screen {
         return Extras.arDigits(c.get(java.util.Calendar.DAY_OF_MONTH) + "/" + (c.get(java.util.Calendar.MONTH) + 1)) + " " + hm;
     }
 
-    TextView sectionLabel(String t) {
-        // on the sheet themes a section is a small spaced upper-case label, the same one the stats sections use
-        TextView v = UiKit.M.flat ? a.label(t) : a.tv(t, 13, MainActivity.MUTED, true);
-        v.setPadding(dp(6), dp(18), dp(6), dp(2));
-        return v;
-    }
-
     /** ‹ range › capsule that moves between periods. */
     View periodNav(Calendar ps, Calendar pe) {
         LinearLayout nav = new LinearLayout(a);

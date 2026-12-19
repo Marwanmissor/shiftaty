@@ -61,7 +61,17 @@ final class ShiftStore {
      * A saved per-hospital target. Old versions stored a number of shifts (16, 17), the app now stores hours
      * (192, 204). A value of 31 or less cannot be a real number of hours for a cycle, so it is read as shifts.
      */
-    static int targetHours(int stored) { return stored > 0 && stored <= 31 ? stored * 12 : stored; }
+    static int targetHours(int stored) { return targetHours(stored, 12); }
+
+    /**
+     * The same conversion at the hospital's own unit: a target of five shifts is 60 hours at a twelve-hour hospital
+     * and 120 at a twenty-four-hour one. Multiplying every old target by twelve turned a five-shift target at a
+     * 24-hour hospital into half of what he had set.
+     */
+    static int targetHours(int stored, int unit) {
+        int u = unit == 18 || unit == 24 ? unit : 12;
+        return stored > 0 && stored <= 31 ? stored * u : stored;
+    }
 
     /** True for a type that is no longer offered: the day still reads, it is just not a choice any more. */
     static boolean retired(int k) { return k == KIND_LEAVE_OLD || k == KIND_C_OLD; }
@@ -73,8 +83,8 @@ final class ShiftStore {
     static int normStatus(int kind, int st) { return kind == KIND_LEAVE_OLD ? ((st | ST_LEAVE) & 63) : (st & 63); }
 
     static boolean off(int k) { return k == 3 || k == KIND_LEAVE_OLD; }
-    /** A shift that runs past midnight. */
-    static boolean nightType(int k) { return k >= 0 && k < END.length && !off(k) && END[k] > 24; }
+    /** A shift that runs past midnight. Its end is compared in minutes: a shift ending 00:30 is a night shift. */
+    static boolean nightType(int k) { return k >= 0 && k < END_MIN.length && !off(k) && END_MIN[k] > 1440; }
 
     /** ASCII digit only. Character.isDigit() also accepts Arabic-Indic digits, and c - '0' then gives garbage. */
     static boolean dig(char c) { return c >= '0' && c <= '9'; }
@@ -243,8 +253,10 @@ final class ShiftStore {
      */
     static int restGapMin(List<int[]> yesterday, List<int[]> today) {
         int end = -1, start = Integer.MAX_VALUE;
-        for (int[] x : yesterday) if (!off(x[0])) end = Math.max(end, END_MIN[x[0]]);
-        for (int[] x : today) if (!off(x[0])) start = Math.min(start, START_MIN[x[0]]);
+        // a night he did not work is not a night: leave and absence are skipped the same way an off day is, or the
+        // gap is measured from a shift that never happened and reads as no rest at all
+        for (int[] x : yesterday) if (!off(x[0]) && !noWork(x.length > 2 ? x[2] : 0)) end = Math.max(end, END_MIN[x[0]]);
+        for (int[] x : today) if (!off(x[0]) && !noWork(x.length > 2 ? x[2] : 0)) start = Math.min(start, START_MIN[x[0]]);
         if (end < 0 || start == Integer.MAX_VALUE) return -1;
         return Math.max(0, 1440 + start - end);
     }

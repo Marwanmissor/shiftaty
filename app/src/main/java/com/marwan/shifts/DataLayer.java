@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -49,6 +50,16 @@ abstract class DataLayer extends UiKit {
     }
     /** Every hospital on the phone, in every roster: for storage, migrations, reminders and backups. */
     List<Integer> allHids() { return allHids(sp); }
+    /**
+     * The hospitals of the roster on screen, as a mask, for a caller that has the preferences but no screen: the
+     * home-screen widget draws one roster, never every hospital on the phone.
+     */
+    static boolean[] onScreenMask(SharedPreferences sp) {
+        int ro = sp.getInt("roster", 1);
+        boolean[] m = new boolean[ShiftStore.MAX_IDS];
+        for (int h : allHids(sp)) if (Math.max(1, sp.getInt("hr" + h, 1)) == ro) m[h] = true;
+        return m;
+    }
     static List<Integer> allHids(SharedPreferences sp) {
         List<Integer> r = new ArrayList<>();
         for (String x : sp.getString("hids", "0").split(","))
@@ -58,7 +69,7 @@ abstract class DataLayer extends UiKit {
     }
     /** Hospitals a roster may hold (the owner's decision, item 6). It is about hospitals, never about the target. */
     static final int MAX_PER_ROSTER = 4;
-    /** Hospital records the storage can name: one digit per shift entry, so ten across every roster. */
+    /** Hospital records the storage can name, across every roster: one id character per shift entry. */
     static final int MAX_IDS = ShiftStore.MAX_IDS;
     /** The roster a hospital belongs to; every hospital of an install older than Beta 1 is in «روستر ١». */
     int rosterOf(int h) { return Math.max(1, sp.getInt("hr" + h, 1)); }
@@ -84,7 +95,7 @@ abstract class DataLayer extends UiKit {
         synchronized (parseCache) { parseCache.clear(); }
         dataVer++;
     }
-    /** The lowest free hospital record, or -1 when all ten are in use. */
+    /** The lowest free hospital record, or -1 when all 36 are in use. */
     int freeHid() {
         List<Integer> all = allHids();
         for (int i = 0; i < MAX_IDS; i++) if (!all.contains(i)) return i;
@@ -100,20 +111,32 @@ abstract class DataLayer extends UiKit {
      * The name for the phone's language. In English: what he typed in the English field, else the ordinary
      * words translated and the rest spelled phonetically, else the Arabic name itself rather than blank.
      */
-    String hospName(int i) {
-        if (isTrack(i)) return hospName(parentOf(i)) + " \u00B7 " + trackName(i);
-        if (trackOf(i) >= 0) return hospNameBase(i) + " \u00B7 " + trackName(i);
-        return hospNameBase(i);
+    String hospName(int i) { return recordName(getResources(), sp, i); }
+    String hospNameBase(int i) { return baseName(getResources(), sp, i); }
+
+    /**
+     * The name of one record wherever it is read: a screen, a reminder, the widget or an export. A work track is its
+     * hospital's name, then the separator, then its own name, and the hospital's name is never repeated: the second
+     * track used to read «مستشفى النور · تكليف · تعاقد», and the widget and the reminders had no track rule at all,
+     * so a track there was «مستشفى ٦». One rule, in one place, so no two surfaces can disagree about a name.
+     */
+    static String recordName(Resources res, SharedPreferences sp, int i) {
+        int p = parentOf(sp, i);
+        if (p != i) return baseName(res, sp, p) + " \u00B7 " + trackName(sp, i);
+        if (trackOf(sp, i) >= 0) return baseName(res, sp, i) + " \u00B7 " + trackName(sp, i);
+        return baseName(res, sp, i);
     }
-    private String hospNameBase(int i) {
+
+    /** The name he typed for a hospital, with no track after it. */
+    static String baseName(Resources res, SharedPreferences sp, int i) {
         String a = sp.getString("h" + i, "").trim(), e = sp.getString("he" + i, "").trim();
         if (Loc.en) {
             if (e.length() > 0) return e;
-            String auto = HospName.en(getResources(), a);
+            String auto = HospName.en(res, a);
             if (auto.length() > 0) return auto;
-            return a.length() > 0 ? a : Loc.s(R.string.s18) + ar(i + 1);
+            return a.length() > 0 ? a : Loc.s(R.string.s18) + MainActivity.ar(i + 1);
         }
-        return a.length() > 0 ? a : (e.length() > 0 ? e : Loc.s(R.string.s18) + ar(i + 1));
+        return a.length() > 0 ? a : (e.length() > 0 ? e : Loc.s(R.string.s18) + MainActivity.ar(i + 1));
     }
     /**
      * The name cut to what tells one hospital from another: the words every hospital shares (hospital,
@@ -121,17 +144,30 @@ abstract class DataLayer extends UiKit {
      * Falls back to the whole name when nothing would be left.
      */
     String hospNameShort(int i) {
-        String full = hospName(i).trim();
+        int p = parentOf(i);
+        // a record of a two-track hospital is shortened to the hospital, then named by its own track, so the two
+        // tracks of one hospital never read the same: both used to come out «النور ·»
+        boolean track = p != i || trackOf(i) >= 0;
+        String base = shortOf(hospNameBase(track ? p : i));
+        return track ? base + " \u00B7 " + trackName(i) : base;
+    }
+
+    /** A name cut to the words that tell one hospital from another: the kind words dropped, two words kept. */
+    private static String shortOf(String full) {
+        String f = full.trim();
         StringBuilder sb = new StringBuilder();
         int keep = 0;
+        boolean letter = false;
         for (String w : full.split("\\s+")) {
             if (w.length() == 0 || SHARED_NAME_WORDS.contains(w.toLowerCase(java.util.Locale.ROOT))) continue;
             if (keep == 2) break;
             if (sb.length() > 0) sb.append(' ');
             sb.append(w);
             keep++;
+            for (int j = 0; j < w.length(); j++) if (Character.isLetter(w.charAt(j))) letter = true;
         }
-        return sb.length() == 0 ? full : sb.toString();
+        // a default name («مستشفى ١») keeps only its number: a bare digit names nothing, so the full name stays
+        return sb.length() == 0 || !letter ? full : sb.toString();
     }
 
     /** The words that name a kind of place rather than a place: dropped before a name is shortened. */
@@ -162,12 +198,16 @@ abstract class DataLayer extends UiKit {
 
     /** True when two shifts on this day (or one running in from the night before) overlap in real time. */
     boolean clashOn(String k) {
-        List<long[]> iv = new ArrayList<>();
-        for (int[] s : shiftsOn(dayShift(k, -1))) iv.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], -1)));
-        for (int[] s : shiftsOn(k)) iv.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], 0)));
-        for (int i = 0; i < iv.size(); i++)
-            for (int j = i + 1; j < iv.size(); j++)
-                if (iv.get(i)[0] < iv.get(j)[1] && iv.get(j)[0] < iv.get(i)[1]) return true;
+        // only yesterday against today, and only shifts he actually worked: two shifts that overlap each other
+        // yesterday are yesterday's business, and a night marked leave or absent occupies no time at all
+        List<long[]> before = new ArrayList<>(), today = new ArrayList<>();
+        for (int[] s : shiftsOn(dayShift(k, -1)))
+            if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) before.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], -1)));
+        for (int[] s : shiftsOn(k))
+            if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) today.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], 0)));
+        for (long[] a : before)
+            for (long[] b : today)
+                if (a[0] < b[1] && b[0] < a[1]) return true;
         return false;
     }
 
@@ -200,6 +240,15 @@ abstract class DataLayer extends UiKit {
      * 4.4.2 dropped the one combined target: a hospital that has never had a target of its own starts from the
      * old combined number instead of losing it. The old key is left alone, so an older backup still restores.
      */
+    /** The hospital a per-hospital target key belongs to, or -1 when the key carries none. */
+    static int hidOfTargetKey(String k) {
+        int i = k.startsWith("htl_") ? 4 : k.startsWith("ht_") ? 3 : -1;
+        if (i < 0 || i >= k.length()) return -1;
+        int n = 0, digits = 0;
+        while (i < k.length() && Character.isDigit(k.charAt(i))) { n = n * 10 + (k.charAt(i) - '0'); i++; digits++; }
+        return digits == 0 || n >= MAX_IDS ? -1 : n;
+    }
+
     void migrateTargets(boolean force) {
         if (!force && sp.getBoolean("ht_hours", false)) return;
         SharedPreferences.Editor e = sp.edit();
@@ -207,12 +256,16 @@ abstract class DataLayer extends UiKit {
             String k = en.getKey();
             if ((k.startsWith("ht_") || k.startsWith("htl_")) && en.getValue() instanceof Integer) {
                 int v = (Integer) en.getValue();
-                if (ShiftStore.targetHours(v) != v) e.putInt(k, ShiftStore.targetHours(v));
+                // at the unit of the hospital the key belongs to: an old target of five shifts is 60 hours at a
+                // twelve-hour hospital and 120 at a twenty-four-hour one, and a flat twelve halved the second
+                int unit = unitOf(hidOfTargetKey(k));
+                if (ShiftStore.targetHours(v, unit) != v) e.putInt(k, ShiftStore.targetHours(v, unit));
             }
         }
         if (sp.contains("target")) {
-            int old = ShiftStore.targetHours(sp.getInt("target", 0));
-            if (old > 0) for (int h : allHids()) if (!sp.contains("htl_" + h)) e.putInt("htl_" + h, old);
+            int old = sp.getInt("target", 0);
+            // the one combined target is handed to each hospital at that hospital's own unit
+            if (old > 0) for (int h : allHids()) if (!sp.contains("htl_" + h)) e.putInt("htl_" + h, ShiftStore.targetHours(old, unitOf(h)));
         }
         e.putBoolean("ht_hours", true).apply();
     }
@@ -246,6 +299,25 @@ abstract class DataLayer extends UiKit {
      * The shift length one hospital counts its shifts in: 12, 18 or 24, the chip he picked. A stored value that
      * is none of the three reads as the default, so every screen agrees on it instead of each keeping its own guess.
      */
+    /**
+     * How a hospital pays. It is the hospital's own property, set beside its target, and it decides one thing only:
+     * whether the earnings sheet offers it a shift price and counts it in the estimate. A hospital on a monthly
+     * salary has no shift price, so a figure built from one would be money that never arrives.
+     */
+    static final String PAY_SALARY = "s", PAY_SHIFT = "p";
+    /**
+     * How a hospital pays: a monthly salary, or a price per shift. A hospital he never answered for is on a salary,
+     * because the other default would have every new hospital invent earnings it does not have.
+     */
+    String payType(int h) {
+        String t = h >= 0 && h < MAX_IDS ? sp.getString("htype_" + parentOf(h), PAY_SALARY) : PAY_SALARY;
+        return PAY_SHIFT.equals(t) ? PAY_SHIFT : PAY_SALARY;
+    }
+    boolean paidPerShift(int h) { return PAY_SHIFT.equals(payType(h)); }
+    void setPayType(int h, String type) {
+        sp.edit().putString("htype_" + parentOf(h), PAY_SHIFT.equals(type) ? PAY_SHIFT : PAY_SALARY).apply();
+    }
+
     int unitOf(int h) {
         // a track has no unit of its own: it shares its hospital's (item 7a)
         int u = h >= 0 && h < MAX_IDS ? sp.getInt("htu_" + parentOf(h), UNIT_H) : UNIT_H;
@@ -277,25 +349,19 @@ abstract class DataLayer extends UiKit {
         return Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
     }
     /** The count a plural word agrees with: a fraction takes the "many" form. */
-    static int unitWord(double units) { return Math.abs(units - Math.rint(units)) < 0.001 ? (int) Math.rint(units) : 11; }
+    /**
+     * The word for a count, decided from the same rounded figure the number prints: unitNum shows 23 hours at a
+     * 24-hour hospital as «١», so the word must be the one's form, not the many's. Testing the unrounded value let
+     * the figure and its word disagree.
+     */
+    static int unitWord(double units) {
+        double r = Math.round(units * 10) / 10.0;
+        return Math.abs(r - Math.rint(r)) < 0.001 ? (int) Math.rint(r) : 11;
+    }
     /** The same number at one hospital's own unit: the count that hospital's own target is measured in. */
     String duNumAt(double hours, int h) { return unitNum(unitsOf(hours, unitOf(h))); }
     /** The same count with its word, at one hospital's own unit: the form a per-hospital line prints. */
     String duAt(double hours, int h) { return shiftsCount(unitsOf(hours, unitOf(h))); }
-    /**
-     * Hours said as hours, whatever unit he reads targets in, with a word that agrees with the count: «٤٣٢ ساعة»,
-     * «ساعتين», «٣ ساعات». This is the only figure a line may carry when it covers more than one hospital: units
-     * are two different lengths there and their sum belongs to neither, while hours add up honestly.
-     */
-    String hoursTxt(double h) {
-        int n = Math.abs(h - Math.rint(h)) < 0.001 ? (int) Math.rint(h) : 11;   // a fraction takes the many form
-        if (Loc.en) return hrs(h) + " " + Loc.plural(n, R.string.unit_hour_1, R.string.unit_hour_2,
-                R.string.unit_hour_few, R.string.unit_hour_many);
-        int m = Math.abs(n) % 100;
-        if (n == 2) return Loc.s(R.string.unit_hour_2);                        // the dual says two on its own
-        if (n == 1) return hrs(h) + " " + Loc.s(R.string.unit_hour_1);
-        return hrs(h) + " " + Loc.s(m >= 3 && m <= 10 ? R.string.unit_hour_few : R.string.unit_hour_many);
-    }
     /**
      * A count of shift units with the word agreeing with it, the way Arabic says a count: one and two are the word
      * alone («شيفت», «شيفتين»), three to ten take «شيفتات» («٤ شيفتات»), a fraction or more takes «شيفت»
@@ -323,7 +389,14 @@ abstract class DataLayer extends UiKit {
     }
     /** «حضرت ٧ من ٢١ شيفت في الروستر»: attended over the roster, one hospital, no target in it. */
     static String attendedLine(Attendance at) {
+        // no roster at all is a state of its own: «٠ من ٠» reads as a real count of nothing
+        if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
         return Loc.f(R.string.att_line, unitNum(at.attended), shiftsCount(at.roster));
+    }
+    /** The same comparison as a bare pair, «٤ من ١١»: what the Statistics row prints, and the card's short form. */
+    static String attendedOf(Attendance at) {
+        if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
+        return Loc.f(R.string.stat_of, unitNum(at.attended), unitNum(at.roster));
     }
     /**
      * The separate line that compares the roster with the target. It says the roster carries more or fewer shifts
@@ -350,6 +423,8 @@ abstract class DataLayer extends UiKit {
         String t = unitNum(at.target.value());
         double gap = at.gap();
         switch (at.coverage()) {
+            // the surplus prints as the bare count, as the mockup he approved has it: a whole «زيادة ٤» and a
+            // fraction «زيادة ١٫٥»; only one and two take their word, because «زيادة ١» is not how the line reads
             case 1: return Loc.f(R.string.wish_over, r, t, Loc.en || unitWord(gap) <= 2 ? shiftsCount(gap) : unitNum(gap));
             case -1: return Loc.f(R.string.wish_short, r, t, shiftsCount(gap));
             default: return Loc.f(R.string.wish_exact, r, t);
@@ -361,8 +436,10 @@ abstract class DataLayer extends UiKit {
     }
     /** A number as he would type it: whole numbers plain, halves as 8.5. */
     static String num(double v) {
-        if (Math.abs(v - Math.rint(v)) < 0.001) return String.valueOf((long) Math.rint(v));
-        return String.format(java.util.Locale.US, "%.1f", v);
+        // one decimal at most, and a figure that rounds to a whole one prints whole: 1.96 is «٢», never «2.0»
+        double r = Math.round(v * 10) / 10.0;
+        if (Math.abs(r - Math.rint(r)) < 0.001) return String.valueOf((long) Math.rint(r));
+        return String.format(java.util.Locale.US, "%.1f", r);
     }
     /** A number in the digits of the screen's language: «٥٫٥» in Arabic, «5.5» in English. */
     static String numLoc(double v) {
@@ -372,6 +449,29 @@ abstract class DataLayer extends UiKit {
     int startDay() { return sp.getInt("startday", 1); }
     static String key(int y, int m, int d) { return String.format(java.util.Locale.US, "%04d-%02d-%02d", y, m + 1, d); }
     static String key(Calendar c) { return key(c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)); }
+
+    /**
+     * A calendar for walking a period a day at a time, at noon rather than at midnight. Egypt's DST spring-forward
+     * skips 00:00-00:59 on the last Friday of April, so a midnight cursor that adds a day lands at 01:00 and every
+     * day after it is an hour late: the last day then compares as after the period's end and is dropped from the
+     * exports. At noon the same jump only moves the hour, never the date.
+     */
+    /** Every day of a period, as the exports walk it: the day keys in order, from the first to the last. */
+    static java.util.List<String> dayKeys(Calendar ps, Calendar pe) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        Calendar c = dayCursor(ps), end = dayCursor(pe);
+        while (!c.after(end)) { out.add(key(c)); c.add(Calendar.DAY_OF_MONTH, 1); }
+        return out;
+    }
+
+    static Calendar dayCursor(Calendar c) {
+        Calendar d = (Calendar) c.clone();
+        d.set(Calendar.HOUR_OF_DAY, 12);
+        d.set(Calendar.MINUTE, 0);
+        d.set(Calendar.SECOND, 0);
+        d.set(Calendar.MILLISECOND, 0);
+        return d;
+    }
     // one shift per hospital per day; off/leave replace everything; a work shift replaces off/leave
     void putShift(String k, List<int[]> l, int kind, int hosp) {
         for (int[] x : l) if (x[0] == kind && x[1] == hosp && !off(kind)) return;
@@ -428,10 +528,16 @@ abstract class DataLayer extends UiKit {
     void setUnit(int h0, int unit) {
         int h = parentOf(h0);
         freezeTargets(h);
-        double wl = weekLimitShifts(h);
         int u = unit == 18 || unit == 24 ? unit : UNIT_H;
-        SharedPreferences.Editor e = sp.edit().putInt("htu_" + h, u);
-        if (wl > 0) e.putInt("wlh_" + h, weekLimitHoursOf(wl, u));
+        // every record of the hospital, its second track included: the limit is kept in hours per record, so a
+        // track left behind keeps the old unit's hours and its limit silently changes meaning
+        SharedPreferences.Editor e = sp.edit();
+        for (int id : allHids()) {
+            if (parentOf(id) != h) continue;
+            double wl = weekLimitShifts(id);            // read at the old unit, before htu_ is written
+            e.putInt("htu_" + id, u);
+            if (wl > 0) e.putInt("wlh_" + id, weekLimitHoursOf(wl, u));
+        }
         e.apply();
     }
     /**
@@ -490,7 +596,11 @@ abstract class DataLayer extends UiKit {
      * on every change, and keeping it across a rotation is the difference between reading the roster again on the
      * main thread and not.
      */
-    static final java.util.HashMap<String, List<int[]>> parseCache = new java.util.HashMap<>();
+    static final int PARSE_CACHE_MAX = 1024;
+    /** Capped: past PARSE_CACHE_MAX days the oldest entries are evicted, so a long session cannot grow it without bound. */
+    static final java.util.LinkedHashMap<String, List<int[]>> parseCache = new java.util.LinkedHashMap<String, List<int[]>>(64, 0.75f, false) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, List<int[]>> eldest) { return size() > PARSE_CACHE_MAX; }
+    };
     /** Bumped on every change to the roster or its settings, so a cached period total knows it is stale. */
     static int dataVer = 0;
     SharedPreferences.OnSharedPreferenceChangeListener cacheL;
@@ -626,12 +736,17 @@ abstract class DataLayer extends UiKit {
     void saveShifts(String k, List<int[]> l, boolean notify) {
         // the day as he sees it holds only this roster's shifts: another roster's shifts on the same date are kept
         // exactly as they are, never dropped by a save made here (item 8)
-        List<Integer> mine = hids();
-        List<int[]> keep = new ArrayList<>(l);
-        for (int[] x : ShiftStore.parseAll(db().getDay(pre(), k)))
-            if (!off(x[0]) && !mine.contains(x[1]) && allHids().contains(x[1])) keep.add(x);
-        String enc = ShiftStore.encode(keep);
-        db().putDay(pre(), k, enc);
+        final List<Integer> mine = hids();
+        final List<int[]> ours = l;
+        // the read and the write are one transaction, so another write cannot land between them
+        db().editDay(pre(), k, new RosterDb.DayEdit() {
+            @Override public String apply(String raw) {
+                List<int[]> keep = new ArrayList<>(ours);
+                for (int[] x : ShiftStore.parseAll(raw))
+                    if (!mine.contains(x[1]) && allHids().contains(x[1])) keep.add(x);
+                return ShiftStore.encode(keep);
+            }
+        });
         synchronized (parseCache) { parseCache.remove(pre() + k); }
         if (notify) syncOut();
     }
@@ -645,7 +760,8 @@ abstract class DataLayer extends UiKit {
         final Context app = getApplicationContext();
         WORK.execute(() -> {
             syncPending.set(false);
-            try { Reminder.rescheduleAll(app); ShiftWidget.refresh(app); } catch (Exception ignored) {}
+            // a save re-arms only what it changed: the nine-day booking used to run on every write
+            try { Reminder.rescheduleIfChanged(app); ShiftWidget.refresh(app); } catch (Exception ignored) {}
         });
     }
     Calendar today() {
@@ -680,15 +796,52 @@ abstract class DataLayer extends UiKit {
     String kindLbl(int[] s) { return KIND_NAME[s[0]] + (!reqMode && s.length > 2 ? stMarks(s[2]) : ""); }
 
     /** The record of a second track of this hospital, or -1 when it has only one. */
-    int trackOf(int h) {
-        for (int t : allHids()) if (t != h && isTrack(t) && parentOf(t) == h) return t;
+    int trackOf(int h) { return trackOf(sp, h); }
+    static int trackOf(SharedPreferences sp, int h) {
+        for (int t : allHids(sp)) if (t != h && isTrack(sp, t) && parentOf(sp, t) == h) return t;
         return -1;
     }
-    /** Name of a track: «تكليف» for the first, «خاص» for the second, unless he renamed it. */
-    String trackName(int h) {
+    /**
+     * Name of a track: his own name for it, else the word of its work type. The type he sets is what names the
+     * track, so the two tracks of one hospital are «تكليف» and «خاص» by default and a private hospital is «خاص».
+     */
+    String trackName(int h) { return trackName(sp, h); }
+    static String trackName(SharedPreferences sp, int h) {
         String n = sp.getString("tn" + h, "").trim();
-        if (n.length() > 0) return n;
-        return isTrack(h) ? Loc.s(R.string.track_special) : Loc.s(R.string.track_assigned);
+        return n.length() > 0 ? n : typeWord(workType(sp, h));
+    }
+    /**
+     * The work type of one record, the pills in its editor: 0 is assigned (تكليف), 1 is private (خاص). A hospital
+     * stores its own type, and its second track carries the other one, so a two-track hospital always reads one of
+     * each and the stored type is never a setting nothing uses.
+     */
+    static int workType(SharedPreferences sp, int i) {
+        int p = parentOf(sp, i);
+        int k = sp.getInt("hk" + p, 0) == 1 ? 1 : 0;
+        return p == i ? k : 1 - k;
+    }
+    int workType(int i) { return workType(sp, i); }
+    /** The word a work type is called, in the app's language. */
+    static String typeWord(int kind) { return Loc.s(kind == 1 ? R.string.track_special : R.string.track_assigned); }
+    /** True when a record's type is worth a tag beside its name: a private one, or one of two tracks. */
+    boolean showsType(int h) { return workType(h) == 1 || isTrack(h) || trackOf(h) >= 0; }
+    /** The tag that belongs beside a record's name, or null when there is nothing to add. */
+    String typeTag(int h) { return showsType(h) ? typeWord(workType(h)) : null; }
+    /** True when the track has no name of his own, so its name is the word of its type. */
+    boolean nameIsTypeWord(int h) { return sp.getString("tn" + h, "").trim().length() == 0; }
+    /**
+     * The name to draw beside the type tag. A track he never named stops at its hospital and the tag says the rest,
+     * so the same word is not printed twice («خاص» beside «خاص»). Every surface that draws the tag reads this, and
+     * every surface without a tag keeps the track's name, so two tracks of one hospital stay distinguishable.
+     */
+    String nameBesideTag(int h) {
+        if (typeTag(h) == null || !nameIsTypeWord(h)) return hospName(h);
+        return hospNameBase(isTrack(h) ? parentOf(h) : h);
+    }
+    /** The shortened form of {@link #nameBesideTag}, for the lines that have one row of room. */
+    String shortBesideTag(int h) {
+        if (typeTag(h) == null || !nameIsTypeWord(h)) return hospNameShort(h);
+        return shortOf(hospNameBase(isTrack(h) ? parentOf(h) : h));
     }
     /** Adds a second track right after its hospital. Returns the new record id, or -1 when none is free. */
     int addTrack(int parent) {
@@ -704,8 +857,10 @@ abstract class DataLayer extends UiKit {
         return nid;
     }
     /** Parent record of a work track; a hospital that is not a track is its own parent. */
-    int parentOf(int h) { return sp.getInt("hp" + h, h); }
-    boolean isTrack(int h) { return parentOf(h) != h; }
+    int parentOf(int h) { return parentOf(sp, h); }
+    static int parentOf(SharedPreferences sp, int h) { return sp.getInt("hp" + h, h); }
+    boolean isTrack(int h) { return isTrack(sp, h); }
+    static boolean isTrack(SharedPreferences sp, int h) { return parentOf(sp, h) != h; }
 
     /** The hospitals that own a place of their own: tracks are counted with their hospital, not as places. */
     List<Integer> hospitals() {

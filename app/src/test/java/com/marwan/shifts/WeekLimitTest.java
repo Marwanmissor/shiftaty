@@ -63,26 +63,42 @@ public class WeekLimitTest {
         assertEquals(96, a.weekLimitHours(1));
     }
 
-    /** One hours limit for every hospital, as older installs have, gives exactly the old check: total hours over it. */
-    @Test public void anOlderLimitWarnsExactlyAsBefore() {
+    /**
+     * The single hours figure an older install saved is read per hospital too: the warning names one hospital, so
+     * another hospital's week may not decide it. 36 hours at one and 24 at the other is inside 60 at each of them,
+     * though the two added up are exactly the figure; 72 hours at one is over that one.
+     */
+    @Test public void anOlderHoursLimitIsCheckedAtEachHospital() {
         MainActivity a = twoHospitals(12, 12);
         a.sp.edit().putInt("weekLimit", 60).commit();
         int[] h = new int[10];
         h[0] = 36; h[1] = 24;
-        assertEquals("60 of 60 is inside", -1, Extras.overWeekLimit(a, h));
+        assertEquals("inside 60 at each hospital, though 60 in all", -1, Extras.overWeekLimit(a, h));
         h[1] = 36;
-        assertEquals("72 of 60 is over, on the hospital with most hours", 0, Extras.overWeekLimit(a, h));
+        assertEquals("72 in all is still inside 60 at each", -1, Extras.overWeekLimit(a, h));
+        h[1] = 0; h[0] = 72;
+        assertEquals("72 at one hospital is over that one", 0, Extras.overWeekLimit(a, h));
+        h[0] = 24; h[1] = 84;
+        assertEquals("over at the second hospital only", 1, Extras.overWeekLimit(a, h));
     }
 
-    /** A split week is weighed in each hospital's shifts: 3 at 12 h and 2 at 24 h is five shifts. */
-    @Test public void aSplitWeekCountsShiftsOfEachUnit() {
+    /**
+     * His rule (option C, 16 December): a hospital warns only when its own week passes its own limit, and no
+     * hospital's week is ever added to another's. The old check summed the two and warned at five shifts of four
+     * when neither hospital was over its own.
+     */
+    @Test public void aSplitWeekIsNeverSummedAcrossHospitals() {
         MainActivity a = twoHospitals(12, 24);
         a.setWeekLimit(5);
         int[] h = new int[10];
-        h[0] = 36; h[1] = 48;
-        assertEquals("five of five is inside", -1, Extras.overWeekLimit(a, h));
-        h[1] = 72;
-        assertEquals("six of five is over, on the 24-hour hospital", 1, Extras.overWeekLimit(a, h));
+        h[0] = 36; h[1] = 48;                       // 3 of 5 shifts at each
+        assertEquals("three and two, neither hospital over", -1, Extras.overWeekLimit(a, h));
+        h[1] = 120;                                 // 5 of 5 at the 24-hour hospital
+        assertEquals("exactly its own five is inside", -1, Extras.overWeekLimit(a, h));
+        h[1] = 144;                                 // 6 of 5
+        assertEquals("the 24-hour hospital is over its own five", 1, Extras.overWeekLimit(a, h));
+        h[1] = 48; h[0] = 72;                       // 6 of 5 at the 12-hour hospital, 2 at the other
+        assertEquals("the 12-hour hospital is over its own five", 0, Extras.overWeekLimit(a, h));
         assertEquals("its warning reads the 24-hour hospital's five, not 2.5",
                 5, a.weekLimitShifts(1), 1e-9);
     }

@@ -27,18 +27,29 @@ class ToolsScreen extends Screen {
         root.addView(eyebrow(R.string.s283, 4));
         delay = row(root, delay, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), UiKit.ACC, () -> a.ex.reportPdf()),
                   tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), UiKit.ACC, () -> a.ex.storyDialog()));
-        root.addView(eyebrow(R.string.s283, 5));
+        root.addView(eyebrow(R.string.tools_s5, 5));
         delay = row(root, delay, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), UiKit.ACC, () -> a.exportDialog()),
                   tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), UiKit.ACC, () -> a.ex.icsExport()));
-        root.addView(eyebrow(R.string.s283, 6));
+        // the QR and the settings gear are not a share section: this one is the app itself
+        root.addView(eyebrow(R.string.tools_sec_app, 6));
         delay = row(root, delay, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), UiKit.ACC, () -> new ShareApp(a).open()),
                   tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), UiKit.ACC, () -> a.openSettings()));
-        root.addView(eyebrow(R.string.s284, 7));
+        root.addView(eyebrow(R.string.tools_sec_backup, 7));
         row(root, delay, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), UiKit.ACC, () -> a.backup()),
                   tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), UiKit.ACC, () -> a.ex.themeDialog()));
         root.addView(eyebrow(R.string.tools_s8, 8));
         row(root, delay, tile(Glyphs.TEAM,Loc.s(R.string.tools_team),Loc.s(R.string.tools_team_sub), UiKit.ACC, () -> new TeamScreen(a).open()),
                   tile(Glyphs.CHECKLIST,Loc.s(R.string.tools_ten),Loc.s(R.string.tools_ten_sub), UiKit.ACC, () -> new TenScreen(a).open()));
+        root.addView(eyebrow(R.string.tools_sec_quran, 9));
+        delay = row(root, delay, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), UiKit.ACC, () -> new QuranReader(a).open()),
+                  tile(Glyphs.DOC,Loc.s(R.string.tools_azkar),Loc.s(R.string.tools_azkar_sub), UiKit.ACC, () -> new AzkarReader(a).open()));
+        // the counter is the third tile of the module and sits on its own line, full width: a row of two would
+        // leave a hole where the fourth tile is not
+        View tasbih = tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), UiKit.ACC, () -> new Tasbih(a).open());
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
+        tp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        root.addView(tasbih, tp);
+        if (a.curAnim) Glass.enter(tasbih, delay);
         root.addView(lastBackupCard());
     }
 

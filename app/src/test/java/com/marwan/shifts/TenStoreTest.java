@@ -51,9 +51,10 @@ public class TenStoreTest {
         put(m, 8, sh(3, 0, 0));
         put(m, 9, sh(0, 0, ShiftStore.ST_LEAVE));
         List<int[]> r = TenStore.runs(days(1, 10), m, TenStore.MODE_FREE);
-        // days 5 to 10 are free (leave counts as free), days 1 and 2 are free: longest first
+        // days 5 to 9 are free (leave counts as free), days 1 and 2 are free: longest first. Day 10 is past the
+        // last day anybody entered, so it is not a day off, it is a day not written yet (R-40)
         assertEquals(2, r.size());
-        assertArrayEquals(new int[]{4, 6}, r.get(0));
+        assertArrayEquals(new int[]{4, 5}, r.get(0));
         assertArrayEquals(new int[]{0, 2}, r.get(1));
     }
 
@@ -99,7 +100,7 @@ public class TenStoreTest {
         put(m, 4, sh(0, 0, 0));                              // day after: no clash
         put(m, 5, sh(0, 0, 0), sh(5, 1, 0));                 // day and A (8-14) at once: clash
         put(m, 6, sh(0, 0, ShiftStore.ST_ABSENT));           // absence
-        Set<String> notes = new HashSet<>(Arrays.asList(key(2)));
+        Set<String> notes = new HashSet<>(Arrays.asList(TenStore.noteKey(key(2), sh(0, 0, 0))));
         List<int[]> r = TenStore.review(days(1, 6), m, notes);
         assertEquals(3, r.size());
         assertArrayEquals(new int[]{0, TenStore.R_DEDUCT}, r.get(0));
@@ -179,5 +180,20 @@ public class TenStoreTest {
         StringBuilder big = new StringBuilder();
         for (int i = 0; i < TenStore.CAP; i++) big.append('a');
         assertNull(TenStore.writeArr(new JSONArray().put(big.toString())));
+    }
+
+    /**
+     * R-38: a date typed on an Arabic keyboard is written in the one form the store compares and sorts. «٢٠٢٦-١٢-٢٠»
+     * used to be accepted and then sorted after «9999-12-31», so the record vanished from every list, and the store
+     * now refuses a date that is not ASCII.
+     */
+    @Test public void anArabicDigitDateIsStoredInTheFormThatSorts() {
+        String d = TenStore.asciiDate("\u0662\u0660\u0662\u0666-\u0661\u0662-\u0662\u0660");
+        assertEquals("2026-12-20", d);
+        assertEquals(TenStore.epochDay("2026-12-20"), TenStore.epochDay(d));
+        assertTrue("it sorts where it belongs", d.compareTo("9999-12-31") < 0);
+        assertEquals("a date the store may not hold", -1, TenStore.epochDay("\u0662\u0660\u0662\u0666-\u0661\u0662-\u0662\u0660"));
+        assertEquals(-1, TenStore.epochDay("2026-13-01"));
+        assertEquals(-1, TenStore.epochDay("2026/12/20"));
     }
 }

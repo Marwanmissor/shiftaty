@@ -56,6 +56,12 @@ final class PhotoViewer {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         root.addView(bar, lp);
+        // on a phone with gesture navigation the buttons must sit above the system bar, not under it
+        root.setOnApplyWindowInsetsListener((v, ins) -> {
+            int bottom = ins.getSystemWindowInsetBottom();
+            bar.setPadding(pad, pad, pad, pad + Math.max(0, bottom));
+            return ins;
+        });
 
         d.setContentView(root);
         d.show();
@@ -110,6 +116,24 @@ final class PhotoViewer {
             zoom = nz;
             if (zoom == 1f) m.set(fit);
             else m.postScale(k, k, fx, fy);
+            clamp();
+        }
+
+        /**
+         * Keeps the picture on the screen: zoomed in, its edges never come inside the view, and zoomed out it sits
+         * centred. Without this a drag can throw the photo completely off and only a pinch back to 1x brings it back.
+         */
+        private void clamp() {
+            int vw = v.getWidth(), vh = v.getHeight();
+            if (vw == 0 || vh == 0) return;
+            float[] pts = {0, 0, bm.getWidth(), bm.getHeight()};
+            m.mapPoints(pts);
+            float dx = 0, dy = 0;
+            if (pts[0] > 0) dx = -pts[0];
+            else if (pts[2] < vw) dx = vw - pts[2];
+            if (pts[1] > 0) dy = -pts[1];
+            else if (pts[3] < vh) dy = vh - pts[3];
+            if (dx != 0 || dy != 0) m.postTranslate(dx, dy);
             v.setImageMatrix(m);
         }
 
@@ -122,7 +146,7 @@ final class PhotoViewer {
                 case MotionEvent.ACTION_MOVE:
                     if (sd.isInProgress()) { dragging = false; break; }
                     if (!dragging) { lx = e.getX(); ly = e.getY(); dragging = true; break; }
-                    if (zoom > 1f) { m.postTranslate(e.getX() - lx, e.getY() - ly); v.setImageMatrix(m); }
+                    if (zoom > 1f) { m.postTranslate(e.getX() - lx, e.getY() - ly); clamp(); }
                     lx = e.getX(); ly = e.getY();
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN:

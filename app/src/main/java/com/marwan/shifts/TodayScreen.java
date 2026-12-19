@@ -114,7 +114,19 @@ class TodayScreen extends Screen {
             if (i > 0) r.setPadding(0, dp(6), 0, 0);
             LinearLayout text = new LinearLayout(a);
             text.setOrientation(LinearLayout.VERTICAL);
-            text.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
+            // the work type, when there is one to tell, rides beside the short name on the same line
+            String typeTag = a.typeTag(h);
+            if (typeTag == null) {
+                text.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
+            } else {
+                LinearLayout nl = new LinearLayout(a);
+                nl.setGravity(Gravity.CENTER_VERTICAL);
+                nl.addView(f(a.shortBesideTag(h), F_MICRO, MainActivity.MUTED, false));
+                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+                tp.setMarginStart(dp(5));
+                nl.addView(a.tagView(typeTag), tp);
+                text.addView(nl);
+            }
             TextView big = f(at.hasRoster() ? DataLayer.attendedLine(at) : Loc.s(R.string.att_empty),
                     at.hasRoster() ? step : F_BODY, MainActivity.TXT, true);
             big.setTypeface(Fonts.title());

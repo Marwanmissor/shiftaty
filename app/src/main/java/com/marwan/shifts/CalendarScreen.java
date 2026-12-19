@@ -80,41 +80,11 @@ class CalendarScreen extends Screen {
             rowN++;
         }
         root.addView(cal);
+        root.addView(marksKey());
 
-        // hospital filter chips: two to a row, the name whole at whatever size fits, never an ellipsis
-        List<Integer> lids = a.hids();
-        for (int g = 0; g < lids.size(); g += 2) {
-            LinearLayout lg = new LinearLayout(a);
-            lg.setGravity(Gravity.CENTER);
-            lg.setPadding(0, dp(g == 0 ? 12 : 6), 0, 0);
-            for (int q = g; q < g + 2; q++) {
-                if (q >= lids.size()) { lg.addView(new View(a), new LinearLayout.LayoutParams(0, -2, 1)); continue; }
-                final int h0 = lids.get(q);
-                boolean hidden = a.sp.getString("hfilt", "").indexOf(ShiftStore.idChar(h0)) >= 0;
-                TextView t = a.tv((hidden ? "\u25cb " : "\u25cf ") + a.hospName(h0), 13, a.hospText(h0), true);
-                t.setGravity(Gravity.CENTER);
-                t.setPadding(dp(14), dp(9), dp(14), dp(9));
-                t.setBackground(a.surf(UiKit.rr(18), hidden ? MainActivity.MUTED : a.hospColor(h0), 0.5f));
-                t.setAlpha(hidden ? 0.55f : 1f);
-                t.setOnClickListener(v -> {
-                    String f = a.sp.getString("hfilt", "");
-                    char ch = ShiftStore.idChar(h0);
-                    f = f.indexOf(ch) >= 0 ? f.replace(String.valueOf(ch), "") : f + ch;
-                    a.sp.edit().putString("hfilt", f).apply();
-                    a.render();
-                });
-                a.pressFx(t);
-                // the name shrinks to fit its half of the row: a hospital name is never cut
-                t.setMaxLines(1);
-                t.setEllipsize(null);
-                if (android.os.Build.VERSION.SDK_INT >= 26)
-                    t.setAutoSizeTextTypeUniformWithConfiguration(8, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-                p.setMargins(dp(4), 0, dp(4), 0);
-                lg.addView(t, p);
-            }
-            root.addView(lg);
-        }
+        // the hospital chips row is gone: the three cards above it already carry the same names with the same
+        // colour dots, so it repeated them, and it pushed the grid's last row past the fold. Hiding a hospital from
+        // the grid is still stored (hfilt) and still read here; its toggle moved to the card's own name.
         TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, MainActivity.MUTED, false);
         hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
         root.addView(hint);
@@ -191,6 +161,27 @@ class CalendarScreen extends Screen {
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 nm.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             top.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
+            // the roster photo for the month this card shows, not only for the month of today: filled in the accent
+            // when a photo exists, muted when it does not, so an empty one is not a surprise gallery
+            final String photoMonth = Sync.monthKey(a.periodStart());
+            final boolean hasPhoto = RosterPhoto.file(a, h, photoMonth).exists();
+            android.widget.FrameLayout cam = new android.widget.FrameLayout(a);
+            cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? MainActivity.CYAN : UiKit.MUTED),
+                    new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
+            cam.setContentDescription(Loc.s(R.string.photo_change));
+            cam.setOnClickListener(v -> RosterPhoto.open(a, h, photoMonth));
+            top.addView(cam, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            // the hide-from-the-grid toggle the chips row used to carry: tap the name
+            final boolean hiddenNow = a.sp.getString("hfilt", "").indexOf(ShiftStore.idChar(h)) >= 0;
+            top.setContentDescription(hiddenNow ? Loc.s(R.string.cal_show_hosp) : Loc.s(R.string.cal_hide_hosp));
+            top.setOnClickListener(v -> {
+                String f = a.sp.getString("hfilt", "");
+                char ch = ShiftStore.idChar(h);
+                f = f.indexOf(ch) >= 0 ? f.replace(String.valueOf(ch), "") : f + ch;
+                a.sp.edit().putString("hfilt", f).apply();
+                a.render();
+            });
+            if (hiddenNow) c.setAlpha(0.55f);
             c.addView(top);
             // «من» says which number is which: a bare «٧ / ٢١» reads either way round in Arabic
             TextView fig = a.tv(at.hasRoster() ? DataLayer.attendedLine(at) : Loc.s(R.string.att_empty),
@@ -464,7 +455,7 @@ class CalendarScreen extends Screen {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackground(Glass.surface(28, UiKit.solid(MainActivity.CYAN), 1f));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
-        TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) + Loc.s(R.string.s10), MainActivity.CYAN, true);
+        TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) + " " + Loc.plural(a.selected.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), MainActivity.CYAN, true);
         add.setOnClickListener(v -> { if (a.selected.isEmpty()) return; a.bulkDialog(); });
         TextView del = a.pill(Loc.s(R.string.s11), 0xFFFF5470, false);
         del.setOnClickListener(v -> {
@@ -477,15 +468,33 @@ class CalendarScreen extends Screen {
             } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
             a.syncOut();
             a.selected.clear(); a.render();
-            a.showUndo(Loc.s(R.string.s12) + MainActivity.ar(days0.size()) + Loc.s(R.string.s10), () -> a.restoreSnap(snap, days0));
+            a.showUndo(Loc.s(R.string.s12) + MainActivity.ar(days0.size()) + " " + Loc.plural(days0.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), () -> a.restoreSnap(snap, days0));
         });
         bar.addView(add, a.weight()); bar.addView(del, a.weight());
         a.setOverlay(bar, 98);
     }
 
+    /** The phone's own text scale, never below 1: the cell and what it holds are sized from it. */
+    float fontScale() { return Math.max(1f, a.getResources().getConfiguration().fontScale); }
+
+    /**
+     * What the marks in the cells mean, one line under the grid: the same five states the day sheet offers, each in
+     * its own colour, so a reader who was not told can read the month without tapping it.
+     */
+    LinearLayout marksKey() {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER);
+        for (int i = 0; i < UiKit.ST_MARK.length; i++) {
+            TextView t = a.tv(UiKit.ST_MARK[i].trim() + " " + UiKit.ST_NAME[i], 10, UiKit.ST_COL[i], false);
+            t.setPadding(dp(4), dp(8), dp(4), 0);
+            row.addView(t);
+        }
+        return row;
+    }
+
     LinearLayout.LayoutParams cellLp() {
         // 56 dp holds the number and the code at the default size only: the cell grows with the system font (B-5)
-        float fs = Math.max(1f, a.getResources().getConfiguration().fontScale);
+        float fs = fontScale();
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Math.round(dp(56) * fs), 1);
         p.setMargins(dp(2), dp(2), dp(2), dp(2));
         return p;
@@ -534,7 +543,11 @@ class CalendarScreen extends Screen {
                 boolean rest = MainActivity.off(x[0]) && x[0] == 3;
                 c.addView(a.cellText(rest && !Loc.en ? Loc.s(R.string.st_rest) : a.kindLbl(x), 13,
                         UiKit.M.flat ? (rest ? a.readableOn(MainActivity.MUTED) : a.scText(x)) : ink, true));
-                if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat) c.addView(a.cellText(MainActivity.ar(x[1] + 1), 10, ink, false));
+                // the third line is the hospital's number, which the code's own colour already carries: with the
+                // phone's text turned up it was the line that got cut to a sliver at the cell's edge, so it is the
+                // one that gives way — the day and its code stay whole at every scale
+                if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat && fontScale() <= 1.15f)
+                    c.addView(a.cellText(MainActivity.ar(a.hids().indexOf(x[1]) + 1), 10, ink, false));
             }
         } else {
             c.setBackground(Glass.surface(16, MainActivity.CYAN, 0.35f));
@@ -578,7 +591,9 @@ class CalendarScreen extends Screen {
             final android.animation.ObjectAnimator px = android.animation.ObjectAnimator.ofFloat(c, "scaleX", 1f, 1.05f);
             final android.animation.ObjectAnimator py = android.animation.ObjectAnimator.ofFloat(c, "scaleY", 1f, 1.05f);
             for (android.animation.ObjectAnimator o : new android.animation.ObjectAnimator[]{px, py}) {
-                o.setStartDelay(1400); o.setDuration(1300); o.setRepeatCount(android.animation.ValueAnimator.INFINITE); o.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                // a breath, not a heartbeat: the cell grew and shrank forever, which cost a frame every 16 ms for as
+                // long as the screen was open. Two passes, then it rests at its own size.
+                o.setStartDelay(1400); o.setDuration(1300); o.setRepeatCount(1); o.setRepeatMode(android.animation.ValueAnimator.REVERSE);
                 o.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
             }
             c.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {

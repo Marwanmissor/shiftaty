@@ -62,8 +62,9 @@ abstract class ExportLayer extends DataLayer {
     String exportTitle() {
         Calendar ps = periodStart(), pe = periodEnd();
         String t = (reqMode ? Loc.s(com.marwan.shifts.R.string.s71) : Loc.s(com.marwan.shifts.R.string.s72));
-        if (startDay() == 1) return t + MONTHS[ps.get(Calendar.MONTH)] + " " + ps.get(Calendar.YEAR);
-        return (reqMode ? Loc.s(com.marwan.shifts.R.string.s73) : Loc.s(com.marwan.shifts.R.string.s74)) + ps.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[ps.get(Calendar.MONTH)] + " - " + pe.get(Calendar.DAY_OF_MONTH) + " " + MONTHS[pe.get(Calendar.MONTH)] + " " + pe.get(Calendar.YEAR);
+        // the year in the app's own numerals, so the exported card reads like the screen it came from
+        if (startDay() == 1) return t + MONTHS[ps.get(Calendar.MONTH)] + " " + DataLayer.unitNum(ps.get(Calendar.YEAR));
+        return (reqMode ? Loc.s(com.marwan.shifts.R.string.s73) : Loc.s(com.marwan.shifts.R.string.s74)) + DataLayer.unitNum(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + " - " + DataLayer.unitNum(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + " " + DataLayer.unitNum(pe.get(Calendar.YEAR));
     }
     /** The roster page is drawn by RosterPaint, the one layout the export and the screen share. PDF keeps the cards column. */
     void drawRoster(android.graphics.Canvas cv, float W, float H) { drawRoster(cv, W, H, true); }
@@ -79,16 +80,40 @@ abstract class ExportLayer extends DataLayer {
      */
     static String legend() {
         StringBuilder b = new StringBuilder();
-        for (int k : new int[]{0, 1, 5, 6}) {
-            if (b.length() > 0) b.append("  •  ");
-            b.append(KIND_NAME[k]).append(' ').append(ShiftWidget.clockMin(ShiftStore.START_MIN[k]))
-             .append('–').append(ShiftWidget.clockMin(ShiftStore.END_MIN[k]));
-        }
-        b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_x, KIND_NAME[2],
-                ShiftWidget.clockMin(ShiftStore.START_MIN[2]), ShiftWidget.clockMin(ShiftStore.END_MIN[2])));
-        b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[8], KIND_NAME[5], KIND_NAME[1]));
-        b.append("  •  ").append(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[9], KIND_NAME[6], KIND_NAME[1]));
+        for (String part : legendParts()) { if (b.length() > 0) b.append("  •  "); b.append(part); }
         return b.toString();
+    }
+
+    /**
+     * The legend as separate segments. The page draws them one at a time so each code keeps its own run; a single
+     * line let bidi reorder the codes against the words between them.
+     */
+    /**
+     * The legend as lines: the hour codes on one, the combinations on another, so a definition can be found at a
+     * glance instead of being read out of one run-on line.
+     */
+    static String[][] legendLines() {
+        java.util.List<String> hours = new java.util.ArrayList<>();
+        for (int k : new int[]{0, 1, 5, 6}) hours.add(clock(KIND_NAME[k], ShiftStore.START_MIN[k], ShiftStore.END_MIN[k]));
+        hours.add(Loc.f(com.marwan.shifts.R.string.legend_x, KIND_NAME[2],
+                ShiftWidget.clockMin(ShiftStore.START_MIN[2]), ShiftWidget.clockMin(ShiftStore.END_MIN[2])));
+        java.util.List<String> combos = new java.util.ArrayList<>();
+        combos.add(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[8], KIND_NAME[5], KIND_NAME[1]));
+        combos.add(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[9], KIND_NAME[6], KIND_NAME[1]));
+        return new String[][]{hours.toArray(new String[0]), combos.toArray(new String[0])};
+    }
+
+    static String[] legendParts() {
+        String[][] lines = legendLines();
+        String[] out = new String[lines[0].length + lines[1].length];
+        System.arraycopy(lines[0], 0, out, 0, lines[0].length);
+        System.arraycopy(lines[1], 0, out, lines[0].length, lines[1].length);
+        return out;
+    }
+
+    /** A code and its clock range; the range is read left to right even inside an Arabic line. */
+    private static String clock(String name, int from, int to) {
+        return name + " " + "\u202A" + ShiftWidget.clockMin(from) + "–" + ShiftWidget.clockMin(to) + "\u202C";
     }
     void exportDialog() {
         LinearLayout box = dialogBox();
@@ -111,7 +136,7 @@ abstract class ExportLayer extends DataLayer {
         c.setOnClickListener(v -> { dlg.dismiss(); shareRoster(); });
         box.addView(c, cl);
         dlg.show();
-        dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void doExport(final boolean pdf) {
         java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();
@@ -130,7 +155,9 @@ abstract class ExportLayer extends DataLayer {
                 java.io.FileOutputStream o = new java.io.FileOutputStream(tmp); doc.writeTo(o); o.close(); doc.close();
             } else {
                 android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1754, 1240, android.graphics.Bitmap.Config.ARGB_8888);
-                drawRoster(new android.graphics.Canvas(bm), 1754, 1240, false);
+                // the wishes export carries each hospital's name and its target line; the roster image keeps the
+                // grid alone and takes its names from the colour key under it
+                drawRoster(new android.graphics.Canvas(bm), 1754, 1240, reqMode);
                 java.io.FileOutputStream o = new java.io.FileOutputStream(tmp); bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o); o.close();
                 bm.recycle();
             }
@@ -146,10 +173,10 @@ abstract class ExportLayer extends DataLayer {
         });
     }
     void shareRoster() {
-        Calendar ps = periodStart(), pe = periodEnd(), c = (Calendar) ps.clone();
+        Calendar ps = periodStart(), pe = periodEnd(), c = DataLayer.dayCursor(ps), peDay = DataLayer.dayCursor(pe);
         StringBuilder sb = new StringBuilder((reqMode ? Loc.s(com.marwan.shifts.R.string.s86) : Loc.s(com.marwan.shifts.R.string.s87)) + ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + Loc.s(com.marwan.shifts.R.string.s88) + ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + "\n\n");
         double[] hh = new double[DataLayer.MAX_IDS];
-        while (!c.after(pe)) {
+        while (!c.after(peDay)) {
             List<int[]> l = shiftsOn(key(c));
             if (!l.isEmpty()) {
                 int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
@@ -170,14 +197,22 @@ abstract class ExportLayer extends DataLayer {
         for (int h : hids()) {
             TargetCount t = target(h);
             if (sl.length() > 0) sl.append("\n");
-            sl.append("● ").append(hospName(h)).append(": ").append(hrs(hh[h]));
-            if (t.isSet()) sl.append(" / ").append(hrs(t.value() * unitOf(h)));
+            // the shared text speaks in shifts, the way he counts them: «١٢ شيفت من ١٧», not a pair of hours.
+            // The hours pair was parked as decision 11; he has unparked it.
+            sl.append("● ").append(hospName(h)).append(": ").append(shareLine(h, hh[h], t));
         }
         if (sl.length() > 0) sb.append("\n").append(sl);
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
         i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, sb.toString());
         chooser(i, com.marwan.shifts.R.string.s91);
     }
+    /** One hospital's line in the shared text: what he has and what the target is, both counted in shifts. */
+    String shareLine(int h, double hours, TargetCount t) {
+        String line = duAt(hours, h);
+        if (t.isSet()) line += " / " + shiftsCount(t.value());
+        return line;
+    }
+
     // ---------- backup / restore ----------
     static char keyType(String k) { return BackupKeys.type(k); }
     static boolean allowedKey(String k) { return BackupKeys.allowed(k); }
@@ -275,7 +310,18 @@ abstract class ExportLayer extends DataLayer {
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == 80 || req == 81) { new TeamScreen((MainActivity) this).onResult(req, res, data); return; }
+        if (req == AppLock.REQ_CREDENTIAL) {
+            AppLock lk = ((MainActivity) this).lock;
+            if (lk != null) lk.onCredentialResult(res);
+            return;
+        }
+        if (req == 80 || req == 81) {
+            if (res != RESULT_OK || data == null || data.getData() == null) return;
+            TeamScreen ts = new TeamScreen((MainActivity) this);
+            ts.open();   // sets the store and the team, which onResult needs
+            ts.onResult(req, res, data);
+            return;
+        }
         if (req == RosterPhoto.REQ_PICK) { RosterPhoto.onPicked((MainActivity) this, res, data); return; }
         if (req == 78) {
             if (res != RESULT_OK || data == null || data.getData() == null) return;
@@ -332,6 +378,11 @@ abstract class ExportLayer extends DataLayer {
                 } else if (want == 'i') prefs.put(k, clampInt(k, x.getInt("v")));
                 else prefs.put(k, x.getBoolean("v"));
             }
+            // a track's parent must be a hospital, not another track: drop a link that points at a track
+            for (String k : new java.util.ArrayList<>(prefs.keySet())) {
+                if (!k.matches("hp\\d{1,2}") || !(prefs.get(k) instanceof Integer)) continue;
+                if (prefs.containsKey("hp" + prefs.get(k))) prefs.remove(k);
+            }
     }
 
     void applyBackup(org.json.JSONObject d) {
@@ -344,6 +395,9 @@ abstract class ExportLayer extends DataLayer {
         final java.util.Map<String, ?> prefsBefore;
         try {
             readBackup(d, prefs, roster);
+            // a file that carries nothing usable must never empty the phone: readBackup skips every entry it cannot
+            // read, so an empty result here means the file was junk, not that he has no data
+            if (prefs.isEmpty() && roster.isEmpty()) throw new java.io.IOException("no usable data in the file");
             // the snapshot is the safety net. If it cannot be taken there is nothing to put back, so the file is not
             // applied at all - a restore that runs unprotected is worse than one that refuses and says so.
             rosterBefore = db().exportAll();
@@ -353,8 +407,9 @@ abstract class ExportLayer extends DataLayer {
             writeJournal(rosterBefore, prefsBefore);
         } catch (Exception e) { RosterPhoto.discardStaged(this); restoreFailed(e, false); return; }
         try {
-            // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed
-            db().replaceAll(roster); dbChanged();
+            // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed. A file with
+            // settings and no roster leaves his roster alone instead of replacing it with nothing
+            if (!roster.isEmpty()) { db().replaceAll(roster); dbChanged(); }
             // 3. then the settings. Every setting a backup can carry is replaced; local ones (theme, backup folder, alarms) stay.
             SharedPreferences.Editor ed = sp.edit();
             for (String k : new ArrayList<>(sp.getAll().keySet()))

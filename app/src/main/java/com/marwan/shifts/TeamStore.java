@@ -185,10 +185,13 @@ public class TeamStore extends SQLiteOpenHelper {
         getWritableDatabase().update("staff", v, "id=?", new String[]{String.valueOf(id)});
     }
 
-    /** Deactivated staff keep their history; they are simply skipped by the rules and by auto-fill. */
-    public void deactivateStaff(long id) {
+    /**
+     * Deactivated staff keep their history; they are simply skipped by the rules and by auto-fill. The switch goes
+     * both ways: one mis-tap used to hide a person and her shifts with no way back.
+     */
+    public void setActive(long id, boolean active) {
         ContentValues v = new ContentValues();
-        v.put("active", 0);
+        v.put("active", active ? 1 : 0);
         getWritableDatabase().update("staff", v, "id=?", new String[]{String.valueOf(id)});
     }
 

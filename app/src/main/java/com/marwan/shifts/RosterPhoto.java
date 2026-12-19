@@ -36,15 +36,25 @@ final class RosterPhoto {
     static final int REQ_PICK = 79;
     static final int MAX_SIDE = 1600;
     static final int JPEG_QUALITY = 85;
-    static final long JSON_CAP = 1500000L, PHOTO_CAP = 3000000L;
+    static final long JSON_CAP = 8000000L, PHOTO_CAP = 3000000L;
     static final int MAX_PHOTOS = 400;
     /** The name a backup photo must have, both when written and when restored. Nothing else is read from a zip. */
     static final Pattern NAME = Pattern.compile("[0-9]{1,2}_\\d{4}-\\d{2}\\.jpg");
     static final Pattern ENTRY = Pattern.compile("photos/([0-9]{1,2}_\\d{4}-\\d{2}\\.jpg)");
 
-    /** The hospital and month of the photo being picked or viewed, kept in statics so a result can find them again. */
+    /**
+     * The hospital and month of the photo being picked, in statics so a result can find them again and in the
+     * preferences so the result still finds them when the system killed the app while the gallery was open.
+     */
     static int pendingHospital = -1;
     static String pendingMonth = null;
+    static final String PICK_PREFS = "photo_pick";
+
+    private static void rememberPick(Context c, int hospital, String month) {
+        android.content.SharedPreferences.Editor e = c.getSharedPreferences(PICK_PREFS, Context.MODE_PRIVATE).edit();
+        if (month == null) e.clear(); else e.putInt("h", hospital).putString("m", month);
+        e.apply();
+    }
 
     private RosterPhoto() {}
 
@@ -96,6 +106,7 @@ final class RosterPhoto {
     static void pick(MainActivity a, int hospital, String month) {
         pendingHospital = hospital;
         pendingMonth = month;
+        rememberPick(a, hospital, month);
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("image/*");
@@ -104,11 +115,21 @@ final class RosterPhoto {
 
     /** Called from MainActivity.onActivityResult for REQ_PICK. The decode runs off the main thread. */
     static void onPicked(final MainActivity a, int res, Intent data) {
-        final int h = pendingHospital;
-        final String m = pendingMonth;
+        int h = pendingHospital;
+        String m = pendingMonth;
+        if (m == null) {
+            // the statics are gone: the app was killed while the gallery was open, so the choice comes back from
+            // the preferences instead of the photo being dropped without a word
+            android.content.SharedPreferences sp = a.getSharedPreferences(PICK_PREFS, Context.MODE_PRIVATE);
+            h = sp.getInt("h", -1);
+            m = sp.getString("m", null);
+        }
+        rememberPick(a, -1, null);
         if (res != Activity.RESULT_OK || data == null || data.getData() == null || m == null) return;
         final Uri uri = data.getData();
-        a.work(() -> save(a, uri, h, m), r -> open(a, h, m));
+        final int fh = h;
+        final String fm = m;
+        a.work(() -> save(a, uri, fh, fm), r -> open(a, fh, fm));
     }
 
     /** Decodes, scales to MAX_SIDE on the longest side, applies the EXIF rotation and writes a JPEG atomically. */
@@ -215,6 +236,10 @@ final class RosterPhoto {
             String text = b0 == 'P' && b1 == 'K' ? stageZip(c, in) : readCapped(in, JSON_CAP);
             JSONObject o = new JSONObject(text);
             if (!"shifts-planner".equals(o.optString("app"))) throw new IOException(Loc.s(R.string.s94));
+            // the file says which format it is. A newer one is refused rather than half-read: it was written by a
+            // version that knows fields this one does not, and reading it as if it did is how data gets lost
+            int v = o.optInt("v", 0);
+            if (v > 2) throw new IOException(Loc.s(R.string.s94));
             return o.getJSONObject("data");
         } catch (Exception e) {
             discardStaged(c);
