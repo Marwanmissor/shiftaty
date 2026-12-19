@@ -185,7 +185,7 @@
 
 ## التقنيات
 
-- Java، موديول واحد، حوالي 21 ألف سطر في 66 ملف، من غير أي مكتبة خارجية: الواجهة مبنية بالكود، ومفيش layouts غير ويدجت الشاشة الرئيسية.
+- Java، موديول واحد، حوالي 21 ألف سطر في 66 ملف. مفيش أي مكتبة واجهة ولا مكتبة نت: الواجهة مبنية بالكود، ومفيش layouts غير ويدجت الشاشة الرئيسية. المكتبة الوحيدة من برّه هي AndroidX biometric: بتتسأل سؤال واحد بس — إذا كان الموبايل يقدر يتأكد من هويتك (بصمة أو قفل شاشة) — عشان قفل التطبيق، ومش بتشوف ولا بتخزّن أي سر.
 - minSdk 21 (أندرويد 5.0)، targetSdk 36، compileSdk 36، AGP 8.13.2.
 - النت: التطبيق بيطلب صفحتين عامتين بس، مرتين في اليوم (٨ الصبح و٨ بالليل) ولما تفتحه لو عدّى أربع ساعات على آخر طلب: آخر إصدار على GitHub (api.github.com)، ومواقيت صلاة القاهرة (api.aladhan.com). مفيش رستر ولا أسماء مستشفيات ولا مكانك بيتبعت لحد، واللي بيوصلهم بس عنوان الشبكة (IP) واسم التطبيق ورقم إصداره. مفيش زرار يوقّفهم.
 - الصلاحيات كلها في AndroidManifest.xml: النت وحالة الشبكة، والإشعارات، والتشغيل بعد الريستارت، والمنبهات الدقيقة، واستثناء التطبيق من توفير البطارية، وتثبيت الحزم (عشان التحديث من جوه التطبيق بس).
@@ -222,3 +222,5 @@ It also carries the Quran (Tanzil's Uthmani text, unchanged, credited and linked
 The app is free: no ads and no billing. If selling it is ever proposed, the azkar text comes out until that is settled with the rights holder.
 Third-party content and its terms: [NOTICE.md](NOTICE.md).
 Build it from the source in this repo.
+
+No third-party UI or network library is used: the interface is drawn in code, and the only layouts are the home-screen widget's. The single outside dependency is AndroidX biometric, asked one question only — whether the phone can authenticate at all (a fingerprint or its own screen lock) — for the optional app lock, and it never sees or stores a secret.
