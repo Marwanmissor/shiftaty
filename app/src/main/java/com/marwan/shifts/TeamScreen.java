@@ -41,10 +41,9 @@ import java.util.regex.Pattern;
 /**
  * The team roster: one dialog with the month grid, the staff and needs editors, the automatic proposal,
  * Excel import and the exports. Every write goes through TeamStore.apply, so one tap is one undo step.
- * MainActivity must pass results for REQ_LOGO and REQ_IMPORT to onResult().
+ * MainActivity must pass results for REQ_IMPORT to onResult().
  */
 final class TeamScreen {
-    static final int REQ_LOGO = 80;
     static final int REQ_IMPORT = 81;
 
     private static final int UNDO_MAX = 20;
@@ -199,12 +198,6 @@ final class TeamScreen {
 
     private void header() {
         LinearLayout h = row();
-        android.graphics.Bitmap lg = TeamExport.logo(a, team.id);
-        if (lg != null) {
-            ImageView iv = new ImageView(a);
-            iv.setImageBitmap(lg);
-            h.addView(iv, new LinearLayout.LayoutParams(a.dp(34), a.dp(34)));
-        }
         TextView name = a.tv(team.name + "  ▾", 18, UiKit.TXT, true);
         name.setPadding(a.dp(8), a.dp(4), a.dp(8), a.dp(4));
         a.pressFx(name);
@@ -249,7 +242,6 @@ final class TeamScreen {
         addPill(r, R.string.team_btn_undo, v -> undoStep());
         addPill(r, R.string.team_btn_export, v -> exportSheet());
         addPill(r, R.string.team_btn_import, v -> pickImport());
-        addPill(r, R.string.team_btn_logo, v -> pickLogo());
         hs.addView(r);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = a.dp(8);
@@ -810,36 +802,11 @@ final class TeamScreen {
         }
     }
 
-    private void pickLogo() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("image/*");
-        try {
-            a.startActivityForResult(i, REQ_LOGO);
-        } catch (RuntimeException e) {
-            toast(R.string.team_export_failed);
-        }
-    }
-
-    /** Called from MainActivity.onActivityResult for REQ_LOGO and REQ_IMPORT. */
+    /** Called from MainActivity.onActivityResult for REQ_IMPORT. */
     void onResult(int req, int code, Intent data) {
         if (code != Activity.RESULT_OK || data == null || data.getData() == null) return;
         final Uri uri = data.getData();
-        if (req == REQ_LOGO) {
-            final long id = team.id;
-            a.work(() -> {
-                try (InputStream in = a.getContentResolver().openInputStream(uri)) {
-                    if (in == null) return Boolean.FALSE;
-                    TeamExport.saveLogo(a, in, id);
-                    return Boolean.TRUE;
-                } catch (Exception e) {
-                    return Boolean.FALSE;
-                }
-            }, r -> {
-                toast(Boolean.TRUE.equals(r) ? R.string.team_logo_done : R.string.team_logo_failed);
-                rebuild();
-            });
-        } else if (req == REQ_IMPORT) {
+        if (req == REQ_IMPORT) {
             a.work(() -> {
                 try (InputStream in = a.getContentResolver().openInputStream(uri)) {
                     return in == null ? null : Xlsx.read(in);
@@ -1036,9 +1003,9 @@ final class TeamScreen {
                 if ("xlsx".equals(kind)) {
                     TeamExport.writeXlsx(os, tn, TeamExport.rows(month0, st, mon, Loc.s(R.string.team_col_name)));
                 } else if ("pdf".equals(kind)) {
-                    TeamExport.writePdf(os, tn, month0, st, mon, TeamExport.logo(a, team.id));
+                    TeamExport.writePdf(os, tn, month0, st, mon);
                 } else {
-                    TeamExport.writePng(os, tn, month0, st, mon, TeamExport.logo(a, team.id));
+                    TeamExport.writePng(os, tn, month0, st, mon);
                 }
             } catch (Exception e) {
                 f.delete();
@@ -1156,7 +1123,6 @@ final class TeamScreen {
         addAction(box, R.string.team_delete, () -> confirm(R.string.team_delete_msg, () -> {
             long gone = team.id;
             store.deleteTeam(gone);
-            TeamExport.logoFile(a, gone).delete();
             if (store.teams().isEmpty()) store.addTeam(Loc.s(R.string.team_default_name), null);
             select(store.teams().get(0).id);
         }));

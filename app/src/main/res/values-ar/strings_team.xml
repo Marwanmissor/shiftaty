@@ -19,7 +19,6 @@
   <string name="team_btn_undo">"رجّع آخر تغيير"</string>
   <string name="team_btn_export">"تصدير ومشاركة"</string>
   <string name="team_btn_import">"استيراد Excel"</string>
-  <string name="team_btn_logo">"اللوجو"</string>
   <string name="team_staff_empty">"ضيف موظفين الأول"</string>
   <string name="team_cell_title">"%1$s، يوم %2$s"</string>
   <string name="team_issues_none">"مفيش ملاحظات الشهر ده"</string>
@@ -74,8 +73,6 @@
   <string name="team_import_cancel">"إلغاء"</string>
   <string name="team_import_done">"اتستورد. الرجوع بيشيله."</string>
   <string name="team_import_failed">"الملف ده ما اتقراش"</string>
-  <string name="team_logo_done">"اتحفظ اللوجو"</string>
-  <string name="team_logo_failed">"الصورة دي ما ينفعش تتستخدم"</string>
   <string name="team_staff_restore">"رجّعه"</string>
   <string name="team_staff_deactivate_q">"هتتشال من الجدول والتوزيع، وشيفتاتها القديمة تفضل محفوظة. نكمل؟"</string>
   <string name="team_key">"D صباح · N ليل · X ٢٤ ساعة · A ٨–٢ · B ٢–٨ · OFF أوف · LV إجازة"</string>
