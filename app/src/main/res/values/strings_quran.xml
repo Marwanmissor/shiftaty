@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="quran_title">"Quran"</string>
-  <string name="quran_sub">"Tanzil text, copied unchanged"</string>
+  <string name="quran_sub">"The mushaf text from Tanzil, as published"</string>
   <string name="quran_credit">"Text: Tanzil Project, unchanged"</string>
   <string name="quran_link">"tanzil.net"</string>
   <string name="quran_back">"All surahs"</string>

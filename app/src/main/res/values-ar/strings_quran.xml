@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="quran_title">"القرآن الكريم"</string>
-  <string name="quran_sub">"نص تنزيل، زي ما هو"</string>
+  <string name="quran_sub">"نص المصحف من مشروع تنزيل، كما هو"</string>
   <string name="quran_credit">"النص من مشروع تنزيل (Tanzil)، من غير تعديل"</string>
   <string name="quran_link">"tanzil.net"</string>
   <string name="quran_back">"كل السور"</string>
