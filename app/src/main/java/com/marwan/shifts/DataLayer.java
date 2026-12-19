@@ -480,17 +480,6 @@ abstract class DataLayer extends UiKit {
     }
     static final int WEEK_HOURS = 168;
     /** Saves the limit he typed, in shifts, as each hospital's hours at that hospital's own unit; 0 clears it. */
-    /**
-     * True when the limit is the single hours figure older installs saved, one for every hospital. That figure is a
-     * budget in hours, and hours add up honestly across hospitals (rule 6 is about units), so it keeps the check it
-     * always had; a limit typed in Beta 1 or later is per hospital and is never added to another's.
-     */
-    boolean weekLimitIsOneFigure() {
-        if (!sp.contains("weekLimit")) return false;
-        for (int h : allHids()) if (sp.contains("wlh_" + h)) return false;
-        return true;
-    }
-
     void setWeekLimit(double shifts) {
         SharedPreferences.Editor e = sp.edit().remove("weekLimit");
         for (int h : allHids()) {

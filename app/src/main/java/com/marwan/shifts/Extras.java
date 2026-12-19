@@ -1094,19 +1094,11 @@ class Extras {
      * The hospital whose own week passes its own limit, or -1 when no hospital does. Each hospital is weighed on its
      * own shifts and against its own limit and is never added to another's: a week split between a twelve-hour and a
      * twenty-four-hour hospital used to be summed into one fraction, which rule 6 forbids, so a week of three shifts
-     * at one and two at the other warned as five of four when neither hospital was over. The one exception is the
-     * single hours figure older installs saved, which is a budget in hours and is checked as it always was.
+     * at one and two at the other warned as five of four when neither hospital was over. The single hours figure an
+     * older install saved is read the same way, per hospital, because a warning that names one hospital cannot be
+     * decided by another hospital's week.
      */
     static int overWeekLimit(DataLayer a, int[] hours) {
-        if (a.weekLimitIsOneFigure()) {
-            int total = 0, lim = 0, top = -1;
-            for (int h = 0; h < hours.length; h++) {
-                total += hours[h];
-                if (top < 0 || hours[h] > hours[top]) top = h;
-                lim = Math.max(lim, a.weekLimitHours(h));
-            }
-            return lim > 0 && total > lim ? top : -1;
-        }
         int worst = -1;
         double worstOver = 1;
         for (int h = 0; h < hours.length; h++) {
