@@ -198,12 +198,16 @@ abstract class DataLayer extends UiKit {
 
     /** True when two shifts on this day (or one running in from the night before) overlap in real time. */
     boolean clashOn(String k) {
-        List<long[]> iv = new ArrayList<>();
-        for (int[] s : shiftsOn(dayShift(k, -1))) iv.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], -1)));
-        for (int[] s : shiftsOn(k)) iv.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], 0)));
-        for (int i = 0; i < iv.size(); i++)
-            for (int j = i + 1; j < iv.size(); j++)
-                if (iv.get(i)[0] < iv.get(j)[1] && iv.get(j)[0] < iv.get(i)[1]) return true;
+        // only yesterday against today, and only shifts he actually worked: two shifts that overlap each other
+        // yesterday are yesterday's business, and a night marked leave or absent occupies no time at all
+        List<long[]> before = new ArrayList<>(), today = new ArrayList<>();
+        for (int[] s : shiftsOn(dayShift(k, -1)))
+            if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) before.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], -1)));
+        for (int[] s : shiftsOn(k))
+            if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) today.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], 0)));
+        for (long[] a : before)
+            for (long[] b : today)
+                if (a[0] < b[1] && b[0] < a[1]) return true;
         return false;
     }
 
@@ -326,7 +330,15 @@ abstract class DataLayer extends UiKit {
         return Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
     }
     /** The count a plural word agrees with: a fraction takes the "many" form. */
-    static int unitWord(double units) { return Math.abs(units - Math.rint(units)) < 0.001 ? (int) Math.rint(units) : 11; }
+    /**
+     * The word for a count, decided from the same rounded figure the number prints: unitNum shows 23 hours at a
+     * 24-hour hospital as «١», so the word must be the one's form, not the many's. Testing the unrounded value let
+     * the figure and its word disagree.
+     */
+    static int unitWord(double units) {
+        double r = Math.round(units * 10) / 10.0;
+        return Math.abs(r - Math.rint(r)) < 0.001 ? (int) Math.rint(r) : 11;
+    }
     /** The same number at one hospital's own unit: the count that hospital's own target is measured in. */
     String duNumAt(double hours, int h) { return unitNum(unitsOf(hours, unitOf(h))); }
     /** The same count with its word, at one hospital's own unit: the form a per-hospital line prints. */
@@ -392,6 +404,8 @@ abstract class DataLayer extends UiKit {
         String t = unitNum(at.target.value());
         double gap = at.gap();
         switch (at.coverage()) {
+            // the surplus prints as the bare count, as the mockup he approved has it: a whole «زيادة ٤» and a
+            // fraction «زيادة ١٫٥»; only one and two take their word, because «زيادة ١» is not how the line reads
             case 1: return Loc.f(R.string.wish_over, r, t, Loc.en || unitWord(gap) <= 2 ? shiftsCount(gap) : unitNum(gap));
             case -1: return Loc.f(R.string.wish_short, r, t, shiftsCount(gap));
             default: return Loc.f(R.string.wish_exact, r, t);
@@ -403,8 +417,10 @@ abstract class DataLayer extends UiKit {
     }
     /** A number as he would type it: whole numbers plain, halves as 8.5. */
     static String num(double v) {
-        if (Math.abs(v - Math.rint(v)) < 0.001) return String.valueOf((long) Math.rint(v));
-        return String.format(java.util.Locale.US, "%.1f", v);
+        // one decimal at most, and a figure that rounds to a whole one prints whole: 1.96 is «٢», never «2.0»
+        double r = Math.round(v * 10) / 10.0;
+        if (Math.abs(r - Math.rint(r)) < 0.001) return String.valueOf((long) Math.rint(r));
+        return String.format(java.util.Locale.US, "%.1f", r);
     }
     /** A number in the digits of the screen's language: «٥٫٥» in Arabic, «5.5» in English. */
     static String numLoc(double v) {
@@ -493,10 +509,16 @@ abstract class DataLayer extends UiKit {
     void setUnit(int h0, int unit) {
         int h = parentOf(h0);
         freezeTargets(h);
-        double wl = weekLimitShifts(h);
         int u = unit == 18 || unit == 24 ? unit : UNIT_H;
-        SharedPreferences.Editor e = sp.edit().putInt("htu_" + h, u);
-        if (wl > 0) e.putInt("wlh_" + h, weekLimitHoursOf(wl, u));
+        // every record of the hospital, its second track included: the limit is kept in hours per record, so a
+        // track left behind keeps the old unit's hours and its limit silently changes meaning
+        SharedPreferences.Editor e = sp.edit();
+        for (int id : allHids()) {
+            if (parentOf(id) != h) continue;
+            double wl = weekLimitShifts(id);            // read at the old unit, before htu_ is written
+            e.putInt("htu_" + id, u);
+            if (wl > 0) e.putInt("wlh_" + id, weekLimitHoursOf(wl, u));
+        }
         e.apply();
     }
     /**
