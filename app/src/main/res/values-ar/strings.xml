@@ -60,7 +60,6 @@
   <string name="k16">"N"</string>
   <string name="k17">"D"</string>
   <string name="k18">"X"</string>
-  <string name="k19">"أيام شغل"</string>
   <string name="lang_label">"اللغة"</string>
   <string name="lang_ar">"العربية"</string>
   <string name="lang_en">"English"</string>
@@ -79,12 +78,7 @@
   <string name="cmp_avg">"متوسط شيفتات الدورة"</string>
   <string name="cmp_top">"أكتر مستشفى"</string>
   <string name="cmp_leave">"إجازات / غياب"</string>
-  <string name="k20s">"المجدول"</string>
   <string name="k20">"في الروستر"</string>
-  <string name="k21">"أيام أوف"</string>
-  <string name="k22">"أيام إجازة"</string>
-  <string name="k23">"أيام غياب"</string>
-  <string name="k24">"ويكند شغال"</string>
   <string name="k25">"اتوافق عليها"</string>
   <string name="k26">"ماتوافقش"</string>
   <string name="k27">"%s٪"</string>
@@ -269,18 +263,8 @@
   <string name="s96">" عنصر). تكمل؟"</string>
   <string name="s97">"استرجع"</string>
   <string name="s99">"اتسترجعت البيانات ✓"</string>
-  <string name="s100">"لسه مفيش شيفتات في الروستر الفعلي للدورة دي."</string>
-  <string name="s105">"🗓 الويكند: جمعة "</string>
-  <string name="s106">" • سبت "</string>
-  <string name="s107">"🔥 أطول سلسلة شيفتات ورا بعض: "</string>
-  <string name="s108">" يومين"</string>
   <string name="s109">" أيام"</string>
   <string name="s110">"حسب المستشفى"</string>
-  <string name="s112">"الحضور: بدري "</string>
-  <string name="s113">" • اتأخر "</string>
-  <string name="s114">" • اتخصم "</string>
-  <string name="s116">" • إجازة "</string>
-  <string name="s117">" • غياب "</string>
   <string name="s120">"🔍 الرغبات مقابل الروستر الفعلي"</string>
   <string name="s121">"مفيش شيفت"</string>
   <string name="s122">"مفيش رغبات متسجلة للدورة دي."</string>
@@ -358,7 +342,6 @@
   <string name="s199">"الإحصائيات"</string>
   <string name="s200">"لسه مفيش شيفتات في الدورة دي"</string>
   <string name="s201">"الشيفتات اللي حضرتها كل أسبوع"</string>
-  <string name="s205">"تفاصيل الدورة"</string>
   <string name="s212">"سجل الحضور في الدورة"</string>
   <string name="s214">"قفل"</string>
   <string name="s213">"مقدرناش ننقل بياناتك للنظام الجديد. بياناتك القديمة لسه سليمة ومحدش لمس فيها. رجّع النسخة السابقة من التطبيق وابعت الخطأ ده:\n\n"</string>
