@@ -789,7 +789,7 @@ class Extras {
         // English, with the shift cards filling the rest
         boolean rtl = Loc.rtl;
         String pf = req ? "r_" : "d_";
-        float y0 = 380, rowH = 182, gap = 14; double[] units = new double[DataLayer.MAX_IDS];
+        float y0 = 380, rowH = 182, gap = 14;
         for (int i = 0; i < 7; i++) {
             Calendar c = (Calendar) ws.clone(); c.add(Calendar.DAY_OF_MONTH, i);
             List<int[]> l = a.shiftsOnL(pf, MainActivity.key(c));
@@ -819,7 +819,6 @@ class Extras {
                     // the same rule the export uses, so the picture and the sheet say the same number: the plan
                     // counts a scheduled absence, the actual roster counts what was worked
                     // each hospital in its own shift units; a plain leave day belongs to no hospital (K-7)
-                    if (!MainActivity.off(x[0])) units[x[1]] += DataLayer.unitsOf(ExportLayer.totalHoursOf(x, req, a.unitOf(x[1])), a.unitOf(x[1]));
                     float cx0, cx1, cy0, cy1;
                     if (horiz) { float cw = (ax1 - ax0 - (n - 1) * 14) / n; cx0 = rtl ? ax1 - q * (cw + 14) - cw : ax0 + q * (cw + 14); cx1 = cx0 + cw; cy0 = top + 28; cy1 = top + rowH - 28; }
                     else { float ch = (rowH - 24 - (n - 1) * 8) / n; cx0 = ax0; cx1 = ax1; cy0 = top + 12 + q * (ch + 8); cy1 = cy0 + ch; }
@@ -838,15 +837,19 @@ class Extras {
         }
         p.setStyle(Paint.Style.FILL); p.setTextAlign(Paint.Align.CENTER);
         p.setColor(MainActivity.TXT); p.setFakeBoldText(true);
-        // the export is the plan and the story is what happened; the total is the same figure either way, so it
-        // says which roster it is counting rather than leaving the reader to guess
+        // the week's own figures, from the same aggregation the PDF card prints: summing each shift's length was
+        // neither the roster count nor what he attended, so one week read 3 where the card said 1 of 4 (R-17).
+        // The plan counts the roster it holds; the actual week prints the card's own attended line.
+        PeriodAgg wg = PeriodAgg.of(a, ws, we, td);
         StringBuilder wk = new StringBuilder();
         for (int h : a.hids()) {
-            if (units[h] <= 0) continue;
-            if (wk.length() > 0) wk.append(" · ");
-            wk.append(a.hospNameShort(h)).append(' ').append(a.unitNum(units[h]));
+            Attendance at = Attendance.of(wg, h, a.target(h));
+            if (!at.hasRoster()) continue;
+            if (wk.length() > 0) wk.append(" \u00B7 ");
+            wk.append(a.hospNameShort(h)).append(' ')
+              .append(req ? DataLayer.shiftsCount(at.roster) : DataLayer.attendedLine(at));
         }
-        a.fitText(cv, p, Loc.f(R.string.k59, wk.length() > 0 ? wk.toString() : a.unitNum(0)) + " · " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual), W / 2, 1750, 900, 44);
+        a.fitText(cv, p, Loc.f(R.string.k59, wk.length() > 0 ? wk.toString() : DataLayer.shiftsCount(0)) + " \u00B7 " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual), W / 2, 1750, 900, 44);
         p.setColor(MainActivity.al(0xAA, MainActivity.MUTED)); p.setFakeBoldText(false);
         a.fitText(cv, p,Loc.s(R.string.k58), W / 2, 1830, 400, 32);
         return bm;
