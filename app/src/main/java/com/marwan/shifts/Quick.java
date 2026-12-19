@@ -186,7 +186,7 @@ class Quick {
         };
         redraw[0].run();
         dlg.show();
-        dlg.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
         dlg.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
 

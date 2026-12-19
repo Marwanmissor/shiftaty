@@ -493,7 +493,7 @@ abstract class DialogLayer extends ExportLayer {
         });
         box.addView(save);
         dlg.show();
-        dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void repeatDialog(final Calendar d) { repeatDialog(d, "3"); }
     /** The repeat sheet with its count as he typed it, so a picker that closes and reopens it keeps that number. */
@@ -536,14 +536,14 @@ abstract class DialogLayer extends ExportLayer {
         });
         box.addView(go, gl);
         dlg.show();
-        dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void bulkDialog() {
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         buildBulk(box, dlg);
         dlg.show();
-        dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void buildBulk(final LinearLayout box, final AlertDialog dlg) {
         box.removeAllViews();

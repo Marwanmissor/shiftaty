@@ -943,7 +943,7 @@ abstract class UiKit extends Activity {
         Window w = dlg.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(0x00000000));
         w.setGravity(Gravity.BOTTOM);
-        w.setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.94f), -2);
+        w.setLayout(dialogWidth(0.94f), -2);
         WindowManager.LayoutParams lp = w.getAttributes();
         lp.y = dp(14);
         w.setAttributes(lp);
@@ -958,6 +958,15 @@ abstract class UiKit extends Activity {
         });
         return dlg;
     }
+    /**
+     * How wide a dialog or sheet is: a share of the glass on a phone, and on a tablet the same readable column the
+     * screen itself uses (840 dp), instead of a sheet stretched across the whole display with a line of type a
+     * foot long. Every dialog width in the app comes through here.
+     */
+    int dialogWidth(float share) {
+        return Math.min((int) (getResources().getDisplayMetrics().widthPixels * share), dp(840));
+    }
+
     LinearLayout dialogBox() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);

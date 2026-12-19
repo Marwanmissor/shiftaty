@@ -136,7 +136,7 @@ abstract class ExportLayer extends DataLayer {
         c.setOnClickListener(v -> { dlg.dismiss(); shareRoster(); });
         box.addView(c, cl);
         dlg.show();
-        dlg.getWindow().setLayout((int) (getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void doExport(final boolean pdf) {
         java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();

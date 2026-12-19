@@ -67,7 +67,7 @@ class Extras {
     AlertDialog show(LinearLayout box) {
         AlertDialog d = a.styled(box);
         d.show();
-        d.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d.getWindow().setLayout(a.dialogWidth(0.92f), -2);
         return d;
     }
     LinearLayout.LayoutParams top(int dpv) { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = a.dp(dpv); return p; }
@@ -331,7 +331,7 @@ class Extras {
         d[0] = a.styled(box);
         buildSwaps(box, d, new int[]{0}, new String[]{MainActivity.key(a.today())});
         d[0].show();
-        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().setLayout(a.dialogWidth(0.92f), -2);
         d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
     void buildSwaps(final LinearLayout box, final AlertDialog[] d, final int[] dir, final String[] date) {
@@ -427,7 +427,7 @@ class Extras {
         d[0] = a.styled(box);
         buildLeave(box, d, new int[]{a.today().get(Calendar.YEAR)});
         d[0].show();
-        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().setLayout(a.dialogWidth(0.92f), -2);
         d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
     void buildLeave(final LinearLayout box, final AlertDialog[] d, final int[] yr) {
@@ -500,7 +500,7 @@ class Extras {
         d[0] = a.styled(box);
         buildEarn(box, d);
         d[0].show();
-        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().setLayout(a.dialogWidth(0.92f), -2);
         d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
     EditText decField(String v) {
@@ -881,7 +881,7 @@ class Extras {
             storyPrev = null;
         });
         d[0].show();
-        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().setLayout(a.dialogWidth(0.92f), -2);
     }
     void buildStory(final LinearLayout box, final AlertDialog[] d, final int[] off, final boolean[] req) {
         box.removeAllViews();
@@ -992,7 +992,7 @@ class Extras {
         close.setOnClickListener(v -> dlg.dismiss());
         box.addView(close);
         dlg.show();
-        dlg.getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
         dlg.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
 
@@ -1164,7 +1164,7 @@ class Extras {
         box.addView(go2, top(6));
         box.addView(closeBtn(d), top(10));
         d[0].show();
-        d[0].getWindow().setLayout((int) (a.getResources().getDisplayMetrics().widthPixels * 0.92), -2);
+        d[0].getWindow().setLayout(a.dialogWidth(0.92f), -2);
         d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
     // pairs of (source key, target key); applies and offers undo
