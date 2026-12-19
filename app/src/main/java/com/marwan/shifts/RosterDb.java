@@ -304,6 +304,20 @@ final class RosterDb extends SQLiteOpenHelper {
         try { return c.moveToFirst(); } finally { c.close(); }
     }
 
+    /** Turns one day's stored value into the value to write back. */
+    interface DayEdit { String apply(String raw); }
+
+    /** Reads one day, lets the edit build its replacement, and writes it, all in one transaction. */
+    synchronized void editDay(String layer, String date, DayEdit edit) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            String l = layerOf(layer);
+            putDayIn(db, l, date, edit.apply(getDayIn(db, l, date)));
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+
     synchronized void putDay(String layer, String date, String raw) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
@@ -385,7 +399,6 @@ final class RosterDb extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
     }
 
-    /** Delete a hospital's work shifts (both layers) and their notes. Off/leave rows are kept. */
     /**
      * Moves every shift and note of one record to another, in one transaction. A clash on the same day and kind
      * (or the same note day) stops the whole move: nothing is merged silently. Returns the clashing date or null.
@@ -409,15 +422,13 @@ final class RosterDb extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
     }
 
+    /** Deletes every shift row (work, off and leave, both layers) and every note of one hospital, in one transaction. */
     synchronized void removeHospital(int h) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            Cursor c = db.rawQuery("SELECT date,kind FROM shifts WHERE hosp=? AND kind NOT IN (3,4)", new String[]{"" + h});
-            try {
-                while (c.moveToNext()) db.delete("notes", "date=? AND kind=? AND hosp=?", new String[]{c.getString(0), "" + c.getInt(1), "" + h});
-            } finally { c.close(); }
-            db.delete("shifts", "hosp=? AND kind NOT IN (3,4)", new String[]{"" + h});
+            db.delete("notes", "hosp=?", new String[]{"" + h});
+            db.delete("shifts", "hosp=?", new String[]{"" + h});
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
     }

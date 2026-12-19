@@ -99,7 +99,7 @@ public class TenStoreTest {
         put(m, 4, sh(0, 0, 0));                              // day after: no clash
         put(m, 5, sh(0, 0, 0), sh(5, 1, 0));                 // day and A (8-14) at once: clash
         put(m, 6, sh(0, 0, ShiftStore.ST_ABSENT));           // absence
-        Set<String> notes = new HashSet<>(Arrays.asList(key(2)));
+        Set<String> notes = new HashSet<>(Arrays.asList(TenStore.noteKey(key(2), sh(0, 0, 0))));
         List<int[]> r = TenStore.review(days(1, 6), m, notes);
         assertEquals(3, r.size());
         assertArrayEquals(new int[]{0, TenStore.R_DEDUCT}, r.get(0));

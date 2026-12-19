@@ -128,7 +128,7 @@ class Quick {
         final LinearLayout card = a.card(0);
         card.setBackground(a.glass(MainActivity.al(0xB3, MainActivity.CARD), 20, MainActivity.AMBER, MainActivity.al(0x22, MainActivity.AMBER)));
         long days = (now - last) / DAY_MS;
-        card.addView(a.tv(Loc.s(R.string.s226) + MainActivity.ar((int) days) + Loc.s(R.string.s10), 14, MainActivity.AMBER, true));
+        card.addView(a.tv(Loc.s(R.string.s226) + MainActivity.ar((int) days) + UiKit.dayWord((int) days), 14, MainActivity.AMBER, true));
         card.addView(a.tv(Loc.s(R.string.s227), 12, MainActivity.MUTED, false));
         LinearLayout row = new LinearLayout(a);
         row.setPadding(0, a.dp(8), 0, 0);
@@ -279,7 +279,7 @@ class Quick {
             }
         } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
         a.syncOut(); a.render();
-        String msg = (fillEmptyOnly ? Loc.s(R.string.smart_fill_done) : Loc.s(R.string.s242)) + MainActivity.ar(keys.size()) + Loc.s(R.string.s10);
+        String msg = (fillEmptyOnly ? Loc.s(R.string.smart_fill_done) : Loc.s(R.string.s242)) + MainActivity.ar(keys.size()) + UiKit.dayWord(keys.size());
         a.showUndo(msg, () -> a.restoreSnap(snap, days));
     }
 }

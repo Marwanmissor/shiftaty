@@ -124,14 +124,17 @@ abstract class DataLayer extends UiKit {
         String full = hospName(i).trim();
         StringBuilder sb = new StringBuilder();
         int keep = 0;
+        boolean letter = false;
         for (String w : full.split("\\s+")) {
             if (w.length() == 0 || SHARED_NAME_WORDS.contains(w.toLowerCase(java.util.Locale.ROOT))) continue;
             if (keep == 2) break;
             if (sb.length() > 0) sb.append(' ');
             sb.append(w);
             keep++;
+            for (int j = 0; j < w.length(); j++) if (Character.isLetter(w.charAt(j))) letter = true;
         }
-        return sb.length() == 0 ? full : sb.toString();
+        // a default name («مستشفى ١») keeps only its number: a bare digit names nothing, so the full name stays
+        return sb.length() == 0 || !letter ? full : sb.toString();
     }
 
     /** The words that name a kind of place rather than a place: dropped before a name is shortened. */
@@ -490,7 +493,11 @@ abstract class DataLayer extends UiKit {
      * on every change, and keeping it across a rotation is the difference between reading the roster again on the
      * main thread and not.
      */
-    static final java.util.HashMap<String, List<int[]>> parseCache = new java.util.HashMap<>();
+    static final int PARSE_CACHE_MAX = 1024;
+    /** Capped: past PARSE_CACHE_MAX days the oldest entries are evicted, so a long session cannot grow it without bound. */
+    static final java.util.LinkedHashMap<String, List<int[]>> parseCache = new java.util.LinkedHashMap<String, List<int[]>>(64, 0.75f, false) {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, List<int[]>> eldest) { return size() > PARSE_CACHE_MAX; }
+    };
     /** Bumped on every change to the roster or its settings, so a cached period total knows it is stale. */
     static int dataVer = 0;
     SharedPreferences.OnSharedPreferenceChangeListener cacheL;
@@ -626,12 +633,17 @@ abstract class DataLayer extends UiKit {
     void saveShifts(String k, List<int[]> l, boolean notify) {
         // the day as he sees it holds only this roster's shifts: another roster's shifts on the same date are kept
         // exactly as they are, never dropped by a save made here (item 8)
-        List<Integer> mine = hids();
-        List<int[]> keep = new ArrayList<>(l);
-        for (int[] x : ShiftStore.parseAll(db().getDay(pre(), k)))
-            if (!off(x[0]) && !mine.contains(x[1]) && allHids().contains(x[1])) keep.add(x);
-        String enc = ShiftStore.encode(keep);
-        db().putDay(pre(), k, enc);
+        final List<Integer> mine = hids();
+        final List<int[]> ours = l;
+        // the read and the write are one transaction, so another write cannot land between them
+        db().editDay(pre(), k, new RosterDb.DayEdit() {
+            @Override public String apply(String raw) {
+                List<int[]> keep = new ArrayList<>(ours);
+                for (int[] x : ShiftStore.parseAll(raw))
+                    if (!mine.contains(x[1]) && allHids().contains(x[1])) keep.add(x);
+                return ShiftStore.encode(keep);
+            }
+        });
         synchronized (parseCache) { parseCache.remove(pre() + k); }
         if (notify) syncOut();
     }

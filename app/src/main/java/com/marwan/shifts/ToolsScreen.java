@@ -27,7 +27,7 @@ class ToolsScreen extends Screen {
         root.addView(eyebrow(R.string.s283, 4));
         delay = row(root, delay, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), UiKit.ACC, () -> a.ex.reportPdf()),
                   tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), UiKit.ACC, () -> a.ex.storyDialog()));
-        root.addView(eyebrow(R.string.s283, 5));
+        root.addView(eyebrow(R.string.tools_s5, 5));
         delay = row(root, delay, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), UiKit.ACC, () -> a.exportDialog()),
                   tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), UiKit.ACC, () -> a.ex.icsExport()));
         root.addView(eyebrow(R.string.s283, 6));
