@@ -590,7 +590,12 @@ class SettingsScreen {
         TextView name = txt(nm, UiKit.T_BODY, UiKit.TXT, true);
         TextView en = txt(a.hospNameEnShown(hid), 10.5f, UiKit.MUTED, false);
         // the work type he set reads beside the name: a private hospital, or one of two tracks, says which it is
+        // the work line under the name can begin with the same word as the tag («خاص» beside «خاص / تعاقد»), and
+        // then the row says the same thing twice. The line wins; the tag goes
+        final String workLine = a.sp.contains("hk" + hid)
+                ? Loc.s(a.sp.getInt("hk" + hid, 0) == 1 ? R.string.track_work_contract : R.string.track_work_basic) : null;
         String tag = a.typeTag(hid);
+        if (tag != null && workLine != null && workLine.trim().startsWith(tag)) tag = null;
         if (tag == null) {
             col.addView(name);
         } else {
@@ -609,10 +614,7 @@ class SettingsScreen {
             col.addView(txt(tracks, 10.5f, UiKit.ACC_INK, false));
         }
         // the work type saved in the edit dialog (hk<h>): shown only once one has been saved for this hospital
-        if (a.sp.contains("hk" + hid)) {
-            int kindNow = a.sp.getInt("hk" + hid, 0);
-            col.addView(txt(Loc.s(kindNow == 1 ? R.string.track_work_contract : R.string.track_work_basic), 10.5f, UiKit.ACC_INK, true));
-        }
+        if (workLine != null) col.addView(txt(workLine, 10.5f, UiKit.ACC_INK, true));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
         clp.setMarginStart(dp(2));
         row.addView(col, clp);
@@ -962,6 +964,31 @@ class SettingsScreen {
             ur.addView(p, a.weight());
         }
         tc.addView(ur);
+        // government or private, next to the target because it changes what the target and the price mean: a
+        // government hospital is on a monthly salary, so the earnings sheet gives it no price field and leaves it
+        // out of the estimate. The words say so, so the setting is not a bare toggle he has to guess at.
+        TextView hl = txt(Loc.s(R.string.htype_row), 10.5f, UiKit.MUTED, false);
+        hl.setPadding(dp(2), dp(6), dp(2), dp(4));
+        tc.addView(hl);
+        LinearLayout tr = new LinearLayout(a);
+        final String[] TYPES = {DataLayer.PAY_SALARY, DataLayer.PAY_SHIFT};
+        final TextView[] tpills = new TextView[TYPES.length];
+        for (int i = 0; i < TYPES.length; i++) {
+            final String ty = TYPES[i];
+            final TextView p = a.pill(Loc.s(DataLayer.PAY_SALARY.equals(ty) ? R.string.htype_gov : R.string.htype_priv),
+                    UiKit.GREEN, a.payType(h).equals(ty));
+            p.setTextSize(sp(UiKit.T_SMALL));
+            tpills[i] = p;
+            p.setOnClickListener(v -> {
+                if (a.payType(h).equals(ty)) return;
+                a.setPayType(h, ty);
+                for (int q = 0; q < tpills.length; q++)
+                    a.setPillOn(tpills[q], UiKit.GREEN, TYPES[q].equals(ty));
+                a.animNext = false;
+            });
+            tr.addView(p, a.weight());
+        }
+        tc.addView(tr);
         // saved when he leaves the box or presses done, not on every keystroke. A value that is not a count yet (half
         // typed, or a stray letter) is not saved as no target: the box says so and the saved target stays what it was
         final String[] shownTarget = {es.getText().toString()};

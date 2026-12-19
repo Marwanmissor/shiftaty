@@ -299,6 +299,25 @@ abstract class DataLayer extends UiKit {
      * The shift length one hospital counts its shifts in: 12, 18 or 24, the chip he picked. A stored value that
      * is none of the three reads as the default, so every screen agrees on it instead of each keeping its own guess.
      */
+    /**
+     * How a hospital pays. It is the hospital's own property, set beside its target, and it decides one thing only:
+     * whether the earnings sheet offers it a shift price and counts it in the estimate. A hospital on a monthly
+     * salary has no shift price, so a figure built from one would be money that never arrives.
+     */
+    static final String PAY_SALARY = "s", PAY_SHIFT = "p";
+    /**
+     * How a hospital pays: a monthly salary, or a price per shift. A hospital he never answered for is on a salary,
+     * because the other default would have every new hospital invent earnings it does not have.
+     */
+    String payType(int h) {
+        String t = h >= 0 && h < MAX_IDS ? sp.getString("htype_" + parentOf(h), PAY_SALARY) : PAY_SALARY;
+        return PAY_SHIFT.equals(t) ? PAY_SHIFT : PAY_SALARY;
+    }
+    boolean paidPerShift(int h) { return PAY_SHIFT.equals(payType(h)); }
+    void setPayType(int h, String type) {
+        sp.edit().putString("htype_" + parentOf(h), PAY_SHIFT.equals(type) ? PAY_SHIFT : PAY_SALARY).apply();
+    }
+
     int unitOf(int h) {
         // a track has no unit of its own: it shares its hospital's (item 7a)
         int u = h >= 0 && h < MAX_IDS ? sp.getInt("htu_" + parentOf(h), UNIT_H) : UNIT_H;

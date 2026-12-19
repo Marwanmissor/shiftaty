@@ -315,7 +315,6 @@
   <string name="s151">"Leave days recorded"</string>
   <string name="s152">"💰 Expected earnings"</string>
   <string name="s153">"Optional. Leave it empty and nothing shows. Worked out from the shifts in the actual roster, before deductions."</string>
-  <string name="s156">"Rate per shift (EGP)"</string>
   <string name="s157">"A different rate for one hospital (optional, empty = the general rate)"</string>
   <string name="s158">"Current cycle: "</string>
   <string name="s160">" EGP"</string>
@@ -590,7 +589,7 @@
     <string name="chooser_delete_title">Delete these hospitals?</string>
     <string name="chooser_delete_body">Every shift in them will be deleted, and this cannot be undone.</string>
     <string name="chooser_moved">Moved to another roster.</string>
-    <string name="track_assigned">Assigned</string>
+    <string name="track_assigned">Basic</string>
     <string name="track_special">Private</string>
     <string name="tools_s8">Team</string>
     <string name="tools_s5">Export</string>
@@ -610,4 +609,13 @@
   <string name="tools_sec_backup">"Backup and look"</string>
   <string name="cal_hide_hosp">"Hide from the grid"</string>
   <string name="cal_show_hosp">"Show in the grid"</string>
+  <string name="earn_unit_price">"Price per shift (%1$s hours)"</string>
+  <string name="earn_hosp_price">"%1$s · %2$s hours"</string>
+  <string name="earn_line">"%1$s — contract: %2$s × %3$s = %4$s%5$s"</string>
+  <string name="earn_none_paid">"No hospital is paid per shift, so there is no amount to estimate."</string>
+  <string name="earn_gov_out">"%1$s: assigned, monthly salary, so it is not in this estimate."</string>
+  <string name="earn_rule">"The figure is each contracted hospital's shifts x its own shift price."</string>
+  <string name="htype_row">"How it pays"</string>
+  <string name="htype_gov">"Assigned (monthly salary)"</string>
+  <string name="htype_priv">"Contract (per shift)"</string>
 </resources>

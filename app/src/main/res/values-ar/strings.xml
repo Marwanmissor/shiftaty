@@ -315,7 +315,6 @@
   <string name="s151">"أيام الإجازة اللي اتسجلت"</string>
   <string name="s152">"💰 المستحقات المتوقعة"</string>
   <string name="s153">"اختياري. لو سبته فاضي مش هيظهر حاجة. الحساب من الشيفتات اللي في الروستر الفعلي، من غير خصومات."</string>
-  <string name="s156">"سعر الشيفت (جنيه)"</string>
   <string name="s157">"سعر مختلف لمستشفى (اختياري، فاضي = السعر العام)"</string>
   <string name="s158">"الدورة الحالية: "</string>
   <string name="s160">" ج"</string>
@@ -590,7 +589,7 @@
     <string name="chooser_delete_title">نمسح المستشفيات دي؟</string>
     <string name="chooser_delete_body">هيتمسح كل شيفت فيها، ومفيش رجوع.</string>
     <string name="chooser_moved">اتنقلوا لروستر تاني.</string>
-    <string name="track_assigned">تكليف</string>
+    <string name="track_assigned">أساسي</string>
     <string name="track_special">خاص</string>
     <string name="tools_s8">الفريق</string>
     <string name="tools_s5">تصدير</string>
@@ -610,4 +609,13 @@
   <string name="tools_sec_backup">"النسخ والمظهر"</string>
   <string name="cal_hide_hosp">"خبّي من الجدول"</string>
   <string name="cal_show_hosp">"رجّعه للجدول"</string>
+  <string name="earn_unit_price">"سعر الشيفت (%1$s ساعة)"</string>
+  <string name="earn_hosp_price">"%1$s · %2$s ساعة"</string>
+  <string name="earn_line">"%1$s — تعاقد: %2$s × %3$s = %4$s%5$s"</string>
+  <string name="earn_none_paid">"مفيش مستشفى على أجر بالشيفت، فمفيش مبلغ يتقدر."</string>
+  <string name="earn_gov_out">"%1$s: تكليف، مرتب شهري، مش داخل في الحساب."</string>
+  <string name="earn_rule">"الحساب: شيفتات كل مستشفى تعاقد × سعر شيفته."</string>
+  <string name="htype_row">"طريقة الأجر"</string>
+  <string name="htype_gov">"تكليف (مرتب شهري)"</string>
+  <string name="htype_priv">"تعاقد (سعر شيفت)"</string>
 </resources>
