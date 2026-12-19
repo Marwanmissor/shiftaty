@@ -88,16 +88,27 @@ abstract class ExportLayer extends DataLayer {
      * The legend as separate segments. The page draws them one at a time so each code keeps its own run; a single
      * line let bidi reorder the codes against the words between them.
      */
-    static String[] legendParts() {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        for (int k : new int[]{0, 1, 5, 6}) out.add(clock(KIND_NAME[k], ShiftStore.START_MIN[k], ShiftStore.END_MIN[k]));
-        out.add(Loc.f(com.marwan.shifts.R.string.legend_x, KIND_NAME[2],
+    /**
+     * The legend as lines: the hour codes on one, the combinations on another, so a definition can be found at a
+     * glance instead of being read out of one run-on line.
+     */
+    static String[][] legendLines() {
+        java.util.List<String> hours = new java.util.ArrayList<>();
+        for (int k : new int[]{0, 1, 5, 6}) hours.add(clock(KIND_NAME[k], ShiftStore.START_MIN[k], ShiftStore.END_MIN[k]));
+        hours.add(Loc.f(com.marwan.shifts.R.string.legend_x, KIND_NAME[2],
                 ShiftWidget.clockMin(ShiftStore.START_MIN[2]), ShiftWidget.clockMin(ShiftStore.END_MIN[2])));
-        out.add(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[8], KIND_NAME[5], KIND_NAME[1]));
-        out.add(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[9], KIND_NAME[6], KIND_NAME[1]));
-        String[] a = new String[out.size()];
-        for (int i = 0; i < a.length; i++) a[i] = out.get(i);
-        return a;
+        java.util.List<String> combos = new java.util.ArrayList<>();
+        combos.add(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[8], KIND_NAME[5], KIND_NAME[1]));
+        combos.add(Loc.f(com.marwan.shifts.R.string.legend_then, KIND_NAME[9], KIND_NAME[6], KIND_NAME[1]));
+        return new String[][]{hours.toArray(new String[0]), combos.toArray(new String[0])};
+    }
+
+    static String[] legendParts() {
+        String[][] lines = legendLines();
+        String[] out = new String[lines[0].length + lines[1].length];
+        System.arraycopy(lines[0], 0, out, 0, lines[0].length);
+        System.arraycopy(lines[1], 0, out, lines[0].length, lines[1].length);
+        return out;
     }
 
     /** A code and its clock range; the range is read left to right even inside an Arabic line. */

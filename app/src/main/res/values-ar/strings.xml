@@ -546,6 +546,7 @@
   <string name="share_none">"مفيش تطبيق على الموبايل يقدر يستقبل المشاركة"</string>
   <string name="word_leave">"إجازة"</string>
   <string name="word_absent">"غياب"</string>
+  <string name="word_off">"راحة"</string>
   <string name="mode_actual">"الفعلي"</string>
   <string name="mode_plan">"المخطط"</string>
   <string name="exact_row">"اسمح بالمنبهات الدقيقة"</string>
