@@ -45,5 +45,8 @@ file is that notice.
 
 ## The app's own code
 
-No licence has been chosen for the source code in this repository yet. Until one is, the code is the
-author's, all rights reserved, and the absence of a licence here is not a grant.
+The app's own source code is **all rights reserved**. It is not licensed for reuse: no one may copy,
+modify, redistribute or publish it, in whole or in part, without the author's written permission. This is
+deliberate, not an oversight, and the absence of a licence file is the decision rather than a gap.
+
+The third-party texts and fonts above keep their own terms, and those terms are unaffected by this one.
