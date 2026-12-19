@@ -121,7 +121,7 @@ class TodayScreen extends Screen {
             } else {
                 LinearLayout nl = new LinearLayout(a);
                 nl.setGravity(Gravity.CENTER_VERTICAL);
-                nl.addView(f(a.hospNameShort(h), F_MICRO, MainActivity.MUTED, false));
+                nl.addView(f(a.shortBesideTag(h), F_MICRO, MainActivity.MUTED, false));
                 LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
                 tp.setMarginStart(dp(5));
                 nl.addView(a.tagView(typeTag), tp);
