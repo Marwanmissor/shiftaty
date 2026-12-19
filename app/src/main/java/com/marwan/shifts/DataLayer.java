@@ -414,6 +414,29 @@ abstract class DataLayer extends UiKit {
     int startDay() { return sp.getInt("startday", 1); }
     static String key(int y, int m, int d) { return String.format(java.util.Locale.US, "%04d-%02d-%02d", y, m + 1, d); }
     static String key(Calendar c) { return key(c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)); }
+
+    /**
+     * A calendar for walking a period a day at a time, at noon rather than at midnight. Egypt's DST spring-forward
+     * skips 00:00-00:59 on the last Friday of April, so a midnight cursor that adds a day lands at 01:00 and every
+     * day after it is an hour late: the last day then compares as after the period's end and is dropped from the
+     * exports. At noon the same jump only moves the hour, never the date.
+     */
+    /** Every day of a period, as the exports walk it: the day keys in order, from the first to the last. */
+    static java.util.List<String> dayKeys(Calendar ps, Calendar pe) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        Calendar c = dayCursor(ps), end = dayCursor(pe);
+        while (!c.after(end)) { out.add(key(c)); c.add(Calendar.DAY_OF_MONTH, 1); }
+        return out;
+    }
+
+    static Calendar dayCursor(Calendar c) {
+        Calendar d = (Calendar) c.clone();
+        d.set(Calendar.HOUR_OF_DAY, 12);
+        d.set(Calendar.MINUTE, 0);
+        d.set(Calendar.SECOND, 0);
+        d.set(Calendar.MILLISECOND, 0);
+        return d;
+    }
     // one shift per hospital per day; off/leave replace everything; a work shift replaces off/leave
     void putShift(String k, List<int[]> l, int kind, int hosp) {
         for (int[] x : l) if (x[0] == kind && x[1] == hosp && !off(kind)) return;
