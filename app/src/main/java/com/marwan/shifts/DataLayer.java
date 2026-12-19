@@ -696,7 +696,8 @@ abstract class DataLayer extends UiKit {
         final Context app = getApplicationContext();
         WORK.execute(() -> {
             syncPending.set(false);
-            try { Reminder.rescheduleAll(app); ShiftWidget.refresh(app); } catch (Exception ignored) {}
+            // a save re-arms only what it changed: the nine-day booking used to run on every write
+            try { Reminder.rescheduleIfChanged(app); ShiftWidget.refresh(app); } catch (Exception ignored) {}
         });
     }
     Calendar today() {
