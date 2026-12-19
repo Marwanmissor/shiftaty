@@ -40,7 +40,6 @@ class CalendarScreen extends Screen {
             if (plan != null) root.addView(plan);
         }
 
-        final int calIndex = root.getChildCount();
         LinearLayout cal = a.card(0);
         cal.setPadding(dp(8), dp(12), dp(8), dp(10));
         LinearLayout hdr = new LinearLayout(a);
@@ -82,44 +81,9 @@ class CalendarScreen extends Screen {
         }
         root.addView(cal);
 
-        // hospital filter chips: two to a row, the name whole at whatever size fits, never an ellipsis
-        List<Integer> lids = a.hids();
-        for (int g = 0; g < lids.size(); g += 2) {
-            LinearLayout lg = new LinearLayout(a);
-            lg.setGravity(Gravity.CENTER);
-            // the legend is the last row of the page: it carries the room the floating bar takes, so the last chip
-            // comes to rest above it instead of under the glass
-            lg.setPadding(0, dp(g == 0 ? 12 : 6), 0, 0);
-            for (int q = g; q < g + 2; q++) {
-                if (q >= lids.size()) { lg.addView(new View(a), new LinearLayout.LayoutParams(0, -2, 1)); continue; }
-                final int h0 = lids.get(q);
-                boolean hidden = a.sp.getString("hfilt", "").indexOf(ShiftStore.idChar(h0)) >= 0;
-                TextView t = a.tv((hidden ? "\u25cb " : "\u25cf ") + a.hospName(h0), 13, a.hospText(h0), true);
-                t.setGravity(Gravity.CENTER);
-                t.setPadding(dp(14), dp(9), dp(14), dp(9));
-                t.setBackground(a.surf(UiKit.rr(18), hidden ? MainActivity.MUTED : a.hospColor(h0), 0.5f));
-                t.setAlpha(hidden ? 0.55f : 1f);
-                t.setOnClickListener(v -> {
-                    String f = a.sp.getString("hfilt", "");
-                    char ch = ShiftStore.idChar(h0);
-                    f = f.indexOf(ch) >= 0 ? f.replace(String.valueOf(ch), "") : f + ch;
-                    a.sp.edit().putString("hfilt", f).apply();
-                    a.render();
-                });
-                a.pressFx(t);
-                // the name shrinks to fit its half of the row: a hospital name is never cut
-                t.setMaxLines(1);
-                t.setEllipsize(null);
-                if (android.os.Build.VERSION.SDK_INT >= 26)
-                    t.setAutoSizeTextTypeUniformWithConfiguration(8, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-                p.setMargins(dp(4), 0, dp(4), 0);
-                lg.addView(t, p);
-            }
-            // inserted above the grid rather than appended: the page is taller than the window, so the last row of it
-            // was always cut in half at the fold, and a legend cut in half reads as a broken screen
-            root.addView(lg, calIndex + (g / 2));
-        }
+        // the hospital chips row is gone: the three cards above it already carry the same names with the same
+        // colour dots, so it repeated them, and it pushed the grid's last row past the fold. Hiding a hospital from
+        // the grid is still stored (hfilt) and still read here; its toggle moved to the card's own name.
         TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, MainActivity.MUTED, false);
         hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
         root.addView(hint);
@@ -206,6 +170,17 @@ class CalendarScreen extends Screen {
             cam.setContentDescription(Loc.s(R.string.photo_change));
             cam.setOnClickListener(v -> RosterPhoto.open(a, h, photoMonth));
             top.addView(cam, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            // the hide-from-the-grid toggle the chips row used to carry: tap the name
+            final boolean hiddenNow = a.sp.getString("hfilt", "").indexOf(ShiftStore.idChar(h)) >= 0;
+            top.setContentDescription(hiddenNow ? Loc.s(R.string.cal_show_hosp) : Loc.s(R.string.cal_hide_hosp));
+            top.setOnClickListener(v -> {
+                String f = a.sp.getString("hfilt", "");
+                char ch = ShiftStore.idChar(h);
+                f = f.indexOf(ch) >= 0 ? f.replace(String.valueOf(ch), "") : f + ch;
+                a.sp.edit().putString("hfilt", f).apply();
+                a.render();
+            });
+            if (hiddenNow) c.setAlpha(0.55f);
             c.addView(top);
             // «من» says which number is which: a bare «٧ / ٢١» reads either way round in Arabic
             TextView fig = a.tv(at.hasRoster() ? DataLayer.attendedLine(at) : Loc.s(R.string.att_empty),
@@ -593,7 +568,9 @@ class CalendarScreen extends Screen {
             final android.animation.ObjectAnimator px = android.animation.ObjectAnimator.ofFloat(c, "scaleX", 1f, 1.05f);
             final android.animation.ObjectAnimator py = android.animation.ObjectAnimator.ofFloat(c, "scaleY", 1f, 1.05f);
             for (android.animation.ObjectAnimator o : new android.animation.ObjectAnimator[]{px, py}) {
-                o.setStartDelay(1400); o.setDuration(1300); o.setRepeatCount(android.animation.ValueAnimator.INFINITE); o.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+                // a breath, not a heartbeat: the cell grew and shrank forever, which cost a frame every 16 ms for as
+                // long as the screen was open. Two passes, then it rests at its own size.
+                o.setStartDelay(1400); o.setDuration(1300); o.setRepeatCount(1); o.setRepeatMode(android.animation.ValueAnimator.REVERSE);
                 o.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
             }
             c.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {

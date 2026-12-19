@@ -606,4 +606,6 @@
   <string name="sb_palette">"لون المستشفى المحدد في الروستر"</string>
   <string name="tools_sec_app">"التطبيق"</string>
   <string name="tools_sec_backup">"النسخ والمظهر"</string>
+  <string name="cal_hide_hosp">"خبّي من الجدول"</string>
+  <string name="cal_show_hosp">"رجّعه للجدول"</string>
 </resources>
