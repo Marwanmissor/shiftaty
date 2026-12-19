@@ -40,6 +40,9 @@ class ToolsScreen extends Screen {
         root.addView(eyebrow(R.string.tools_s8, 8));
         row(root, delay, tile(Glyphs.TEAM,Loc.s(R.string.tools_team),Loc.s(R.string.tools_team_sub), UiKit.ACC, () -> new TeamScreen(a).open()),
                   tile(Glyphs.CHECKLIST,Loc.s(R.string.tools_ten),Loc.s(R.string.tools_ten_sub), UiKit.ACC, () -> new TenScreen(a).open()));
+        root.addView(eyebrow(R.string.tools_sec_quran, 9));
+        row(root, delay, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), UiKit.ACC, () -> new QuranReader(a).open()),
+                  tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), UiKit.ACC, () -> new Tasbih(a).open()));
         root.addView(lastBackupCard());
     }
 
