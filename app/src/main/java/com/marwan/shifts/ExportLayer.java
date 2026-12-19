@@ -276,7 +276,13 @@ abstract class ExportLayer extends DataLayer {
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == 80 || req == 81) { new TeamScreen((MainActivity) this).onResult(req, res, data); return; }
+        if (req == 80 || req == 81) {
+            if (res != RESULT_OK || data == null || data.getData() == null) return;
+            TeamScreen ts = new TeamScreen((MainActivity) this);
+            ts.open();   // sets the store and the team, which onResult needs
+            ts.onResult(req, res, data);
+            return;
+        }
         if (req == RosterPhoto.REQ_PICK) { RosterPhoto.onPicked((MainActivity) this, res, data); return; }
         if (req == 78) {
             if (res != RESULT_OK || data == null || data.getData() == null) return;
@@ -332,6 +338,11 @@ abstract class ExportLayer extends DataLayer {
                     if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);
                 } else if (want == 'i') prefs.put(k, clampInt(k, x.getInt("v")));
                 else prefs.put(k, x.getBoolean("v"));
+            }
+            // a track's parent must be a hospital, not another track: drop a link that points at a track
+            for (String k : new java.util.ArrayList<>(prefs.keySet())) {
+                if (!k.matches("hp\\d{1,2}") || !(prefs.get(k) instanceof Integer)) continue;
+                if (prefs.containsKey("hp" + prefs.get(k))) prefs.remove(k);
             }
     }
 

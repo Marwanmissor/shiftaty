@@ -29,6 +29,7 @@ import org.json.JSONObject;
 final class TenScreen {
     private final MainActivity a;
     private AlertDialog cur;
+    private LinearLayout host;   // the content view of cur, kept so a new screen can be swapped into it
 
     TenScreen(MainActivity a) { this.a = a; }
 
@@ -59,8 +60,18 @@ final class TenScreen {
 
     private int dp(int v) { return a.dp(v); }
 
+    /** Shows the content. While the dialog is open its content is swapped in place, so scroll stays put. */
     private void show(LinearLayout box) {
-        if (cur != null) cur.dismiss();
+        if (cur != null && cur.isShowing() && host != null) {
+            host.removeAllViews();
+            while (box.getChildCount() > 0) {
+                View v = box.getChildAt(0);
+                box.removeViewAt(0);
+                host.addView(v);
+            }
+            return;
+        }
+        host = box;
         cur = a.styled(box);
         cur.show();
     }
@@ -113,15 +124,20 @@ final class TenScreen {
     }
 
     private EditText field(String hint, int inputType) {
-        EditText e = new EditText(a);
+        EditText e = a.field("", false);   // the styled field the other screens use
         e.setHint(hint);
-        e.setTextColor(UiKit.TXT);
-        e.setHintTextColor(UiKit.MUTED);
         e.setInputType(inputType);
         return e;
     }
 
-    private void toast(int id) { Toast.makeText(a, Loc.s(id), Toast.LENGTH_LONG).show(); }
+    private void toast(int id) { toastText(Loc.s(id)); }
+
+    private void toastText(String s) { Toast.makeText(a, s, Toast.LENGTH_LONG).show(); }
+
+    /** The cap was hit: say how many items are saved and that nothing more fits. */
+    private void capped(int count) {
+        toastText(Loc.f(R.string.ten_rev_line, MainActivity.ar(count), Loc.s(R.string.ten_full)));
+    }
 
     private void share(String body) {
         Intent i = new Intent(Intent.ACTION_SEND);
@@ -144,9 +160,23 @@ final class TenScreen {
         return a.getSharedPreferences(TenStore.PREFS, Context.MODE_PRIVATE);
     }
 
-    private JSONArray load(String key) { return TenStore.readArr(prefs().getString(key, null)); }
+    private JSONArray load(String key) {
+        if (guard(key)) return new JSONArray();
+        return TenStore.readArr(prefs().getString(key, null));
+    }
 
-    private JSONObject loadObj(String key) { return TenStore.readObj(prefs().getString(key, null)); }
+    private JSONObject loadObj(String key) {
+        if (guard(key)) return new JSONObject();
+        return TenStore.readObj(prefs().getString(key, null));
+    }
+
+    /** A stored value that cannot be read: the user is told, and nothing is saved over it. True when damaged. */
+    private boolean guard(String key) {
+        String raw = prefs().getString(key, null);
+        if (!TenStore.damaged(raw)) return false;
+        toastText(Loc.f(R.string.ten_rev_line, MainActivity.ar(raw.length()), Loc.s(R.string.team_save_failed)));
+        return true;
+    }
 
     /** JSONArray.put(index, value) is checked; the index is always inside the array here. */
     private static void setAt(JSONArray arr, int i, Object v) {
@@ -159,14 +189,16 @@ final class TenScreen {
 
     /** Saves an array; over the cap nothing is written and the user is told. */
     private void saveArr(String key, JSONArray arr) {
+        if (guard(key)) return;
         String s = TenStore.writeArr(arr);
-        if (s == null) toast(R.string.ten_full);
+        if (s == null) capped(arr.length());
         else prefs().edit().putString(key, s).apply();
     }
 
     private void saveObj(String key, JSONObject o) {
+        if (guard(key)) return;
         String s = TenStore.writeObj(o);
-        if (s == null) toast(R.string.ten_full);
+        if (s == null) capped(o.length());
         else prefs().edit().putString(key, s).apply();
     }
 

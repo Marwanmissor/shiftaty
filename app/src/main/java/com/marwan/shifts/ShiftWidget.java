@@ -107,7 +107,10 @@ public class ShiftWidget extends AppWidgetProvider {
         try { RosterDb.get(ctx); okDb = RosterDb.migrationError == null; } catch (Exception e) { okDb = false; }
         if (!okDb) return new Data(true, null);
         Calendar c = Calendar.getInstance();
-        Map<String, List<int[]>> mp = Reminder.shiftsMap(ctx, sp, c, 45);
+        // read from yesterday too: a night shift that began yesterday and is still running belongs on today's row
+        Calendar from = (Calendar) c.clone();
+        from.add(Calendar.DAY_OF_MONTH, -1);
+        Map<String, List<int[]>> mp = Reminder.shiftsMap(ctx, sp, from, 46);
         return new Data(false, rows(mp, c, c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE)));
     }
 

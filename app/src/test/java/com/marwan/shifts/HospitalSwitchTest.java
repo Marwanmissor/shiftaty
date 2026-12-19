@@ -57,8 +57,9 @@ public class HospitalSwitchTest {
         return n;
     }
 
+    /** The add chip inside the target card only: the hospitals card that holds add is a separate card. */
     static TextView addChip(MainActivity a) {
-        for (View v : all(a.sv)) {
+        for (View v : all((View) targetBox(a).getParent())) {
             if (!(v instanceof TextView)) continue;
             if (((TextView) v).getText().toString().trim().startsWith("+")) return (TextView) v;
         }
@@ -108,7 +109,9 @@ public class HospitalSwitchTest {
     @Test public void theFieldsBelowWriteTheHospitalTheChipsPicked() {
         MainActivity a = openRoster();
         chip(a, 1).performClick();
-        targetBox(a).setText("20");
+        EditText box = targetBox(a);
+        box.setText("20");
+        box.getOnFocusChangeListener().onFocusChange(box, false);   // the target saves when the field loses focus
         assertEquals("twenty shifts at the second hospital, as he typed them", TargetCount.of(20, 1), a.target(1));
         assertEquals("the first hospital keeps the target it had (180 hours at twelve)", TargetCount.of(15, 1), a.target(0));
     }

@@ -9,4 +9,7 @@
   <string name="track_name_1">"First track name"</string>
   <string name="track_name_2">"Second track name"</string>
   <string name="track_tasbih">"Tasbih"</string>
+  <string name="track_work_basic">"Basic / assigned"</string>
+  <string name="track_work_contract">"Private / contract"</string>
+  <string name="track_new_roster">"New roster"</string>
 </resources>

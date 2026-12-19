@@ -245,9 +245,13 @@ public class Reminder extends BroadcastReceiver {
             if (am == null) return;
             StringBuilder codes = new StringBuilder();
             Set<Integer> booked = new HashSet<>();
-            // switched off: nothing is booked, and the cancel loop below drops what an earlier pass booked. Clearing
-            // the record of codes here left up to thirty stale alarms still waking the app for nothing.
-            java.util.Map<String, String[]> cache = sp.getBoolean("prayOn", true) ? PrayerCache.days(sp) : new java.util.HashMap<String, String[]>();
+            if (!sp.getBoolean("prayOn", true)) {
+                // switched off: the prayer alarms already booked must go too, not only the record of them
+                cancelBooked(ctx, am, sp.getString(PRAY_CODES, ""), ACT_PRAYER, booked);
+                sp.edit().putString(PRAY_CODES, "").apply();
+                return;
+            }
+            java.util.Map<String, String[]> cache = PrayerCache.days(sp);
             long now = System.currentTimeMillis();
             Calendar day = cairoDay(0);
             for (int d = 0; d < 3; d++, day.add(Calendar.DAY_OF_MONTH, 1)) {
@@ -258,7 +262,12 @@ public class Reminder extends BroadcastReceiver {
                     if (!prayOn(sp, i)) continue;
                     int m = Prayer.min(t[i]);
                     if (m < 0) continue;
-                    long at = day.getTimeInMillis() + m * 60000L;
+                    // the clock minute of that day, as TodayScreen.at reads it: elapsed minutes put the alarm an hour
+                    // off on the days the clocks change
+                    Calendar when = (Calendar) day.clone();
+                    when.set(Calendar.HOUR_OF_DAY, 0); when.set(Calendar.SECOND, 0); when.set(Calendar.MILLISECOND, 0);
+                    when.set(Calendar.MINUTE, m);
+                    long at = when.getTimeInMillis();
                     Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRAYER).putExtra("idx", i).putExtra("day", key);
                     if (at > now) {
                         int code = 3000 + d * 20 + i * 2;
@@ -281,17 +290,22 @@ public class Reminder extends BroadcastReceiver {
                 }
             }
             // the old bookings go only after the new ones are in place
-            for (String c : sp.getString(PRAY_CODES, "").split(",")) {
-                if (c.length() == 0) continue;
-                try {
-                    int code = Integer.parseInt(c);
-                    if (booked.contains(code)) continue;
-                    PendingIntent old = pi(ctx, code, new Intent(ctx, Reminder.class).setAction(ACT_PRAYER), PendingIntent.FLAG_NO_CREATE);
-                    if (old != null) { am.cancel(old); old.cancel(); }
-                } catch (Throwable ignored) {}
-            }
+            cancelBooked(ctx, am, sp.getString(PRAY_CODES, ""), ACT_PRAYER, booked);
             sp.edit().putString(PRAY_CODES, codes.toString()).apply();
         } catch (Throwable ignored) {}
+    }
+
+    /** Cancels the alarms named by a stored comma list of codes, except the ones in {@code keep}. */
+    static void cancelBooked(Context ctx, AlarmManager am, String csv, String action, Set<Integer> keep) {
+        for (String c : csv.split(",")) {
+            if (c.length() == 0) continue;
+            try {
+                int code = Integer.parseInt(c);
+                if (keep.contains(code)) continue;
+                PendingIntent old = pi(ctx, code, new Intent(ctx, Reminder.class).setAction(action), PendingIntent.FLAG_NO_CREATE);
+                if (old != null) { am.cancel(old); old.cancel(); }
+            } catch (Throwable ignored) {}
+        }
     }
 
     /** The twice a day trip to the network, morning and evening. One alarm each, re-booked when it fires. */
