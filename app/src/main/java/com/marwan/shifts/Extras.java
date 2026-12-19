@@ -486,12 +486,13 @@ class Extras {
     double pay(double hours, int h) { return DataLayer.unitsOf(hours, a.unitOf(h)) * perShift(h); }
     boolean hasRates() {
         if (rateOf("rate") > 0) return true;
-        for (int h : a.hids()) if (rateOf("rate_" + h) > 0) return true;
+        for (int h : a.hids()) if (a.paidPerShift(h) && rateOf("rate_" + h) > 0) return true;
         return false;
     }
     double[] earn(St s) {
         double plan = 0, done = 0;
-        for (int h : a.hids()) { plan += pay(s.hh[h], h); done += pay(s.hd[h], h); }
+        // a hospital on a monthly salary has no shift price, so its shifts stay out of the estimate
+        for (int h : a.hids()) { if (!a.paidPerShift(h)) continue; plan += pay(s.hh[h], h); done += pay(s.hd[h], h); }
         return new double[]{plan, done};
     }
     void earningsDialog() {
@@ -512,37 +513,51 @@ class Extras {
         box.removeAllViews();
         box.addView(a.tv(Loc.s(R.string.s152), 18, MainActivity.GREEN, true));
         box.addView(a.tv(Loc.s(R.string.s153), 12, MainActivity.MUTED, false));
-        box.addView(line(Loc.s(R.string.s156), 12, MainActivity.MUTED, false, 10));
+        // the general price is stated at the base unit, and each hospital's own field names that hospital's unit as
+        // it stands in Settings this moment: a shift is 12, 18 or 24 hours there, and a price without its unit is
+        // a number that means nothing
+        box.addView(line(Loc.f(R.string.earn_unit_price, Loc.num(12)), 12, MainActivity.MUTED, false, 10));
         final EditText g = decField(a.sp.getString("rate", "")); box.addView(g, a.gap());
         box.addView(line(Loc.s(R.string.s157), 12, MainActivity.MUTED, false, 4));
         final EditText[] he = new EditText[DataLayer.MAX_IDS];
+        java.util.List<Integer> paid = new java.util.ArrayList<>(), gov = new java.util.ArrayList<>();
         for (int h : a.hids()) {
-            box.addView(line(a.hospName(h), 12, a.hospText(h), true, 4));
+            // a hospital on a monthly salary gets no price field and no line in the estimate, and it is named
+            // below rather than dropped without a word
+            if (!a.paidPerShift(h)) { gov.add(h); continue; }
+            paid.add(h);
+            box.addView(line(Loc.f(R.string.earn_hosp_price, a.hospName(h), Loc.num(a.unitOf(h))), 12, a.hospText(h), true, 4));
             he[h] = decField(a.sp.getString("rate_" + h, "")); box.addView(he[h], a.gap());
         }
+        for (int h : gov) box.addView(line(Loc.f(R.string.earn_gov_out, a.hospName(h)), 11, MainActivity.MUTED, false, 4));
+        // what the figure is made of, in shifts and never in hours
+        box.addView(line(Loc.s(R.string.earn_rule), 11, MainActivity.MUTED, false, 10));
+        // nothing on a per-shift price means nothing to estimate: one line says so rather than a row of zeros
+        if (paid.isEmpty()) box.addView(line(Loc.s(R.string.earn_none_paid), 11, MainActivity.MUTED, false, 10));
+        // one button: it saves what is typed and closes the sheet. A second «تمام» that saved nothing read as the
+        // same act and threw away whatever had just been typed
         TextView sv = a.pill(Loc.s(R.string.s27), MainActivity.GREEN, true);
         sv.setOnClickListener(v -> {
             SharedPreferences.Editor ed = a.sp.edit();
             String gv = cleanNum(g.getText().toString());
             if (gv.length() == 0) ed.remove("rate"); else ed.putString("rate", gv);
-            for (int h : a.hids()) {
+            for (int h : paid) {
                 String hv = cleanNum(he[h].getText().toString());
                 if (hv.length() == 0) ed.remove("rate_" + h); else ed.putString("rate_" + h, hv);
             }
             ed.apply();
+            if (d[0] != null) d[0].dismiss();
             a.render();
-            buildEarn(box, d);
         });
         box.addView(sv, top(4));
-        if (hasRates()) {
+        if (!paid.isEmpty() && hasRates()) {
             St s = stats(); double[] e = earn(s);
             box.addView(line(Loc.s(R.string.s158) + periodLabel(), 12, MainActivity.MUTED, false, 14));
             chips(box, new String[][]{{money(e[0]),Loc.s(R.string.k31)}, {money(e[1]),Loc.s(R.string.k32)}}, new int[]{MainActivity.GREEN, MainActivity.CYAN});
-            // each hospital's roster in its own shifts, times what one shift pays there: no hours, no hourly rate
-            for (int h : a.hids()) box.addView(line("● " + a.hospName(h) + ": " + a.duAt(s.hh[h], h) + " × "
-                    + arDigits(trim(perShift(h))) + " = " + money(pay(s.hh[h], h)) + Loc.s(R.string.s160), 13, a.hospText(h), true, 6));
+            // each paid hospital's roster in its own shifts, times what one shift pays there
+            for (int h : paid) box.addView(line("● " + Loc.f(R.string.earn_line, a.hospName(h), a.duAt(s.hh[h], h),
+                    arDigits(trim(perShift(h))), money(pay(s.hh[h], h)), Loc.s(R.string.s160)), 13, a.hospText(h), true, 6));
         }
-        box.addView(closeBtn(d), top(14));
     }
     static String trim(double v) { return v == Math.floor(v) ? String.valueOf((long) v) : String.format(java.util.Locale.US, "%.2f", v); }
     static String cleanNum(String s) {
