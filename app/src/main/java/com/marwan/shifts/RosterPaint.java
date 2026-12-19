@@ -47,6 +47,12 @@ final class RosterPaint {
         // grey and unmarked, quietly
         final String[] hospName = new String[DataLayer.MAX_IDS];
         final int[] hospColor = new int[DataLayer.MAX_IDS];
+        /** The hospital's short name, for the tag inside a chip: the tag is two of its letters, never a symbol. */
+        final String[] hospShort = new String[DataLayer.MAX_IDS];
+        /** The page's own surface, so an empty cell takes it instead of a white block on a dark story. */
+        int bg = 0xFFFFFFFF;
+        /** The legend, one segment per entry, so each code is drawn as its own run. */
+        String[] legendParts = new String[0];
     }
 
     static Model of(MainActivity a) {
@@ -59,6 +65,7 @@ final class RosterPaint {
         m.date = DataLayer.unitNum(td.get(Calendar.DAY_OF_MONTH)) + " " + UiKit.MONTHS[td.get(Calendar.MONTH)] + " "
                 + DataLayer.unitNum(td.get(Calendar.YEAR));
         m.legend = ExportLayer.legend();
+        m.legendParts = ExportLayer.legendParts();
         m.wishes = a.reqMode;
         m.lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         for (int i = 0; i < m.lead; i++) m.days.add(new Day());
@@ -76,7 +83,7 @@ final class RosterPaint {
         }
         // whole weeks, at least five rows, so the grid never changes its height between months
         while (m.days.size() < 35 || m.days.size() % 7 != 0) m.days.add(new Day());
-        for (int h = 0; h < DataLayer.MAX_IDS; h++) { m.hospName[h] = a.hospName(h); m.hospColor[h] = a.hospColor(h); }
+        for (int h = 0; h < DataLayer.MAX_IDS; h++) { m.hospName[h] = a.hospName(h); m.hospColor[h] = a.hospColor(h); m.hospShort[h] = a.hospNameShort(h); }
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
         for (int h : a.hids()) {
             Card cd = new Card();
@@ -122,7 +129,32 @@ final class RosterPaint {
         // legend under it mixes Arabic with the shift letters, so it is laid out by bidi rather than by the canvas
         colourKey(cv, p, m, W / 2, H - mg - 4 * u, W - 2 * mg, u, 0xFF374151);
         p.setFakeBoldText(false);
-        textBidi(cv, p, m.legend, W / 2, H - mg + 7 * u, W - 2 * mg, 8 * u, 0xFF9CA3AF);
+        legendRow(cv, p, m.legendParts, W / 2, H - mg + 7 * u, W - 2 * mg, 8 * u, 0xFF9CA3AF);
+    }
+
+    /**
+     * The legend drawn one segment at a time, so each code keeps its own run: laying the whole line down at once
+     * let bidi reorder the codes against the words between them, which read as nonsense on the page.
+     */
+    private static void legendRow(Canvas cv, Paint p, String[] parts, float cx, float y, float maxW, float size, int ink) {
+        if (parts == null || parts.length == 0) return;
+        float sep = 9f, total = 0;
+        p.setFakeBoldText(false); p.setTextAlign(Paint.Align.LEFT);
+        while (true) {
+            p.setTextSize(size); total = 0;
+            for (int i = 0; i < parts.length; i++) total += p.measureText(parts[i]) + (i < parts.length - 1 ? sep * 2 : 0);
+            if (total <= maxW || size <= 4) break;
+            size -= 0.5f;
+        }
+        p.setColor(ink);
+        float x = cx - total / 2;
+        for (int i = 0; i < parts.length; i++) {
+            int idx = Loc.rtl ? parts.length - 1 - i : i;
+            cv.drawText(parts[idx], x, y, p);
+            x += p.measureText(parts[idx]) + sep;
+            if (idx > 0 || i < parts.length - 1) { cv.drawText("•", x, y, p); x += sep; }
+        }
+        p.setTextAlign(Paint.Align.CENTER);
     }
 
     /** One colour square and the hospital's own name, in reading order, shrunk until the row fits. */
@@ -155,6 +187,21 @@ final class RosterPaint {
 
     private static String nm(String s) { return s == null ? "" : s; }
 
+    /** Two letters of the hospital's short name, for the tag inside a chip: a tag is a name, never a symbol. */
+    static String tag(String shortName) {
+        if (shortName == null) return "";
+        String t = shortName.trim();
+        // «الجوي» tags as «جو»: the article is not a name, and «ال» would tag half his hospitals the same
+        if (t.length() > 3 && t.startsWith("\u0627\u0644")) t = t.substring(2);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < t.length() && b.length() < 2; i++) {
+            char c = t.charAt(i);
+            if (c == ' ' || c == '\u00A0') continue;
+            b.append(c);
+        }
+        return b.length() > 0 ? b.toString() : (t.isEmpty() ? "" : t.substring(0, 1));
+    }
+
     /** A line that mixes Arabic with the shift letters and clock times: the canvas does no bidi, so lay it out. */
     private static void textBidi(Canvas cv, Paint p, String t, float cx, float cy, float maxW, float size, int ink) {
         if (t == null || t.length() == 0) return;
@@ -176,7 +223,8 @@ final class RosterPaint {
     /** A 1080 by 1920 story. Nothing is drawn in the top or the bottom 250 px. */
     static void story(Canvas cv, Model m, int[] pal) {
         final float W = 1080, H = 1920;
-        int bg = pick(pal, 0, 0xFFFFFFFF), ink = pick(pal, 1, 0xFF101828), acc = pick(pal, 2, 0xFF2F6B47);
+        int bg = pick(pal, 0, 0xFFFFFFFF), ink = pick(pal, 1, 0xFF101828);
+        m.bg = bg;
         cv.drawColor(bg);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setTextAlign(Paint.Align.CENTER);
@@ -184,10 +232,9 @@ final class RosterPaint {
         text(cv, p, m.title, W / 2, 330, 960, 60);
         p.setFakeBoldText(false); p.setColor(mix(ink, 0.4f));
         text(cv, p, m.sub, W / 2, 400, 960, 34);
-        p.setStyle(Paint.Style.FILL); p.setColor(acc);
-        cv.drawRect(W / 2 - 60, 420, W / 2 + 60, 426, p);
         // the band between the two 250 px margins
-        calendar(cv, p, m, 40, 460, W - 80, 1140, 2f, Loc.rtl, ink, mix(ink, 0.7f), mix(ink, 0.9f));
+        // out-of-period cells take a shade of the page's own surface, not a near-white fill on a dark story
+        calendar(cv, p, m, 40, 460, W - 80, 1140, 2f, Loc.rtl, ink, mix(ink, 0.7f), mix(bg, 0.06f));
         p.setFakeBoldText(false);
         colourKey(cv, p, m, W / 2, 1650, W - 160, 2f, mix(ink, 0.35f));
     }
@@ -245,18 +292,18 @@ final class RosterPaint {
         if (ShiftStore.off(k) || leave || absent) {
             String word = absent ? Loc.s(R.string.out_absent) : leave ? Loc.s(R.string.out_leave) : "";
             String label = word.isEmpty() ? UiKit.KIND_NAME[k] : ShiftStore.off(k) ? word : UiKit.KIND_NAME[k] + " " + word;
-            p.setStyle(Paint.Style.FILL); p.setColor(0xFFFFFFFF);
+            p.setStyle(Paint.Style.FILL); p.setColor(m.bg);
             cv.drawRoundRect(rf, r, r, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.9f * u); p.setColor(0xFF6B7280);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.9f * u); p.setColor(mix(ink, 0.55f));
             p.setPathEffect(new DashPathEffect(new float[]{3 * u, 2 * u}, 0));
             cv.drawRoundRect(rf, r, r, p);
             p.setPathEffect(null);
-            p.setStyle(Paint.Style.FILL); p.setFakeBoldText(false); p.setColor(0xFF374151);
+            p.setStyle(Paint.Style.FILL); p.setFakeBoldText(false); p.setColor(mix(ink, 0.25f));
             text(cv, p, label, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 - 4 * u, Math.min(11 * u, (y1 - y0) * 0.6f));
             return;
         }
         int hc = h >= 0 && h < m.hospColor.length ? m.hospColor[h] : 0xFF9CA3AF;
-        String mark = h >= 0 && h < m.hospName.length ? mark(m.hospName[h]) : "";
+        String mark = h >= 0 && h < m.hospShort.length ? tag(m.hospShort[h]) : "";
         String label = UiKit.KIND_NAME[k] + (mark.isEmpty() ? "" : " " + mark);
         p.setStyle(Paint.Style.FILL);
         int ink2;
