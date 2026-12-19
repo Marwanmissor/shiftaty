@@ -24,6 +24,7 @@ import java.util.ArrayList;
  */
 public class MainActivity extends DialogLayer {
     ScrollView sv;
+    AppLock lock;
     Screen[] screens;
     String renderedDay = "";
     /** الإعدادات is a full screen of its own now (the board plus four pages), not a sheet over the tabs. */
@@ -41,6 +42,8 @@ public class MainActivity extends DialogLayer {
     @Override protected void onPause() { super.onPause(); if (aurora != null) aurora.stop(); }
     @Override protected void onResume() {
         super.onResume();
+        // every return to the app, not only a cold start: that is what a lock is for
+        if (lock != null) lock.show();
         // a progress overlay must never survive a trip out to the share sheet and back
         closeBusy();
         if (aurora != null) aurora.start();
@@ -196,6 +199,9 @@ public class MainActivity extends DialogLayer {
             if (f0.getName().endsWith(".tmp") || System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
         listenForBack();
         render();
+        // the lock, if he turned it on, goes over everything before he can see or touch anything
+        lock = new AppLock(this);
+        lock.show();
         // an old install or backup can hold more than four hospitals in one roster: let him choose (item 6)
         HospitalChooser.maybeShow(this);
         if (undone) new android.app.AlertDialog.Builder(this).setMessage(Loc.s(R.string.restore_interrupted))

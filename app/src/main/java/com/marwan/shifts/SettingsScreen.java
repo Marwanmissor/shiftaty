@@ -334,6 +334,14 @@ class SettingsScreen {
 
         c.addView(rowLine());
 
+        // the lock: the row only opens the PIN sheet, because turning it on or off is never one tap
+        boolean locked = AppLock.enabled(a.sp);
+        c.addView(sheetRow(Loc.s(R.string.lock_row),
+                Loc.s(locked ? R.string.lock_on : R.string.lock_off), chevron(),
+                () -> new AppLock(a).toggle()));
+
+        c.addView(rowLine());
+
         // what the app is, where the Quran text comes from, and the one honest line about the internet: the
         // roster is offline, prayer times and the update check are not
         c.addView(sheetRow(Loc.s(R.string.about_title), Loc.s(R.string.about_row_sub), chevron(),
