@@ -580,7 +580,7 @@
     <string name="chooser_delete_body">Every shift in them will be deleted, and this cannot be undone.</string>
     <string name="chooser_moved">Moved to another roster.</string>
     <string name="track_assigned">Basic</string>
-    <string name="track_special">Private</string>
+    <string name="track_special">Contract</string>
     <string name="tools_s8">Team</string>
     <string name="tools_s5">Export</string>
     <string name="tools_team">Team roster</string>
