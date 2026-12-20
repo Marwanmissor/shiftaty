@@ -162,7 +162,7 @@ class Quick {
         Calendar ps = a.periodStart(), pe = a.periodEnd();
         List<String> keys = new ArrayList<>();
         List<Integer> slots = new ArrayList<>();
-        Calendar t = (Calendar) start.clone();
+        Calendar t = DataLayer.dayCursor(start);   // noon, so a DST night cannot repeat or skip a day
         for (int i = 0; !t.after(pe); i++, t.add(Calendar.DAY_OF_MONTH, 1)) {
             if (t.before(ps) || ex.locked(t)) continue;
             String dayKey = MainActivity.key(t);
