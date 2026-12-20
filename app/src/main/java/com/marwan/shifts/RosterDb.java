@@ -195,10 +195,9 @@ final class RosterDb extends SQLiteOpenHelper {
                     int st = c.getInt(5);
                     if ((st & ShiftStore.ST_ABSENT) != 0) seen[1] = (seen[1] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
                     else if ((seen[1] & ShiftStore.ST_ABSENT) == 0) seen[1] |= st;
-                    // the nap is one value, not flags: the first copy that carries one keeps it, and a later copy
-                    // that has none does not erase it. Letting the last row win threw away a real nap window
-                    // whenever the duplicate happened to be written without one.
-                    if (seen[2] < 0) seen[2] = c.getInt(6);   // -1 is "no nap"
+                    // the nap is one value, not flags: the newest copy that carries one wins, because that is the
+                    // window he last set, and a later copy that carries none does not erase it.
+                    if (c.getInt(6) >= 0) seen[2] = c.getInt(6);   // -1 is "no nap"
                     merged.add(seen);
                     dup.add(new long[]{c.getLong(0)});
                 }
