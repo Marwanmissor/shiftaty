@@ -88,14 +88,21 @@ class CalendarScreen extends Screen {
         root.addView(cal);
         root.addView(marksKey());
         // «انسخ روستر الشهر اللي فات» sits on the calendar itself, where the roster is, not only behind the tools tile
-        if (!a.reqMode) {
-            TextView prev = a.tv(Loc.s(R.string.cal_copy_prev), UiKit.T_SMALL, MainActivity.CYAN, true);
+        // - but not on the first run's roster step, which draws this same calendar and has no last month to copy
+        if (!a.reqMode && !a.inSetup) {
+            // with nothing to copy the line says so, in the same place: a control that looks live and does nothing
+            // is worse than a line that answers the question before he taps it
+            boolean canCopy = prevHasRoster();
+            TextView prev = a.tv(Loc.s(canCopy ? R.string.cal_copy_prev : R.string.cal_no_prev),
+                    UiKit.T_SMALL, canCopy ? MainActivity.CYAN : MainActivity.MUTED, true);
             prev.setGravity(android.view.Gravity.CENTER);
             prev.setPadding(0, dp(12), 0, dp(2));
-            prev.setOnClickListener(v -> new Dlg.Builder(a).setMessage(Loc.s(R.string.s197))
-                    .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> a.ex.copyPrev())
-                    .setNegativeButton(Loc.s(R.string.s8), null).show());
-            a.pressFx(prev);
+            if (canCopy) {
+                prev.setOnClickListener(v -> new Dlg.Builder(a).setMessage(Loc.s(R.string.s197))
+                        .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> a.ex.copyPrev())
+                        .setNegativeButton(Loc.s(R.string.s8), null).show());
+                a.pressFx(prev);
+            }
             root.addView(prev);
         }
 
@@ -110,6 +117,22 @@ class CalendarScreen extends Screen {
             root.addView(new View(a), new LinearLayout.LayoutParams(-1, dp(76)));
             selectionBar();
         }
+    }
+
+    /**
+     * Whether last month holds anything the copy line would copy: the same walk the copy itself does, day by day,
+     * against the same rule that a day already gone by cannot be written. An empty month, a month of leave, or a
+     * month whose every day lands on a locked day all count as nothing to copy.
+     */
+    boolean prevHasRoster() {
+        Calendar cur = a.periodStart(), curEnd = a.periodEnd();
+        Calendar prev = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), prevEnd = PeriodCalc.end(prev);
+        Calendar t = (Calendar) cur.clone(), s = (Calendar) prev.clone();
+        while (!t.after(curEnd) && !s.after(prevEnd)) {
+            if (!a.ex.locked(t) && !a.shiftsOn(MainActivity.key(s)).isEmpty()) return true;
+            t.add(Calendar.DAY_OF_MONTH, 1); s.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return false;
     }
 
     // ---------- the wishes plan ----------

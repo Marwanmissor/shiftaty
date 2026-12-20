@@ -669,7 +669,7 @@
   <string name="setup_roster_sub">"Tap the days you worked and set each shift. This is the same calendar you will paint in from now on."</string>
   <string name="setup_restore">"Restore a backup"</string>
   <string name="setup_add_hosp">"Add another hospital"</string>
-  <string name="setup_days_set">"%1$s days set of %2$s"</string>
+  <string name="setup_month_mix">"This month: %1$s of work and %2$s off"</string>
   <string name="setup_predict">"At this pace you will reach %1$s of %2$s"</string>
   <string name="setup_test_alert">"Try an alert now"</string>
   <string name="setup_alert_sent">"The alert was sent"</string>
@@ -677,6 +677,7 @@
   <string name="setup_test_title">"A test alert"</string>
   <string name="setup_test_body">"This is what a shift alert looks like. You can change them in Settings."</string>
   <string name="cal_copy_prev">"Copy last month’s roster"</string>
+  <string name="cal_no_prev">"No roster for last month"</string>
   <string name="setup_settings_title">"Alerts"</string>
   <string name="setup_settings_sub">"Switch on what you want the app to tell you. You can change any of it later in Settings."</string>
   <string name="setup_prayers">"Prayer times"</string>

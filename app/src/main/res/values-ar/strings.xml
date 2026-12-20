@@ -669,7 +669,7 @@
   <string name="setup_roster_sub">"دوس على الأيام اللي شغلت فيها وحدّد كل شيفت. ده نفس التقويم اللي هتشتغل عليه من دلوقتي."</string>
   <string name="setup_restore">"استرجع نسخة احتياطية"</string>
   <string name="setup_add_hosp">"ضيف مستشفى تاني"</string>
-  <string name="setup_days_set">"%1$s يوم متسجل من %2$s"</string>
+  <string name="setup_month_mix">"عندك الشهر ده %1$s شغل و %2$s Off"</string>
   <string name="setup_predict">"لو كملت كده هتوصل %1$s من %2$s"</string>
   <string name="setup_test_alert">"جرّب تنبيه دلوقتي"</string>
   <string name="setup_alert_sent">"التنبيه اتبعت"</string>
@@ -677,6 +677,7 @@
   <string name="setup_test_title">"تنبيه تجريبي"</string>
   <string name="setup_test_body">"ده شكل تنبيه الشيفت. تقدر تظبطه من الإعدادات."</string>
   <string name="cal_copy_prev">"انسخ روستر الشهر اللي فات"</string>
+  <string name="cal_no_prev">"مفيش روستر الشهر اللي فات"</string>
   <string name="setup_settings_title">"التنبيهات"</string>
   <string name="setup_settings_sub">"شغّل اللي عايز البرنامج يقولك عليه. أي حاجة تقدر تغيّرها بعدين من الإعدادات."</string>
   <string name="setup_prayers">"مواقيت الصلاة"</string>
