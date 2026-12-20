@@ -367,10 +367,14 @@ class TodayScreen extends Screen {
         head.setOrientation(LinearLayout.VERTICAL);
         head.setPadding(dp(4), 0, dp(4), 0);
         if (tinted) head.setBackground(Glass.solidBox(0, UiKit.al(0x14, MainActivity.TXT), 0, 0));
-        TextView bs = f(Loc.s(R.string.bismillah), Loc.en ? F_MICRO : F_BODY, MainActivity.MUTED, false);
-        if (!Loc.en) bs.setTypeface(Fonts.basmala());
+        // the basmala is the same Arabic line with its full tashkeel in both languages - it is not a greeting to
+        // translate - so it is set at the same size too, or the two builds show the same words as two different things
+        TextView bs = f(Loc.s(R.string.bismillah), F_BODY, MainActivity.MUTED, false);
+        // the same face in both builds: Scheherazade New is the one that carries this line's tashkeel
+        bs.setTypeface(Fonts.basmala());
         bs.setIncludeFontPadding(false);
-        // English needs two lines for the same words; Arabic fits one. It wraps rather than clipping.
+        // it wraps rather than clipping, whatever the language
+
         head.addView(bs);
         LinearLayout hr = new LinearLayout(a);
         hr.setGravity(Gravity.CENTER_VERTICAL);
