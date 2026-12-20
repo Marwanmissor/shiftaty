@@ -336,12 +336,18 @@ class TodayScreen extends Screen {
      * When the shift starts, or when it ends while it is running, as a time on the clock: «النهاردة ٨م», «بكرة ٨ص»,
      * «بعد ٣ أيام». It used to count down hours and minutes, and an hour figure is not shown anywhere (decision 1).
      */
+    /**
+     * The caption and the chips say the same thing. Before the start it says when the shift starts and there is
+     * nothing to tap; once it has started it says when it ends and the answers are there. It used to fall through to
+     * «الشيفت الجاي» with the current time for a shift that had already ended, which read as a shift starting now
+     * with the answers under it.
+     */
     String countdown(int[] s, Calendar day) {
         Calendar now = Calendar.getInstance();
         long st = at(day, ShiftStore.START_MIN[s[0]]), en = endAt(day, s);
         long t = now.getTimeInMillis();
-        if (st <= t && t < en) return Loc.s(R.string.tod_ends_in) + " " + when(now, en);
-        return Loc.s(R.string.tod_starts_in) + " " + when(now, Math.max(t, st));
+        if (t < st) return Loc.s(R.string.tod_starts_in) + " " + when(now, st);
+        return Loc.s(R.string.tod_ends_in) + " " + when(now, en);
     }
 
     /** A moment as he would say it from now: today or tomorrow with the clock, further off as a number of days. */
