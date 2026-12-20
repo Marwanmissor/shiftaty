@@ -361,6 +361,14 @@ abstract class ExportLayer extends DataLayer {
      */
     static void readBackup(org.json.JSONObject d, java.util.LinkedHashMap<String, Object> prefs,
                            java.util.LinkedHashMap<String, String> roster) throws Exception {
+        readBackup(d, prefs, roster, null);
+    }
+
+    /** As above, and every number the file asked for outside its range is recorded in {@code adjusted} as
+     *  "key: from -> to", so the restore can say what it changed instead of quietly writing another value. */
+    static void readBackup(org.json.JSONObject d, java.util.LinkedHashMap<String, Object> prefs,
+                           java.util.LinkedHashMap<String, String> roster, java.util.List<String> adjusted)
+            throws Exception {
             // 1. read and check the whole file first; nothing is touched until all of it is valid
             java.util.Iterator<String> it = d.keys();
             while (it.hasNext()) {
@@ -380,7 +388,11 @@ abstract class ExportLayer extends DataLayer {
                     if (k.equals("lang") && !v.matches("device|ar|en")) continue;
                     if ((k.startsWith("hs_") || k.startsWith("hsl_")) && !TargetCount.validStore(v)) continue;
                     if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);
-                } else if (want == 'i') prefs.put(k, clampInt(k, x.getInt("v")));
+                } else if (want == 'i') {
+                    int raw = x.getInt("v"), kept = clampInt(k, raw);
+                    if (adjusted != null && kept != raw) adjusted.add(k + ": " + raw + " -> " + kept);
+                    prefs.put(k, kept);
+                }
                 else prefs.put(k, x.getBoolean("v"));
             }
             // a track's parent must be a hospital, not another track: drop a link that points at a track
@@ -398,8 +410,9 @@ abstract class ExportLayer extends DataLayer {
         final java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
         final java.util.Map<String, String> rosterBefore;
         final java.util.Map<String, ?> prefsBefore;
+        final java.util.List<String> adjusted = new java.util.ArrayList<>();
         try {
-            readBackup(d, prefs, roster);
+            readBackup(d, prefs, roster, adjusted);
             // a file that carries nothing usable must never empty the phone: readBackup skips every entry it cannot
             // read, so an empty result here means the file was junk, not that he has no data
             if (prefs.isEmpty() && roster.isEmpty()) throw new java.io.IOException("no usable data in the file");
@@ -456,8 +469,37 @@ abstract class ExportLayer extends DataLayer {
         try {
             if (!langBefore.equals(sp.getString("lang", "device"))) { recreate(); return; }
             render();
-            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s99)).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+            String done = Loc.s(com.marwan.shifts.R.string.s99);
+            if (!adjusted.isEmpty()) done += "\n\n" + Loc.f(com.marwan.shifts.R.string.s291, adjusted.size())
+                    + "\n" + adjustmentLines(adjusted);
+            new AlertDialog.Builder(this).setMessage(done).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         } catch (Throwable ignored) {}
+    }
+
+    /** What each adjusted value was, in words rather than in the key the file stores it under. */
+    static String adjustmentLine(String row) {
+        int cut = row.indexOf(':');
+        if (cut < 0) return row;
+        String k = row.substring(0, cut).trim(), rest = row.substring(cut + 1).trim();
+        String what;
+        if (k.startsWith("hr")) what = Loc.f(com.marwan.shifts.R.string.s292, k.substring(2));
+        else if (k.startsWith("hp")) what = Loc.f(com.marwan.shifts.R.string.s293, k.substring(2));
+        else if (k.startsWith("htu_")) what = Loc.f(com.marwan.shifts.R.string.s294, k.substring(4));
+        else if (k.equals("lasthosp")) what = Loc.s(com.marwan.shifts.R.string.s295);
+        else what = k;
+        return what + ": " + rest.replace("->", "←");
+    }
+
+    static String adjustmentLines(java.util.List<String> adjusted) {
+        StringBuilder b = new StringBuilder();
+        int shown = 0;
+        for (String row : adjusted) {
+            if (shown == 8) { b.append("…"); break; }
+            if (b.length() > 0) b.append("\n");
+            b.append(adjustmentLine(row));
+            shown++;
+        }
+        return b.toString();
     }
 
     static java.io.File journal(android.content.Context c) { return new java.io.File(c.getFilesDir(), "restore-journal.json"); }

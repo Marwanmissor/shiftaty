@@ -595,4 +595,9 @@
     <string name="s288">افتح النسخ الاحتياطي</string>
     <string name="s289">تمام</string>
     <string name="s290">الملف اتقفل مكانه ومقدرناش ننقله. التطبيق فتح على روستر فاضي.</string>
+    <string name="s291">ضبطت %d قيمة من الملف لأنها كانت برة المدى المسموح:</string>
+    <string name="s292">رستر المستشفى %s</string>
+    <string name="s293">مستشفى التراكل %s</string>
+    <string name="s294">وحدة المستشفى %s</string>
+    <string name="s295">آخر مستشفى فتحته</string>
 </resources>
