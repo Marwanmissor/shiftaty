@@ -34,6 +34,32 @@ public class StatsShotTest {
         assertFalse("and the longest chain went with it", screen.contains("أطول سلسلة"));
     }
 
+    /**
+     * The counts the screen prints are the counts the period holds, per hospital and per kind, compared as numbers
+     * rather than as words: each hospital's line has to be its name, a colon and exactly the kinds line the model
+     * builds for it. A grep for " D " only proved that some letter stood somewhere in a line.
+     */
+    @Test public void theCountsOnTheScreenAreTheCountsInThePeriod() {
+        MainActivity a = ShotTest.open("ar-rEG", UiKit.THEME_LIGHT, true);
+        ShotTest.seed(a);
+        ShotTest.seedTargets(a);
+        a.tab = 2;
+        a.render();
+        StringBuilder all = new StringBuilder();
+        collect(a.getWindow().getDecorView(), all);
+        String screen = all.toString();
+        Extras.St s = a.ex.stats();
+        int lines = 0;
+        for (int h : a.hids()) {
+            String kinds = a.ex.kindsLine(s, h);
+            if (kinds.length() == 0) continue;
+            String want = a.hospName(h) + ": " + kinds;
+            assertTrue("the hospital's line prints its own kinds and counts: " + want, screen.contains(want));
+            lines++;
+        }
+        assertTrue("the fixture has at least one hospital with shifts", lines > 0);
+    }
+
     static void collect(android.view.View v, StringBuilder out) {
         if (v instanceof android.widget.TextView) out.append(((android.widget.TextView) v).getText()).append('\n');
         if (v instanceof android.view.ViewGroup) {
