@@ -23,7 +23,7 @@ final class Dlg {
         @Override public AlertDialog show() {
             AlertDialog d = super.show();
             synchronized (open) {
-                open.removeIf(r -> r.get() == null);
+                prune();
                 open.add(new WeakReference<>(d));
             }
             return d;
@@ -42,10 +42,18 @@ final class Dlg {
         }
     }
 
+    /** Drops the dialogs that are gone. removeIf is API 24 and the app runs on 21, so the loop is written out. */
+    private static void prune() {
+        for (java.util.Iterator<WeakReference<AlertDialog>> it = open.iterator(); it.hasNext(); ) {
+            AlertDialog d = it.next().get();
+            if (d == null || !d.isShowing()) it.remove();
+        }
+    }
+
     /** How many dialogs this app has opened and not yet closed. For the tests. */
     static int openCount() {
         synchronized (open) {
-            open.removeIf(r -> r.get() == null || !r.get().isShowing());
+            prune();
             return open.size();
         }
     }

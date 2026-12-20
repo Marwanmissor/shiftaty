@@ -75,7 +75,8 @@ final class RosterPhoto {
         if (fs == null) return new File[0];
         List<File> out = new ArrayList<>();
         for (File f : fs) if (f.isFile() && NAME.matcher(f.getName()).matches()) out.add(f);
-        java.util.Collections.sort(out, Comparator.comparing(File::getName));
+        // Comparator.comparing is API 24: on Android 5 to 7 it does not exist, so the comparison is written out
+        java.util.Collections.sort(out, (x, y) -> x.getName().compareTo(y.getName()));
         return out.size() > MAX_PHOTOS ? out.subList(0, MAX_PHOTOS).toArray(new File[0]) : out.toArray(new File[0]);
     }
 

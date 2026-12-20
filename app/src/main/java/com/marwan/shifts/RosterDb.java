@@ -527,7 +527,10 @@ final class RosterDb extends SQLiteOpenHelper {
         if (v == null) return "";
         java.util.LinkedHashSet<String> s = new java.util.LinkedHashSet<>();
         for (String p : v.split(",")) if (p.length() > 0) s.add(p);
-        return String.join(",", s);
+        // String.join is API 26: on Android 5 to 7 this line was a crash, so it is spelled out
+        StringBuilder joined = new StringBuilder();
+        for (String x : s) { if (joined.length() > 0) joined.append(','); joined.append(x); }
+        return joined.toString();
     }
 
     /** Test seam: the one-time migration, run on demand so its failure modes can be held by a test. */
@@ -554,7 +557,8 @@ final class RosterDb extends SQLiteOpenHelper {
             // left out of the check below instead of failing the whole migration and blocking the app at startup
             java.util.Set<String> collided = new java.util.HashSet<>();
             java.util.List<String> ordered = new java.util.ArrayList<>(keys);
-            ordered.sort((x, y) -> Boolean.compare(retiredNote(x, sp), retiredNote(y, sp)));
+            // List.sort is API 24: Collections.sort does the same job on every version the app runs on
+            java.util.Collections.sort(ordered, (x, y) -> Boolean.compare(retiredNote(x, sp), retiredNote(y, sp)));
             for (String k : ordered) {
                 String v = sp.getString(k, "");
                 if (k.charAt(0) == 'd' || k.charAt(0) == 'r') putDayIn(db, k.substring(0, 1), k.substring(2), v);
