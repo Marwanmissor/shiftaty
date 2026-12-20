@@ -1138,20 +1138,11 @@ class SettingsScreen {
                 final int kk = k;
                 final EditText e1 = a.field(MainActivity.ar(ShiftTimes.start(k) / 60), true);
                 e1.setContentDescription(Loc.f(R.string.roster_start_of, MainActivity.KIND_NAME[k]));
-                e1.addTextChangedListener(new TextWatcher() {
-                    public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-                    public void onTextChanged(CharSequence s, int st, int b, int c) {}
-                    public void afterTextChanged(Editable e) {
-final String txt = e.toString();
-                later(() -> {
-                        int v = intOf(txt, ShiftTimes.start(kk) / 60);
-                        if (v < 0) v = 0;
-                        if (v > 23) v = 23;
-                        a.sp.edit().putInt("st_" + kk, v * 60).apply();
-                        a.applyTimes(a.sp);
-                        });
-                    }
-                });
+                // saved when he is done with the box: typing "1" on the way to "18" used to write a start of 01:00
+                // and shift every length on the roster for a moment, and an hour outside 0..23 was clamped to 0 or
+                // 23 without a word
+                e1.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveHour(e1, kk, true); });
+                e1.setOnEditorActionListener((tv, actionId, ev) -> { e1.clearFocus(); return true; });
                 rowT.addView(e1, colLp());
             }
             // the end on the clock, not a length: the length is worked out from the two times and never written
@@ -1164,20 +1155,8 @@ final String txt = e.toString();
                 final int kk = k;
                 final EditText e2 = a.field(MainActivity.ar(ShiftTimes.endHour(k)), true);
                 e2.setContentDescription(Loc.f(R.string.roster_end_of, MainActivity.KIND_NAME[k]));
-                e2.addTextChangedListener(new TextWatcher() {
-                    public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-                    public void onTextChanged(CharSequence s, int st, int b, int c) {}
-                    public void afterTextChanged(Editable e) {
-final String txt = e.toString();
-                later(() -> {
-                        int v = intOf(txt, ShiftTimes.endHour(kk));
-                        if (v < 0) v = 0;
-                        if (v > 23) v = 23;
-                        a.sp.edit().putInt("sh_" + kk, ShiftTimes.lengthTo(kk, v)).apply();
-                        a.applyTimes(a.sp);
-                        });
-                    }
-                });
+                e2.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveHour(e2, kk, false); });
+                e2.setOnEditorActionListener((tv, actionId, ev) -> { e2.clearFocus(); return true; });
                 rowT.addView(e2, colLp());
             }
             sc.addView(rowT);
@@ -1195,6 +1174,21 @@ final String txt = e.toString();
             else b.append(ch);
         }
         return b.toString();
+    }
+
+    /**
+     * Saves an hour of the clock typed in a roster box: 0..23, or nothing. Anything else is refused on the field and
+     * the roster's times do not move.
+     */
+    void saveHour(EditText e, int k, boolean start) {
+        int v;
+        try { v = Integer.parseInt(plainDigits(e.getText().toString()).trim()); }
+        catch (Exception bad) { a.refuse(e, Loc.s(R.string.hour_bad)); return; }
+        if (v < 0 || v > 23) { a.refuse(e, Loc.s(R.string.hour_bad)); return; }
+        e.setError(null);
+        if (start) a.sp.edit().putInt("st_" + k, v * 60).apply();
+        else a.sp.edit().putInt("sh_" + k, ShiftTimes.lengthTo(k, v)).apply();
+        a.applyTimes(a.sp);
     }
 
     /**
