@@ -586,7 +586,6 @@
   <string name="roster_hosp_few">"%1$s مستشفيات"</string>
   <string name="roster_hosp_many">"%1$s مستشفى"</string>
   <string name="sb_hospitals">"المستشفيات"</string>
-  <string name="sb_add">"إضافة"</string>
   <string name="sb_palette">"لون المستشفى المحدد في الروستر"</string>
   <string name="tools_sec_app">"التطبيق"</string>
   <string name="tools_sec_backup">"النسخ والمظهر"</string>
@@ -613,4 +612,7 @@
     <string name="s296">%s، بقى %s</string>
     <string name="s298">يوم واحد</string>
     <string name="s299"> و</string>
+  <string name="no_hosp_title">مفيش مستشفى لسه</string>
+  <string name="no_hosp_sub">ضيف مستشفيك ونظام شيفتاته، وكل حاجة هتتحسب ليه لوحده.</string>
+  <string name="no_hosp_add">ضيف مستشفى</string>
 </resources>

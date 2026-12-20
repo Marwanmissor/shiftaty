@@ -508,11 +508,13 @@ class SettingsScreen {
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(dp(8));
         h.addView(txt(Loc.s(R.string.sb_hospitals), UiKit.T_BODY, UiKit.TXT, true), tl);
-        TextView add = txt("+ " + Loc.s(R.string.sb_add), UiKit.T_MICRO, UiKit.ACC, true);
-        add.setPadding(dp(8), dp(6), dp(2), dp(6));
-        add.setOnClickListener(v -> addHospital());
-        h.addView(add);
         c.addView(h);
+        // the add control is the same button Day and Calendar carry, at the size of a finger, and it sits in the
+        // card that lists the hospitals rather than as a small word at the end of its title
+        LinearLayout.LayoutParams alb = new LinearLayout.LayoutParams(-1, -2);
+        alb.topMargin = dp(8);
+        alb.bottomMargin = dp(4);
+        c.addView(a.addHospitalButton(), alb);
         // with two rosters or more, the card says which one is in front of him
         if (a.rosters().size() >= 2) c.addView(txt(a.rosterName(a.activeRoster()), 10.5f, UiKit.MUTED, false));
 
@@ -652,24 +654,8 @@ class SettingsScreen {
         return row;
     }
 
-    void addHospital() {
-        // a fifth hospital in this roster is refused, and nothing at all is written: no record, no setting (item 6)
-        int nid = canAddHospital(a);
-        if (nid < 0) {
-            android.widget.Toast.makeText(a, Loc.s(nid == -1 ? R.string.sb_hosp_max : R.string.sb_hosp_records), android.widget.Toast.LENGTH_LONG).show();
-            return;
-        }
-        List<Integer> all = new ArrayList<>(a.allHids());
-        all.add(nid);
-        android.content.SharedPreferences.Editor e = a.sp.edit();
-        a.putHids(e, all);
-        e.putString("h" + nid, "").putString("he" + nid, "").putInt("hr" + nid, a.activeRoster())
-                .putInt("hc" + nid, a.PALETTE[nid % a.PALETTE.length]).apply();
-        a.hidsC = null;
-        sel = nid;
-        a.render();
-        editHospital(nid);
-    }
+    /** One add path for the whole app: the record is made and its editor opened by MainActivity.addHospital. */
+    void addHospital() { a.addHospital(); }
 
     void confirmDelete(final int hid) {
         new android.app.AlertDialog.Builder(a)
@@ -705,6 +691,7 @@ class SettingsScreen {
     }
 
     void editHospital(final int hid) {
+        sel = hid;                       // the card stays on the hospital that was just made or tapped
         LinearLayout box = a.dialogBox();
         final android.app.AlertDialog dlg = a.styled(box);
         box.addView(a.tv(Loc.s(R.string.sb_hosp_name), UiKit.T_TITLE, UiKit.TXT, true));

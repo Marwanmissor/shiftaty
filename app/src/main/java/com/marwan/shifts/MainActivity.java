@@ -865,6 +865,56 @@ public class MainActivity extends DialogLayer {
         });
     }
 
+    /**
+     * The one way a hospital is added, from any screen: make its record in the roster in front of him, then open its
+     * editor so he can name it and set its shift system. Day, Calendar and Settings all call this, so the path is the
+     * same wherever he starts, and it is a tap, never a gesture.
+     */
+    void addHospital() {
+        int nid = SettingsScreen.canAddHospital(this);
+        if (nid < 0) {
+            android.widget.Toast.makeText(this, Loc.s(nid == -1 ? R.string.sb_hosp_max : R.string.sb_hosp_records),
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        List<Integer> all = new ArrayList<>(allHids());
+        all.add(nid);
+        SharedPreferences.Editor e = sp.edit();
+        putHids(e, all);
+        e.putString("h" + nid, "").putString("he" + nid, "").putInt("hr" + nid, activeRoster())
+                .putInt("hc" + nid, PALETTE[nid % PALETTE.length]).apply();
+        hidsC = null;
+        animNext = false;
+        render();
+        if (settings == null) settings = new SettingsScreen(this);
+        settings.editHospital(nid);
+    }
+
+    /**
+     * The control that adds a hospital: the same button on Day, on Calendar and in Settings. The plus is its own
+     * view rather than a character in the label, so the layout direction puts it on the leading edge in both
+     * languages: the bidi pass read "+ ضيف مستشفى" as one Arabic run and parked the plus at the end of the words.
+     */
+    android.widget.LinearLayout addHospitalButton() {
+        int ink = UiKit.inkOnSolid(UiKit.solid(CYAN));
+        android.widget.LinearLayout b = new android.widget.LinearLayout(this);
+        b.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        b.setGravity(android.view.Gravity.CENTER);
+        b.setMinimumHeight(dp(48));
+        b.setPadding(dp(16), dp(12), dp(16), dp(12));
+        b.setBackground(Glass.accent(16, CYAN));
+        TextView plus = tv("+", UiKit.T_BODY, ink, true);
+        TextView word = tv(Loc.s(R.string.no_hosp_add), UiKit.T_BODY, ink, true);
+        android.widget.LinearLayout.LayoutParams wl = new android.widget.LinearLayout.LayoutParams(-2, -2);
+        wl.setMarginStart(dp(6));
+        b.addView(plus, new android.widget.LinearLayout.LayoutParams(-2, -2));
+        b.addView(word, wl);
+        b.setContentDescription(Loc.s(R.string.no_hosp_add));
+        b.setOnClickListener(v -> addHospital());
+        pressFx(b);
+        return b;
+    }
+
     // ---------- render ----------
     void render() {
         if (root == null) return;
