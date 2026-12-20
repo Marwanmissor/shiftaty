@@ -674,7 +674,7 @@ class Extras {
         box.addView(a.tv(Loc.s(R.string.s161), 18, MainActivity.CYAN, true));
         box.addView(a.tv(Loc.s(R.string.s162), 12, MainActivity.MUTED, false));
         box.addView(a.tv(Loc.s(R.string.s163), 11, MainActivity.MUTED, false));
-        final int cur = UiKit.pickRowOf(MainActivity.norm(UiKit.stored(a.sp)));
+        final int cur = UiKit.pickRowOf(MainActivity.norm(Selection.of(a).id(a)));
         final AlertDialog[] d = new AlertDialog[1];
         android.widget.ScrollView sc = new android.widget.ScrollView(a);
         LinearLayout rows = new LinearLayout(a);
@@ -682,7 +682,7 @@ class Extras {
         sc.addView(rows);
         for (int i = 0; i < UiKit.PICK.length; i++) {
             final int fi = UiKit.PICK[i];
-            int[] t = UiKit.previewOf(UiKit.concrete(a, fi));
+            int[] t = UiKit.previewOf(fi);
             LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBackground(a.box(t[0], i == cur ? t[1] : MainActivity.al(0x55, t[1]), 14)); row.setPadding(a.dp(12), a.dp(10), a.dp(12), a.dp(10));
             row.addView(a.tv((i == cur ? "✓ " : "") + MainActivity.THEME_NAME[fi], 16, t[1], true), new LinearLayout.LayoutParams(0, -2, 1));
@@ -693,8 +693,8 @@ class Extras {
                 row.addView(dot, dl);
             }
             row.setOnClickListener(v -> {
-                a.sp.edit().putInt("theme", fi).apply();
-                MainActivity.applyTheme(a, UiKit.concrete(a, fi));
+                Selection.fromTheme(fi, Selection.of(a)).save(a.sp);
+                MainActivity.applyTheme(a, Selection.of(a).id(a));
                 d[0].dismiss();
                 a.recreate();
             });

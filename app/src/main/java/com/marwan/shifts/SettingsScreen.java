@@ -278,7 +278,7 @@ class SettingsScreen {
         c.setPadding(dp(14), dp(3), dp(14), dp(3));
         final List<Integer> ids = a.hids();
 
-        String mode = UiKit.THEME_NAME[UiKit.concrete(a, UiKit.stored(a.sp))];
+        String mode = UiKit.THEME_NAME[Selection.of(a).id(a)];
         c.addView(sheetRow(Loc.s(R.string.st_row_look), a.langLabel() + " \u00b7 " + mode,
                 chip("\u0639\u0631\u0628\u064a / EN", () -> {
                     a.switchLang(Loc.en ? "ar" : "en");
@@ -1324,8 +1324,12 @@ class SettingsScreen {
     }
 
     /** One row of the picker: its dot, its name and a check when it is the look on the phone. */
-    LinearLayout lookRow(final int t, int curId) {
-        final boolean on = curId == t;
+    LinearLayout lookRow(final int t, Selection cur) {
+        // following the phone is a mode, not a side: its row is ticked when the app follows, whatever the phone shows
+        final boolean on = t == UiKit.FOLLOW_SYSTEM
+                ? cur.mode == Selection.FOLLOW
+                : Selection.familyOf(t) == cur.family
+                        && cur.mode == (UiKit.FAMILIES[cur.family].day == t ? Selection.DAY : Selection.NIGHT);
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(48));
@@ -1336,7 +1340,7 @@ class SettingsScreen {
             bg.setCornerRadius(dp(10));
             row.setBackground(bg);
         }
-        int[] prev = UiKit.previewOf(UiKit.concrete(a, t));
+        int[] prev = UiKit.previewOf(t == UiKit.FOLLOW_SYSTEM ? Selection.of(a).id(a) : t);
         View dot = new View(a);
         GradientDrawable dg = new GradientDrawable();
         dg.setShape(GradientDrawable.OVAL);
@@ -1360,9 +1364,9 @@ class SettingsScreen {
         c.addView(a.switchRow(Loc.s(R.string.look_daynight), dark, () -> a.switchTheme(!UiKit.LIGHT)));
         // the eight designs, a day and a night each, and the phone's own answer beside them: the picker draws what
         // the family table holds, so cutting a look later is deleting a row
-        final int curId = UiKit.kept(UiKit.stored(a.sp));
-        c.addView(lookRow(UiKit.FOLLOW_SYSTEM, curId));
-        for (int t : UiKit.CHOICES) c.addView(lookRow(t, curId));
+        final Selection cur = Selection.of(a);
+        c.addView(lookRow(UiKit.FOLLOW_SYSTEM, cur));
+        for (int t : UiKit.CHOICES) c.addView(lookRow(t, cur));
         root.addView(c, fullLp());
 
         LinearLayout more = card();
