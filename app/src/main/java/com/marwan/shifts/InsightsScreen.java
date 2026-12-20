@@ -162,13 +162,6 @@ class InsightsScreen extends Screen {
         if (a.curAnim) bars.growIn(250);
         root.addView(wc);
 
-        // shift types, weekend, streak ...
-        LinearLayout sc = a.card(0);
-        // «تفاصيل الدورة» used to sit here: ten chips, a weekend line, a longest-chain line, a line per hospital and
-        // the attendance breakdown. The per-hospital figures are in the targets card above and the breakdown is the
-        // card below, so the block only repeated them; the four counts it alone carried moved into that card.
-        root.addView(sc);
-
         // attendance log
         LinearLayout lc = a.card(0);
         lc.addView(a.tv(Loc.s(R.string.s212), 13, MainActivity.MUTED, true));

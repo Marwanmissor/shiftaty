@@ -1,0 +1,62 @@
+package com.marwan.shifts;
+
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import static org.junit.Assert.*;
+
+/**
+ * «تفاصيل الدورة» was emptied when its figures moved into the cards around it, but the card itself stayed: a blank
+ * slab between the weekly bars and the attendance log, on every render of the tab. A screenshot test could not see it
+ * because it only collects text. This walks the column instead, and checks the counts the block used to carry are
+ * still on the screen. Synthetic hospitals only.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+public class InsightsCardTest {
+
+    static LinearLayout insights() {
+        MainActivity a = Beta1CountingTest.install("0,1");
+        a.sp.edit().putInt("htu_0", 12).putInt("htu_1", 12).putString("rate", "400").commit();
+        // a month with one shift in it: an empty period draws the empty state and returns before the cards
+        java.util.Calendar c = (java.util.Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new ArrayList<int[]>()); c.add(java.util.Calendar.DAY_OF_MONTH, 1); }
+        a.db().putRaw("d_" + a.key(a.periodStart()), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{0, 0, 0, 0}})));
+        LinearLayout root = new LinearLayout(a);
+        new InsightsScreen(a).build(root);
+        return root;
+    }
+
+    static void collect(View v, List<TextView> out) {
+        if (v instanceof TextView) out.add((TextView) v);
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collect(g.getChildAt(i), out);
+        }
+    }
+
+    @Test public void noCardOnTheTabIsEmpty() {
+        LinearLayout root = insights();
+        assertTrue("the tab has cards at all", root.getChildCount() > 0);
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View ch = root.getChildAt(i);
+            if (!(ch instanceof LinearLayout)) continue;
+            assertTrue("card " + i + " of the insights tab is an empty slab",
+                    ((LinearLayout) ch).getChildCount() > 0);
+        }
+    }
+
+    @Test public void theCountsTheBlockCarriedAreStillOnTheTab() {
+        List<TextView> t = new ArrayList<>();
+        collect(insights(), t);
+        boolean found = false;
+        for (TextView v : t) if (String.valueOf(v.getText()).contains("AC / BC")) found = true;
+        assertTrue("the four counts are still printed, in the attendance card", found);
+    }
+}
