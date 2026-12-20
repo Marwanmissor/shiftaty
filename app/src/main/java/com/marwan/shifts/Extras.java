@@ -195,7 +195,11 @@ class Extras {
                 } else {
                     work = true;
                     if (!c.after(td)) { st.done += h; st.hd[x[1]] += h; }
-                    if (kd == 0 || kd == 5 || kd == 6) st.dayC++; else if (kd == 1) st.nightC++; else if (kd == 2) st.xC++; else st.mixC++;
+                    // only a day that has come is a shift he worked: a rostered day still ahead was counted here, so
+                    // the type counts included shifts he has not reached yet
+                    if (!c.after(td)) {
+                        if (kd == 0 || kd == 5 || kd == 6) st.dayC++; else if (kd == 1) st.nightC++; else if (kd == 2) st.xC++; else st.mixC++;
+                    }
                 }
                 if (ShiftStore.any(stt)) countStatus(st, stt, rec);
                 st.all.add(rec);
