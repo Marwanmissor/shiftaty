@@ -347,7 +347,8 @@ class SettingsScreen {
         boolean canLock = locked || AppLock.available(a);
         c.addView(sheetRow(Loc.s(R.string.lock_row),
                 Loc.s(locked ? R.string.lock_on : canLock ? R.string.lock_off : R.string.lock_off_none), chevron(),
-                () -> new AppLock(a).toggle()));
+                // MainActivity owns the one lock: a temporary instance could raise a gate nothing could hide
+                () -> a.lock.toggle()));
 
         c.addView(rowLine());
 
