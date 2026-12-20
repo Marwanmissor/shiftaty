@@ -296,7 +296,7 @@ abstract class ExportLayer extends DataLayer {
             startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s92)));
             sp.edit().putLong("lastBackup", System.currentTimeMillis()).apply();
         } catch (Exception e) {
-            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+            new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         }
     }
     void pickBackupFolder() {
@@ -347,7 +347,7 @@ abstract class ExportLayer extends DataLayer {
         work(() -> RosterPhoto.readPicked(this, picked), r -> {
             final org.json.JSONObject d = (org.json.JSONObject) r;
             int cnt = d.length();
-            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96))
+            new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96))
                 .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d))
                 .setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
                 .setOnCancelListener(dd -> RosterPhoto.discardStaged(this))
@@ -472,7 +472,7 @@ abstract class ExportLayer extends DataLayer {
             String done = Loc.s(com.marwan.shifts.R.string.s99);
             if (!adjusted.isEmpty()) done += "\n\n" + Loc.f(com.marwan.shifts.R.string.s291, adjusted.size())
                     + "\n" + adjustmentLines(adjusted);
-            new AlertDialog.Builder(this).setMessage(done).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+            new Dlg.Builder(this).setMessage(done).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         } catch (Throwable ignored) {}
     }
 
@@ -576,7 +576,7 @@ abstract class ExportLayer extends DataLayer {
         String why = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
         String msg = Loc.s(com.marwan.shifts.R.string.s22) + why
                 + (putBack ? "" : "\n" + Loc.s(com.marwan.shifts.R.string.restore_not_back));
-        new AlertDialog.Builder(this).setMessage(msg).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+        new Dlg.Builder(this).setMessage(msg).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
     }
 
     /** Writes a settings map back the way it was, which is what a restore that failed half way through needs. */

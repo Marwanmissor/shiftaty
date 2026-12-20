@@ -73,6 +73,9 @@ class AppLock {
 
     /** The full-window cover: the app behind it cannot be seen or touched until the phone says who he is. */
     private void buildGate() {
+        // a dialog is its own window and would sit above this cover: close what is open before covering the app,
+        // so nothing he opened before the lock can be read while the lock is up
+        Dlg.dismissAll();
         FrameLayout gate = new FrameLayout(a);
         gate.setTag(GATE);
         gate.setBackgroundColor(UiKit.BG);

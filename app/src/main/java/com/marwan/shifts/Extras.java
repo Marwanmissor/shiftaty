@@ -115,7 +115,7 @@ class Extras {
         }
     }
     java.io.File exportDir() { java.io.File d = new java.io.File(a.getCacheDir(), "export"); d.mkdirs(); return d; }
-    void err(Exception e) { new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(R.string.s23), null).show(); }
+    void err(Exception e) { new Dlg.Builder(a).setMessage(Loc.s(R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(R.string.s23), null).show(); }
 
     // ---------- stats ----------
     static class St {
@@ -378,7 +378,7 @@ class Extras {
             col.addView(a.tv(sub, 11, MainActivity.MUTED, false));
             row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
             TextView x = a.tv("✕", 16, RED, true); x.setPadding(a.dp(10), a.dp(4), a.dp(10), a.dp(4));
-            x.setOnClickListener(v -> new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s142)).setPositiveButton(Loc.s(R.string.s55), (dd, w2) -> {
+            x.setOnClickListener(v -> new Dlg.Builder(a).setMessage(Loc.s(R.string.s142)).setPositiveButton(Loc.s(R.string.s55), (dd, w2) -> {
                 try {
                     org.json.JSONArray out = new org.json.JSONArray();
                     for (int q = 0; q < arr.length(); q++) if (q != fi) out.put(arr.get(q));
@@ -1169,7 +1169,7 @@ class Extras {
             if (n < 1) n = 1; if (n > 6) n = 6;
             final int fn = n;
             d[0].dismiss();
-            new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s192) + MainActivity.ar(fn) + Loc.s(R.string.s193))
+            new Dlg.Builder(a).setMessage(Loc.s(R.string.s192) + MainActivity.ar(fn) + Loc.s(R.string.s193))
                 .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> copyWeek(src, fn)).setNegativeButton(Loc.s(R.string.s8), null).show();
         });
         box.addView(go1, top(6));
@@ -1177,7 +1177,7 @@ class Extras {
         TextView go2 = a.pill(Loc.s(R.string.s196), MainActivity.MAG, true);
         go2.setOnClickListener(v -> {
             d[0].dismiss();
-            new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s197))
+            new Dlg.Builder(a).setMessage(Loc.s(R.string.s197))
                 .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> copyPrev()).setNegativeButton(Loc.s(R.string.s8), null).show();
         });
         box.addView(go2, top(6));
