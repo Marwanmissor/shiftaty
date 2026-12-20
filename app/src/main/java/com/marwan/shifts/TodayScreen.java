@@ -654,9 +654,12 @@ class TodayScreen extends Screen {
         }
         if (today.isEmpty() && carried == null) {
             panel.addView(hair());
-            TextView off = f(Loc.s(R.string.tc_off), F_BODY, MainActivity.TXT, true);
-            off.setPadding(0, dp(4), 0, dp(4));
-            panel.addView(off);
+            // "Off today" is a claim about a roster: with no hospital there is no roster to be off from
+            if (!a.hids().isEmpty()) {
+                TextView off = f(Loc.s(R.string.tc_off), F_BODY, MainActivity.TXT, true);
+                off.setPadding(0, dp(4), 0, dp(4));
+                panel.addView(off);
+            }
             int[] nx = nextShift(td);
             if (nx != null) panel.addView(shiftBlock(nx, nextShiftDay(td), td));
         } else {
@@ -694,7 +697,7 @@ class TodayScreen extends Screen {
         String[] t = PrayerCache.day(a.sp, PrayerCache.key(td));
         if (t == null) {
             c.addView(f(Loc.s(R.string.pray_none), F_BODY, MainActivity.MUTED, false));
-            c.addView(tasbihButton());
+            c.addView(worshipRow());
             return c;
         }
         Calendar now = Calendar.getInstance(Reminder.CAIRO);
@@ -736,8 +739,40 @@ class TodayScreen extends Screen {
                 F_MICRO, MainActivity.MUTED, false);
         updLine.setPadding(0, dp(6), 0, 0);
         c.addView(updLine);
-        c.addView(tasbihButton());
+        c.addView(worshipRow());
         return c;
+    }
+
+    /**
+     * The worship row: Quran, Azkar and the tasbih counter as three links on one line, where the counter used to
+     * stand alone. One link's shape, repeated: a 16 dp cyan glyph and its 12 sp cyan word, so the row reads as one
+     * line of three rather than a new control. The layout direction puts them in reading order, so Arabic runs
+     * right to left: Quran, Azkar, Tasbih.
+     */
+    View worshipRow() {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(link(Glyphs.BOOK, Loc.s(R.string.tools_quran), () -> new QuranReader(a).open()));
+        row.addView(link(Glyphs.DOC, Loc.s(R.string.tools_azkar), () -> new AzkarReader(a).open()));
+        row.addView(tasbihButton());
+        return row;
+    }
+
+    /** One link of the worship row. */
+    View link(int glyph, String word, final Runnable tap) {
+        LinearLayout b = new LinearLayout(a);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding(dp(8), dp(4), dp(8), dp(4));
+        b.addView(new Glyphs.Icon(a, glyph, MainActivity.CYAN), new LinearLayout.LayoutParams(dp(16), dp(16)));
+        TextView label = f(word, F_MICRO, MainActivity.CYAN, true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.setMarginStart(dp(4));
+        b.addView(label, lp);
+        b.setContentDescription(word);
+        b.setOnClickListener(v -> tap.run());
+        a.pressFx(b);
+        Hit.fatFinger(a, b, 48);
+        return b;
     }
 
     /** A small button that opens the tasbih counter; it stays visible when there are no prayer times. */
