@@ -105,6 +105,7 @@ public class MainActivity extends DialogLayer {
                 .setNegativeButton(Loc.s(R.string.s215), (dd, w0) -> { RosterDb.reset(); recreate(); }).show();
             return;
         }
+        finishPendingDeletes();   // a hospital delete cut off half way is finished before anything reads the list
         // a database that came back corrupt was moved aside, not deleted: say so before he starts wondering
         // where his roster went, and offer the restore instead of a silent empty month
         String keptDb = RosterDb.corruptionPath(this);

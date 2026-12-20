@@ -878,8 +878,48 @@ abstract class DataLayer extends UiKit {
         return r;
     }
 
+    /**
+     * A hospital delete that a crash interrupted. The id is written here before anything is removed and cleared
+     * only once every trace of it is gone, so the next launch finishes the job instead of leaving shifts, settings
+     * or photos behind for a hospital he already deleted.
+     */
+    static final String K_PENDING_DEL = "pendingHospDel";
+
     /** Removes one hospital record and everything stored for it: settings, filters, targets and its shifts. */
     void deleteHospital(int hid) {
+        markPending(hid, true);
+        purgeHospital(hid);
+        markPending(hid, false);
+    }
+
+    /** Adds or removes one id in the pending-delete list, kept as a plain comma list with no empty entries. */
+    private void markPending(int hid, boolean on) {
+        java.util.TreeSet<String> ids = new java.util.TreeSet<>();
+        for (String x : sp.getString(K_PENDING_DEL, "").split(",")) if (!x.isEmpty()) ids.add(x);
+        if (on) ids.add("" + hid); else ids.remove("" + hid);
+        StringBuilder sb = new StringBuilder();
+        for (String x : ids) { if (sb.length() > 0) sb.append(','); sb.append(x); }
+        sp.edit().putString(K_PENDING_DEL, sb.toString()).apply();
+    }
+
+    /** Finishes any hospital delete a crash interrupted. Once per process; safe to call on every start. */
+    static boolean deletesChecked = false;
+    void finishPendingDeletes() {
+        if (deletesChecked) return;
+        deletesChecked = true;
+        String pend = sp.getString(K_PENDING_DEL, "");
+        if (pend == null || pend.isEmpty()) return;
+        for (String x : pend.split(",")) {
+            if (x.isEmpty()) continue;
+            try { purgeHospital(Integer.parseInt(x)); } catch (Throwable ignored) {}
+        }
+        sp.edit().putString(K_PENDING_DEL, "").apply();
+        hidsC = null;
+    }
+
+    /** Every trace of one hospital: its keys, its place in the list, its shifts and its photos. Safe to run
+     *  twice, which is what a resumed delete does. */
+    void purgeHospital(int hid) {
         List<Integer> all = new ArrayList<>(allHids());
         all.remove((Integer) hid);
         SharedPreferences.Editor ed = sp.edit();
