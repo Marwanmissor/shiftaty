@@ -224,7 +224,7 @@
   <string name="target_unit">"Hours a target shift counts"</string>
   <string name="target_shifts">"Number of shifts"</string>
   <string name="target_bad">"Type a number of shifts, like 17 or 8.5"</string>
-  <string name="att_line">"Attended %1$s of %2$s in the roster"</string>
+  <string name="att_line">"You attended %1$s of %2$s in the roster"</string>
   <string name="cov_over">"Target %2$s, roster %1$s · %3$s over"</string>
   <string name="cov_short">"Target %2$s, roster %1$s · %3$s short"</string>
   <string name="cov_exact">"The roster covers the target exactly (%1$s)"</string>
