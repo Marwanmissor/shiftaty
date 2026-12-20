@@ -1085,7 +1085,9 @@ abstract class UiKit extends Activity {
         e.setBackground(box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, FROST), 14));
         e.setHintTextColor(MUTED);
         e.setPadding(dp(14), dp(12), dp(14), dp(12));
-        if (num) e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        // a target can be a half shift (8.5), and TargetCount.parse already reads the Arabic decimal mark, a point
+        // and a comma: the field refused every one of them because the decimal flag was never set
+        if (num) e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         return e;
     }
     LinearLayout.LayoutParams gap() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(4); p.bottomMargin = dp(8); return p; }
