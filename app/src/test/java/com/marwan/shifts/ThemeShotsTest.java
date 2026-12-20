@@ -61,6 +61,9 @@ public class ThemeShotsTest {
     @Test public void lightArabic() throws Exception { shot(open(1, "ar", 0), "contrast-light-ar-today"); }
     @Test public void lightEnglish() throws Exception { shot(open(1, "en", 0), "contrast-light-en-today"); }
     @Test public void amoledArabic() throws Exception { shot(open(5, "ar", 0), "contrast-amoled-ar-today"); }
+    @Test public void lightArabicInsights() throws Exception { shot(open(1, "ar", 2), "contrast-light-ar-insights"); }
+    @Test public void lightEnglishInsights() throws Exception { shot(open(1, "en", 2), "contrast-light-en-insights"); }
+    @Test public void darkArabicInsights() throws Exception { shot(open(0, "ar", 2), "contrast-dark-ar-insights"); }
     @Test public void lightArabicRoster() throws Exception { shot(open(1, "ar", 1), "contrast-light-ar-roster"); }
     @Test public void darkEnglishRoster() throws Exception { shot(open(0, "en", 1), "contrast-dark-en-roster"); }
 }
