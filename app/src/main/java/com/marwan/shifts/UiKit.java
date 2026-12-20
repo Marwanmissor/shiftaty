@@ -486,26 +486,71 @@ abstract class UiKit extends Activity {
     static int norm(int t) { return t >= 0 && t < THEME_TABLE.length ? t : 0; }
 
     /**
-     * The picker's twenty rows, in order: the six looks 4.4.4 already shipped, then the fourteen directions from
-     * the sheets. A direction is one row, because its night side is not a second choice, it is the same look after
-     * dark. Rows 8, 10, 12, 20, 22, 24, 26, 28, 30 and 32 are the directions whose night half the sheets draw
-     * first; their day half is in PAIR_DAY.
+     * One picker row: the id the row stores, and the two sides it draws as. The three numbers used to be three
+     * arrays read in step by every helper, which is how a row could be added to one and forgotten in another. A row
+     * is one line here, and adding a direction is adding a line.
      */
-    static final int[] PICK = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 18, 20, 22, 24, 26, 28, 30, 32};
-    /** The light side of each pickable row. */
-    static final int[] PAIR_DAY = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 16, 18, 21, 22, 24, 26, 28, 30, 32};
-    /** The dark side of each pickable row. */
-    static final int[] PAIR_NIGHT = {0, 1, 2, 3, 4, 5, 14, 15, 9, 11, 12, 17, 19, 20, 23, 25, 27, 29, 31, 33};
+    static final class PickRow {
+        final int id, day, night;
+        PickRow(int id, int day, int night) { this.id = id; this.day = day; this.night = night; }
+    }
+
+    /**
+     * The picker's twenty rows, in order: the six looks 4.4.4 already shipped, then the fourteen directions from the
+     * sheets. A direction is one row, because its night side is not a second choice, it is the same look after dark.
+     */
+    static final PickRow[] PICKS = {
+            new PickRow(0, 0, 0),
+            new PickRow(1, 1, 1),
+            new PickRow(2, 2, 2),
+            new PickRow(3, 3, 3),
+            new PickRow(4, 4, 4),
+            new PickRow(5, 5, 5),
+            new PickRow(6, 6, 14),
+            new PickRow(7, 7, 15),
+            new PickRow(8, 8, 9),
+            new PickRow(10, 10, 11),
+            new PickRow(12, 13, 12),
+            new PickRow(16, 16, 17),
+            new PickRow(18, 18, 19),
+            new PickRow(20, 21, 20),
+            new PickRow(22, 22, 23),
+            new PickRow(24, 24, 25),
+            new PickRow(26, 26, 27),
+            new PickRow(28, 28, 29),
+            new PickRow(30, 30, 31),
+            new PickRow(32, 32, 33)
+    };
+
+    /** The ids the picker offers, in order: what the row grid draws, read from the rows themselves. */
+    static final int[] PICK = pickIds();
+
+    /** The light side of each row, read from the rows: the arrays are views of PICKS, never a second source. */
+    static final int[] PAIR_DAY = pickSide(true);
+    /** The dark side of each row, read from the rows. */
+    static final int[] PAIR_NIGHT = pickSide(false);
+
+    static int[] pickSide(boolean day) {
+        int[] out = new int[PICKS.length];
+        for (int i = 0; i < PICKS.length; i++) out[i] = day ? PICKS[i].day : PICKS[i].night;
+        return out;
+    }
+
+    static int[] pickIds() {
+        int[] out = new int[PICKS.length];
+        for (int i = 0; i < PICKS.length; i++) out[i] = PICKS[i].id;
+        return out;
+    }
 
     /** The row a stored id belongs to, or -1 for an id the picker does not offer. */
     static int pickRowOf(int t) {
-        for (int i = 0; i < PICK.length; i++)
-            if (PICK[i] == t || PAIR_DAY[i] == t || PAIR_NIGHT[i] == t) return i;
+        for (int i = 0; i < PICKS.length; i++)
+            if (PICKS[i].id == t || PICKS[i].day == t || PICKS[i].night == t) return i;
         return -1;
     }
 
     static int pickIndex(int t) {
-        for (int i = 0; i < PICK.length; i++) if (PICK[i] == t) return i;
+        for (int i = 0; i < PICKS.length; i++) if (PICKS[i].id == t) return i;
         return -1;
     }
 
@@ -520,13 +565,13 @@ abstract class UiKit extends Activity {
         if (i < 0) return t;
         // a direction rides the phone's night mode, unless he flipped the toggle by hand: the toggle stores the
         // row and records the side he asked for, so one tap no longer pins the look to that side for good
-        int side = PICK[i] > 5 ? ctx.getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE)
-                .getInt("themeSide" + PICK[i], 0) : 0;
-        if (side == 1) return PAIR_DAY[i];
-        if (side == 2) return PAIR_NIGHT[i];
+        int side = PICKS[i].id > 5 ? ctx.getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE)
+                .getInt("themeSide" + PICKS[i].id, 0) : 0;
+        if (side == 1) return PICKS[i].day;
+        if (side == 2) return PICKS[i].night;
         boolean night = (ctx.getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        return night ? PAIR_NIGHT[i] : PAIR_DAY[i];
+        return night ? PICKS[i].night : PICKS[i].day;
     }
     /**
      * 4.2 stored 7 and 10 to mean the light look. Those numbers are real directions now, so the old value is
