@@ -20,6 +20,9 @@ import android.widget.TextView;
 class StepsScreen extends Screen {
     StepsScreen(MainActivity a) { super(a); }
 
+    /** What the one button does. The first run points it at its next screen; on its own page it adds a hospital. */
+    Runnable onStart;
+
     @Override void build(LinearLayout root) {
         root.addView(head());
         // one container takes the height the head leaves and centres what is in it, so the block sits in the middle
@@ -178,7 +181,7 @@ class StepsScreen extends Screen {
         b.setMinimumHeight(dp(52));
         b.setBackground(Glass.accent(18, MainActivity.CYAN));
         b.setContentDescription(Loc.s(R.string.steps_cta));
-        b.setOnClickListener(v -> a.addHospital());
+        b.setOnClickListener(v -> { if (onStart != null) onStart.run(); else a.addHospital(); });
         a.pressFx(b);
         return b;
     }

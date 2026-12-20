@@ -17,7 +17,7 @@ import java.util.List;
  * here can disagree with the screens afterwards. Nothing is a dialog and nothing is a sheet: he said that twice.
  */
 class SetupScreen extends Screen {
-    static final int STEPS = 3;   // hospital, roster (with the reckoning under it), alerts
+    static final int STEPS = 4;   // the steps page he picked, hospital, roster (reckoning under it), alerts
     static final String K_RUNNING = "setupRunning", K_STEP = "setupStep";
 
     SetupScreen(MainActivity a) { super(a); }
@@ -41,10 +41,11 @@ class SetupScreen extends Screen {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(18), dp(6), dp(18), dp(6));
         page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
-        if (step == 0) hospitalStep(body);
-        else if (step == 1) rosterStep(body);
+        if (step == 0) introStep(body);
+        else if (step == 1) hospitalStep(body);
+        else if (step == 2) rosterStep(body);
         else settingsStep(body);
-        page.addView(footer(step));
+        if (step > 0) page.addView(footer(step));   // the intro carries its own one button
         int viewport = a.getResources().getDisplayMetrics().heightPixels - a.insetTop - dp(10) - a.barSpace();
         root.addView(page, new LinearLayout.LayoutParams(-1, Math.max(dp(320), viewport)));
     }
@@ -93,7 +94,7 @@ class SetupScreen extends Screen {
         next.setPadding(dp(10), dp(14), dp(10), dp(14));
         next.setOnClickListener(v -> {
             if (step == STEPS - 1) { finish(); return; }
-            if (step == 0 && !saveHospital()) return;
+            if (step == 1 && !saveHospital()) return;
             go(step + 1);
         });
         a.pressFx(next);
@@ -118,7 +119,20 @@ class SetupScreen extends Screen {
         a.render();
     }
 
-    // ---------- 1. the hospital ----------
+    /**
+     * Screen one: the steps page he approved, kept as it is, with its one button now opening the next screen instead
+     * of the add-hospital sheet.
+     */
+    void introStep(LinearLayout body) {
+        if (a.stepsPage == null) a.stepsPage = new StepsScreen(a);
+        a.stepsPage.onStart = () -> go(1);
+        LinearLayout inner = new LinearLayout(a);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        a.stepsPage.build(inner);
+        body.addView(inner, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    // ---------- 2. the hospital ----------
     void hospitalStep(LinearLayout body) {
         final int hid = hid();
         body.addView(a.tv(Loc.s(R.string.setup_hosp_title), UiKit.T_DISPLAY, MainActivity.TXT, true));
@@ -228,18 +242,18 @@ class SetupScreen extends Screen {
 
         android.widget.ScrollView sc = new android.widget.ScrollView(a);
         sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        sc.addView(cal);
-        body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
-        // the reckoning sits under the calendar it is about and outside its scroll, so it stays in front of him
-        // while he paints: the same sentence the app already uses for the roster against the target
+        // the reckoning goes after the month inside the same scroll, never pinned over it: a bar across the grid
+        // hides the end of the month, which is the part he paints last
         int hid = hid();
         if (hid >= 0) {
             Attendance at = Attendance.of(a, PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today()), hid);
             TextView line = a.tv(DataLayer.coverageLine(at), UiKit.T_SMALL, DataLayer.coverageColor(at), true);
-            line.setPadding(dp(4), dp(8), dp(4), dp(8));
+            line.setPadding(dp(4), dp(10), dp(4), dp(6));
             Loc.direction(line);
-            body.addView(line);
+            cal.addView(line);
         }
+        sc.addView(cal);
+        body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
     }
 
     // ---------- 3. the alerts ----------

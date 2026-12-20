@@ -457,6 +457,8 @@ abstract class DataLayer extends UiKit {
      * than the target, never that the target was met or how many are left to work.
      */
     static String coverageLine(Attendance at) {
+        // an empty roster is not a count of nothing: «حاطط ٠٠» reads as a figure he entered
+        if (at.roster <= 0) return Loc.s(R.string.cov_empty);
         if (!at.target.isSet()) return Loc.s(R.string.cov_none);
         String r = unitNum(at.roster), t = unitNum(at.target.value());
         switch (at.coverage()) {
