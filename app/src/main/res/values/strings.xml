@@ -642,4 +642,5 @@
   <string name="day_bad">"Type a day from 1 to 28"</string>
   <string name="len_bad">"Type how many shifts, from 1 to 6"</string>
   <string name="days_bad">"Type a number of days, from 0 to 365"</string>
+  <string name="hour_bad">"Type an hour from 0 to 23"</string>
 </resources>

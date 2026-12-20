@@ -642,4 +642,5 @@
   <string name="day_bad">"اكتب يوم من ١ لـ ٢٨"</string>
   <string name="len_bad">"اكتب عدد الشيفتات، من ١ لـ ٦"</string>
   <string name="days_bad">"اكتب عدد أيام، من ٠ لـ ٣٦٥"</string>
+  <string name="hour_bad">"اكتب الساعة من ٠ لـ ٢٣"</string>
 </resources>
