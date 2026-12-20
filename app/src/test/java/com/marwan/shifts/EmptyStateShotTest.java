@@ -46,7 +46,10 @@ public class EmptyStateShotTest {
         java.util.Calendar c = (java.util.Calendar) a.periodStart().clone();
         while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new java.util.ArrayList<int[]>()); c.add(java.util.Calendar.DAY_OF_MONTH, 1); }
         a.sp.edit().putInt("theme", theme).putString("lang", lang).putInt("tab", 2).clear().commit();
-        a.sp.edit().putInt("theme", theme).putString("lang", lang).putInt("tab", 2).commit();
+        // one hospital, so the app opens on the month it is meant to picture: with none, a fresh install shows the
+        // first-run page instead and the empty month is never on screen
+        a.sp.edit().putInt("theme", theme).putString("lang", lang).putInt("tab", 2)
+                .putString("hids", "0").putString("h0", "مستشفى").putInt("htu_0", 12).commit();
         MainActivity b = Robolectric.buildActivity(MainActivity.class).setup().get();
         b.tab = 2;
         return b;
