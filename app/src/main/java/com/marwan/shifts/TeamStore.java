@@ -29,12 +29,10 @@ public class TeamStore extends SQLiteOpenHelper {
     public static final class Team {
         public final long id;
         public final String name;
-        public final String logo;
 
-        public Team(long id, String name, String logo) {
+        public Team(long id, String name) {
             this.id = id;
             this.name = name;
-            this.logo = logo;
         }
     }
 
@@ -73,12 +71,12 @@ public class TeamStore extends SQLiteOpenHelper {
     }
 
     public TeamStore(Context context) {
-        super(context.getApplicationContext(), DB_NAME, null, 1);
+        super(context.getApplicationContext(), DB_NAME, null, 2);
     }
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        db.execSQL("CREATE TABLE team (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, logo TEXT)");
+        db.execSQL("CREATE TABLE team (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)");
         db.execSQL("CREATE TABLE staff (id INTEGER PRIMARY KEY AUTOINCREMENT, team INTEGER NOT NULL, "
                 + "name TEXT NOT NULL, role TEXT, maxShifts INTEGER NOT NULL DEFAULT 0, "
                 + "active INTEGER NOT NULL DEFAULT 1, ord INTEGER NOT NULL DEFAULT 0)");
@@ -91,18 +89,38 @@ public class TeamStore extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // Version 1 is the first team schema; nothing to migrate yet.
+        if (oldVersion < 2) {
+            // Version 1 carried a logo column that nothing ever wrote: every team was added with no logo, no code
+            // stored a file for one, and a team delete had nothing to delete. Dropping it here means a downgrade
+            // cannot bring a logo back, because there is no longer a column to hold one.
+            //
+            // The table is rebuilt rather than altered: ALTER TABLE ... DROP COLUMN needs SQLite 3.35 and this app
+            // runs on 21, so the copy is the only form that works on every phone it supports.
+            db.beginTransaction();
+            try {
+                db.execSQL("CREATE TABLE team_v2 (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)");
+                db.execSQL("INSERT INTO team_v2 (id, name) SELECT id, name FROM team");
+                db.execSQL("DROP TABLE team");
+                db.execSQL("ALTER TABLE team_v2 RENAME TO team");
+                // the row counter followed the old name: without this the next team added would be given an id that
+                // is already taken and the insert would fail
+                db.execSQL("UPDATE sqlite_sequence SET name='team' WHERE name='team_v2'");
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+        }
     }
 
     // ---- teams ----
 
     public List<Team> teams() {
         List<Team> out = new ArrayList<>();
-        Cursor c = getReadableDatabase().query("team", new String[]{"id", "name", "logo"},
+        Cursor c = getReadableDatabase().query("team", new String[]{"id", "name"},
                 null, null, null, null, "id");
         try {
             while (c.moveToNext()) {
-                out.add(new Team(c.getLong(0), c.getString(1), c.getString(2)));
+                out.add(new Team(c.getLong(0), c.getString(1)));
             }
         } finally {
             c.close();
@@ -110,10 +128,9 @@ public class TeamStore extends SQLiteOpenHelper {
         return out;
     }
 
-    public long addTeam(String name, String logo) {
+    public long addTeam(String name) {
         ContentValues v = new ContentValues();
         v.put("name", name);
-        v.put("logo", logo);
         return getWritableDatabase().insert("team", null, v);
     }
 
