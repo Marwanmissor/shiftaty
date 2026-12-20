@@ -222,6 +222,13 @@ class TodayScreen extends Screen {
         times.addView(clock(a, hhmm(ShiftStore.START_MIN[s[0]])));
         times.addView(clock(a, "–"));
         times.addView(clock(a, hhmm(ShiftStore.END_MIN[s[0]])));
+        // a shift that ends on the clock's next round is not a shift of no length: "08:00 - 08:00" is a night that
+        // runs into tomorrow, and the plus-one says so in both languages without a word to translate
+        if (crossesMidnight(s[0])) {
+            TextView plus = clock(a, "+1");
+            plus.setContentDescription(Loc.s(R.string.next_day));
+            times.addView(plus);
+        }
         return times;
     }
 
@@ -461,6 +468,12 @@ class TodayScreen extends Screen {
         // clock, and adding elapsed minutes put it an hour off on the two days a year Egypt moves its clocks (K-5)
         c.set(Calendar.MINUTE, minutes);
         return c.getTimeInMillis();
+    }
+
+    /** True when the shift's end falls on the next day: a night to 08:00, or the 24 hour X back to its own start. */
+    static boolean crossesMidnight(int kind) {
+        if (kind < 0 || kind >= ShiftStore.END_MIN.length) return false;
+        return ShiftStore.END_MIN[kind] >= 1440 || ShiftStore.END_MIN[kind] <= ShiftStore.START_MIN[kind];
     }
 
     static String hhmm(int minutes) {
