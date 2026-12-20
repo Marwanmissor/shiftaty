@@ -125,12 +125,15 @@ public class EarningsTypeTest {
     }
 
     /**
-     * A hospital he never answered for is on a monthly salary, so a brand new hospital adds no field and no money:
-     * the other default would have every hospital he adds invent earnings from the general price.
+     * A hospital he never answered for is on a monthly salary when no price is stored anywhere, so a brand new
+     * hospital adds no field and no money. The general price counts as a price: with one stored, the hospitals he
+     * never answered for are paid per shift at it, which is what keeps a man who set only that price from losing
+     * his whole estimate (TrackTotalsTest holds that side).
      */
     @Test public void aHospitalWithNoAnswerIsOnASalaryAndAddsNoMoney() {
         MainActivity a = withRoster();
-        a.sp.edit().remove("rate_1").commit();   // no answer and no price typed: nothing says he is paid per shift
+        // no answer and no price typed anywhere: nothing says he is paid per shift
+        a.sp.edit().remove("rate_1").remove("rate").commit();
         assertEquals("an unanswered hospital is on a salary", DataLayer.PAY_SALARY, a.payType(1));
         assertFalse("so it gets no price field",
                 anyText(texts(a), Loc.f(R.string.earn_hosp_price, "مستشفى ب", Loc.num(12))));
