@@ -59,6 +59,9 @@ abstract class Screen {
             p.setMargins(dp(5), 0, 0, 0);
             ctl.addView(v, p);
         }
+        // the header's own buttons keep their 34dp picture and answer a 48dp finger: the room comes from the row's
+        // padding and the gap between them, never from the glyph, so no approved screen changes by a pixel
+        Hit.fatFinger(a, ctl, 48);
         row.addView(ctl);
         return row;
     }
