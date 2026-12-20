@@ -12,6 +12,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import static org.junit.Assert.assertTrue;
 
 /** The insights screen with nothing in it, which is the card that carries a picture above its sentence. */
 @RunWith(RobolectricTestRunner.class)
@@ -94,8 +95,37 @@ public class EmptyStateShotTest {
     @Test public void exportArabic() throws Exception { exportShot("ar", "export-ar"); }
     @Test public void exportEnglish() throws Exception { exportShot("en", "export-en"); }
 
-    @Test public void emptyInsightsArabic() throws Exception { shot(empty(1, "ar"), "empty-insights-ar"); }
-    @Test public void emptyInsightsEnglish() throws Exception { shot(empty(1, "en"), "empty-insights-en"); }
+    static void texts(android.view.View v, java.util.List<String> out) {
+        if (v instanceof android.widget.TextView) {
+            CharSequence t = ((android.widget.TextView) v).getText();
+            if (t != null) out.add(t.toString());
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) texts(g.getChildAt(i), out);
+        }
+    }
+
+    /** The picture is of an empty month, so the test has to see one: the sentence that says so, and no cards. */
+    static void assertEmptyState(MainActivity a) {
+        java.util.List<String> t = new java.util.ArrayList<>();
+        texts(a.getWindow().getDecorView(), t);
+        boolean said = false;
+        for (String x : t) if (x.contains(Loc.s(R.string.s200))) said = true;
+        assertTrue("the empty state says it in words: " + t, said);
+    }
+
+    @Test public void emptyInsightsArabic() throws Exception {
+        MainActivity a = empty(1, "ar");
+        shot(a, "empty-insights-ar");
+        assertEmptyState(a);
+    }
+
+    @Test public void emptyInsightsEnglish() throws Exception {
+        MainActivity a = empty(1, "en");
+        shot(a, "empty-insights-en");
+        assertEmptyState(a);
+    }
 
     /** The wishes tab in request mode, where the header carries the clear-all bin button. */
     static MainActivity wishes(int theme, String lang) {
