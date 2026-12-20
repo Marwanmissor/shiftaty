@@ -734,7 +734,10 @@ abstract class UiKit extends Activity {
     LinearLayout card(int stroke) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackground(M.flat ? box(CARD, M.bordered ? LINE : 0, M.radius) : Glass.surface(M.radius, CYAN, 0.55f));
+        // the argument was ignored: the week-limit card asked for an amber edge and got the theme's own. A card that
+        // asks for a colour now gets it, and a card that asks for none keeps exactly what it had before.
+        int edge = stroke != 0 ? stroke : (M.bordered ? LINE : 0);
+        l.setBackground(stroke != 0 || M.flat ? box(CARD, edge, M.radius) : Glass.surface(M.radius, CYAN, 0.55f));
         l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(M.cardGap);
