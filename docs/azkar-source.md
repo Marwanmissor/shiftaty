@@ -6,7 +6,10 @@
 - File: IslamHouse's own Word file for the book, https://islamhouse.com/ar/books/2522
   (`https://d1.islamhouse.com/data/ar/ih_books/single_01/ar_Hisn_Almuslim.docx`),
   585,521 bytes, sha256 `7509ed8d485bd6f6af1b2edb12f4066f4d12d1959bcafc04697cd319c6ff3e8a`.
-  The PDF on the same page is a scan with no text layer, so the DOCX is the only usable source.
+- Printed book, same page (`https://d1.islamhouse.com/data/ar/ih_books/single_01/ar_Hisn_Almuslim.pdf`),
+  2,269,748 bytes, sha256 begins `c9d40a91517f348b`, 159 pages. It has **no text layer**: every page is a
+  scanned image, and `pdftotext` returns 159 bytes for the whole file. It therefore cannot be the
+  derivation source. It is the arbiter for a word, and every page cited below was read as an image.
 - Permission: IslamHouse's FAQ, https://d1.islamhouse.com/html/faq.htm, answer 2 allows the content to be
   used and republished by any means, unchanged, provided the source is named; answer 12 sends anything
   sold to the rights holder. The app is therefore free, with no ads and no billing. **If selling the app
@@ -14,54 +17,52 @@
 - Credit shown in the app: «حصن المسلم من أذكار الكتاب والسنة — الشيخ سعيد بن علي بن وهف القحطاني.
   المصدر: موقع دار الإسلام (islamhouse.com)», with the link, under the reader and in the About sheet.
 
-## What the conversion does, and what it does not do
+## The derivation
 
-`build_azkar.py` splits the book into chapters and adhkar and writes `app/src/main/assets/azkar.txt`.
-It keeps every dhikr exactly as printed, inside the book's own «((...))», with the takhrij the book prints
-under it. Two kinds of change are made, and only these two:
+`tools/azkar/derive_azkar.py` reads that exact file, refuses to run if its sha256 is not the one above,
+and writes `app/src/main/assets/azkar.txt`: **267 adhkar in 132 chapters**. It keeps every dhikr as
+printed, inside the book's own «((...))», with the takhrij the book prints under it, and the repeat count
+the book states in words.
 
-1. The empty «()» the Word file leaves where its footnote markers sat is removed, together with the
-   period that followed the last one. That is not the book's wording.
-2. Eighteen characters that the conversion lost are written out as the words they stand for. They are
-   listed below, one by one, with the chapter and dhikr number, so every one can be checked against the
-   printed book.
+The takhrij of an entry is the text of the footnotes its paragraph points at (`w:footnoteReference` in
+`word/footnotes.xml`). All 267 entries carry their takhrij; the script fails if one comes out empty.
 
-The generator in this repo performs both repairs, so re-importing the book cannot bring the lost glyphs
-back. `AzkarTest` fails if any of them reaches the asset again.
+## Repairs, one class at a time
 
-## The eighteen repairs
+Every repair below is made by the script, so re-importing the book cannot bring the damage back, and
+`AzkarTest` fails if any of it reaches the asset again. Each class was settled against the printed book
+rather than against habit.
 
-`×` is where the book prints the Prophet's honorific; `^` is where it prints a companion's; `%` is inside
-the muqatta'at of surah 32, where the book prints «الم».
+| # | In the source | In the asset | Where | Why |
+|---|---|---|---|---|
+| 1 | `()` where a footnote marker sat, and the period after the last one | removed | all 267 | The Word file leaves the empty anchor behind. It is not the book's wording, and it printed as `()` in the reader. |
+| 2 | a full stop between the supplication and its footnote marker | removed | all 267 | The book's sentence mark, not part of the dhikr. Keeping it printed `)).` at the end of every card. |
+| 3 | `ﭑ ﭒ ﭓ` before a verse | removed | 70, 76, 99 | Presentation-form letters the conversion substituted for the verse's opening. The book prints the verse inside «{ }», which the asset keeps. |
+| 4 | `{الـ%ـم%}` | `{الم}` | 110 | The surah's opening letters. The `%` is a lost glyph of the same family as `^`. |
+| 5 | `×` | `صلى الله عليه وسلم` | 11 entries, all in the takhrij (104, 111, 121, 164, 184, 205, 217, 250, 253, 262, and 111's second spot) | The honorific, in the words the book itself prints elsewhere. Never in the recited text. |
+| 6 | `^` in the recited text | nothing, for 146 | 146 | Printed page ٩٣ (PDF 93) has no word between «الحَسَنَ وَالحُسَينَ» and «أُعِيذُكُمَا». |
+| 7 | `^` in the recited text | `رضي الله عنه` | 195, 266 | The mark stands where a companion's honorific was. |
+| 8 | `^` in the takhrij | `رضي الله عنه` | 31, 168, 177 | Same mark, same class, right after a companion's name. |
+| 9 | `‘` after «ابن باز» | removed | 25, 80, 81, 82, 86, 87, 92, 208 | Printed page ٢٦ (PDF 26) reads «وحسّن إسناده العلامة عبدالعزيز بن باز في تحفة الأخيار ص38» with no honorific after the name, so nothing replaces the mark. |
+| 10 | `’` after «عائشة» | `رضي الله عنها` | 165, 196 | Printed page ١٠٤ (PDF 104) reads «من حديث عائشة رضي الله عنها عند مسلم 2/671». |
+| 11 | `’` after «فاطمة» | `رضي الله عنها` | 20 | Printed page ٢٤ (PDF 24) reads «وفي سنن ابن ماجه من حديث فاطمة رضي الله عنها». |
+| 12 | ` )) ،`, ` (( ` and double spaces | `))،`, single space | 27 entries | Spacing only. The old asset printed a gap before every comma that followed a bracket. |
 
-| Chapter | Dhikr | Before | After |
-| --- | --- | --- | --- |
-| 16 | 31 | ^ | رضي الله عنه |
-| 28 | 104 | × | صلى الله عليه وسلم |
-| 28 | 110 | {الـ%ـم%} | {الم} |
-| 28 | 111 | × | صلى الله عليه وسلم |
-| 34 | 121 | × | صلى الله عليه وسلم |
-| 48 | 146 | ^ | رضي الله عنهما |
-| 59 | 164 | × | صلى الله عليه وسلم |
-| 62 | 168 | ^ | رضي الله عنه |
-| 68 | 177 | ^ | رضي الله عنه |
-| 73 | 184 | × | صلى الله عليه وسلم |
-| 84 | 195 | ^ | رضي الله عنه |
-| 94 | 205 | × | صلى الله عليه وسلم |
-| 94 | 205 | × (الثاني في السطر نفسه) | صلى الله عليه وسلم |
-| 105 | 217 | × | صلى الله عليه وسلم |
-| 129 | 250 | × | صلى الله عليه وسلم |
-| 129 | 253 | × | صلى الله عليه وسلم |
-| 130 | 262 | × | صلى الله عليه وسلم |
-| 131 | 266 | ^ | رضي الله عنه |
+The script does not guess: any `^`, `‘` or `’` it cannot attribute to one of the rules above stops the
+derivation with the text around it, and it refuses to run on a source file whose hash has changed.
 
-Counts: eleven `×`, six `^`, one `%` token — eighteen characters in nineteen spots (dhikr 205 of chapter 94
-carries two of them on the same line).
+## What changed against the asset it replaces
 
-## The Quran text is not touched by any of this
+The previous asset (`55210876…`) held 265 entries; this one holds 267. The two it was missing are
+**29** and **166**. 27 recited texts and 11 takhrij texts differ, by the classes above. The previous
+asset also kept the `ﭑ ﭒ ﭓ` glyphs, and had merged the opening of the following dhikr into entries
+19, 114, 133, 160 and 162.
 
-The Quran asset (`app/src/main/assets/quran-uthmani.txt`) comes from Tanzil's plain-text export and is
-byte-identical to the file fetched from tanzil.net: sha256
-`bf4f57b968d03f4131c070b1e285da9be0e0a108a21c910e872801ca273312c8`, pinned by `QuranTest`. No glyph
-mapping, no normalisation and no cleaning of any kind is applied to it. The repairs above live in
-`build_azkar.py` alone, which reads the IslamHouse DOCX and nothing else.
+`app/src/main/assets/quran-uthmani.txt` is untouched: sha256
+`bf4f57b968d03f4131c070b1e285da9be0e0a108a21c910e872801ca273312c8`.
+
+## What the tests check
+
+`AzkarTest` (7 cases): the asset parses, holds 267 adhkar numbered 1..267, carries no `^`, `%`, `()` or
+presentation-form glyph, carries no quote mark standing in for an honorific, names its source and its
+takhrij for every entry, and the first dhikr reads as the book prints it.
