@@ -90,6 +90,23 @@ final class Hit extends TouchDelegate {
         row.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> apply(ctx, row, sizeDp));
     }
 
+    /**
+     * Two neighbours meet in the middle, so whichever is asked for the finger gets the nearer control. Which of the
+     * two is the left one is a question about the layout, not about the order: in Arabic the row is right to left and
+     * child 0 is the RIGHT control. Assuming the order cut both rectangles the wrong way round, so in every Arabic
+     * row the expansion put each area on its neighbour's side and a tap just beside a control reached neither.
+     */
+    static void split(List<View> targets, List<Rect> areas) {
+        for (int i = 0; i + 1 < targets.size(); i++) {
+            View a1 = targets.get(i), a2 = targets.get(i + 1);
+            int c1 = (a1.getLeft() + a1.getRight()) / 2, c2 = (a2.getLeft() + a2.getRight()) / 2;
+            int mid = (c1 + c2) / 2;
+            int left = c1 <= c2 ? i : i + 1, right = c1 <= c2 ? i + 1 : i;
+            areas.get(left).right = Math.min(areas.get(left).right, mid);
+            areas.get(right).left = Math.max(areas.get(right).left, mid);
+        }
+    }
+
     private static void apply(Context ctx, ViewGroup row, int sizeDp) {
         if (row == null || row.getWidth() <= 0 || row.getChildCount() == 0) return;
         final int want = Math.round(sizeDp * ctx.getResources().getDisplayMetrics().density);
@@ -105,12 +122,7 @@ final class Hit extends TouchDelegate {
         }
         if (targets.isEmpty()) return;
         // two neighbours meet in the middle: whichever is asked for, the finger gets the nearer control
-        for (int i = 0; i + 1 < targets.size(); i++) {
-            View a1 = targets.get(i), a2 = targets.get(i + 1);
-            int mid = ((a1.getLeft() + a1.getRight()) / 2 + (a2.getLeft() + a2.getRight()) / 2) / 2;
-            areas.get(i).right = Math.min(areas.get(i).right, mid);
-            areas.get(i + 1).left = Math.max(areas.get(i + 1).left, mid);
-        }
+        split(targets, areas);
         Hit hit = new Hit(row);
         for (int i = 0; i < targets.size(); i++) hit.add(targets.get(i), areas.get(i));
         row.setTouchDelegate(hit);
