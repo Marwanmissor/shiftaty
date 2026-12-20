@@ -1306,8 +1306,7 @@ class Extras {
         TextView go2 = a.pill(Loc.s(R.string.s196), MainActivity.MAG, true);
         go2.setOnClickListener(v -> {
             d[0].dismiss();
-            new Dlg.Builder(a).setMessage(Loc.s(R.string.s197))
-                .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> copyPrev()).setNegativeButton(Loc.s(R.string.s8), null).show();
+            new CopyPrev(a).show();
         });
         box.addView(go2, top(6));
         box.addView(closeBtn(d), top(10));
@@ -1346,16 +1345,5 @@ class Extras {
                 pairs.add(new String[]{MainActivity.key(s), MainActivity.key(t)});
             }
         applyCopy(pairs,Loc.f(R.string.k204, MainActivity.ar(pairs.size())));
-    }
-    void copyPrev() {
-        Calendar cur = a.periodStart(), curEnd = a.periodEnd();
-        Calendar prev = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
-        List<String[]> pairs = new ArrayList<>();
-        Calendar t = (Calendar) cur.clone(), s = (Calendar) prev.clone(), prevEnd = PeriodCalc.end(prev);
-        while (!t.after(curEnd) && !s.after(prevEnd)) {
-            if (!locked(t) && !a.shiftsOn(MainActivity.key(s)).isEmpty()) pairs.add(new String[]{MainActivity.key(s), MainActivity.key(t)});
-            t.add(Calendar.DAY_OF_MONTH, 1); s.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        applyCopy(pairs,Loc.f(R.string.k205, MainActivity.ar(pairs.size())));
     }
 }
