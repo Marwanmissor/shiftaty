@@ -29,7 +29,7 @@ class InsightsScreen extends Screen {
     }
 
     /** A figure with its sign, or a range, kept in reading order inside an Arabic paragraph. */
-    String ltr(String t) { return Loc.en ? t :"\u202A"+ t +"\u202C"; }
+    String ltr(String t) { return Loc.en ? t : "\u202A" + t + "\u202C"; }
 
     /**
      * The rest card reads the same analysis the warning card does (R-45): one shift used to make the average zero
@@ -52,10 +52,9 @@ class InsightsScreen extends Screen {
             LinearLayout e = a.card(0);
             e.setGravity(Gravity.CENTER);
             e.setPadding(dp(16), dp(30), dp(16), dp(30));
-            // the picture that used to open this card is gone: the words say it, and an empty 40pt line above
-            // them would only be a gap
-            TextView et = a.tv(Loc.s(R.string.s200), 15, MainActivity.MUTED, true); et.setGravity(Gravity.CENTER);
-            e.addView(et);
+            TextView em = a.tv("📭", 40, MainActivity.TXT, false); em.setGravity(Gravity.CENTER);
+            TextView et = a.tv(Loc.s(R.string.s200), 15, MainActivity.MUTED, true); et.setGravity(Gravity.CENTER); et.setPadding(0, dp(8), 0, 0);
+            e.addView(em); e.addView(et);
             root.addView(e);
             return;
         }
@@ -113,7 +112,7 @@ class InsightsScreen extends Screen {
             if (mom.length() > 0) mom.append('\n');
             double now = g.hu[h], before = DataLayer.unitsOf(pv.hh[h], a.unitOf(h));
             mom.append(a.hospNameShort(h)).append(' ').append(a.unitNum(now));
-            if (pv.shifts > 0) mom.append(' ').append(ltr("("+ (now >= before ?"+":"\u2212") + a.unitNum(Math.abs(now - before)) +")"));
+            if (pv.shifts > 0) mom.append(' ').append(ltr("(" + (now >= before ? "+" : "\u2212") + a.unitNum(Math.abs(now - before)) + ")"));
         }
         two.addView(figCard(Loc.s(R.string.stat_mom), mom.toString(),
                 Loc.s(pv.shifts > 0 ? R.string.stat_mom_sub : R.string.stat_roster_sub), MainActivity.TXT), a.weight());
@@ -174,7 +173,10 @@ class InsightsScreen extends Screen {
         LinearLayout lc = a.card(0);
         lc.addView(a.tv(Loc.s(R.string.s212), 13, MainActivity.MUTED, true));
         // the one thing the removed block alone carried: how many of each shift type he worked this period
-        lc.addView(a.tv(MainActivity.ar(s.nightC) +""+ Loc.s(R.string.k16) +"·"+ MainActivity.ar(s.dayC) +""+ Loc.s(R.string.k17) +"·"+ MainActivity.ar(s.xC) +""+ Loc.s(R.string.k18) +"·"+ MainActivity.ar(s.mixC) +"AC / BC", 12, MainActivity.MUTED, false));
+        lc.addView(a.tv(MainActivity.ar(s.nightC) + " " + Loc.s(R.string.k16) + "  ·  "
+                + MainActivity.ar(s.dayC) + " " + Loc.s(R.string.k17) + "  ·  "
+                + MainActivity.ar(s.xC) + " " + Loc.s(R.string.k18) + "  ·  "
+                + MainActivity.ar(s.mixC) + " AC / BC", 12, MainActivity.MUTED, false));
         for (int rowI = 0; rowI < 2; rowI++) {
             LinearLayout lr = new LinearLayout(a);
             lr.setPadding(0, dp(rowI == 0 ? 10 : 6), 0, 0);
@@ -190,7 +192,7 @@ class InsightsScreen extends Screen {
             lc.addView(lr);
         }
         for (int q = 0; q < g.ded.size() && q < 6; q++) {
-            TextView dn = a.tv("✕"+ g.ded.get(q), 12, 0xFFFF5470, false);
+            TextView dn = a.tv("✕ " + g.ded.get(q), 12, 0xFFFF5470, false);
             dn.setPadding(0, dp(6), 0, 0);
             lc.addView(dn);
         }
