@@ -117,7 +117,9 @@ class AppLock {
         BiometricPrompt.Builder b = new BiometricPrompt.Builder(a)
                 .setTitle(Loc.s(R.string.lock_title))
                 .setSubtitle(Loc.s(R.string.lock_sub));
-        if (Build.VERSION.SDK_INT >= 29) {
+        // setAllowedAuthenticators arrived in API 30. At >= 29 an Android 10 phone called a method that does not
+        // exist, threw NoSuchMethodError, and the catch in ask() left the gate shut with no prompt at all
+        if (Build.VERSION.SDK_INT >= 30) {
             // weak biometrics (fingerprint, face) with the phone's PIN/pattern/password as the fallback: the
             // app is a roster, not a bank, and a phone whose fingerprint is wet still has to get him in
             b.setAllowedAuthenticators(0x00FF | 0x8000);

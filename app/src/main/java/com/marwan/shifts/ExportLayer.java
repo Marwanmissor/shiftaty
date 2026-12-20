@@ -506,13 +506,19 @@ abstract class ExportLayer extends DataLayer {
             // he adds one, he restores again - was born with a stranger's name and a price he never set. Only the
             // keys of hospitals the file does not name go; every setting of the hospitals it does name stays.
             if (prefs.containsKey("hids")) {
-                java.util.Set<String> keep = new java.util.HashSet<>();
-                for (String part : String.valueOf(prefs.get("hids")).split(",")) keep.add(part.trim());
+                // the file names hospitals by their id CHARACTER ("a" is record 10), and hospitalKeyId answers in
+                // the decimal id, so both sides are read into the same form here: compared as strings, "a" never
+                // met "10" and every hospital from the eleventh on lost its name, colour, unit, price and targets
+                java.util.Set<Integer> keep = new java.util.HashSet<>();
+                for (String part : String.valueOf(prefs.get("hids")).split(",")) {
+                    String t = part.trim();
+                    if (t.length() == 1 && ShiftStore.idOf(t.charAt(0)) >= 0) keep.add(ShiftStore.idOf(t.charAt(0)));
+                }
                 SharedPreferences.Editor gone = sp.edit();
                 boolean any = false;
                 for (String k : new ArrayList<>(sp.getAll().keySet())) {
                     int id = hospitalKeyId(k);
-                    if (id < 0 || keep.contains(String.valueOf(id))) continue;
+                    if (id < 0 || keep.contains(id)) continue;
                     gone.remove(k); any = true;
                 }
                 if (any && !gone.commit()) throw new java.io.IOException("a hospital's old settings were not cleared");
