@@ -95,7 +95,7 @@ public class TrackTest {
         assertTrue(a.hospNameShort(0).contains("النور"));
         assertTrue(a.hospNameShort(t).contains("النور"));
         assertEquals("مستشفى النور · تكليف", a.hospName(0));
-        assertEquals("مستشفى النور · خاص", a.hospName(t));
+        assertEquals("مستشفى النور · تعاقد", a.hospName(t));
         assertEquals("the hospital is named once", 1, a.hospName(t).split("\u00B7").length - 1);
     }
 

@@ -34,9 +34,15 @@ import org.json.JSONObject;
  */
 final class RosterPhoto {
     static final int REQ_PICK = 79;
-    static final int MAX_SIDE = 1600;
-    static final int JPEG_QUALITY = 85;
-    static final long JSON_CAP = 8000000L, PHOTO_CAP = 3000000L;
+    /**
+     * The photo is kept at the size the camera took it: a roster is a table of small print, and a 1600-pixel copy of
+     * it could not be read when zoomed. 4096 is the longest side a phone camera writes, so nothing real is lost, and
+     * a very large image is still brought down to it rather than held in memory whole.
+     */
+    static final int MAX_SIDE = 4096;
+    static final int JPEG_QUALITY = 92;
+    /** A backup entry may now be a full-size photo, so the cap that guards the zip grows with it. */
+    static final long JSON_CAP = 8000000L, PHOTO_CAP = 12000000L;
     static final int MAX_PHOTOS = 400;
     /** The name a backup photo must have, both when written and when restored. Nothing else is read from a zip. */
     static final Pattern NAME = Pattern.compile("[0-9]{1,2}_\\d{4}-\\d{2}\\.jpg");
