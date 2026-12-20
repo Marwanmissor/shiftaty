@@ -12,48 +12,51 @@ import android.widget.TextView;
  * The second first-run page: what the first three steps are, numbered, before he starts. The page he asked to see
  * beside the direct one, not instead of it.
  *
- * What it does differently from the mockup it came from: the step he is on is filled with the accent and the two
- * ahead of it are outlined, so one leads; each step is a verb and two or three words, not a sentence; and the one
- * action is the strongest thing on the page rather than a pale button on a dark ground. The accent is carried by the
- * eyebrow, the live step and the action, so the page reads as a welcome rather than a settings list.
+ * What it does differently from the mockup it came from: the step he is on is filled with the accent and tinted, the
+ * two ahead are outlined, so one leads; each step is a verb and two or three words, not a sentence; the three discs
+ * are joined by one thread that runs disc to disc; and the one action carries the accent rather than sitting pale on a
+ * dark ground. The block is centred in the page the way the direct page is.
  */
 class StepsScreen extends Screen {
     StepsScreen(MainActivity a) { super(a); }
 
     @Override void build(LinearLayout root) {
         root.addView(head());
-        root.addView(new View(a), new LinearLayout.LayoutParams(-1, 0, 1));
+        // one container takes the height the head leaves and centres what is in it, so the block sits in the middle
+        // of the page instead of ending three quarters down with a void under it
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setGravity(Gravity.CENTER_VERTICAL);
+        root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
 
         // the eyebrow, the headline and the line under it all start on the reading edge, so the block reads as one
         // column in both languages instead of a centred headline between two right-aligned lines
         TextView eyebrow = a.tv(Loc.s(R.string.steps_eyebrow), UiKit.T_MICRO, MainActivity.CYAN, true);
         edge(eyebrow);
         eyebrow.setPadding(0, dp(4), 0, 0);
-        root.addView(eyebrow);
+        body.addView(eyebrow);
         TextView head = a.tv(Loc.s(R.string.steps_headline), UiKit.T_DISPLAY, MainActivity.TXT, true);
         edge(head);
-        root.addView(head, top(dp(8)));
+        body.addView(head, top(dp(8)));
         TextView sub = a.tv(Loc.s(R.string.steps_sub), UiKit.T_BODY, MainActivity.MUTED, false);
         edge(sub);
         sub.setPadding(0, dp(8), 0, 0);
         Loc.direction(sub);
-        root.addView(sub);
+        body.addView(sub);
 
         LinearLayout steps = new LinearLayout(a);
         steps.setOrientation(LinearLayout.VERTICAL);
-        steps.addView(step(1, R.string.steps_one, R.string.steps_one_sub, true));
-        steps.addView(link());
-        steps.addView(step(2, R.string.steps_two, R.string.steps_two_sub, false));
-        steps.addView(link());
-        steps.addView(step(3, R.string.steps_three, R.string.steps_three_sub, false));
-        root.addView(steps, top(dp(22)));
+        int rowH = dp(52);
+        steps.addView(step(1, R.string.steps_one, R.string.steps_one_sub, true, false), new LinearLayout.LayoutParams(-1, rowH));
+        steps.addView(step(2, R.string.steps_two, R.string.steps_two_sub, false, false), new LinearLayout.LayoutParams(-1, rowH));
+        steps.addView(step(3, R.string.steps_three, R.string.steps_three_sub, false, true), new LinearLayout.LayoutParams(-1, rowH));
+        body.addView(steps, top(dp(22)));
 
         TextView foot = a.tv(Loc.s(R.string.steps_foot), UiKit.T_MICRO, MainActivity.MUTED, false);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, dp(18), 0, dp(10));
-        root.addView(foot);
-        root.addView(primary());
-        root.addView(new View(a), new LinearLayout.LayoutParams(-1, 0, 1));
+        body.addView(foot);
+        body.addView(primary());
     }
 
     /** The app's own mark and name on the reading edge, the language pill on the other. */
@@ -81,17 +84,23 @@ class StepsScreen extends Screen {
         return row;
     }
 
-    /** One step: a numbered disc, a verb and a few words. The one he is on is filled and tinted. */
-    LinearLayout step(int n, int label, int subId, boolean here) {
+    /**
+     * One step: a numbered disc, a verb and a few words, on a fixed row height so the thread runs from the disc's
+     * bottom to the next disc's top without a gap. The one he is on carries the tint.
+     */
+    LinearLayout step(int n, int label, int subId, boolean here, boolean last) {
         LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setGravity(Gravity.TOP);
         // the disc goes on the reading edge in both languages: the column above is laid out by the activity, and a
         // row built here takes its direction from its own view rather than inheriting one
         row.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        row.setPadding(dp(10), dp(10), dp(10), dp(10));
+        row.setPadding(dp(10), 0, dp(10), 0);
         // only the step he is on is tinted: three tinted cards read as a settings list, one does not
         if (here) row.setBackground(Glass.surface(16, MainActivity.CYAN, 0.55f));
 
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
         FrameLayout disc = new FrameLayout(a);
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.OVAL);
@@ -102,34 +111,31 @@ class StepsScreen extends Screen {
                 here ? UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)) : MainActivity.MUTED, true);
         num.setGravity(Gravity.CENTER);
         disc.addView(num, new FrameLayout.LayoutParams(-1, -1));
-        row.addView(disc, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        col.addView(disc, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        if (!last) {
+            // the thread starts where the disc ends and takes the height the row leaves, so it meets the next disc
+            View line = new View(a);
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(UiKit.LINE);
+            g.setCornerRadius(dp(1));
+            line.setBackground(g);
+            col.addView(line, new LinearLayout.LayoutParams(dp(2), 0, 1));
+        }
+        row.addView(col, new LinearLayout.LayoutParams(dp(30), -1));
 
         LinearLayout text = new LinearLayout(a);
         text.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1);
         tp.setMarginStart(dp(12));
+        tp.topMargin = dp(4);
         TextView title = a.tv(Loc.s(label), UiKit.T_BODY, MainActivity.TXT, here);
         text.addView(title);
-        TextView line = a.tv(Loc.s(subId), UiKit.T_MICRO, MainActivity.MUTED, false);
-        line.setPadding(0, dp(2), 0, 0);
-        Loc.direction(line);
-        text.addView(line);
+        TextView sub = a.tv(Loc.s(subId), UiKit.T_MICRO, MainActivity.MUTED, false);
+        sub.setPadding(0, dp(2), 0, 0);
+        Loc.direction(sub);
+        text.addView(sub);
         row.addView(text, tp);
         return row;
-    }
-
-    /** The thread between two steps, under the discs rather than between the words. */
-    View link() {
-        View v = new View(a);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(UiKit.LINE);
-        g.setCornerRadius(dp(1));
-        v.setBackground(g);
-        v.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(2), dp(14));
-        p.setMarginStart(dp(24));
-        v.setLayoutParams(p);
-        return v;
     }
 
     /** The one action, in the accent, heavier than anything else on the page. */
