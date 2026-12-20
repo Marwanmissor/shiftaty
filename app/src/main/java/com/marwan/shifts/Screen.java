@@ -76,6 +76,45 @@ abstract class Screen {
     }
 
     /** Round glass button holding one glyph. */
+    /**
+     * The same chip as iconBtn(String...), holding a glyph drawn here instead of one taken from the font. The clear
+     * button was an emoji, which came out as a shaded object between three line glyphs; this draws the same can at
+     * their stroke weight and their optical size.
+     */
+    View iconChip(View inner, String desc, View.OnClickListener c) {
+        android.widget.FrameLayout f = new android.widget.FrameLayout(a);
+        f.setBackground(Glass.surface(23, MainActivity.CYAN, 0.5f));
+        f.setContentDescription(desc);
+        f.setOnClickListener(c);
+        a.pressFx(f);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(20), dp(20));
+        lp.gravity = Gravity.CENTER;
+        f.addView(inner, lp);
+        return f;
+    }
+
+    /** A trash can in strokes: lid, handle, two walls, a floor and one rib, at the weight of the glyphs beside it. */
+    View trashGlyph() {
+        return new View(a) {
+            final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(android.graphics.Canvas cv) {
+                float w = getWidth(), h = getHeight(), cx = w / 2f;
+                float top = h * 0.34f, bot = h * 0.80f, half = w * 0.20f;
+                p.setColor(MainActivity.TXT);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(dp(2));
+                p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                cv.drawLine(cx - half * 1.30f, top, cx + half * 1.30f, top, p);
+                cv.drawLine(cx - half * 0.50f, top - h * 0.08f, cx + half * 0.50f, top - h * 0.08f, p);
+                cv.drawLine(cx - half, top + h * 0.07f, cx - half * 0.86f, bot, p);
+                cv.drawLine(cx + half, top + h * 0.07f, cx + half * 0.86f, bot, p);
+                cv.drawLine(cx - half * 0.86f, bot, cx + half * 0.86f, bot, p);
+                cv.drawLine(cx, top + h * 0.16f, cx, bot - h * 0.10f, p);
+            }
+        };
+    }
+
     TextView iconBtn(String glyph, String desc, View.OnClickListener c) {
         TextView v = a.tv(glyph, 20, MainActivity.TXT, false);
         v.setGravity(Gravity.CENTER);

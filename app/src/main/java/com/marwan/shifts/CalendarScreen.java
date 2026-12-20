@@ -21,7 +21,7 @@ class CalendarScreen extends Screen {
         if (a.selMode) selb.setTextColor(MainActivity.MAG);
         TextView exp = iconBtn("⇪",Loc.s(R.string.k0), v -> a.exportDialog());
         actions.add(selb); actions.add(exp);
-        if (a.reqMode) actions.add(iconBtn("🗑",Loc.s(R.string.k1), v -> clearWishes()));
+        if (a.reqMode) actions.add(iconChip(trashGlyph(),Loc.s(R.string.k1), v -> clearWishes()));
         root.addView(header(a.reqMode ? Loc.s(R.string.s2) : Loc.s(R.string.s3),Loc.s(R.string.k2), actions.toArray(new View[0])));
 
         Glass.Segment seg = new Glass.Segment(a, new String[]{Loc.s(R.string.k3),Loc.s(R.string.k4)}, new int[]{MainActivity.CYAN, MainActivity.MAG}, a.reqMode ? 1 : 0, i -> {
