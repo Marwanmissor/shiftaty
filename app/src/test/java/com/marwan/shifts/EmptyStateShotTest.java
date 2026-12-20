@@ -41,6 +41,10 @@ public class EmptyStateShotTest {
 
     static MainActivity empty(int theme, String lang) {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        // the roster database outlives a single test class in this sandbox, so the month is emptied first: a day
+        // another test left behind would fill the screen the empty state is supposed to picture
+        java.util.Calendar c = (java.util.Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new java.util.ArrayList<int[]>()); c.add(java.util.Calendar.DAY_OF_MONTH, 1); }
         a.sp.edit().putInt("theme", theme).putString("lang", lang).putInt("tab", 2).clear().commit();
         a.sp.edit().putInt("theme", theme).putString("lang", lang).putInt("tab", 2).commit();
         MainActivity b = Robolectric.buildActivity(MainActivity.class).setup().get();
