@@ -376,6 +376,7 @@ final class TeamScreen {
         TextView t = new TextView(a);
         t.setGravity(Gravity.CENTER);
         t.setTextSize(12);
+        // a short code in a fixed cell: centred on its ink, not on the font's line box
         t.setTypeface(Fonts.ui(true));
         String label = has ? TeamExport.codeText(codes) : (pv != null ? TeamExport.codeText(pv) : "");
         t.setText(label);
@@ -388,6 +389,7 @@ final class TeamScreen {
         if (issueAt.containsKey(key)) { stroke = RED; strokeDp = 2; }
         FrameLayout f = new FrameLayout(a);
         f.setBackground(box(fill, stroke, 6, strokeDp));
+        UiKit.centreInk(t);
         f.addView(t, new FrameLayout.LayoutParams(-1, -1));
         if (issueAt.containsKey(key)) {
             View dot = new View(a);

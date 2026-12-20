@@ -109,7 +109,7 @@ class StepsScreen extends Screen {
         disc.setBackground(d);
         TextView num = a.tv(MainActivity.ar(n), UiKit.T_SMALL,
                 here ? UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)) : MainActivity.MUTED, true);
-        num.setGravity(Gravity.CENTER);
+        UiKit.centreInk(num);
         disc.addView(num, new FrameLayout.LayoutParams(-1, -1));
         col.addView(disc, new LinearLayout.LayoutParams(dp(30), dp(30)));
         if (!last) {

@@ -682,6 +682,25 @@ abstract class UiKit extends Activity {
      */
     static int T_MICRO = 11, T_SMALL = 13, T_BODY = 15, T_TITLE = 18, T_DISPLAY = 24, T_NUM = 18;
 
+    /**
+     * A numeral or a single glyph inside a fixed shape. A TextView centres its line box, and the line box keeps room
+     * under the baseline for descenders a digit never uses, plus the font's own padding: the ink ends up above the
+     * middle of a circle. This centres the ink itself, measured from the paint, so it holds at any text scale.
+     */
+    static void centreInk(TextView v) {
+        v.setIncludeFontPadding(false);
+        v.setGravity(android.view.Gravity.CENTER);
+        CharSequence cs = v.getText();
+        if (cs == null || cs.length() == 0) return;
+        android.graphics.Paint p = v.getPaint();
+        android.graphics.Paint.FontMetricsInt fm = p.getFontMetricsInt();
+        android.graphics.Rect r = new android.graphics.Rect();
+        p.getTextBounds(cs.toString(), 0, cs.length(), r);
+        float box = (fm.ascent + fm.descent) / 2f;
+        float ink = (r.top + r.bottom) / 2f;
+        v.setTranslationY(box - ink);
+    }
+
     TextView tv(String t, int size, int color, boolean bold) {
         TextView v = new TextView(this);
         v.setText(t); v.setTextSize(size); v.setTextColor(color);
