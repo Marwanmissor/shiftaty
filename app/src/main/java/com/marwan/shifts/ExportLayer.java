@@ -487,13 +487,12 @@ abstract class ExportLayer extends DataLayer {
         else if (k.startsWith("htu_")) what = Loc.f(com.marwan.shifts.R.string.s294, digits(k.substring(4)));
         else if (k.equals("lasthosp")) what = Loc.s(com.marwan.shifts.R.string.s295);
         else what = k;
-        // the numbers go through the same digits as every other number in the app: Arabic-Indic in Arabic
+        // the numbers go through the same digits as every other number in the app: Arabic-Indic in Arabic, and the
+        // two values are joined with words rather than an arrow, whose meaning flips with the reading direction
         String[] parts = rest.split("->");
-        String nums = rest.replace("->", "←");
+        String nums = rest;
         if (parts.length == 2) {
-            try {
-                nums = digits(parts[0].trim()) + " ← " + digits(parts[1].trim());
-            } catch (Throwable ignored) { }
+            nums = Loc.f(com.marwan.shifts.R.string.s296, digits(parts[0].trim()), digits(parts[1].trim()));
         }
         return what + ": " + nums;
     }

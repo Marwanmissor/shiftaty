@@ -110,8 +110,25 @@ public class MainActivity extends DialogLayer {
         // where his roster went, and offer the restore instead of a silent empty month
         String keptDb = RosterDb.corruptionPath(this);
         if (keptDb != null) {
-            new Dlg.Builder(this).setCancelable(false)
-                .setMessage(Loc.s(R.string.s287) + "\n" + (keptDb.isEmpty() ? Loc.s(R.string.s290) : keptDb))
+            android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+            box.setPadding(dp(22), dp(6), dp(22), 0);
+            box.addView(tv(Loc.s(R.string.s287), 15, UiKit.TXT, false));
+            if (keptDb.isEmpty()) {
+                android.widget.TextView none = tv(Loc.s(R.string.s290), 13, UiKit.MUTED, false);
+                none.setPadding(0, dp(10), 0, 0);
+                box.addView(none);
+            } else {
+                // the file name identifies the file; the folder is support information and reads as such
+                String name = keptDb.substring(keptDb.lastIndexOf('/') + 1);
+                String folder = keptDb.substring(0, Math.max(0, keptDb.lastIndexOf('/')));
+                android.widget.TextView n = tv(name, 15, UiKit.TXT, true);
+                n.setPadding(0, dp(12), 0, 0);
+                box.addView(n);
+                android.widget.TextView f = tv(folder, 11, UiKit.MUTED, false);
+                box.addView(f);
+            }
+            new Dlg.Builder(this).setCancelable(false).setView(box)
                 .setPositiveButton(Loc.s(R.string.s288), (dd, w0) -> {
                     RosterDb.clearCorruption(this); tab = TAB_TOOLS; recreate();
                 })

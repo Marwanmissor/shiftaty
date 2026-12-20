@@ -37,10 +37,22 @@ public class DlgShotsTest {
         for (int i = all.size() - 1; i >= 0; i--) {
             android.app.Dialog d = all.get(i);
             if (!(d instanceof AlertDialog)) continue;
-            android.widget.TextView t = d.findViewById(android.R.id.message);
-            if (t != null && t.getText() != null && t.getText().toString().contains(needle)) return (AlertDialog) d;
+            if (carries(d.getWindow().getDecorView(), needle)) return (AlertDialog) d;
         }
         return null;
+    }
+
+    /** True when any text in this view, or in anything inside it, carries the needle. */
+    static boolean carries(android.view.View v, String needle) {
+        if (v instanceof android.widget.TextView) {
+            CharSequence t = ((android.widget.TextView) v).getText();
+            if (t != null && t.toString().contains(needle)) return true;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) if (carries(g.getChildAt(i), needle)) return true;
+        }
+        return false;
     }
 
     static void shotDialog(AlertDialog d, String name) throws Exception {
@@ -78,7 +90,7 @@ public class DlgShotsTest {
                 + "\n" + ExportLayer.adjustmentLines(adjusted);
         new Dlg.Builder(c).setMessage(msg).setPositiveButton(Loc.s(R.string.s23), null).show();
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-        shotDialog(find("\u2190"), "restore-" + lang);
+        shotDialog(find(Loc.s(R.string.s292).substring(0, 6)), "restore-" + lang);
     }
 
     @Test public void arabic() throws Exception { run("ar"); }
