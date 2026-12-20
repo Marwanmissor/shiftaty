@@ -623,13 +623,19 @@ class SettingsScreen {
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
         clp.setMarginStart(dp(2));
         row.addView(col, clp);
-        // a small camera button: this month's roster photo for this hospital (yyyy-MM, as RosterPhoto expects)
+        // a small camera button: this month's roster photo for this hospital (yyyy-MM, as RosterPhoto expects).
+        // Filled in the accent when the photo is there and muted when it is not, the same as the calendar card: a
+        // camera that looks the same either way tells him nothing about whether he has one for this month
+        final String photoMonth = Sync.monthKey(a.periodStart());
+        final boolean hasPhoto = RosterPhoto.file(a, hid, photoMonth).exists();
         android.widget.FrameLayout cam = new android.widget.FrameLayout(a);
-        cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, UiKit.MUTED), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+        cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? MainActivity.CYAN : UiKit.MUTED),
+                new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
         cam.setContentDescription(Loc.s(R.string.photo_change));
+        cam.setContentDescription(Loc.s(hasPhoto ? R.string.photo_change : R.string.photo_add));
         cam.setOnClickListener(v -> {
             // the month of the period on screen, not the month of today
-            RosterPhoto.open(a, hid, Sync.monthKey(a.periodStart()));
+            RosterPhoto.open(a, hid, photoMonth);
         });
         a.pressFx(cam);
         row.addView(cam, new LinearLayout.LayoutParams(dp(24), dp(24)));

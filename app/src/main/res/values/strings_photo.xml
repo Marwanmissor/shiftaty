@@ -7,4 +7,5 @@
   <string name="photo_delete_confirm">"Delete this photo? This cannot be undone."</string>
   <string name="photo_not_image">"That file is not a picture."</string>
   <string name="photo_save_failed">"The photo could not be saved."</string>
+  <string name="photo_add">"Add the roster photo"</string>
 </resources>
