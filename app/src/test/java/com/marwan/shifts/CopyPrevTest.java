@@ -168,8 +168,8 @@ public class CopyPrevTest {
         // last month holds one night at the second hospital and nothing at the first
         shiftAt(a, nthWeekday(ps, pe, Calendar.TUESDAY, 4), 1, 1);
         assertEquals("one hospital was rostered", Arrays.asList(1), new CopyPrev(a).hospitalsInPrev());
-        assertFalse("it has something to copy", new CopyPrev(a).pairs(-1).isEmpty());
-        assertTrue("the hospital that was not rostered has nothing", new CopyPrev(a).pairs(0).isEmpty());
+        assertFalse("it has something to copy", new CopyPrev(a).pairs(null).isEmpty());
+        assertTrue("the hospital that was not rostered has nothing", new CopyPrev(a).pairs(new java.util.HashSet<>(Arrays.asList(0))).isEmpty());
     }
 
     /** Switching hospital refills the month from that hospital's own pattern. */
@@ -181,16 +181,16 @@ public class CopyPrevTest {
         shiftAt(a, nthWeekday(ps, pe, Calendar.WEDNESDAY, 3), 0, 0);    // صيدناوي: a day shift on Wednesdays
         assertEquals("both hospitals were rostered", Arrays.asList(0, 1), new CopyPrev(a).hospitalsInPrev());
         int tueAll = 0, wedAll = 0;
-        for (CopyPrev.Pair p : new CopyPrev(a).pairs(-1)) {
+        for (CopyPrev.Pair p : new CopyPrev(a).pairs(null)) {
             if (p.dst.get(Calendar.DAY_OF_WEEK) == Calendar.TUESDAY) tueAll++;
             if (p.dst.get(Calendar.DAY_OF_WEEK) == Calendar.WEDNESDAY) wedAll++;
         }
         assertTrue("the whole roster has both weekdays", tueAll > 0 && wedAll > 0);
-        for (CopyPrev.Pair p : new CopyPrev(a).pairs(1)) {
+        for (CopyPrev.Pair p : new CopyPrev(a).pairs(new java.util.HashSet<>(Arrays.asList(1)))) {
             assertEquals("الجوي alone copies its own weekday", Calendar.TUESDAY, p.dst.get(Calendar.DAY_OF_WEEK));
             assertEquals("and its own hospital", 1, p.shifts.get(0)[1]);
         }
-        for (CopyPrev.Pair p : new CopyPrev(a).pairs(0)) {
+        for (CopyPrev.Pair p : new CopyPrev(a).pairs(new java.util.HashSet<>(Arrays.asList(0)))) {
             assertEquals("صيدناوي alone copies its own weekday", Calendar.WEDNESDAY, p.dst.get(Calendar.DAY_OF_WEEK));
             assertEquals("and its own hospital", 0, p.shifts.get(0)[1]);
         }
@@ -207,8 +207,8 @@ public class CopyPrevTest {
         assertNotNull("the sheet opened", d);
         DlgShotsTest.shotDialog(d, "copy-prev-two-ar");
         List<String> t = LeaveCycleTest.texts(d.getWindow().getDecorView());
-        assertTrue("the question is on the sheet: " + t, t.contains(Loc.s(R.string.copy_prev_all)));
-        assertTrue("with the hospital that was rostered", t.contains(a.hospName(1)));
+        assertTrue("each rostered hospital is a choice", t.contains(a.hospName(1)) && t.contains(a.hospName(0)));
+        assertTrue("and nothing is chosen yet, so the month is empty", t.contains(Loc.f(R.string.copy_prev_count, DataLayer.daysWord(0))));
     }
 
     /** One hospital: no question, and the head says which one it is. */
@@ -221,7 +221,7 @@ public class CopyPrevTest {
         assertNotNull("the sheet opened", d);
         DlgShotsTest.shotDialog(d, "copy-prev-one-ar");
         List<String> t = LeaveCycleTest.texts(d.getWindow().getDecorView());
-        assertFalse("no selector with one hospital", t.contains(Loc.s(R.string.copy_prev_all)));
+        assertFalse("no selector with one hospital", t.contains(a.hospName(0)));
         assertTrue("the head names it: " + t, t.contains(Loc.f(R.string.copy_prev_from, a.hospName(1))));
     }
 
