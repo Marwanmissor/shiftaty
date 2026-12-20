@@ -127,8 +127,7 @@ public class CopyPrevTest {
         night(a, nthWeekday(prevStart, prevEnd, Calendar.TUESDAY, 4));
         List<CopyPrev.Pair> pairs = new CopyPrev(a).pairs();
         assertFalse("the preview has days on it", pairs.isEmpty());
-        new CopyPrev(a).show();
-        android.app.AlertDialog d = last();
+        android.app.AlertDialog d = new CopyPrev(a).show();
         assertNotNull("the preview opened", d);
         DlgShotsTest.shotDialog(d, "copy-prev-ar");
         List<String> t = LeaveCycleTest.texts(d.getWindow().getDecorView());
@@ -141,8 +140,9 @@ public class CopyPrevTest {
         b.hidsC = null;
         Calendar ps2 = PeriodCalc.start(b.today(), b.startDay(), b.periodOffset - 1);
         night(b, nthWeekday(ps2, PeriodCalc.end(ps2), Calendar.TUESDAY, 4));
-        new CopyPrev(b).show();
-        DlgShotsTest.shotDialog(last(), "copy-prev-ar-dark");
+        android.app.AlertDialog d2 = new CopyPrev(b).show();
+        assertNotNull("the dark preview opened", d2);
+        DlgShotsTest.shotDialog(d2, "copy-prev-ar-dark");
     }
 
     /** The most recently shown dialog, which is the preview. */

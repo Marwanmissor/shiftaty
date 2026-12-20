@@ -349,6 +349,7 @@
   <string name="s196">"Copy last cycle"</string>
   <string name="copy_prev_title">"This month, from last month"</string>
   <string name="copy_prev_cancel">"Cancel"</string>
+  <string name="copy_prev_count">"Will write %1$s"</string>
   <string name="copy_prev_head">"This is what lands on this month, by weekday. Tap a day to leave it out before saving."</string>
   <string name="s199">"Stats"</string>
   <string name="s200">"No shifts in this cycle yet"</string>
