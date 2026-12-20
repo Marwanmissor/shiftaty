@@ -942,7 +942,7 @@ public class MainActivity extends DialogLayer {
         if (startPage) {
             // two first-run pages live side by side until he picks one: the direct page and the three-step one.
             // start_style switches them; nothing else in the app reads it.
-            if ("steps".equals(sp.getString("start_style", "direct"))) {
+            if ("steps".equals(sp.getString("start_style", "steps"))) {
                 if (stepsPage == null) stepsPage = new StepsScreen(this);
                 stepsPage.build(root);
             } else {
