@@ -637,4 +637,9 @@
   <string name="steps_three_sub">Target and schedule</string>
   <string name="steps_cta">Start setup</string>
   <string name="steps_foot">Your data stays on your device.</string>
+  <string name="name_needed">"Type the hospital's name first"</string>
+  <string name="name_taken">"Another hospital in this roster has this name"</string>
+  <string name="day_bad">"Type a day from 1 to 28"</string>
+  <string name="len_bad">"Type how many shifts, from 1 to 6"</string>
+  <string name="days_bad">"Type a number of days, from 0 to 365"</string>
 </resources>

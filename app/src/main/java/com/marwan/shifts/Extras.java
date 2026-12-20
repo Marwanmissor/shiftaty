@@ -473,8 +473,18 @@ class Extras {
         box.addView(e, a.gap());
         TextView sv = a.pill(Loc.s(R.string.s150), MainActivity.GREEN, true);
         sv.setOnClickListener(v -> {
-            int t = 0; try { t = Integer.parseInt(SettingsScreen.plainDigits(e.getText().toString()).trim()); } catch (Exception ignored) {}
-            if (t < 0) t = 0; if (t > 365) t = 365;
+            // the year's leave allowance: a value that is not a whole number of days is refused, not read as zero,
+            // and 0 is still a real answer when he clears the box
+            String typedDays = e.getText().toString().trim();
+            int t = 0;
+            if (!typedDays.isEmpty()) {
+                TargetCount days = TargetCount.parse(typedDays);
+                if (days == null || days.value() < 0 || days.value() > 365 || days.value() != Math.rint(days.value())) {
+                    a.refuse(e, Loc.s(R.string.days_bad));
+                    return;
+                }
+                t = (int) days.value();
+            }
             a.sp.edit().putInt("leaveTotal", t).apply();
             a.render();
             buildLeave(box, d, yr);
@@ -1293,8 +1303,11 @@ class Extras {
         final EditText nEt = a.field("3", true); box.addView(nEt, top(4));
         TextView go1 = a.pill(Loc.s(R.string.s191), MainActivity.CYAN, true);
         go1.setOnClickListener(v -> {
-            int n = 1; try { n = Integer.parseInt(SettingsScreen.plainDigits(nEt.getText().toString()).trim()); } catch (Exception ignored) {}
-            if (n < 1) n = 1; if (n > 6) n = 6;
+            // a length that is not 1..6 is refused with the reason instead of being read as one and drawn as a
+            // pattern he never asked for
+            TargetCount len = TargetCount.parse(nEt.getText().toString());
+            if (len == null || len.value() < 1 || len.value() > 6) { a.refuse(nEt, Loc.s(R.string.len_bad)); return; }
+            int n = (int) len.value();
             final int fn = n;
             d[0].dismiss();
             new Dlg.Builder(a).setMessage(Loc.s(R.string.s192) + MainActivity.ar(fn) + Loc.s(R.string.s193))

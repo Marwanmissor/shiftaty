@@ -605,7 +605,15 @@ final class TeamScreen {
             String nm = name.getText().toString().trim();
             if (nm.isEmpty()) { toast(R.string.team_name_required); return; }
             String rl = role.getText().toString().trim();
-            int mx = parseCount(max.getText().toString());
+            // a cap that is not a number is refused rather than saved as zero: a typo used to read as "no shifts
+            // allowed", which silently stopped the roster from giving this person any work
+            String mxTxt = max.getText().toString().trim();
+            int mx = 0;
+            if (!mxTxt.isEmpty()) {
+                TargetCount cap = TargetCount.parse(mxTxt);
+                if (cap == null) { max.setError(Loc.s(R.string.target_bad)); max.requestFocus(); return; }
+                mx = (int) cap.value();
+            }
             try {
                 if (s == null) store.addStaff(team.id, nm, rl, mx);
                 else store.editStaff(s.id, nm, rl, mx);

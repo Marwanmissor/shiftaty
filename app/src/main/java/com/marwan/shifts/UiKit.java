@@ -1115,9 +1115,21 @@ abstract class UiKit extends Activity {
         // a target can be a half shift (8.5), and TargetCount.parse already reads the Arabic decimal mark, a point
         // and a comma: the field refused every one of them because the decimal flag was never set
         if (num) e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        // the keyboard comes up on the tap, not on a second one: the field asks for it the moment it has focus
-        e.setOnFocusChangeListener((v, has) -> { if (has) showIme(v); });
+        // the keyboard comes up on the tap, not on a second one. A click listener, not a focus listener: several
+        // screens set their own focus listener to validate the value, and this must not replace it
+        e.setOnClickListener(v -> showIme(v));
         return e;
+    }
+    /**
+     * Refuses a value: marks the field with the reason, brings the keyboard back to it, and tells the caller not to
+     * save. Every save path uses this so a wrong entry is never written silently.
+     */
+    boolean refuse(EditText e, String why) {
+        if (e == null) return false;
+        e.setError(why);
+        e.requestFocus();
+        showIme(e);
+        return false;
     }
     /** Ask the IME for a field, after the window has had its say. Harmless where the keyboard is already up. */
     void showIme(final View v) {
