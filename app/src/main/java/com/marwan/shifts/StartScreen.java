@@ -25,13 +25,14 @@ class StartScreen extends Screen {
         sub.setPadding(0, dp(8), 0, 0);
         root.addView(sub);
         root.addView(workplaces(), top(dp(20)));
-        View filler = new View(a);
-        root.addView(filler, new LinearLayout.LayoutParams(-1, 0, 1));
+        // the action follows the card: pinned to the bottom of an otherwise empty screen it read as a missing block
         TextView foot = a.tv(Loc.s(R.string.start_foot), UiKit.T_MICRO, MainActivity.MUTED, false);
         foot.setGravity(Gravity.CENTER);
-        foot.setPadding(0, 0, 0, dp(10));
+        foot.setPadding(0, dp(18), 0, dp(10));
         root.addView(foot);
         root.addView(primary());
+        View filler = new View(a);
+        root.addView(filler, new LinearLayout.LayoutParams(-1, 0, 1));
     }
 
     /** The app's own mark and name on the reading edge, the language pill on the other. */
@@ -66,16 +67,12 @@ class StartScreen extends Screen {
         eyebrow.setGravity(Gravity.CENTER_VERTICAL);
         eyebrow.addView(a.tv(Loc.s(R.string.start_places), UiKit.T_MICRO, MainActivity.MUTED, true),
                 new LinearLayout.LayoutParams(0, -2, 1));
-        TextView tag = a.tv(Loc.s(R.string.start_one), UiKit.T_MICRO, UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)), true);
-        tag.setPadding(dp(8), dp(3), dp(8), dp(3));
-        tag.setBackground(Glass.accent(9, MainActivity.CYAN));
-        eyebrow.addView(tag);
         card.addView(eyebrow);
 
         LinearLayout slot = new LinearLayout(a);
         slot.setGravity(Gravity.CENTER_VERTICAL);
         slot.setPadding(dp(10), dp(12), dp(10), dp(12));
-        slot.setBackground(Glass.surface(16, MainActivity.CYAN, 0.45f));
+        slot.setBackground(Glass.faint(16));
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(MainActivity.al(0x1E, MainActivity.CYAN));
