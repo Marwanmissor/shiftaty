@@ -478,6 +478,9 @@ abstract class DialogLayer extends ExportLayer {
             box.addView(kr);
         }
     }
+    /** A note is a line or two about a shift; this is far past that and still small enough to keep in a day entry. */
+    static final int NOTE_MAX = 2000;
+
     void noteDialog(final Calendar d, final String k, final int[] s) {
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
@@ -487,8 +490,10 @@ abstract class DialogLayer extends ExportLayer {
         TextView save = tv(Loc.s(R.string.s27), 17, btnInk(0xFFFF5470), true);
         save.setGravity(Gravity.CENTER); save.setBackground(btn(0xFFFF5470)); save.setPadding(dp(8), dp(14), dp(8), dp(14));
         save.setOnClickListener(v -> {
-            // the note is kept as he typed it: a comma or a tilde in «50,000» is part of the amount
+            // the note is kept as he typed it: a comma or a tilde in «50,000» is part of the amount. A note past
+            // the cap is refused with the reason rather than cut short behind his back.
             String t = e.getText().toString().trim();
+            if (t.length() > NOTE_MAX) { refuse(e, Loc.s(R.string.note_long)); return; }
             setNote(k, s, t);
             dlg.dismiss(); render(); dayDialog(d);
         });

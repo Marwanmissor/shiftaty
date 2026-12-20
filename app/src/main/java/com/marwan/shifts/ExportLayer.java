@@ -452,6 +452,31 @@ abstract class ExportLayer extends DataLayer {
                 }
                 else prefs.put(k, x.getBoolean("v"));
             }
+            // The same rules the sheet enforces, applied to what comes back from a file: two hospitals in one roster
+            // cannot carry one name, and a note cannot be longer than the box that types it. Both are repaired or
+            // dropped here and said out loud in the restore's own report, never loaded as they are.
+            String hidsFile = prefs.get("hids") instanceof String ? (String) prefs.get("hids") : "";
+            java.util.Set<String> names = new java.util.HashSet<>();
+            for (String x : hidsFile.split(",")) {
+                if (x.isEmpty()) continue;
+                int id = ShiftStore.idOf(x.charAt(0));
+                if (id < 0 || prefs.containsKey("hp" + id)) continue;      // a track is named by its type, not a name
+                Object nm = prefs.get("h" + id);
+                String name = nm instanceof String ? ((String) nm).trim() : "";
+                if (name.isEmpty()) continue;                                // blank reads as the hospital's number
+                Object ro = prefs.get("hr" + id);
+                int rosterNo = ro instanceof Integer ? (Integer) ro : 1;
+                if (names.add(rosterNo + "|" + name)) continue;
+                prefs.remove("h" + id);                                      // the later one falls back to its number
+                if (adjusted != null) adjusted.add("h" + id + ": " + Loc.s(com.marwan.shifts.R.string.adjust_name));
+            }
+            for (String k : new java.util.ArrayList<>(roster.keySet())) {
+                if (!k.startsWith("n_")) continue;
+                String v = roster.get(k);
+                if (v != null && v.length() <= DialogLayer.NOTE_MAX) continue;
+                roster.remove(k);
+                if (adjusted != null) adjusted.add("note: " + Loc.s(com.marwan.shifts.R.string.adjust_note));
+            }
             // a track's parent must be a hospital, not another track: drop a link that points at a track
             for (String k : new java.util.ArrayList<>(prefs.keySet())) {
                 if (!k.matches("hp\\d{1,2}") || !(prefs.get(k) instanceof Integer)) continue;
@@ -565,7 +590,9 @@ abstract class ExportLayer extends DataLayer {
         if (cut < 0) return row;
         String k = row.substring(0, cut).trim(), rest = row.substring(cut + 1).trim();
         String what;
-        if (k.startsWith("hr")) what = Loc.f(com.marwan.shifts.R.string.s292, digits(k.substring(2)));
+        if (k.matches("h\\d{1,2}")) what = Loc.f(com.marwan.shifts.R.string.adjust_hospital, digits(k.substring(1)));
+        else if (k.equals("note")) what = Loc.s(com.marwan.shifts.R.string.adjust_note);
+        else if (k.startsWith("hr")) what = Loc.f(com.marwan.shifts.R.string.s292, digits(k.substring(2)));
         else if (k.startsWith("hp")) what = Loc.f(com.marwan.shifts.R.string.s293, digits(k.substring(2)));
         else if (k.startsWith("htu_")) what = Loc.f(com.marwan.shifts.R.string.s294, digits(k.substring(4)));
         else if (k.equals("lasthosp")) what = Loc.s(com.marwan.shifts.R.string.s295);
