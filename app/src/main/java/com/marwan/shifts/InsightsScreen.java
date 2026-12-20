@@ -165,11 +165,14 @@ class InsightsScreen extends Screen {
         // attendance log
         LinearLayout lc = a.card(0);
         lc.addView(a.tv(Loc.s(R.string.s212), 13, MainActivity.MUTED, true));
-        // the one thing the removed block alone carried: how many of each shift type he worked this period
-        lc.addView(a.tv(MainActivity.ar(s.nightC) + " " + Loc.s(R.string.k16) + "  ·  "
-                + MainActivity.ar(s.dayC) + " " + Loc.s(R.string.k17) + "  ·  "
-                + MainActivity.ar(s.xC) + " " + Loc.s(R.string.k18) + "  ·  "
-                + MainActivity.ar(s.mixC) + " AC / BC", 12, MainActivity.MUTED, false));
+        // how many of each shift type he worked this period, one line per hospital: he counts per hospital and never
+        // summed, and the single line that stood here added every hospital into four numbers that had no room for A
+        // or B and counted them as D
+        for (int h : a.hids()) {
+            String kinds = a.ex.kindsLine(s, h);
+            if (kinds.length() == 0) continue;
+            lc.addView(a.tv(a.hospName(h) + ": " + kinds, 12, MainActivity.MUTED, false));
+        }
         for (int rowI = 0; rowI < 2; rowI++) {
             LinearLayout lr = new LinearLayout(a);
             lr.setPadding(0, dp(rowI == 0 ? 10 : 6), 0, 0);

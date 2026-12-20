@@ -1,0 +1,74 @@
+package com.marwan.shifts;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+/**
+ * The shift-type counts as they are printed for a man with two hospitals and a month that holds a day shift, a night,
+ * an A and a B at the first hospital and an X at the second. Used for the before-and-after picture of the per-hospital
+ * lines; the assertions live in InsightsCardTest.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "w411dp-h2000dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class PerHospitalShotTest {
+
+    static MainActivity seeded(String lang) {
+        MainActivity a = Beta1CountingTest.install("0,1");
+        a.sp.edit().putInt("htu_0", 12).putInt("htu_1", 12).putString("rate", "400")
+                .putString("lang", lang).putInt("theme", 1).commit();
+        Calendar c = (Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new ArrayList<int[]>()); c.add(Calendar.DAY_OF_MONTH, 1); }
+        int[][] plan = {{0, 0}, {1, 0}, {5, 0}, {6, 0}, {2, 1}};
+        for (int i = 0; i < plan.length; i++) {
+            Calendar d = (Calendar) a.periodStart().clone();
+            d.add(Calendar.DAY_OF_MONTH, 9 + i);
+            a.db().putRaw("d_" + a.key(d), ShiftStore.encode(Arrays.asList(new int[][]{{plan[i][0], plan[i][1], 0, 0}})));
+        }
+        a.tab = 2;
+        return a;
+    }
+
+    static void scrollBottom(android.view.View v) {
+        if (v instanceof android.widget.ScrollView) {
+            android.widget.ScrollView sc = (android.widget.ScrollView) v;
+            if (sc.getChildCount() > 0) sc.scrollTo(0, sc.getChildAt(0).getHeight());
+            return;
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) scrollBottom(g.getChildAt(i));
+        }
+    }
+
+    /** The same capture as the other shot tests, scrolled to the foot: the type counts sit in the last card. */
+    static void shotBottom(MainActivity a, String name) throws Exception {
+        a.render();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        android.view.View v = a.getWindow().getDecorView();
+        int w = v.getWidth() > 0 ? v.getWidth() : 1080;
+        int h = v.getHeight() > 0 ? v.getHeight() : 2200;
+        v.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        scrollBottom(v);
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        v.draw(new android.graphics.Canvas(b));
+        java.io.File d = new java.io.File(System.getProperty("shots.dir", "/tmp/shots"));
+        d.mkdirs();
+        java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(d, name + ".png"));
+        b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("SHOT " + name);
+    }
+
+    @Test public void arabic() throws Exception { shotBottom(seeded("ar"), "perhosp-ar"); }
+
+    @Test public void english() throws Exception { shotBottom(seeded("en"), "perhosp-en"); }
+}
