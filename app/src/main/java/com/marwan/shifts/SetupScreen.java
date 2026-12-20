@@ -228,6 +228,9 @@ class SetupScreen extends Screen {
     void addHospital() {
         if (!saveHospital()) return;
         int hid = a.createHospital();
+        // the cap speaks for itself: createHospital has already said why, and the step stays where it is rather than
+        // moving on to a record that was never made
+        if (hid < 0) return;
         a.sp.edit().putInt(K_HID, hid).putInt(K_STEP, 1).apply();
         a.hidsC = null;
         a.animNext = true;
@@ -245,7 +248,10 @@ class SetupScreen extends Screen {
         TargetCount typed = TargetCount.parse(pendingTgt.getText().toString());
         if (typed == null) { a.refuse(pendingTgt, Loc.s(R.string.target_bad)); return false; }
         int hid = hid();
-        if (hid < 0) hid = a.createHospital();
+        if (hid < 0) {
+            hid = a.createHospital();
+            if (hid < 0) return false;      // at the cap: nothing is written against a record that does not exist
+        }
         a.sp.edit().putString("h" + hid, name)
                 .putString("he" + hid, pendingEn.getText().toString().trim())
                 .putInt("hc" + hid, pendingColour[0]).apply();

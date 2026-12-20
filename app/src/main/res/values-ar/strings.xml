@@ -406,6 +406,7 @@
   <string name="sb_title">"الإعدادات"</string>
   <string name="sb_sub">"شيفتاتي · الإصدار %1$s · %2$s"</string>
   <string name="sb_back">"رجوع"</string>
+  <string name="adjust_hosp_cap">"الروستر بياخد ٤ مستشفيات، فمش هيدخل: %1$s"</string>
   <string name="sb_hosp_max">"الحد ٤ مستشفيات في الروستر الواحد. تقدر تعمل روستر تاني من فوق."</string>
   <string name="sb_no_hosp">"مفيش مستشفيات، اضغط إضافة"</string>
   <string name="sb_delete">"حذف المستشفى"</string>
