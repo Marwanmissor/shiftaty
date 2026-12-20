@@ -41,6 +41,11 @@ class CalendarScreen extends Screen {
             if (plan != null) root.addView(plan);
         }
 
+        // A month grid is a month of a hospital's shifts: with no hospital there is nothing for a tap on a day to
+        // attach to, so the grid, its legend and its hint are not drawn at all. The block above already carries the
+        // one control that ends the state.
+        if (a.hospitals().isEmpty()) return;
+
         LinearLayout cal = a.card(0);
         cal.setPadding(dp(8), dp(12), dp(8), dp(10));
         LinearLayout hdr = new LinearLayout(a);
