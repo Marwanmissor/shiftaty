@@ -32,14 +32,17 @@ public class StringSpacingTest {
         assertTrue("s18 «مستشفى » keeps its trailing space", s(c, "s18").endsWith(" "));
     }
 
+    /** \d in Java does not match Arabic-Indic digits, and those are the digits this app prints. */
+    static final String DIGIT = "[0-9\\u0660-\\u0669\\u06F0-\\u06F9]";
+    static final String LETTER = "[\\u0600-\\u06FF]";
+
     @Test public void aLabelBuiltFromTwoStringsHasNoWordsPressedTogether() {
         Context c = RuntimeEnvironment.getApplication();
-        // «أضف على » + 3 + « يوم» is the label the calendar builds
-        String joined = s(c, "s9") + 3 + s(c, "s10");
-        assertTrue("the count is not pressed against the words: " + joined,
-                joined.contains(" 3 ") || joined.contains(" ٣ ") || !joined.matches(".*[\\u0600-\\u06FF]\\d.*"));
-        // no Arabic letter may touch a digit anywhere in this label
-        assertFalse("no letter touches a digit: " + joined, joined.matches(".*[\\u0600-\\u06FF]\\d.*"));
-        assertFalse("no digit touches a letter: " + joined, joined.matches(".*\\d[\\u0600-\\u06FF].*"));
+        // «أضف على » + 3 + « يوم» is the label the calendar builds, in both digit styles
+        for (String n : new String[]{"3", "\u0663"}) {
+            String joined = s(c, "s9") + n + s(c, "s10");
+            assertFalse("no letter touches a digit: " + joined, joined.matches(".*" + LETTER + DIGIT + ".*"));
+            assertFalse("no digit touches a letter: " + joined, joined.matches(".*" + DIGIT + LETTER + ".*"));
+        }
     }
 }
