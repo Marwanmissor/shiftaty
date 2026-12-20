@@ -738,7 +738,7 @@ public class ShotTest {
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
         System.out.println("CASE hd0=" + g.hd[0] + " hh0=" + g.hh[0] + " hd1=" + g.hd[1] + " hh1=" + g.hh[1]
             + " t0=" + a.target(0) + " t1=" + a.target(1)
-            + " pct0=" + Attendance.of(g, 0, a.target(0)).percent() + " pct1=" + Attendance.of(g, 1, a.target(1)).percent());
+            + " pct0=" + Attendance.of(a, g, 0).percent() + " pct1=" + Attendance.of(a, g, 1).percent());
     }
 
     /**

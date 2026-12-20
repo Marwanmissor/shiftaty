@@ -87,13 +87,13 @@ public class Beta1CountingTest {
         put(a, ps, 3, 0, ShiftStore.ST_LEAVE);            // a night taken as leave: roster only
         put(a, ps, 5, 0, 0);                              // still ahead of "today": roster only
         PeriodAgg g = PeriodAgg.of(a, ps, a.periodEnd(), td);
-        Attendance at = Attendance.of(g, 0, a.target(0));
+        Attendance at = Attendance.of(a, g, 0);
         assertEquals("one night and one X attended", 3.0, at.attended, 1e-9);
         assertEquals("plus the absence, the leave shift and the night ahead", 6.0, at.roster, 1e-9);
         assertEquals("half of the roster", 50, at.percent());
         assertEquals("sixty hours at twelve is a target of five, and six covers it", 1, at.coverage());
         assertEquals(1.0, at.gap(), 1e-9);
-        assertEquals("the other hospital has nothing rostered", 0.0, Attendance.of(g, 1, a.target(1)).roster, 1e-9);
+        assertEquals("the other hospital has nothing rostered", 0.0, Attendance.of(a, g, 1).roster, 1e-9);
     }
 
     /** C-5: a rostered shift marked leave spends a day of the balance, once per date. */

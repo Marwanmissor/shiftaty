@@ -51,4 +51,19 @@ public class TrackTotalsTest {
         double[] e = a.ex.earn(s);
         assertEquals("the total is what the one line prices", a.ex.pay(a.ex.hoursAt(s, 0), 0), e[0], 0.001);
     }
+
+    /**
+     * The screens read one helper: Today, Insights, the calendar and the PDF all take a place's attendance from
+     * Attendance.of, which now adds the hospital's tracks and the targets they carry.
+     */
+    @Test public void everyScreenSeesTheTracksInThePlace() {
+        MainActivity a = withTrack();
+        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
+        int t = a.tracksOf(0).get(0);
+        a.sp.edit().putString("hs_0_" + a.key(a.periodStart()), "17/1")
+                .putString("hs_" + t + "_" + a.key(a.periodStart()), "3/1").commit();
+        Attendance at = Attendance.of(a, g, 0);
+        assertEquals("both records count toward the place", 2.0, at.roster, 0.0001);
+        assertEquals("and the place's target is the hospital's plus the track's", 20.0, at.target.value(), 0.0001);
+    }
 }

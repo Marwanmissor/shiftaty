@@ -536,6 +536,16 @@ abstract class DataLayer extends UiKit {
         if (sp.contains("hsl_" + h)) return TargetCount.fromStore(sp.getString("hsl_" + h, ""));
         return TargetCount.ofHours(sp.getInt("htl_" + h, 0), unitOf(h));
     }
+    /**
+     * A place's target: the hospital's own plus the one on each of its tracks. A track can carry a target of its own,
+     * and a count that stopped at the hospital record is why a track showed a target of zero beside shifts it held.
+     */
+    TargetCount placeTarget(int h) {
+        TargetCount t = target(h);
+        for (int x : tracksOf(h)) t = t.plus(target(x));
+        return t;
+    }
+
     /** Saves this period's target, and the one later periods start from. Both target editors save through here. */
     void setTarget(int h, TargetCount t) {
         freezeTargets(h);

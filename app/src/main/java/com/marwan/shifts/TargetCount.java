@@ -31,6 +31,9 @@ final class TargetCount {
         return new TargetCount(num, den);
     }
 
+    /** Two counts added, for a place that keeps one target on the hospital and one on each of its tracks. */
+    TargetCount plus(TargetCount o) { return o == null ? this : bounded(num * o.den + o.num * den, den * o.den); }
+
     static TargetCount of(long num, long den) { return bounded(num, den); }
 
     /** An older target stored in hours, as the count it showed at that hospital's unit: 204 h at 12 is 17. */

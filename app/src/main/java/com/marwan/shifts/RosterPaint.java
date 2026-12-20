@@ -93,7 +93,7 @@ final class RosterPaint {
             cd.name = a.nameBesideTag(h);
             cd.type = a.typeTag(h);
             cd.color = a.hospColor(h);
-            cd.at = Attendance.of(g, h, a.target(h));
+            cd.at = Attendance.of(a, g, h);
             m.cards.add(cd);
         }
         return m;

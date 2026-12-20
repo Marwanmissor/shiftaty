@@ -90,6 +90,23 @@ public class PerHospitalShotTest {
         EmptyStateShotTest.shot(a, name);
     }
 
+    /** The same month with a second track under the first hospital, which is what the place totals have to add up. */
+    static void withTrack(String lang, String name) throws Exception {
+        MainActivity a = seeded(lang);
+        int t = a.addTrack(0);
+        if (t > 0) {
+            Calendar d = (Calendar) a.periodStart().clone();
+            d.add(Calendar.DAY_OF_MONTH, 15);
+            a.db().putRaw("d_" + a.key(d), ShiftStore.encode(Arrays.asList(new int[][]{{0, t, 0, 0}})));
+        }
+        a.tab = 2;
+        shotBottom(a, name);
+    }
+
+    @Test public void trackArabic() throws Exception { withTrack("ar", "track-ar"); }
+
+    @Test public void trackEnglish() throws Exception { withTrack("en", "track-en"); }
+
     @Test public void calendarArabic() throws Exception { calendar("ar", "dir-ar"); }
 
     @Test public void calendarEnglish() throws Exception { calendar("en", "dir-en"); }
