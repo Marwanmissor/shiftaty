@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="team_default_name">"فريقي"</string>
-  <string name="team_no_backup">"بيانات الفريق مش بتتحفظ في النسخة الاحتياطية الشخصية. صدّر Excel عشان تحتفظ بنسخة."</string>
+    <string name="team_in_backup">"الفريق في النسخة الاحتياطية"</string>
+  <string name="team_in_backup_note">"لما يكون شغال، بيانات الفريق بتتحفظ مع الروستر في نفس الملف، وبترجع معاه."</string>
+<string name="team_no_backup">"بيانات الفريق مش بتتحفظ في النسخة الاحتياطية الشخصية. صدّر Excel عشان تحتفظ بنسخة."</string>
   <string name="team_switch_title">"الفرق"</string>
   <string name="team_new_team">"فريق جديد"</string>
   <string name="team_rename">"غيّر الاسم"</string>

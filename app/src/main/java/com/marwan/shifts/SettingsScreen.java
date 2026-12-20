@@ -1394,6 +1394,11 @@ class SettingsScreen {
         pl.topMargin = dp(8);
         auto.addView(pick, pl);
         auto.addView(a.note(Loc.s(R.string.folder_note)));
+        // the team lives in its own database: this is the switch that puts it in the same file as the roster
+        final boolean[] tb = {a.sp.getBoolean("teamInBackup", false)};
+        auto.addView(a.switchRow(Loc.s(R.string.team_in_backup), tb,
+                () -> a.sp.edit().putBoolean("teamInBackup", tb[0]).apply()));
+        auto.addView(a.note(Loc.s(R.string.team_in_backup_note)));
         root.addView(auto, fullLp());
     }
 

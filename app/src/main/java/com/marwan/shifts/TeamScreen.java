@@ -186,7 +186,8 @@ final class TeamScreen {
         if (preview != null) previewBar();
         issuesBar();
         grid();
-        TextView note = a.tv(Loc.s(R.string.team_no_backup), 12, UiKit.MUTED, false);
+        // the note tells him which of the two states the phone is in, instead of always saying there is no copy
+        TextView note = a.tv(Loc.s(a.sp.getBoolean("teamInBackup", false) ? R.string.team_in_backup_note : R.string.team_no_backup), 12, UiKit.MUTED, false);
         note.setPadding(0, a.dp(10), 0, 0);
         root.addView(note);
         if (hl >= 0 && list != null) {
