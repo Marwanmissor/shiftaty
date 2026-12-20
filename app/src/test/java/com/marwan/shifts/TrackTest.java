@@ -21,10 +21,21 @@ public class TrackTest {
         return ctl.get();
     }
 
+    /**
+     * One hospital in the roster, the way the app makes one: a fresh install has no hospital at all now, so writing
+     * a name on its own left record 0 outside the list and every track below it was added to nothing.
+     */
+    private MainActivity withHospital(String name) {
+        MainActivity a = start();
+        a.sp.edit().putString("hids", "0").putString("h0", name).apply();
+        a.hidsC = null;
+        return a;
+    }
+
     @Test
     public void trackAddedAfterItsHospitalAndCountsAsItsOwnRecord() {
-        MainActivity a = start();
-        a.sp.edit().putString("h0", "مستشفى أ").putInt("htu_0", 18).apply();
+        MainActivity a = withHospital("مستشفى أ");
+        a.sp.edit().putInt("htu_0", 18).apply();
         int t = a.addTrack(0);
         assertTrue(t > 0);
         assertTrue(a.isTrack(t));
@@ -35,16 +46,14 @@ public class TrackTest {
 
     @Test
     public void secondTrackIsRefused() {
-        MainActivity a = start();
-        a.sp.edit().putString("h0", "مستشفى أ").apply();
+        MainActivity a = withHospital("مستشفى أ");
         assertTrue(a.addTrack(0) > 0);
         assertEquals(-1, a.addTrack(0));
     }
 
     @Test
     public void moveRefusesAClashAndChangesNothing() {
-        MainActivity a = start();
-        a.sp.edit().putString("h0", "مستشفى أ").apply();
+        MainActivity a = withHospital("مستشفى أ");
         int t = a.addTrack(0);
         a.db().setNote("2026-12-15", 1, 0, "one");
         a.db().setNote("2026-12-15", 1, t, "two");
@@ -80,8 +89,7 @@ public class TrackTest {
 
     /** R-2 and R-3: the two tracks of one hospital read differently, and the hospital's name is said once. */
     @Test public void twoTracksOfOneHospitalReadDifferentlyAndNameTheHospitalOnce() {
-        MainActivity a = start();
-        a.sp.edit().putString("h0", "مستشفى النور").apply();
+        MainActivity a = withHospital("مستشفى النور");
         int t = a.addTrack(0);
         assertNotEquals(a.hospNameShort(0), a.hospNameShort(t));
         assertTrue(a.hospNameShort(0).contains("النور"));
@@ -93,8 +101,7 @@ public class TrackTest {
 
     /** R-18: a reminder and the widget read the same name the screens do, never «مستشفى ٦». */
     @Test public void aReminderNamesATrackByItsHospital() {
-        MainActivity a = start();
-        a.sp.edit().putString("h0", "مستشفى النور").apply();
+        MainActivity a = withHospital("مستشفى النور");
         int t = a.addTrack(0);
         assertEquals(a.hospName(t), Reminder.hname(a, a.sp, t));
         assertTrue(Reminder.hname(a, a.sp, t).startsWith("مستشفى النور"));
@@ -105,8 +112,7 @@ public class TrackTest {
      * he never named stops at its hospital and lets the tag say the type.
      */
     @Test public void theWorkTypeNamesTheTrackAndTagsItWithoutSayingTheWordTwice() {
-        MainActivity a = start();
-        a.sp.edit().putString("h0", "مستشفى النور").apply();
+        MainActivity a = withHospital("مستشفى النور");
         assertEquals("a single assigned hospital carries no tag", null, a.typeTag(0));
         a.sp.edit().putInt("hk0", 1).apply();
         assertEquals(Loc.s(R.string.track_special), a.typeTag(0));
