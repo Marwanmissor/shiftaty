@@ -614,41 +614,6 @@ abstract class UiKit extends Activity {
         return -1;
     }
 
-    /**
-     * The row a stored id draws as. A picker row resolves to the side the phone is in right now, so one direction
-     * is one choice and its night side rides the system. Any other id is already a concrete look and is left alone,
-     * which is how a phone that stored 15 keeps Paper Editorial at night exactly as it was.
-     */
-    static int concrete(android.content.Context ctx, int t) {
-        t = norm(t);
-        int i = pickIndex(t);
-        if (i < 0) return t;
-        // a direction rides the phone's night mode, unless he flipped the toggle by hand: the toggle stores the
-        // row and records the side he asked for, so one tap no longer pins the look to that side for good
-        int side = PICKS[i].id > 5 ? ctx.getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE)
-                .getInt("themeSide" + PICKS[i].id, 0) : 0;
-        if (side == 1) return PICKS[i].day;
-        if (side == 2) return PICKS[i].night;
-        boolean night = (ctx.getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        return night ? PICKS[i].night : PICKS[i].day;
-    }
-    /**
-     * 4.2 stored 7 and 10 to mean the light look. Those numbers are real directions now, so the old value is
-     * translated once, where the setting is read, instead of reserving two ids for ever.
-     */
-    static int stored(android.content.SharedPreferences sp) {
-        int t = sp.getInt("theme", 0);
-        // 4.2 wrote 7 and 10 for the light look, and 7 is a real direction now: translate once, behind a marker,
-        // so a phone coming from 4.2..4.4.4 keeps its light look and 7 means Paper Editorial from then on
-        if (!sp.getBoolean("themeIds", false)) {
-            if (t == 7 || t == 10) { t = THEME_LIGHT; sp.edit().putInt("theme", t).apply(); }
-            sp.edit().putBoolean("themeIds", true).apply();
-        }
-        // a phone sitting on a look that is no longer offered draws the nearest kept one immediately, and the picker
-        // writes the new id the next time he chooses
-        return kept(t);
-    }
     static boolean isMonet(int t) { return themeAt(t).dynamic; }
     /** The thirteen colours actually drawn: the row's own palette, or the phone's wallpaper colours for Material You. */
     static int[] palette(Context ctx, int t) {

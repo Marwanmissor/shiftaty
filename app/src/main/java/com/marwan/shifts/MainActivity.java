@@ -104,7 +104,7 @@ public class MainActivity extends DialogLayer {
         // is the first chance the app has to ask, and the answer is recorded through the same path
         try { Reminder.askMissed(this); } catch (Throwable ignored) {}
         if (RosterDb.migrationError != null) {
-            applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
+            applyTheme(this, Selection.of(this).id(this));
             getWindow().setBackgroundDrawable(new ColorDrawable(BG));
             new Dlg.Builder(this).setCancelable(false)
                 .setMessage(Loc.s(R.string.s213) + RosterDb.migrationError)
@@ -143,7 +143,7 @@ public class MainActivity extends DialogLayer {
         }
         cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
-        applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
+        applyTheme(this, Selection.of(this).id(this));
         ex = new Extras(this);
         qk = new Quick(this, ex);
         screens = new Screen[]{new TodayScreen(this), new CalendarScreen(this), new InsightsScreen(this), new ToolsScreen(this)};
@@ -367,7 +367,7 @@ public class MainActivity extends DialogLayer {
     /** The quiet line shown while the one-time move runs. It is the first frame, not a screen he sits on. */
     void preparing() {
         try {
-            applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
+            applyTheme(this, Selection.of(this).id(this));
             LinearLayout box = new LinearLayout(this);
             box.setGravity(Gravity.CENTER);
             box.setBackgroundColor(BG);
@@ -393,44 +393,21 @@ public class MainActivity extends DialogLayer {
      * only the side he asked for is recorded, so the look goes back to following the phone when he asks again.
      */
     int familyTheme(boolean toLight) {
-        int cur = norm(UiKit.stored(sp));
-        int row = UiKit.pickRowOf(cur);
-        // Following the phone is a look, not a mode a toggle can flip: a flip from it lands on the plain light or
-        // dark look, which is a change he can see, and the System row in the picker is the way back to following.
-        if (row >= 0 && cur > 5) {
-            // the side is remembered per direction: one global value gave a newly picked direction the side he
-            // had chosen for the one before it
-            sp.edit().putInt("themeSide" + UiKit.PICK[row], toLight ? 1 : 2).apply();
-            return UiKit.PICK[row];
-        }
-        // a plain look has no side to remember, and any side he chose inside a direction goes with it
-        clearThemeSides();
-        if (toLight) {
-            if (!LIGHT) sp.edit().putInt("lastDark", cur == THEME_AMOLED ? THEME_AMOLED : 0).apply();
-            return isMonet(cur) ? THEME_MONET_LIGHT : 1;
-        }
-        return isMonet(cur) ? THEME_MONET_DARK : sp.getInt("lastDark", 0) == THEME_AMOLED ? THEME_AMOLED : 0;
+        // the switch moves the side of the family he is on and never leaves it: the family is his choice, the side is
+        // what he just asked for
+        Selection cur = Selection.of(this);
+        Selection next = new Selection(cur.family, toLight ? Selection.DAY : Selection.NIGHT);
+        // the side is recorded here, not only when the redraw lands: the switch fades the screen first, and a man who
+        // leaves the app inside that fade still finds the side he tapped
+        next.save(sp);
+        return next.id(this);
     }
     /**
      * Picking a direction in the picker. Picking the direction is not picking a side, so a side he had pinned inside
      * it goes and the look follows the phone again. This lives here and not in themeLive, because the day/night
      * switch writes the side and then calls themeLive: clearing it there erased the choice the switch had just made.
      */
-    void pickTheme(int t) {
-        try {
-            if (UiKit.pickIndex(UiKit.norm(t)) >= 0) sp.edit().remove("themeSide" + UiKit.norm(t)).apply();
-        } catch (Throwable ignored) {}
-        themeLive(t);
-    }
-
-    /** Forgets every direction's chosen side, so the next look follows the phone again. */
-    void clearThemeSides() {
-        try {
-            android.content.SharedPreferences.Editor ed = sp.edit();
-            for (String k : new java.util.ArrayList<>(sp.getAll().keySet())) if (k.startsWith("themeSide")) ed.remove(k);
-            ed.apply();
-        } catch (Throwable ignored) {}
-    }
+    void pickTheme(int t) { themeLive(t); }
 
     /** Switch dark/light in place: the old screen fades out over the new one. */
     void switchTheme(boolean toLight) {
@@ -462,9 +439,9 @@ public class MainActivity extends DialogLayer {
      * re-read the palette left the page white behind white text and the status bar clock white on white.
      */
     void themeLive(int t) {
-        // the row is what gets stored; what gets drawn is the side the phone is in
-        sp.edit().putInt("theme", t).apply();
-        applyTheme(this, UiKit.concrete(this, t));
+        // one writer: a cell of the picker is a family and a side, and following the phone is a mode of its own
+        Selection.fromTheme(t, Selection.of(this)).save(sp);
+        applyTheme(this, Selection.of(this).id(this));
         Window w = getWindow();
         bars(w);
         w.setBackgroundDrawable(new ColorDrawable(BG));
@@ -482,6 +459,36 @@ public class MainActivity extends DialogLayer {
         applyInsets();
         render();
         if (tabBar != null) tabBar.refresh();
+    }
+
+    /**
+     * The phone went from day to night, or back, while the app was open. A look that follows the phone flips with it;
+     * a look he pinned stays exactly where he put it, because the selection says which of the two it is. The screen is
+     * drawn again rather than the activity recreated, so nothing he was in the middle of is thrown away.
+     */
+    @Override public void onConfigurationChanged(android.content.res.Configuration cfg) {
+        super.onConfigurationChanged(cfg);
+        try {
+            applyTheme(this, Selection.of(this).id(this));
+            Window w = getWindow();
+            bars(w);
+            w.setBackgroundDrawable(new ColorDrawable(BG));
+            if (fl != null) fl.setBackgroundColor(BG);
+            if (aurora != null) {
+                int ai = fl.indexOfChild(aurora);
+                fl.removeView(aurora); aurora.stop();
+                aurora = new AuroraView(this);
+                aurora.shift = tab * 0.2f;
+                fl.addView(aurora, Math.max(0, ai), new android.widget.FrameLayout.LayoutParams(-1, -1));
+                aurora.start();
+            }
+            animNext = false;
+            applyInsets();
+            render();
+            if (tabBar != null) tabBar.refresh();
+            // the widget follows the same selection from its own process, so it is told to draw again
+            ShiftWidget.refresh(this);
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -649,7 +656,7 @@ public class MainActivity extends DialogLayer {
         if (mode == null || mode.length() == 0) mode = "device";
         sp.edit().putString("lang", mode).apply();
         Loc.attach(this);
-        applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
+        applyTheme(this, Selection.of(this).id(this));
         Glass.D = getResources().getDisplayMetrics().density;
         if (fl != null) fl.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         if (tabBar != null) tabBar.setLabels(tabLabels());

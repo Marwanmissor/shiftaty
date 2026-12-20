@@ -122,16 +122,25 @@ public class ThemeTest {
         // is translated where the setting is read, and the table itself stays positional
         android.content.SharedPreferences sp = org.robolectric.RuntimeEnvironment.getApplication()
                 .getSharedPreferences("theme-migration", 0);
+        // 4.2's 10 is a look the eight families do not hold: it lands on the app's own family, following the phone
         sp.edit().clear().putInt("theme", 10).commit();
-        assertEquals(1, UiKit.stored(sp));      // a phone coming from 4.2: 10 meant the light look
-        // 7 and 6 are looks the eight families no longer offer: a phone sitting on one draws the app's own family,
-        // on the side that look was, rather than nothing at all
-        sp.edit().putInt("theme", 7).commit();
-        assertEquals(UiKit.FAMILIES[0].day, UiKit.stored(sp));
-        sp.edit().putInt("theme", 6).commit();
-        assertEquals(UiKit.FAMILIES[0].day, UiKit.stored(sp));
-        sp.edit().putInt("theme", 16).commit();
-        assertEquals(16, UiKit.stored(sp));     // a kept look stays itself
+        Selection s = Selection.read(sp);
+        assertEquals("a look no family holds lands on the app's own", 0, s.family);
+        assertEquals("and follows the phone, which is what it did before", Selection.FOLLOW, s.mode);
+        // 7 and 6 are looks the eight families no longer offer either
+        sp.edit().clear().putInt("theme", 7).commit();
+        assertEquals(0, Selection.read(sp).family);
+        sp.edit().clear().putInt("theme", 6).commit();
+        assertEquals(0, Selection.read(sp).family);
+        // a look the families do hold keeps itself, on the side it was: 16 is Timetable's day, 17 its night
+        sp.edit().clear().putInt("theme", 16).commit();
+        assertEquals("Timetable", 5, Selection.read(sp).family);
+        sp.edit().clear().putInt("theme", 17).commit();
+        assertEquals(5, Selection.read(sp).family);
+        assertEquals("a night side stays the night side", Selection.NIGHT, Selection.read(sp).mode);
+        // a fresh install follows the phone
+        sp.edit().clear().commit();
+        assertEquals(Selection.FOLLOW, Selection.read(sp).mode);
         assertEquals(0, UiKit.norm(999));
         assertEquals(0, UiKit.norm(-3));
         for (int t = 0; t < UiKit.themeCount(); t++) assertEquals(t, UiKit.norm(t));

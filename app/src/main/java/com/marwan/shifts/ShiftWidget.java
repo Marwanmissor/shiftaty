@@ -217,7 +217,7 @@ public class ShiftWidget extends AppWidgetProvider {
             rv.setTextColor(ROWS[0][4], 0xFFFF5470);
             return rv;
         }
-        int themeId = UiKit.resolve(ctx, UiKit.concrete(ctx, UiKit.stored(sp)));
+        int themeId = UiKit.resolve(ctx, Selection.of(ctx).id(ctx));
         int[] pal = UiKit.palette(ctx, themeId);
         int bg = pal[0], card = pal[1], accent = pal[2], txt = pal[5], muted = pal[6];
         // the widget resolves its own skin from this context and this phone's stored theme. It used to read the
