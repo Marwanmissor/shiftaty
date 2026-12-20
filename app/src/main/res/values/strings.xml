@@ -431,6 +431,7 @@
   <string name="tc_today">"Your shift today"</string>
   <string name="tc_off">"Off today"</string>
   <string name="tc_clash">"Two shifts overlap on this day"</string>
+  <string name="next_day">"ends the next day"</string>
   <string name="unit_shift_1">"shift"</string>
   <string name="unit_shift_2">"shifts"</string>
   <string name="unit_shift_few">"shifts"</string>

@@ -152,6 +152,26 @@ public class PerHospitalShotTest {
         EmptyStateShotTest.shot(a, name);
     }
 
+    /** A cycle that holds three leave days and no shift: the card has to speak without a figure to head. */
+    static void leaveCard(String lang, String name) throws Exception {
+        MainActivity a = seeded(lang);
+        // the seeded roster is cleared first: a cycle that also holds worked shifts is not the picture being asked for
+        Calendar clear = (Calendar) a.periodStart().clone();
+        while (!clear.after(a.periodEnd())) { a.saveShifts(a.key(clear), new ArrayList<int[]>()); clear.add(Calendar.DAY_OF_MONTH, 1); }
+        Calendar d = (Calendar) a.periodStart().clone();
+        for (int i = 0; i < 3; i++) {
+            a.db().putRaw("d_" + a.key(d), ShiftStore.encode(Arrays.asList(
+                    new int[][]{{3, 0, ShiftStore.ST_LEAVE, 0}})));
+            d.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        a.tab = 2;
+        shotBottom(a, name);
+    }
+
+    @Test public void leaveCardArabic() throws Exception { leaveCard("ar", "leave-card-ar"); }
+
+    @Test public void leaveCardEnglish() throws Exception { leaveCard("en", "leave-card-en"); }
+
     @Test public void clashCalendarArabic() throws Exception { clash("ar", "clash-cal-ar", 1); }
 
     @Test public void clashCalendarEnglish() throws Exception { clash("en", "clash-cal-en", 1); }

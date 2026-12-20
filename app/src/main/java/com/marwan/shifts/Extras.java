@@ -1001,8 +1001,23 @@ class Extras {
         // disagreed on the same screen - four shifts there, three here, because an X was two units and an A or a B
         // was half of one
         double[] tot = new double[DataLayer.MAX_IDS];
-        for (St x : new St[]{s, pv, p2}) if (x.shifts > 0) { n++; for (int h : a.hids()) tot[h] += x.hcnt[h]; }
-        if (n == 0) return null;
+        // a cycle counts when a hospital has shifts in it. It used to count on the period's shift tally, and a plain
+        // leave day raises that tally (it counts one shift of the target it covers), so a cycle that was nothing but
+        // leave counted as a cycle with shifts and then printed no hospital under the caption: a heading with no
+        // figure, and an average pulled down by days he did not work anywhere
+        for (St x : new St[]{s, pv, p2}) {
+            double at = 0;
+            for (int h : a.hospitals()) {
+                at += x.hcnt[h];
+                for (int t : a.tracksOf(h)) at += x.hcnt[t];
+            }
+            if (at <= 0) continue;
+            n++;
+            for (int h : a.hids()) tot[h] += x.hcnt[h];
+        }
+        // a period with no shifts anywhere still has something to say when it holds leave or absence, and nothing at
+        // all to say when it does not
+        if (n == 0 && s.leave + s.absent == 0) return null;
         LinearLayout c = a.card(0);
         c.addView(a.tv(Loc.s(R.string.cmp_title), 13, MainActivity.MUTED, true));
         // the average per cycle, each hospital in its own shift units: two hospitals' shifts do not add into one
@@ -1012,7 +1027,8 @@ class Extras {
         // the caption says which of the two things the number is: with one cycle that carried shifts there is no
         // average to speak of, and calling four shifts "an average" is a promise the number does not keep
         // Arabic wants the dual at two: «متوسط على مدى دورتين», not «٢ دورات»
-        c.addView(a.tv(n > 2 ? Loc.f(R.string.s303, MainActivity.ar(n)) : n == 2 ? Loc.s(R.string.s304) : Loc.s(R.string.s302), 12, MainActivity.MUTED, false));
+        // the caption goes with the figures under it: with no cycle carrying a shift there is no number to head
+        if (n > 0) c.addView(a.tv(n > 2 ? Loc.f(R.string.s303, MainActivity.ar(n)) : n == 2 ? Loc.s(R.string.s304) : Loc.s(R.string.s302), 12, MainActivity.MUTED, false));
         for (int h : a.hospitals()) {
             // a place counts its tracks: the loop above fills a record's own count, and a hospital's figure is that
             // plus every track under it, or a hospital with a second track showed only part of its shifts
