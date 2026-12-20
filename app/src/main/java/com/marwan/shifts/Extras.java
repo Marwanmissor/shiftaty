@@ -182,9 +182,14 @@ class Extras {
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset + delta), pe = PeriodCalc.end(ps), td = a.today();
         a.prefetch("d_", ps, pe);
         java.util.Map<String, String> notes = a.db().getNotesBetween(MainActivity.key(ps), MainActivity.key(pe));
-        Calendar c = DataLayer.dayCursor(ps), runStart = null;   // noon, so a DST night cannot repeat or skip a day
+        // the period ends on its last day at the hour the period started, so a noon cursor compared to it skipped
+        // that last day: the bound is the day, not the instant
+        Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe), runStart = null;   // noon, so a DST night cannot repeat or skip a day
+        // the same day-shaped comparison against today: a noon cursor is always after today's own midnight, which
+        // made today read as a day still ahead and dropped what he worked today from the earned figure
+        Calendar todayNoon = DataLayer.dayCursor(td);
         int run = 0;
-        while (!c.after(pe)) {
+        while (!c.after(last)) {
             String k = MainActivity.key(c);
             List<int[]> l = a.shiftsOnL("d_", k);
             boolean work = false;
@@ -223,10 +228,10 @@ class Extras {
                     st.ha[x[1]] += h;
                 } else {
                     work = true;
-                    if (!c.after(td)) { st.done += h; st.hd[x[1]] += h; }
+                    if (!c.after(todayNoon)) { st.done += h; st.hd[x[1]] += h; }
                     // only a day that has come is a shift he worked: a rostered day still ahead was counted here, so
                     // the type counts included shifts he has not reached yet
-                    if (!c.after(td)) {
+                    if (!c.after(todayNoon)) {
                         if (kd >= 0 && kd < 10) st.kc[x[1]][kd]++;
                         if (kd == 0 || kd == 5 || kd == 6) st.dayC++; else if (kd == 1) st.nightC++; else if (kd == 2) st.xC++; else st.mixC++;
                     }
@@ -236,7 +241,7 @@ class Extras {
             }
             // a day still ahead is not a day he worked: counting it put days he has not reached into the weekend
             // tally and into the streak, which is the one figure on that card he checks against the calendar
-            if (work && !c.after(td)) {
+            if (work && !c.after(todayNoon)) {
                 st.workDays++;
                 int dw = c.get(Calendar.DAY_OF_WEEK);
                 if (dw == Calendar.FRIDAY) st.fri++;
@@ -287,8 +292,8 @@ class Extras {
         box.addView(a.tv(periodLabel(), 12, MainActivity.MUTED, false));
         List<String[]> rows = new ArrayList<>();
         int req = 0, ok = 0, extra = 0; boolean anyActual = false;
-        Calendar c = DataLayer.dayCursor(ps);
-        while (!c.after(pe)) {
+        Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe);
+        while (!c.after(last)) {
             String k = MainActivity.key(c);
             List<int[]> rl = a.shiftsOnL("r_", k), al = a.shiftsOnL("d_", k);
             if (!al.isEmpty()) anyActual = true;
@@ -629,11 +634,11 @@ class Extras {
             a.prefetch("d_", ps, pe);
             String now = new java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(new java.util.Date());
             Ics.Builder b = new Ics.Builder(Loc.s(R.string.app_name), now);
-            Calendar c = DataLayer.dayCursor(ps);
+            Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe);
             // one all-day leave event per date, as the balance counts it: two shifts on one date both marked leave
             // wrote the same event twice
             java.util.Set<String> leaveDone = new java.util.HashSet<>();
-            while (!c.after(pe)) {
+            while (!c.after(last)) {
                 String k = MainActivity.key(c);
                 for (int[] x : a.shiftsOnL("d_", k)) {
                     int st = x.length > 2 ? x[2] : 0;
@@ -1193,8 +1198,8 @@ class Extras {
     List<List<int[]>> fatigueDays(Calendar ps, Calendar pe) {
         Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
         List<List<int[]>> days = new ArrayList<>();
-        Calendar c = DataLayer.dayCursor(from);
-        while (!c.after(pe)) {
+        Calendar c = DataLayer.dayCursor(from), last = DataLayer.dayCursor(pe);
+        while (!c.after(last)) {
             List<int[]> l = new ArrayList<>();
             for (int[] x : a.shiftsOnL("d_", MainActivity.key(c)))
                 if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]))) l.add(x);
@@ -1212,8 +1217,8 @@ class Extras {
         List<String> w = new ArrayList<>();
         Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
         List<Calendar> cals = new ArrayList<>();
-        Calendar c = DataLayer.dayCursor(from);
-        while (!c.after(pe)) { cals.add((Calendar) c.clone()); c.add(Calendar.DAY_OF_MONTH, 1); }
+        Calendar c = DataLayer.dayCursor(from), last = DataLayer.dayCursor(pe);
+        while (!c.after(last)) { cals.add((Calendar) c.clone()); c.add(Calendar.DAY_OF_MONTH, 1); }
         for (Fatigue.Warn f : fatigueWarns(ps, pe)) {
             if (f.type == Fatigue.REST && f.from == f.to) w.add(Loc.f(R.string.k200, dl(cals.get(f.from))));   // a warning, no figure (decision 1)
             else if (f.type == Fatigue.REST) w.add(Loc.f(R.string.k201, dl(cals.get(f.from)), dl(cals.get(f.to))));
