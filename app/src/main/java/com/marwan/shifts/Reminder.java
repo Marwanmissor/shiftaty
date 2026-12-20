@@ -48,6 +48,21 @@ public class Reminder extends BroadcastReceiver {
     }
 
     /** Shifts for `days` days starting at `from` with a single query. Never throws. */
+    /**
+     * What the alarms would be booked from: the two switches, the start minutes, and every shift with its values
+     * written out. map.toString() printed each int[] as its identity hash, so the signature never matched and every
+     * save re-booked every alarm. Keys are walked in a fixed order so two equal maps always sign the same.
+     */
+    static String alarmSig(boolean pre12, boolean pre1, java.util.Map<String, List<int[]>> map) {
+        StringBuilder sb = new StringBuilder();
+        for (java.util.Map.Entry<String, List<int[]>> en : new java.util.TreeMap<>(map).entrySet()) {
+            sb.append(en.getKey()).append('=');
+            for (int[] row : en.getValue()) sb.append(java.util.Arrays.toString(row)).append(',');
+            sb.append(';');
+        }
+        return pre12 + "/" + pre1 + "/" + java.util.Arrays.toString(ShiftStore.START_MIN) + "/" + sb;
+    }
+
     static java.util.Map<String, List<int[]>> shiftsMap(Context ctx, SharedPreferences sp, Calendar from, int days) {
         return shiftsMap(ctx, sp, from, days, null);
     }
@@ -184,8 +199,7 @@ public class Reminder extends BroadcastReceiver {
                 // the same nine days and the same switches as last time means every alarm that should exist already
                 // does: re-booking them on every save woke the alarm manager for nothing
                 if (!force) {
-                    String sig = pre12 + "/" + pre1 + "/" + java.util.Arrays.toString(ShiftStore.START_MIN) + "/"
-                            + map.toString();
+                    String sig = alarmSig(pre12, pre1, map);
                     String last = sp.getString("alarmSig", "");
                     if (last.equals(sig)) return;
                     sp.edit().putString("alarmSig", sig).apply();
