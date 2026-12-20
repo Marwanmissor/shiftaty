@@ -658,14 +658,10 @@
   <string name="setup_name_en">"English name (optional)"</string>
   <string name="setup_roster_title">"Your roster"</string>
   <string name="setup_roster_sub">"Tap the days you worked and set each shift. This is the same calendar you will paint in from now on."</string>
-  <string name="setup_reckon_title">"Where you stand"</string>
-  <string name="setup_reckon_sub">"What the app counts for this month, against the target you set."</string>
-  <string name="setup_target_left">"%1$s shifts left to reach your target"</string>
-  <string name="setup_no_target">"No monthly target set"</string>
-  <string name="setup_target_done">"Your target is covered"</string>
   <string name="setup_settings_title">"Alerts"</string>
   <string name="setup_settings_sub">"Switch on what you want the app to tell you. You can change any of it later in Settings."</string>
   <string name="setup_prayers">"Prayer times"</string>
   <string name="setup_shift_alerts">"Shift alerts"</string>
   <string name="setup_before_shift">"A reminder before the shift"</string>
+  <string name="cov_empty">"No shifts in the roster yet"</string>
 </resources>

@@ -21,7 +21,7 @@ public class SetupShotTest {
                 .putString("lang", lang).putInt("theme", theme).putBoolean("themeIds", true)
                 .putBoolean(SetupScreen.K_RUNNING, true).putInt(SetupScreen.K_STEP, step)
                 .commit();
-        if (step > 0) {
+        if (step > 1) {
             // the hospital step one makes; the later steps read it
             a.sp.edit().putString("hids", "0").putString("h0", "مستشفى النور")
                     .putInt("htu_0", 12).putInt("hc_0", MainActivity.PALETTE[0])
@@ -44,7 +44,8 @@ public class SetupShotTest {
         }
     }
 
-    @Test public void step1Hospital() throws Exception { four(0, "setup1"); }
-    @Test public void step2Roster() throws Exception { four(1, "setup2"); }
-    @Test public void step3Alerts() throws Exception { four(2, "setup3"); }
+    @Test public void step1Intro() throws Exception { four(0, "setup0"); }
+    @Test public void step2Hospital() throws Exception { four(1, "setup1"); }
+    @Test public void step3Roster() throws Exception { four(2, "setup2"); }
+    @Test public void step4Alerts() throws Exception { four(3, "setup3"); }
 }
