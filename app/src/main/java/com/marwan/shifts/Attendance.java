@@ -24,7 +24,16 @@ final class Attendance {
     }
 
     /** One hospital's figures out of a period's totals. */
-    static Attendance of(PeriodAgg g, int h, TargetCount target) { return new Attendance(g.huPast[h], g.hu[h], target); }
+    /**
+     * One place's attendance: the hospital record and every track under it, against the place's own target. Every
+     * screen that shows a hospital's count reads this, so Today, Insights, the calendar and the PDF cannot disagree
+     * with the shared text about a hospital that keeps a second track.
+     */
+    static Attendance of(DataLayer d, PeriodAgg g, int h) {
+        double roster = g.hu[h], attended = g.huPast[h];
+        for (int t : d.tracksOf(h)) { roster += g.hu[t]; attended += g.huPast[t]; }
+        return new Attendance(attended, roster, d.placeTarget(h));
+    }
 
     boolean hasRoster() { return roster > EPS; }
 

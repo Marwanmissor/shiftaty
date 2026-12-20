@@ -200,7 +200,7 @@ abstract class ExportLayer extends DataLayer {
         StringBuilder sl = new StringBuilder();
         PeriodAgg g = PeriodAgg.of((MainActivity) this, ps, pe, today());
         for (int h : hospitals()) {
-            TargetCount t = target(h);
+            TargetCount t = placeTarget(h);
             if (sl.length() > 0) sl.append("\n");
             // the shared text speaks in shifts, the way he counts them: «١٢ شيفت من ١٧», not a pair of hours.
             // The hours pair was parked as decision 11; he has unparked it.

@@ -77,7 +77,7 @@ class InsightsScreen extends Screen {
             row.addView(dot, dlp);
             row.addView(a.nameText(a.hospName(i), 13, MainActivity.TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
             // attended over the roster in this hospital's own units, and under it the roster against the target
-            Attendance at = Attendance.of(g, i, a.target(i));
+            Attendance at = Attendance.of(a, g, i);
             // «٧ من ٢١», the wording the Calendar card and the brief use: a bare slash reads either way round in Arabic
             TextView fg = a.tv(DataLayer.attendedOf(at), 13, MainActivity.TXT, true);
             fg.setGravity(Gravity.END);
@@ -110,7 +110,7 @@ class InsightsScreen extends Screen {
         StringBuilder mom = new StringBuilder();
         for (int h : a.hids()) {
             if (mom.length() > 0) mom.append('\n');
-            double now = g.hu[h], before = DataLayer.unitsOf(pv.hh[h], a.unitOf(h));
+            double now = a.unitsAt(g, h), before = DataLayer.unitsOf(a.ex.hoursAt(pv, h), a.unitOf(h));
             mom.append(a.hospNameShort(h)).append(' ').append(a.unitNum(now));
             if (pv.shifts > 0) mom.append(' ').append(ltr("(" + (now >= before ? "+" : "\u2212") + a.unitNum(Math.abs(now - before)) + ")"));
         }

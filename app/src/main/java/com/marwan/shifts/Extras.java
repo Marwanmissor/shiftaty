@@ -915,7 +915,7 @@ class Extras {
         PeriodAgg wg = PeriodAgg.of(a, ws, we, td);
         StringBuilder wk = new StringBuilder();
         for (int h : a.hids()) {
-            Attendance at = Attendance.of(wg, h, a.target(h));
+            Attendance at = Attendance.of(a, wg, h);
             if (!at.hasRoster()) continue;
             if (wk.length() > 0) wk.append(" \u00B7 ");
             wk.append(a.hospNameShort(h)).append(' ')
@@ -1045,7 +1045,7 @@ class Extras {
         // (K-7), and a count of what is left is not a figure this app gives (rule 1).
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
         for (int h : a.hids()) {
-            Attendance at = Attendance.of(g, h, a.target(h));
+            Attendance at = Attendance.of(a, g, h);
             TextView nm = a.tv("● " + a.hospName(h), 14, a.hospText(h), true);
             nm.setPadding(0, a.dp(10), 0, 0);
             box.addView(nm);

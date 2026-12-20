@@ -109,7 +109,7 @@ class CalendarScreen extends Screen {
         c.setPadding(dp(14), dp(10), dp(14), dp(12));
         for (int h : a.hids()) {
             if (hf.indexOf(ShiftStore.idChar(h)) >= 0) continue;
-            Attendance at = Attendance.of(g, h, a.target(h));
+            Attendance at = Attendance.of(a, g, h);
             TextView t = a.tv(a.hospName(h) + ": " + DataLayer.wishLine(at), UiKit.T_SMALL, DataLayer.coverageColor(at), true);
             t.setPadding(0, dp(c.getChildCount() == 0 ? 0 : 6), 0, 0);
             c.addView(t);
@@ -136,7 +136,7 @@ class CalendarScreen extends Screen {
         LinearLayout row = null;
         for (int i = 0; i < hs.size(); i++) {
             int h = hs.get(i);
-            Attendance at = Attendance.of(g, h, a.target(h));
+            Attendance at = Attendance.of(a, g, h);
             LinearLayout c = new LinearLayout(a);
             c.setOrientation(LinearLayout.VERTICAL);
             if (UiKit.M.flat) {

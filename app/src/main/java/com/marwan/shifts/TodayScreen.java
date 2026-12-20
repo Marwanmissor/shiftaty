@@ -86,7 +86,7 @@ class TodayScreen extends Screen {
     }
 
     /** One hospital's attendance and coverage for the period on screen: the figures every row here reads. */
-    Attendance attendanceAt(PeriodAgg g, int h) { return Attendance.of(g, h, a.target(h)); }
+    Attendance attendanceAt(PeriodAgg g, int h) { return Attendance.of(a, g, h); }
 
     /**
      * One row per hospital, in the order the app lists them, each answering two separate questions: what he
