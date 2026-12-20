@@ -80,6 +80,38 @@ public class ShiftWidget extends AppWidgetProvider {
         });
     }
 
+    /**
+     * «المغرب ٥:١٩» for the next prayer still ahead today, or the first one tomorrow once the day's are gone. Null
+     * when the times are not cached yet, which is the state before the app has ever fetched them.
+     */
+    static String nextPrayer(Context ctx, SharedPreferences sp) {
+        try {
+            Calendar now = Calendar.getInstance();
+            int min = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+            String[] t = PrayerCache.day(sp, MainActivity.key(now));
+            if (t != null) for (int i = 0; i < t.length && i < 5; i++) {
+                if (t[i] == null || t[i].length() < 4) continue;
+                int p = minutes(t[i]);
+                if (p <= min) continue;
+                return Loc.s(Reminder.prayerName(i)) + " " + Prayer.fmt12(t[i], !Loc.en);
+            }
+            Calendar tm = (Calendar) now.clone();
+            tm.add(Calendar.DAY_OF_MONTH, 1);
+            String[] n = PrayerCache.day(sp, MainActivity.key(tm));
+            if (n == null || n.length == 0 || n[0] == null) return null;
+            return Loc.s(R.string.s244) + " " + Loc.s(Reminder.prayerName(0)) + " " + Prayer.fmt12(n[0], !Loc.en);
+        } catch (Throwable t) { return null; }
+    }
+
+    /** "05:19" as minutes past midnight. */
+    static int minutes(String hhmm) {
+        try {
+            int c = hhmm.indexOf(':');
+            if (c < 0) return -1;
+            return Integer.parseInt(hhmm.substring(0, c).trim()) * 60 + Integer.parseInt(hhmm.substring(c + 1).trim());
+        } catch (Throwable t) { return -1; }
+    }
+
     /** The layout a widget's height asks for: one line a row, the hospital under it, or the large type. */
     static int layoutFor(AppWidgetManager m, int id) {
         Bundle o = m.getAppWidgetOptions(id);
@@ -190,6 +222,12 @@ public class ShiftWidget extends AppWidgetProvider {
         int labelColor = UiKit.contrast(muted, card) >= 4.5 ? muted : txt;
         boolean twoLines = layout != R.layout.widget;
         rv.setInt(R.id.w_bg, "setColorFilter", bg);
+        // the next prayer under the title, so one look answers both questions: the next shift and the next prayer
+        rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
+        String pray = nextPrayer(ctx, sp);
+        rv.setTextColor(R.id.w_prayer, labelColor);
+        rv.setTextViewText(R.id.w_prayer, pray == null ? "" : pray);
+        rv.setViewVisibility(R.id.w_prayer, pray == null ? View.GONE : View.VISIBLE);
         // the app name is not data, but it still has to be readable: the accent fell under 4.5:1 on four light themes
         rv.setTextColor(R.id.w_title, UiKit.contrast(accent, bg) >= 4.5 ? accent : txt);
         for (int i = 0; i < 3; i++) {
@@ -233,7 +271,7 @@ public class ShiftWidget extends AppWidgetProvider {
                 if (shifts.length() > 0) shifts.append(" + ");
                 if (x[0] < ShiftStore.START_MIN.length) {
                     shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ")
-                            .append(clockMin(ShiftStore.START_MIN[x[0]])).append(" - ").append(clockMin(ShiftStore.END_MIN[x[0]]));
+                            .append(ShiftWidget.span(ShiftStore.START_MIN[x[0]], ShiftStore.END_MIN[x[0]]));
                 }
                 hosps.add(Reminder.hname(ctx, sp, x[1]));
             }
@@ -253,6 +291,14 @@ public class ShiftWidget extends AppWidgetProvider {
     static String dayLabel(Calendar c) {
         int wd = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         return MainActivity.DAYS[wd] + " " + MainActivity.ar(c.get(Calendar.DAY_OF_MONTH));
+    }
+
+    /**
+     * The shift's clock in the direction the eye reads. A range written "start - end" in Arabic is laid out from the
+     * right, so the end lands first and «٨م - ٨ص» reads backwards; the arrow points the way the shift runs instead.
+     */
+    static String span(int startMin, int endMin) {
+        return clockMin(startMin) + (Loc.en ? " \u2192 " : " \u2190 ") + clockMin(endMin);
     }
 
     static String join(LinkedHashSet<String> s) {
