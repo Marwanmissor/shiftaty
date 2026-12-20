@@ -49,8 +49,11 @@ final class Attendance {
     int percent() { return hasRoster() ? (int) Math.round(100.0 * Math.min(attended, roster) / roster) : 0; }
 
     /** 1 the roster carries more than the target, 0 exactly the target, -1 fewer. Only asked when a target is set. */
-    /** What the target expects once the leave he has to make up is taken off it. */
-    double expects() { return Math.max(0, target.value() - deducted); }
+    /**
+     * What the target expects. A leave he has to make up does not come off it: the day is still owed, so it stays in
+     * the shortfall - target 17 with a roster of 15 and one deducted leave is two short, not one.
+     */
+    double expects() { return Math.max(0, target.value()); }
 
     int coverage() {
         double d = roster - expects();
