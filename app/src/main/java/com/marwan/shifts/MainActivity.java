@@ -142,6 +142,7 @@ public class MainActivity extends DialogLayer {
         screens = new Screen[]{new TodayScreen(this), new CalendarScreen(this), new InsightsScreen(this), new ToolsScreen(this)};
         boolean undone = undoInterruptedRestore();   // a restore cut off half way is put back first (item 5)
         migrate();
+        TeamStore.cleanLegacyLogos(this);
         swapRemindKeys();            // the two reminder switches were bound to each other's key, once
         migrateTargets(false);       // hospital targets were shifts in old versions, hours now
         migrateRates();              // earnings rates are per shift only from Beta 1
