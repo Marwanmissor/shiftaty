@@ -1,0 +1,87 @@
+package com.marwan.shifts;
+
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.LinearLayout;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import static org.junit.Assert.*;
+
+/**
+ * The finger's room around a small control. The picture keeps its size; the row answers a 48dp area around it, and
+ * two neighbours meet in the middle rather than overlapping.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+public class HitAreaTest {
+
+    static int[] taps = new int[2];
+    static boolean[] touched = new boolean[2];
+
+    static int dp(MainActivity a, int v) {
+        return Math.round(v * a.getResources().getDisplayMetrics().density);
+    }
+
+    static LinearLayout row(MainActivity a, int sizeDp, int gapDp) {
+        int size = dp(a, sizeDp), gap = dp(a, gapDp);
+        LinearLayout r = new LinearLayout(a);
+        r.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        taps = new int[2];
+        touched = new boolean[2];
+        for (int i = 0; i < 2; i++) {
+            final int which = i;
+            View v = new View(a) {
+                @Override public boolean onTouchEvent(MotionEvent e) {
+                    if (e.getActionMasked() == MotionEvent.ACTION_DOWN) touched[which] = true;
+                    return true;
+                }
+            };
+            v.setOnClickListener(x -> taps[which]++);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(size, size);
+            p.setMargins(i == 0 ? 0 : gap, 0, 0, 0);
+            r.addView(v, p);
+        }
+        r.measure(View.MeasureSpec.makeMeasureSpec(dp(a, 400), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(dp(a, 80), View.MeasureSpec.EXACTLY));
+        r.layout(0, 0, dp(a, 400), dp(a, 80));
+        return r;
+    }
+
+    static Hit areas(MainActivity a, LinearLayout r) {
+        Hit.fatFinger(a, r, 48);
+        assertTrue("the row answers a larger area", r.getTouchDelegate() instanceof Hit);
+        return (Hit) r.getTouchDelegate();
+    }
+
+    /** A 34dp chip answers a touch just outside its picture, on the side away from its neighbour. */
+    @Test public void aTouchBesideThePictureStillReachesTheButton() {
+        MainActivity a = Beta1CountingTest.install("0");
+        LinearLayout r = row(a, 34, 40);
+        Hit h = areas(a, r);
+        View first = r.getChildAt(0);
+        int cy = (first.getTop() + first.getBottom()) / 2;
+        int i = -1;
+        for (int q = 0; q < h.size(); q++) if (h.target(q) == first) i = q;
+        assertTrue("the first chip has an area", i >= 0);
+        android.graphics.Rect rc = h.rect(i);
+        assertTrue("the area is taller than the picture", rc.height() > first.getHeight());
+        float x = first.getRight() + 4, y = cy;
+        assertTrue("the touch is outside the picture", x > first.getRight());
+        assertTrue("but inside the finger's area", rc.contains((int) x, (int) y));
+        h.onTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, x, y, 0));
+        assertTrue("the touch outside the picture reached the first chip", touched[0]);
+        assertFalse("and not its neighbour", touched[1]);
+    }
+
+    /** Two chips 5dp apart do not steal each other's touches: their areas meet in the middle. */
+    @Test public void twoNeighboursMeetInTheMiddle() {
+        MainActivity a = Beta1CountingTest.install("0");
+        LinearLayout r = row(a, 34, 5);
+        Hit h = areas(a, r);
+        assertEquals("both chips have an area", 2, h.size());
+        android.graphics.Rect one = h.rect(0), two = h.rect(1);
+        assertTrue("the first area ends where the second begins", one.right <= two.left);
+    }
+}

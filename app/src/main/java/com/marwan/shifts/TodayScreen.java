@@ -247,6 +247,10 @@ class TodayScreen extends Screen {
         chipBtn(r2, Loc.s(R.string.st_leave), stv, ShiftStore.ST_LEAVE, MainActivity.MUTED, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_LEAVE));
         chipBtn(r2, Loc.s(R.string.st_absent), stv, ShiftStore.ST_ABSENT, MainActivity.MUTED, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_ABSENT));
         chips.addView(r2);
+        // the status chips are about 30dp tall, which is a small target for a thumb: each row answers a wider area
+        // around the same chips, and the area is cut off at the row's own edges so the row above keeps its own
+        Hit.fatFinger(a, r1, 48);
+        Hit.fatFinger(a, r2, 48);
         return chips;
     }
 
