@@ -234,6 +234,21 @@ abstract class ExportLayer extends DataLayer {
     // ---------- backup / restore ----------
     static char keyType(String k) { return BackupKeys.type(k); }
     static boolean allowedKey(String k) { return BackupKeys.allowed(k); }
+
+    /**
+     * The hospital a setting belongs to, or -1 when it belongs to none. Only the keys that carry one hospital's own
+     * name, unit, price, arrangement, target, weekly limit, hours or Beta-1 record: a key that merely starts with an
+     * h (hids, hfilt, ht_hours, hp with no digit) names no hospital and is left alone.
+     */
+    static int hospitalKeyId(String k) {
+        if (k == null) return -1;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(?:h|he|hc|hr|hk|hp|htu_|htl_|wlh_|rate_|htype_|hsl_)(\\d{1,2})$").matcher(k);
+        if (m.matches()) return Integer.parseInt(m.group(1));
+        m = java.util.regex.Pattern.compile("^(?:ht_|hs_)(\\d{1,2})_\\d{4}-\\d{2}-\\d{2}$").matcher(k);
+        if (m.matches()) return Integer.parseInt(m.group(1));
+        return -1;
+    }
     static int clampInt(String k, int v) { return BackupKeys.clamp(k, v); }
     /** The whole backup document as JSON text: settings plus the roster. */
     String backupJson() throws Exception { return backupJson(this); }
@@ -482,6 +497,22 @@ abstract class ExportLayer extends DataLayer {
             }
             // a settings write that did not land is a failed restore, not a successful one
             if (!ed.commit()) throw new java.io.IOException("settings were not written");
+            // a file that brings fewer hospitals than the phone holds must not leave the missing ones behind. Their
+            // names, units, prices and targets used to survive the restore, and the next hospital to take that id -
+            // he adds one, he restores again - was born with a stranger's name and a price he never set. Only the
+            // keys of hospitals the file does not name go; every setting of the hospitals it does name stays.
+            if (prefs.containsKey("hids")) {
+                java.util.Set<String> keep = new java.util.HashSet<>();
+                for (String part : String.valueOf(prefs.get("hids")).split(",")) keep.add(part.trim());
+                SharedPreferences.Editor gone = sp.edit();
+                boolean any = false;
+                for (String k : new ArrayList<>(sp.getAll().keySet())) {
+                    int id = hospitalKeyId(k);
+                    if (id < 0 || keep.contains(String.valueOf(id))) continue;
+                    gone.remove(k); any = true;
+                }
+                if (any && !gone.commit()) throw new java.io.IOException("a hospital's old settings were not cleared");
+            }
             // photos from a zip: the current set moves aside and the unpacked one takes its place (no-op for plain JSON)
             RosterPhoto.swapIn(this);
             hidsC = null; migrate();
