@@ -80,8 +80,13 @@ public class InsightsCardTest {
         a.db().putRaw("d_" + a.key(a.today()), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{0, 0, 0, 0}})));
         java.util.Calendar later = (java.util.Calendar) a.today().clone();
         later.add(java.util.Calendar.DAY_OF_MONTH, 1);
-        if (!later.after(a.periodEnd()))
-            a.db().putRaw("d_" + a.key(later), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{1, 0, 0, 0}})));
+        // the period's last day has no tomorrow in it, so the case has to move back rather than pass on nothing:
+        // the future day is put at the period's own end and the day counted as come is the one before today
+        boolean roomAhead = !later.after(a.periodEnd());
+        if (!roomAhead) later = (java.util.Calendar) a.periodEnd().clone();
+        a.db().putRaw("d_" + a.key(later), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{1, 0, 0, 0}})));
+        assertTrue("the fixture put a night on a day that has not come: " + a.key(later),
+                later.after(a.today()));
         Extras.St s = a.ex.stats();
         assertEquals("today's day shift is counted", 1, s.dayC);
         assertEquals("the night still ahead is not", 0, s.nightC);

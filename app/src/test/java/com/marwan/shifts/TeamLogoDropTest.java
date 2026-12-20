@@ -80,4 +80,34 @@ public class TeamLogoDropTest {
         s.deleteTeam(id);
         assertEquals(2, s.teams().size());
     }
+
+    /**
+     * The removed logo feature left filesDir/team/logo_<id>.png on the phone. Nothing reads them any more, and at
+     * the head there was no deletion path at all, so anyone who picked a logo carried an orphan forever.
+     */
+    @Test public void theOrphanedLogoFilesAreDeletedOnce() throws Exception {
+        Context c = context();
+        java.io.File dir = new java.io.File(c.getFilesDir(), "team");
+        dir.mkdirs();
+        java.io.File logo = new java.io.File(dir, "logo_3.png");
+        java.io.FileOutputStream o = new java.io.FileOutputStream(logo);
+        o.write(new byte[]{1, 2, 3});
+        o.close();
+        java.io.File keep = new java.io.File(dir, "notes.txt");
+        java.io.FileOutputStream o2 = new java.io.FileOutputStream(keep);
+        o2.write(new byte[]{4});
+        o2.close();
+
+        TeamStore.cleanLegacyLogos(c);
+        assertFalse("the orphaned picture is gone", logo.exists());
+        assertTrue("anything else in the folder is left alone", keep.exists());
+
+        // a second start must not walk again, and must not delete a file that appeared afterwards
+        java.io.File again = new java.io.File(dir, "logo_4.png");
+        java.io.FileOutputStream o3 = new java.io.FileOutputStream(again);
+        o3.write(new byte[]{5});
+        o3.close();
+        TeamStore.cleanLegacyLogos(c);
+        assertTrue("the cleanup runs once", again.exists());
+    }
 }
