@@ -15,6 +15,20 @@ import org.robolectric.annotation.GraphicsMode;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class StepsShotTest {
 
+    /** The same page at the largest text scale, where a numeral centred at the default can drift. */
+    @Test public void largestTextScale() throws Exception {
+        MainActivity a = ShotTest.open("ar", MainActivity.THEME_LIGHT, false);
+        a.sp.edit().clear().putString("hids", "").putString("lang", "ar")
+                .putInt("theme", MainActivity.THEME_LIGHT).putString("start_style", "steps").commit();
+        a.hidsC = null;
+        a.tab = 0;
+        UiKit.RTL = true;
+        android.content.res.Configuration c = new android.content.res.Configuration(a.getResources().getConfiguration());
+        c.fontScale = 1.3f;
+        a.getResources().updateConfiguration(c, a.getResources().getDisplayMetrics());
+        EmptyStateShotTest.shot(a, "steps-ar-large");
+    }
+
     @Test public void fourPictures() throws Exception {
         for (String lang : new String[]{"ar", "en"}) {
             for (int theme : new int[]{MainActivity.THEME_LIGHT, MainActivity.THEME_DARK}) {

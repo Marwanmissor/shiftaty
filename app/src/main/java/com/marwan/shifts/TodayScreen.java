@@ -162,7 +162,7 @@ class TodayScreen extends Screen {
         hlp.setMarginEnd(dp(4));
         row.addView(hint, hlp);
         TextView moon = f("\u263E", F_TITLE, MainActivity.MUTED, false);
-        moon.setGravity(Gravity.CENTER);
+        UiKit.centreInk(moon);   // one glyph in a fixed box: the same defect as a numeral in a disc
         moon.setContentDescription(Loc.s(R.string.awake_hint));
         moon.setOnClickListener(v -> a.switchTheme(!a.LIGHT));
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(28), dp(28));
