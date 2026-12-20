@@ -453,8 +453,12 @@ abstract class ExportLayer extends DataLayer {
             if (!roster.isEmpty()) { db().replaceAll(roster); dbChanged(); }
             // 3. then the settings. Every setting a backup can carry is replaced; local ones (theme, backup folder, alarms) stay.
             SharedPreferences.Editor ed = sp.edit();
+            // only the keys this file will actually write are cleared. It used to clear every key a backup may carry,
+            // so a key the reader had skipped (a value past its cap, a broken number) lost the value on the phone
+            // without being replaced by anything: he kept a backup and lost a setting by restoring it.
+            java.util.Set<String> written = new java.util.HashSet<>(prefs.keySet());
             for (String k : new ArrayList<>(sp.getAll().keySet()))
-                if (allowedKey(k) && !k.equals("theme") && !k.startsWith("d_") && !k.startsWith("r_") && !k.startsWith("n_")) ed.remove(k);
+                if (written.contains(k) && allowedKey(k) && !k.equals("theme") && !k.startsWith("d_") && !k.startsWith("r_") && !k.startsWith("n_")) ed.remove(k);
             for (java.util.Map.Entry<String, Object> e : prefs.entrySet()) {
                 Object v = e.getValue();
                 if (v instanceof String) ed.putString(e.getKey(), (String) v);

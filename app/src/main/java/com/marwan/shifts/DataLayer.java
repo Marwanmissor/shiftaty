@@ -318,8 +318,13 @@ abstract class DataLayer extends UiKit {
         // before this version, and calling those hospitals a salary would delete the money he had already entered
         // on the upgrade. The general price counts too - a man who set only «سعر الشيفت» and never opened a
         // hospital's own field had every hospital read as a salary, which emptied his whole estimate.
-        if (priceSet("rate_" + p)) return PAY_SHIFT;
-        if (priceSet("rate")) return PAY_SHIFT;
+        if (priceSet("rate_" + p) || priceSet("rate")) {
+            // written down the first time it is inferred: an inferred type that is recomputed on every read changes
+            // under him the moment he edits a price, and a hospital whose id is reused would come back with a
+            // different arrangement than the one he last saw
+            sp.edit().putString("htype_" + p, PAY_SHIFT).apply();
+            return PAY_SHIFT;
+        }
         return PAY_SALARY;
     }
     /** True when a price is actually stored under this key: a number above zero, not a blank or a broken value. */

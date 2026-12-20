@@ -104,7 +104,12 @@ public class TeamStore extends SQLiteOpenHelper {
                 db.execSQL("ALTER TABLE team_v2 RENAME TO team");
                 // the row counter followed the old name: without this the next team added would be given an id that
                 // is already taken and the insert would fail
-                db.execSQL("UPDATE sqlite_sequence SET name='team' WHERE name='team_v2'");
+                // sqlite_sequence exists only once an AUTOINCREMENT table has taken a row: on a database that never
+                // held a team the update would throw and the upgrade would fail on every open
+                Cursor seq = db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'", null);
+                boolean hasSeq = seq.moveToFirst();
+                seq.close();
+                if (hasSeq) db.execSQL("UPDATE sqlite_sequence SET name='team' WHERE name='team_v2'");
                 db.setTransactionSuccessful();
             } finally {
                 db.endTransaction();
