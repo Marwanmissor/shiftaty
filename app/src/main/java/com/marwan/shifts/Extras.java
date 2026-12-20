@@ -591,12 +591,16 @@ class Extras {
         sv.setOnClickListener(v -> {
             SharedPreferences.Editor ed = a.sp.edit();
             String gv = cleanNum(g.getText().toString());
-            if (gv.length() == 0) ed.remove("rate"); else ed.putString("rate", gv);
+            boolean cleared = gv.length() == 0;
+            if (cleared) ed.remove("rate"); else ed.putString("rate", gv);
             for (int h : paid) {
                 String hv = cleanNum(he[h].getText().toString());
-                if (hv.length() == 0) ed.remove("rate_" + h); else ed.putString("rate_" + h, hv);
+                if (hv.length() == 0) { ed.remove("rate_" + h); cleared = true; }
+                else ed.putString("rate_" + h, hv);
             }
             ed.apply();
+            // a price that is gone takes with it any pay type that was only ever inferred from it
+            if (cleared) a.forgetInferredPay();
             if (d[0] != null) d[0].dismiss();
             a.render();
         });
@@ -1034,6 +1038,9 @@ class Extras {
             }
             if (at <= 0) continue;
             n++;
+            // every record, tracks included: a.hids() is every record in the roster, a track among them, and the
+            // line below is one per place and adds its track's own total once - so this fills the array the line
+            // reads, and the place's figure is the hospital's own plus its track's, counted once
             for (int h : a.hids()) tot[h] += x.hcnt[h];
         }
         // a period with no shifts anywhere still has something to say when it holds leave or absence, and nothing at
