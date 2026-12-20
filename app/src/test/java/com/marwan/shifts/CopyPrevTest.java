@@ -133,6 +133,16 @@ public class CopyPrevTest {
         DlgShotsTest.shotDialog(d, "copy-prev-ar");
         List<String> t = LeaveCycleTest.texts(d.getWindow().getDecorView());
         assertTrue("the preview names the shift: " + t, t.contains(a.kindLbl(pairs.get(0).shifts.get(0))));
+        Dlg.dismissAll();
+        // the same preview after dark: a screen of this app has to work in both, and this one is drawn entirely from
+        // the theme's own tokens, so a second picture is the check
+        MainActivity b = ShotTest.open("ar", MainActivity.THEME_DARK, false);
+        b.sp.edit().putString("hids", "0").putString("h0", "مستشفى النور").putInt("htu_0", 12).commit();
+        b.hidsC = null;
+        Calendar ps2 = PeriodCalc.start(b.today(), b.startDay(), b.periodOffset - 1);
+        night(b, nthWeekday(ps2, PeriodCalc.end(ps2), Calendar.TUESDAY, 4));
+        new CopyPrev(b).show();
+        DlgShotsTest.shotDialog(last(), "copy-prev-ar-dark");
     }
 
     /** The most recently shown dialog, which is the preview. */
