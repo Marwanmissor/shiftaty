@@ -169,6 +169,9 @@ class TodayScreen extends Screen {
         mlp.setMarginEnd(dp(2));
         row.addView(moon, mlp);
         row.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(32), dp(32)));
+        // the moon is 28dp and the sun 32dp: the finger gets a 48dp area around each, and the two meet in the middle
+        // of the 2dp between them so neither takes the other's touch
+        Hit.fatFinger(a, row, 48);
         return row;
     }
 

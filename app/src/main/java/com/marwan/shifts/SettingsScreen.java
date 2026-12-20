@@ -644,6 +644,10 @@ class SettingsScreen {
             a.render();
         });
         row.setMinimumHeight(dp(a.tablet() ? 56 : 40));
+        // the camera and the delete are 24dp square, and the row itself answers a tap everywhere else: the finger
+        // gets a 48dp area around each of the two, cut at the midpoint between them and at the row's own edges, so
+        // the row's own tap keeps everything outside them
+        Hit.fatFinger(a, row, 48);
         a.pressFx(row);
         return row;
     }
