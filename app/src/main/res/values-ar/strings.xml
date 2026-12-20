@@ -79,7 +79,6 @@
   <string name="calc_swap_hint">"التبديل مش بيغيّر عدد شيفتات الروستر، فالسطور دي مش بتتحرك"</string>
   <string name="cmp_tap">"اضغط للحاسبة"</string>
   <string name="cmp_title">"مقارنة"</string>
-  <string name="cmp_avg">"متوسط شيفتات الدورة"</string>
   <string name="cmp_top">"أكتر مستشفى"</string>
   <string name="cmp_leave">"إجازات / غياب"</string>
   <string name="k20">"في الروستر"</string>
@@ -262,6 +261,8 @@
   <string name="s99">"اتسترجعت البيانات ✓"</string>
   <string name="s300">"النسخة دي مفيهاش حاجة التطبيق يقدر يسترجعها. مفيش حاجة اتغيرت على تليفونك."</string>
   <string name="s301">" صور"</string>
+  <string name="s302">"شيفتات الدورة دي"</string>
+  <string name="s303">"متوسط على مدى %s دورات"</string>
   <string name="s109">" أيام"</string>
   <string name="s110">"حسب المستشفى"</string>
   <string name="s120">"الرغبات مقابل الروستر الفعلي"</string>
