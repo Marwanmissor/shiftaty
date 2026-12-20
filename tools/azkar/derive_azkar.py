@@ -158,6 +158,6 @@ if __name__ == "__main__":
     main()
 
 # Done, and recorded in docs/azkar-source.md with the counts:
-#  - the empty footnote anchors the Word conversion leaves behind are stripped (strip_anchors);
+#  - the empty footnote anchors the Word conversion leaves behind are stripped in _scrub();
 #  - the three "^" marks are filled from CARET / REF_CARET above, each against the book's own page.
 # What is left in the source and cannot be derived is listed in that document rather than here.
