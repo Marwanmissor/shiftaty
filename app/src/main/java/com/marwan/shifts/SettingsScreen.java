@@ -320,8 +320,10 @@ class SettingsScreen {
         c.addView(rowLine());
 
         final boolean[] pray = {a.sp.getBoolean("prayOn", true)};
-        String city = a.sp.getString(PrayerCache.K_CITY, "");
-        c.addView(sheetRow(Loc.s(R.string.st_row_prayer) + (city.length() > 0 ? " \u00b7 " + city : ""),
+        // no city caption here: nothing in the app ever writes a city preference, so the caption could only ever be
+        // blank, and Today already names the city and the method under the prayer times. If a city setting is ever
+        // wanted, PrayerCache.K_CITY is where it would be stored and this row is where it would be set.
+        c.addView(sheetRow(Loc.s(R.string.st_row_prayer),
                 pray[0] ? Loc.s(R.string.st_at_adhan) : Loc.s(R.string.sb_off),
                 toggle(pray[0], on -> {
                     pray[0] = on;
