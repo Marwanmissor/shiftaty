@@ -31,6 +31,12 @@ public class PerHospitalShotTest {
             d.add(Calendar.DAY_OF_MONTH, 9 + i);
             a.db().putRaw("d_" + a.key(d), ShiftStore.encode(Arrays.asList(new int[][]{{plan[i][0], plan[i][1], 0, 0}})));
         }
+        // the harness keeps the RTL layout direction it was built with whatever the language, so an English picture
+        // has to say so: without this every English render here is really an Arabic layout with English words
+        if ("en".equals(lang)) {
+            UiKit.RTL = false;
+            a.getWindow().getDecorView().setLayoutDirection(android.view.View.LAYOUT_DIRECTION_LTR);
+        }
         a.tab = 2;
         return a;
     }

@@ -673,8 +673,9 @@ final class Glass {
             if (n == 0 || w == 0) return;
             float slot = w / n, bw = slot * 0.56f, top = dp(18), bottom = h - dp(18);
             for (int i = 0; i < n; i++) {
-                // first bar on the right (RTL)
-                float cx = w - (i + 0.5f) * slot;
+                // the axis follows the reading direction: the first week on the right in Arabic, on the left in
+                // English, where a time axis that ran right to left read backwards
+                float cx = UiKit.RTL ? w - (i + 0.5f) * slot : (i + 0.5f) * slot;
                 float bh = (float) (v[i] / max) * (bottom - top) * Math.max(0f, prog);
                 bh = Math.max(bh, v[i] > 0 ? dp(6) * Math.min(1f, Math.max(0f, prog)) : 0);
                 r.set(cx - bw / 2, bottom - bh, cx + bw / 2, bottom);
