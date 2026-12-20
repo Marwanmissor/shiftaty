@@ -630,10 +630,15 @@ class TodayScreen extends Screen {
         plp.topMargin = dp(10);
         panel.setLayoutParams(plp);
 
-        panel.addView(heroRow(g, 58, ""));
-        TextView split = f(splitLine(g), F_MICRO, MainActivity.MUTED, false);
-        split.setPadding(0, dp(6), 0, 0);
-        panel.addView(split, new LinearLayout.LayoutParams(-1, -2));
+        if (a.hids().isEmpty()) {
+            // nothing to count yet: the panel says so and offers the add, instead of drawing an empty hospital row
+            panel.addView(noHospitalBlock());
+        } else {
+            panel.addView(heroRow(g, 58, ""));
+            TextView split = f(splitLine(g), F_MICRO, MainActivity.MUTED, false);
+            split.setPadding(0, dp(6), 0, 0);
+            panel.addView(split, new LinearLayout.LayoutParams(-1, -2));
+        }
 
         panel.addView(hair());
         panel.addView(prayerStrip(td));

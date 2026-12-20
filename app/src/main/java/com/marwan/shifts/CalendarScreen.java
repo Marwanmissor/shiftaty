@@ -34,7 +34,8 @@ class CalendarScreen extends Screen {
         if (!a.reqMode) {
             View pat = patternCard(td, ps);
             if (pat != null) root.addView(pat);
-            root.addView(balanceRow(td));
+            // with no hospital there is no balance to draw: the month says what is missing and offers the add
+            root.addView(a.hospitals().isEmpty() ? noHospitalBlock() : balanceRow(td));
         } else {
             View plan = wishesPlan(ps, pe, td);
             if (plan != null) root.addView(plan);

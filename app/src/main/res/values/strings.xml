@@ -586,7 +586,6 @@
   <string name="roster_hosp_few">"%1$s hospitals"</string>
   <string name="roster_hosp_many">"%1$s hospitals"</string>
   <string name="sb_hospitals">"Hospitals"</string>
-  <string name="sb_add">"Add"</string>
   <string name="sb_palette">"Colour of the selected hospital in the roster"</string>
   <string name="tools_sec_app">"The app"</string>
   <string name="tools_sec_backup">"Backup and look"</string>
@@ -613,4 +612,7 @@
     <string name="s296">"%s, now %s"</string>
     <string name="s298">"one day"</string>
     <string name="s299">" &amp; "</string>
+  <string name="no_hosp_title">No hospital yet</string>
+  <string name="no_hosp_sub">Add your hospital and its shift system, and everything is counted for it alone.</string>
+  <string name="no_hosp_add">Add hospital</string>
 </resources>

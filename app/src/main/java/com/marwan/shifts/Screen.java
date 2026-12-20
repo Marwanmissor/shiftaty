@@ -19,6 +19,26 @@ abstract class Screen {
 
     int dp(int v) { return Glass.dp(v); }
 
+    /**
+     * No hospital at all. A fresh install starts here now, so the block says what is missing in one line and carries
+     * the one control that fixes it, the same button on Day, on Calendar and in Settings. It is never an empty card
+     * that leaves him looking for a way in.
+     */
+    View noHospitalBlock() {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(2), dp(2), dp(2), dp(2));
+        TextView t = a.tv(Loc.s(R.string.no_hosp_title), UiKit.T_TITLE, MainActivity.TXT, true);
+        t.setTypeface(Fonts.title());
+        c.addView(t);
+        TextView sub = a.tv(Loc.s(R.string.no_hosp_sub), UiKit.T_MICRO, MainActivity.MUTED, false);
+        sub.setPadding(0, dp(4), 0, dp(12));
+        Loc.direction(sub);
+        c.addView(sub);
+        c.addView(a.addHospitalButton(), new LinearLayout.LayoutParams(-1, -2));
+        return c;
+    }
+
     LinearLayout.LayoutParams lp(int w, int h, int top) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
         p.topMargin = dp(top);

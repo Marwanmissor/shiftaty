@@ -62,9 +62,10 @@ abstract class DataLayer extends UiKit {
     }
     static List<Integer> allHids(SharedPreferences sp) {
         List<Integer> r = new ArrayList<>();
-        for (String x : sp.getString("hids", "0").split(","))
+        for (String x : sp.getString("hids", "").split(","))
             if (x.length() == 1 && ShiftStore.idOf(x.charAt(0)) >= 0 && !r.contains(ShiftStore.idOf(x.charAt(0)))) r.add(ShiftStore.idOf(x.charAt(0)));
-        if (r.isEmpty()) r.add(0);
+        // no fallback record: an install with no hospital is a real state now, and inventing record 0 here is what
+        // put "Hospital 1" in front of a man who had never entered one. Every caller answers the empty list itself.
         return r;
     }
     /** Hospitals a roster may hold (the owner's decision, item 6). It is about hospitals, never about the target. */
@@ -232,11 +233,18 @@ abstract class DataLayer extends UiKit {
     void migrate() {
         if (sp.contains("hids")) return;
         SharedPreferences.Editor e = sp.edit();
-        if (sp.getAll().size() > 0) {
+        // A fresh install starts with no hospital at all: he may work at one government hospital only, and a
+        // hospital he did not enter is a hospital the app invented. An install that already holds saved days,
+        // notes or hospital names is an upgrade from a version that kept two by default, and those are his data,
+        // so they stay exactly as they were.
+        boolean hadData = false;
+        for (String k : sp.getAll().keySet())
+            if (k.startsWith("d_") || k.startsWith("n_") || k.equals("h0") || k.equals("h1")) { hadData = true; break; }
+        if (hadData) {
             e.putString("hids", "0,1");
             e.putInt("hc0", PALETTE[0]).putInt("hc1", PALETTE[1]);
         } else {
-            e.putString("hids", "0").putString("h0", "").putInt("hc0", PALETTE[0]);
+            e.putString("hids", "");
         }
         e.apply();
     }

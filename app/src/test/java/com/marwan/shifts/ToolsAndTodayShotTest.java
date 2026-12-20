@@ -101,6 +101,27 @@ public class ToolsAndTodayShotTest {
         }
     }
 
+    /**
+     * A fresh install with no hospital at all: what Day and Calendar show before he adds his first one. Same activity
+     * as every other render, with the hospital list emptied, which is the state a clean install now starts in.
+     */
+    @Test public void emptyDay() throws Exception {
+        for (String lang : new String[]{"ar", "en"}) {
+            MainActivity a = PerHospitalShotTest.seeded(lang);
+            a.sp.edit().putString("hids", "").remove("h0").remove("h1").commit();
+            a.hidsC = null;
+            prayers(a);
+            a.tab = 0;
+            EmptyStateShotTest.shot(a, "empty-day-" + lang);
+            MainActivity b = PerHospitalShotTest.seeded(lang);
+            b.sp.edit().putString("hids", "").remove("h0").remove("h1").commit();
+            b.hidsC = null;
+            prayers(b);
+            b.tab = 1;
+            EmptyStateShotTest.shot(b, "empty-cal-" + lang);
+        }
+    }
+
     /** The proposal, drawn over the real screen: the same link the counter has, twice more beside it. */
     @Test public void proposal() throws Exception {
         for (String lang : new String[]{"ar", "en"}) {
