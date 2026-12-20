@@ -12,49 +12,56 @@ class ToolsScreen extends Screen {
     @Override void build(LinearLayout root) {
         root.addView(header(Loc.s(R.string.s280), Loc.s(R.string.k83),
                 iconBtnGlyph(Glyphs.GEAR, Loc.s(R.string.k76), v -> a.openSettings())));
-        int delay = 0;
+        delay = 0;
         // the sheet's module grid: each pair of tools sits under its module's eyebrow, «CALC // 01», so the page
         // reads as numbered modules instead of one long list. Every tool that was here is still here, in its module.
-        root.addView(eyebrow(R.string.s281, 1));
-        delay = row(root, delay, tile(Glyphs.CYCLE,Loc.s(R.string.k84),Loc.s(R.string.k85), UiKit.ACC, () -> a.qk.patternDialog()),
+        section(root, R.string.s281, 1, tile(Glyphs.CYCLE,Loc.s(R.string.k84),Loc.s(R.string.k85), UiKit.ACC, () -> a.qk.patternDialog()),
                   tile(Glyphs.COPY,Loc.s(R.string.k86),Loc.s(R.string.k87), UiKit.ACC, () -> a.ex.copyDialog()));
-        root.addView(eyebrow(R.string.tools_s2, 2));
-        delay = row(root, delay, tile(Glyphs.COMPARE,Loc.s(R.string.k88),Loc.s(R.string.k89), UiKit.ACC, () -> a.ex.compareDialog()),
+        section(root, R.string.tools_s2, 2, tile(Glyphs.COMPARE,Loc.s(R.string.k88),Loc.s(R.string.k89), UiKit.ACC, () -> a.ex.compareDialog()),
                   tile(Glyphs.SWAP,Loc.s(R.string.k90),Loc.s(R.string.k91), UiKit.ACC, () -> a.ex.swapsDialog()));
-        root.addView(eyebrow(R.string.s282, 3));
-        delay = row(root, delay, tile(Glyphs.WALLET,Loc.s(R.string.k92),Loc.s(R.string.k93), UiKit.ACC, () -> a.ex.earningsDialog()),
+        section(root, R.string.s282, 3, tile(Glyphs.WALLET,Loc.s(R.string.k92),Loc.s(R.string.k93), UiKit.ACC, () -> a.ex.earningsDialog()),
                   tile(Glyphs.UMBRELLA,Loc.s(R.string.k94),Loc.s(R.string.k95), UiKit.ACC, () -> a.ex.leaveDialog()));
-        root.addView(eyebrow(R.string.s283, 4));
-        delay = row(root, delay, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), UiKit.ACC, () -> a.ex.reportPdf()),
+        section(root, R.string.s283, 4, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), UiKit.ACC, () -> a.ex.reportPdf()),
                   tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), UiKit.ACC, () -> a.ex.storyDialog()));
-        root.addView(eyebrow(R.string.tools_s5, 5));
-        delay = row(root, delay, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), UiKit.ACC, () -> a.exportDialog()),
+        section(root, R.string.tools_s5, 5, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), UiKit.ACC, () -> a.exportDialog()),
                   tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), UiKit.ACC, () -> a.ex.icsExport()));
         // the QR and the settings gear are not a share section: this one is the app itself
-        root.addView(eyebrow(R.string.tools_sec_app, 6));
-        delay = row(root, delay, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), UiKit.ACC, () -> new ShareApp(a).open()),
+        section(root, R.string.tools_sec_app, 6, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), UiKit.ACC, () -> new ShareApp(a).open()),
                   tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), UiKit.ACC, () -> a.openSettings()));
-        root.addView(eyebrow(R.string.tools_sec_backup, 7));
-        row(root, delay, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), UiKit.ACC, () -> a.backup()),
+        section(root, R.string.tools_sec_backup, 7, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), UiKit.ACC, () -> a.backup()),
                   tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), UiKit.ACC, () -> a.ex.themeDialog()));
-        root.addView(eyebrow(R.string.tools_s8, 8));
         // the team roster is the module's only tool now: «أدوات زيادة» is gone, so its tile takes the full width
-        View team = tile(Glyphs.TEAM,Loc.s(R.string.tools_team),Loc.s(R.string.tools_team_sub), UiKit.ACC, () -> new TeamScreen(a).open());
-        LinearLayout.LayoutParams teamLp = new LinearLayout.LayoutParams(-1, -2);
-        teamLp.setMargins(dp(4), dp(4), dp(4), dp(4));
-        root.addView(team, teamLp);
-        if (a.curAnim) Glass.enter(team, delay);
-        root.addView(eyebrow(R.string.tools_sec_quran, 9));
-        delay = row(root, delay, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), UiKit.ACC, () -> new QuranReader(a).open()),
-                  tile(Glyphs.DOC,Loc.s(R.string.tools_azkar),Loc.s(R.string.tools_azkar_sub), UiKit.ACC, () -> new AzkarReader(a).open()));
-        // the counter is the third tile of the module and sits on its own line, full width: a row of two would
-        // leave a hole where the fourth tile is not
-        View tasbih = tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), UiKit.ACC, () -> new Tasbih(a).open());
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
-        tp.setMargins(dp(4), dp(4), dp(4), dp(4));
-        root.addView(tasbih, tp);
-        if (a.curAnim) Glass.enter(tasbih, delay);
+        section(root, R.string.tools_s8, 8, tile(Glyphs.TEAM,Loc.s(R.string.tools_team),Loc.s(R.string.tools_team_sub), UiKit.ACC, () -> new TeamScreen(a).open()));
+        section(root, R.string.tools_sec_quran, 9, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), UiKit.ACC, () -> new QuranReader(a).open()),
+                  tile(Glyphs.DOC,Loc.s(R.string.tools_azkar),Loc.s(R.string.tools_azkar_sub), UiKit.ACC, () -> new AzkarReader(a).open()),
+                  tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), UiKit.ACC, () -> new Tasbih(a).open()));
         root.addView(lastBackupCard());
+    }
+
+    private int delay;
+
+    /**
+     * One module: its eyebrow and its tiles, and nothing at all when it has no tile to show. A heading over an empty
+     * space reads as something hidden that failed to load, which is worse than no heading: the module takes its
+     * eyebrow with it. A module with one tile gives it the full width; two or three sit two to a row.
+     */
+    void section(LinearLayout root, int name, int n, View... tiles) {
+        java.util.List<View> live = new java.util.ArrayList<>();
+        for (View t : tiles) if (t != null) live.add(t);
+        if (live.isEmpty()) return;
+        root.addView(eyebrow(name, n));
+        for (int i = 0; i < live.size(); i += 2) {
+            if (i + 1 < live.size()) {
+                delay = row(root, delay, live.get(i), live.get(i + 1));
+                continue;
+            }
+            View one = live.get(i);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            root.addView(one, lp);
+            if (a.curAnim) Glass.enter(one, delay);
+            delay += 110;
+        }
     }
 
     /** The sheet's module eyebrow: the module's own name, then the module's number, over the pair it introduces. */

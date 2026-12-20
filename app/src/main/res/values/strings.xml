@@ -578,8 +578,8 @@
     <string name="track_special">Private</string>
     <string name="tools_s8">Team</string>
     <string name="tools_s5">Export</string>
-    <string name="tools_team">روستر إشراف</string>
-    <string name="tools_team_sub">جدول فريقك وتوزيع الشيفتات</string>
+    <string name="tools_team">Team roster</string>
+    <string name="tools_team_sub">Your team\'s schedule and shift split</string>
   <string name="stat_of">"%1$s of %2$s"</string>
   <string name="roster_hosp_1">"%1$s hospital"</string>
   <string name="roster_hosp_2">"%1$s hospitals"</string>
