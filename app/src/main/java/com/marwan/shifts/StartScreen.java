@@ -20,7 +20,11 @@ class StartScreen extends Screen {
 
     @Override void build(LinearLayout root) {
         root.addView(head());
-        root.addView(a.tv(Loc.s(R.string.start_headline), UiKit.T_DISPLAY, MainActivity.TXT, true), top(dp(22)));
+        // the group from the headline to the action sits in the middle of what the head leaves, so the empty space
+        // reads as air above and below it. When the content is taller than the screen both weights collapse and the
+        // page stays top-aligned and scrolls, which is what a small screen needs.
+        root.addView(new View(a), new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(a.tv(Loc.s(R.string.start_headline), UiKit.T_DISPLAY, MainActivity.TXT, true), top(dp(4)));
         TextView sub = a.tv(Loc.s(R.string.start_sub), UiKit.T_BODY, MainActivity.MUTED, false);
         sub.setPadding(0, dp(8), 0, 0);
         root.addView(sub);
