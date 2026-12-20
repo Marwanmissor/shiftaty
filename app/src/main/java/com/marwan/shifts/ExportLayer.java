@@ -470,7 +470,7 @@ abstract class ExportLayer extends DataLayer {
             if (!langBefore.equals(sp.getString("lang", "device"))) { recreate(); return; }
             render();
             String done = Loc.s(com.marwan.shifts.R.string.s99);
-            if (!adjusted.isEmpty()) done += "\n\n" + Loc.f(com.marwan.shifts.R.string.s291, adjusted.size())
+            if (!adjusted.isEmpty()) done += "\n\n" + Loc.s(com.marwan.shifts.R.string.s291)
                     + "\n" + adjustmentLines(adjusted);
             new Dlg.Builder(this).setMessage(done).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         } catch (Throwable ignored) {}
@@ -482,12 +482,25 @@ abstract class ExportLayer extends DataLayer {
         if (cut < 0) return row;
         String k = row.substring(0, cut).trim(), rest = row.substring(cut + 1).trim();
         String what;
-        if (k.startsWith("hr")) what = Loc.f(com.marwan.shifts.R.string.s292, k.substring(2));
-        else if (k.startsWith("hp")) what = Loc.f(com.marwan.shifts.R.string.s293, k.substring(2));
-        else if (k.startsWith("htu_")) what = Loc.f(com.marwan.shifts.R.string.s294, k.substring(4));
+        if (k.startsWith("hr")) what = Loc.f(com.marwan.shifts.R.string.s292, digits(k.substring(2)));
+        else if (k.startsWith("hp")) what = Loc.f(com.marwan.shifts.R.string.s293, digits(k.substring(2)));
+        else if (k.startsWith("htu_")) what = Loc.f(com.marwan.shifts.R.string.s294, digits(k.substring(4)));
         else if (k.equals("lasthosp")) what = Loc.s(com.marwan.shifts.R.string.s295);
         else what = k;
-        return what + ": " + rest.replace("->", "←");
+        // the numbers go through the same digits as every other number in the app: Arabic-Indic in Arabic
+        String[] parts = rest.split("->");
+        String nums = rest.replace("->", "←");
+        if (parts.length == 2) {
+            try {
+                nums = digits(parts[0].trim()) + " ← " + digits(parts[1].trim());
+            } catch (Throwable ignored) { }
+        }
+        return what + ": " + nums;
+    }
+
+    /** A number as the app prints numbers, without throwing on anything that is not one. */
+    static String digits(String n) {
+        try { return Loc.num(Integer.parseInt(n.trim())); } catch (Throwable t) { return n; }
     }
 
     static String adjustmentLines(java.util.List<String> adjusted) {
