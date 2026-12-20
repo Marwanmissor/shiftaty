@@ -70,7 +70,11 @@ class TodayScreen extends Screen {
     }
 
     void chipBtn(LinearLayout row, String t, int stv, int bit, int on, final Runnable tap) {
-        boolean sel = (stv & bit) != 0;
+        chipBtn(row, t, (stv & bit) != 0, on, tap);
+    }
+
+    /** A chip whose selected state is stated, for «في الميعاد»: on time is the absence of a mark, not a bit. */
+    void chipBtn(LinearLayout row, String t, boolean sel, int on, final Runnable tap) {
         // the label sits on a fill of its own colour, so it takes the ink that reads on that fill in either theme
         TextView ch = a.tv(t, UiKit.T_SMALL, sel ? UiKit.inkOnSolid(on) : MainActivity.TXT, sel);
         ch.setGravity(Gravity.CENTER);
@@ -242,11 +246,14 @@ class TodayScreen extends Screen {
         chips.setOrientation(LinearLayout.VERTICAL);
         chips.setPadding(0, dp(4), 0, 0);
         LinearLayout r1 = new LinearLayout(a);
+        // «في الميعاد» comes first and is lit when nothing is marked, because on time is the absence of a mark: the
+        // same five answers, reading the same, as the notification that asks him at the shift's start
+        chipBtn(r1, Loc.s(R.string.ask_ontime), stv == 0, MainActivity.GREEN, () -> a.qk.clearStatus(day, key, s[0], s[1]));
         chipBtn(r1, Loc.s(R.string.st_early), stv, ShiftStore.ST_EARLY, MainActivity.GREEN, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_EARLY));
         chipBtn(r1, Loc.s(R.string.st_late), stv, ShiftStore.ST_LATE, MainActivity.AMBER, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_LATE));
-        chipBtn(r1, Loc.s(R.string.st_deduct), stv, ShiftStore.ST_DEDUCT, MainActivity.MUTED, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_DEDUCT));
         chips.addView(r1);
         LinearLayout r2 = new LinearLayout(a);
+        chipBtn(r2, Loc.s(R.string.st_deduct), stv, ShiftStore.ST_DEDUCT, MainActivity.MUTED, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_DEDUCT));
         chipBtn(r2, Loc.s(R.string.st_leave), stv, ShiftStore.ST_LEAVE, MainActivity.MUTED, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_LEAVE));
         chipBtn(r2, Loc.s(R.string.st_absent), stv, ShiftStore.ST_ABSENT, MainActivity.MUTED, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_ABSENT));
         chips.addView(r2);

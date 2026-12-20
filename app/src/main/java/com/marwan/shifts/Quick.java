@@ -35,6 +35,23 @@ class Quick {
         return p;
     }
 
+    /**
+     * «في الميعاد»: the answer that clears every mark, written the same way the notification's on-time action writes
+     * it. The five answers read the same in the notification and on the screen, and they leave the same row.
+     */
+    void clearStatus(Calendar d, String k, int kind, int hosp) {
+        List<int[]> l = a.shiftsOnL("d_", k);
+        for (int i = 0; i < l.size(); i++) {
+            int[] x = l.get(i);
+            if (x[0] != kind || x[1] != hosp) continue;
+            if ((x.length > 2 ? x[2] : 0) == 0) return;   // already on time: nothing to write
+            l.set(i, new int[]{kind, hosp, 0, x.length > 3 ? x[3] : -1});
+            a.saveShifts(k, l);
+            a.render();
+            return;
+        }
+    }
+
     void toggleStatus(Calendar d, String k, int kind, int hosp, int bit) {
         List<int[]> l = a.shiftsOnL("d_", k);
         for (int i = 0; i < l.size(); i++) {
