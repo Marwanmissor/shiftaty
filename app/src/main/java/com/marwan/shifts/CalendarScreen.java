@@ -46,46 +46,7 @@ class CalendarScreen extends Screen {
         // one control that ends the state.
         if (a.hospitals().isEmpty()) return;
 
-        LinearLayout cal = a.card(0);
-        cal.setPadding(dp(8), dp(12), dp(8), dp(10));
-        LinearLayout hdr = new LinearLayout(a);
-        for (int i = 0; i < 7; i++) {
-            // the sheet names the days in full over the grid; the single letters stay on the glass themes, which
-            // were drawn with them
-            TextView t = UiKit.M.flat
-                ? a.tv(UiKit.DAYS[i], UiKit.T_MICRO, i == 6 ? MainActivity.AMBER_TXT : MainActivity.MUTED, true)
-                : a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? MainActivity.AMBER_TXT : MainActivity.MUTED, true);
-            t.setMaxLines(1);
-            // a weekday name is never cut: it gives up a point of size instead, the way a hospital name does
-            if (android.os.Build.VERSION.SDK_INT >= 26)
-                t.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-            t.setGravity(Gravity.CENTER);
-            // the same margins the day cells use, or the weekday row and the grid sit on two different grids
-            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
-            hp.setMargins(dp(2), dp(2), dp(2), dp(6));
-            hdr.addView(t, hp);
-        }
-        cal.addView(hdr);
-        int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        List<Calendar> days = new ArrayList<>();
-        Calendar cc = DataLayer.dayCursor(ps), lastDay = DataLayer.dayCursor(pe);
-        while (!cc.after(lastDay)) { days.add((Calendar) cc.clone()); cc.add(Calendar.DAY_OF_MONTH, 1); }
-        int idx = -lead, rowN = 0;
-        while (idx < days.size()) {
-            LinearLayout row = new LinearLayout(a);
-            for (int col = 0; col < 7; col++, idx++) {
-                if (idx < 0 || idx >= days.size()) row.addView(new View(a), cellLp());
-                else {
-                    View cell = cell(days.get(idx), td);
-                    row.addView(cell, cellLp());
-                    // a wave of pop-ins from the first cell
-                    if (a.curAnim) Glass.pop(cell, 120 + rowN * 45 + col * 28);
-                }
-            }
-            cal.addView(row);
-            rowN++;
-        }
-        root.addView(cal);
+        root.addView(monthCard(ps, pe, td));
         root.addView(marksKey());
         // «انسخ روستر الشهر اللي فات» sits on the calendar itself, where the roster is, not only behind the tools tile
         // - but not on the first run's roster step, which draws this same calendar and has no last month to copy
@@ -516,6 +477,55 @@ class CalendarScreen extends Screen {
     float fontScale() { return Math.max(1f, a.getResources().getConfiguration().fontScale); }
 
     /**
+     * The month grid: the weekday row over a cell per day, with the geometry, colours and type scale the calendar
+     * screen draws. The copy preview draws this same card instead of a grid of its own, so a preview cannot look like
+     * a different app.
+     */
+    LinearLayout monthCard(Calendar ps, Calendar pe, Calendar td) {
+    LinearLayout cal = a.card(0);
+    cal.setPadding(dp(8), dp(12), dp(8), dp(10));
+    LinearLayout hdr = new LinearLayout(a);
+    for (int i = 0; i < 7; i++) {
+        // the sheet names the days in full over the grid; the single letters stay on the glass themes, which
+        // were drawn with them
+        TextView t = UiKit.M.flat
+            ? a.tv(UiKit.DAYS[i], UiKit.T_MICRO, i == 6 ? MainActivity.AMBER_TXT : MainActivity.MUTED, true)
+            : a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? MainActivity.AMBER_TXT : MainActivity.MUTED, true);
+        t.setMaxLines(1);
+        // a weekday name is never cut: it gives up a point of size instead, the way a hospital name does
+        if (android.os.Build.VERSION.SDK_INT >= 26)
+            t.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        t.setGravity(Gravity.CENTER);
+        // the same margins the day cells use, or the weekday row and the grid sit on two different grids
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
+        hp.setMargins(dp(2), dp(2), dp(2), dp(6));
+        hdr.addView(t, hp);
+    }
+    cal.addView(hdr);
+    int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+    List<Calendar> days = new ArrayList<>();
+    Calendar cc = DataLayer.dayCursor(ps), lastDay = DataLayer.dayCursor(pe);
+    while (!cc.after(lastDay)) { days.add((Calendar) cc.clone()); cc.add(Calendar.DAY_OF_MONTH, 1); }
+    int idx = -lead, rowN = 0;
+    while (idx < days.size()) {
+        LinearLayout row = new LinearLayout(a);
+        for (int col = 0; col < 7; col++, idx++) {
+            if (idx < 0 || idx >= days.size()) row.addView(new View(a), cellLp());
+            else {
+                View cell = cell(days.get(idx), td);
+                row.addView(cell, cellLp());
+                // a wave of pop-ins from the first cell
+                // a preview opens already built: the pop-in wave is the screen arriving, not a month being previewed
+                if (a.curAnim && pv == null) Glass.pop(cell, 120 + rowN * 45 + col * 28);
+            }
+        }
+        cal.addView(row);
+        rowN++;
+    }
+    return cal;
+    }
+
+    /**
      * What the marks in the cells mean, one line under the grid: the same five states the day sheet offers, each in
      * its own colour, so a reader who was not told can read the month without tapping it.
      */
@@ -530,6 +540,15 @@ class CalendarScreen extends Screen {
         return row;
     }
 
+    // ---- preview mode: the same month, drawn from a roster that has not been saved yet -------------------------
+    /** Day key to the shifts it would take, or null when the screen is drawing the real roster. */
+    java.util.Map<String, java.util.List<int[]>> pv;
+    /** The days he has tapped out of the preview. */
+    java.util.Set<String> pvOut;
+    /** Redraws the preview after a tap. */
+    Runnable pvRedraw;
+    boolean previewing() { return pv != null; }
+
     LinearLayout.LayoutParams cellLp() {
         // 56 dp holds the number and the code at the default size only: the cell grows with the system font (B-5)
         float fs = fontScale();
@@ -540,7 +559,9 @@ class CalendarScreen extends Screen {
 
     View cell(Calendar d, Calendar td) {
         final String k = MainActivity.key(d);
-        List<int[]> l = new ArrayList<>(a.shiftsOn(k));
+        // in a preview the cell shows what the day would take, not what it holds: same cell, different source
+        List<int[]> l = new ArrayList<>(pv == null ? a.shiftsOn(k)
+                : (pv.get(k) == null ? java.util.Collections.<int[]>emptyList() : pv.get(k)));
         Collections.sort(l, (x, y) -> Integer.compare(x[1], y[1]));
         boolean hidAny = false;
         String hf = a.sp.getString("hfilt", "");
@@ -577,7 +598,7 @@ class CalendarScreen extends Screen {
             c.addView(dn1);
             // a day with no record is blank on the sheet: printing «Off» under it says he is off on a day nothing
             // has been written for, which is a different claim. A real Off day still shows its own code below.
-            if (l.isEmpty() && !a.reqMode && !hidAny && !UiKit.M.flat) c.addView(a.cellText(Loc.s(R.string.s13), 11, MainActivity.al(0xCC, MainActivity.MUTED), false));
+            if (l.isEmpty() && pv == null && !a.reqMode && !hidAny && !UiKit.M.flat) c.addView(a.cellText(Loc.s(R.string.s13), 11, MainActivity.al(0xCC, MainActivity.MUTED), false));
             if (!l.isEmpty()) {
                 int[] x = l.get(0);
                 // the code carries the shift's own colour on the sheet, not white on the hospital's colour
@@ -658,10 +679,17 @@ class CalendarScreen extends Screen {
         c.setContentDescription(desc.toString());
         final Calendar dd = (Calendar) d.clone();
         a.cellViews.put(k, c);
+        if (pv != null && pvOut.contains(k)) c.setAlpha(0.45f);
         c.setOnClickListener(v -> {
+            if (pv != null) {
+                if (!pvOut.remove(k)) pvOut.add(k);
+                if (pvRedraw != null) pvRedraw.run();
+                return;
+            }
             if (a.selMode) { if (!a.selected.remove(k)) a.selected.add(k); a.render(); } else a.dayDialog(dd);
         });
         c.setOnLongClickListener(v -> {
+            if (pv != null) return false;
             if (a.selMode) return false;
             a.selMode = true; a.selected.clear(); a.selected.add(k);
             v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
