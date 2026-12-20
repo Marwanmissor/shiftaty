@@ -350,6 +350,8 @@
   <string name="copy_prev_title">"روستر الشهر ده من الشهر اللي فات"</string>
   <string name="copy_prev_cancel">"إلغاء"</string>
   <string name="copy_prev_from">"من روستر %1$s"</string>
+  <string name="copy_prev_pick">"اختار مستشفى الأول"</string>
+  <string name="copy_prev_none">"مفيش أيام مختارة"</string>
   <string name="copy_prev_count">"هينزل %1$s"</string>
   <string name="copy_prev_head">"ده اللي هينزل على الشهر ده، بنفس يوم الأسبوع. دوس على أي يوم تشيله قبل ما تحفظ."</string>
   <string name="s199">"الإحصائيات"</string>
