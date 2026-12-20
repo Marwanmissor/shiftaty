@@ -1060,6 +1060,14 @@ class SettingsScreen {
             tr.addView(p, a.weight());
         }
         tc.addView(tr);
+        // the reason in words: a monthly salary means no shift price and no place in the estimate, which is the
+        // question he asked when the exclusion was added
+        if (!a.paidPerShift(h)) {
+            TextView why = txt(Loc.s(R.string.htype_salary_note), 11, UiKit.MUTED, false);
+            why.setPadding(dp(2), dp(4), dp(2), 0);
+            Loc.direction(why);
+            tc.addView(why);
+        }
         // saved when he leaves the box or presses done, not on every keystroke. A value that is not a count yet (half
         // typed, or a stray letter) is not saved as no target: the box says so and the saved target stays what it was
         final String[] shownTarget = {es.getText().toString()};

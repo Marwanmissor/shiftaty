@@ -605,7 +605,8 @@
   <string name="earn_none_paid">"مفيش مستشفى على أجر بالشيفت، فمفيش مبلغ يتقدر."</string>
   <string name="earn_gov_out">"%1$s: تكليف، مرتب شهري، مش داخل في الحساب."</string>
   <string name="earn_rule">"الحساب: شيفتات كل مستشفى تعاقد × سعر شيفته."</string>
-  <string name="htype_row">"طريقة الأجر"</string>
+    <string name="htype_salary_note">"مرتّبه شهري، فمفيش سعر شيفت ليه ومش داخل في التقدير."</string>
+<string name="htype_row">"طريقة الأجر"</string>
   <string name="htype_gov">"تكليف (مرتب شهري)"</string>
   <string name="htype_priv">"تعاقد (سعر شيفت)"</string>
     <string name="s287">قاعدة بيانات الروستر اتضررت ومقدرناش نقراها. الملف الأصلي اتحفظ زي ما هو في:</string>
