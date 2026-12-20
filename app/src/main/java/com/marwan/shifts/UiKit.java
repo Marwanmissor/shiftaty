@@ -45,6 +45,8 @@ abstract class UiKit extends Activity {
     /** Board tokens: the second surface, a matte accent, its wash and the ink that reads on it (no neon anywhere). */
     static int S2 = 0xFF141618, ACC = 0xFF6FA9A1, ACC_SOFT = 0x1F6FA9A1, ACC_INK = 0xFFA6D0C9,
             INK2 = 0xFFC6CACD, ON_ACC = 0xFF06100E;
+    /** The same colours, moved only as far as they need to read as text on this theme's background. */
+    static int AMBER_TXT = 0xFFFFB020, GREEN_TXT = 0xFF39FF88, ACC_TXT = 0xFF00F0FF;
     static int BG = 0xFF070B14, CARD = 0xFF0E1626, CYAN = 0xFF00F0FF, MAG = 0xFFFF2BD6, AUR3 = 0xFF7C5CFF,
             TXT = 0xFFE6F1FF, MUTED = 0xFF7A8BA8, LINE = 0xFF1B2A44, FROST = 0xFFFFFFFF, DEEP = 0xFF0A1220, HDR = 0xFF16233A, GREEN = 0xFF39FF88, AMBER = 0xFFFFB020;
     static boolean LIGHT = false;
@@ -566,6 +568,11 @@ abstract class UiKit extends Activity {
         CUR = t;
         AMOLED = th.amoled;
         RTL = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        // ink only: a status colour drawn as a label is text, and amber on every light theme was 3.07:1 while
+        // green was 3.94:1. The fills keep the colour the theme was drawn with.
+        AMBER_TXT = readable(AMBER, BG, TXT, 4.5);
+        GREEN_TXT = readable(GREEN, BG, TXT, 4.5);
+        ACC_TXT = readable(ACC, BG, TXT, 4.5);
         ST_COL[0] = GREEN; ST_COL[1] = AMBER; ST_COL[2] = LIGHT ? 0xFFC2403F : 0xFFD9605E;
         ST_COL[3] = MAG; ST_COL[4] = LIGHT ? 0xFF6B7280 : 0xFF9AA3B2;
         // the settings board's own tokens, derived from the theme so nothing is hardcoded per screen
@@ -573,6 +580,11 @@ abstract class UiKit extends Activity {
         INK2 = blend(TXT, MUTED, 0.3f);
         if (th.acc != 0) { ACC = th.acc; ACC_SOFT = th.accSoft; ACC_INK = th.accInk; ON_ACC = th.onAcc; }
         else { ACC = CYAN; ACC_SOFT = al(th.light ? 0x14 : 0x1C, ACC); ACC_INK = th.accInk; ON_ACC = th.onAcc; }
+        // the accent is settled now, so the ink that depends on it is measured against the colour it is drawn on
+        ACC_TXT = readable(ACC, BG, TXT, 4.5);
+        ACC_INK = readable(ACC_INK, BG, TXT, 4.5);
+        // ON_ACC is deliberately left as the theme drew it: making it pass on theme 13 turns a white label into a
+        // dark one on a coloured chip, which changes the look rather than fixing the reading. That is his call.
     }
     /** Palette colours for the theme chooser swatches. */
     static int[] previewOf(int t) {
@@ -580,6 +592,21 @@ abstract class UiKit extends Activity {
         int[] x = th.dynamic ? (th.light ? MONET_FALLBACK[1] : MONET_FALLBACK[0]) : th.pal;
         return new int[]{x[0], x[2], x[3], x[4]};
     }
+    /**
+     * The colour it was, moved toward the theme's ink in the smallest step that reads as text on this background.
+     * A status colour used as a label is text, and amber on a light theme was 3.07:1. Mixing toward the theme's own
+     * ink keeps the hue and the theme's character instead of swapping in a hand-tuned hex. Fills never use this.
+     */
+    static int readable(int c, int bg, int ink, double min) {
+        if (contrast(c, bg) >= min) return c;
+        int out = c;
+        for (int i = 1; i <= 20; i++) {
+            out = blend(c, ink, i / 20f);
+            if (contrast(out, bg) >= min) return out;
+        }
+        return out;
+    }
+
     static int blend(int a, int b, float t) {
         return Color.rgb(Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t), Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t), Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
     }

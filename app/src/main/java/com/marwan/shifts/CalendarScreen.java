@@ -47,8 +47,8 @@ class CalendarScreen extends Screen {
             // the sheet names the days in full over the grid; the single letters stay on the glass themes, which
             // were drawn with them
             TextView t = UiKit.M.flat
-                ? a.tv(UiKit.DAYS[i], UiKit.T_MICRO, i == 6 ? MainActivity.AMBER : MainActivity.MUTED, true)
-                : a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? MainActivity.AMBER : MainActivity.MUTED, true);
+                ? a.tv(UiKit.DAYS[i], UiKit.T_MICRO, i == 6 ? MainActivity.AMBER_TXT : MainActivity.MUTED, true)
+                : a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? MainActivity.AMBER_TXT : MainActivity.MUTED, true);
             t.setMaxLines(1);
             // a weekday name is never cut: it gives up a point of size instead, the way a hospital name does
             if (android.os.Build.VERSION.SDK_INT >= 26)

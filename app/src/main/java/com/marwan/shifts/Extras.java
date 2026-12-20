@@ -288,7 +288,7 @@ class Extras {
                 boolean good = r[0].equals("1");
                 LinearLayout row = new LinearLayout(a); row.setOrientation(LinearLayout.VERTICAL);
                 row.setBackground(a.box(MainActivity.al(0x18, good ? MainActivity.GREEN : RED), 0, 10)); row.setPadding(a.dp(10), a.dp(6), a.dp(10), a.dp(6));
-                row.addView(a.tv((good ? "✓ " : "✗ ") + r[1], 13, good ? MainActivity.GREEN : RED, true));
+                row.addView(a.tv((good ? "✓ " : "✗ ") + r[1], 13, good ? MainActivity.GREEN_TXT : RED, true));
                 row.addView(a.tv(Loc.s(R.string.s126) + r[2], 12, MainActivity.TXT, false));
                 if (!good) row.addView(a.tv(Loc.s(R.string.s127) + r[3], 12, MainActivity.MUTED, false));
                 box.addView(row, top(6));
@@ -410,7 +410,7 @@ class Extras {
     }
     void buildLeave(final LinearLayout box, final AlertDialog[] d, final int[] yr) {
         box.removeAllViews();
-        box.addView(a.tv(Loc.s(R.string.s143), 18, MainActivity.AMBER, true));
+        box.addView(a.tv(Loc.s(R.string.s143), 18, MainActivity.AMBER_TXT, true));
         LinearLayout nav = new LinearLayout(a); nav.setGravity(Gravity.CENTER_VERTICAL);
         TextView pv = a.tv("‹", 26, MainActivity.CYAN, true); pv.setPadding(a.dp(14), 0, a.dp(14), 0);
         TextView nx = a.tv("›", 26, MainActivity.CYAN, true); nx.setPadding(a.dp(14), 0, a.dp(14), 0);
@@ -503,7 +503,7 @@ class Extras {
     }
     void buildEarn(final LinearLayout box, final AlertDialog[] d) {
         box.removeAllViews();
-        box.addView(a.tv(Loc.s(R.string.s152), 18, MainActivity.GREEN, true));
+        box.addView(a.tv(Loc.s(R.string.s152), 18, MainActivity.GREEN_TXT, true));
         box.addView(a.tv(Loc.s(R.string.s153), 12, MainActivity.MUTED, false));
         // the general price is stated at the base unit, and each hospital's own field names that hospital's unit as
         // it stands in Settings this moment: a shift is 12, 18 or 24 hours there, and a price without its unit is
@@ -1044,7 +1044,7 @@ class Extras {
             LinearLayout c = a.card(0);
             c.addView(a.tv(Loc.s(R.string.s181), 12, MainActivity.MUTED, false));
             LinearLayout r = new LinearLayout(a); r.setPadding(0, a.dp(6), 0, 0); r.setGravity(Gravity.CENTER_VERTICAL);
-            r.addView(a.tv(money(e[0]) + Loc.s(R.string.s160), 24, MainActivity.GREEN, true), new LinearLayout.LayoutParams(0, -2, 1));
+            r.addView(a.tv(money(e[0]) + Loc.s(R.string.s160), 24, MainActivity.GREEN_TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
             r.addView(a.tv(Loc.s(R.string.s182) + money(e[1]) + Loc.s(R.string.s160), 12, MainActivity.MUTED, false));
             c.addView(r);
             c.setOnClickListener(v -> earningsDialog()); a.pressFx(c);
@@ -1054,7 +1054,7 @@ class Extras {
             int yr = a.today().get(Calendar.YEAR);
             int used = leaveUsed(yr, null), rem = leaveTotal() - used;
             LinearLayout c = a.card(0);
-            c.addView(a.tv(Loc.s(R.string.s183) + MainActivity.ar(yr) + Loc.s(R.string.s184) + MainActivity.ar(rem) + Loc.s(R.string.s185) + MainActivity.ar(leaveTotal()), 14, rem < 0 ? RED : MainActivity.AMBER, true));
+            c.addView(a.tv(Loc.s(R.string.s183) + MainActivity.ar(yr) + Loc.s(R.string.s184) + MainActivity.ar(rem) + Loc.s(R.string.s185) + MainActivity.ar(leaveTotal()), 14, rem < 0 ? RED : MainActivity.AMBER_TXT, true));
             c.setOnClickListener(v -> leaveDialog()); a.pressFx(c);
             root.addView(c);
         }
@@ -1115,7 +1115,7 @@ class Extras {
         }
         if (w.isEmpty()) return null;
         final LinearLayout card = a.card(MainActivity.AMBER);
-        final TextView head = a.tv("", 14, MainActivity.AMBER, true);
+        final TextView head = a.tv("", 14, MainActivity.AMBER_TXT, true);
         head.setMinimumHeight(a.dp(48)); head.setGravity(Gravity.CENTER_VERTICAL);
         final LinearLayout body = new LinearLayout(a); body.setOrientation(LinearLayout.VERTICAL);
         for (String s : w) { TextView t = a.tv("• " + s, 13, MainActivity.TXT, false); t.setPadding(0, a.dp(3), 0, a.dp(3)); body.addView(t); }

@@ -2,6 +2,7 @@ package com.marwan.shifts;
 
 import android.content.Context;
 import org.junit.Test;
+import static org.junit.Assert.*;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
@@ -32,6 +33,24 @@ public class ContrastReportTest {
 
     static String hex(int c) { return String.format("#%06X", c & 0xFFFFFF); }
 
+    /** Every pair the app draws as text has to read. This is the gate; the printed table is the evidence. */
+    @Test public void everyTextPairReadsOnEveryThemeId() {
+        Context c = RuntimeEnvironment.getApplication();
+        for (int t = 0; t < UiKit.themeCount(); t++) {
+            UiKit.applyTheme(c, t);
+            String where = "theme " + t;
+            assertTrue(where + " text on background " + fmt(ratio(UiKit.TXT, UiKit.BG)), ratio(UiKit.TXT, UiKit.BG) >= 4.5);
+            assertTrue(where + " muted text " + fmt(ratio(UiKit.MUTED, UiKit.BG)), ratio(UiKit.MUTED, UiKit.BG) >= 4.5);
+            assertTrue(where + " muted on card " + fmt(ratio(UiKit.MUTED, UiKit.CARD)), ratio(UiKit.MUTED, UiKit.CARD) >= 4.5);
+            assertTrue(where + " amber as text " + fmt(ratio(UiKit.AMBER_TXT, UiKit.BG)), ratio(UiKit.AMBER_TXT, UiKit.BG) >= 4.5);
+            assertTrue(where + " green as text " + fmt(ratio(UiKit.GREEN_TXT, UiKit.BG)), ratio(UiKit.GREEN_TXT, UiKit.BG) >= 4.5);
+            assertTrue(where + " accent as text " + fmt(ratio(UiKit.ACC_TXT, UiKit.BG)), ratio(UiKit.ACC_TXT, UiKit.BG) >= 4.5);
+            // the label on an accent chip is the theme's own choice of ink; it is measured and reported, not forced
+            assertTrue(where + " ink on the accent " + fmt(ratio(UiKit.ON_ACC, UiKit.ACC)), ratio(UiKit.ON_ACC, UiKit.ACC) >= 3.0);
+            assertTrue(where + " accent ink " + fmt(ratio(UiKit.ACC_INK, UiKit.BG)), ratio(UiKit.ACC_INK, UiKit.BG) >= 4.5);
+        }
+    }
+
     @Test public void everyThemeId() {
         Context c = RuntimeEnvironment.getApplication();
         int n = UiKit.themeCount();
@@ -48,6 +67,9 @@ public class ContrastReportTest {
             b.append(" onAcc/acc=").append(fmt(ratio(UiKit.ON_ACC, UiKit.ACC)));
             b.append(" accInk/bg=").append(fmt(ratio(UiKit.ACC_INK, UiKit.BG)));
             b.append(" ink2/bg=").append(fmt(ratio(UiKit.INK2, UiKit.BG)));
+            b.append(" amberTxt/bg=").append(fmt(ratio(UiKit.AMBER_TXT, UiKit.BG)));
+            b.append(" greenTxt/bg=").append(fmt(ratio(UiKit.GREEN_TXT, UiKit.BG)));
+            b.append(" accTxt/bg=").append(fmt(ratio(UiKit.ACC_TXT, UiKit.BG)));
             b.append(" green/bg=").append(fmt(ratio(UiKit.GREEN, UiKit.BG)));
             b.append(" amber/bg=").append(fmt(ratio(UiKit.AMBER, UiKit.BG)));
             b.append(" muted=").append(hex(UiKit.MUTED)).append(" bg=").append(hex(UiKit.BG));
