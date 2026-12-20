@@ -59,4 +59,24 @@ public class InsightsCardTest {
         for (TextView v : t) if (String.valueOf(v.getText()).contains("AC / BC")) found = true;
         assertTrue("the four counts are still printed, in the attendance card", found);
     }
+
+    /**
+     * A rostered day still ahead is not a shift he worked. The type counts took every rostered shift in the period,
+     * so a month he had only partly lived through already showed the whole month's types.
+     */
+    @Test public void aDayStillAheadIsNotCountedAsWorked() {
+        MainActivity a = Beta1CountingTest.install("0");
+        a.sp.edit().putInt("htu_0", 12).commit();
+        java.util.Calendar c = (java.util.Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new ArrayList<int[]>()); c.add(java.util.Calendar.DAY_OF_MONTH, 1); }
+        // today, which has come, and a day after today, which has not
+        a.db().putRaw("d_" + a.key(a.today()), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{0, 0, 0, 0}})));
+        java.util.Calendar later = (java.util.Calendar) a.today().clone();
+        later.add(java.util.Calendar.DAY_OF_MONTH, 1);
+        if (!later.after(a.periodEnd()))
+            a.db().putRaw("d_" + a.key(later), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{1, 0, 0, 0}})));
+        Extras.St s = a.ex.stats();
+        assertEquals("today's day shift is counted", 1, s.dayC);
+        assertEquals("the night still ahead is not", 0, s.nightC);
+    }
 }
