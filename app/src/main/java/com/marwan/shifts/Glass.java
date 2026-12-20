@@ -71,7 +71,14 @@ final class Glass {
 
     /** Rise-and-settle entrance used for cards and rows. */
     static void enter(View v, int delay) {
-        final float a0 = v.getAlpha();
+        // Entering twice must still bring the view in. MainActivity.render() brings every direct child of a page root
+        // in after the screen has built it, and a screen that also brings one of its own children in ended up
+        // animating that child twice: the second call read back the zero the first had just written and animated the
+        // tile to nothing. It kept its full size and kept taking taps, and drew no pixels - the blank «Team // 08»
+        // tile and the blank tasbih tile on the beta build. So: restart the animation, and never target nothing.
+        v.animate().cancel();
+        float a0 = v.getAlpha();
+        if (a0 <= 0f) a0 = 1f;
         v.setAlpha(0f); v.setTranslationY(dp(28)); v.setScaleX(0.95f); v.setScaleY(0.95f);
         v.animate().alpha(a0).translationY(0).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(620).setInterpolator(SPRING).withLayer().start();
     }
