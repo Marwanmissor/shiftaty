@@ -15,7 +15,7 @@ import java.util.ArrayList;
 final class Dlg {
     private Dlg() {}
 
-    private static final ArrayList<WeakReference<AlertDialog>> open = new ArrayList<>();
+    private static final ArrayList<WeakReference<android.app.Dialog>> open = new ArrayList<>();
 
     /** An AlertDialog.Builder that remembers the dialog it showed. Everything else is the framework's. */
     static final class Builder extends AlertDialog.Builder {
@@ -30,11 +30,24 @@ final class Dlg {
         }
     }
 
+    /**
+     * Remembers a dialog opened without Dlg.Builder: the bottom sheets (UiKit.styled, UiKit.styledZoom) and the
+     * photo viewer build their own Dialog subclass and never passed through Builder.show, so the lock's cover used
+     * to come up behind a sheet that stayed on top of it, showing the roster he had just locked.
+     */
+    static <T extends android.app.Dialog> T track(T d) {
+        synchronized (open) {
+            prune();
+            open.add(new WeakReference<android.app.Dialog>(d));
+        }
+        return d;
+    }
+
     /** Closes every dialog this app opened and is still showing. Used by the lock before it covers the app. */
     static void dismissAll() {
         synchronized (open) {
-            for (WeakReference<AlertDialog> r : new ArrayList<>(open)) {
-                AlertDialog d = r.get();
+            for (WeakReference<android.app.Dialog> r : new ArrayList<>(open)) {
+                android.app.Dialog d = r.get();
                 if (d == null) continue;
                 try { if (d.isShowing()) d.dismiss(); } catch (Throwable ignored) {}
             }
@@ -44,8 +57,8 @@ final class Dlg {
 
     /** Drops the dialogs that are gone. removeIf is API 24 and the app runs on 21, so the loop is written out. */
     private static void prune() {
-        for (java.util.Iterator<WeakReference<AlertDialog>> it = open.iterator(); it.hasNext(); ) {
-            AlertDialog d = it.next().get();
+        for (java.util.Iterator<WeakReference<android.app.Dialog>> it = open.iterator(); it.hasNext(); ) {
+            android.app.Dialog d = it.next().get();
             if (d == null || !d.isShowing()) it.remove();
         }
     }

@@ -933,6 +933,7 @@ abstract class UiKit extends Activity {
         dlg.setView(dsv);
         dlg.content = dsv; dlg.ck = key;
         dlg.create();
+        Dlg.track(dlg);
         dlg.getWindow().setBackgroundDrawable(new ColorDrawable(0x00000000));
         final View dv = dsv;
         dv.setAlpha(0f);
@@ -968,6 +969,7 @@ abstract class UiKit extends Activity {
         dlg.setView(dsv);
         dlg.content = dsv;
         dlg.create();
+        Dlg.track(dlg);        // the lock closes what it knows about, and a sheet is a window of its own
         Window w = dlg.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(0x00000000));
         w.setGravity(Gravity.BOTTOM);

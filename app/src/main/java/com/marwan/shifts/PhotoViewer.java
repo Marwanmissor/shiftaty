@@ -29,7 +29,7 @@ final class PhotoViewer {
             Toast.makeText(a, Loc.s(R.string.photo_save_failed), Toast.LENGTH_SHORT).show();
             return;
         }
-        final Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        final Dialog d = Dlg.track(new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen));
         // a full-screen photo covers the tab bar, so hide it while open and restore it when the viewer closes
         if (a.tabBar != null) a.tabBar.setVisibility(View.GONE);
         d.setOnDismissListener(x -> { if (a.tabBar != null && !a.settingsOpen) a.tabBar.setVisibility(View.VISIBLE); });
