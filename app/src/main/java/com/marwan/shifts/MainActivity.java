@@ -105,6 +105,17 @@ public class MainActivity extends DialogLayer {
                 .setNegativeButton(Loc.s(R.string.s215), (dd, w0) -> { RosterDb.reset(); recreate(); }).show();
             return;
         }
+        // a database that came back corrupt was moved aside, not deleted: say so before he starts wondering
+        // where his roster went, and offer the restore instead of a silent empty month
+        String keptDb = RosterDb.corruptionPath(this);
+        if (keptDb != null) {
+            new AlertDialog.Builder(this).setCancelable(false)
+                .setMessage(Loc.s(R.string.s287) + "\n" + (keptDb.isEmpty() ? Loc.s(R.string.s290) : keptDb))
+                .setPositiveButton(Loc.s(R.string.s288), (dd, w0) -> {
+                    RosterDb.clearCorruption(this); tab = TAB_TOOLS; recreate();
+                })
+                .setNegativeButton(Loc.s(R.string.s289), (dd, w0) -> RosterDb.clearCorruption(this)).show();
+        }
         cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
         applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));

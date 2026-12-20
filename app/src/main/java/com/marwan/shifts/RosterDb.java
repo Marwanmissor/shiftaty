@@ -4,8 +4,10 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
+import android.database.DatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,6 +21,7 @@ import java.util.Map;
  */
 final class RosterDb extends SQLiteOpenHelper {
     private static RosterDb inst;
+    private final Context ctx;
     private static final String DAY_RE = "\\d{4}-\\d{2}-\\d{2}";
 
     /** Set when the one-time migration from SharedPreferences failed. The old data is untouched in that case
@@ -51,7 +54,64 @@ final class RosterDb extends SQLiteOpenHelper {
         return inst;
     }
 
-    private RosterDb(Context c) { super(c, "roster.db", null, DB_VERSION); }
+    /** The framework's own handler deletes a corrupt database. This one moves it aside and records where,
+     *  then lets the framework open a fresh one, so the app still runs and nothing is lost. */
+    private static final class KeepCorrupt implements DatabaseErrorHandler {
+        private final Context c;
+        KeepCorrupt(Context c) { this.c = c.getApplicationContext(); }
+        @Override public void onCorruption(SQLiteDatabase db) {
+            try { db.close(); } catch (Throwable ignored) {}
+            keepCorruptDatabase(c);
+        }
+    }
+
+    private RosterDb(Context c) {
+        super(c, "roster.db", null, DB_VERSION, new KeepCorrupt(c));
+        ctx = c.getApplicationContext();
+    }
+
+    /** Where the database was moved when it came back corrupt, and when. Kept in prefs so a later launch still
+     *  knows, and so the screen can tell him instead of starting on an empty roster in silence. */
+    static final String K_CORRUPT_PATH = "rosterCorruptPath";
+    static final String K_CORRUPT_AT = "rosterCorruptAt";
+
+    static String corruptionPath(Context c) {
+        try { return c.getSharedPreferences("shifts", Context.MODE_PRIVATE).getString(K_CORRUPT_PATH, null); }
+        catch (Throwable t) { return null; }
+    }
+
+    static void clearCorruption(Context c) {
+        try {
+            c.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
+                .remove(K_CORRUPT_PATH).remove(K_CORRUPT_AT).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    /** Moves the corrupt file aside and records where it went. Returns the kept file, or null if it could not
+     *  be moved (a database the system will not let us rename stays where it is, and the flag says so). */
+    static File keepCorruptDatabase(Context c) {
+        File base = c.getDatabasePath("roster.db");
+        File dir = base.getParentFile();
+        if (dir != null && !dir.exists()) dir.mkdirs();
+        String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)
+            .format(new java.util.Date());
+        File keep = new File(dir, "roster-corrupt-" + stamp + ".db");
+        for (int n = 1; keep.exists(); n++) keep = new File(dir, "roster-corrupt-" + stamp + "-" + n + ".db");
+        boolean moved = base.exists() && base.renameTo(keep);
+        // the write-ahead log and its index belong to the same database: they travel with it
+        if (moved) {
+            for (String suffix : new String[]{"-wal", "-shm"}) {
+                File extra = new File(dir, base.getName() + suffix);
+                if (extra.exists()) extra.renameTo(new File(dir, keep.getName() + suffix));
+            }
+        }
+        try {
+            c.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
+                .putString(K_CORRUPT_PATH, moved ? keep.getAbsolutePath() : "")
+                .putLong(K_CORRUPT_AT, System.currentTimeMillis()).apply();
+        } catch (Throwable ignored) {}
+        return moved ? keep : null;
+    }
 
     /** Schema version. Bump it and add one additive step in upgradeTo() for every future schema change. */
     static final int DB_VERSION = 5;

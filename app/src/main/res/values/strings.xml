@@ -591,4 +591,8 @@
   <string name="htype_row">"How it pays"</string>
   <string name="htype_gov">"Assigned (monthly salary)"</string>
   <string name="htype_priv">"Contract (per shift)"</string>
+    <string name="s287">قاعدة بيانات الروستر اتضررت ومقدرناش نقراها. الملف الأصلي اتحفظ زي ما هو في:</string>
+    <string name="s288">افتح النسخ الاحتياطي</string>
+    <string name="s289">تمام</string>
+    <string name="s290">الملف اتقفل مكانه ومقدرناش ننقله. التطبيق فتح على روستر فاضي.</string>
 </resources>
