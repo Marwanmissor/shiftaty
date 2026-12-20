@@ -2,6 +2,8 @@ package com.marwan.shifts;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.view.View;
+import android.widget.TextView;
 
 /**
  * Locale plumbing. Every user-facing string lives in res/values/strings.xml (English, the default)
@@ -30,6 +32,23 @@ final class Loc {
         try { en = !r.getBoolean(R.bool.is_arabic); } catch (Exception e) { en = true; }
         try { rtl = r.getConfiguration().getLayoutDirection() == android.view.View.LAYOUT_DIRECTION_RTL; } catch (Exception e) { rtl = !en; }
         loadArrays();
+    }
+
+    /**
+     * A line that opens with the warning sign. Arabic reads right to left, and left to itself the platform draws the
+     * sign on the far side of the line, so the warning looks like the last thing said instead of the first. The
+     * invisible right-to-left marks either side of the sign keep it at the head of an Arabic line and change
+     * nothing in English.
+     */
+    static String warn(String s) { return (rtl ? "\u200F\u26a0\u200F " : "\u26a0 ") + s; }
+
+    /**
+     * Lays a line out in the language's own direction. The warning line needs it: a sign at the head of a mixed
+     * line otherwise falls to the far end, which in Arabic reads as if the warning came after the words.
+     */
+    static void direction(TextView v) {
+        if (v == null) return;
+        v.setTextDirection(rtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
     }
 
     /**

@@ -138,6 +138,28 @@ public class PerHospitalShotTest {
 
     @Test public void trackEnglish() throws Exception { withTrack("en", "track-en"); }
 
+    /** One day carrying a D and an X: they overlap, so the calendar marks the day and the Today row says why. */
+    static void clash(String lang, String name, int tab) throws Exception {
+        MainActivity a = seeded(lang);
+        Calendar d = (Calendar) a.periodStart().clone();
+        d.add(Calendar.DAY_OF_MONTH, 15);
+        a.db().putRaw("d_" + a.key(d), ShiftStore.encode(Arrays.asList(
+                new int[][]{{0, 0, 0, 0}, {2, 0, 0, 0}})));
+        // and the same pair on today, for the Today row
+        a.db().putRaw("d_" + a.key(a.today()), ShiftStore.encode(Arrays.asList(
+                new int[][]{{0, 0, 0, 0}, {2, 0, 0, 0}})));
+        a.tab = tab;
+        EmptyStateShotTest.shot(a, name);
+    }
+
+    @Test public void clashCalendarArabic() throws Exception { clash("ar", "clash-cal-ar", 1); }
+
+    @Test public void clashCalendarEnglish() throws Exception { clash("en", "clash-cal-en", 1); }
+
+    @Test public void clashTodayArabic() throws Exception { clash("ar", "clash-today-ar", 0); }
+
+    @Test public void clashTodayEnglish() throws Exception { clash("en", "clash-today-en", 0); }
+
     @Test public void calendarArabic() throws Exception { calendar("ar", "dir-ar"); }
 
     @Test public void calendarEnglish() throws Exception { calendar("en", "dir-en"); }
