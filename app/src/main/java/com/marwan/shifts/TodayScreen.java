@@ -635,6 +635,14 @@ class TodayScreen extends Screen {
                 panel.addView(hair());
                 panel.addView(shiftBlock(sh, td, td));
             }
+            // two shifts that overlap in real time are still saved - the roster is what the hospital sent - but the
+            // row says so instead of leaving him to work out that a D and an X cannot both be worked
+            if (a.clashOn(MainActivity.key(td))) {
+                TextView warn = f(Loc.warn(Loc.s(R.string.tc_clash)), F_MICRO, MainActivity.AMBER_TXT, true);
+                warn.setPadding(0, dp(5), 0, 0);
+                Loc.direction(warn);
+                panel.addView(warn);
+            }
         }
         root.addView(panel);
 

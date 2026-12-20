@@ -508,7 +508,8 @@ class CalendarScreen extends Screen {
         if (hf.length() > 0) for (int q = l.size() - 1; q >= 0; q--) if (!MainActivity.off(l.get(q)[0]) && hf.indexOf(ShiftStore.idChar(l.get(q)[1])) >= 0) { l.remove(q); hidAny = true; }
         boolean isToday = k.equals(MainActivity.key(td));
         boolean clash = a.clashOn(k);
-        String dn = (clash ? "\u26a0 " : "") + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH));
+        String dn = clash ? Loc.warn(MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)))
+                : MainActivity.ar(d.get(Calendar.DAY_OF_MONTH));
         boolean sel = a.selected.contains(k);
         boolean past = d.before(td) && !isToday;
         int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
@@ -532,7 +533,9 @@ class CalendarScreen extends Screen {
             }
             c.setBackground(bg);
             c.setPadding(dp(1), dp(7), dp(1), dp(2));
-            c.addView(a.cellText(dn, 17, ink, true));
+            TextView dn1 = a.cellText(dn, 17, ink, true);
+            if (clash) Loc.direction(dn1);
+            c.addView(dn1);
             // a day with no record is blank on the sheet: printing «Off» under it says he is off on a day nothing
             // has been written for, which is a different claim. A real Off day still shows its own code below.
             if (l.isEmpty() && !a.reqMode && !hidAny && !UiKit.M.flat) c.addView(a.cellText(Loc.s(R.string.s13), 11, MainActivity.al(0xCC, MainActivity.MUTED), false));
@@ -555,6 +558,7 @@ class CalendarScreen extends Screen {
             // and two codes are set at sizes that add up inside it, instead of splitting the height by weight and
             // letting the second code spill out of the cell
             TextView num = a.cellText(dn, 13, isToday ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.TXT, true);
+            if (clash) Loc.direction(num);
             c.addView(num, new LinearLayout.LayoutParams(-1, -2));
             int shown2 = Math.min(2, l.size()), more = l.size() - shown2;
             // the codes sit side by side rather than stacked: two stacked lines of type do not fit a cell that is

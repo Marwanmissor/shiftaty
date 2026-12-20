@@ -196,8 +196,9 @@ abstract class DialogLayer extends ExportLayer {
         // the row itself must span the sheet, or the weighted date is squeezed to the close's leftovers
         box.addView(hd, new LinearLayout.LayoutParams(-1, -2));
         if (clashOn(k)) {
-            TextView cw = tv("\u26a0 " + Loc.s(R.string.clash), 13, 0xFFFF5470, true);
+            TextView cw = tv(Loc.warn(Loc.s(R.string.clash)), 13, 0xFFFF5470, true);
             cw.setPadding(0, dp(6), 0, dp(2));
+            Loc.direction(cw);
             box.addView(cw);
         }
         if (undoSnap != null && k.equals(undoDay) && android.os.SystemClock.uptimeMillis() - undoAt < 5000) {

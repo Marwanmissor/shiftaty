@@ -430,6 +430,7 @@
   <string name="sb_unnamed_n">"مستشفى %1$s"</string>
   <string name="tc_today">"شيفتك النهاردة"</string>
   <string name="tc_off">"أجازة النهاردة"</string>
+  <string name="tc_clash">"شيفتين متداخلين في اليوم ده"</string>
   <string name="unit_shift_1">"شيفت"</string>
   <string name="unit_shift_2">"شيفتين"</string>
   <string name="unit_shift_few">"شيفتات"</string>
