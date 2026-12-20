@@ -75,6 +75,19 @@ public class HitAreaTest {
         assertFalse("and not its neighbour", touched[1]);
     }
 
+    /** And the platform consults it: a touch in the padding, dispatched to the row, reaches the chip. */
+    @Test public void theRowItselfSendsThePaddingTouchToTheChip() {
+        MainActivity a = Beta1CountingTest.install("0");
+        LinearLayout r = row(a, 34, 40);
+        areas(a, r);
+        View first = r.getChildAt(0);
+        int cy = (first.getTop() + first.getBottom()) / 2;
+        float x = first.getRight() + 4;
+        r.dispatchTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, x, cy, 0));
+        assertTrue("the row handed the touch to the chip beside it", touched[0]);
+        assertFalse("and not to the other one", touched[1]);
+    }
+
     /** Two chips 5dp apart do not steal each other's touches: their areas meet in the middle. */
     @Test public void twoNeighboursMeetInTheMiddle() {
         MainActivity a = Beta1CountingTest.install("0");
