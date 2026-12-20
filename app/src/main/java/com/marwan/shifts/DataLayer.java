@@ -205,6 +205,12 @@ abstract class DataLayer extends UiKit {
             if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) before.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], -1)));
         for (int[] s : shiftsOn(k))
             if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) today.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], 0)));
+        // two shifts on the same day: the roster can ask for a morning A and a night N that do not touch, and it
+        // can also ask for a D and an X, which do. Only the night running in from yesterday was checked before, so
+        // a day that carried two overlapping shifts of its own was never flagged.
+        for (int i = 0; i < today.size(); i++)
+            for (int j = i + 1; j < today.size(); j++)
+                if (today.get(i)[0] < today.get(j)[1] && today.get(j)[0] < today.get(i)[1]) return true;
         for (long[] a : before)
             for (long[] b : today)
                 if (a[0] < b[1] && b[0] < a[1]) return true;

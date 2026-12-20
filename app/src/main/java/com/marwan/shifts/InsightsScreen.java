@@ -108,7 +108,9 @@ class InsightsScreen extends Screen {
         // the roster at each hospital in its own shift units, beside last period's: hours across hospitals were
         // the only figure that used to fit here, and hours are no longer shown (decision 1)
         StringBuilder mom = new StringBuilder();
-        for (int h : a.hids()) {
+        // per place, not per record: unitsAt() already adds a hospital's tracks, so walking every record printed the
+        // hospital once and its track again with the same shifts counted twice
+        for (int h : a.hospitals()) {
             if (mom.length() > 0) mom.append('\n');
             double now = a.unitsAt(g, h), before = DataLayer.unitsOf(a.ex.hoursAt(pv, h), a.unitOf(h));
             mom.append(a.hospNameShort(h)).append(' ').append(a.unitNum(now));

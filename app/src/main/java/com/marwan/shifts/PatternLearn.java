@@ -77,9 +77,13 @@ final class PatternLearn {
         return key(c);
     }
 
-    /** Number of days from a to b (b - a). */
+    /**
+     * Number of days from a to b (b - a), counted on the local date in UTC. Dividing the difference in millis by a
+     * day is not the number of days across a clock change: the day the clock moves is 23 or 25 hours long, so a gap
+     * that crossed it came out one short or one long, and the learner read the wrong distance between two shifts.
+     */
     static int daysBetween(String a, String b) {
-        return (int) ((cal(b).getTimeInMillis() - cal(a).getTimeInMillis()) / 86400000L);
+        return TodayScreen.dayIndex(cal(b)) - TodayScreen.dayIndex(cal(a));
     }
 
     /** The window the learner reads: the three calendar months before the month being filled. */
