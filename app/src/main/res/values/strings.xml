@@ -608,4 +608,6 @@
     <string name="s294">"Unit of hospital %s"</string>
     <string name="s295">"Last hospital opened"</string>
     <string name="s296">"%s, now %s"</string>
+    <string name="s298">"one day"</string>
+    <string name="s299">" &amp; "</string>
 </resources>
