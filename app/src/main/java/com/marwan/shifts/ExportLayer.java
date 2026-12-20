@@ -359,7 +359,17 @@ abstract class ExportLayer extends DataLayer {
         // a zip's photos are unpacked into photos.new here, off the main thread; a failure there is shown by work()
         work(() -> RosterPhoto.readPicked(this, picked), r -> {
             final org.json.JSONObject d = (org.json.JSONObject) r;
-            int cnt = d.length();
+            // the count is what this restore will actually write, read by the same reader that will write it: the
+            // file's own key count included entries the reader skips, so the number he agreed to was never the
+            // number that landed on the phone
+            java.util.LinkedHashMap<String, Object> willPrefs = new java.util.LinkedHashMap<>();
+            java.util.LinkedHashMap<String, String> willRoster = new java.util.LinkedHashMap<>();
+            try {
+                readBackup(d, willPrefs, willRoster);
+            } catch (Exception ignored) {
+                willPrefs.clear(); willRoster.clear();
+            }
+            int cnt = willPrefs.size() + willRoster.size();
             new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96))
                 .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d))
                 .setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
