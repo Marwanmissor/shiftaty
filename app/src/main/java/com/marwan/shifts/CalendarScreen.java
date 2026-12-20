@@ -68,8 +68,8 @@ class CalendarScreen extends Screen {
         cal.addView(hdr);
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         List<Calendar> days = new ArrayList<>();
-        Calendar cc = DataLayer.dayCursor(ps);
-        while (!cc.after(pe)) { days.add((Calendar) cc.clone()); cc.add(Calendar.DAY_OF_MONTH, 1); }
+        Calendar cc = DataLayer.dayCursor(ps), lastDay = DataLayer.dayCursor(pe);
+        while (!cc.after(lastDay)) { days.add((Calendar) cc.clone()); cc.add(Calendar.DAY_OF_MONTH, 1); }
         int idx = -lead, rowN = 0;
         while (idx < days.size()) {
             LinearLayout row = new LinearLayout(a);

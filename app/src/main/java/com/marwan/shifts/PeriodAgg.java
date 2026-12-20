@@ -54,9 +54,11 @@ final class PeriodAgg {
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) {
         PeriodAgg g = new PeriodAgg();
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        Calendar c = DataLayer.dayCursor(ps);   // noon: a DST night must not repeat or skip a day
+        // noon: a DST night must not repeat or skip a day. The bound is the day, not the instant the period ends,
+        // or the last day of the period falls outside the loop
+        Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe), todayNoon = DataLayer.dayCursor(td);
         int di = 0, days = 0, daysPast = 0;
-        while (!c.after(pe)) {
+        while (!c.after(last)) {
             String k = MainActivity.key(c);
             int wk = Math.min(6, (di + lead) / 7);
             g.weeks = Math.max(g.weeks, wk + 1);
@@ -66,7 +68,7 @@ final class PeriodAgg {
                 // stats card said 29 for the same month. Leave on an off day still counts as leave below.
                 if (ShiftStore.off(s[0]) && !ShiftStore.isLeave(st)) continue;
                 int h = MainActivity.KIND_HOURS[s[0]];
-                boolean past = !c.after(td);
+                boolean past = !c.after(todayNoon);
                 if (ShiftStore.isLeave(st)) {
                     int lh = a.leaveHours(s[0], s[1]);
                     double lu = DataLayer.unitsOf(lh, a.unitOf(s[1]));
@@ -100,7 +102,7 @@ final class PeriodAgg {
                 }
             }
             days++;
-            if (!c.after(td)) daysPast++;
+            if (!c.after(todayNoon)) daysPast++;
             c.add(Calendar.DAY_OF_MONTH, 1); di++;
         }
         g.elapsed = days == 0 ? 0 : (double) daysPast / days;

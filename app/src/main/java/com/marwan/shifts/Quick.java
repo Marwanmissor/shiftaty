@@ -163,7 +163,8 @@ class Quick {
         List<String> keys = new ArrayList<>();
         List<Integer> slots = new ArrayList<>();
         Calendar t = DataLayer.dayCursor(start);   // noon, so a DST night cannot repeat or skip a day
-        for (int i = 0; !t.after(pe); i++, t.add(Calendar.DAY_OF_MONTH, 1)) {
+        Calendar lastDay = DataLayer.dayCursor(pe);   // the last day of the period counts, its midnight does not bound it
+        for (int i = 0; !t.after(lastDay); i++, t.add(Calendar.DAY_OF_MONTH, 1)) {
             if (t.before(ps) || ex.locked(t)) continue;
             String dayKey = MainActivity.key(t);
             int slot = PatternStore.slotFor(i, len);
