@@ -1072,12 +1072,22 @@ class Extras {
         try { return Double.parseDouble(o.toString()); } catch (Exception e) { return Double.NaN; }
     }
 
+    /**
+     * A figure over its caption, never beside it. Side by side, the caption and the figure were laid out in a row
+     * whose caption could be squeezed to no width: in English the two printed on top of each other ("A 3 · B 2Average
+     * shifts per cycle"), while Arabic happened to have room. Stacked, no font size and no language can make them
+     * collide, and the figure keeps the first line it had.
+     */
     private View cmpRow(String label, String value, int color) {
         LinearLayout r = new LinearLayout(a);
-        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setOrientation(LinearLayout.VERTICAL);
         r.setPadding(0, a.dp(8), 0, 0);
-        r.addView(a.tv(label, 13, MainActivity.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(a.tv(value, 14, color, true));
+        TextView v = a.tv(value, 14, color, true);
+        v.setMaxLines(1);
+        r.addView(v);
+        TextView c = a.tv(label, 12, MainActivity.MUTED, false);
+        c.setPadding(0, a.dp(2), 0, 0);
+        r.addView(c);
         return r;
     }
 
@@ -1088,8 +1098,11 @@ class Extras {
             St s = stats(); double[] e = earn(s);
             LinearLayout c = a.card(0);
             c.addView(a.tv(Loc.s(R.string.s181), 12, MainActivity.MUTED, false));
-            LinearLayout r = new LinearLayout(a); r.setPadding(0, a.dp(6), 0, 0); r.setGravity(Gravity.CENTER_VERTICAL);
-            r.addView(a.tv(money(e[0]) + Loc.s(R.string.s160), 24, MainActivity.GREEN_TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
+            // the same rule as the comparison rows: the figure on its own line, the caption under it
+            LinearLayout r = new LinearLayout(a); r.setOrientation(LinearLayout.VERTICAL); r.setPadding(0, a.dp(6), 0, 0);
+            TextView big = a.tv(money(e[0]) + Loc.s(R.string.s160), 24, MainActivity.GREEN_TXT, true);
+            big.setMaxLines(1);
+            r.addView(big);
             r.addView(a.tv(Loc.s(R.string.s182) + money(e[1]) + Loc.s(R.string.s160), 12, MainActivity.MUTED, false));
             c.addView(r);
             c.setOnClickListener(v -> earningsDialog()); a.pressFx(c);
