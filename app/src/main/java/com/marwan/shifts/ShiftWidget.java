@@ -219,7 +219,9 @@ public class ShiftWidget extends AppWidgetProvider {
         }
         int[] pal = UiKit.palette(ctx, UiKit.resolve(ctx, UiKit.concrete(ctx, UiKit.stored(sp))));
         int bg = pal[0], card = pal[1], accent = pal[2], txt = pal[5], muted = pal[6];
-        int labelColor = UiKit.contrast(muted, card) >= 4.5 ? muted : txt;
+        // decided when the theme was applied, not here: the widget draws the same tokens the screens do
+        UiKit.Skin skin = UiKit.skin();
+        int labelColor = skin != null ? skin.labelOnCard : (UiKit.contrast(muted, card) >= 4.5 ? muted : txt);
         boolean twoLines = layout != R.layout.widget;
         rv.setInt(R.id.w_bg, "setColorFilter", bg);
         // the next prayer under the title, so one look answers both questions: the next shift and the next prayer
@@ -229,7 +231,7 @@ public class ShiftWidget extends AppWidgetProvider {
         rv.setTextViewText(R.id.w_prayer, pray == null ? "" : pray);
         rv.setViewVisibility(R.id.w_prayer, pray == null ? View.GONE : View.VISIBLE);
         // the app name is not data, but it still has to be readable: the accent fell under 4.5:1 on four light themes
-        rv.setTextColor(R.id.w_title, UiKit.contrast(accent, bg) >= 4.5 ? accent : txt);
+        rv.setTextColor(R.id.w_title, skin != null ? skin.titleOnBg : (UiKit.contrast(accent, bg) >= 4.5 ? accent : txt));
         for (int i = 0; i < 3; i++) {
             int[] ids = ROWS[i];
             Day day = d.days[i];

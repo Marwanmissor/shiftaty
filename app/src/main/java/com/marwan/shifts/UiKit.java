@@ -671,6 +671,9 @@ abstract class UiKit extends Activity {
         final int[] stCol;
         final Metrics m;
         final boolean light, amoled, rtl;
+        /** The two inks the widget draws with, decided here instead of inside its build: the quiet label on a card,
+         *  and the app's name on the background. Both fall back to the plain ink when the colour does not read. */
+        final int labelOnCard, titleOnBg;
         Skin(int theme, int[] x, Metrics m, boolean light, boolean amoled, boolean rtl,
              int amberTxt, int greenTxt, int acc, int accSoft, int accInk, int onAcc, int s2, int ink2, int[] stCol) {
             this.theme = theme;
@@ -681,6 +684,8 @@ abstract class UiKit extends Activity {
             this.amberTxt = amberTxt; this.greenTxt = greenTxt; this.acc = acc; this.accSoft = accSoft;
             this.accInk = accInk; this.onAcc = onAcc; this.s2 = s2; this.ink2 = ink2; this.stCol = stCol;
             this.accTxt = readable(acc, x[0], x[5], 4.5);
+            this.labelOnCard = contrast(x[6], x[1]) >= 4.5 ? x[6] : x[5];
+            this.titleOnBg = contrast(acc, x[0]) >= 4.5 ? acc : x[5];
         }
     }
 
