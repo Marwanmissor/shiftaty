@@ -195,11 +195,20 @@ final class CopyPrev {
             holder.removeAllViews();
             holder.addView(cs.monthCard(ps, pe, td));
             holder.addView(cs.marksKey());
-            count.setText(Loc.f(R.string.copy_prev_count, DataLayer.daysWord(cur[0].size() - out.size())));
-            boolean can = cur[0].size() - out.size() > 0;
+            int will = cur[0].size() - out.size();
+            // a count of nothing is not a sentence: with nothing chosen the line says what to do, and with every day
+            // tapped out it says there is nothing left to write
+            count.setText(will > 0 ? Loc.f(R.string.copy_prev_count, DataLayer.daysWord(will))
+                    : Loc.s(sel.isEmpty() ? R.string.copy_prev_pick : R.string.copy_prev_none));
+            boolean can = will > 0;
             if (copyRef[0] != null) {
+                // a button that cannot be pressed must not look like one that can: it goes to an outline with muted
+                // ink, not a dimmed copy of the live one
                 copyRef[0].setEnabled(can);
-                copyRef[0].setAlpha(can ? 1f : 0.45f);
+                copyRef[0].setClickable(can);
+                copyRef[0].setBackground(can ? Glass.accent(16, UiKit.solid(MainActivity.CYAN))
+                        : a.box(MainActivity.CARD, MainActivity.LINE, 16));
+                copyRef[0].setTextColor(can ? UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)) : MainActivity.MUTED);
             }
         };
         // switching hospital: the month is filled again from that hospital's own last-month pattern
@@ -253,6 +262,9 @@ final class CopyPrev {
         bar.addView(cancel, new LinearLayout.LayoutParams(-2, -2));
         final TextView copy = a.pill(Loc.s(R.string.s194), MainActivity.CYAN, true);
         copyRef[0] = copy;
+        // the button is built after the month, so its first state is drawn here rather than by the redraw that ran
+        // before it existed: with nothing chosen it opens as an outline that cannot be pressed
+        cs.pvRedraw.run();
         copy.setGravity(Gravity.CENTER);
         copy.setOnClickListener(v -> {
             if (!v.isEnabled()) return;

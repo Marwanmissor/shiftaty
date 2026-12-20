@@ -208,7 +208,8 @@ public class CopyPrevTest {
         DlgShotsTest.shotDialog(d, "copy-prev-two-ar");
         List<String> t = LeaveCycleTest.texts(d.getWindow().getDecorView());
         assertTrue("each rostered hospital is a choice", t.contains(a.hospName(1)) && t.contains(a.hospName(0)));
-        assertTrue("and nothing is chosen yet, so the month is empty", t.contains(Loc.f(R.string.copy_prev_count, DataLayer.daysWord(0))));
+        assertTrue("and nothing is chosen yet, so it says what to do: " + t,
+                t.contains(Loc.s(R.string.copy_prev_pick)));
     }
 
     /** One hospital: no question, and the head says which one it is. */
