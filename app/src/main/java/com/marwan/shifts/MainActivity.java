@@ -27,10 +27,12 @@ public class MainActivity extends DialogLayer {
     AppLock lock;
     StartScreen start;
     StepsScreen stepsPage;
+    SetupScreen setupPage;
     Screen[] screens;
     String renderedDay = "";
     /** الإعدادات is a full screen of its own now (the board plus four pages), not a sheet over the tabs. */
     SettingsScreen settings;
+    CalendarScreen calendar;      // the roster the first-run step shows, built once and reused
     boolean settingsOpen = false;
     /** The screens standing on the tab (the settings board and the page open on it), one back step each. */
     final Nav nav = new Nav();
@@ -872,12 +874,16 @@ public class MainActivity extends DialogLayer {
      * editor so he can name it and set its shift system. Day, Calendar and Settings all call this, so the path is the
      * same wherever he starts, and it is a tap, never a gesture.
      */
-    android.app.AlertDialog addHospital() {
+    /**
+     * Makes the record for one more hospital and returns it, or -1 when the roster or the storage has no room. The
+     * first-run step and the add button both come through here, so a hospital made either way is the same record.
+     */
+    int createHospital() {
         int nid = SettingsScreen.canAddHospital(this);
         if (nid < 0) {
             android.widget.Toast.makeText(this, Loc.s(nid == -1 ? R.string.sb_hosp_max : R.string.sb_hosp_records),
                     android.widget.Toast.LENGTH_LONG).show();
-            return null;
+            return -1;
         }
         List<Integer> all = new ArrayList<>(allHids());
         all.add(nid);
@@ -886,6 +892,12 @@ public class MainActivity extends DialogLayer {
         e.putString("h" + nid, "").putString("he" + nid, "").putInt("hr" + nid, activeRoster())
                 .putInt("hc" + nid, PALETTE[nid % PALETTE.length]).apply();
         hidsC = null;
+        return nid;
+    }
+
+    android.app.AlertDialog addHospital() {
+        int nid = createHospital();
+        if (nid < 0) return null;
         animNext = false;
         render();
         if (settings == null) settings = new SettingsScreen(this);
@@ -922,7 +934,10 @@ public class MainActivity extends DialogLayer {
         if (root == null) return;
         // a fresh install has no hospital and nothing to count, so it opens on the start page: one headline, one
         // action. The tab bar goes with it, because every tab behind it would be an empty screen.
-        boolean startPage = !settingsOpen && hids().isEmpty();
+        // the first run is four full screens now, and it stays in front until he saves on the last one: step one
+        // makes the hospital, so from step two on the list is no longer empty and the step itself has to hold it
+        boolean setupRunning = sp.getBoolean(SetupScreen.K_RUNNING, false);
+        boolean startPage = !settingsOpen && (hids().isEmpty() || setupRunning);
         if (tabBar != null) tabBar.setVisibility(startPage ? View.GONE : View.VISIBLE);
         syncBarSpace();          // every screen change settles how much room the bar below takes, open or hidden
         curAnim = animNext; animNext = false; cellN = 0;
@@ -942,7 +957,11 @@ public class MainActivity extends DialogLayer {
         if (startPage) {
             // two first-run pages live side by side until he picks one: the direct page and the three-step one.
             // start_style switches them; nothing else in the app reads it.
-            if ("steps".equals(sp.getString("start_style", "steps"))) {
+            String style = sp.getString("start_style", "setup");
+            if ("setup".equals(style)) {
+                if (setupPage == null) setupPage = new SetupScreen(this);
+                setupPage.build(root);
+            } else if ("steps".equals(style)) {
                 if (stepsPage == null) stepsPage = new StepsScreen(this);
                 stepsPage.build(root);
             } else {

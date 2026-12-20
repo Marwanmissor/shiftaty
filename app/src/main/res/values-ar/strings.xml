@@ -648,4 +648,24 @@
   <string name="adjust_name">"فيه مستشفى تاني بنفس الاسم، فبقى بيظهر برقمه"</string>
   <string name="adjust_note">"ملاحظة أطول من ٢٠٠٠ حرف اتشالت"</string>
   <string name="adjust_unit_default">"مش موجود في الملف، فبيتحسب ١٢ ساعة"</string>
+  <string name="setup_step_of">"خطوة %1$s من %2$s"</string>
+  <string name="setup_back">"رجوع"</string>
+  <string name="setup_next">"التالي"</string>
+  <string name="setup_save">"احفظ وابدأ"</string>
+  <string name="setup_hosp_title">"مستشفاك"</string>
+  <string name="setup_hosp_sub">"اسمه ولونه، والشيفت كام ساعة فيه، والتارجت اللي مستهدفه الشهر ده."</string>
+  <string name="setup_name_ar">"الاسم بالعربي"</string>
+  <string name="setup_name_en">"الاسم بالإنجليزي (اختياري)"</string>
+  <string name="setup_roster_title">"روسترك"</string>
+  <string name="setup_roster_sub">"دوس على الأيام اللي شغلت فيها وحدّد كل شيفت. ده نفس التقويم اللي هتشتغل عليه من دلوقتي."</string>
+  <string name="setup_reckon_title">"إنت فين"</string>
+  <string name="setup_reckon_sub">"اللي البرنامج بيعدّه الشهر ده، جنب التارجت اللي حددته."</string>
+  <string name="setup_target_left">"فاضل %1$s شيفت على التارجت"</string>
+  <string name="setup_no_target">"مفيش تارجت شهري متحدد"</string>
+  <string name="setup_target_done">"التارجت اتغطى"</string>
+  <string name="setup_settings_title">"التنبيهات"</string>
+  <string name="setup_settings_sub">"شغّل اللي عايز البرنامج يقولك عليه. أي حاجة تقدر تغيّرها بعدين من الإعدادات."</string>
+  <string name="setup_prayers">"مواقيت الصلاة"</string>
+  <string name="setup_shift_alerts">"تنبيهات الشيفتات"</string>
+  <string name="setup_before_shift">"تنبيه قبل الشيفت"</string>
 </resources>
