@@ -103,7 +103,6 @@
   <string name="k53">"Day"</string>
   <string name="tod_leave">"Leave"</string>
   <string name="tod_absent">"Absent"</string>
-  <string name="tod_coming">"Coming up"</string>
   <string name="tod_ends_in">"Shift ends"</string>
   <string name="tod_starts_in">"Next shift"</string>
   <string name="tc_tomorrow">"Tomorrow"</string>
@@ -228,7 +227,6 @@
   <string name="cov_exact">"The roster covers the target exactly (%1$s)"</string>
   <string name="cov_none">"No target set"</string>
   <string name="cov_tag">"schedule"</string>
-  <string name="tod_of_roster">"of the roster"</string>
   <string name="att_empty">"No shifts in the roster yet"</string>
   <string name="att_no_roster">"No roster yet"</string>
   <string name="week_open">"Open"</string>

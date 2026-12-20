@@ -103,7 +103,6 @@
   <string name="k53">"اليوم"</string>
   <string name="tod_leave">"إجازة"</string>
   <string name="tod_absent">"غياب"</string>
-  <string name="tod_coming">"جاي عليك"</string>
   <string name="tod_ends_in">"الشيفت بيخلص"</string>
   <string name="tod_starts_in">"الشيفت الجاي"</string>
   <string name="tc_tomorrow">"بكرة"</string>
@@ -228,7 +227,6 @@
   <string name="cov_exact">"الروستر مغطي التارجت بالظبط (%1$s)"</string>
   <string name="cov_none">"مفيش تارجت متحدد"</string>
   <string name="cov_tag">"جدول"</string>
-  <string name="tod_of_roster">"من الروستر"</string>
   <string name="att_empty">"لسه مفيش شيفتات في الروستر"</string>
   <string name="att_no_roster">"مفيش روستر"</string>
   <string name="week_open">"مفتوح"</string>
