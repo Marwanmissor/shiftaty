@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+<!--
+    The spaces in these strings are part of them. Several are joined in code with a number, a day name or a
+    marker, and the space lives here: s9 ends with a space because «أضف على » is followed by a count, s18 ends
+    with one because «مستشفى » is followed by a name. A pass that trims or collapses whitespace across this
+    file prints words run together. StringSpacingTest fails if one of those spaces goes.
+-->
+
   <string name="app_name">Shiftaty</string>
   <string-array name="days">
     <item>Saturday</item><item>Sunday</item><item>Monday</item><item>Tuesday</item>
