@@ -988,7 +988,7 @@ abstract class UiKit extends Activity {
         TextView v = tv(t, 14, Color.WHITE, true);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(10), dp(10), dp(10), dp(10));
-        v.setMinimumHeight(dp(44));
+        v.setMinimumHeight(dp(48));   // a finger needs 48: 44 was under the platform minimum
         setPillOn(v, color, on);
         pressFx(v);
         return v;
@@ -1051,7 +1051,7 @@ abstract class UiKit extends Activity {
     LinearLayout switchRow(final String label, final boolean[] st, final Runnable onChange) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(46));
+        row.setMinimumHeight(dp(48));
         row.addView(tv(label, 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
         final android.widget.FrameLayout track = new android.widget.FrameLayout(this);
         final View knob = new View(this);
@@ -1081,7 +1081,7 @@ abstract class UiKit extends Activity {
     LinearLayout valueRow(String label, EditText e) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(46));
+        row.setMinimumHeight(dp(48));
         row.addView(tv(label, 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
         e.setGravity(Gravity.CENTER);
         row.addView(e, new LinearLayout.LayoutParams(dp(76), -2));
