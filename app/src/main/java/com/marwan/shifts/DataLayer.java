@@ -328,7 +328,7 @@ abstract class DataLayer extends UiKit {
             // written down the first time it is inferred: an inferred type that is recomputed on every read changes
             // under him the moment he edits a price, and a hospital whose id is reused would come back with a
             // different arrangement than the one he last saw
-            sp.edit().putString("htype_" + p, PAY_SHIFT).apply();
+            sp.edit().putString("htype_" + p, PAY_SHIFT).putString("htypeAuto_" + p, "1").apply();
             return PAY_SHIFT;
         }
         return PAY_SALARY;
@@ -343,7 +343,25 @@ abstract class DataLayer extends UiKit {
     }
     boolean paidPerShift(int h) { return PAY_SHIFT.equals(payType(h)); }
     void setPayType(int h, String type) {
-        sp.edit().putString("htype_" + parentOf(h), PAY_SHIFT.equals(type) ? PAY_SHIFT : PAY_SALARY).apply();
+        // an answer he gave is not an inference: the marker that says "this was worked out from a price" goes
+        sp.edit().putString("htype_" + parentOf(h), PAY_SHIFT.equals(type) ? PAY_SHIFT : PAY_SALARY)
+                .remove("htypeAuto_" + parentOf(h)).apply();
+    }
+    /**
+     * Forgets every pay type that was only ever inferred from a price. He set that axis himself, and a hospital read
+     * as per-shift because a number was typed in its price field must not stay per-shift after the number is cleared:
+     * the evidence is gone, so it goes back to the salary the old code would have given it.
+     */
+    void forgetInferredPay() {
+        SharedPreferences.Editor ed = sp.edit();
+        boolean any = false;
+        for (String k : new ArrayList<>(sp.getAll().keySet())) {
+            if (!k.startsWith("htypeAuto_")) continue;
+            String p = k.substring("htypeAuto_".length());
+            ed.remove(k).remove("htype_" + p);
+            any = true;
+        }
+        if (any) ed.apply();
     }
 
     int unitOf(int h) {
