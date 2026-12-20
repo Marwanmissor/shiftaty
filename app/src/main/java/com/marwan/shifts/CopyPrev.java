@@ -89,27 +89,47 @@ final class CopyPrev {
         return out;
     }
 
-    /** The preview, and the save that applies it. */
-    void show() {
+    /** The preview, and the save that applies it: the app's own bottom sheet, with the calendar's own month card. */
+    android.app.AlertDialog show() {
         final List<Pair> pairs = pairs();
         if (pairs.isEmpty()) {
             android.widget.Toast.makeText(a, Loc.s(R.string.k63), android.widget.Toast.LENGTH_SHORT).show();
-            return;
+            return null;
         }
         final Map<String, List<int[]>> pv = new HashMap<>();
         for (Pair p : pairs) pv.put(MainActivity.key(p.dst), p.shifts);
         final Set<String> out = new HashSet<>();
 
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(8));
-        TextView title = a.tv(Loc.s(R.string.copy_prev_title), UiKit.T_BODY, MainActivity.TXT, true);
+        // the sheet's own box, docked at the foot of the screen and rounded at the top corners only, like the day sheet
+        final LinearLayout box = a.dialogBox();
+        android.graphics.drawable.GradientDrawable ground = new android.graphics.drawable.GradientDrawable();
+        ground.setColor(UiKit.CARD);
+        ground.setCornerRadii(new float[]{a.dp(26), a.dp(26), a.dp(26), a.dp(26), 0, 0, 0, 0});
+        ground.setStroke(a.dp(1), UiKit.LINE);
+        box.setBackground(ground);
+        box.setPadding(a.dp(18), a.dp(10), a.dp(18), a.dp(18) + a.insetBottom);
+
+        // the grabber, then one title line and one hint line, tight under it and centred: nothing else in the head
+        View grab = new View(a);
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setColor(UiKit.al(0x40, MainActivity.MUTED));
+        gd.setCornerRadius(a.dp(2));
+        grab.setBackground(gd);
+        LinearLayout grabRow = new LinearLayout(a);
+        grabRow.setGravity(Gravity.CENTER_HORIZONTAL);
+        grabRow.setPadding(0, 0, 0, a.dp(12));
+        grabRow.addView(grab, new LinearLayout.LayoutParams(a.dp(36), a.dp(4)));
+        box.addView(grabRow);
+
+        TextView title = a.tv(Loc.s(R.string.copy_prev_title), UiKit.T_TITLE, MainActivity.TXT, true);
+        title.setGravity(Gravity.CENTER);
         Loc.direction(title);
         box.addView(title);
-        TextView sub = a.tv(Loc.s(R.string.copy_prev_head), UiKit.T_SMALL, MainActivity.MUTED, false);
-        Loc.direction(sub);
-        sub.setPadding(0, a.dp(4), 0, a.dp(8));
-        box.addView(sub);
+        TextView hint = a.tv(Loc.s(R.string.copy_prev_head), UiKit.T_SMALL, MainActivity.MUTED, false);
+        hint.setGravity(Gravity.CENTER);
+        Loc.direction(hint);
+        hint.setPadding(0, a.dp(6), 0, a.dp(14));
+        box.addView(hint);
 
         // the calendar's own month card, in preview mode: the same cells the screen draws
         final CalendarScreen cs = new CalendarScreen(a);
@@ -118,26 +138,32 @@ final class CopyPrev {
         final LinearLayout holder = new LinearLayout(a);
         holder.setOrientation(LinearLayout.VERTICAL);
         final Calendar ps = a.periodStart(), pe = a.periodEnd(), td = a.today();
+        final TextView count = a.tv("", UiKit.T_SMALL, MainActivity.TXT, true);
+        count.setGravity(Gravity.CENTER);
+        Loc.direction(count);
+        count.setPadding(0, a.dp(12), 0, a.dp(12));
         cs.pvRedraw = () -> {
             holder.removeAllViews();
             holder.addView(cs.monthCard(ps, pe, td));
             holder.addView(cs.marksKey());
+            // how many days he is about to write, before he writes them
+            count.setText(Loc.f(R.string.copy_prev_count, DataLayer.daysWord(pairs.size() - out.size())));
         };
         cs.pvRedraw.run();
         box.addView(holder);
-        box.addView(new View(a), new LinearLayout.LayoutParams(-1, a.dp(4)));
+        box.addView(count);
 
-        // the bar he named: إلغاء and انسخ, nothing else
+        // the bar he named: إلغاء as a text button, انسخ as the full-width primary
         final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(0, a.dp(18), 0, a.dp(2));
         TextView cancel = a.tv(Loc.s(R.string.copy_prev_cancel), UiKit.T_SMALL, MainActivity.MUTED, true);
-        cancel.setPadding(a.dp(6), a.dp(12), a.dp(6), a.dp(12));
+        cancel.setPadding(a.dp(4), a.dp(12), a.dp(14), a.dp(12));
         cancel.setOnClickListener(v -> self[0].dismiss());
         a.pressFx(cancel);
-        bar.addView(cancel, new LinearLayout.LayoutParams(0, -2, 1));
+        bar.addView(cancel, new LinearLayout.LayoutParams(-2, -2));
         TextView copy = a.pill(Loc.s(R.string.s194), MainActivity.CYAN, true);
+        copy.setGravity(Gravity.CENTER);
         copy.setOnClickListener(v -> {
             List<String[]> keep = new ArrayList<>();
             for (Pair p : pairs)
@@ -151,14 +177,15 @@ final class CopyPrev {
             a.ex.applyCopy(keep, Loc.f(R.string.k205, MainActivity.ar(keep.size())));
         });
         a.pressFx(copy);
-        bar.addView(copy, new LinearLayout.LayoutParams(-2, -2));
+        bar.addView(copy, new LinearLayout.LayoutParams(0, a.dp(48), 1));
         box.addView(bar);
 
-        self[0] = new Dlg.Builder(a).setCancelable(true).setView(box).create();
-        self[0].show();
-        Dlg.track(self[0]);
-        // the app's own ground, not the framework's grey: a plain panel in the page colour the calendar card sits on
-        // (a glass surface would tint it, which is the grey the framework's own background was)
-        self[0].getWindow().setBackgroundDrawable(Glass.solidBox(20, MainActivity.BG, 0, 0));
+        self[0] = a.styled(box);
+        android.view.Window dw = self[0].getWindow();
+        dw.setLayout(-1, -2);
+        android.view.WindowManager.LayoutParams dlp = dw.getAttributes();
+        dlp.y = 0;
+        dw.setAttributes(dlp);
+        return self[0];
     }
 }
