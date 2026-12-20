@@ -154,6 +154,7 @@ final class ShiftStore {
             if (p.length() < 2 || !dig(p.charAt(0)) || idOf(p.charAt(1)) < 0) continue;
             int raw = p.charAt(0) - '0', h = idOf(p.charAt(1));
             int nap = parseNap(p);
+            boolean deducted = parseLeaveDeducted(p);
             int k = normKind(raw), st = normStatus(raw, parseStatus(p));
             if (!off(k) && !active[h]) continue;
             // C became the night and leave became an off day, so this entry may now name a shift the day already
@@ -165,7 +166,7 @@ final class ShiftStore {
                 if (x[0] == k && x[1] == h && (retired(raw) || remapped.get(i))) { same = i; break; }
             }
             if (same >= 0) { r.get(same)[2] |= st; if (nap >= 0) r.get(same)[3] = nap; continue; }
-            r.add(new int[]{k, h, st, nap});
+            r.add(deducted ? new int[]{k, h, st, nap, LEAVE_DEDUCTED} : new int[]{k, h, st, nap});
             remapped.add(retired(raw));
         }
         return r;
@@ -182,6 +183,8 @@ final class ShiftStore {
             // means it is off, so a day written by 4.4.3 and older still reads exactly as it did
             int nap = s.length > 3 ? s[3] : -1;
             if (nap >= 0) sb.append('n').append(nap);
+            // the leave flag rides on the end of the same entry, so it travels with the day into every backup
+            if (s.length > 4 && s[4] == LEAVE_DEDUCTED) sb.append('x');
         }
         return sb.toString();
     }
@@ -200,6 +203,21 @@ final class ShiftStore {
     }
 
     static int napOf(int[] s) { return s != null && s.length > 3 ? s[3] : -1; }
+
+    // ---- the leave flag: whether a leave day is counted in the target or has to be made up ----
+    /** A leave day he does not have to make up: it is in the target, which is what he chose by default. */
+    static final int LEAVE_COUNTED = 0, LEAVE_DEDUCTED = 1;
+    /**
+     * Whether this entry's leave is deducted from the target. It is written as a trailing x, so a day saved by an
+     * older build reads exactly as it did: no x means the leave counts, which is the default he set.
+     */
+    static int leaveFlagOf(int[] s) { return s != null && s.length > 4 ? s[4] : LEAVE_COUNTED; }
+    static boolean leaveDeducted(int[] s) { return leaveFlagOf(s) == LEAVE_DEDUCTED; }
+    /** The entry with its leave flag set, keeping everything else on it. */
+    static int[] withLeaveFlag(int[] s, int flag) {
+        return new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, s.length > 3 ? s[3] : -1, flag};
+    }
+    static boolean parseLeaveDeducted(String p) { return p != null && p.indexOf('x', 2) >= 0; }
 
     /** Only a shift that runs into the night has a nap: night, X, AC and BC. Day, A, B and off do not. */
     static boolean napAllowed(int kind) { return nightType(kind); }
