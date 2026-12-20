@@ -343,6 +343,7 @@
   <string name="s199">"Stats"</string>
   <string name="s200">"No shifts in this cycle yet"</string>
   <string name="s201">"Shifts attended each week"</string>
+  <string name="week_none">"No shifts this cycle"</string>
   <string name="s212">"Attendance log for the cycle"</string>
   <string name="s214">"Close"</string>
   <string name="s213">"Couldn't move your data to the new storage. Your old data is intact and untouched. Reinstall the previous version and send this error:\n\n"</string>
