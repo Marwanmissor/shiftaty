@@ -18,8 +18,12 @@ import java.util.List;
 import java.util.Set;
 
 public class Reminder extends BroadcastReceiver {
-    static final String ACT_REMIND = "com.marwan.shifts.REMIND", ACT_PRE = "com.marwan.shifts.PRE", ACT_DAILY = "com.marwan.shifts.DAILY", ACT_MIDNIGHT = "com.marwan.shifts.MIDNIGHT";
-    static final String ACT_PRAYER = "com.marwan.shifts.PRAYER", ACT_SYNC = "com.marwan.shifts.SYNC";
+    // the action names carry this app's own id rather than a fixed string: two builds of the same code installed
+    // side by side are two packages, and an action written by hand would have the second build answering the first
+    // one's alarms, or both answering one alarm and each drawing the other's reminder
+    private static final String ACT = BuildConfig.APPLICATION_ID + ".";
+    static final String ACT_REMIND = ACT + "REMIND", ACT_PRE = ACT + "PRE", ACT_DAILY = ACT + "DAILY", ACT_MIDNIGHT = ACT + "MIDNIGHT";
+    static final String ACT_PRAYER = ACT + "PRAYER", ACT_SYNC = ACT + "SYNC";
     /** The codes of the prayer alarms currently booked, so the next pass can clear the old ones. */
     static final String PRAY_CODES = "pray_codes";
     /** Half an hour before the prayer, which is the pre-adhan reminder. */
