@@ -29,8 +29,14 @@ public class AbsentPayTest {
     }
 
     static Calendar day(MainActivity a, int offset) {
-        Calendar d = PeriodCalc.start(a.today(), a.startDay(), 400);
         a.periodOffset = 400;
+        Calendar d = PeriodCalc.start(a.today(), a.startDay(), 400);
+        // the roster database outlives a test class, so the period this one writes in is emptied first
+        Calendar c = (Calendar) d.clone();
+        while (c.get(Calendar.MONTH) == d.get(Calendar.MONTH) && c.get(Calendar.YEAR) == d.get(Calendar.YEAR)) {
+            a.saveShifts(a.key(c), new java.util.ArrayList<int[]>());
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
         d.add(Calendar.DAY_OF_MONTH, offset);
         return d;
     }
