@@ -182,7 +182,7 @@ class Extras {
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset + delta), pe = PeriodCalc.end(ps), td = a.today();
         a.prefetch("d_", ps, pe);
         java.util.Map<String, String> notes = a.db().getNotesBetween(MainActivity.key(ps), MainActivity.key(pe));
-        Calendar c = (Calendar) ps.clone(), runStart = null;
+        Calendar c = DataLayer.dayCursor(ps), runStart = null;   // noon, so a DST night cannot repeat or skip a day
         int run = 0;
         while (!c.after(pe)) {
             String k = MainActivity.key(c);
@@ -287,7 +287,7 @@ class Extras {
         box.addView(a.tv(periodLabel(), 12, MainActivity.MUTED, false));
         List<String[]> rows = new ArrayList<>();
         int req = 0, ok = 0, extra = 0; boolean anyActual = false;
-        Calendar c = (Calendar) ps.clone();
+        Calendar c = DataLayer.dayCursor(ps);
         while (!c.after(pe)) {
             String k = MainActivity.key(c);
             List<int[]> rl = a.shiftsOnL("r_", k), al = a.shiftsOnL("d_", k);
@@ -629,7 +629,7 @@ class Extras {
             a.prefetch("d_", ps, pe);
             String now = new java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(new java.util.Date());
             Ics.Builder b = new Ics.Builder(Loc.s(R.string.app_name), now);
-            Calendar c = (Calendar) ps.clone();
+            Calendar c = DataLayer.dayCursor(ps);
             // one all-day leave event per date, as the balance counts it: two shifts on one date both marked leave
             // wrote the same event twice
             java.util.Set<String> leaveDone = new java.util.HashSet<>();
@@ -1193,7 +1193,7 @@ class Extras {
     List<List<int[]>> fatigueDays(Calendar ps, Calendar pe) {
         Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
         List<List<int[]>> days = new ArrayList<>();
-        Calendar c = (Calendar) from.clone();
+        Calendar c = DataLayer.dayCursor(from);
         while (!c.after(pe)) {
             List<int[]> l = new ArrayList<>();
             for (int[] x : a.shiftsOnL("d_", MainActivity.key(c)))
@@ -1212,7 +1212,7 @@ class Extras {
         List<String> w = new ArrayList<>();
         Calendar from = (Calendar) ps.clone(); from.add(Calendar.DAY_OF_MONTH, -1);
         List<Calendar> cals = new ArrayList<>();
-        Calendar c = (Calendar) from.clone();
+        Calendar c = DataLayer.dayCursor(from);
         while (!c.after(pe)) { cals.add((Calendar) c.clone()); c.add(Calendar.DAY_OF_MONTH, 1); }
         for (Fatigue.Warn f : fatigueWarns(ps, pe)) {
             if (f.type == Fatigue.REST && f.from == f.to) w.add(Loc.f(R.string.k200, dl(cals.get(f.from))));   // a warning, no figure (decision 1)

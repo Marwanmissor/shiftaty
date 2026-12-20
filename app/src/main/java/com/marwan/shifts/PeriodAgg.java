@@ -54,7 +54,7 @@ final class PeriodAgg {
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) {
         PeriodAgg g = new PeriodAgg();
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        Calendar c = (Calendar) ps.clone();
+        Calendar c = DataLayer.dayCursor(ps);   // noon: a DST night must not repeat or skip a day
         int di = 0, days = 0, daysPast = 0;
         while (!c.after(pe)) {
             String k = MainActivity.key(c);
