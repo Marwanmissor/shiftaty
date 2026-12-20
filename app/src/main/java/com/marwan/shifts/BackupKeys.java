@@ -21,8 +21,11 @@ final class BackupKeys {
         if (k.matches("htype_\\d{1,2}")) return 's';
         if (k.matches("prayOn|prayPre|prayOn\\d|prayPre\\d")) return 'b';
         if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|ht_hours")) return 'b';
-        // the new small tools keep one JSON string each (Beta 1, item 12)
-        if (k.matches("x_tasbih")) return 's';
+        // the small tools keep one string each under an x_ name: the tasbih counter, the last dhikr he was reading,
+        // the last place in the Quran, and whatever a later tool adds. Only x_tasbih used to be carried, so a
+        // restore on a new phone lost his reading places without a word; a key this file carries is a key the
+        // restore applies, which is also what makes the count in the confirm true.
+        if (k.matches("x_[a-z0-9_]+")) return 's';
         // a target as the exact count he typed, "n/d" (Beta 1): the file carries it as written, never as hours
         if (k.matches("hs_\\d{1,2}_\\d{4}-\\d{2}-\\d{2}|hsl_\\d{1,2}")) return 's';
         return 0;

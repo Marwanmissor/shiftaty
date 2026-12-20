@@ -82,4 +82,36 @@ public class BackupTest {
         LinkedHashMap<String, Object> prefs = prefsOf(doc, new LinkedHashMap<>());
         assertFalse("an old file carries no marker", Boolean.TRUE.equals(prefs.get("ht_hours")));
     }
+
+    /**
+     * The reading places live under x_ names, and only x_tasbih used to be carried: a restore on a new phone lost the
+     * last dhikr and the last page of the Quran without a word. Every x_ tool key travels now.
+     */
+    @Test public void theReadingPlacesTravelWithTheBackup() throws Exception {
+        sp().edit().clear().putString("x_quran", "2|255").putString("x_azkar", "3|7")
+                .putString("x_tasbih", "{\"n\":33}").commit();
+        JSONObject doc = file();
+        assertTrue(doc.has("x_quran"));
+        assertTrue(doc.has("x_azkar"));
+        LinkedHashMap<String, Object> prefs = prefsOf(doc, new LinkedHashMap<>());
+        assertEquals("2|255", prefs.get("x_quran"));
+        assertEquals("3|7", prefs.get("x_azkar"));
+    }
+
+    /**
+     * The confirm used to count the file's own keys, so it counted entries the reader skips and the restore never
+     * wrote. What it counts now is what the reader hands the restore.
+     */
+    @Test public void theCountIsWhatARestoreWouldWrite() throws Exception {
+        sp().edit().clear().putString("lang", "ar").putString("x_quran", "1|1").commit();
+        JSONObject doc = file();
+        doc.put("not_a_setting", new JSONObject().put("t", "s").put("v", "junk"));
+        doc.put("theme", new JSONObject().put("t", "i").put("v", 9));
+        LinkedHashMap<String, String> roster = new LinkedHashMap<>();
+        LinkedHashMap<String, Object> prefs = prefsOf(doc, roster);
+        assertEquals("only the two settings that apply are counted", 2, prefs.size());
+        assertFalse("the junk key is not applied", prefs.containsKey("not_a_setting"));
+        assertFalse("and the look stays what it is on this phone", prefs.containsKey("theme"));
+        assertTrue("the file itself holds more keys than the count", doc.length() > prefs.size() + roster.size());
+    }
 }
