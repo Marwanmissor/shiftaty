@@ -691,7 +691,7 @@ class SettingsScreen {
         a.render();
     }
 
-    void editHospital(final int hid) {
+    android.app.AlertDialog editHospital(final int hid) {
         sel = hid;                       // the card stays on the hospital that was just made or tapped
         LinearLayout box = a.dialogBox();
         final android.app.AlertDialog dlg = a.styled(box);
@@ -719,9 +719,68 @@ class SettingsScreen {
         kr.addView(kBasic, k1);
         kr.addView(kContract, new LinearLayout.LayoutParams(0, -2, 1));
         box.addView(kr);
+        // The unit belongs to this step, not only to the roster's target card: it is what turns the monthly target
+        // from hours into shifts, and the first-run flow asks for the target here. The pills write the same htu_ key
+        // through the same a.setUnit the roster uses, so there is one setting with two ways in, not two settings.
+        box.addView(a.tv(Loc.s(R.string.start_unit), UiKit.T_MICRO, UiKit.MUTED, true));
+        LinearLayout ur = new LinearLayout(a);
+        ur.setPadding(0, dp(4), 0, dp(8));
+        final TextView[] up = new TextView[DataLayer.UNITS.length];
+        for (int i = 0; i < up.length; i++) {
+            final int u = DataLayer.UNITS[i];
+            up[i] = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), UiKit.GREEN, a.unitOf(hid) == u);
+            up[i].setTextSize(sp(UiKit.T_SMALL));
+            up[i].setOnClickListener(v -> {
+                a.setUnit(hid, u);
+                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], UiKit.GREEN, DataLayer.UNITS[q] == u);
+                a.animNext = false;
+            });
+            ur.addView(up[i], a.weight());
+        }
+        box.addView(ur);
+        // The colour, so the first hospital is his from the first screen: the same hc<h> key the roster and the
+        // calendar read, written on the tap.
+        box.addView(a.tv(Loc.s(R.string.start_colour), UiKit.T_MICRO, UiKit.MUTED, true));
+        LinearLayout cr = new LinearLayout(a);
+        cr.setPadding(0, dp(6), 0, dp(10));
+        final android.view.View[] dots = new android.view.View[MainActivity.PALETTE.length];
+        for (int i = 0; i < dots.length; i++) {
+            final int colour = MainActivity.PALETTE[i];
+            android.view.View dot = new android.view.View(a);
+            GradientDrawable dg = new GradientDrawable();
+            dg.setShape(GradientDrawable.OVAL);
+            dg.setColor(colour);
+            if (a.hospColor(hid) == MainActivity.matte(colour)) dg.setStroke(dp(2), UiKit.TXT);
+            dot.setBackground(dg);
+            dot.setContentDescription(Loc.s(R.string.start_colour));
+            dot.setOnClickListener(v -> {
+                a.sp.edit().putInt("hc" + hid, colour).apply();
+                a.hidsC = null;
+                for (int q = 0; q < dots.length; q++) {
+                    GradientDrawable g2 = new GradientDrawable();
+                    g2.setShape(GradientDrawable.OVAL);
+                    g2.setColor(MainActivity.PALETTE[q]);
+                    if (MainActivity.matte(MainActivity.PALETTE[q]) == MainActivity.matte(colour)) g2.setStroke(dp(2), UiKit.TXT);
+                    dots[q].setBackground(g2);
+                }
+            });
+            dots[i] = dot;
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(22), dp(22));
+            dl.setMarginEnd(dp(6));
+            cr.addView(dot, dl);
+        }
+        box.addView(cr);
+        // the monthly target, in the unit chosen just above it
+        box.addView(a.tv(Loc.s(R.string.start_target), UiKit.T_MICRO, UiKit.MUTED, true));
+        TargetCount t0 = a.target(hid);
+        final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
+        // no hint: a worded hint on a number field was drawn shifted and cut at the field's edge in Arabic, and a
+        // bare digit was not drawn at all, so the label above carries the words and the unit
+        box.addView(tgt, a.gap());
         // two work tracks: the switch adds the second record, or moves its shifts back after asking first
         box.addView(a.tv(Loc.s(R.string.track_two_tracks), UiKit.T_SMALL, UiKit.TXT, true));
         final LinearLayout swSlot = new LinearLayout(a);
+        swSlot.setPadding(0, 0, 0, dp(6));   // the switch sat against the Save button with no room between them
         box.addView(swSlot);
         final LinearLayout tracksBox = new LinearLayout(a);
         tracksBox.setOrientation(LinearLayout.VERTICAL);
@@ -821,6 +880,8 @@ class SettingsScreen {
             if (tn[0] != null) e.putString("tn" + hid, tn[0].getText().toString().trim());
             if (tn[1] != null && track >= 0) e.putString("tn" + track, tn[1].getText().toString().trim());
             e.apply();
+            TargetCount typedTarget = TargetCount.parse(tgt.getText().toString());
+            if (typedTarget != null) a.setTarget(hid, typedTarget);
             a.hidsC = null;
             dlg.dismiss();
             a.render();
@@ -828,6 +889,7 @@ class SettingsScreen {
         box.addView(save);
         dlg.show();
         dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
+        return dlg;
     }
 
     // ---------- roster + target ----------
