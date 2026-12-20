@@ -914,7 +914,7 @@ class Extras {
         // The plan counts the roster it holds; the actual week prints the card's own attended line.
         PeriodAgg wg = PeriodAgg.of(a, ws, we, td);
         StringBuilder wk = new StringBuilder();
-        for (int h : a.hids()) {
+        for (int h : a.hospitals()) {
             Attendance at = Attendance.of(a, wg, h);
             if (!at.hasRoster()) continue;
             if (wk.length() > 0) wk.append(" \u00B7 ");
@@ -1011,8 +1011,9 @@ class Extras {
         // places and counts
         // the caption says which of the two things the number is: with one cycle that carried shifts there is no
         // average to speak of, and calling four shifts "an average" is a promise the number does not keep
-        c.addView(a.tv(n > 1 ? Loc.f(R.string.s303, MainActivity.ar(n)) : Loc.s(R.string.s302), 12, MainActivity.MUTED, false));
-        for (int h : a.hids()) {
+        // Arabic wants the dual at two: «متوسط على مدى دورتين», not «٢ دورات»
+        c.addView(a.tv(n > 2 ? Loc.f(R.string.s303, MainActivity.ar(n)) : n == 2 ? Loc.s(R.string.s304) : Loc.s(R.string.s302), 12, MainActivity.MUTED, false));
+        for (int h : a.hospitals()) {
             if (tot[h] <= 0) continue;
             // the same name the attendance log above uses: a bare letter under a block that spells the hospital out
             // reads like a different hospital
@@ -1054,7 +1055,7 @@ class Extras {
         // days and add them to every hospital, and answer «فاضل للتارجت»: a plain leave day belongs to no hospital
         // (K-7), and a count of what is left is not a figure this app gives (rule 1).
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
-        for (int h : a.hids()) {
+        for (int h : a.hospitals()) {
             Attendance at = Attendance.of(a, g, h);
             TextView nm = a.tv("● " + a.hospName(h), 14, a.hospText(h), true);
             nm.setPadding(0, a.dp(10), 0, 0);
