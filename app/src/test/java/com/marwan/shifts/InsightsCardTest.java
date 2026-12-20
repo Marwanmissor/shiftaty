@@ -52,12 +52,19 @@ public class InsightsCardTest {
         }
     }
 
-    @Test public void theCountsTheBlockCarriedAreStillOnTheTab() {
+    /**
+     * The type counts are one line per hospital now, each naming only the kinds that hospital has: the summed line
+     * they replaced added every hospital together and counted A and B as D.
+     */
+    @Test public void theTypeCountsArePrintedPerHospital() {
         List<TextView> t = new ArrayList<>();
         collect(insights(), t);
         boolean found = false;
-        for (TextView v : t) if (String.valueOf(v.getText()).contains("AC / BC")) found = true;
-        assertTrue("the four counts are still printed, in the attendance card", found);
+        for (TextView v : t) {
+            String x = String.valueOf(v.getText());
+            if (x.startsWith("مستشفى أ") && x.contains("D ")) found = true;
+        }
+        assertTrue("the hospital's own line names its own kinds: " + t, found);
     }
 
     /**

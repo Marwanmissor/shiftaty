@@ -120,6 +120,12 @@ class Extras {
     // ---------- stats ----------
     static class St {
         int workDays, off, leave, absent, dayC, nightC, xC, abC, mixC, fri, sat, streak, shifts;
+        /**
+         * Shifts per hospital and per kind, [hospital][kind]. The counts above are sums over every hospital, which is
+         * how the type line came to say one number for a man who counts each hospital on its own: D, N, X, A, B, AC
+         * and BC are seven different shifts and he reads them per place, never added together.
+         */
+        final int[][] kc = new int[DataLayer.MAX_IDS][10];
         String streakTxt = "";
         double planned, done;
         double[] hh = new double[DataLayer.MAX_IDS], hd = new double[DataLayer.MAX_IDS];
@@ -128,6 +134,22 @@ class Extras {
         int[] stc = new int[6];
         List<String[]> lates = new ArrayList<>(), deds = new ArrayList<>(), all = new ArrayList<>();
     }
+    /**
+     * One hospital's shift types as he reads them: the kinds it actually has, named, in the sheet's own order, with
+     * nothing added to another hospital's and no kind folded into another. A hospital with no shifts of its own gets
+     * an empty string, and the caller leaves its line out.
+     */
+    String kindsLine(St s, int h) {
+        int[] k = s.kc[h];
+        StringBuilder b = new StringBuilder();
+        for (int i : new int[]{1, 0, 2, 5, 6, 8, 9}) {
+            if (k[i] <= 0) continue;
+            if (b.length() > 0) b.append("  ·  ");
+            b.append(MainActivity.KIND_NAME[i]).append(" ").append(MainActivity.ar(k[i]));
+        }
+        return b.toString();
+    }
+
     St stats() { return stats(0); }
     /**
      * The period totals, remembered until the roster, the hospitals or the period itself change. A screen asks for
@@ -198,6 +220,7 @@ class Extras {
                     // only a day that has come is a shift he worked: a rostered day still ahead was counted here, so
                     // the type counts included shifts he has not reached yet
                     if (!c.after(td)) {
+                        if (kd >= 0 && kd < 10) st.kc[x[1]][kd]++;
                         if (kd == 0 || kd == 5 || kd == 6) st.dayC++; else if (kd == 1) st.nightC++; else if (kd == 2) st.xC++; else st.mixC++;
                     }
                 }
@@ -726,7 +749,16 @@ class Extras {
             D.y += 24;
             float[] sw = {0.6f, 0.4f};
             D.text(Loc.s(R.string.s167), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
-            D.row(new String[]{Loc.s(R.string.k39), MainActivity.ar(s.nightC) + " / " + MainActivity.ar(s.dayC) + " / " + MainActivity.ar(s.xC) + " / " + MainActivity.ar(s.mixC)}, sw, 20, 0, 0xFF111827, false);
+            // one row per hospital, its own kinds only: the report printed one row summed over every hospital and
+            // named it with the four kinds it happened to have slots for, so A and B were counted as D
+            boolean anyKinds = false;
+            for (int h : a.hids()) {
+                String kinds = kindsLine(s, h);
+                if (kinds.length() == 0) continue;
+                D.row(new String[]{a.hospName(h), kinds}, sw, 20, 0, 0xFF111827, false);
+                anyKinds = true;
+            }
+            if (!anyKinds) D.row(new String[]{Loc.s(R.string.k39), MainActivity.ar(0)}, sw, 20, 0, 0xFF111827, false);
             D.row(new String[]{Loc.s(R.string.k40), MainActivity.ar(s.fri) + " / " + MainActivity.ar(s.sat)}, sw, 20, 0, 0xFF111827, false);
             D.row(new String[]{Loc.s(R.string.k41), MainActivity.ar(s.streak)}, sw, 20, 0, 0xFF111827, false);
             D.row(new String[]{Loc.f(R.string.k42, Loc.s(R.string.word_off), Loc.s(R.string.word_leave), Loc.s(R.string.word_absent)), MainActivity.ar(s.off) + " / " + MainActivity.ar(s.leave) + " / " + MainActivity.ar(s.absent)}, sw, 20, 0, 0xFF111827, false);
