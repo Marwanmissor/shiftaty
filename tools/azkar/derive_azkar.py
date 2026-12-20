@@ -157,7 +157,7 @@ def main():
 if __name__ == "__main__":
     main()
 
-# Not done yet, and not to be guessed at:
-#  - the footnote anchors ("()." ) are still in the body and must be stripped;
-#  - three "^" marks stand for a lost word: two are «رضي الله عنه» after a companion's
-#    name, the third is in the Hasan and Husayn narration and needs the book's own word.
+# Done, and recorded in docs/azkar-source.md with the counts:
+#  - the empty footnote anchors the Word conversion leaves behind are stripped (strip_anchors);
+#  - the three "^" marks are filled from CARET / REF_CARET above, each against the book's own page.
+# What is left in the source and cannot be derived is listed in that document rather than here.
