@@ -204,7 +204,7 @@ abstract class ExportLayer extends DataLayer {
             if (sl.length() > 0) sl.append("\n");
             // the shared text speaks in shifts, the way he counts them: «١٢ شيفت من ١٧», not a pair of hours.
             // The hours pair was parked as decision 11; he has unparked it.
-            sl.append("● ").append(hospName(h)).append(": ").append(shareLine(g.hu[h], t.value(), t.isSet()));
+            sl.append("● ").append(hospName(h)).append(": ").append(shareLine(unitsAt(g, h), t.value(), t.isSet()));
         }
         if (sl.length() > 0) sb.append("\n").append(sl);
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
@@ -215,6 +215,16 @@ abstract class ExportLayer extends DataLayer {
      * One hospital's line in the shared text: what he has and what the target is, both counted in shifts. The count
      * arrives already in that hospital's units, the same number the screen shows.
      */
+    /**
+     * The units a hospital's line stands for: its own and its tracks'. The day lines above print a track's shifts
+     * under the track's name, so a hospital line that summed only the hospital contradicted them and lost the shifts
+     * he filed under a second track.
+     */
+    double unitsAt(PeriodAgg g, int h) {
+        double s = g.hu[h];
+        for (int t : tracksOf(h)) s += g.hu[t];
+        return s;
+    }
     String shareLine(double units, double target, boolean targetSet) {
         String line = shiftsCount(units);
         if (targetSet) line += " / " + shiftsCount(target);
