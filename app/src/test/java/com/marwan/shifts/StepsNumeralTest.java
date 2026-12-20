@@ -63,13 +63,16 @@ public class StepsNumeralTest {
             float baseline = num.getTop() + num.getTranslationY() + num.getBaseline();
             float inkTop = baseline + r.top, inkBottom = baseline + r.bottom;
             float inkCentre = (inkTop + inkBottom) / 2f;
-            float discCentre = (disc.getTop() + disc.getBottom()) / 2f;
+            // the disc's own middle, in the disc's own coordinates: the numeral is its child, so its top is already
+            // measured from the disc. Reading the disc's top in the row instead compared two different spaces and
+            // only agreed while the disc sat at the row's corner.
+            float discCentre = disc.getHeight() / 2f;
             float off = Math.abs(inkCentre - discCentre);
             assertTrue("scale " + scale + ": numeral " + t + " sits " + off + "px off the disc's middle",
                     off <= 1.5f);
             // and it is centred across too: the numeral fills the disc and its gravity centres the glyph run in it
             float inkX = (num.getLeft() + num.getRight()) / 2f + num.getTranslationX();
-            float discX = (disc.getLeft() + disc.getRight()) / 2f;
+            float discX = disc.getWidth() / 2f;
             assertTrue("scale " + scale + ": numeral " + t + " is " + Math.abs(inkX - discX) + "px off sideways",
                     Math.abs(inkX - discX) <= 2f);
             seen++;
