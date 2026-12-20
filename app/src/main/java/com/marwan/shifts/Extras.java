@@ -129,6 +129,12 @@ class Extras {
         String streakTxt = "";
         double planned, done;
         double[] hh = new double[DataLayer.MAX_IDS], hd = new double[DataLayer.MAX_IDS];
+        /**
+         * The scheduled hours of shifts marked absent, per record. They stay in hh because a shift on the roster is
+         * still on the roster and the target is read against it, but nobody works them, so the earnings estimate
+         * takes them back out before it prices anything.
+         */
+        double[] ha = new double[DataLayer.MAX_IDS];
         int[] hcnt = new int[DataLayer.MAX_IDS];
         /** Counts per status, in ShiftStore.ST_BIT order. */
         int[] stc = new int[6];
@@ -214,6 +220,7 @@ class Extras {
                 if (ShiftStore.isAbsent(stt)) {
                     // scheduled but not worked: keeps its scheduled hours, adds nothing to what he attended
                     st.absent++;
+                    st.ha[x[1]] += h;
                 } else {
                     work = true;
                     if (!c.after(td)) { st.done += h; st.hd[x[1]] += h; }
@@ -517,10 +524,19 @@ class Extras {
         for (int t : a.tracksOf(h)) v += s.hh[t];
         return v;
     }
+    /** A place's hours with the shifts marked absent taken out: what the estimate may price. */
+    double earnableAt(St s, int h) {
+        double v = hoursAt(s, h);
+        v -= s.ha[h];
+        for (int t : a.tracksOf(h)) v -= s.ha[t];
+        return v;
+    }
     double[] earn(St s) {
         double plan = 0, done = 0;
         // a hospital on a monthly salary has no shift price, so its shifts stay out of the estimate
-        for (int h : a.hids()) { if (!a.paidPerShift(h)) continue; plan += pay(s.hh[h], h); done += pay(s.hd[h], h); }
+        // a shift marked absent is not paid: it is still on the roster and still counts toward the target, but the
+        // estimate used to pay for it, which made the card promise money for a shift he had already recorded as lost
+        for (int h : a.hids()) { if (!a.paidPerShift(h)) continue; plan += pay(earnableAt(s, h), h); done += pay(s.hd[h], h); }
         return new double[]{plan, done};
     }
     void earningsDialog() {
@@ -585,8 +601,8 @@ class Extras {
             box.addView(line(Loc.s(R.string.s158) + periodLabel(), 12, MainActivity.MUTED, false, 14));
             chips(box, new String[][]{{money(e[0]),Loc.s(R.string.k31)}, {money(e[1]),Loc.s(R.string.k32)}}, new int[]{MainActivity.GREEN, MainActivity.CYAN});
             // each paid hospital's roster in its own shifts, times what one shift pays there
-            for (int h : paid) box.addView(line("● " + Loc.f(R.string.earn_line, a.hospName(h), a.duAt(hoursAt(s, h), h),
-                    arDigits(trim(perShift(h))), money(pay(hoursAt(s, h), h)), Loc.s(R.string.s160)), 13, a.hospText(h), true, 6));
+            for (int h : paid) box.addView(line("● " + Loc.f(R.string.earn_line, a.hospName(h), a.duAt(earnableAt(s, h), h),
+                    arDigits(trim(perShift(h))), money(pay(earnableAt(s, h), h)), Loc.s(R.string.s160)), 13, a.hospText(h), true, 6));
         }
     }
     static String trim(double v) { return v == Math.floor(v) ? String.valueOf((long) v) : String.format(java.util.Locale.US, "%.2f", v); }
