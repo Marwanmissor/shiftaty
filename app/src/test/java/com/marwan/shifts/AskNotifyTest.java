@@ -86,6 +86,18 @@ public class AskNotifyTest {
         assertEquals("on time leaves no mark at all", 0, row[2]);
     }
 
+    @Test public void onTimeOnTheScreenClearsTheSameWayAsTheNotification() {
+        String k = paintToday(0);
+        a.qk.toggleStatus(a.today(), k, 0, 0, ShiftStore.ST_EARLY);
+        int[] row = null;
+        for (int[] x : a.shiftsOn(k)) if (x[0] == 0 && x[1] == 0) row = x;
+        assertEquals("the early chip marks it", ShiftStore.ST_EARLY, row[2]);
+        a.qk.clearStatus(a.today(), k, 0, 0);
+        row = null;
+        for (int[] x : a.shiftsOn(k)) if (x[0] == 0 && x[1] == 0) row = x;
+        assertEquals("and on time clears it, the same way the notification does", 0, row[2]);
+    }
+
     @Test public void theAnswerSurvivesInTheDayString() {
         String k = paintToday(0);
         Reminder.markShift(a, k, 0, 0, ShiftStore.ST_LEAVE);
