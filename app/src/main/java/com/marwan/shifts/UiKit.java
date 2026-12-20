@@ -220,20 +220,25 @@ abstract class UiKit extends Activity {
     static final class Theme {
         final int[] pal;
         /** The accent's fill value: the same hue at the value its ink needs. 0 means "derive it from the accent". */
-        int fill;
+        final int fill;
         /** The settings board's accent set. acc 0 means "take it from the palette's primary", which is what Material You does. */
         final int acc, accSoft, accInk, onAcc;
         final boolean light, amoled, dynamic;
         /** The row's dimensions: type ladder, corners, rhythm, how a card is built. */
         final Metrics m;
         Theme(int[] pal, boolean light, boolean amoled, boolean dynamic, int acc, int accSoft, int accInk, int onAcc) {
-            this(pal, light, amoled, dynamic, acc, accSoft, accInk, onAcc, M_GLASS);
+            this(pal, light, amoled, dynamic, acc, accSoft, accInk, onAcc, M_GLASS, 0);
         }
         Theme(int[] pal, boolean light, boolean amoled, boolean dynamic, int acc, int accSoft, int accInk, int onAcc, Metrics m) {
+            this(pal, light, amoled, dynamic, acc, accSoft, accInk, onAcc, m, 0);
+        }
+        /** A row with its accent fill: the last field of the row, never set after the row is built. */
+        Theme(int[] pal, boolean light, boolean amoled, boolean dynamic, int acc, int accSoft, int accInk, int onAcc,
+              Metrics m, int fill) {
             this.pal = pal; this.light = light; this.amoled = amoled; this.dynamic = dynamic;
             this.acc = acc; this.accSoft = accSoft; this.accInk = accInk; this.onAcc = onAcc; this.m = m;
+            this.fill = fill;
         }
-        Theme fill(int f) { this.fill = f; return this; }
     }
 
     /** The ids are what SharedPreferences has stored since 4.2: they keep their number for ever, whatever is added. */
@@ -448,34 +453,34 @@ abstract class UiKit extends Activity {
         new Theme(CALM_GLASS, true, false, false, 0xFF306860, al(0x14, 0xFF306860), 0xFF24504A, 0xFFFFFFFF, M_CALM_GLASS),
         new Theme(PAPER, true, false, false, 0xFF214771, 0xFFE5ECF4, 0xFF1B3557, 0xFFFFFFFF, M_PAPER),
         new Theme(DASH, true, false, false, 0xFF235688, 0xFFE3EAF3, 0xFF1B4569, 0xFFFFFFFF, M_DASH),
-        new Theme(DASH_NIGHT, false, false, false, 0xFF6EA8E0, 0xFF1B2734, 0xFF9CC6EE, 0xFF0B1117, M_DASH).fill(0xFF436688),
+        new Theme(DASH_NIGHT, false, false, false, 0xFF6EA8E0, 0xFF1B2734, 0xFF9CC6EE, 0xFF0B1117, M_DASH, 0xFF436688),
         new Theme(CLINICAL, true, false, false, 0xFF386B5A, 0xFFE3ECE7, 0xFF2A5446, 0xFFFFFFFF, M_CLINICAL),
-        new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL).fill(0xFF476A5C),
-        new Theme(NIGHTFIRST, false, false, false, 0xFFE5A54B, 0xFF1B1F26, 0xFFF0C079, 0xFF0B0C10, M_NIGHTFIRST).fill(0xFFE5A54B),
+        new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL, 0xFF476A5C),
+        new Theme(NIGHTFIRST, false, false, false, 0xFFE5A54B, 0xFF1B1F26, 0xFFF0C079, 0xFF0B0C10, M_NIGHTFIRST, 0xFFE5A54B),
         new Theme(NIGHTFIRST_DAY, true, false, false, 0xFFB87A18, 0xFFF6EFE2, 0xFF8C5C10, 0xFFFFFFFF, M_NIGHTFIRST),
-        new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS).fill(0xFF306860),
-        new Theme(PAPER_NIGHT, false, false, false, 0xFF8FA9EA, al(0x1C, 0xFF8FA9EA), 0xFFB7C8F2, 0xFF0D1830, M_PAPER).fill(0xFF1E3B8B),
+        new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS, 0xFF306860),
+        new Theme(PAPER_NIGHT, false, false, false, 0xFF8FA9EA, al(0x1C, 0xFF8FA9EA), 0xFFB7C8F2, 0xFF0D1830, M_PAPER, 0xFF1E3B8B),
         new Theme(TIMETABLE, true, false, false, 0xFFB3272B, 0xFFF3E4E3, 0xFF8C1D21, 0xFFFFFFFF, M_TIMETABLE),
-        new Theme(TIMETABLE_NIGHT, false, false, false, 0xFFF08A84, al(0x1C, 0xFFF08A84), 0xFFF7B4AF, 0xFF2A0806, M_TIMETABLE).fill(0xFFB3272B),
-        new Theme(CARDBOARD, true, false, false, 0xFF1F7A6E, 0xFFDCEBE7, 0xFF175F55, 0xFFFFFFFF, M_CARDBOARD).fill(0xFF1F7A6E),
-        new Theme(CARDBOARD_NIGHT, false, false, false, 0xFF5FC4B4, al(0x1C, 0xFF5FC4B4), 0xFF8FD8CC, 0xFF0F2B27, M_CARDBOARD).fill(0xFF1F7A6E),
+        new Theme(TIMETABLE_NIGHT, false, false, false, 0xFFF08A84, al(0x1C, 0xFFF08A84), 0xFFF7B4AF, 0xFF2A0806, M_TIMETABLE, 0xFFB3272B),
+        new Theme(CARDBOARD, true, false, false, 0xFF1F7A6E, 0xFFDCEBE7, 0xFF175F55, 0xFFFFFFFF, M_CARDBOARD, 0xFF1F7A6E),
+        new Theme(CARDBOARD_NIGHT, false, false, false, 0xFF5FC4B4, al(0x1C, 0xFF5FC4B4), 0xFF8FD8CC, 0xFF0F2B27, M_CARDBOARD, 0xFF1F7A6E),
         // Dusk's fill carries dark ink on purpose, the way Night-First's amber does: the lavender measures 7.88:1
         // under #1A1526 and only 2.26:1 under white. The ink is measured on the fill, not assumed to be white, so
         // do not "fix" this to white.
         new Theme(DUSK, false, false, false, 0xFFB6A4D8, al(0x1C, 0xFFB6A4D8), 0xFFD6C9EC, 0xFF1A1526, M_DUSK),
-        new Theme(DUSK_DAY, true, false, false, 0xFF7A689C, 0xFFE4DEF4, 0xFF7A689C, 0xFFFFFFFF, M_DUSK).fill(0xFF6A588C),
+        new Theme(DUSK_DAY, true, false, false, 0xFF7A689C, 0xFFE4DEF4, 0xFF7A689C, 0xFFFFFFFF, M_DUSK, 0xFF6A588C),
         new Theme(DEEP_CLINICAL, true, false, false, 0xFF0B5FFF, 0xFFDCE8FF, 0xFF0B5FFF, 0xFFFFFFFF, M_DEEP_CLINICAL),
-        new Theme(DEEP_CLINICAL_NIGHT, false, false, false, 0xFF6B9BFF, al(0x1C, 0xFF6B9BFF), 0xFF9DBBFF, 0xFF06121E, M_DEEP_CLINICAL).fill(0xFF0B5FFF),
+        new Theme(DEEP_CLINICAL_NIGHT, false, false, false, 0xFF6B9BFF, al(0x1C, 0xFF6B9BFF), 0xFF9DBBFF, 0xFF06121E, M_DEEP_CLINICAL, 0xFF0B5FFF),
         new Theme(HIGH_CONTRAST, true, false, false, 0xFF0246FF, 0xFFD9E3FF, 0xFF0246FF, 0xFFFFFFFF, M_HIGH_CONTRAST),
-        new Theme(HIGH_CONTRAST_NIGHT, false, false, false, 0xFF6E9BFF, al(0x22, 0xFF6E9BFF), 0xFF9DBBFF, 0xFF000000, M_HIGH_CONTRAST).fill(0xFF0246FF),
-        new Theme(INK, true, false, false, 0xFF7A5A2E, 0xFFEFE6D4, 0xFF7A5A2E, 0xFFFFFFFF, M_INK).fill(0xFF7A5A2E),
-        new Theme(INK_NIGHT, false, false, false, 0xFFD8B77E, al(0x1C, 0xFFD8B77E), 0xFFEBD3A9, 0xFF1B1509, M_INK).fill(0xFF7A5A2E),
-        new Theme(EMERALD, true, false, false, 0xFF167553, 0xFFDCEFE7, 0xFF167553, 0xFFFFFFFF, M_EMERALD).fill(0xFF167553),
-        new Theme(EMERALD_NIGHT, false, false, false, 0xFF4FBF94, al(0x1C, 0xFF4FBF94), 0xFF7FD8B6, 0xFF04140D, M_EMERALD).fill(0xFF167553),
-        new Theme(SANDSTONE, true, false, false, 0xFFA95032, 0xFFF2DFD6, 0xFFA95032, 0xFFFFFFFF, M_EMERALD).fill(0xFFA95032),
-        new Theme(SANDSTONE_NIGHT, false, false, false, 0xFFE08A6A, al(0x1C, 0xFFE08A6A), 0xFFF0B49B, 0xFF22100A, M_EMERALD).fill(0xFFA95032),
-        new Theme(SWISS, true, false, false, 0xFFD51F2B, 0xFFF7D9DB, 0xFFD51F2B, 0xFFFFFFFF, M_SWISS).fill(0xFFD51F2B),
-        new Theme(SWISS_NIGHT, false, false, false, 0xFFFF5A5A, al(0x22, 0xFFFF5A5A), 0xFFFF8C8C, 0xFF140306, M_SWISS).fill(0xFFD51F2B)
+        new Theme(HIGH_CONTRAST_NIGHT, false, false, false, 0xFF6E9BFF, al(0x22, 0xFF6E9BFF), 0xFF9DBBFF, 0xFF000000, M_HIGH_CONTRAST, 0xFF0246FF),
+        new Theme(INK, true, false, false, 0xFF7A5A2E, 0xFFEFE6D4, 0xFF7A5A2E, 0xFFFFFFFF, M_INK, 0xFF7A5A2E),
+        new Theme(INK_NIGHT, false, false, false, 0xFFD8B77E, al(0x1C, 0xFFD8B77E), 0xFFEBD3A9, 0xFF1B1509, M_INK, 0xFF7A5A2E),
+        new Theme(EMERALD, true, false, false, 0xFF167553, 0xFFDCEFE7, 0xFF167553, 0xFFFFFFFF, M_EMERALD, 0xFF167553),
+        new Theme(EMERALD_NIGHT, false, false, false, 0xFF4FBF94, al(0x1C, 0xFF4FBF94), 0xFF7FD8B6, 0xFF04140D, M_EMERALD, 0xFF167553),
+        new Theme(SANDSTONE, true, false, false, 0xFFA95032, 0xFFF2DFD6, 0xFFA95032, 0xFFFFFFFF, M_EMERALD, 0xFFA95032),
+        new Theme(SANDSTONE_NIGHT, false, false, false, 0xFFE08A6A, al(0x1C, 0xFFE08A6A), 0xFFF0B49B, 0xFF22100A, M_EMERALD, 0xFFA95032),
+        new Theme(SWISS, true, false, false, 0xFFD51F2B, 0xFFF7D9DB, 0xFFD51F2B, 0xFFFFFFFF, M_SWISS, 0xFFD51F2B),
+        new Theme(SWISS_NIGHT, false, false, false, 0xFFFF5A5A, al(0x22, 0xFFFF5A5A), 0xFFFF8C8C, 0xFF140306, M_SWISS, 0xFFD51F2B)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
@@ -694,36 +699,59 @@ abstract class UiKit extends Activity {
 
     static Skin skin() { return SKIN; }
 
-    static void applyTheme(Context ctx, int t) {
-        t = resolve(ctx, t);
+    /**
+     * One theme's tokens, resolved from a context and a theme id and nothing else: no static field is read or
+     * written here, so a process that has never drawn a screen - the widget - gets the same answer as the activity.
+     * The activity's applyTheme mirrors this object into the fields the screens still read; the widget keeps its
+     * own copy. One resolver, so there is no second set of rules to drift.
+     */
+    static Skin skinFor(Context ctx, int t) {
         Theme th = themeAt(t);
         int[] x = palette(ctx, t);
-        BG = x[0]; CARD = x[1]; CYAN = x[2]; MAG = x[3]; AUR3 = x[4]; TXT = x[5]; MUTED = x[6]; LINE = x[7]; FROST = x[8]; DEEP = x[9]; HDR = x[10]; GREEN = x[11]; AMBER = x[12];
-        M = th.m;
-        T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display; T_NUM = M.num;
-        LIGHT = th.light;
-        CUR = t;
-        AMOLED = th.amoled;
-        RTL = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        boolean rtl = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         // ink only: a status colour drawn as a label is text, and amber on every light theme was 3.07:1 while
         // green was 3.94:1. The fills keep the colour the theme was drawn with.
-        AMBER_TXT = readable(AMBER, BG, TXT, 4.5);
-        GREEN_TXT = readable(GREEN, BG, TXT, 4.5);
-        ACC_TXT = readable(ACC, BG, TXT, 4.5);
-        ST_COL[0] = GREEN; ST_COL[1] = AMBER; ST_COL[2] = LIGHT ? 0xFFC2403F : 0xFFD9605E;
-        ST_COL[3] = MAG; ST_COL[4] = LIGHT ? 0xFF6B7280 : 0xFF9AA3B2;
+        int amberTxt = readable(x[12], x[0], x[5], 4.5);
+        int greenTxt = readable(x[11], x[0], x[5], 4.5);
         // the settings board's own tokens, derived from the theme so nothing is hardcoded per screen
-        S2 = blend(CARD, BG, 0.55f);
-        INK2 = blend(TXT, MUTED, 0.3f);
-        if (th.acc != 0) { ACC = th.acc; ACC_SOFT = th.accSoft; ACC_INK = th.accInk; ON_ACC = th.onAcc; }
-        else { ACC = CYAN; ACC_SOFT = al(th.light ? 0x14 : 0x1C, ACC); ACC_INK = th.accInk; ON_ACC = th.onAcc; }
-        // the accent is settled now, so the ink that depends on it is measured against the colour it is drawn on
-        ACC_TXT = readable(ACC, BG, TXT, 4.5);
-        ACC_INK = readable(ACC_INK, BG, TXT, 4.5);
+        int acc = th.acc != 0 ? th.acc : x[2];
+        int accSoft = th.acc != 0 ? th.accSoft : al(th.light ? 0x14 : 0x1C, acc);
         // ON_ACC is deliberately left as the theme drew it: making it pass on theme 13 turns a white label into a
         // dark one on a coloured chip, which changes the look rather than fixing the reading. That is his call.
-        SKIN = new Skin(t, x, M, LIGHT, AMOLED, RTL, AMBER_TXT, GREEN_TXT, ACC, ACC_SOFT, ACC_INK, ON_ACC,
-                S2, INK2, ST_COL.clone());
+        int accInk = readable(th.accInk, x[0], x[5], 4.5);
+        int s2 = blend(x[1], x[0], 0.55f);
+        int ink2 = blend(x[5], x[6], 0.3f);
+        int[] st = {x[11], x[12], th.light ? 0xFFC2403F : 0xFFD9605E, x[3],
+                th.light ? 0xFF6B7280 : 0xFF9AA3B2};
+        return new Skin(t, x, th.m, th.light, th.amoled, rtl, amberTxt, greenTxt, acc, accSoft, accInk,
+                th.onAcc, s2, ink2, st);
+    }
+
+    /**
+     * The theme on the phone, applied: the skin is built once by skinFor and then mirrored into the fields the
+     * screens read. Nothing here decides a colour of its own - if a token looks wrong, it is wrong in skinFor and
+     * wrong for the widget too, which is the point.
+     */
+    static void applyTheme(Context ctx, int t) {
+        t = resolve(ctx, t);
+        Skin s = skinFor(ctx, t);
+        SKIN = s;
+        BG = s.bg; CARD = s.card; CYAN = s.cyan; MAG = s.mag; AUR3 = s.aur3;
+        TXT = s.txt; MUTED = s.muted; LINE = s.line; FROST = s.frost; DEEP = s.deep; HDR = s.hdr;
+        GREEN = s.green; AMBER = s.amber;
+        M = s.m;
+        T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display; T_NUM = M.num;
+        LIGHT = s.light;
+        CUR = t;
+        AMOLED = s.amoled;
+        RTL = s.rtl;
+        AMBER_TXT = s.amberTxt;
+        GREEN_TXT = s.greenTxt;
+        ACC_TXT = s.accTxt;
+        ACC = s.acc; ACC_SOFT = s.accSoft; ACC_INK = s.accInk; ON_ACC = s.onAcc;
+        S2 = s.s2;
+        INK2 = s.ink2;
+        for (int i = 0; i < ST_COL.length; i++) ST_COL[i] = s.stCol[i];
     }
     /** Palette colours for the theme chooser swatches. */
     static int[] previewOf(int t) {
