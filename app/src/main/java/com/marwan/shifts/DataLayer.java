@@ -871,6 +871,17 @@ abstract class DataLayer extends UiKit {
     boolean isTrack(int h) { return isTrack(sp, h); }
     static boolean isTrack(SharedPreferences sp, int h) { return parentOf(sp, h) != h; }
 
+    /**
+     * The tracks under one hospital, the hospital itself left out. A track is part of the place it belongs to, so
+     * every figure printed for that place has to add its tracks in: the shared text summed the hospital alone and
+     * dropped every shift he filed under a second track, while the day lines above it still printed them.
+     */
+    List<Integer> tracksOf(int h) {
+        List<Integer> r = new ArrayList<>();
+        for (int x : hids()) if (x != h && parentOf(x) == h) r.add(x);
+        return r;
+    }
+
     /** The hospitals that own a place of their own: tracks are counted with their hospital, not as places. */
     List<Integer> hospitals() {
         List<Integer> r = new ArrayList<>();

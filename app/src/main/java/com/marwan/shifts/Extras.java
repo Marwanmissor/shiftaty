@@ -481,6 +481,16 @@ class Extras {
         for (int h : a.hids()) if (a.paidPerShift(h) && rateOf("rate_" + h) > 0) return true;
         return false;
     }
+    /**
+     * A hospital's hours with its tracks folded in. The estimate's total sums every record it prices, tracks included,
+     * so a line that printed only the hospital's own hours left the lines short of the total by whatever he filed
+     * under a second track.
+     */
+    double hoursAt(St s, int h) {
+        double v = s.hh[h];
+        for (int t : a.tracksOf(h)) v += s.hh[t];
+        return v;
+    }
     double[] earn(St s) {
         double plan = 0, done = 0;
         // a hospital on a monthly salary has no shift price, so its shifts stay out of the estimate
@@ -549,8 +559,8 @@ class Extras {
             box.addView(line(Loc.s(R.string.s158) + periodLabel(), 12, MainActivity.MUTED, false, 14));
             chips(box, new String[][]{{money(e[0]),Loc.s(R.string.k31)}, {money(e[1]),Loc.s(R.string.k32)}}, new int[]{MainActivity.GREEN, MainActivity.CYAN});
             // each paid hospital's roster in its own shifts, times what one shift pays there
-            for (int h : paid) box.addView(line("● " + Loc.f(R.string.earn_line, a.hospName(h), a.duAt(s.hh[h], h),
-                    arDigits(trim(perShift(h))), money(pay(s.hh[h], h)), Loc.s(R.string.s160)), 13, a.hospText(h), true, 6));
+            for (int h : paid) box.addView(line("● " + Loc.f(R.string.earn_line, a.hospName(h), a.duAt(hoursAt(s, h), h),
+                    arDigits(trim(perShift(h))), money(pay(hoursAt(s, h), h)), Loc.s(R.string.s160)), 13, a.hospText(h), true, 6));
         }
     }
     static String trim(double v) { return v == Math.floor(v) ? String.valueOf((long) v) : String.format(java.util.Locale.US, "%.2f", v); }
