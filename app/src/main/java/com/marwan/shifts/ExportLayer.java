@@ -370,7 +370,22 @@ abstract class ExportLayer extends DataLayer {
                 willPrefs.clear(); willRoster.clear();
             }
             int cnt = willPrefs.size() + willRoster.size();
-            new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96))
+            // photos a zip brought with it are part of what this restore writes, so the count says so
+            int photos = 0;
+            java.io.File[] staged = RosterPhoto.staging(this).listFiles();
+            if (staged != null) for (java.io.File f : staged) if (f.getName().endsWith(".jpg")) photos++;
+            if (cnt == 0 && photos == 0) {
+                // nothing this app can read: offering Restore here promised a restore that would fail the moment he
+                // tapped it, after he had already agreed to replace everything
+                RosterPhoto.discardStaged(this);
+                new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s300))
+                    .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s27), null)
+                    .show();
+                return;
+            }
+            String msg = Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96);
+            if (photos > 0) msg = msg + " + " + ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
+            new Dlg.Builder(this).setMessage(msg)
                 .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d))
                 .setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
                 .setOnCancelListener(dd -> RosterPhoto.discardStaged(this))

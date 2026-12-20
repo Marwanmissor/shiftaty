@@ -260,6 +260,8 @@
   <string name="s96">" items). Continue?"</string>
   <string name="s97">"Restore"</string>
   <string name="s99">"Data restored ✓"</string>
+  <string name="s300">"This backup has nothing this app can restore. Nothing on your phone was changed."</string>
+  <string name="s301">" photos"</string>
   <string name="s109">" days"</string>
   <string name="s110">"By hospital"</string>
   <string name="s120">"Wishes vs actual roster"</string>
