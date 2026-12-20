@@ -46,26 +46,78 @@ HONORIFIC = [
     ("الألباني", "رحمه الله"),
 ]
 ORNAMENTS = ["\ufb51", "\ufb52", "\ufb53"]
+# A "^" in the source stands for whatever the Word conversion dropped. Three remain, and each is
+# settled by the printed book rather than by a guess:
+#   146  «يُعَوِّذُ الحَسَنَ وَالحُسَينَ ^ ((أُعِيذُكُمَا…» — PDF page 93, printed page ٩٣, has no word
+#        between the two names and the supplication, so the mark goes and nothing takes its place.
+#   195  «عَنِ ابْنِ عُمَرَ ^ قَاَلَ» and 266 «عَنْ عَبْدِ اللَّهِ بْنِ عَمْرٍو ^ قَالَ» — the mark stands
+#        where the honorific was, and a companion takes «رضي الله عنه».
+CARET = {146: "", 195: "رضي الله عنه", 266: "رضي الله عنه"}
+# The same mark appears inside three takhrij passages, each right after a companion's name, so it takes
+# the companion honorific the printed book puts there (verified for 195 and 266 on the printed pages).
+REF_CARET = {31: "رضي الله عنه", 168: "رضي الله عنه", 177: "رضي الله عنه"}
+
+# The takhrij carries the same kind of lost mark: a quote mark where the book prints an honorific, or
+# nothing at all. Each is settled from the printed page, not from habit:
+#   26   «وحسّن إسناده العلامة عبدالعزيز بن باز ‘ في تحفة الأخيار ص38» — printed page ٢٦ (PDF 26) has
+#        no honorific after the name, so the mark goes and nothing takes its place.
+#   165  «من حديث عائشة ’ عند مسلم» — printed page ١٠٤ (PDF 104) reads «عائشة رضي الله عنها».
+#   20   «من حديث فاطمة ’» — printed page ٢٤ (PDF 24) reads «فاطمة رضي الله عنها».
+REF_MARK = {
+    "ابن باز": "",
+    "بن باز": "",
+    "عائشة": "رضي الله عنها",
+    "فاطمة": "رضي الله عنها",
+}
 
 
-def clean(body, ref):
-    for o in ORNAMENTS:
-        body = body.replace(o, "").replace(o + " ", "")
+def _fix_quotes(text, where, table):
     for ch in ("\u2018", "\u2019"):
-        while ch in body:
-            i = body.index(ch)
-            head = body[:i]
+        while ch in text:
+            i = text.index(ch)
+            head = text[:i]
             name = None
-            for n, _ in HONORIFIC:
+            for n in table:
                 if head.rstrip().endswith(n):
                     name = n
                     break
             if name is None:
-                raise SystemExit("lost honorific after an unknown name: %r" % body[max(0, i - 40):i + 10])
-            word = dict(HONORIFIC)[name]
-            body = body[:i] + " " + word + " " + body[i + 1:]
+                raise SystemExit("lost honorific after an unknown name in %s: %r" % (where, text[max(0, i - 40):i + 10]))
+            word = table[name]
+            text = text[:i] + (" " + word + " " if word else "") + text[i + 1:]
+    return text
+
+
+def _scrub(text, where, table):
+    for o in ORNAMENTS:
+        text = text.replace(o, "").replace(o + " ", "")
+    text = _fix_quotes(text, where, table)
+    # the source prints the honorific as a lost glyph: «×» is «صلى الله عليه وسلم» (the printed book spells it out)
+    text = text.replace("\u00d7", "\u0635\u0644\u0649 \u0627\u0644\u0644\u0647 \u0639\u0644\u064a\u0647 \u0648\u0633\u0644\u0645")
+    # the source writes the opening letters of a surah with a lost glyph between them: «\u0627\u0644\u0640%\u0640\u0645%» is «\u0627\u0644\u0645»
+    text = text.replace("\u0627\u0644\u0640%\u0640\u0645%", "\u0627\u0644\u0645")
+    # the docx leaves empty footnote anchors behind: "()" is not text. Remove the pair alone and keep
+    # the space around it, or the words either side of it run together.
+    text = text.replace("()", "")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def clean(body, ref, n=None):
+    body = _scrub(body, "dhikr %s" % n, dict(HONORIFIC))
+    # the full stop between the supplication and its footnote marker is the book's sentence mark,
+    # not part of the dhikr: every one of the 267 entries carries it and none of them keeps it
+    if body.endswith("."):
+        body = body[:-1].rstrip()
+    ref = _scrub(ref, "the takhrij of dhikr %s" % n, REF_MARK)
+    if n in CARET:
+        body = body.replace("^", CARET[n])
+    if "^" in body:
+        raise SystemExit("an unattributed lost word in dhikr %s: %r" % (n, body[:80]))
     body = re.sub(r"\s+", " ", body).strip()
-    ref = re.sub(r"\s+", " ", ref).strip()
+    if n in REF_CARET:
+        ref = ref.replace("^", REF_CARET[n])
+    if "^" in ref:
+        raise SystemExit("an unattributed lost word in the takhrij of dhikr %s: %r" % (n, ref[:80]))
     return body, ref
 
 
@@ -87,8 +139,8 @@ def main():
             continue
         m = AD.match(txt)
         if m and int(m.group(1)) == want:
-            ids = [r.get(W + "id") for r in p.iter(W + "reference")]
-            body, ref = clean(m.group(3).strip(), " ".join(fns.get(i, "") for i in ids))
+            ids = [r.get(W + "id") for r in p.iter(W + "footnoteReference")]
+            body, ref = clean(m.group(3).strip(), " ".join(fns.get(i, "") for i in ids), want)
             lines.append("A|%d|%d|%s|%s" % (want, int(m.group(2)) if m.group(2) else 1, body, ref))
             want += 1
             continue

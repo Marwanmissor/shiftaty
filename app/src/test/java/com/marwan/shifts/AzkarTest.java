@@ -34,10 +34,30 @@ public class AzkarTest {
         return new String(o.toByteArray(), "UTF-8");
     }
 
+    /**
+     * Nothing in the asset may be a character that is not book text: no Arabic presentation forms, no private use,
+     * no curly quote where an honorific was lost. The IslamHouse source carries them, so this test is what stops
+     * them coming back through a re-derivation.
+     */
+    @Test public void theTextCarriesNoConversionArtifacts() throws Exception {
+        String s = asset();
+        for (int i = 0; i < s.length(); i++) {
+            int o = s.charAt(i);
+            boolean bad = (o >= 0xFB50 && o <= 0xFDFF) || (o >= 0xFE70 && o <= 0xFEFF)
+                    || (o >= 0xE000 && o <= 0xF8FF) || o == 0x2018 || o == 0x2019 || o == '^';
+            assertFalse("a character that is not book text at offset " + i + ": U+" + Integer.toHexString(o), bad);
+        }
+    }
+
     @Test public void theWholeBookIsThere() throws Exception {
         List<Azkar.Chapter> ch = Azkar.chapters(asset());
         assertEquals("the book has 132 chapters", 132, ch.size());
-        assertEquals("and 265 adhkar in this edition", 265, Azkar.count(ch));
+        // 267 is what the source numbers: the asset had lost #29 and #166, and the numbering itself (1..267
+        // with no gap) is the evidence rather than a count of lines
+        assertEquals("and 267 adhkar, as the source numbers them", 267, Azkar.count(ch));
+        Set<Integer> all = new HashSet<>();
+        for (Azkar.Chapter c : ch) for (Azkar.Entry e : c.items) all.add(e.n);
+        for (int i = 1; i <= 267; i++) assertTrue("dhikr " + i + " is present", all.contains(i));
         Set<Integer> nums = new HashSet<>();
         for (Azkar.Chapter c : ch) {
             assertTrue("chapter number " + c.n + " is in range", c.n >= 1 && c.n <= 132);
