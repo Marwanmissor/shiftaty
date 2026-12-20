@@ -77,7 +77,6 @@
   <string name="auto_fail_hint">"Open the app and pick the backup folder again"</string>
   <string name="calc_title">"Shifts calculator"</string>
   <string name="calc_swap_hint">"A swap keeps the roster\'s shift count, so these lines do not move"</string>
-  <string name="cmp_tap">"Tap for the calculator"</string>
   <string name="cmp_title">"Comparison"</string>
   <string name="cmp_top">"Most used hospital"</string>
   <string name="cmp_leave">"Leave / absence"</string>
