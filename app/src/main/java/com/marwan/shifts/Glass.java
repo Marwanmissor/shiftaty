@@ -306,9 +306,9 @@ final class Glass {
             invalidate();
         }
         float tabW() { return getWidth() / (float) n; }
-        /** First tab is on the right (RTL). */
-        float cx(int i) { return getWidth() - (i + 0.5f) * tabW(); }
-        int idxAt(float x) { int i = (int) ((getWidth() - x) / tabW()); return Math.max(0, Math.min(n - 1, i)); }
+        /** The first tab sits where the reader starts: on the right in Arabic, on the left in English. */
+        float cx(int i) { return UiKit.RTL ? getWidth() - (i + 0.5f) * tabW() : (i + 0.5f) * tabW(); }
+        int idxAt(float x) { int i = (int) ((UiKit.RTL ? getWidth() - x : x) / tabW()); return Math.max(0, Math.min(n - 1, i)); }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             super.onSizeChanged(w, h, ow, oh);
             float lw = tabW() * 0.94f, lh = h - dp(10);
@@ -537,7 +537,8 @@ final class Glass {
             invalidate();
         }
         float tabW() { return getWidth() / (float) n; }
-        float cx(int i) { return getWidth() - (i + 0.5f) * tabW(); }
+        /** The same rule as the tab bar: the first choice sits where the reader starts. */
+        float cx(int i) { return UiKit.RTL ? getWidth() - (i + 0.5f) * tabW() : (i + 0.5f) * tabW(); }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             super.onSizeChanged(w, h, ow, oh);
             lens = segLens(sel);
@@ -546,7 +547,7 @@ final class Glass {
         }
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                choose(Math.max(0, Math.min(n - 1, (int) ((getWidth() - e.getX()) / tabW()))));
+                choose(Math.max(0, Math.min(n - 1, (int) ((UiKit.RTL ? getWidth() - e.getX() : e.getX()) / tabW()))));
             }
             return true;
         }

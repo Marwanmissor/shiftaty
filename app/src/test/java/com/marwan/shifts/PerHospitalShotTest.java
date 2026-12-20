@@ -20,9 +20,14 @@ import org.robolectric.annotation.GraphicsMode;
 public class PerHospitalShotTest {
 
     static MainActivity seeded(String lang) {
-        MainActivity a = Beta1CountingTest.install("0,1");
-        a.sp.edit().putInt("htu_0", 12).putInt("htu_1", 12).putString("rate", "400")
+        // the activity is opened in the language under test from the start: opening an Arabic one first leaves the
+        // static language state Arabic, and a picture of "English" then carries Arabic tab labels
+        MainActivity a = ShotTest.open(lang, 1, false);
+        a.sp.edit().clear().putString("hids", "0,1")
+                .putString("h0", "مستشفى أ").putString("h1", "مستشفى ب")
+                .putInt("htu_0", 12).putInt("htu_1", 12).putString("rate", "400")
                 .putString("lang", lang).putInt("theme", 1).commit();
+        a.hidsC = null;
         Calendar c = (Calendar) a.periodStart().clone();
         while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new ArrayList<int[]>()); c.add(Calendar.DAY_OF_MONTH, 1); }
         int[][] plan = {{0, 0}, {1, 0}, {5, 0}, {6, 0}, {2, 1}};
@@ -33,10 +38,10 @@ public class PerHospitalShotTest {
         }
         // the harness keeps the RTL layout direction it was built with whatever the language, so an English picture
         // has to say so: without this every English render here is really an Arabic layout with English words
-        if ("en".equals(lang)) {
-            UiKit.RTL = false;
-            a.getWindow().getDecorView().setLayoutDirection(android.view.View.LAYOUT_DIRECTION_LTR);
-        }
+        // set both ways: the flag is static, so a test that only ever turned it off would leave the next one LTR
+        UiKit.RTL = !"en".equals(lang);
+        a.getWindow().getDecorView().setLayoutDirection(UiKit.RTL
+                ? android.view.View.LAYOUT_DIRECTION_RTL : android.view.View.LAYOUT_DIRECTION_LTR);
         a.tab = 2;
         return a;
     }
@@ -77,4 +82,15 @@ public class PerHospitalShotTest {
     @Test public void arabic() throws Exception { shotBottom(seeded("ar"), "perhosp-ar"); }
 
     @Test public void english() throws Exception { shotBottom(seeded("en"), "perhosp-en"); }
+
+    /** The calendar tab carries both controls he touches most: the segmented control at the top, the tab bar below. */
+    static void calendar(String lang, String name) throws Exception {
+        MainActivity a = seeded(lang);
+        a.tab = 1;
+        EmptyStateShotTest.shot(a, name);
+    }
+
+    @Test public void calendarArabic() throws Exception { calendar("ar", "dir-ar"); }
+
+    @Test public void calendarEnglish() throws Exception { calendar("en", "dir-en"); }
 }
