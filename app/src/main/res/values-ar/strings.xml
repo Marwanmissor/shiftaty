@@ -643,4 +643,8 @@
   <string name="len_bad">"اكتب عدد الشيفتات، من ١ لـ ٦"</string>
   <string name="days_bad">"اكتب عدد أيام، من ٠ لـ ٣٦٥"</string>
   <string name="hour_bad">"اكتب الساعة من ٠ لـ ٢٣"</string>
+  <string name="note_long">"الملاحظة طويلة أوي — ٢٠٠٠ حرف على الأكثر"</string>
+  <string name="adjust_hospital">"اسم مستشفى %1$s"</string>
+  <string name="adjust_name">"فيه مستشفى تاني بنفس الاسم، فبقى بيظهر برقمه"</string>
+  <string name="adjust_note">"ملاحظة أطول من ٢٠٠٠ حرف اتشالت"</string>
 </resources>

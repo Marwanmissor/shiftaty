@@ -643,4 +643,8 @@
   <string name="len_bad">"Type how many shifts, from 1 to 6"</string>
   <string name="days_bad">"Type a number of days, from 0 to 365"</string>
   <string name="hour_bad">"Type an hour from 0 to 23"</string>
+  <string name="note_long">"This note is too long — 2000 characters at most"</string>
+  <string name="adjust_hospital">"Hospital %1$s's name"</string>
+  <string name="adjust_name">"another hospital already has this name, so it shows as its number"</string>
+  <string name="adjust_note">"a note longer than 2000 characters was left out"</string>
 </resources>
