@@ -117,6 +117,25 @@ public class TeamStore extends SQLiteOpenHelper {
         }
     }
 
+    /**
+     * The logo files a removed feature left behind. Teams used to keep a picture at filesDir/team/logo_<id>.png; the
+     * picker and everything that drew it were taken out, but the files were not, so anyone who picked one still
+     * carries it. Deleted once, guarded by a preference so the walk does not run on every start.
+     */
+    static void cleanLegacyLogos(android.content.Context ctx) {
+        android.content.SharedPreferences sp = ctx.getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE);
+        if (sp.getBoolean("logoCleanup", false)) return;
+        java.io.File dir = new java.io.File(ctx.getFilesDir(), "team");
+        java.io.File[] files = dir.listFiles();
+        if (files != null) {
+            for (java.io.File f : files) if (f.getName().startsWith("logo_")) f.delete();
+            // the folder itself only ever held those pictures
+            String[] rest = dir.list();
+            if (rest != null && rest.length == 0) dir.delete();
+        }
+        sp.edit().putBoolean("logoCleanup", true).apply();
+    }
+
     // ---- teams ----
 
     public List<Team> teams() {
