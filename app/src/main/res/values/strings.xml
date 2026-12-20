@@ -600,4 +600,5 @@
     <string name="s293">"Track hospital %s"</string>
     <string name="s294">"Unit of hospital %s"</string>
     <string name="s295">"Last hospital opened"</string>
+    <string name="s296">"%s, now %s"</string>
 </resources>
