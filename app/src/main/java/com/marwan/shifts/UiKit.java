@@ -1141,6 +1141,12 @@ abstract class UiKit extends Activity {
             } catch (Throwable ignored) {}
         });
     }
+    /** A small caption above a field on a full page: the words the sheets used to carry in their own layout. */
+    TextView label(int res) {
+        TextView t = tv(Loc.s(res), T_MICRO, MUTED, true);
+        t.setPadding(0, dp(8), 0, 0);
+        return t;
+    }
     LinearLayout.LayoutParams gap() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(4); p.bottomMargin = dp(8); return p; }
     /** A settings row: label on one side, a small switch on the other. One line, aligned with the rest. */
     LinearLayout switchRow(final String label, final boolean[] st) { return switchRow(label, st, null); }

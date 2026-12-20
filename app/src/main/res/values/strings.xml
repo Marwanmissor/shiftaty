@@ -648,4 +648,24 @@
   <string name="adjust_name">"another hospital already has this name, so it shows as its number"</string>
   <string name="adjust_note">"a note longer than 2000 characters was left out"</string>
   <string name="adjust_unit_default">"not in the file, so 12 hours is used"</string>
+  <string name="setup_step_of">"Step %1$s of %2$s"</string>
+  <string name="setup_back">"Back"</string>
+  <string name="setup_next">"Next"</string>
+  <string name="setup_save">"Save and start"</string>
+  <string name="setup_hosp_title">"Your hospital"</string>
+  <string name="setup_hosp_sub">"Its name, its colour, how long one shift is there, and the target you are aiming at this month."</string>
+  <string name="setup_name_ar">"Arabic name"</string>
+  <string name="setup_name_en">"English name (optional)"</string>
+  <string name="setup_roster_title">"Your roster"</string>
+  <string name="setup_roster_sub">"Tap the days you worked and set each shift. This is the same calendar you will paint in from now on."</string>
+  <string name="setup_reckon_title">"Where you stand"</string>
+  <string name="setup_reckon_sub">"What the app counts for this month, against the target you set."</string>
+  <string name="setup_target_left">"%1$s shifts left to reach your target"</string>
+  <string name="setup_no_target">"No monthly target set"</string>
+  <string name="setup_target_done">"Your target is covered"</string>
+  <string name="setup_settings_title">"Alerts"</string>
+  <string name="setup_settings_sub">"Switch on what you want the app to tell you. You can change any of it later in Settings."</string>
+  <string name="setup_prayers">"Prayer times"</string>
+  <string name="setup_shift_alerts">"Shift alerts"</string>
+  <string name="setup_before_shift">"A reminder before the shift"</string>
 </resources>

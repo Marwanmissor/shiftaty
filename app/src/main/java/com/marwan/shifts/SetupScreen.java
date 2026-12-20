@@ -1,0 +1,274 @@
+package com.marwan.shifts;
+
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The first run, as four full screens: the hospital, the roster, the reckoning, and the settings, then Save.
+ *
+ * Every step fills the phone and writes through the code the rest of the app uses - createHospital, setUnit,
+ * setTarget, the calendar's own day writer, and the same preference keys the settings switches write - so nothing
+ * here can disagree with the screens afterwards. Nothing is a dialog and nothing is a sheet: he said that twice.
+ */
+class SetupScreen extends Screen {
+    static final int STEPS = 3;   // hospital, roster (with the reckoning under it), alerts
+    static final String K_RUNNING = "setupRunning", K_STEP = "setupStep";
+
+    SetupScreen(MainActivity a) { super(a); }
+
+    /** The hospital the step is about: the one he made in step one, or a fresh record for it. */
+    int hid() {
+        List<Integer> hs = a.hospitals();
+        return hs.isEmpty() ? -1 : hs.get(0);
+    }
+
+    @Override void build(LinearLayout root) {
+        final int step = Math.max(0, Math.min(STEPS - 1, a.sp.getInt(K_STEP, 0)));
+        // A full screen means one screen: the page takes the height of the glass and the body is what moves inside
+        // it. The activity's own column lives in a scroll view, where a weighted child has no height to share, so
+        // the page states its height instead of asking for the rest - without this the last step's button fell
+        // below the fold.
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(header(step));
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(18), dp(6), dp(18), dp(6));
+        page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (step == 0) hospitalStep(body);
+        else if (step == 1) rosterStep(body);
+        else settingsStep(body);
+        page.addView(footer(step));
+        int viewport = a.getResources().getDisplayMetrics().heightPixels - a.insetTop - dp(10) - a.barSpace();
+        root.addView(page, new LinearLayout.LayoutParams(-1, Math.max(dp(320), viewport)));
+    }
+
+    /** «خطوة ٢ من ٤» with four marks, so he knows how much is left without counting screens. */
+    LinearLayout header(int step) {
+        LinearLayout h = new LinearLayout(a);
+        h.setOrientation(LinearLayout.VERTICAL);
+        h.setPadding(dp(18), dp(10), dp(18), dp(2));
+        TextView count = a.tv(Loc.f(R.string.setup_step_of, MainActivity.ar(step + 1), MainActivity.ar(STEPS)),
+                UiKit.T_MICRO, MainActivity.CYAN, true);
+        h.addView(count);
+        LinearLayout marks = new LinearLayout(a);
+        marks.setOrientation(LinearLayout.HORIZONTAL);
+        marks.setPadding(0, dp(8), 0, dp(4));
+        for (int i = 0; i < STEPS; i++) {
+            View mark = new View(a);
+            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+            d.setCornerRadius(dp(2));
+            d.setColor(i <= step ? UiKit.solid(MainActivity.CYAN) : UiKit.LINE);
+            mark.setBackground(d);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(3), 1);
+            lp.setMarginEnd(dp(4));
+            marks.addView(mark, lp);
+        }
+        h.addView(marks);
+        return h;
+    }
+
+    LinearLayout footer(final int step) {
+        LinearLayout f = new LinearLayout(a);
+        f.setGravity(Gravity.CENTER_VERTICAL);
+        f.setPadding(dp(18), dp(8), dp(18), dp(14));
+        if (step > 0) {
+            TextView back = a.tv(Loc.s(R.string.setup_back), UiKit.T_BODY, MainActivity.MUTED, true);
+            back.setGravity(Gravity.CENTER);
+            back.setPadding(dp(10), dp(14), dp(10), dp(14));
+            back.setOnClickListener(v -> go(step - 1));
+            a.pressFx(back);
+            f.addView(back);
+        }
+        TextView next = a.tv(Loc.s(step == STEPS - 1 ? R.string.setup_save : R.string.setup_next),
+                UiKit.T_BODY, UiKit.ON_ACC, true);
+        next.setGravity(Gravity.CENTER);
+        next.setBackground(Glass.accent(14, UiKit.solid(MainActivity.CYAN)));
+        next.setPadding(dp(10), dp(14), dp(10), dp(14));
+        next.setOnClickListener(v -> {
+            if (step == STEPS - 1) { finish(); return; }
+            if (step == 0 && !saveHospital()) return;
+            go(step + 1);
+        });
+        a.pressFx(next);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMarginStart(dp(8));
+        f.addView(next, lp);
+        return f;
+    }
+
+    void go(int step) {
+        a.sp.edit().putInt(K_STEP, step).putBoolean(K_RUNNING, true).apply();
+        a.animNext = true;
+        a.render();
+    }
+
+    /** The last screen saves and hands him the app: hospital in, roster in, target counted, nothing left to do. */
+    void finish() {
+        a.sp.edit().putBoolean(K_RUNNING, false).putInt(K_STEP, 0).apply();
+        a.hidsC = null;
+        a.tab = 0;
+        a.animNext = true;
+        a.render();
+    }
+
+    // ---------- 1. the hospital ----------
+    void hospitalStep(LinearLayout body) {
+        final int hid = hid();
+        body.addView(a.tv(Loc.s(R.string.setup_hosp_title), UiKit.T_DISPLAY, MainActivity.TXT, true));
+        TextView sub = a.tv(Loc.s(R.string.setup_hosp_sub), UiKit.T_BODY, MainActivity.MUTED, false);
+        sub.setPadding(0, dp(6), 0, dp(12));
+        Loc.direction(sub);
+        body.addView(sub);
+
+        final EditText ar = a.field(hid >= 0 ? a.sp.getString("h" + hid, "") : "", false);
+        ar.setHint(Loc.s(R.string.sb_ar_hint));
+        body.addView(a.label(Loc.s(R.string.setup_name_ar)));
+        body.addView(ar, a.gap());
+        final EditText en = a.field(hid >= 0 ? a.sp.getString("he" + hid, "") : "", false);
+        en.setHint(Loc.s(R.string.sb_en_hint));
+        body.addView(a.label(Loc.s(R.string.setup_name_en)));
+        body.addView(en, a.gap());
+
+        body.addView(a.label(Loc.s(R.string.start_colour)));
+        final int[] colour = {hid >= 0 ? a.sp.getInt("hc" + hid, MainActivity.PALETTE[0]) : MainActivity.PALETTE[0]};
+        final View[] dots = new View[MainActivity.PALETTE.length];
+        LinearLayout cr = new LinearLayout(a);
+        cr.setPadding(0, dp(6), 0, dp(10));
+        for (int i = 0; i < MainActivity.PALETTE.length; i++) {
+            final int c = MainActivity.PALETTE[i];
+            final int index = i;
+            View dot = new View(a);
+            dot.setBackground(dotDrawable(c, colour[0] == c));
+            dot.setContentDescription(Loc.s(R.string.start_colour));
+            dot.setOnClickListener(v -> {
+                colour[0] = c;
+                for (int q = 0; q < dots.length; q++)
+                    dots[q].setBackground(dotDrawable(MainActivity.PALETTE[q], q == index));
+            });
+            dots[i] = dot;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(26), dp(26), 1);
+            lp.setMarginEnd(dp(6));
+            cr.addView(dot, lp);
+        }
+        body.addView(cr);
+
+        body.addView(a.label(Loc.s(R.string.start_unit)));
+        final int[] unit = {hid >= 0 ? a.unitOf(hid) : 12};
+        final TextView[] up = new TextView[DataLayer.UNITS.length];
+        LinearLayout ur = new LinearLayout(a);
+        ur.setPadding(0, dp(4), 0, dp(8));
+        for (int i = 0; i < up.length; i++) {
+            final int u = DataLayer.UNITS[i];
+            up[i] = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), UiKit.GREEN, unit[0] == u);
+            up[i].setOnClickListener(v -> {
+                unit[0] = u;
+                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], UiKit.GREEN, DataLayer.UNITS[q] == u);
+            });
+            ur.addView(up[i], a.weight());
+        }
+        body.addView(ur);
+
+        body.addView(a.label(Loc.s(R.string.start_target)));
+        TargetCount t0 = hid >= 0 ? a.target(hid) : TargetCount.NONE;
+        final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
+        body.addView(tgt, a.gap());
+
+        pendingAr = ar; pendingEn = en; pendingTgt = tgt; pendingColour = colour; pendingUnit = unit;
+    }
+
+    // what step one is holding while the footer's Next is tapped
+    private EditText pendingAr, pendingEn, pendingTgt;
+    private int[] pendingColour, pendingUnit;
+
+    /** Writes the hospital through the app's own setters. False when the screen has to stay and say why. */
+    boolean saveHospital() {
+        String name = pendingAr.getText().toString().trim();
+        if (name.length() == 0) { a.refuse(pendingAr, Loc.s(R.string.name_needed)); return false; }
+        TargetCount typed = TargetCount.parse(pendingTgt.getText().toString());
+        if (typed == null) { a.refuse(pendingTgt, Loc.s(R.string.target_bad)); return false; }
+        int hid = hid();
+        if (hid < 0) hid = a.createHospital();
+        a.sp.edit().putString("h" + hid, name)
+                .putString("he" + hid, pendingEn.getText().toString().trim())
+                .putInt("hc" + hid, pendingColour[0]).apply();
+        a.setUnit(hid, pendingUnit[0]);
+        a.setTarget(hid, typed);
+        a.hidsC = null;
+        return true;
+    }
+
+    android.graphics.drawable.GradientDrawable dotDrawable(int colour, boolean chosen) {
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        d.setColor(colour);
+        if (chosen) d.setStroke(dp(2), UiKit.TXT);
+        return d;
+    }
+
+    // ---------- 2. the roster ----------
+    void rosterStep(LinearLayout body) {
+        body.addView(a.tv(Loc.s(R.string.setup_roster_title), UiKit.T_DISPLAY, MainActivity.TXT, true));
+        TextView sub = a.tv(Loc.s(R.string.setup_roster_sub), UiKit.T_BODY, MainActivity.MUTED, false);
+        sub.setPadding(0, dp(6), 0, dp(8));
+        Loc.direction(sub);
+        body.addView(sub);
+        // the calendar he paints in, the same screen: tapping a day there sets his shifts, so the roster he builds
+        // here is the roster the app will count
+        LinearLayout cal = new LinearLayout(a);
+        cal.setOrientation(LinearLayout.VERTICAL);
+        if (a.calendar == null) a.calendar = new CalendarScreen(a);
+        a.calendar.build(cal);
+
+        android.widget.ScrollView sc = new android.widget.ScrollView(a);
+        sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sc.addView(cal);
+        body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+        // the reckoning sits under the calendar it is about and outside its scroll, so it stays in front of him
+        // while he paints: the same sentence the app already uses for the roster against the target
+        int hid = hid();
+        if (hid >= 0) {
+            Attendance at = Attendance.of(a, PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today()), hid);
+            TextView line = a.tv(DataLayer.coverageLine(at), UiKit.T_SMALL, DataLayer.coverageColor(at), true);
+            line.setPadding(dp(4), dp(8), dp(4), dp(8));
+            Loc.direction(line);
+            body.addView(line);
+        }
+    }
+
+    // ---------- 3. the alerts ----------
+    void settingsStep(LinearLayout body) {
+        body.addView(a.tv(Loc.s(R.string.setup_settings_title), UiKit.T_DISPLAY, MainActivity.TXT, true));
+        TextView sub = a.tv(Loc.s(R.string.setup_settings_sub), UiKit.T_BODY, MainActivity.MUTED, false);
+        sub.setPadding(0, dp(6), 0, dp(12));
+        Loc.direction(sub);
+        body.addView(sub);
+        android.widget.ScrollView sc = new android.widget.ScrollView(a);
+        sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout list = new LinearLayout(a);
+        list.setOrientation(LinearLayout.VERTICAL);
+        // the same keys the settings switches write, so a switch flipped here is the switch in Settings
+        list.addView(toggle(R.string.setup_prayers, "prayOn"));
+        list.addView(toggle(R.string.setup_shift_alerts, "remind"));
+        list.addView(toggle(R.string.setup_before_shift, "remind1h"));
+        list.addView(toggle(R.string.sb_prev12, "remindPre"));
+        list.addView(toggle(R.string.s63, "remindReq"));
+        sc.addView(list);
+        body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    LinearLayout toggle(int labelRes, final String key) {
+        final boolean[] on = {a.sp.getBoolean(key, key.equals("prayOn"))};
+        LinearLayout row = a.switchRow(Loc.s(labelRes), on, () -> {
+            a.sp.edit().putBoolean(key, on[0]).apply();
+            if (key.startsWith("remind")) a.rescheduleReminders();
+        });
+        return row;
+    }
+}
