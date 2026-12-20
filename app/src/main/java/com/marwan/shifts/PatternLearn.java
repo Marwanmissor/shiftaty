@@ -45,6 +45,8 @@ final class PatternLearn {
         /** The first day of the target month that lands on the start of the cycle. */
         String start = "";
         int learnedDays;
+        /** Days of the window that hold two different shifts: they are not learned, and the sheet never fills them. */
+        int mixed;
         /** Day key to {kind, hospital} for the empty days the sheet would write. */
         final LinkedHashMap<String, int[]> fills = new LinkedHashMap<>();
     }
@@ -95,8 +97,18 @@ final class PatternLearn {
     static Result learn(List<Day> days, String monthKey, List<String> empty) {
         Result r = new Result();
         String[] w = window(monthKey);
+        // A day can hold two shifts at two hospitals, which is allowed. Such a day is not a single slot, so it is
+        // kept out of the learning rather than being collapsed to whichever row came last: collapsing it taught the
+        // cycle one hospital and then wrote that hospital across the whole month.
         Map<String, Day> byKey = new HashMap<>();
-        for (Day d : days) if (d != null && d.key != null) byKey.put(d.key, d);
+        java.util.HashSet<String> mixed = new java.util.HashSet<>();
+        for (Day d : days) {
+            if (d == null || d.key == null) continue;
+            Day prev = byKey.get(d.key);
+            if (prev != null && (prev.kind != d.kind || prev.hosp != d.hosp)) { mixed.add(d.key); byKey.remove(d.key); }
+            else if (!mixed.contains(d.key)) byKey.put(d.key, d);
+        }
+        r.mixed = mixed.size();
 
         // one index per day of the window, so a slot is a position in time and not a position in a sparse list
         int n = daysBetween(w[0], w[1]) + 1;
