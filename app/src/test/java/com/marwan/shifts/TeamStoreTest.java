@@ -31,7 +31,7 @@ public class TeamStoreTest {
     public void setUp() {
         Context ctx = RuntimeEnvironment.getApplication();
         db = new TeamStore(ctx);
-        team = db.addTeam("فريق ١", "");
+        team = db.addTeam("فريق ١");
         a = db.addStaff(team, "موظف ١", "", 5);
         b = db.addStaff(team, "موظف ٢", "", 5);
     }

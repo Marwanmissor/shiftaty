@@ -105,7 +105,7 @@ final class TeamScreen {
         store = new TeamStore(a);
         List<TeamStore.Team> ts = store.teams();
         if (ts.isEmpty()) {
-            store.addTeam(Loc.s(R.string.team_default_name), null);
+            store.addTeam(Loc.s(R.string.team_default_name));
             ts = store.teams();
         }
         team = ts.get(0);
@@ -1113,7 +1113,7 @@ final class TeamScreen {
             box.addView(row);
         }
         addAction(box, R.string.team_new_team, () -> askText(R.string.team_new_team, "", n -> {
-            long id = store.addTeam(n, null);
+            long id = store.addTeam(n);
             select(id);
         }));
         addAction(box, R.string.team_rename, () -> askText(R.string.team_rename, team.name, n -> {
@@ -1123,7 +1123,7 @@ final class TeamScreen {
         addAction(box, R.string.team_delete, () -> confirm(R.string.team_delete_msg, () -> {
             long gone = team.id;
             store.deleteTeam(gone);
-            if (store.teams().isEmpty()) store.addTeam(Loc.s(R.string.team_default_name), null);
+            if (store.teams().isEmpty()) store.addTeam(Loc.s(R.string.team_default_name));
             select(store.teams().get(0).id);
         }));
         sheet(box);
