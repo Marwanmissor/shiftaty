@@ -125,12 +125,13 @@ final class CopyPrev {
         };
         cs.pvRedraw.run();
         box.addView(holder);
+        box.addView(new View(a), new LinearLayout.LayoutParams(-1, a.dp(4)));
 
         // the bar he named: إلغاء and انسخ, nothing else
         final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(0, a.dp(10), 0, 0);
+        bar.setPadding(0, a.dp(18), 0, a.dp(2));
         TextView cancel = a.tv(Loc.s(R.string.copy_prev_cancel), UiKit.T_SMALL, MainActivity.MUTED, true);
         cancel.setPadding(a.dp(6), a.dp(12), a.dp(6), a.dp(12));
         cancel.setOnClickListener(v -> self[0].dismiss());

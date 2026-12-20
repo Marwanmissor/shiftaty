@@ -591,6 +591,9 @@ class CalendarScreen extends Screen {
                 bg = isToday ? a.todayCell(sc, UiKit.rr(14)) : a.tinted(sc, UiKit.rr(14), false);
                 if (!l.isEmpty()) ink = MainActivity.TXT;
             }
+            // a preview is a month of what would be written, not a month of blank cells: an empty day carries no
+            // surface at all there, so the days that would take a shift are the only ones with weight
+            if (pv != null && l.isEmpty()) bg = null;
             c.setBackground(bg);
             c.setPadding(dp(1), dp(7), dp(1), dp(2));
             TextView dn1 = a.cellText(dn, 17, ink, true);
