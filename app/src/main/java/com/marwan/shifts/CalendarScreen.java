@@ -17,11 +17,11 @@ class CalendarScreen extends Screen {
     @Override void build(LinearLayout root) {
         Calendar td = a.today(), ps = a.periodStart(), pe = a.periodEnd();
         List<View> actions = new ArrayList<>();
-        TextView selb = iconBtn(a.selMode ?"✕":"☑", a.selMode ? Loc.s(R.string.s0) : Loc.s(R.string.s1), v -> { a.selMode = !a.selMode; a.selected.clear(); a.render(); });
+        TextView selb = iconBtn(a.selMode ? "✕" : "☑", a.selMode ? Loc.s(R.string.s0) : Loc.s(R.string.s1), v -> { a.selMode = !a.selMode; a.selected.clear(); a.render(); });
         if (a.selMode) selb.setTextColor(MainActivity.MAG);
         TextView exp = iconBtn("⇪",Loc.s(R.string.k0), v -> a.exportDialog());
         actions.add(selb); actions.add(exp);
-        if (a.reqMode) actions.add(iconBtn(Loc.s(R.string.s297),Loc.s(R.string.k1), v -> clearWishes()));
+        if (a.reqMode) actions.add(iconBtn("🗑",Loc.s(R.string.k1), v -> clearWishes()));
         root.addView(header(a.reqMode ? Loc.s(R.string.s2) : Loc.s(R.string.s3),Loc.s(R.string.k2), actions.toArray(new View[0])));
 
         Glass.Segment seg = new Glass.Segment(a, new String[]{Loc.s(R.string.k3),Loc.s(R.string.k4)}, new int[]{MainActivity.CYAN, MainActivity.MAG}, a.reqMode ? 1 : 0, i -> {
@@ -104,13 +104,13 @@ class CalendarScreen extends Screen {
      */
     View wishesPlan(Calendar ps, Calendar pe, Calendar td) {
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
-        String hf = a.sp.getString("hfilt","");
+        String hf = a.sp.getString("hfilt", "");
         LinearLayout c = a.card(0);
         c.setPadding(dp(14), dp(10), dp(14), dp(12));
         for (int h : a.hids()) {
             if (hf.indexOf(ShiftStore.idChar(h)) >= 0) continue;
             Attendance at = Attendance.of(g, h, a.target(h));
-            TextView t = a.tv(a.hospName(h) +":"+ DataLayer.wishLine(at), UiKit.T_SMALL, DataLayer.coverageColor(at), true);
+            TextView t = a.tv(a.hospName(h) + ": " + DataLayer.wishLine(at), UiKit.T_SMALL, DataLayer.coverageColor(at), true);
             t.setPadding(0, dp(c.getChildCount() == 0 ? 0 : 6), 0, 0);
             c.addView(t);
         }
@@ -172,12 +172,12 @@ class CalendarScreen extends Screen {
             cam.setOnClickListener(v -> RosterPhoto.open(a, h, photoMonth));
             top.addView(cam, new LinearLayout.LayoutParams(dp(22), dp(22)));
             // the hide-from-the-grid toggle the chips row used to carry: tap the name
-            final boolean hiddenNow = a.sp.getString("hfilt","").indexOf(ShiftStore.idChar(h)) >= 0;
+            final boolean hiddenNow = a.sp.getString("hfilt", "").indexOf(ShiftStore.idChar(h)) >= 0;
             top.setContentDescription(hiddenNow ? Loc.s(R.string.cal_show_hosp) : Loc.s(R.string.cal_hide_hosp));
             top.setOnClickListener(v -> {
-                String f = a.sp.getString("hfilt","");
+                String f = a.sp.getString("hfilt", "");
                 char ch = ShiftStore.idChar(h);
-                f = f.indexOf(ch) >= 0 ? f.replace(String.valueOf(ch),"") : f + ch;
+                f = f.indexOf(ch) >= 0 ? f.replace(String.valueOf(ch), "") : f + ch;
                 a.sp.edit().putString("hfilt", f).apply();
                 a.render();
             });
@@ -258,7 +258,7 @@ class CalendarScreen extends Screen {
     View patternCard(Calendar td, Calendar ps) {
         if (ps.get(Calendar.YEAR) != td.get(Calendar.YEAR) || ps.get(Calendar.MONTH) != td.get(Calendar.MONTH)) return null;
         final String mk = Sync.monthKey(ps);
-        if (mk.equals(a.sp.getString("patDismissMonth",""))) return null;
+        if (mk.equals(a.sp.getString("patDismissMonth", ""))) return null;
         final PatternLearn.Result r = learn(td, ps);
         if (r == null) return null;
         LinearLayout box = new LinearLayout(a);
@@ -298,8 +298,8 @@ class CalendarScreen extends Screen {
 
     /** The shift a pattern repeats, in words: «Night on Sun & Mon» reads, «N on Sun & Mon» does not. */
     String patternKind(int k) {
-        if (k == 0) return Loc.en ?"Day":"\u0646\u0647\u0627\u0631";
-        if (k == 1) return Loc.en ?"Night":"\u0644\u064a\u0644";
+        if (k == 0) return Loc.en ? "Day" : "\u0646\u0647\u0627\u0631";
+        if (k == 1) return Loc.en ? "Night" : "\u0644\u064a\u0644";
         // A, B, AC and BC are kinds 5, 6, 8 and 9: a five-entry table threw ArrayIndexOutOfBounds on a week led by
         // any of them and took the whole month screen down with it. The names come from the same table the rest of
         // the app prints, and an index outside it is answered rather than thrown.
@@ -307,9 +307,9 @@ class CalendarScreen extends Screen {
             String n = MainActivity.KIND_NAME[k];
             if (n != null && n.length() > 0) return n;
         }
-        // an index outside the table, or a name that is not loaded yet, is not a day shift: saying"Day"for it
-        // showed a retired shift as a morning one, and a null name printed"null"into the line
-        return Loc.en ?"?":"\u061f";
+        // an index outside the table, or a name that is not loaded yet, is not a day shift: saying "Day" for it
+        // showed a retired shift as a morning one, and a null name printed "null" into the line
+        return Loc.en ? "?" : "\u061f";
     }
 
     /** «آخر ٣ شهور: نابت يوم الحد والاتنين» when the cycle is a week, otherwise the cycle itself. */
@@ -346,7 +346,7 @@ class CalendarScreen extends Screen {
                 else {
                     StringBuilder sb = new StringBuilder();
                     for (int i = 0; i < 7; i++) if (hit[i]) {
-                        if (sb.length() > 0) sb.append(Loc.en ?"&":"و");
+                        if (sb.length() > 0) sb.append(Loc.en ? " & " : " و");
                         sb.append(names[i]);
                     }
                     days = sb.toString();
@@ -354,14 +354,14 @@ class CalendarScreen extends Screen {
                 return Loc.f(R.string.pat_week_line, patternKind(best), days);
             }
         }
-        return Loc.f(R.string.pat_cycle, a.numLoc(r.cycle), r.start.length() > 0 ? dayShort(r.start) :"—");
+        return Loc.f(R.string.pat_cycle, a.numLoc(r.cycle), r.start.length() > 0 ? dayShort(r.start) : "—");
     }
 
     /** «٣ ديسمبر» from a day key. */
     String dayShort(String k) {
         String[] p = k.split("-");
         if (p.length < 3) return k;
-        try { return MainActivity.ar(Integer.parseInt(p[2])) +""+ MainActivity.MONTHS[Integer.parseInt(p[1]) - 1]; }
+        try { return MainActivity.ar(Integer.parseInt(p[2])) + " " + MainActivity.MONTHS[Integer.parseInt(p[1]) - 1]; }
         catch (RuntimeException e) { return k; }
     }
 
@@ -391,15 +391,15 @@ class CalendarScreen extends Screen {
         TextView learned = a.tv(Loc.s(R.string.pat_learned), UiKit.T_MICRO, MainActivity.MUTED, false);
         learned.setPadding(0, dp(3), 0, 0);
         box.addView(learned);
-        TextView cy = a.tv(Loc.f(R.string.pat_cycle, a.numLoc(r.cycle), r.start.length() > 0 ? dayShort(r.start) :"—"), UiKit.T_SMALL, MainActivity.TXT, false);
+        TextView cy = a.tv(Loc.f(R.string.pat_cycle, a.numLoc(r.cycle), r.start.length() > 0 ? dayShort(r.start) : "—"), UiKit.T_SMALL, MainActivity.TXT, false);
         cy.setPadding(0, dp(9), 0, 0);
         box.addView(cy);
         LinearLayout row = new LinearLayout(a);
         row.setPadding(0, dp(11), 0, 0);
-        row.addView(fig(Loc.s(R.string.pat_match), a.numLoc(Math.round(r.match * 100)) +"%"), a.weight());
+        row.addView(fig(Loc.s(R.string.pat_match), a.numLoc(Math.round(r.match * 100)) + "%"), a.weight());
         // the number belongs with the word: «أيام» on its own says nothing, and this is the count he is agreeing to
-        row.addView(fig(Loc.s(R.string.pat_fill_days), a.numLoc(r.fill) +""+ Loc.plural(r.fill, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)), a.weight());
-        row.addView(fig(Loc.s(R.string.pat_unsure), a.numLoc(r.unsure) +""+ Loc.plural(r.unsure, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)), a.weight());
+        row.addView(fig(Loc.s(R.string.pat_fill_days), a.numLoc(r.fill) + " " + Loc.plural(r.fill, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)), a.weight());
+        row.addView(fig(Loc.s(R.string.pat_unsure), a.numLoc(r.unsure) + " " + Loc.plural(r.unsure, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)), a.weight());
         box.addView(row);
         LinearLayout br = new LinearLayout(a);
         br.setPadding(0, dp(12), 0, 0);
@@ -442,7 +442,7 @@ class CalendarScreen extends Screen {
             .setPositiveButton(Loc.s(R.string.s7), (dd, w) -> {
                 Calendar c = a.periodStart(), e = a.periodEnd();
                 a.beginBatch();
-                try { while (!c.after(e)) { a.db().putRaw("r_"+ MainActivity.key(c), null); c.add(Calendar.DAY_OF_MONTH, 1); } }
+                try { while (!c.after(e)) { a.db().putRaw("r_" + MainActivity.key(c), null); c.add(Calendar.DAY_OF_MONTH, 1); } }
                 catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
                 a.selected.clear(); a.render();
             }).setNegativeButton(Loc.s(R.string.s8), null).show();
@@ -454,7 +454,7 @@ class CalendarScreen extends Screen {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackground(Glass.surface(28, UiKit.solid(MainActivity.CYAN), 1f));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
-        TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) +""+ Loc.plural(a.selected.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), MainActivity.CYAN, true);
+        TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) + " " + Loc.plural(a.selected.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), MainActivity.CYAN, true);
         add.setOnClickListener(v -> { if (a.selected.isEmpty()) return; a.bulkDialog(); });
         TextView del = a.pill(Loc.s(R.string.s11), 0xFFFF5470, false);
         del.setOnClickListener(v -> {
@@ -467,7 +467,7 @@ class CalendarScreen extends Screen {
             } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
             a.syncOut();
             a.selected.clear(); a.render();
-            a.showUndo(Loc.s(R.string.s12) + MainActivity.ar(days0.size()) +""+ Loc.plural(days0.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), () -> a.restoreSnap(snap, days0));
+            a.showUndo(Loc.s(R.string.s12) + MainActivity.ar(days0.size()) + " " + Loc.plural(days0.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), () -> a.restoreSnap(snap, days0));
         });
         bar.addView(add, a.weight()); bar.addView(del, a.weight());
         a.setOverlay(bar, 98);
@@ -484,7 +484,7 @@ class CalendarScreen extends Screen {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER);
         for (int i = 0; i < UiKit.ST_MARK.length; i++) {
-            TextView t = a.tv(UiKit.ST_MARK[i].trim() +""+ UiKit.ST_NAME[i], 10, UiKit.ST_COL[i], false);
+            TextView t = a.tv(UiKit.ST_MARK[i].trim() + " " + UiKit.ST_NAME[i], 10, UiKit.ST_COL[i], false);
             t.setPadding(dp(4), dp(8), dp(4), 0);
             row.addView(t);
         }
@@ -504,11 +504,11 @@ class CalendarScreen extends Screen {
         List<int[]> l = new ArrayList<>(a.shiftsOn(k));
         Collections.sort(l, (x, y) -> Integer.compare(x[1], y[1]));
         boolean hidAny = false;
-        String hf = a.sp.getString("hfilt","");
+        String hf = a.sp.getString("hfilt", "");
         if (hf.length() > 0) for (int q = l.size() - 1; q >= 0; q--) if (!MainActivity.off(l.get(q)[0]) && hf.indexOf(ShiftStore.idChar(l.get(q)[1])) >= 0) { l.remove(q); hidAny = true; }
         boolean isToday = k.equals(MainActivity.key(td));
         boolean clash = a.clashOn(k);
-        String dn = (clash ?"\u26a0":"") + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH));
+        String dn = (clash ? "\u26a0 " : "") + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH));
         boolean sel = a.selected.contains(k);
         boolean past = d.before(td) && !isToday;
         int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
@@ -572,7 +572,7 @@ class CalendarScreen extends Screen {
                 codes.addView(h2, hp);
             }
             if (more > 0) {
-                TextView pm = a.cellText("+"+ MainActivity.ar(more), 10, MainActivity.TXT, true);
+                TextView pm = a.cellText("+" + MainActivity.ar(more), 10, MainActivity.TXT, true);
                 pm.setGravity(Gravity.CENTER);
                 codes.addView(pm, new LinearLayout.LayoutParams(-2, -2));
             }
@@ -587,8 +587,8 @@ class CalendarScreen extends Screen {
         a.pressFx(c);
         if (past && !sel && !UiKit.M.flat) c.setAlpha(0.62f);
         if (isToday) {
-            final android.animation.ObjectAnimator px = android.animation.ObjectAnimator.ofFloat(c,"scaleX", 1f, 1.05f);
-            final android.animation.ObjectAnimator py = android.animation.ObjectAnimator.ofFloat(c,"scaleY", 1f, 1.05f);
+            final android.animation.ObjectAnimator px = android.animation.ObjectAnimator.ofFloat(c, "scaleX", 1f, 1.05f);
+            final android.animation.ObjectAnimator py = android.animation.ObjectAnimator.ofFloat(c, "scaleY", 1f, 1.05f);
             for (android.animation.ObjectAnimator o : new android.animation.ObjectAnimator[]{px, py}) {
                 // a breath, not a heartbeat: the cell grew and shrank forever, which cost a frame every 16 ms for as
                 // long as the screen was open. Two passes, then it rests at its own size.
@@ -605,12 +605,12 @@ class CalendarScreen extends Screen {
                 @Override public void onViewDetachedFromWindow(View x) { px.cancel(); py.cancel(); x.setLayerType(View.LAYER_TYPE_NONE, null); }
             });
         }
-        StringBuilder desc = new StringBuilder(MainActivity.DAYS[wd] +""+ MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) +""+ MainActivity.MONTHS[d.get(Calendar.MONTH)]);
+        StringBuilder desc = new StringBuilder(MainActivity.DAYS[wd] + " " + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[d.get(Calendar.MONTH)]);
         if (isToday) desc.append(Loc.s(R.string.s14));
         if (l.isEmpty()) desc.append(a.reqMode ? Loc.s(R.string.s15) : Loc.s(R.string.s16));
         for (int[] x : l) {
-            desc.append(Loc.s(R.string.s17)).append(a.shiftLabel(x).replace("●","-"));
-            if (!a.reqMode && x.length > 2 && ShiftStore.any(x[2])) desc.append("(").append(MainActivity.stText(x[2])).append(")");
+            desc.append(Loc.s(R.string.s17)).append(a.shiftLabel(x).replace(" ● ", " - "));
+            if (!a.reqMode && x.length > 2 && ShiftStore.any(x[2])) desc.append(" (").append(MainActivity.stText(x[2])).append(")");
         }
         c.setContentDescription(desc.toString());
         final Calendar dd = (Calendar) d.clone();
