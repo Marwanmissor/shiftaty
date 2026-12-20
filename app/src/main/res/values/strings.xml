@@ -349,6 +349,8 @@
   <string name="s196">"Copy last cycle"</string>
   <string name="copy_prev_title">"This month, from last month"</string>
   <string name="copy_prev_cancel">"Cancel"</string>
+  <string name="copy_prev_from">"From %1$s's roster"</string>
+  <string name="copy_prev_all">"All"</string>
   <string name="copy_prev_count">"Will write %1$s"</string>
   <string name="copy_prev_head">"This is what lands on this month, by weekday. Tap a day to leave it out before saving."</string>
   <string name="s199">"Stats"</string>
@@ -521,7 +523,6 @@
     <string name="st_row_backup">Backup and privacy</string>
     <string name="st_backup_sub">Your data stays on your device</string>
     <string name="st_at_adhan">before and at the call</string>
-    <string name="st_rest">Off</string>
   <string name="pat_week_span">"%1$s \u2013 %2$s"</string>
   <string name="pat_week_span_ar">"%1$s \u2013 %2$s"</string>
   <string name="stat_targets">"Attended vs. roster"</string>
