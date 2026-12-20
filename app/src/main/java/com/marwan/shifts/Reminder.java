@@ -23,7 +23,7 @@ public class Reminder extends BroadcastReceiver {
     // one's alarms, or both answering one alarm and each drawing the other's reminder
     private static final String ACT = BuildConfig.APPLICATION_ID + ".";
     static final String ACT_REMIND = ACT + "REMIND", ACT_PRE = ACT + "PRE", ACT_DAILY = ACT + "DAILY", ACT_MIDNIGHT = ACT + "MIDNIGHT";
-    static final String ACT_ASK = ACT + "ASK", ACT_MARK = ACT + "MARK";
+    static final String ACT_ASK = ACT + "ASK", ACT_MARK = ACT + "MARK", ACT_UNDO = ACT + "UNDO";
     /**
      * The five answers to the shift-start question, in the order they are shown. Bit 0 is «في الميعاد»: on time is
      * the absence of a mark, so that answer clears whatever was there instead of adding a sixth status.
@@ -466,24 +466,65 @@ public class Reminder extends BroadcastReceiver {
         } catch (Throwable ignored) {}
     }
 
+    /** The status one row carries now, or -1 when that row is not on the day. */
+    static int statusOf(Context ctx, String key, int kind, int h) {
+        for (int[] x : shifts(ctx, sp(ctx), key)) if (x[0] == kind && x[1] == h) return x.length > 2 ? x[2] : 0;
+        return -1;
+    }
+
     /**
-     * The answer, written the way the screen writes it: the same ShiftStore.toggle and the same day edit the status
-     * buttons use, so a tap from the notification and a tap in the app leave the identical row.
+     * One row's status, written the way the screen writes it: the same day edit the status buttons use, so a tap from
+     * the notification and a tap in the app leave the identical row.
      */
-    static void markShift(Context ctx, String key, int kind, int h, int bit) {
+    static void writeStatus(Context ctx, String key, int kind, int h, int status) {
         try {
             RosterDb.get(ctx).editDay("d", key, raw -> {
                 List<int[]> l = ShiftStore.parseAll(raw);
                 for (int i = 0; i < l.size(); i++) {
                     int[] x = l.get(i);
                     if (x[0] != kind || x[1] != h) continue;
-                    int cur = x.length > 2 ? x[2] : 0;
-                    int next = bit == 0 ? 0 : ShiftStore.toggle(cur, bit);
-                    l.set(i, new int[]{kind, h, next, x.length > 3 ? x[3] : -1});
+                    l.set(i, new int[]{kind, h, status, x.length > 3 ? x[3] : -1});
                 }
                 return ShiftStore.encode(l);
             });
             try { ShiftWidget.refresh(ctx); } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /** The answer, and an undo in the same place: a mis-tap on a lock screen is fixed there, not by opening the app. */
+    static void markShift(Context ctx, String key, int kind, int h, int bit) {
+        int cur = statusOf(ctx, key, kind, h);
+        if (cur < 0) return;
+        int next = bit == 0 ? 0 : ShiftStore.toggle(cur, bit);
+        writeStatus(ctx, key, kind, h, next);
+        notifyUndo(ctx, key, kind, h, cur, bit);
+    }
+
+    static int undoId(int kind, int h) { return 8300 + kind * 10 + (h % 10); }
+
+    /** «سجلت: حضرت بدري» with one «تراجع» action that puts the row back exactly as it was. */
+    static void notifyUndo(Context ctx, String key, int kind, int h, int previous, int bit) {
+        try {
+            if (!canNotify(ctx)) return;
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            int label = 0;
+            for (int i = 0; i < ASK_BITS.length; i++) if (ASK_BITS[i] == bit) label = ASK_LABELS[i];
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(new NotificationChannel("ask", Loc.s(R.string.setup_shift_alerts), NotificationManager.IMPORTANCE_HIGH));
+                b = new Notification.Builder(ctx, "ask");
+            } else b = new Notification.Builder(ctx);
+            Intent un = new Intent(ctx, Reminder.class).setAction(ACT_UNDO)
+                    .putExtra("k", key).putExtra("kind", kind).putExtra("h", h).putExtra("prev", previous);
+            b.setSmallIcon(android.R.drawable.ic_popup_reminder)
+                    .setContentTitle(Loc.f(R.string.ask_recorded, Loc.s(label == 0 ? R.string.ask_ontime : label)))
+                    .setContentText(MainActivity.KIND_NAME[kind] + " - " + hname(ctx, sp(ctx), h))
+                    .setAutoCancel(true);
+            b.addAction(0, Loc.s(R.string.ask_undo),
+                    PendingIntent.getBroadcast(ctx, 5000 + kind * 10 + (h % 10), un,
+                            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+            nm.notify(undoId(kind, h), b.build());
         } catch (Throwable ignored) {}
     }
 
@@ -686,6 +727,17 @@ public class Reminder extends BroadcastReceiver {
             try {
                 NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
                 if (nm != null) nm.cancel(askId(kind, h));
+            } catch (Throwable ignored) {}
+            return;
+        }
+        if (ACT_UNDO.equals(a)) {
+            String key = in.getStringExtra("k");
+            if (key == null) return;
+            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), prev = in.getIntExtra("prev", 0);
+            writeStatus(ctx, key, kind, h, prev);
+            try {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(undoId(kind, h));
             } catch (Throwable ignored) {}
             return;
         }

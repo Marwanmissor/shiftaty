@@ -98,6 +98,18 @@ public class AskNotifyTest {
         assertEquals("and on time clears it, the same way the notification does", 0, row[2]);
     }
 
+    @Test public void aTapOffersAnUndoAndTheUndoPutsTheRowBack() {
+        String k = paintToday(0);
+        a.sp.edit().putString("hids", "0").apply();
+        Reminder.markShift(a, k, 0, 0, ShiftStore.ST_EARLY);
+        assertEquals("the answer is on the row", ShiftStore.ST_EARLY, Reminder.statusOf(a, k, 0, 0));
+        assertEquals("and an undo is offered without opening the app", 1, notifications());
+        // the undo action itself, delivered the way the notification delivers it
+        new Reminder().onReceive(a, new android.content.Intent(a, Reminder.class)
+                .setAction(Reminder.ACT_UNDO).putExtra("k", k).putExtra("kind", 0).putExtra("h", 0).putExtra("prev", 0));
+        assertEquals("the undo puts the row back exactly as it was", 0, Reminder.statusOf(a, k, 0, 0));
+    }
+
     @Test public void theAnswerSurvivesInTheDayString() {
         String k = paintToday(0);
         Reminder.markShift(a, k, 0, 0, ShiftStore.ST_LEAVE);

@@ -113,6 +113,8 @@
   <string name="kw_d">"داي"</string>
   <string name="kw_n">"نايت"</string>
   <string name="tod_shift">"شيفت"</string>
+  <string name="ask_undo">"تراجع"</string>
+  <string name="ask_recorded">"سجلت: %1$s"</string>
   <string name="ask_title">"إزاي الشيفت؟"</string>
   <string name="ask_text">"ضغطة واحدة تسجل اللي حصل."</string>
   <string name="ask_ontime">"في الميعاد"</string>
