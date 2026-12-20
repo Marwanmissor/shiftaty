@@ -659,6 +659,36 @@ abstract class UiKit extends Activity {
         }
         return t;
     }
+    /**
+     * One theme, resolved once. Everything a screen needs to draw is decided when the theme is applied, not while it
+     * is drawing: this object is built there, handed to the screens through {@link #skin()}, and never changed after.
+     * The static fields above are its first reader; they exist so a screen that has not been moved over yet still
+     * draws the same colours, not a second copy of them.
+     */
+    static final class Skin {
+        final int theme, bg, card, cyan, mag, aur3, txt, muted, line, frost, deep, hdr, green, amber;
+        final int amberTxt, greenTxt, accTxt, acc, accSoft, accInk, onAcc, s2, ink2;
+        final int[] stCol;
+        final Metrics m;
+        final boolean light, amoled, rtl;
+        Skin(int theme, int[] x, Metrics m, boolean light, boolean amoled, boolean rtl,
+             int amberTxt, int greenTxt, int acc, int accSoft, int accInk, int onAcc, int s2, int ink2, int[] stCol) {
+            this.theme = theme;
+            this.bg = x[0]; this.card = x[1]; this.cyan = x[2]; this.mag = x[3]; this.aur3 = x[4];
+            this.txt = x[5]; this.muted = x[6]; this.line = x[7]; this.frost = x[8]; this.deep = x[9];
+            this.hdr = x[10]; this.green = x[11]; this.amber = x[12];
+            this.m = m; this.light = light; this.amoled = amoled; this.rtl = rtl;
+            this.amberTxt = amberTxt; this.greenTxt = greenTxt; this.acc = acc; this.accSoft = accSoft;
+            this.accInk = accInk; this.onAcc = onAcc; this.s2 = s2; this.ink2 = ink2; this.stCol = stCol;
+            this.accTxt = readable(acc, x[0], x[5], 4.5);
+        }
+    }
+
+    /** The theme on the phone, resolved. Never null after the first apply. */
+    static Skin SKIN;
+
+    static Skin skin() { return SKIN; }
+
     static void applyTheme(Context ctx, int t) {
         t = resolve(ctx, t);
         Theme th = themeAt(t);
@@ -687,6 +717,8 @@ abstract class UiKit extends Activity {
         ACC_INK = readable(ACC_INK, BG, TXT, 4.5);
         // ON_ACC is deliberately left as the theme drew it: making it pass on theme 13 turns a white label into a
         // dark one on a coloured chip, which changes the look rather than fixing the reading. That is his call.
+        SKIN = new Skin(t, x, M, LIGHT, AMOLED, RTL, AMBER_TXT, GREEN_TXT, ACC, ACC_SOFT, ACC_INK, ON_ACC,
+                S2, INK2, ST_COL.clone());
     }
     /** Palette colours for the theme chooser swatches. */
     static int[] previewOf(int t) {
