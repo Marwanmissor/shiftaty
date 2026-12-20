@@ -474,11 +474,10 @@ class Extras {
      * general price says: the sheet and the report used to print a row of zeros for money that cannot exist.
      */
     boolean hasRates() {
-        boolean anyPaid = false;
-        for (int h : a.hids()) if (a.paidPerShift(h)) { anyPaid = true; break; }
-        if (!anyPaid) return false;
-        if (rateOf("rate") > 0) return true;
-        for (int h : a.hids()) if (a.paidPerShift(h) && rateOf("rate_" + h) > 0) return true;
+        // one path: a place is priced when it is paid per shift and something actually pays there, which is the same
+        // pair of questions every line and the total below ask. It used to walk to the parent in one branch and not
+        // in the other, so a track could make this answer disagree with the lines it guards.
+        for (int h : a.hospitals()) if (a.paidPerShift(h) && perShift(h) > 0) return true;
         return false;
     }
     /**

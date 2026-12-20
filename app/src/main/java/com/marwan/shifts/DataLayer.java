@@ -314,13 +314,21 @@ abstract class DataLayer extends UiKit {
         int p = parentOf(h);
         String t = sp.getString("htype_" + p, null);
         if (t != null) return PAY_SHIFT.equals(t) ? PAY_SHIFT : PAY_SALARY;
-        // no answer yet. A price he had already typed for this hospital is evidence he is paid per shift there:
-        // the field did not exist before this version, and calling that hospital a salary would delete the money
-        // he had already entered on the upgrade
-        try {
-            if (Double.parseDouble(sp.getString("rate_" + p, "").trim()) > 0) return PAY_SHIFT;
-        } catch (Exception ignored) { }
+        // no answer yet. A price he had already typed is evidence he is paid per shift: the field did not exist
+        // before this version, and calling those hospitals a salary would delete the money he had already entered
+        // on the upgrade. The general price counts too - a man who set only «سعر الشيفت» and never opened a
+        // hospital's own field had every hospital read as a salary, which emptied his whole estimate.
+        if (priceSet("rate_" + p)) return PAY_SHIFT;
+        if (priceSet("rate")) return PAY_SHIFT;
         return PAY_SALARY;
+    }
+    /** True when a price is actually stored under this key: a number above zero, not a blank or a broken value. */
+    private boolean priceSet(String key) {
+        try {
+            return Double.parseDouble(sp.getString(key, "").trim()) > 0;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
     boolean paidPerShift(int h) { return PAY_SHIFT.equals(payType(h)); }
     void setPayType(int h, String type) {
