@@ -438,7 +438,7 @@ class CalendarScreen extends Screen {
     }
 
     void clearWishes() {
-        new AlertDialog.Builder(a).setMessage(Loc.s(R.string.s6))
+        new Dlg.Builder(a).setMessage(Loc.s(R.string.s6))
             .setPositiveButton(Loc.s(R.string.s7), (dd, w) -> {
                 Calendar c = a.periodStart(), e = a.periodEnd();
                 a.beginBatch();

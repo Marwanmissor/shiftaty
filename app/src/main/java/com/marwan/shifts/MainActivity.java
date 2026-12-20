@@ -99,7 +99,7 @@ public class MainActivity extends DialogLayer {
         if (RosterDb.migrationError != null) {
             applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
             getWindow().setBackgroundDrawable(new ColorDrawable(BG));
-            new AlertDialog.Builder(this).setCancelable(false)
+            new Dlg.Builder(this).setCancelable(false)
                 .setMessage(Loc.s(R.string.s213) + RosterDb.migrationError)
                 .setPositiveButton(Loc.s(R.string.s214), (dd, w0) -> finish())
                 .setNegativeButton(Loc.s(R.string.s215), (dd, w0) -> { RosterDb.reset(); recreate(); }).show();
@@ -110,7 +110,7 @@ public class MainActivity extends DialogLayer {
         // where his roster went, and offer the restore instead of a silent empty month
         String keptDb = RosterDb.corruptionPath(this);
         if (keptDb != null) {
-            new AlertDialog.Builder(this).setCancelable(false)
+            new Dlg.Builder(this).setCancelable(false)
                 .setMessage(Loc.s(R.string.s287) + "\n" + (keptDb.isEmpty() ? Loc.s(R.string.s290) : keptDb))
                 .setPositiveButton(Loc.s(R.string.s288), (dd, w0) -> {
                     RosterDb.clearCorruption(this); tab = TAB_TOOLS; recreate();

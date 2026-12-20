@@ -714,7 +714,7 @@ abstract class DataLayer extends UiKit {
                 // activity can show no dialog and start no share sheet, so the result is dropped (item 5)
                 if (isFinishing() || isDestroyed()) { try { dlg.dismiss(); } catch (Exception ignored) {} return; }
                 if (busy == dlg) closeBusy(); else try { dlg.dismiss(); } catch (Exception ignored) {}
-                if (fe != null) new AlertDialog.Builder(this).setMessage(Loc.s(R.string.s22) + fe).setPositiveButton(Loc.s(R.string.s23), null).show();
+                if (fe != null) new Dlg.Builder(this).setMessage(Loc.s(R.string.s22) + fe).setPositiveButton(Loc.s(R.string.s23), null).show();
                 else done.ok(fr);
             });
         }).start();

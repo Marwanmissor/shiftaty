@@ -128,7 +128,7 @@ final class HospitalChooser {
             int n = counts[h] + (a.trackOf(h) >= 0 ? counts[a.trackOf(h)] : 0);
             body.append('\n').append("• ").append(a.hospNameBase(h)).append(" — ").append(DataLayer.shiftsCount(n));
         }
-        new AlertDialog.Builder(a)
+        new Dlg.Builder(a)
                 .setTitle(Loc.s(R.string.chooser_delete_title))
                 .setMessage(body.toString())
                 .setPositiveButton(Loc.s(R.string.chooser_delete), (d, w) -> {

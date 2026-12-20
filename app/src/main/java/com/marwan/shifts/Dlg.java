@@ -1,0 +1,52 @@
+package com.marwan.shifts;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+
+/**
+ * The one place a dialog is opened from, so the lock can close what is open.
+ *
+ * A dialog is its own window and the lock is a view inside the activity, so a dialog opened before the app went
+ * to the background used to sit on top of the lock and show the roster he had just locked. Every dialog now
+ * registers itself here and the lock closes them all before it puts the cover up.
+ */
+final class Dlg {
+    private Dlg() {}
+
+    private static final ArrayList<WeakReference<AlertDialog>> open = new ArrayList<>();
+
+    /** An AlertDialog.Builder that remembers the dialog it showed. Everything else is the framework's. */
+    static final class Builder extends AlertDialog.Builder {
+        Builder(Context c) { super(c); }
+        @Override public AlertDialog show() {
+            AlertDialog d = super.show();
+            synchronized (open) {
+                open.removeIf(r -> r.get() == null);
+                open.add(new WeakReference<>(d));
+            }
+            return d;
+        }
+    }
+
+    /** Closes every dialog this app opened and is still showing. Used by the lock before it covers the app. */
+    static void dismissAll() {
+        synchronized (open) {
+            for (WeakReference<AlertDialog> r : new ArrayList<>(open)) {
+                AlertDialog d = r.get();
+                if (d == null) continue;
+                try { if (d.isShowing()) d.dismiss(); } catch (Throwable ignored) {}
+            }
+            open.clear();
+        }
+    }
+
+    /** How many dialogs this app has opened and not yet closed. For the tests. */
+    static int openCount() {
+        synchronized (open) {
+            open.removeIf(r -> r.get() == null || !r.get().isShowing());
+            return open.size();
+        }
+    }
+}
