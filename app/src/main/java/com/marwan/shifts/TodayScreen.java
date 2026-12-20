@@ -193,11 +193,6 @@ class TodayScreen extends Screen {
         return v;
     }
 
-    /** A label that stands on its own gets its capital in English; the strings are written for inline use. */
-    static String cap(String t) {
-        return Loc.en && t.length() > 0 ? Character.toUpperCase(t.charAt(0)) + t.substring(1) : t;
-    }
-
     /**
      * The hospital split and the leave and absence he counts himself, as one quiet line. The names are the short
      * ones here - the words every hospital shares are dropped - so the line holds a single row in both languages.
@@ -341,12 +336,6 @@ class TodayScreen extends Screen {
         return (int) ((c.getTimeInMillis() + c.get(Calendar.ZONE_OFFSET) + c.get(Calendar.DST_OFFSET)) / 86400000L);
     }
 
-    long nextShiftAt(Calendar td) {
-        int[] s = nextShift(td);
-        if (s == null) return 0;
-        return at(nextShiftDay(td), ShiftStore.START_MIN[s[0]]);
-    }
-
     /**
      * The header every direction carries, because it is the same content in all of them: the basmala in the face
      * drawn for its tashkeel, the day, then the Gregorian date and the Hijri date on one line.
@@ -414,35 +403,6 @@ class TodayScreen extends Screen {
 
     /** The week under a rule: the letter over the code in every cell, the strip a fixed row of its own. */
     // ---- direction B: the printed roster ----
-
-    /** A ruled line of the sheet: the label on the leading edge, the figure in the same column every time. */
-    View sheetRow(String label, String value, int valueColour, int size) {
-        LinearLayout r = new LinearLayout(a);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.addView(f(label, F_BODY, MainActivity.MUTED, false));
-        r.addView(leader(), leaderParams());
-        TextView v = figure(value, size, valueColour);
-        v.setGravity(Gravity.END);
-        r.addView(v);
-        return r;
-    }
-
-    /** The dots that carry the eye from a label to its figure, so the row reads as one line. */
-    View leader() {
-        TextView d = f("· · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·",
-                F_MICRO, UiKit.al(0x55, MainActivity.MUTED), false);
-        d.setSingleLine(true);
-        d.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        d.setGravity(Gravity.CENTER);
-        return d;
-    }
-
-    LinearLayout.LayoutParams leaderParams() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-        lp.setMarginStart(dp(8));
-        lp.setMarginEnd(dp(8));
-        return lp;
-    }
 
     /** The coming days as ruled lines of one sheet, tighter than the cards they replace. */
     /** The week as one ruled line of the sheet, the letter over the code in every cell. */
@@ -519,76 +479,6 @@ class TodayScreen extends Screen {
             if (m < 0 || m > 11) return dmy;
             return MainActivity.ar(d) + " " + MainActivity.MONTHS[m];
         } catch (RuntimeException e) { return dmy; }
-    }
-
-    /**
-     * مواقيت الصلاة: the five times of the day the screen is showing, the next one lit, and one plain line
-     * saying how fresh they are. The times are never computed on the phone: they are the ones the source gave.
-     */
-    View prayerCard(Calendar td) {
-        LinearLayout c = a.card(0);
-        LinearLayout h = new LinearLayout(a);
-        h.setGravity(Gravity.CENTER_VERTICAL);
-        h.addView(f(Loc.s(R.string.pray_card_title), F_MICRO, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
-        h.addView(f(Loc.s(R.string.pray_city_cairo) + " · " + Loc.s(R.string.pray_method_eg), F_MICRO, MainActivity.MUTED, false));
-        h.addView(tasbihButton());
-        c.addView(h);
-        String[] t = PrayerCache.day(a.sp, PrayerCache.key(td));
-        if (t == null) {
-            TextView n = f(Loc.s(R.string.pray_none), F_BODY, MainActivity.MUTED, false);
-            n.setPadding(0, dp(8), 0, dp(2));
-            c.addView(n);
-            return c;
-        }
-        // the times are Cairo wall-clock, so the one that is next is the next one in Cairo, not on the phone
-        Calendar now = Calendar.getInstance(Reminder.CAIRO);
-        int nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
-        boolean isToday = MainActivity.key(td).equals(MainActivity.key(a.today()));
-        int nx = isToday ? Prayer.next(t, nowMin) : -1;
-        LinearLayout row = new LinearLayout(a);
-        row.setPadding(0, dp(6), 0, 0);
-        for (int i = 0; i < t.length; i++) {
-            // a slot the cache left empty is not a prayer he can read: drawing it leaves a blank box where the
-            // coming prayer should be, which is the first thing he sees on the screen
-            if (t[i] == null || t[i].trim().isEmpty()) continue;
-            final int pi = i;
-            boolean on = i == nx;
-            LinearLayout col = new LinearLayout(a);
-            col.setOrientation(LinearLayout.VERTICAL);
-            col.setGravity(Gravity.CENTER_HORIZONTAL);
-            col.setPadding(dp(2), dp(4), dp(2), dp(4));
-            // every column sits in its own soft pill, and the coming prayer is the one filled with the accent
-            if (UiKit.M.flat) col.setBackground(a.box(on ? UiKit.solid(MainActivity.CYAN) : UiKit.al(0x0C, MainActivity.TXT), 0, UiKit.M.radiusSmall));
-            else if (on) col.setBackground(Glass.surface(14, MainActivity.CYAN, 1f));
-            // the filled chip is the one he looks for, so its label takes the ink that reads on the fill itself
-            // the filled chip takes the ink that reads on a solid fill only where the fill is solid; on a glass
-            // theme the chip is a pale tint, and white ink on it left the coming prayer invisible
-            int onInk = !on ? MainActivity.MUTED : UiKit.M.flat ? UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)) : MainActivity.CYAN;
-            TextView nm = f(Loc.s(Reminder.prayerName(i)), F_MICRO, on ? onInk : MainActivity.MUTED, true);
-            nm.setGravity(Gravity.CENTER);
-            nm.setMaxLines(1);
-            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            final String clock = "\u202A" + Extras.arDigits(t[i]) + "\u202C";
-            TextView tm = f(clock, F_BODY, on ? onInk : MainActivity.TXT, true);
-            tm.setGravity(Gravity.CENTER);
-            tm.setMaxLines(1);
-            if (android.os.Build.VERSION.SDK_INT >= 26)
-                tm.setAutoSizeTextTypeUniformWithConfiguration(8, F_BODY, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-            col.addView(nm);
-            col.addView(tm);
-            col.setContentDescription(Loc.s(Reminder.prayerName(i)) + " " + clock);
-            col.setOnClickListener(v -> prayerAlert(pi));
-            a.pressFx(col);
-            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1);
-            cp.setMargins(dp(2), 0, dp(2), 0);
-            row.addView(col, cp);
-        }
-        c.addView(row);
-        String upd = a.sp.getString(PrayerCache.K_UPDATED, "");
-        TextView f = f(upd.length() == 0 ? Loc.s(R.string.pray_none) : Loc.f(R.string.pray_updated, fetched(upd)), F_MICRO, MainActivity.MUTED, false);
-        f.setPadding(0, dp(4), 0, 0);
-        c.addView(f);
-        return c;
     }
 
     /** One prayer's two choices: the alert at its time, and the optional half hour before it. */
