@@ -798,7 +798,7 @@ abstract class DataLayer extends UiKit {
     boolean selMode = false;
     java.util.TreeSet<String> selected = new java.util.TreeSet<>();
     int hospText(int h) { return txtOn(hospColor(h)); }
-    int scText(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER) : hospText(s[1]); }
+    int scText(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER_TXT) : hospText(s[1]); }
     int hospColor(int h) { int p = parentOf(h); return matte(sp.getInt("hc" + p, PALETTE[p % PALETTE.length])); }
     int fillOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? HDR : AMBER) : hospColor(s[1]); }
     int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? TXT : Color.BLACK) : inkOnSolid(hospColor(s[1])); }
