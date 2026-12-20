@@ -25,11 +25,13 @@ public class Reminder extends BroadcastReceiver {
     static final String ACT_REMIND = ACT + "REMIND", ACT_PRE = ACT + "PRE", ACT_DAILY = ACT + "DAILY", ACT_MIDNIGHT = ACT + "MIDNIGHT";
     static final String ACT_ASK = ACT + "ASK", ACT_MARK = ACT + "MARK", ACT_UNDO = ACT + "UNDO";
     /**
-     * The five answers to the shift-start question, in the order they are shown. Bit 0 is «في الميعاد»: on time is
-     * the absence of a mark, so that answer clears whatever was there instead of adding a sixth status.
+     * The three answers the notification carries: the two that decide whether the shift counts at all, and the one
+     * that says he was there. Everything else he edits inside the app, on the shift's own chips.
      */
-    static final int[] ASK_BITS = {ShiftStore.ST_EARLY, 0, ShiftStore.ST_ABSENT, ShiftStore.ST_LEAVE, ShiftStore.ST_DEDUCT};
-    static final int[] ASK_LABELS = {R.string.st_early, R.string.ask_ontime, R.string.st_absent, R.string.st_leave, R.string.st_deduct};
+    static final int[] ASK_BITS = {ShiftStore.ST_EARLY, ShiftStore.ST_ABSENT, ShiftStore.ST_LEAVE};
+    static final int[] ASK_LABELS = {R.string.st_early, R.string.st_absent, R.string.st_leave};
+    /** The question goes out half an hour before the shift starts: at the start itself it is swiped away unread. */
+    static final long ASK_LEAD_MS = 30 * 60000L;
     static final String ACT_PRAYER = ACT + "PRAYER", ACT_SYNC = ACT + "SYNC";
     /** The codes of the prayer alarms currently booked, so the next pass can clear the old ones. */
     static final String PRAY_CODES = "pray_codes";
@@ -418,11 +420,12 @@ public class Reminder extends BroadcastReceiver {
                 for (int[] x : sl) {
                     if (MainActivity.off(x[0])) continue;
                     Calendar st = startOf(c, x[0]);
-                    if (st.getTimeInMillis() <= now) continue;   // gone: the catch-up on open asks instead
+                    long when = st.getTimeInMillis() - ASK_LEAD_MS;
+                    if (when <= now) continue;   // gone: the catch-up on open asks instead
                     Intent in = new Intent(ctx, Reminder.class).setAction(ACT_ASK)
                             .putExtra("k", key).putExtra("kind", x[0]).putExtra("h", x[1]).putExtra("start", st.getTimeInMillis());
                     try {
-                        setAt(ctx, st.getTimeInMillis(), pi(ctx, askCode(dayIdx(c), x[0], x[1]), in, PendingIntent.FLAG_UPDATE_CURRENT));
+                        setAt(ctx, when, pi(ctx, askCode(dayIdx(c), x[0], x[1]), in, PendingIntent.FLAG_UPDATE_CURRENT));
                         count++;
                     } catch (Throwable ignored) {}
                 }
@@ -541,7 +544,7 @@ public class Reminder extends BroadcastReceiver {
             boolean[] act = ShiftStore.activeOf(sp.getString("hids", "0"));
             for (int[] x : ShiftStore.parse(RosterDb.get(ctx).getDay("d", key), act)) {
                 if (MainActivity.off(x[0]) || (x.length > 2 && x[2] != 0)) continue;
-                if (startOf(now, x[0]).after(now)) continue;
+                if (startOf(now, x[0]).getTimeInMillis() - ASK_LEAD_MS > now.getTimeInMillis()) continue;   // not yet due
                 notifyAsk(ctx, key, x[0], x[1]);
             }
         } catch (Throwable ignored) {}

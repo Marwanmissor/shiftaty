@@ -49,6 +49,30 @@ public class AskNotifyTest {
         return Shadows.shadowOf(nm).size();
     }
 
+    @Test public void theQuestionIsBookedHalfAnHourBeforeTheShift() {
+        // tomorrow's night shift: the alarm must be set for thirty minutes before its start, not for the start
+        Calendar tm = (Calendar) a.today().clone();
+        tm.add(Calendar.DAY_OF_MONTH, 1);
+        String k = a.key(tm);
+        List<int[]> l = a.shiftsOn(k);
+        a.putShift(k, l, 1, 0);   // night, 20:00
+        a.saveShifts(k, l);
+        Reminder.scheduleAsk(a);
+        android.app.AlarmManager am = (android.app.AlarmManager) a.getSystemService(Context.ALARM_SERVICE);
+        Calendar want = (Calendar) tm.clone();
+        want.set(Calendar.HOUR_OF_DAY, 20);
+        want.set(Calendar.MINUTE, 0);
+        want.set(Calendar.SECOND, 0);
+        want.set(Calendar.MILLISECOND, 0);
+        long target = want.getTimeInMillis() - 30 * 60000L;
+        boolean found = false;
+        for (Object o : Shadows.shadowOf(am).getScheduledAlarms()) {
+            if (((android.app.AlarmManager.AlarmClockInfo) null) != null) break;
+            if (((org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm) o).triggerAtTime == target) found = true;
+        }
+        assertTrue("an alarm is set thirty minutes before the shift starts", found);
+    }
+
     @Test public void theQuestionIsAskedOnceForOneShift() {
         String k = paintToday(0);
         Reminder.notifyAsk(a, k, 0, 0);
