@@ -554,14 +554,17 @@ class TodayScreen extends Screen {
     }
 
     /** A day row where the caption sits above the shift, so a long Arabic day name never wraps mid-line. */
-    View dayLine2(String cap, int[] s) {
+    View dayLine2(String cap, int[] s) { return dayLine2(cap, s, F_BODY); }
+
+    /** The next days under today's shift: each one a step smaller, so the scale itself says which day is today. */
+    View dayLine2(String cap, int[] s, int size) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(0, dp(8), 0, 0);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(f(cap, F_MICRO, MainActivity.MUTED, false));
-        col.addView(f(kindWord(s[0]) + " \u00b7 " + a.hospName(s[1]), F_BODY, MainActivity.TXT, true));
+        col.addView(f(kindWord(s[0]) + " \u00b7 " + a.hospName(s[1]), size, MainActivity.TXT, true));
         r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         r.addView(clockRow(s));
         return r;
@@ -576,7 +579,7 @@ class TodayScreen extends Screen {
             if (w.isEmpty()) continue;
             int wdn = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
             return dayLine2(Loc.s(R.string.tod_after) + " \u00b7 " + MainActivity.DAYS[wdn] + " "
-                    + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)), w.get(0));
+                    + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)), w.get(0), F_MICRO);
         }
         return null;
     }
@@ -603,6 +606,11 @@ class TodayScreen extends Screen {
 
     /** One shift inside the panel: the line, how far off it is, and the chips that record it. */
     View shiftBlock(int[] sh, Calendar day, Calendar td) {
+        return shiftBlock(sh, day, td, MainActivity.key(day).equals(MainActivity.key(td)));
+    }
+
+    /** {@code today} carries the type scale: today's shift is the largest thing on the screen, the next two smaller. */
+    View shiftBlock(int[] sh, Calendar day, Calendar td, boolean today) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         if (!MainActivity.key(day).equals(MainActivity.key(td))) c.addView(f(dayCap(day, td), F_MICRO, MainActivity.MUTED, false));
@@ -615,7 +623,7 @@ class TodayScreen extends Screen {
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(8), dp(8));
         dlp.setMarginEnd(dp(7));
         line.addView(dot, dlp);
-        line.addView(f(kindWord(sh[0]) + " \u00b7 " + a.hospName(sh[1]), F_BODY, MainActivity.TXT, true),
+        line.addView(f(kindWord(sh[0]) + " \u00b7 " + a.hospName(sh[1]), today ? F_TITLE : F_BODY, MainActivity.TXT, true),
                 new LinearLayout.LayoutParams(0, -2, 1));
         line.addView(clockRow(sh));
         c.addView(line);
@@ -623,8 +631,18 @@ class TodayScreen extends Screen {
         head.setPadding(0, dp(4), 0, 0);
         c.addView(head);
         live(head, () -> countdown(sh, day));
-        c.addView(focusChips(sh, day));
+        // the answers are about a shift that has begun: before its start there is nothing to answer, and the block
+        // shows the time and the hospital and nothing else. They stay for a while after it ends, so a late mark is
+        // still possible without going to the calendar.
+        if (open(sh, day)) c.addView(focusChips(sh, day));
         return c;
+    }
+
+    /** True once the shift has started, and until six hours after it ends. */
+    boolean open(int[] s, Calendar day) {
+        long now = System.currentTimeMillis();
+        long st = at(day, ShiftStore.START_MIN[s[0]]), en = endAt(day, s);
+        return now >= st && now <= en + 6 * 3600000L;
     }
 
     /** "Your shift today" only when it is today; otherwise the day the shift actually falls on. */
