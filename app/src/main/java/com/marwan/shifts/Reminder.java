@@ -23,7 +23,7 @@ public class Reminder extends BroadcastReceiver {
     // one's alarms, or both answering one alarm and each drawing the other's reminder
     private static final String ACT = BuildConfig.APPLICATION_ID + ".";
     static final String ACT_REMIND = ACT + "REMIND", ACT_PRE = ACT + "PRE", ACT_DAILY = ACT + "DAILY", ACT_MIDNIGHT = ACT + "MIDNIGHT";
-    static final String ACT_ASK = ACT + "ASK", ACT_MARK = ACT + "MARK", ACT_UNDO = ACT + "UNDO";
+    static final String ACT_ASK = ACT + "ASK", ACT_MARK = ACT + "MARK";
     /**
      * The three answers the notification carries: the two that decide whether the shift counts at all, and the one
      * that says he was there. Everything else he edits inside the app, on the shift's own chips.
@@ -494,41 +494,15 @@ public class Reminder extends BroadcastReceiver {
         } catch (Throwable ignored) {}
     }
 
-    /** The answer, and an undo in the same place: a mis-tap on a lock screen is fixed there, not by opening the app. */
+    /**
+     * The answer. Three actions and no undo: a tap that landed wrong is fixed from the day sheet like any other
+     * attendance, which is what he asked for.
+     */
     static void markShift(Context ctx, String key, int kind, int h, int bit) {
         int cur = statusOf(ctx, key, kind, h);
         if (cur < 0) return;
         int next = bit == 0 ? 0 : ShiftStore.toggle(cur, bit);
         writeStatus(ctx, key, kind, h, next);
-        notifyUndo(ctx, key, kind, h, cur, bit);
-    }
-
-    static int undoId(int kind, int h) { return 8300 + kind * 10 + (h % 10); }
-
-    /** «سجلت: حضرت بدري» with one «تراجع» action that puts the row back exactly as it was. */
-    static void notifyUndo(Context ctx, String key, int kind, int h, int previous, int bit) {
-        try {
-            if (!canNotify(ctx)) return;
-            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
-            int label = 0;
-            for (int i = 0; i < ASK_BITS.length; i++) if (ASK_BITS[i] == bit) label = ASK_LABELS[i];
-            Notification.Builder b;
-            if (Build.VERSION.SDK_INT >= 26) {
-                nm.createNotificationChannel(new NotificationChannel("ask", Loc.s(R.string.setup_shift_alerts), NotificationManager.IMPORTANCE_HIGH));
-                b = new Notification.Builder(ctx, "ask");
-            } else b = new Notification.Builder(ctx);
-            Intent un = new Intent(ctx, Reminder.class).setAction(ACT_UNDO)
-                    .putExtra("k", key).putExtra("kind", kind).putExtra("h", h).putExtra("prev", previous);
-            b.setSmallIcon(android.R.drawable.ic_popup_reminder)
-                    .setContentTitle(Loc.f(R.string.ask_recorded, Loc.s(label == 0 ? R.string.ask_ontime : label)))
-                    .setContentText(MainActivity.KIND_NAME[kind] + " - " + hname(ctx, sp(ctx), h))
-                    .setAutoCancel(true);
-            b.addAction(0, Loc.s(R.string.ask_undo),
-                    PendingIntent.getBroadcast(ctx, 5000 + kind * 10 + (h % 10), un,
-                            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
-            nm.notify(undoId(kind, h), b.build());
-        } catch (Throwable ignored) {}
     }
 
     /**
@@ -730,17 +704,6 @@ public class Reminder extends BroadcastReceiver {
             try {
                 NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
                 if (nm != null) nm.cancel(askId(kind, h));
-            } catch (Throwable ignored) {}
-            return;
-        }
-        if (ACT_UNDO.equals(a)) {
-            String key = in.getStringExtra("k");
-            if (key == null) return;
-            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), prev = in.getIntExtra("prev", 0);
-            writeStatus(ctx, key, kind, h, prev);
-            try {
-                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) nm.cancel(undoId(kind, h));
             } catch (Throwable ignored) {}
             return;
         }

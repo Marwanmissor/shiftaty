@@ -112,8 +112,6 @@
   <string name="kw_d">"Day"</string>
   <string name="kw_n">"Night"</string>
   <string name="tod_shift">"shifts"</string>
-  <string name="ask_undo">"Undo"</string>
-  <string name="ask_recorded">"Recorded: %1$s"</string>
   <string name="ask_title">"How did the shift go?"</string>
   <string name="ask_text">"One tap records it."</string>
   <string name="ask_ontime">"On time"</string>
