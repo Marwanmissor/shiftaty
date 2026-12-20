@@ -158,10 +158,19 @@ class InsightsScreen extends Screen {
         wc.addView(a.label(Loc.s(R.string.s201)));
         double[] wv = new double[g.weeks];
         String[] wl = new String[g.weeks];
-        for (int i = 0; i < g.weeks; i++) { wv[i] = g.wkCntPast[i]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); }
-        Glass.Bars bars = new Glass.Bars(a, wv, wl, MainActivity.CYAN);
-        wc.addView(bars, lp(-1, dp(150), 8));
-        if (a.curAnim) bars.growIn(250);
+        double weekTotal = 0;
+        for (int i = 0; i < g.weeks; i++) { wv[i] = g.wkCntPast[i]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); weekTotal += wv[i]; }
+        // a cycle with no shift in it has nothing to draw: five week labels over an empty frame read as a broken
+        // chart rather than as a cycle he did not work, so the bars give way to one line that says so
+        if (weekTotal <= 0) {
+            TextView none = a.tv(Loc.s(R.string.week_none), UiKit.T_SMALL, MainActivity.MUTED, false);
+            none.setPadding(0, dp(9), 0, dp(6));
+            wc.addView(none);
+        } else {
+            Glass.Bars bars = new Glass.Bars(a, wv, wl, MainActivity.CYAN);
+            wc.addView(bars, lp(-1, dp(150), 8));
+            if (a.curAnim) bars.growIn(250);
+        }
         root.addView(wc);
 
         // attendance log
