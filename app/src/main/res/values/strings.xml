@@ -263,6 +263,7 @@
   <string name="s301">" photos"</string>
   <string name="s302">"Shifts this cycle"</string>
   <string name="s303">"Average over %s cycles"</string>
+  <string name="s304">"Average over two cycles"</string>
   <string name="s109">" days"</string>
   <string name="s110">"By hospital"</string>
   <string name="s120">"Wishes vs actual roster"</string>

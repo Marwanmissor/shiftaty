@@ -117,6 +117,23 @@ public class PerHospitalShotTest {
 
     @Test public void bigFontEnglish() throws Exception { bigFont("en", "big-en"); }
 
+    /** The Today screen with a two-track hospital: the row list the double listing showed up in. */
+    static void todayTrack(String lang, String name) throws Exception {
+        MainActivity a = seeded(lang);
+        int t = a.addTrack(0);
+        if (t > 0) {
+            Calendar d = (Calendar) a.periodStart().clone();
+            d.add(Calendar.DAY_OF_MONTH, 15);
+            a.db().putRaw("d_" + a.key(d), ShiftStore.encode(Arrays.asList(new int[][]{{0, t, 0, 0}})));
+        }
+        a.tab = 0;
+        EmptyStateShotTest.shot(a, name);
+    }
+
+    @Test public void todayTrackArabic() throws Exception { todayTrack("ar", "today-track-ar"); }
+
+    @Test public void todayTrackEnglish() throws Exception { todayTrack("en", "today-track-en"); }
+
     @Test public void trackArabic() throws Exception { withTrack("ar", "track-ar"); }
 
     @Test public void trackEnglish() throws Exception { withTrack("en", "track-en"); }

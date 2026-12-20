@@ -25,7 +25,11 @@ public class StatsShotTest {
         collect(a.getWindow().getDecorView(), all);
         String screen = all.toString();
         assertFalse("«تفاصيل الدورة» is gone", screen.contains("تفاصيل الدورة"));
-        assertTrue("the shift-type counts are in the attendance card", screen.contains("AC / BC"));
+        assertFalse("the summed type line is gone", screen.contains("AC / BC"));
+        boolean perHospital = false;
+        for (String line : screen.split("\n"))
+            if (line.contains(":") && (line.contains(" N ") || line.contains(" D ") || line.contains(" X "))) perHospital = true;
+        assertTrue("the counts are one line per hospital now: " + screen, perHospital);
         assertFalse("the weekend line went with it", screen.contains("ويكند"));
         assertFalse("and the longest chain went with it", screen.contains("أطول سلسلة"));
     }

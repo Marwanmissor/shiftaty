@@ -97,7 +97,7 @@ class TodayScreen extends Screen {
     LinearLayout perHospital(PeriodAgg g, int step, int ringDp, String ringHint) {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        List<Integer> hs = a.hids();
+        List<Integer> hs = a.hospitals();
         // a ring per hospital up to the four a roster holds; an older install past four reads rows only
         boolean rings = hs.size() <= 4;
         for (int i = 0; i < hs.size(); i++) {

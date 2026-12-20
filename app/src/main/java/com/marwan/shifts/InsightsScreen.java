@@ -64,7 +64,7 @@ class InsightsScreen extends Screen {
 
         LinearLayout tc = a.card(0);
         tc.addView(a.label(Loc.s(R.string.stat_targets)));
-        List<Integer> hsT = a.hids();
+        List<Integer> hsT = a.hospitals();
         for (int q = 0; q < hsT.size(); q++) {
             final int i = hsT.get(q);
             LinearLayout row = new LinearLayout(a);

@@ -88,7 +88,7 @@ final class RosterPaint {
         while (m.days.size() < 35 || m.days.size() % 7 != 0) m.days.add(new Day());
         for (int h = 0; h < DataLayer.MAX_IDS; h++) { m.hospName[h] = a.hospName(h); m.hospColor[h] = a.hospColor(h); m.hospShort[h] = a.hospNameShort(h); }
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
-        for (int h : a.hids()) {
+        for (int h : a.hospitals()) {
             Card cd = new Card();
             cd.name = a.nameBesideTag(h);
             cd.type = a.typeTag(h);
