@@ -43,7 +43,7 @@ final class CopyPrev {
      * The month before the one on screen, laid onto this one by weekday. Nothing is offered for a day that has
      * already gone by in the actual roster: copying never writes a day that holds recorded attendance.
      */
-    List<Pair> pairs() { return pairs(-1); }
+    List<Pair> pairs() { return pairs(null); }
 
     /**
      * The hospitals last month's roster actually holds, in the order the app lists them. Only these are offered: a
@@ -63,10 +63,11 @@ final class CopyPrev {
     }
 
     /**
-     * One hospital's roster from last month laid onto this one, or the whole of it for -1. A rest day belongs to the
-     * roster and not to a hospital, so it travels with every choice; a shift travels only with its own hospital.
+     * The chosen hospitals' roster from last month laid onto this one. A rest day belongs to the roster and not to a
+     * hospital, so it travels with any choice; a shift travels only with its own hospital. Nothing chosen, nothing
+     * copied - the month stays empty until he picks one.
      */
-    List<Pair> pairs(int hosp) {
+    List<Pair> pairs(java.util.Set<Integer> hosp) {
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), pe = PeriodCalc.end(ps);
         Map<Integer, List<Calendar>> byWeekday = new HashMap<>();
         Calendar c = (Calendar) ps.clone();
@@ -112,23 +113,25 @@ final class CopyPrev {
         return out;
     }
 
-    /** A day's shifts as one hospital's copy sees them: its own shifts, and the rest days that belong to the roster. */
-    static List<int[]> keep(List<int[]> shifts, int hosp) {
-        if (hosp < 0) return shifts;
+    /** A day's shifts as the chosen hospitals see them: their own shifts, and the rest days that belong to the roster. */
+    static List<int[]> keep(List<int[]> shifts, java.util.Set<Integer> hosp) {
+        if (hosp == null) return shifts;
         List<int[]> out = new ArrayList<>();
-        for (int[] x : shifts) if (MainActivity.off(x[0]) || x[1] == hosp) out.add(x);
+        for (int[] x : shifts) if (MainActivity.off(x[0]) || hosp.contains(x[1])) out.add(x);
         return out;
     }
 
     /** The preview, and the save that applies it: the app's own bottom sheet, with the calendar's own month card. */
     android.app.AlertDialog show() {
         final List<Integer> hs = hospitalsInPrev();
-        if (pairs(-1).isEmpty()) {
+        if (pairs(null).isEmpty()) {
             android.widget.Toast.makeText(a, Loc.s(R.string.k63), android.widget.Toast.LENGTH_SHORT).show();
             return null;
         }
-        // which hospital's roster he is copying; -1 is all of them, and with one hospital there is nothing to choose
-        final int[] sel = {-1};
+        // which hospitals he is copying: a free choice of one or more, and none of them until he taps one. With a
+        // single hospital in last month there is nothing to choose, so that one is on from the start.
+        final java.util.Set<Integer> sel = new HashSet<>();
+        if (hs.size() == 1) sel.add(hs.get(0));
         final Map<String, List<int[]>> pv = new HashMap<>();
         final Set<String> out = new HashSet<>();
 
@@ -185,44 +188,45 @@ final class CopyPrev {
         count.setPadding(0, a.dp(12), 0, a.dp(12));
 
         final List<Pair>[] cur = new List[]{new ArrayList<Pair>()};
+        // the primary is built below, after the card, but the count line above it has to be able to dim it
+        final TextView[] copyRef = new TextView[1];
         // a tap on a day: the month is already built, so only the card and the count are redrawn
         cs.pvRedraw = () -> {
             holder.removeAllViews();
             holder.addView(cs.monthCard(ps, pe, td));
             holder.addView(cs.marksKey());
             count.setText(Loc.f(R.string.copy_prev_count, DataLayer.daysWord(cur[0].size() - out.size())));
+            boolean can = cur[0].size() - out.size() > 0;
+            if (copyRef[0] != null) {
+                copyRef[0].setEnabled(can);
+                copyRef[0].setAlpha(can ? 1f : 0.45f);
+            }
         };
         // switching hospital: the month is filled again from that hospital's own last-month pattern
         final Runnable refill = () -> {
-            cur[0] = pairs(sel[0]);
+            cur[0] = pairs(sel);
             pv.clear();
             out.clear();
             for (Pair p : cur[0]) pv.put(MainActivity.key(p.dst), p.shifts);
             cs.pvRedraw.run();
         };
 
-        // more than one hospital last month, and the question comes before the month it fills. Only the hospitals that
-        // were actually rostered are offered - never every hospital registered in the app.
+        // more than one hospital last month, and the question comes before the month it fills: one tap turns a
+        // hospital on and lays its days onto the month, another turns it off. Only hospitals that were actually
+        // rostered are offered - never every hospital registered in the app.
+        final TextView[] pills = new TextView[hs.size()];
         if (hs.size() > 1) {
             LinearLayout pick = new LinearLayout(a);
             pick.setGravity(Gravity.CENTER);
             pick.setPadding(0, 0, 0, a.dp(10));
-            final TextView[] pills = new TextView[hs.size() + 1];
-            String[] names = new String[hs.size() + 1];
-            names[0] = Loc.s(R.string.copy_prev_all);
-            for (int i = 0; i < hs.size(); i++) names[i + 1] = a.hospName(hs.get(i));
-            for (int i = 0; i < names.length; i++) {
-                final int which = i == 0 ? -1 : hs.get(i - 1);
-                pills[i] = a.pill(names[i], which < 0 ? MainActivity.CYAN : a.hospColor(which), which == sel[0]);
-                // centred, whatever the length of the name: a short name sat at one edge of its pill next to a long one
+            for (int i = 0; i < hs.size(); i++) {
+                final int which = hs.get(i);
+                final int idx = i;
+                pills[i] = a.pill(a.hospName(which), a.hospColor(which), false);
                 pills[i].setGravity(Gravity.CENTER);
                 pills[i].setOnClickListener(v -> {
-                    if (sel[0] == which) return;
-                    sel[0] = which;
-                    for (int q = 0; q < pills.length; q++) {
-                        int w = q == 0 ? -1 : hs.get(q - 1);
-                        a.setPillOn(pills[q], w < 0 ? MainActivity.CYAN : a.hospColor(w), w == sel[0]);
-                    }
+                    if (!sel.remove(which)) sel.add(which);
+                    a.setPillOn(pills[idx], a.hospColor(which), sel.contains(which));
                     refill.run();
                 });
                 a.pressFx(pills[i]);
@@ -247,9 +251,11 @@ final class CopyPrev {
         cancel.setOnClickListener(v -> self[0].dismiss());
         a.pressFx(cancel);
         bar.addView(cancel, new LinearLayout.LayoutParams(-2, -2));
-        TextView copy = a.pill(Loc.s(R.string.s194), MainActivity.CYAN, true);
+        final TextView copy = a.pill(Loc.s(R.string.s194), MainActivity.CYAN, true);
+        copyRef[0] = copy;
         copy.setGravity(Gravity.CENTER);
         copy.setOnClickListener(v -> {
+            if (!v.isEnabled()) return;
             List<String[]> keepOut = new ArrayList<>();
             for (Pair p : cur[0])
                 if (!out.contains(MainActivity.key(p.dst)))
