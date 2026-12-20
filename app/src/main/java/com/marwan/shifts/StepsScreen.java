@@ -44,12 +44,15 @@ class StepsScreen extends Screen {
         Loc.direction(sub);
         body.addView(sub);
 
-        LinearLayout steps = new LinearLayout(a);
+        // the rows size to their content and the thread is drawn behind them, from the first disc's centre to the
+        // last one's: a fixed row height held the thread together at the default scale and broke the page at any
+        // larger one, where the second line of each step spilled into the row below it
+        Column steps = new Column();
+        steps.setTag("steps");
         steps.setOrientation(LinearLayout.VERTICAL);
-        int rowH = dp(52);
-        steps.addView(step(1, R.string.steps_one, R.string.steps_one_sub, true, false), new LinearLayout.LayoutParams(-1, rowH));
-        steps.addView(step(2, R.string.steps_two, R.string.steps_two_sub, false, false), new LinearLayout.LayoutParams(-1, rowH));
-        steps.addView(step(3, R.string.steps_three, R.string.steps_three_sub, false, true), new LinearLayout.LayoutParams(-1, rowH));
+        steps.addView(step(1, R.string.steps_one, R.string.steps_one_sub, true, steps.discs));
+        steps.addView(step(2, R.string.steps_two, R.string.steps_two_sub, false, steps.discs));
+        steps.addView(step(3, R.string.steps_three, R.string.steps_three_sub, false, steps.discs));
         body.addView(steps, top(dp(22)));
 
         TextView foot = a.tv(Loc.s(R.string.steps_foot), UiKit.T_MICRO, MainActivity.MUTED, false);
@@ -85,49 +88,40 @@ class StepsScreen extends Screen {
     }
 
     /**
-     * One step: a numbered disc, a verb and a few words, on a fixed row height so the thread runs from the disc's
-     * bottom to the next disc's top without a gap. The one he is on carries the tint.
+     * One step: a numbered disc, a verb and a few words. The row is as tall as its words, so a larger text scale
+     * makes it taller rather than spilling into the next step, and the disc sits in the middle of whatever height
+     * that turns out to be. The thread between the discs is drawn behind the rows by {@link Thread}.
      */
-    LinearLayout step(int n, int label, int subId, boolean here, boolean last) {
+    LinearLayout step(int n, int label, int subId, boolean here, java.util.List<View> discs) {
         LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.TOP);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         // the disc goes on the reading edge in both languages: the column above is laid out by the activity, and a
         // row built here takes its direction from its own view rather than inheriting one
         row.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        row.setPadding(dp(10), 0, dp(10), 0);
+        row.setPadding(dp(10), dp(9), dp(10), dp(9));
+        row.setMinimumHeight(dp(52));
         // only the step he is on is tinted: three tinted cards read as a settings list, one does not
         if (here) row.setBackground(Glass.surface(16, MainActivity.CYAN, 0.55f));
 
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
         FrameLayout disc = new FrameLayout(a);
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.OVAL);
-        if (here) d.setColor(UiKit.solid(MainActivity.CYAN));
-        else d.setStroke(dp(2), UiKit.LINE);
+        // an unfilled disc takes the page's own colour, not a hole: the thread runs behind it and must not show
+        // through the ring and across the digit
+        d.setColor(here ? UiKit.solid(MainActivity.CYAN) : UiKit.BG);
+        if (!here) d.setStroke(dp(2), UiKit.LINE);
         disc.setBackground(d);
         TextView num = a.tv(MainActivity.ar(n), UiKit.T_SMALL,
                 here ? UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)) : MainActivity.MUTED, true);
         UiKit.centreInk(num);
         disc.addView(num, new FrameLayout.LayoutParams(-1, -1));
-        col.addView(disc, new LinearLayout.LayoutParams(dp(30), dp(30)));
-        if (!last) {
-            // the thread starts where the disc ends and takes the height the row leaves, so it meets the next disc
-            View line = new View(a);
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(UiKit.LINE);
-            g.setCornerRadius(dp(1));
-            line.setBackground(g);
-            col.addView(line, new LinearLayout.LayoutParams(dp(2), 0, 1));
-        }
-        row.addView(col, new LinearLayout.LayoutParams(dp(30), -1));
+        row.addView(disc, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        discs.add(disc);
 
         LinearLayout text = new LinearLayout(a);
         text.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1);
         tp.setMarginStart(dp(12));
-        tp.topMargin = dp(4);
         TextView title = a.tv(Loc.s(label), UiKit.T_BODY, MainActivity.TXT, here);
         text.addView(title);
         TextView sub = a.tv(Loc.s(subId), UiKit.T_MICRO, MainActivity.MUTED, false);
@@ -136,6 +130,44 @@ class StepsScreen extends Screen {
         text.addView(sub);
         row.addView(text, tp);
         return row;
+    }
+
+    /**
+     * The three rows, and the thread behind them: one line from the bottom of the first disc to the top of the last.
+     * It reads the discs' own positions when it draws, so it meets each disc wherever a larger text scale puts it.
+     */
+    class Column extends LinearLayout {
+        final java.util.List<View> discs = new java.util.ArrayList<>();
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+        Column() {
+            super(a);
+            setWillNotDraw(false);
+            paint.setColor(UiKit.LINE);
+            paint.setStrokeWidth(dp(2));
+        }
+
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            if (discs.size() < 2) return;
+            View first = discs.get(0);
+            View last = discs.get(discs.size() - 1);
+            float x = xIn(first) + first.getWidth() / 2f;
+            c.drawLine(x, yIn(first) + first.getHeight(), x, yIn(last), paint);
+        }
+
+        private float xIn(View v) {
+            float x = v.getLeft();
+            android.view.ViewParent p = v.getParent();
+            while (p instanceof View && p != this) { x += ((View) p).getLeft(); p = p.getParent(); }
+            return x;
+        }
+
+        private float yIn(View v) {
+            float y = v.getTop();
+            android.view.ViewParent p = v.getParent();
+            while (p instanceof View && p != this) { y += ((View) p).getTop(); p = p.getParent(); }
+            return y;
+        }
     }
 
     /** The one action, in the accent, heavier than anything else on the page. */
