@@ -64,9 +64,6 @@
   <string name="k5">"Not enough memory"</string>
   <string name="k12">"Hospital"</string>
   <string name="k15">"from %1$s to %2$s"</string>
-  <string name="k16">"Night"</string>
-  <string name="k17">"D"</string>
-  <string name="k18">"X"</string>
   <string name="lang_label">"Language"</string>
   <string name="lang_ar">"العربية"</string>
   <string name="lang_en">"English"</string>
