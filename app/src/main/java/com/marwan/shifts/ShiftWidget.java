@@ -217,11 +217,14 @@ public class ShiftWidget extends AppWidgetProvider {
             rv.setTextColor(ROWS[0][4], 0xFFFF5470);
             return rv;
         }
-        int[] pal = UiKit.palette(ctx, UiKit.resolve(ctx, UiKit.concrete(ctx, UiKit.stored(sp))));
+        int themeId = UiKit.resolve(ctx, UiKit.concrete(ctx, UiKit.stored(sp)));
+        int[] pal = UiKit.palette(ctx, themeId);
         int bg = pal[0], card = pal[1], accent = pal[2], txt = pal[5], muted = pal[6];
-        // decided when the theme was applied, not here: the widget draws the same tokens the screens do
-        UiKit.Skin skin = UiKit.skin();
-        int labelColor = skin != null ? skin.labelOnCard : (UiKit.contrast(muted, card) >= 4.5 ? muted : txt);
+        // the widget resolves its own skin from this context and this phone's stored theme. It used to read the
+        // skin the activity had applied, which is null in a fresh process: the widget was the one screen that could
+        // draw with a theme that had never been built here.
+        UiKit.Skin skin = UiKit.skinFor(ctx, themeId);
+        int labelColor = skin.labelOnCard;
         boolean twoLines = layout != R.layout.widget;
         rv.setInt(R.id.w_bg, "setColorFilter", bg);
         // the next prayer under the title, so one look answers both questions: the next shift and the next prayer
@@ -231,7 +234,7 @@ public class ShiftWidget extends AppWidgetProvider {
         rv.setTextViewText(R.id.w_prayer, pray == null ? "" : pray);
         rv.setViewVisibility(R.id.w_prayer, pray == null ? View.GONE : View.VISIBLE);
         // the app name is not data, but it still has to be readable: the accent fell under 4.5:1 on four light themes
-        rv.setTextColor(R.id.w_title, skin != null ? skin.titleOnBg : (UiKit.contrast(accent, bg) >= 4.5 ? accent : txt));
+        rv.setTextColor(R.id.w_title, skin.titleOnBg);
         for (int i = 0; i < 3; i++) {
             int[] ids = ROWS[i];
             Day day = d.days[i];
