@@ -346,7 +346,7 @@ class CalendarScreen extends Screen {
                 else {
                     StringBuilder sb = new StringBuilder();
                     for (int i = 0; i < 7; i++) if (hit[i]) {
-                        if (sb.length() > 0) sb.append(Loc.en ? " & " : " و");
+                        if (sb.length() > 0) sb.append(Loc.s(R.string.s299));
                         sb.append(names[i]);
                     }
                     days = sb.toString();

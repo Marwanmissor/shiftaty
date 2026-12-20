@@ -383,7 +383,7 @@ abstract class DataLayer extends UiKit {
         if (Loc.en) return MainActivity.ar(n) + " " + Loc.plural(n, R.string.day_1, R.string.day_2,
                 R.string.day_few, R.string.day_many);
         int m = Math.abs(n) % 100;
-        if (n == 1) return "يوم واحد";
+        if (n == 1) return Loc.s(R.string.s298);
         if (n == 2) return Loc.s(R.string.day_2);
         return MainActivity.ar(n) + " " + Loc.s(m >= 3 && m <= 10 ? R.string.day_few : R.string.day_many);
     }
