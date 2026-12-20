@@ -352,4 +352,72 @@ public class TeamStore extends SQLiteOpenHelper {
     private static void checkCode(String code) {
         if (!CODES.contains(code)) throw new IllegalArgumentException("unknown code: " + code);
     }
+
+    // ---- the backup: the team as data, ids and all ----
+
+    /**
+     * Every row of the team database as one object, for the personal backup. Ids are kept: a restore has to put the
+     * same team back, not a copy whose members no longer match the roster they were written against.
+     */
+    public org.json.JSONObject dump() throws Exception {
+        org.json.JSONObject o = new org.json.JSONObject();
+        o.put("team", table("SELECT id,name FROM team ORDER BY id", new String[]{"id", "name"}));
+        o.put("staff", table("SELECT id,team,name,role,maxShifts,active,ord FROM staff ORDER BY id",
+                new String[]{"id", "team", "name", "role", "maxShifts", "active", "ord"}));
+        o.put("cell", table("SELECT team,staff,date,code FROM cell ORDER BY team,staff,date", new String[]{"team", "staff", "date", "code"}));
+        o.put("need", table("SELECT team,code,count FROM need ORDER BY team,code", new String[]{"team", "code", "count"}));
+        return o;
+    }
+
+    private org.json.JSONArray table(String sql, String[] cols) throws Exception {
+        org.json.JSONArray out = new org.json.JSONArray();
+        Cursor c = getReadableDatabase().rawQuery(sql, null);
+        try {
+            while (c.moveToNext()) {
+                org.json.JSONObject row = new org.json.JSONObject();
+                for (int i = 0; i < cols.length; i++) row.put(cols[i], c.getString(i));
+                out.put(row);
+            }
+        } finally { c.close(); }
+        return out;
+    }
+
+    /**
+     * Replaces the team with what the backup carried, in one transaction: a half-written team is worse than the old
+     * one. Rows the file does not name are gone, which is what a restore means.
+     */
+    public void restore(org.json.JSONObject o) throws Exception {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete("team", null, null);
+            db.delete("staff", null, null);
+            db.delete("cell", null, null);
+            db.delete("need", null, null);
+            insert(db, "team", o.optJSONArray("team"), new String[]{"id", "name"});
+            insert(db, "staff", o.optJSONArray("staff"), new String[]{"id", "team", "name", "role", "maxShifts", "active", "ord"});
+            insert(db, "cell", o.optJSONArray("cell"), new String[]{"team", "staff", "date", "code"});
+            insert(db, "need", o.optJSONArray("need"), new String[]{"team", "code", "count"});
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+
+    /** Integer columns are written as integers: a numeric column fed an empty string reads back as a crash. */
+    private void insert(SQLiteDatabase db, String table, org.json.JSONArray rows, String[] cols) throws Exception {
+        if (rows == null) return;
+        for (int i = 0; i < rows.length(); i++) {
+            org.json.JSONObject r = rows.getJSONObject(i);
+            ContentValues v = new ContentValues();
+            for (String c : cols) {
+                if (!r.has(c) || r.isNull(c)) continue;
+                String text = r.getString(c);
+                if (INT_COLS.contains(c)) v.put(c, text.length() == 0 ? 0 : Long.parseLong(text));
+                else v.put(c, text);
+            }
+            db.insertOrThrow(table, null, v);
+        }
+    }
+
+    private static final java.util.Set<String> INT_COLS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "id", "team", "staff", "maxShifts", "active", "ord", "count"));
 }

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="team_default_name">"My team"</string>
-  <string name="team_no_backup">"Team data is not in the personal backup. Export to Excel to keep a copy."</string>
+    <string name="team_in_backup">"The team in the backup"</string>
+  <string name="team_in_backup_note">"When this is on, the team is saved with the roster in the same file and comes back with it."</string>
+<string name="team_no_backup">"Team data is not in the personal backup. Export to Excel to keep a copy."</string>
   <string name="team_switch_title">"Teams"</string>
   <string name="team_new_team">"New team"</string>
   <string name="team_rename">"Rename"</string>
