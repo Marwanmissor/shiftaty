@@ -63,6 +63,18 @@ final class Dlg {
         }
     }
 
+    /** The most recently opened dialog that is still showing, or null. For the tests. */
+    static android.app.Dialog lastShown() {
+        synchronized (open) {
+            prune();
+            for (int i = open.size() - 1; i >= 0; i--) {
+                android.app.Dialog d = open.get(i).get();
+                if (d != null && d.isShowing()) return d;
+            }
+            return null;
+        }
+    }
+
     /** How many dialogs this app has opened and not yet closed. For the tests. */
     static int openCount() {
         synchronized (open) {

@@ -347,7 +347,7 @@
   <string name="s194">"Copy"</string>
   <string name="s195">"2) Last cycle onto this one (day by day)"</string>
   <string name="s196">"Copy last cycle"</string>
-  <string name="s197">"Copy last cycle's shifts onto this cycle? You can undo after."</string>
+  <string name="copy_prev_head">"This is what lands on this month, by weekday. Tap a day to leave it out before saving."</string>
   <string name="s199">"Stats"</string>
   <string name="s200">"No shifts in this cycle yet"</string>
   <string name="s201">"Shifts attended each week"</string>

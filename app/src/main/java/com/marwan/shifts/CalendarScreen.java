@@ -98,9 +98,8 @@ class CalendarScreen extends Screen {
             prev.setGravity(android.view.Gravity.CENTER);
             prev.setPadding(0, dp(12), 0, dp(2));
             if (canCopy) {
-                prev.setOnClickListener(v -> new Dlg.Builder(a).setMessage(Loc.s(R.string.s197))
-                        .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> a.ex.copyPrev())
-                        .setNegativeButton(Loc.s(R.string.s8), null).show());
+                // a preview he can edit before it is written, not an instant copy: the popup is the month itself
+                prev.setOnClickListener(v -> new CopyPrev(a).show());
                 a.pressFx(prev);
             }
             root.addView(prev);
