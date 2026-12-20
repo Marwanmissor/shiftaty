@@ -87,6 +87,17 @@ class CalendarScreen extends Screen {
         }
         root.addView(cal);
         root.addView(marksKey());
+        // «انسخ روستر الشهر اللي فات» sits on the calendar itself, where the roster is, not only behind the tools tile
+        if (!a.reqMode) {
+            TextView prev = a.tv(Loc.s(R.string.cal_copy_prev), UiKit.T_SMALL, MainActivity.CYAN, true);
+            prev.setGravity(android.view.Gravity.CENTER);
+            prev.setPadding(0, dp(12), 0, dp(2));
+            prev.setOnClickListener(v -> new Dlg.Builder(a).setMessage(Loc.s(R.string.s197))
+                    .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> a.ex.copyPrev())
+                    .setNegativeButton(Loc.s(R.string.s8), null).show());
+            a.pressFx(prev);
+            root.addView(prev);
+        }
 
         // the hospital chips row is gone: the three cards above it already carry the same names with the same
         // colour dots, so it repeated them, and it pushed the grid's last row past the fold. Hiding a hospital from

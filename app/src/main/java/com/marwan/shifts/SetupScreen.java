@@ -7,6 +7,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 
 /**
@@ -18,14 +19,16 @@ import java.util.List;
  */
 class SetupScreen extends Screen {
     static final int STEPS = 4;   // the steps page he picked, hospital, roster (reckoning under it), alerts
-    static final String K_RUNNING = "setupRunning", K_STEP = "setupStep";
+    static final String K_RUNNING = "setupRunning", K_STEP = "setupStep", K_HID = "setupHid";
 
     SetupScreen(MainActivity a) { super(a); }
 
     /** The hospital the step is about: the one he made in step one, or a fresh record for it. */
     int hid() {
         List<Integer> hs = a.hospitals();
-        return hs.isEmpty() ? -1 : hs.get(0);
+        if (hs.isEmpty()) return -1;
+        int want = a.sp.getInt(K_HID, -1);
+        return hs.contains(want) ? want : hs.get(0);
     }
 
     @Override void build(LinearLayout root) {
@@ -37,6 +40,9 @@ class SetupScreen extends Screen {
         LinearLayout page = new LinearLayout(a);
         page.setOrientation(LinearLayout.VERTICAL);
         page.addView(header(step));
+        // a returning man does not have to build his hospitals again: the same restore Settings offers is on the
+        // first screen, above the steps page, before anything is typed
+        if (step == 0) page.addView(restoreLink());
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(18), dp(6), dp(18), dp(6));
@@ -73,6 +79,16 @@ class SetupScreen extends Screen {
         }
         h.addView(marks);
         return h;
+    }
+
+    /** «استرجع نسخة احتياطية», a quiet link on the first screen. */
+    TextView restoreLink() {
+        TextView restore = a.tv(Loc.s(R.string.setup_restore), UiKit.T_SMALL, MainActivity.CYAN, true);
+        restore.setGravity(Gravity.CENTER);
+        restore.setPadding(dp(10), dp(6), dp(10), dp(2));
+        restore.setOnClickListener(v -> a.pickBackup());
+        a.pressFx(restore);
+        return restore;
     }
 
     LinearLayout footer(final int step) {
@@ -112,7 +128,7 @@ class SetupScreen extends Screen {
 
     /** The last screen saves and hands him the app: hospital in, roster in, target counted, nothing left to do. */
     void finish() {
-        a.sp.edit().putBoolean(K_RUNNING, false).putInt(K_STEP, 0).apply();
+        a.sp.edit().putBoolean(K_RUNNING, false).putInt(K_STEP, 0).remove(K_HID).apply();
         a.hidsC = null;
         a.tab = 0;
         a.animNext = true;
@@ -130,6 +146,7 @@ class SetupScreen extends Screen {
         inner.setOrientation(LinearLayout.VERTICAL);
         a.stepsPage.build(inner);
         body.addView(inner, new LinearLayout.LayoutParams(-1, 0, 1));
+
     }
 
     // ---------- 2. the hospital ----------
@@ -194,7 +211,27 @@ class SetupScreen extends Screen {
         final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
         body.addView(tgt, a.gap());
 
+        TextView add = a.tv(Loc.s(R.string.setup_add_hosp), UiKit.T_SMALL, MainActivity.CYAN, true);
+        add.setGravity(Gravity.CENTER);
+        add.setPadding(dp(10), dp(14), dp(10), dp(6));
+        add.setOnClickListener(v -> addHospital());
+        a.pressFx(add);
+        body.addView(add);
+
         pendingAr = ar; pendingEn = en; pendingTgt = tgt; pendingColour = colour; pendingUnit = unit;
+    }
+
+    /**
+     * «ضيف مستشفى تاني»: what is on the screen is saved first, then a fresh record opens in its place, so the second
+     * hospital is written by the same setters as the first and the step never loses a name he typed.
+     */
+    void addHospital() {
+        if (!saveHospital()) return;
+        int hid = a.createHospital();
+        a.sp.edit().putInt(K_HID, hid).putInt(K_STEP, 1).apply();
+        a.hidsC = null;
+        a.animNext = true;
+        a.render();
     }
 
     // what step one is holding while the footer's Next is tapped
@@ -251,9 +288,46 @@ class SetupScreen extends Screen {
             line.setPadding(dp(4), dp(10), dp(4), dp(6));
             Loc.direction(line);
             cal.addView(line);
+            int[] days = daysSet();
+            TextView set = a.tv(Loc.f(R.string.setup_days_set, MainActivity.ar(days[0]), MainActivity.ar(days[1])),
+                    UiKit.T_MICRO, MainActivity.MUTED, false);
+            set.setPadding(dp(4), 0, dp(4), dp(4));
+            Loc.direction(set);
+            cal.addView(set);
+            String pace = paceLine(at, days);
+            if (pace != null) {
+                TextView pv = a.tv(pace, UiKit.T_SMALL, MainActivity.CYAN, true);
+                pv.setPadding(dp(4), 0, dp(4), dp(8));
+                Loc.direction(pv);
+                cal.addView(pv);
+            }
         }
         sc.addView(cal);
         body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    /** {days with a shift in this period, days in the period}: what he has painted out of what the month holds. */
+    int[] daysSet() {
+        Calendar c = (Calendar) a.periodStart().clone(), end = a.periodEnd();
+        int set = 0, total = 0;
+        while (!c.after(end)) {
+            if (!a.shiftsOn(MainActivity.key(c)).isEmpty()) set++;
+            total++;
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return new int[]{set, total};
+    }
+
+    /**
+     * «لو كملت كده هتوصل ١٥ من ١٧»: the pace he has set so far, carried to the end of the month, never past the
+     * target. Nothing is claimed before a few days are in, and nothing is said when no target is set.
+     */
+    String paceLine(Attendance at, int[] days) {
+        TargetCount t = at.target;
+        if (t == null || !t.isSet() || days[0] < 3 || days[1] <= days[0]) return null;
+        double projected = at.roster + (at.roster / days[0]) * (days[1] - days[0]);
+        double shown = Math.min(projected, t.value());
+        return Loc.f(R.string.setup_predict, DataLayer.numLoc(Math.round(shown)), DataLayer.numLoc(Math.round(t.value())));
     }
 
     // ---------- 3. the alerts ----------
@@ -273,6 +347,18 @@ class SetupScreen extends Screen {
         list.addView(toggle(R.string.setup_before_shift, "remind1h"));
         list.addView(toggle(R.string.sb_prev12, "remindPre"));
         list.addView(toggle(R.string.s63, "remindReq"));
+        // the same notification the reminder posts, so he can hear it and see it before he trusts it with a shift
+        TextView tryIt = a.tv(Loc.s(R.string.setup_test_alert), UiKit.T_SMALL, MainActivity.CYAN, true);
+        tryIt.setGravity(Gravity.CENTER);
+        tryIt.setPadding(dp(10), dp(16), dp(10), dp(10));
+        tryIt.setOnClickListener(v -> {
+            boolean shown = Reminder.notifyMsg(a, "shift", Loc.s(R.string.setup_shift_alerts), 990,
+                    Loc.s(R.string.setup_test_title), Loc.s(R.string.setup_test_body), false);
+            android.widget.Toast.makeText(a, Loc.s(shown ? R.string.setup_alert_sent : R.string.setup_alert_refused),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        });
+        a.pressFx(tryIt);
+        list.addView(tryIt);
         sc.addView(list);
         body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
     }
