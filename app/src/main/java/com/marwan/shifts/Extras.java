@@ -524,19 +524,24 @@ class Extras {
         for (int t : a.tracksOf(h)) v += s.hh[t];
         return v;
     }
-    /** A place's hours with the shifts marked absent taken out: what the estimate may price. */
+    /** A place's hours with the shifts marked absent taken out: what the estimate's lines may price. */
     double earnableAt(St s, int h) {
         double v = hoursAt(s, h);
         v -= s.ha[h];
         for (int t : a.tracksOf(h)) v -= s.ha[t];
         return v;
     }
+    /**
+     * One record's own hours with its absent shifts taken out. The total walks every record it prices, so it must not
+     * fold the tracks in as well: a place's figure is earned by the place plus its tracks, not by each of them twice.
+     */
+    double earnableRecord(St s, int h) { return s.hh[h] - s.ha[h]; }
     double[] earn(St s) {
         double plan = 0, done = 0;
         // a hospital on a monthly salary has no shift price, so its shifts stay out of the estimate
         // a shift marked absent is not paid: it is still on the roster and still counts toward the target, but the
         // estimate used to pay for it, which made the card promise money for a shift he had already recorded as lost
-        for (int h : a.hids()) { if (!a.paidPerShift(h)) continue; plan += pay(earnableAt(s, h), h); done += pay(s.hd[h], h); }
+        for (int h : a.hids()) { if (!a.paidPerShift(h)) continue; plan += pay(earnableRecord(s, h), h); done += pay(s.hd[h], h); }
         return new double[]{plan, done};
     }
     void earningsDialog() {
