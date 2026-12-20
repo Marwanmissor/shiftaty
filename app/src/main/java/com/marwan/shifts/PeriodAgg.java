@@ -32,6 +32,11 @@ final class PeriodAgg {
      */
     final double[] hu = new double[DataLayer.MAX_IDS], huPast = new double[DataLayer.MAX_IDS];
     /**
+     * Leave he has to make up, in that hospital's units: a leave day marked «تتخصم من التارجت» comes off what the
+     * target expects, while the day itself still sits in the roster. It is never attendance.
+     */
+    final double[] huDeducted = new double[DataLayer.MAX_IDS];
+    /**
      * How much of the period's calendar has gone, 0 to 1: the days up to and including today over all its days.
      * It lives here so the ring on Today and the stats tab cannot disagree about it.
      */
@@ -76,6 +81,8 @@ final class PeriodAgg {
                     // a shift taken as leave still counts toward that hospital, which is the only target left;
                     // a plain leave day belongs to no hospital, so it adds to the period only
                     if (!ShiftStore.off(s[0])) { g.hh[s[1]] += lh; g.hc[s[1]]++; g.hu[s[1]] += lu; }
+                    // a leave he has to make up lowers what the target expects; one he does not leaves it alone
+                    if (!ShiftStore.off(s[0]) && ShiftStore.leaveDeducted(s)) g.huDeducted[s[1]] += lu;
                     if (past) g.pastCnt++;
                     // the attendance log counts a shift taken as leave too: it was skipped here, so the log said
                     // no leave while the line above it said two

@@ -117,7 +117,11 @@
   <string name="ask_title">"إزاي الشيفت؟"</string>
   <string name="ask_text">"ضغطة واحدة تسجل اللي حصل."</string>
   <string name="ask_ontime">"في الميعاد"</string>
-  <string name="st_early">"حضر بدري"</string>
+    <string name="leave_in_target">"تتحسب في التارجت"</string>
+  <string name="leave_deduct_target">"تتخصم من التارجت"</string>
+  <string name="leave_counted_line">"محسوبة في التارجت، مش محتاج تعوّض حاجة."</string>
+  <string name="leave_deduct_line">"لو خصمتها تنزل من %1$s لـ%2$s، محتاج تعوّض %3$s."</string>
+<string name="st_early">"حضر بدري"</string>
   <string name="st_late">"اتأخر"</string>
   <string name="st_deduct">"اتخصم لي"</string>
   <string name="st_leave">"إجازة"</string>

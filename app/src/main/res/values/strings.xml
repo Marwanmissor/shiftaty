@@ -117,7 +117,11 @@
   <string name="ask_title">"How did the shift go?"</string>
   <string name="ask_text">"One tap records it."</string>
   <string name="ask_ontime">"On time"</string>
-  <string name="st_early">"Came early"</string>
+    <string name="leave_in_target">"Counts in the target"</string>
+  <string name="leave_deduct_target">"Deducted from the target"</string>
+  <string name="leave_counted_line">"Counted in the target: nothing to make up."</string>
+  <string name="leave_deduct_line">"Deducted, it drops from %1$s to %2$s, so %3$s to make up."</string>
+<string name="st_early">"Came early"</string>
   <string name="st_late">"Came late"</string>
   <string name="st_deduct">"Deducted"</string>
   <string name="st_leave">"Leave"</string>

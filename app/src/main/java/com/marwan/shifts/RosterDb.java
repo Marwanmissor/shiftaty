@@ -114,9 +114,9 @@ final class RosterDb extends SQLiteOpenHelper {
     }
 
     /** Schema version. Bump it and add one additive step in upgradeTo() for every future schema change. */
-    static final int DB_VERSION = 5;
+    static final int DB_VERSION = 6;
 
-    private static final String SQL_SHIFTS = "CREATE TABLE IF NOT EXISTS shifts(id INTEGER PRIMARY KEY AUTOINCREMENT, layer TEXT NOT NULL, date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0, nap INTEGER NOT NULL DEFAULT -1)";
+    private static final String SQL_SHIFTS = "CREATE TABLE IF NOT EXISTS shifts(id INTEGER PRIMARY KEY AUTOINCREMENT, layer TEXT NOT NULL, date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0, nap INTEGER NOT NULL DEFAULT -1, makeUp INTEGER NOT NULL DEFAULT 0)";
     /** One shift per day per kind per hospital: the row the app writes, and the only one it can write. */
     private static final String SQL_SHIFTS_UNIQUE = "CREATE UNIQUE INDEX IF NOT EXISTS shifts_unique ON shifts(layer, date, kind, hosp)";
     private static final String SQL_NOTES = "CREATE TABLE IF NOT EXISTS notes(date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(date, kind, hosp))";
@@ -150,6 +150,7 @@ final class RosterDb extends SQLiteOpenHelper {
             case 3: upgradeTo3(db); break;
             case 4: upgradeTo4(db); break;
             case 5: upgradeTo5(db); break;
+            case 6: upgradeTo6(db); break;
             default: break;   // a version this build does not know: leave the data untouched
         }
     }
@@ -255,6 +256,15 @@ final class RosterDb extends SQLiteOpenHelper {
         db.execSQL("ALTER TABLE shifts ADD COLUMN nap INTEGER NOT NULL DEFAULT -1");
     }
 
+    /**
+     * 5 -> 6: whether a leave day has to be made up. A day saved before this column existed does not, which is the
+     * default he chose, so the upgrade adds the column and leaves every existing row at zero.
+     */
+    private static void upgradeTo6(SQLiteDatabase db) {
+        if (hasColumn(db, "shifts", "makeUp")) return;
+        db.execSQL("ALTER TABLE shifts ADD COLUMN makeUp INTEGER NOT NULL DEFAULT 0");
+    }
+
     private static boolean hasColumn(SQLiteDatabase db, String table, String col) {
         Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null);
         try {
@@ -291,27 +301,31 @@ final class RosterDb extends SQLiteOpenHelper {
             String key = s[0] + "|" + s[1];
             int[] seen = one.get(key);
             int st = s.length > 2 ? s[2] : 0, nap = ShiftStore.napOf(s);
-            if (seen == null) one.put(key, new int[]{s[0], s[1], st, nap});
+            int makeUp = ShiftStore.leaveDeducted(s) ? 1 : 0;
+            if (seen == null) one.put(key, new int[]{s[0], s[1], st, nap, makeUp});
             else {
                 if ((st & ShiftStore.ST_ABSENT) != 0) seen[2] = (seen[2] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
                 else if ((seen[2] & ShiftStore.ST_ABSENT) == 0) seen[2] |= st;
                 seen[3] = nap;
+                seen[4] = makeUp;
             }
         }
         for (int[] v0 : one.values()) {
             ContentValues v = new ContentValues();
             v.put("layer", layer); v.put("date", date);
             v.put("kind", v0[0]); v.put("hosp", v0[1]); v.put("status", v0[2] & 63); v.put("nap", v0[3]);
+            v.put("makeUp", v0.length > 4 ? v0[4] : 0);
             db.insertWithOnConflict("shifts", null, v, SQLiteDatabase.CONFLICT_REPLACE);
         }
     }
 
     /** One entry in the canonical spelling: "kind hosp" plus the two-digit status, the same form everywhere. */
-    private static void appendEntry(StringBuilder sb, int kind, int hosp, int status, int nap) {
+    private static void appendEntry(StringBuilder sb, int kind, int hosp, int status, int nap, int makeUp) {
         if (sb.length() > 0) sb.append(',');
         sb.append(kind).append(ShiftStore.idChar(hosp)).append(ShiftStore.statusStr(status));
         // the nap is the optional fourth token: a day saved before it existed reads back exactly as it did
         if (nap >= 0) sb.append('n').append(nap);
+        if (makeUp != 0) sb.append('x');
     }
 
     private static String layerOf(String l) { return l.substring(0, 1); }
@@ -326,10 +340,10 @@ final class RosterDb extends SQLiteOpenHelper {
 
     synchronized String getDay(String layer, String date) {
         SQLiteDatabase db = getReadableDatabase();
-        Cursor c = db.rawQuery("SELECT kind,hosp,status,nap FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layerOf(layer), date});
+        Cursor c = db.rawQuery("SELECT kind,hosp,status,nap,makeUp FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layerOf(layer), date});
         try {
             StringBuilder sb = new StringBuilder();
-            while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3));
+            while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4));
             return sb.toString();
         } finally { c.close(); }
     }
@@ -337,13 +351,13 @@ final class RosterDb extends SQLiteOpenHelper {
     /** All days of one layer between two date keys (inclusive) in one query. Days without shifts are absent. */
     synchronized Map<String, String> getDays(String layer, String from, String to) {
         LinkedHashMap<String, StringBuilder> m = new LinkedHashMap<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,status,nap FROM shifts WHERE layer=? AND date>=? AND date<=? ORDER BY date,id", new String[]{layerOf(layer), from, to});
+        Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,status,nap,makeUp FROM shifts WHERE layer=? AND date>=? AND date<=? ORDER BY date,id", new String[]{layerOf(layer), from, to});
         try {
             while (c.moveToNext()) {
                 String d = c.getString(0);
                 StringBuilder sb = m.get(d);
                 if (sb == null) { sb = new StringBuilder(); m.put(d, sb); }
-                appendEntry(sb, c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4));
+                appendEntry(sb, c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5));
             }
         } finally { c.close(); }
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
@@ -423,13 +437,13 @@ final class RosterDb extends SQLiteOpenHelper {
     synchronized Map<String, String> exportAll() {
         SQLiteDatabase db = getReadableDatabase();
         LinkedHashMap<String, StringBuilder> days = new LinkedHashMap<>();
-        Cursor c = db.rawQuery("SELECT layer,date,kind,hosp,status,nap FROM shifts ORDER BY layer,date,id", null);
+        Cursor c = db.rawQuery("SELECT layer,date,kind,hosp,status,nap,makeUp FROM shifts ORDER BY layer,date,id", null);
         try {
             while (c.moveToNext()) {
                 String k = c.getString(0) + "_" + c.getString(1);
                 StringBuilder sb = days.get(k);
                 if (sb == null) { sb = new StringBuilder(); days.put(k, sb); }
-                appendEntry(sb, c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5));
+                appendEntry(sb, c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5), c.getInt(6));
             }
         } finally { c.close(); }
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
@@ -590,10 +604,10 @@ final class RosterDb extends SQLiteOpenHelper {
     }
 
     private String getDayIn(SQLiteDatabase db, String layer, String date) {
-        Cursor c = db.rawQuery("SELECT kind,hosp,status,nap FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layer, date});
+        Cursor c = db.rawQuery("SELECT kind,hosp,status,nap,makeUp FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layer, date});
         try {
             StringBuilder sb = new StringBuilder();
-            while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3));
+            while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4));
             return sb.toString();
         } finally { c.close(); }
     }
