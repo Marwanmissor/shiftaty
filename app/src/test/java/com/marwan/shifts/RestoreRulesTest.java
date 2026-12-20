@@ -48,8 +48,8 @@ public class RestoreRulesTest {
     @Test public void theSameNameInAnotherRosterIsFine() throws Exception {
         JSONObject doc = new JSONObject()
                 .put("hids", s("0,1"))
-                .put("h0", s("مستشفى النور")).put("hr0", i(1))
-                .put("h1", s("مستشفى النور")).put("hr1", i(2));
+                .put("h0", s("مستشفى النور")).put("hr0", i(1)).put("htu_0", i(12))
+                .put("h1", s("مستشفى النور")).put("hr1", i(2)).put("htu_1", i(12));
         List<String> adjusted = new ArrayList<>();
         LinkedHashMap<String, Object> prefs = read(doc, new LinkedHashMap<String, String>(), adjusted);
         assertEquals("both names stay, they are in different rosters", "مستشفى النور", prefs.get("h1"));
@@ -71,10 +71,20 @@ public class RestoreRulesTest {
         assertTrue("and the restore says so", adjusted.toString().contains("note"));
     }
 
+    @Test public void aHospitalWithoutAUnitIsReportedAndKeepsTwelve() throws Exception {
+        JSONObject doc = new JSONObject().put("hids", s("0")).put("h0", s("مستشفى"));
+        List<String> adjusted = new ArrayList<>();
+        LinkedHashMap<String, Object> prefs = read(doc, new LinkedHashMap<String, String>(), adjusted);
+        assertFalse("no unit is invented into the file", prefs.containsKey("htu_0"));
+        assertTrue("but the restore says the twelve hours are the app's, not the file's",
+                adjusted.toString().contains("htu_0"));
+    }
+
     @Test public void aGoodFileComesThroughWhole() throws Exception {
         JSONObject doc = new JSONObject()
                 .put("hids", s("0,1"))
-                .put("h0", s("مستشفى أ")).put("h1", s("مستشفى ب"))
+                .put("h0", s("مستشفى أ")).put("htu_0", i(12))
+                .put("h1", s("مستشفى ب")).put("htu_1", i(12))
                 .put("n_2026-12-07_10", s("a short note"));
         List<String> adjusted = new ArrayList<>();
         LinkedHashMap<String, String> roster = new LinkedHashMap<>();

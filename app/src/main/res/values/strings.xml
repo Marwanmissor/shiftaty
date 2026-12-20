@@ -647,4 +647,5 @@
   <string name="adjust_hospital">"Hospital %1$s's name"</string>
   <string name="adjust_name">"another hospital already has this name, so it shows as its number"</string>
   <string name="adjust_note">"a note longer than 2000 characters was left out"</string>
+  <string name="adjust_unit_default">"not in the file, so 12 hours is used"</string>
 </resources>

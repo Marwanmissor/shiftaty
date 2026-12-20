@@ -647,4 +647,5 @@
   <string name="adjust_hospital">"اسم مستشفى %1$s"</string>
   <string name="adjust_name">"فيه مستشفى تاني بنفس الاسم، فبقى بيظهر برقمه"</string>
   <string name="adjust_note">"ملاحظة أطول من ٢٠٠٠ حرف اتشالت"</string>
+  <string name="adjust_unit_default">"مش موجود في الملف، فبيتحسب ١٢ ساعة"</string>
 </resources>

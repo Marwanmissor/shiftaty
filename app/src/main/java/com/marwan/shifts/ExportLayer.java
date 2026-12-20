@@ -470,6 +470,14 @@ abstract class ExportLayer extends DataLayer {
                 prefs.remove("h" + id);                                      // the later one falls back to its number
                 if (adjusted != null) adjusted.add("h" + id + ": " + Loc.s(com.marwan.shifts.R.string.adjust_name));
             }
+            // a hospital whose unit the file does not carry keeps 12 hours, which is what the app uses when it has
+            // none - but it is said in the report, because the unit is what turns hours into shifts
+            for (String x : hidsFile.split(",")) {
+                if (x.isEmpty()) continue;
+                int id = ShiftStore.idOf(x.charAt(0));
+                if (id < 0 || prefs.containsKey("hp" + id) || prefs.containsKey("htu_" + id)) continue;
+                if (adjusted != null) adjusted.add("htu_" + id + ": " + Loc.s(com.marwan.shifts.R.string.adjust_unit_default));
+            }
             for (String k : new java.util.ArrayList<>(roster.keySet())) {
                 if (!k.startsWith("n_")) continue;
                 String v = roster.get(k);

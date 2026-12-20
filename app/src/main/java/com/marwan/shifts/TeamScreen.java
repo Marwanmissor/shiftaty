@@ -607,13 +607,8 @@ final class TeamScreen {
             String rl = role.getText().toString().trim();
             // a cap that is not a number is refused rather than saved as zero: a typo used to read as "no shifts
             // allowed", which silently stopped the roster from giving this person any work
-            String mxTxt = max.getText().toString().trim();
-            int mx = 0;
-            if (!mxTxt.isEmpty()) {
-                TargetCount cap = TargetCount.parse(mxTxt);
-                if (cap == null) { max.setError(Loc.s(R.string.target_bad)); max.requestFocus(); return; }
-                mx = (int) cap.value();
-            }
+            int mx = capOf(max.getText().toString());
+            if (mx < 0) { max.setError(Loc.s(R.string.target_bad)); max.requestFocus(); return; }
             try {
                 if (s == null) store.addStaff(team.id, nm, rl, mx);
                 else store.editStaff(s.id, nm, rl, mx);
@@ -649,13 +644,15 @@ final class TeamScreen {
         return e;
     }
 
-    /** A blank or bad number means no cap; 0 is written in that case. */
-    private static int parseCount(String s) {
-        try {
-            return Math.max(0, Integer.parseInt(s.trim()));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+    /**
+     * The cap typed in the staff sheet: 0 for a blank box (no cap), the count itself, or -1 when the text is not a
+     * count at all, which the sheet refuses instead of reading as "no shifts".
+     */
+    static int capOf(String typed) {
+        String t = typed == null ? "" : typed.trim();
+        if (t.isEmpty()) return 0;
+        TargetCount c = TargetCount.parse(t);
+        return c == null ? -1 : (int) c.value();
     }
 
     // ----- needs -----
