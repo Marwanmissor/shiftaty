@@ -591,13 +591,13 @@
   <string name="htype_row">"How it pays"</string>
   <string name="htype_gov">"Assigned (monthly salary)"</string>
   <string name="htype_priv">"Contract (per shift)"</string>
-    <string name="s287">قاعدة بيانات الروستر اتضررت ومقدرناش نقراها. الملف الأصلي اتحفظ زي ما هو في:</string>
-    <string name="s288">افتح النسخ الاحتياطي</string>
-    <string name="s289">تمام</string>
-    <string name="s290">الملف اتقفل مكانه ومقدرناش ننقله. التطبيق فتح على روستر فاضي.</string>
-    <string name="s291">ضبطت %d قيمة من الملف لأنها كانت برة المدى المسموح:</string>
-    <string name="s292">رستر المستشفى %s</string>
-    <string name="s293">مستشفى التراكل %s</string>
-    <string name="s294">وحدة المستشفى %s</string>
-    <string name="s295">آخر مستشفى فتحته</string>
+    <string name="s287">"The roster database was damaged and could not be read. The original file is kept exactly as it was at:"</string>
+    <string name="s288">"Open backup"</string>
+    <string name="s289">"OK"</string>
+    <string name="s290">"The file is locked where it is and could not be moved. The app opened on an empty roster."</string>
+    <string name="s291">"Adjusted these values from the file because they were outside the allowed range:"</string>
+    <string name="s292">"Roster of hospital %s"</string>
+    <string name="s293">"Track hospital %s"</string>
+    <string name="s294">"Unit of hospital %s"</string>
+    <string name="s295">"Last hospital opened"</string>
 </resources>
