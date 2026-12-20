@@ -618,7 +618,6 @@
   <string name="start_headline">Your work and your shifts in one place.</string>
   <string name="start_sub">Record shifts across your hospitals and keep your schedule and your monthly target in view.</string>
   <string name="start_places">Workplaces</string>
-  <string name="start_one">Start with one</string>
   <string name="start_first">First hospital</string>
   <string name="start_first_sub">Add your workplace details</string>
   <string name="start_add_later">Add another hospital whenever you need.</string>
@@ -627,4 +626,15 @@
   <string name="start_unit">How long is one shift here?</string>
   <string name="start_colour">Its colour</string>
   <string name="start_target">Monthly target, in shifts</string>
+  <string name="steps_eyebrow">Your first step</string>
+  <string name="steps_headline">Your work, set up in three steps.</string>
+  <string name="steps_sub">Three quick things and you are in.</string>
+  <string name="steps_one">Add your hospital</string>
+  <string name="steps_one_sub">Its name and colour</string>
+  <string name="steps_two">Set your shift</string>
+  <string name="steps_two_sub">How long one shift is</string>
+  <string name="steps_three">Plan your month</string>
+  <string name="steps_three_sub">Target and schedule</string>
+  <string name="steps_cta">Start setup</string>
+  <string name="steps_foot">Your data stays on your device.</string>
 </resources>
