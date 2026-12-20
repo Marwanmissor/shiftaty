@@ -38,7 +38,7 @@ Ten methods run past 60 lines, the longest around 90 once constructors and switc
 | mutable `static` fields in the app code | 464 | The state of a screen lives partly in the class, not in the object. Theme tokens are a handful of these; the rest are caches and last-value holders. This is the reason a screen cannot be tested alone and the reason two screens can disagree. |
 | direct `sp.edit()` calls | 91, across 23 files | Preferences are written from wherever the code happens to be. RosterDb holds the roster, but settings still go straight to SharedPreferences, so a new setting is a new key in a new file with no one place that knows the set. |
 | distinct `R.string` keys used in code | 713 | 559 strings defined in each language, Arabic and English in step. |
-| Arabic literals written in code | 49 | Text that never reaches the translator and cannot switch language. |
+| Arabic literals in the app code | 36 in code, 13 in comments | Of the 36, twenty-eight are data rather than prose: the twelve Hijri month names, the weekday initials, the two prayer markers, the name fragments the hospital names are built from, and the separators the team sheet splits on. Six are prose that never reaches the translator: «يوم واحد», the four day-count forms in UiKit, and the « و» that joins two labels. |
 | methods over 60 lines | 10 | Each is a place where a change is read as a whole rather than by name. |
 
 ## What the structure is
