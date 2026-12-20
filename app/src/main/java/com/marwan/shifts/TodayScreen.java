@@ -598,6 +598,13 @@ class TodayScreen extends Screen {
         if (!MainActivity.key(day).equals(MainActivity.key(td))) c.addView(f(dayCap(day, td), F_MICRO, MainActivity.MUTED, false));
         LinearLayout line = new LinearLayout(a);
         line.setGravity(Gravity.CENTER_VERTICAL);
+        // the hospital's own colour, the same dot the calendar and the cards use: the shift he is about to walk into
+        // is identified at a glance, not only by its name
+        View dot = new View(a);
+        dot.setBackground(a.box(a.hospColor(sh[1]), 0, UiKit.M.radiusPill));
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(8), dp(8));
+        dlp.setMarginEnd(dp(7));
+        line.addView(dot, dlp);
         line.addView(f(kindWord(sh[0]) + " \u00b7 " + a.hospName(sh[1]), F_BODY, MainActivity.TXT, true),
                 new LinearLayout.LayoutParams(0, -2, 1));
         line.addView(clockRow(sh));
