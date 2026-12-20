@@ -171,6 +171,49 @@ abstract class DialogLayer extends ExportLayer {
             if (cur == null || cur == f) openDayKey = null;
         } catch (Throwable t) { openDayKey = null; }
     }
+    /**
+     * «تتحسب في التارجت» or «تتخصم من التارجت», with the line that changes with the choice, in numbers: what the
+     * target becomes and how many shifts he has to make up. The default is counted, which is his Sednaoui case.
+     */
+    void leaveChoice(final LinearLayout box, final Calendar d, final String k, final AlertDialog dlg,
+                     final List<int[]> l, final int fi, final int[] s0) {
+        final int flag = ShiftStore.leaveFlagOf(s0);
+        LinearLayout row = new LinearLayout(this);
+        row.setPadding(0, dp(8), 0, 0);
+        for (int q = 0; q < 2; q++) {
+            final int f = q;
+            TextView p = sheetChip(q == 0 ? Loc.s(R.string.leave_in_target) : Loc.s(R.string.leave_deduct_target),
+                    flag == f, q == 0 ? GREEN : AMBER);
+            p.setTextSize(T_MICRO - 1);
+            p.setContentDescription(q == 0 ? Loc.s(R.string.leave_in_target) : Loc.s(R.string.leave_deduct_target));
+            p.setOnClickListener(v -> {
+                l.set(fi, ShiftStore.withLeaveFlag(s0, f));
+                saveShifts(k, l);
+                render();
+                buildDay(box, d, k, dlg);
+            });
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1);
+            mlp.setMarginStart(dp(2)); mlp.setMarginEnd(dp(2));
+            row.addView(p, mlp);
+        }
+        box.addView(row);
+        // the line: the target as it stands, and the target once this leave is taken off it
+        int hid = s0[1];
+        TargetCount t = target(hid);
+        double units = DataLayer.unitsOf(leaveHours(s0[0], hid), unitOf(hid));
+        String line;
+        if (!t.isSet()) line = Loc.s(R.string.leave_counted_line);
+        else if (flag == ShiftStore.LEAVE_COUNTED) line = Loc.s(R.string.leave_counted_line);
+        else line = Loc.f(R.string.leave_deduct_line,
+                DataLayer.numLoc(Math.round(t.value())),
+                DataLayer.numLoc(Math.max(0, Math.round(t.value() - units))),
+                DataLayer.shiftsCount(units));
+        TextView lv = tv(line, 12, flag == ShiftStore.LEAVE_COUNTED ? MUTED : 0xFFFF8A3D, false);
+        lv.setPadding(dp(4), dp(6), dp(4), dp(2));
+        Loc.direction(lv);
+        box.addView(lv);
+    }
+
     void buildDay(final LinearLayout box, final Calendar d, final String k, final AlertDialog dlg) {
         // every tap inside the sheet redraws it through here, so this is where the sheet learns what is chosen:
         // it keeps its own copy, which is what the save reads when the activity has already gone
@@ -307,7 +350,8 @@ abstract class DialogLayer extends ExportLayer {
                 sb3.setContentDescription(ST_NAME[q]);
                 sb3.setOnClickListener(v -> {
                     int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
-                    l.set(fi, new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1});
+                    // the leave flag rides on the same entry: a status change must not throw it away
+                    l.set(fi, ShiftStore.withLeaveFlag(new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)));
                     saveShifts(k, l);
                     render();
                     if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
@@ -318,6 +362,9 @@ abstract class DialogLayer extends ExportLayer {
                 mr.addView(sb3, mlp);
             }
             box.addView(mr);
+            // the two options a leave day carries, inline under the shift and on no other screen: does he have to
+            // make the day up, or is it counted in the target
+            if (ShiftStore.isLeave(cur)) leaveChoice(box, d, k, dlg, l, fi, s0);
             if (ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) {
                 String nt1 = note(k, s0);
                 TextView nv = tv(Loc.s(R.string.s32) + (nt1.length() > 0 ? nt1 : Loc.s(R.string.s33)), 12, 0xFFFF5470, false);

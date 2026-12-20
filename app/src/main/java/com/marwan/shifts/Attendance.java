@@ -16,11 +16,19 @@ final class Attendance {
 
     final double attended, roster;
     final TargetCount target;
+    /**
+     * Leave he has to make up, in units. It is not attendance and it does not leave the roster: it comes off what
+     * the target expects, which is the whole point of the two options on a leave day.
+     */
+    final double deducted;
 
-    Attendance(double attended, double roster, TargetCount target) {
+    Attendance(double attended, double roster, TargetCount target) { this(attended, roster, target, 0); }
+
+    Attendance(double attended, double roster, TargetCount target, double deducted) {
         this.attended = Math.max(0, attended);
         this.roster = Math.max(0, roster);
         this.target = target == null ? TargetCount.NONE : target;
+        this.deducted = Math.max(0, deducted);
     }
 
     /** One hospital's figures out of a period's totals. */
@@ -30,9 +38,9 @@ final class Attendance {
      * with the shared text about a hospital that keeps a second track.
      */
     static Attendance of(DataLayer d, PeriodAgg g, int h) {
-        double roster = g.hu[h], attended = g.huPast[h];
-        for (int t : d.tracksOf(h)) { roster += g.hu[t]; attended += g.huPast[t]; }
-        return new Attendance(attended, roster, d.placeTarget(h));
+        double roster = g.hu[h], attended = g.huPast[h], deducted = g.huDeducted[h];
+        for (int t : d.tracksOf(h)) { roster += g.hu[t]; attended += g.huPast[t]; deducted += g.huDeducted[t]; }
+        return new Attendance(attended, roster, d.placeTarget(h), deducted);
     }
 
     boolean hasRoster() { return roster > EPS; }
@@ -41,11 +49,14 @@ final class Attendance {
     int percent() { return hasRoster() ? (int) Math.round(100.0 * Math.min(attended, roster) / roster) : 0; }
 
     /** 1 the roster carries more than the target, 0 exactly the target, -1 fewer. Only asked when a target is set. */
+    /** What the target expects once the leave he has to make up is taken off it. */
+    double expects() { return Math.max(0, target.value() - deducted); }
+
     int coverage() {
-        double d = roster - target.value();
+        double d = roster - expects();
         return d > EPS ? 1 : d < -EPS ? -1 : 0;
     }
 
     /** How far the roster is from the target, in shifts, always positive: the size of the surplus or shortfall. */
-    double gap() { return Math.abs(roster - target.value()); }
+    double gap() { return Math.abs(roster - expects()); }
 }
