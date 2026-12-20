@@ -1315,42 +1315,46 @@ class SettingsScreen {
         root.addView(c, fullLp());
     }
 
+    /** One row of the picker: its dot, its name and a check when it is the look on the phone. */
+    LinearLayout lookRow(final int t, int curId) {
+        final boolean on = curId == t;
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(48));
+        row.setPadding(dp(6), dp(4), dp(6), dp(4));
+        if (on) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(UiKit.ACC_SOFT);
+            bg.setCornerRadius(dp(10));
+            row.setBackground(bg);
+        }
+        int[] prev = UiKit.previewOf(UiKit.concrete(a, t));
+        View dot = new View(a);
+        GradientDrawable dg = new GradientDrawable();
+        dg.setShape(GradientDrawable.OVAL);
+        dg.setColor(prev[0]);
+        dg.setStroke(dp(1), UiKit.LINE);
+        dot.setBackground(dg);
+        row.addView(dot, new LinearLayout.LayoutParams(dp(16), dp(16)));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+        tl.setMarginStart(dp(9));
+        row.addView(txt(UiKit.THEME_NAME[t], UiKit.T_SMALL, on ? UiKit.ACC_INK : UiKit.TXT, on), tl);
+        if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, UiKit.ACC), new LinearLayout.LayoutParams(dp(16), dp(16)));
+        row.setOnClickListener(v -> a.pickTheme(t));
+        a.pressFx(row);
+        return row;
+    }
+
     void lookPage(LinearLayout root) {
         LinearLayout c = card();
         // the page is called Look, so this row says what the switch does instead of repeating the title
         final boolean[] dark = {!UiKit.LIGHT};
         c.addView(a.switchRow(Loc.s(R.string.look_daynight), dark, () -> a.switchTheme(!UiKit.LIGHT)));
-        final int curRow = UiKit.pickRowOf(UiKit.norm(UiKit.stored(a.sp)));
-        for (int ti = 0; ti < UiKit.PICK.length; ti++) {
-            // the picker's rows: a direction is one choice, and its night side follows the phone
-            final int t = UiKit.PICK[ti];
-            final boolean on = curRow == ti;
-            LinearLayout row = new LinearLayout(a);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(dp(40));
-            row.setPadding(dp(6), dp(4), dp(6), dp(4));
-            if (on) {
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(UiKit.ACC_SOFT);
-                bg.setCornerRadius(dp(10));
-                row.setBackground(bg);
-            }
-            int[] prev = UiKit.previewOf(UiKit.concrete(a, t));
-            View dot = new View(a);
-            GradientDrawable dg = new GradientDrawable();
-            dg.setShape(GradientDrawable.OVAL);
-            dg.setColor(prev[0]);
-            dg.setStroke(dp(1), UiKit.LINE);
-            dot.setBackground(dg);
-            row.addView(dot, new LinearLayout.LayoutParams(dp(16), dp(16)));
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
-            tl.setMarginStart(dp(9));
-            row.addView(txt(UiKit.THEME_NAME[t], UiKit.T_SMALL, on ? UiKit.ACC_INK : UiKit.TXT, on), tl);
-            if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, UiKit.ACC), new LinearLayout.LayoutParams(dp(16), dp(16)));
-            row.setOnClickListener(v -> a.pickTheme(t));
-            a.pressFx(row);
-            c.addView(row);
-        }
+        // the eight designs, a day and a night each, and the phone's own answer beside them: the picker draws what
+        // the family table holds, so cutting a look later is deleting a row
+        final int curId = UiKit.kept(UiKit.stored(a.sp));
+        c.addView(lookRow(UiKit.FOLLOW_SYSTEM, curId));
+        for (int t : UiKit.CHOICES) c.addView(lookRow(t, curId));
         root.addView(c, fullLp());
 
         LinearLayout more = card();

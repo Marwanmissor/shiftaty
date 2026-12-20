@@ -41,7 +41,8 @@ public class ThemeFollowTest {
      */
     @Test public void theDayNightSwitchKeepsTheSideItJustChose() {
         MainActivity a = open();
-        int dir = 7;
+        // a direction the eight families still keep: a dropped one now lands on the app's own family instead
+        int dir = 16;
         a.sp.edit().putInt("theme", dir).remove("themeSide" + dir).commit();
         int light = a.familyTheme(true);          // he tapped light while the phone is dark
         assertEquals("the switch stays on the direction's row", dir, light);
