@@ -35,12 +35,11 @@ final class Loc {
     }
 
     /**
-     * A line that opens with the warning sign. Arabic reads right to left, and left to itself the platform draws the
-     * sign on the far side of the line, so the warning looks like the last thing said instead of the first. The
-     * invisible right-to-left marks either side of the sign keep it at the head of an Arabic line and change
-     * nothing in English.
+     * A line that opens with the warning sign. No invisible marks: in the text engine's own layout an Arabic
+     * paragraph already puts the sign at the head of the line, and only a line forced left to right puts it at
+     * the end. What the line needs is its own direction, which direction() gives it.
      */
-    static String warn(String s) { return (rtl ? "\u200F\u26a0\u200F " : "\u26a0 ") + s; }
+    static String warn(String s) { return "\u26A0 " + s; }
 
     /**
      * Lays a line out in the language's own direction. The warning line needs it: a sign at the head of a mixed
