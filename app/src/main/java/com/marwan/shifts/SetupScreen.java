@@ -275,7 +275,11 @@ class SetupScreen extends Screen {
         LinearLayout cal = new LinearLayout(a);
         cal.setOrientation(LinearLayout.VERTICAL);
         if (a.calendar == null) a.calendar = new CalendarScreen(a);
-        a.calendar.build(cal);
+        // the same calendar, without the copy-last-month line: on the first run there is no last month to copy, and
+        // that line lives on the calendar screen inside the app, where it was agreed to belong
+        boolean wasSetup = a.inSetup;
+        a.inSetup = true;
+        try { a.calendar.build(cal); } finally { a.inSetup = wasSetup; }
 
         android.widget.ScrollView sc = new android.widget.ScrollView(a);
         sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -289,7 +293,11 @@ class SetupScreen extends Screen {
             Loc.direction(line);
             cal.addView(line);
             int[] days = daysSet();
-            TextView set = a.tv(Loc.f(R.string.setup_days_set, MainActivity.ar(days[0]), MainActivity.ar(days[1])),
+            // «عندك الشهر ده ١٠ أيام شغل و ٢١ Off»: what the month holds, in work days and off days, not "logged of
+            // total". The off side is every day of the month with no shift on it, so the two figures always add up
+            // to the month, and the noun agrees with the count on the work side (٠ يوم، يوم واحد، يومين، ١٠ أيام).
+            int off = Math.max(0, days[1] - days[0]);
+            TextView set = a.tv(Loc.f(R.string.setup_month_mix, DataLayer.daysWord(days[0]), MainActivity.ar(off)),
                     UiKit.T_MICRO, MainActivity.MUTED, false);
             set.setPadding(dp(4), 0, dp(4), dp(4));
             Loc.direction(set);

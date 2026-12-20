@@ -560,6 +560,8 @@ abstract class DataLayer extends UiKit {
     View overlay;
     boolean overlayAnim = true;
     boolean reqMode = false;
+    /** True only while the first run's roster step draws the calendar: the same screen, without what needs a past. */
+    boolean inSetup = false;
     String pre() { return reqMode ? "r_" : "d_"; }
     List<int[]> shiftsOn(String k) { return shiftsOnL(pre(), k); }
     /**
