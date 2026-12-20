@@ -145,6 +145,86 @@ public class CopyPrevTest {
         DlgShotsTest.shotDialog(d2, "copy-prev-ar-dark");
     }
 
+    static MainActivity twoHospitals() {
+        MainActivity a = ShotTest.open("ar", MainActivity.THEME_LIGHT, false);
+        a.sp.edit().putString("hids", "0,1")
+                .putString("h0", "صيدناوي").putString("h1", "الجوي")
+                .putInt("htu_0", 12).putInt("htu_1", 12)
+                .putInt("hc_0", MainActivity.PALETTE[0]).putInt("hc_1", MainActivity.PALETTE[1]).commit();
+        a.hidsC = null;
+        return a;
+    }
+
+    static void shiftAt(MainActivity a, Calendar day, int kind, int hosp) {
+        a.db().putRaw("d_" + MainActivity.key(day),
+                ShiftStore.encode(Arrays.asList(new int[][]{{kind, hosp, 0, 0}})));
+    }
+
+    /** Only the hospitals last month actually holds are offered: a registered hospital with no roster is not a choice. */
+    @Test public void onlyHospitalsInLastMonthsRosterAreOffered() {
+        MainActivity a = twoHospitals();
+        Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
+        Calendar pe = PeriodCalc.end(ps);
+        // last month holds one night at the second hospital and nothing at the first
+        shiftAt(a, nthWeekday(ps, pe, Calendar.TUESDAY, 4), 1, 1);
+        assertEquals("one hospital was rostered", Arrays.asList(1), new CopyPrev(a).hospitalsInPrev());
+        assertFalse("it has something to copy", new CopyPrev(a).pairs(-1).isEmpty());
+        assertTrue("the hospital that was not rostered has nothing", new CopyPrev(a).pairs(0).isEmpty());
+    }
+
+    /** Switching hospital refills the month from that hospital's own pattern. */
+    @Test public void eachHospitalBringsItsOwnPattern() {
+        MainActivity a = twoHospitals();
+        Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
+        Calendar pe = PeriodCalc.end(ps);
+        shiftAt(a, nthWeekday(ps, pe, Calendar.TUESDAY, 4), 1, 1);      // الجوي: a night on Tuesdays
+        shiftAt(a, nthWeekday(ps, pe, Calendar.WEDNESDAY, 3), 0, 0);    // صيدناوي: a day shift on Wednesdays
+        assertEquals("both hospitals were rostered", Arrays.asList(0, 1), new CopyPrev(a).hospitalsInPrev());
+        int tueAll = 0, wedAll = 0;
+        for (CopyPrev.Pair p : new CopyPrev(a).pairs(-1)) {
+            if (p.dst.get(Calendar.DAY_OF_WEEK) == Calendar.TUESDAY) tueAll++;
+            if (p.dst.get(Calendar.DAY_OF_WEEK) == Calendar.WEDNESDAY) wedAll++;
+        }
+        assertTrue("the whole roster has both weekdays", tueAll > 0 && wedAll > 0);
+        for (CopyPrev.Pair p : new CopyPrev(a).pairs(1)) {
+            assertEquals("الجوي alone copies its own weekday", Calendar.TUESDAY, p.dst.get(Calendar.DAY_OF_WEEK));
+            assertEquals("and its own hospital", 1, p.shifts.get(0)[1]);
+        }
+        for (CopyPrev.Pair p : new CopyPrev(a).pairs(0)) {
+            assertEquals("صيدناوي alone copies its own weekday", Calendar.WEDNESDAY, p.dst.get(Calendar.DAY_OF_WEEK));
+            assertEquals("and its own hospital", 0, p.shifts.get(0)[1]);
+        }
+    }
+
+    /** Two hospitals in last month: the sheet asks which, and the picture shows the pills. */
+    @Test public void theSheetAsksWhenLastMonthHoldsTwoHospitals() throws Exception {
+        MainActivity a = twoHospitals();
+        Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
+        Calendar pe = PeriodCalc.end(ps);
+        shiftAt(a, nthWeekday(ps, pe, Calendar.TUESDAY, 4), 1, 1);
+        shiftAt(a, nthWeekday(ps, pe, Calendar.WEDNESDAY, 3), 0, 0);
+        android.app.AlertDialog d = new CopyPrev(a).show();
+        assertNotNull("the sheet opened", d);
+        DlgShotsTest.shotDialog(d, "copy-prev-two-ar");
+        List<String> t = LeaveCycleTest.texts(d.getWindow().getDecorView());
+        assertTrue("the question is on the sheet: " + t, t.contains(Loc.s(R.string.copy_prev_all)));
+        assertTrue("with the hospital that was rostered", t.contains(a.hospName(1)));
+    }
+
+    /** One hospital: no question, and the head says which one it is. */
+    @Test public void theSheetNamesTheOneHospitalInsteadOfAsking() throws Exception {
+        MainActivity a = twoHospitals();
+        Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
+        Calendar pe = PeriodCalc.end(ps);
+        shiftAt(a, nthWeekday(ps, pe, Calendar.TUESDAY, 4), 1, 1);
+        android.app.AlertDialog d = new CopyPrev(a).show();
+        assertNotNull("the sheet opened", d);
+        DlgShotsTest.shotDialog(d, "copy-prev-one-ar");
+        List<String> t = LeaveCycleTest.texts(d.getWindow().getDecorView());
+        assertFalse("no selector with one hospital", t.contains(Loc.s(R.string.copy_prev_all)));
+        assertTrue("the head names it: " + t, t.contains(Loc.f(R.string.copy_prev_from, a.hospName(1))));
+    }
+
     /** The most recently shown dialog, which is the preview. */
     static android.app.AlertDialog last() {
         android.app.Dialog d = Dlg.lastShown();

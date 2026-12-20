@@ -604,9 +604,11 @@ class CalendarScreen extends Screen {
             if (l.isEmpty() && pv == null && !a.reqMode && !hidAny && !UiKit.M.flat) c.addView(a.cellText(Loc.s(R.string.s13), 11, MainActivity.al(0xCC, MainActivity.MUTED), false));
             if (!l.isEmpty()) {
                 int[] x = l.get(0);
-                // the code carries the shift's own colour on the sheet, not white on the hospital's colour
+                // the code carries the shift's own colour on the sheet, not white on the hospital's colour.
+                // A rest day is the same state whether it is a recorded Off or an empty day, so it reads Off in both
+                // languages - it used to read «راحة» here and Off there, two words for one state on one screen.
                 boolean rest = MainActivity.off(x[0]) && x[0] == 3;
-                c.addView(a.cellText(rest && !Loc.en ? Loc.s(R.string.st_rest) : a.kindLbl(x), 13,
+                c.addView(a.cellText(a.kindLbl(x), 13,
                         UiKit.M.flat ? (rest ? a.readableOn(MainActivity.MUTED) : a.scText(x)) : ink, true));
                 // the third line is the hospital's number, which the code's own colour already carries: with the
                 // phone's text turned up it was the line that got cut to a sliver at the cell's edge, so it is the

@@ -349,6 +349,8 @@
   <string name="s196">"انسخ الدورة اللي فاتت"</string>
   <string name="copy_prev_title">"روستر الشهر ده من الشهر اللي فات"</string>
   <string name="copy_prev_cancel">"إلغاء"</string>
+  <string name="copy_prev_from">"من روستر %1$s"</string>
+  <string name="copy_prev_all">"الكل"</string>
   <string name="copy_prev_count">"هينزل %1$s"</string>
   <string name="copy_prev_head">"ده اللي هينزل على الشهر ده، بنفس يوم الأسبوع. دوس على أي يوم تشيله قبل ما تحفظ."</string>
   <string name="s199">"الإحصائيات"</string>
@@ -521,7 +523,6 @@
     <string name="st_row_backup">النسخ الاحتياطي والخصوصية</string>
     <string name="st_backup_sub">بياناتك متخزنة على الموبايل</string>
     <string name="st_at_adhan">قبل الأذان وعنده</string>
-    <string name="st_rest">راحة</string>
   <string name="pat_week_span">"%1$s \u2013 %2$s"</string>
   <string name="pat_week_span_ar">"\u0645\u0646 %1$s \u0625\u0644\u0649 %2$s"</string>
   <string name="stat_targets">"الحضور مقابل الروستر"</string>
