@@ -137,9 +137,10 @@ class InsightsScreen extends Screen {
         rh.setGravity(Gravity.CENTER_VERTICAL);
         rh.addView(a.label(Loc.s(R.string.stat_rest)), new LinearLayout.LayoutParams(0, -2, 1));
         // a warning with no figure: the chip and the line say whether the rest is fine, never how many hours
+        // the chip's tint stays the theme's colour; the label on it is ink, so it takes the text-safe one
         rh.addView(a.chip(Loc.s(ok ? R.string.stat_safe : R.string.stat_tight),
                 UiKit.al(0x1E, ok ? MainActivity.GREEN : MainActivity.AMBER),
-                ok ? MainActivity.GREEN : MainActivity.AMBER, true));
+                ok ? MainActivity.GREEN_TXT : MainActivity.AMBER_TXT, true));
         rc.addView(rh);
         TextView rl = a.tv(Loc.s(ok ? R.string.stat_rest_ok : R.string.stat_rest_low), UiKit.T_SMALL, MainActivity.TXT, true);
         rl.setPadding(0, dp(7), 0, 0);
