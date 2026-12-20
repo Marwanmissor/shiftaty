@@ -337,10 +337,10 @@ class Extras {
         final EditText note = a.field("", false); note.setHint(Loc.s(R.string.s135)); note.setHintTextColor(MainActivity.MUTED);
         box.addView(who, top(8)); box.addView(note, top(6));
         Calendar dc = parseKey(date[0]);
-        final TextView dt = a.pill("📅 " + dlabel(dc), MainActivity.CYAN, false);
+        final TextView dt = a.pill(dlabel(dc), MainActivity.CYAN, false);
         dt.setOnClickListener(v -> {
             Calendar q = parseKey(date[0]);
-            new android.app.DatePickerDialog(a, (vw, y, m, dd) -> { date[0] = MainActivity.key(y, m, dd); dt.setText("📅 " + dlabel(parseKey(date[0]))); }, q.get(Calendar.YEAR), q.get(Calendar.MONTH), q.get(Calendar.DAY_OF_MONTH)).show();
+            new android.app.DatePickerDialog(a, (vw, y, m, dd) -> { date[0] = MainActivity.key(y, m, dd); dt.setText(dlabel(parseKey(date[0]))); }, q.get(Calendar.YEAR), q.get(Calendar.MONTH), q.get(Calendar.DAY_OF_MONTH)).show();
         });
         box.addView(dt, top(6));
         p0.setOnClickListener(v -> { dir[0] = 0; a.setPillOn(p0, MainActivity.CYAN, true); a.setPillOn(p1, MainActivity.MAG, false); });

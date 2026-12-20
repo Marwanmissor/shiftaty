@@ -248,9 +248,9 @@
   <string name="s74">"Cycle roster "</string>
   <string name="s80">"Export "</string>
   <string name="s81">"White A4 landscape sheet for printing: one row per hospital, days across the top"</string>
-  <string name="s82">"📄 PDF file"</string>
-  <string name="s83">"🖼 PNG image"</string>
-  <string name="s84">"💬 Share as text (WhatsApp)"</string>
+  <string name="s82">"PDF file"</string>
+  <string name="s83">"PNG image"</string>
+  <string name="s84">"Share as text (WhatsApp)"</string>
   <string name="s85">"Export roster"</string>
   <string name="s86">"My wishes: "</string>
   <string name="s87">"Shift schedule: "</string>
@@ -265,7 +265,7 @@
   <string name="s99">"Data restored ✓"</string>
   <string name="s109">" days"</string>
   <string name="s110">"By hospital"</string>
-  <string name="s120">"🔍 Wishes vs actual roster"</string>
+  <string name="s120">"Wishes vs actual roster"</string>
   <string name="s121">"No shift"</string>
   <string name="s122">"No wishes saved for this cycle."</string>
   <string name="s123">"The actual roster for this cycle is still empty. Add shifts in the "Actual roster" tab, then compare. (Your wishes: "</string>
@@ -273,7 +273,7 @@
   <string name="s125">" shifts in the roster you didn't ask for."</string>
   <string name="s126">"Wanted: "</string>
   <string name="s127">"Got: "</string>
-  <string name="s128">"🔁 Swap log with colleagues"</string>
+  <string name="s128">"Swap log with colleagues"</string>
   <string name="s129">" owes you "</string>
   <string name="s130">"● You owe "</string>
   <string name="s131">" by "</string>
@@ -297,12 +297,12 @@
   <string name="s149">"Yearly balance (days)"</string>
   <string name="s150">"Save balance"</string>
   <string name="s151">"Leave days recorded"</string>
-  <string name="s152">"💰 Expected earnings"</string>
+  <string name="s152">"Expected earnings"</string>
   <string name="s153">"Optional. Leave it empty and nothing shows. Worked out from the shifts in the actual roster, before deductions."</string>
   <string name="s157">"A different rate for one hospital (optional, empty = the general rate)"</string>
   <string name="s158">"Current cycle: "</string>
   <string name="s160">" EGP"</string>
-  <string name="s161">"🎨 App look"</string>
+  <string name="s161">"App look"</string>
   <string name="s162">"Pick the theme you like. Hospital colours stay the same."</string>
   <string name="s163">"Monet takes the colours from your wallpaper (Android 12 and newer); below that it falls back to fixed colours. AMOLED is true black: it saves battery on OLED screens and turns the moving background off."</string>
   <string name="s164">"Shiftaty  •  Page "</string>
@@ -317,17 +317,17 @@
   <string name="s173">"All shifts in the cycle"</string>
   <string name="s174">"Week wishes"</string>
   <string name="s175">"Week schedule"</string>
-  <string name="s176">"📱 Story image"</string>
+  <string name="s176">"Story image"</string>
   <string name="s177">"Wishes"</string>
-  <string name="s178">"📤 Share image"</string>
+  <string name="s178">"Share image"</string>
   <string name="s179">"Share image"</string>
   <string name="s180">"Couldn't build the image: "</string>
-  <string name="s181">"💰 Expected earnings this cycle"</string>
+  <string name="s181">"Expected earnings this cycle"</string>
   <string name="s182">"So far "</string>
   <string name="s183">"▽ Leave "</string>
   <string name="s184">": left "</string>
   <string name="s185">" of "</string>
-  <string name="s186">"📋 Copy schedule"</string>
+  <string name="s186">"Copy schedule"</string>
   <string name="s187">"Copies into "</string>
   <string name="s188">" in the cycle ahead. Days with shifts are replaced, empty days in the source are left alone, and past days in the actual roster are kept (recorded attendance). Attendance state resets."</string>
   <string name="s189">"1) Copy the week from "</string>
@@ -349,7 +349,7 @@
   <string name="s216">"Switch mode: sun / moon"</string>
   <string name="s217">"Today's attendance: "</string>
   <string name="s230">"Rest"</string>
-  <string name="s231">"🔄 Repeating pattern"</string>
+  <string name="s231">"Repeating pattern"</string>
   <string name="s232">"Set a short pattern (e.g. day, night, rest, rest) and it repeats over the days ahead. Tap a cell to change the shift, long press to change the hospital."</string>
   <string name="s233">"Day "</string>
   <string name="s234">" in the pattern: "</string>

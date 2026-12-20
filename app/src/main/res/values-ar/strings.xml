@@ -248,9 +248,9 @@
   <string name="s74">"روستر الدورة "</string>
   <string name="s80">"تصدير "</string>
   <string name="s81">"ورقة A4 عرضية بيضاء للطباعة: صف لكل مستشفى والأيام فوق"</string>
-  <string name="s82">"📄 ملف PDF"</string>
-  <string name="s83">"🖼 صورة PNG"</string>
-  <string name="s84">"💬 مشاركة كنص (واتساب)"</string>
+  <string name="s82">"ملف PDF"</string>
+  <string name="s83">"صورة PNG"</string>
+  <string name="s84">"مشاركة كنص (واتساب)"</string>
   <string name="s85">"تصدير الروستر"</string>
   <string name="s86">"رغباتي: "</string>
   <string name="s87">"جدول الشيفتات: "</string>
@@ -265,7 +265,7 @@
   <string name="s99">"اتسترجعت البيانات ✓"</string>
   <string name="s109">" أيام"</string>
   <string name="s110">"حسب المستشفى"</string>
-  <string name="s120">"🔍 الرغبات مقابل الروستر الفعلي"</string>
+  <string name="s120">"الرغبات مقابل الروستر الفعلي"</string>
   <string name="s121">"مفيش شيفت"</string>
   <string name="s122">"مفيش رغبات متسجلة للدورة دي."</string>
   <string name="s123">"الروستر الفعلي للدورة دي لسه فاضي، ضيف الشيفتات في تاب \"الروستر الفعلي\" وبعدين قارن. (طلباتك: "</string>
@@ -273,7 +273,7 @@
   <string name="s125">" شيفت في الروستر مطلبتهوش."</string>
   <string name="s126">"طلبت: "</string>
   <string name="s127">"اتعين: "</string>
-  <string name="s128">"🔁 سجل التبديل مع الزمايل"</string>
+  <string name="s128">"سجل التبديل مع الزمايل"</string>
   <string name="s129">" مديونلك بـ "</string>
   <string name="s130">"● انت مديون لـ "</string>
   <string name="s131">" بـ "</string>
@@ -297,12 +297,12 @@
   <string name="s149">"الرصيد السنوي (عدد الأيام)"</string>
   <string name="s150">"حفظ الرصيد"</string>
   <string name="s151">"أيام الإجازة اللي اتسجلت"</string>
-  <string name="s152">"💰 المستحقات المتوقعة"</string>
+  <string name="s152">"المستحقات المتوقعة"</string>
   <string name="s153">"اختياري. لو سبته فاضي مش هيظهر حاجة. الحساب من الشيفتات اللي في الروستر الفعلي، من غير خصومات."</string>
   <string name="s157">"سعر مختلف لمستشفى (اختياري، فاضي = السعر العام)"</string>
   <string name="s158">"الدورة الحالية: "</string>
   <string name="s160">" ج"</string>
-  <string name="s161">"🎨 شكل الابلكيشن"</string>
+  <string name="s161">"شكل الابلكيشن"</string>
   <string name="s162">"اختار الثيم اللي يعجبك. ألوان المستشفيات بتفضل زي ما هي."</string>
   <string name="s163">"مونيت بياخد ألوان خلفية التليفون (أندرويد ١٢ وأحدث)، وتحت كده بيرجع لألوان ثابتة. أسود AMOLED أسود حقيقي: بيوفّر بطارية شاشات OLED وبيقفل الخلفية المتحركة."</string>
   <string name="s164">"شيفتاتي  •  صفحة "</string>
@@ -317,17 +317,17 @@
   <string name="s173">"كل الشيفتات في الدورة"</string>
   <string name="s174">"رغبات الأسبوع"</string>
   <string name="s175">"جدول الأسبوع"</string>
-  <string name="s176">"📱 صورة الستوري"</string>
+  <string name="s176">"صورة الستوري"</string>
   <string name="s177">"الرغبات"</string>
-  <string name="s178">"📤 مشاركة الصورة"</string>
+  <string name="s178">"مشاركة الصورة"</string>
   <string name="s179">"مشاركة الصورة"</string>
   <string name="s180">"مقدرتش أعمل الصورة: "</string>
-  <string name="s181">"💰 المستحقات المتوقعة للدورة"</string>
+  <string name="s181">"المستحقات المتوقعة للدورة"</string>
   <string name="s182">"لحد النهاردة "</string>
   <string name="s183">"▽ إجازات "</string>
   <string name="s184">": فاضل "</string>
   <string name="s185">" من "</string>
-  <string name="s186">"📋 نسخ الجدول"</string>
+  <string name="s186">"نسخ الجدول"</string>
   <string name="s187">"بينسخ على "</string>
   <string name="s188">" في الدورة اللي قدامك. الأيام اللي فيها شيفتات بتتبدل، والأيام الفاضية في المصدر مش بتتلمس، والأيام اللي عدّت في الروستر الفعلي كمان (عشان الحضور المسجل). حالة الحضور بتتصفّر."</string>
   <string name="s189">"١) الأسبوع من "</string>
@@ -349,7 +349,7 @@
   <string name="s216">"تبديل الوضع: شمس / قمر"</string>
   <string name="s217">"حضور اليوم: "</string>
   <string name="s230">"راحة"</string>
-  <string name="s231">"🔄 نمط متكرر"</string>
+  <string name="s231">"نمط متكرر"</string>
   <string name="s232">"حط دورة قصيرة (مثلاً داي، نايت، راحة، راحة) وهتتكرر على أيام الدورة اللي قدامك. دوسة على الخانة بتغيّر الشيفت، ودوسة طويلة بتغيّر المستشفى."</string>
   <string name="s233">"اليوم "</string>
   <string name="s234">" في النمط: "</string>
