@@ -26,7 +26,7 @@ public class WidgetShotTest {
 
     static MainActivity seeded(String lang) throws Exception {
         MainActivity a = PerHospitalShotTest.seeded(lang);
-        Fonts.load(a);   // without the app's own font the Arabic labels draw as nothing at all
+        Fonts.load(a);
         UiKit.RTL = !"en".equals(lang);
         RosterDb.reset();
         String k = a.key(a.today());
@@ -46,9 +46,6 @@ public class WidgetShotTest {
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
-        // the widget's labels are inflated from XML, so they carry the platform font, which has no Arabic glyphs
-        // here; the app's own font is what the launcher would use
-        applyFont(v);
         dump(v, "");
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
@@ -59,17 +56,6 @@ public class WidgetShotTest {
         b.compress(Bitmap.CompressFormat.PNG, 100, o);
         o.close();
         System.out.println("SHOT " + name);
-    }
-
-    static void applyFont(View v) {
-        if (v instanceof android.widget.TextView) {
-            android.widget.TextView t = (android.widget.TextView) v;
-            t.setTypeface(t.getTypeface() != null && t.getTypeface().isBold() ? Fonts.ui(true) : Fonts.ui(false));
-        }
-        if (v instanceof android.view.ViewGroup) {
-            android.view.ViewGroup g = (android.view.ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) applyFont(g.getChildAt(i));
-        }
     }
 
     /** The text and the bounds of every label, so a check can read what the picture should show. */
