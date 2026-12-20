@@ -1009,10 +1009,14 @@ class Extras {
         // count, and hours are not shown (decision 1)
         // one place per line under the caption, the way the attendance log reads, instead of one run-on line of
         // places and counts
-        c.addView(a.tv(Loc.s(R.string.cmp_avg), 12, MainActivity.MUTED, false));
+        // the caption says which of the two things the number is: with one cycle that carried shifts there is no
+        // average to speak of, and calling four shifts "an average" is a promise the number does not keep
+        c.addView(a.tv(n > 1 ? Loc.f(R.string.s303, MainActivity.ar(n)) : Loc.s(R.string.s302), 12, MainActivity.MUTED, false));
         for (int h : a.hids()) {
             if (tot[h] <= 0) continue;
-            TextView pl = a.tv(a.hospNameShort(h) + "  " + a.unitNum(tot[h] / n), 13, MainActivity.CYAN, true);
+            // the same name the attendance log above uses: a bare letter under a block that spells the hospital out
+            // reads like a different hospital
+            TextView pl = a.tv(a.hospName(h) + "  " + a.unitNum(tot[h] / n), 13, MainActivity.CYAN, true);
             pl.setPadding(0, a.dp(3), 0, 0);
             c.addView(pl);
         }

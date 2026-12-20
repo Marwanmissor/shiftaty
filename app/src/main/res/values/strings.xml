@@ -79,7 +79,6 @@
   <string name="calc_swap_hint">"A swap keeps the roster\'s shift count, so these lines do not move"</string>
   <string name="cmp_tap">"Tap for the calculator"</string>
   <string name="cmp_title">"Comparison"</string>
-  <string name="cmp_avg">"Average shifts per cycle"</string>
   <string name="cmp_top">"Most used hospital"</string>
   <string name="cmp_leave">"Leave / absence"</string>
   <string name="k20">"Rostered"</string>
@@ -262,6 +261,8 @@
   <string name="s99">"Data restored ✓"</string>
   <string name="s300">"This backup has nothing this app can restore. Nothing on your phone was changed."</string>
   <string name="s301">" photos"</string>
+  <string name="s302">"Shifts this cycle"</string>
+  <string name="s303">"Average over %s cycles"</string>
   <string name="s109">" days"</string>
   <string name="s110">"By hospital"</string>
   <string name="s120">"Wishes vs actual roster"</string>
