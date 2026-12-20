@@ -172,9 +172,12 @@ class TodayScreen extends Screen {
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(dp(28), dp(28));
         mlp.setMarginEnd(dp(2));
         row.addView(moon, mlp);
-        row.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(32), dp(32)));
-        // the moon is 28dp and the sun 32dp: the finger gets a 48dp area around each, and the two meet in the middle
-        // of the 2dp between them so neither takes the other's touch
+        // the gear, not a second theme control: the moon already switches the theme, and two of them on one screen
+        // meant neither was the obvious one. One moon, one gear, which is what he asked for twice.
+        row.addView(iconBtnGlyph(Glyphs.GEAR, Loc.s(R.string.k76), v -> a.openSettings()),
+                new LinearLayout.LayoutParams(dp(32), dp(32)));
+        // the moon is 28dp and the gear 32dp: the finger gets a 48dp area around each, and the two meet in the
+        // middle of the 2dp between them so neither takes the other's touch
         Hit.fatFinger(a, row, 48);
         return row;
     }
@@ -699,7 +702,14 @@ class TodayScreen extends Screen {
         root.addView(week);
 
         List<int[]> tm1 = work(tomorrow(td));
-        if (!tm1.isEmpty()) root.addView(pad(dayLine2(Loc.s(R.string.tc_tomorrow), tm1.get(0))));
+        if (!tm1.isEmpty()) {
+            // «بكرة» alone leaves him counting which day that is: the day and its date go with the word
+            Calendar tm = tomorrow(td);
+            int tdn = (tm.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+            root.addView(pad(dayLine2(Loc.s(R.string.tc_tomorrow) + " \u00b7 " + MainActivity.DAYS[tdn] + " "
+                    + MainActivity.ar(tm.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[tm.get(Calendar.MONTH)],
+                    tm1.get(0))));
+        }
         View after = afterLine(td);
         if (after != null) root.addView(pad(after));
     }
