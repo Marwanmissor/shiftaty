@@ -637,4 +637,9 @@
   <string name="steps_three_sub">الهدف والجدول</string>
   <string name="steps_cta">ابدأ الإعداد</string>
   <string name="steps_foot">بياناتك محفوظة على جهازك.</string>
+  <string name="name_needed">"اكتب اسم المستشفى الأول"</string>
+  <string name="name_taken">"فيه مستشفى تاني في الروستر ده بنفس الاسم"</string>
+  <string name="day_bad">"اكتب يوم من ١ لـ ٢٨"</string>
+  <string name="len_bad">"اكتب عدد الشيفتات، من ١ لـ ٦"</string>
+  <string name="days_bad">"اكتب عدد أيام، من ٠ لـ ٣٦٥"</string>
 </resources>

@@ -860,6 +860,17 @@ class SettingsScreen {
         save.setPadding(dp(8), dp(12), dp(8), dp(12));
         save.setOnClickListener(v -> {
             String arName = ar.getText().toString().trim();
+            // a hospital with no name is not saved, and a name already used in this roster is refused: both used to
+            // go in silently, and a blank card is a hospital he cannot tell from another
+            if (!a.isTrack(hid) && arName.length() == 0) { a.refuse(ar, Loc.s(R.string.name_needed)); return; }
+            for (int o : a.allHids()) {
+                if (o == hid || a.isTrack(o) || a.rosterOf(o) != a.rosterOf(hid)) continue;
+                if (a.sp.getString("h" + o, "").trim().equals(arName)) { a.refuse(ar, Loc.s(R.string.name_taken)); return; }
+            }
+            // the target is checked before anything is written: a stray letter used to be dropped and the old value
+            // kept without a word, which reads as the app ignoring him
+            final TargetCount typedTarget = TargetCount.parse(tgt.getText().toString());
+            if (typedTarget == null) { a.refuse(tgt, Loc.s(R.string.target_bad)); return; }
             // the same Arabic name in another roster is allowed, but he is told: it is saved either way
             if (arName.length() > 0) {
                 for (int o : a.allHids()) {
@@ -880,8 +891,7 @@ class SettingsScreen {
             if (tn[0] != null) e.putString("tn" + hid, tn[0].getText().toString().trim());
             if (tn[1] != null && track >= 0) e.putString("tn" + track, tn[1].getText().toString().trim());
             e.apply();
-            TargetCount typedTarget = TargetCount.parse(tgt.getText().toString());
-            if (typedTarget != null) a.setTarget(hid, typedTarget);
+            a.setTarget(hid, typedTarget);
             a.hidsC = null;
             dlg.dismiss();
             a.render();
@@ -1066,20 +1076,10 @@ class SettingsScreen {
         final EditText sd = a.field(MainActivity.ar(a.startDay()), true);
         sd.setHint(Loc.s(R.string.cycle_day_hint));
         cc.addView(a.valueRow(Loc.s(R.string.s58s), sd));
-        sd.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int c, int af) {}
-            public void onTextChanged(CharSequence s, int st, int b, int c) {}
-            public void afterTextChanged(Editable e) {
-final String txt = e.toString();
-                later(() -> {
-                int v = intOf(txt, 1);
-                if (v < 1) v = 1;
-                if (v > 28) v = 28;
-                a.sp.edit().putInt("startday", v).apply();
-                a.periodOffset = a.reqMode ? 1 : 0;
-                });
-            }
-        });
+        // saved when he is done with the box, and a day that is not 1..28 is refused with the reason: clamping it
+        // silently wrote 1 for a day he never chose, and saving on every keystroke wrote 1 while he was typing 15
+        sd.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveDay(sd, true); });
+        sd.setOnEditorActionListener((tv, actionId, ev) -> { sd.clearFocus(); return true; });
         // typed and shown in shifts, kept in hours at each hospital's own unit; empty means no weekly limit, which
         // is what the board card calls مفتوح, and a 0 in the box read like a real limit
         final double wl0 = a.weekLimitShifts(h);
@@ -1197,6 +1197,26 @@ final String txt = e.toString();
         return b.toString();
     }
 
+    /**
+     * Saves a day of the month typed in a box: 1..28, or nothing. A value outside that range, or one that is not a
+     * number, is refused on the field with the reason and the saved day does not move.
+     */
+    void saveDay(EditText e, boolean cycle) {
+        String txt = e.getText().toString().trim();
+        if (txt.equals(shownDay(cycle))) return;
+        int v;
+        try { v = Integer.parseInt(plainDigits(txt).trim()); } catch (Exception bad) { a.refuse(e, Loc.s(R.string.day_bad)); return; }
+        if (v < 1 || v > 28) { a.refuse(e, Loc.s(R.string.day_bad)); return; }
+        e.setError(null);
+        a.sp.edit().putInt(cycle ? "startday" : "reqDay", v).apply();
+        if (cycle) a.periodOffset = a.reqMode ? 1 : 0; else a.rescheduleReminders();
+    }
+
+    /** What the box showed when it was built, so leaving it untouched writes nothing. */
+    String shownDay(boolean cycle) {
+        return MainActivity.ar(cycle ? a.startDay() : a.sp.getInt("reqDay", 15));
+    }
+
     static int intOf(String s, int dflt) {
         try { return Integer.parseInt(plainDigits(s).trim()); } catch (Exception e) { return dflt; }
     }
@@ -1245,20 +1265,8 @@ final String txt = e.toString();
         }));
         final EditText rd = a.field(MainActivity.ar(a.sp.getInt("reqDay", 15)), true);
         c.addView(a.valueRow(Loc.s(R.string.s64s), rd));
-        rd.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int st, int c2, int af) {}
-            public void onTextChanged(CharSequence s, int st, int b, int c2) {}
-            public void afterTextChanged(Editable e) {
-final String txt = e.toString();
-                later(() -> {
-                int v = intOf(txt, 15);
-                if (v < 1) v = 1;
-                if (v > 28) v = 28;
-                a.sp.edit().putInt("reqDay", v).apply();
-                a.rescheduleReminders();
-                });
-            }
-        });
+        rd.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveDay(rd, false); });
+        rd.setOnEditorActionListener((tv, actionId, ev) -> { rd.clearFocus(); return true; });
         // The phone's own battery saving is what actually kills alarms, and no app can lift it without a tap.
         // The offer is only there while there is something to do: once the app is exempt it goes, and on a phone
         // that keeps its own autostart switch the row becomes that step instead of repeating the first one.
