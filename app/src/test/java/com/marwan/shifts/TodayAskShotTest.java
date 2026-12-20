@@ -28,6 +28,13 @@ public class TodayAskShotTest {
         if (mark != 0) for (int i = 0; i < l.size(); i++) if (l.get(i)[0] == 0 && l.get(i)[1] == 0)
             l.set(i, new int[]{0, 0, mark, -1});
         a.saveShifts(k, l);
+        // and tomorrow, so the «بكرة» line has something to carry
+        Calendar tm = (Calendar) a.today().clone();
+        tm.add(Calendar.DAY_OF_MONTH, 1);
+        String kt = a.key(tm);
+        List<int[]> lt = a.shiftsOn(kt);
+        a.putShift(kt, lt, 1, 0);
+        a.saveShifts(kt, lt);
         a.tab = 0;
         a.render();
         return a;
