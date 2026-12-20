@@ -398,8 +398,12 @@ abstract class ExportLayer extends DataLayer {
                     .show();
                 return;
             }
-            String msg = Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96);
-            if (photos > 0) msg = msg + " + " + ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
+            // a file that carries only photos has nothing to count in items: "0 items + 3 photos" read as a restore
+            // that brought nothing, when the three photos were the whole of what it brought
+            String msg = cnt > 0
+                    ? Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96)
+                    : ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
+            if (photos > 0 && cnt > 0) msg = msg + " + " + ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
             new Dlg.Builder(this).setMessage(msg)
                 .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d))
                 .setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))

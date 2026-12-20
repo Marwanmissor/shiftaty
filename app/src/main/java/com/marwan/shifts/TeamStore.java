@@ -127,13 +127,17 @@ public class TeamStore extends SQLiteOpenHelper {
         if (sp.getBoolean("logoCleanup", false)) return;
         java.io.File dir = new java.io.File(ctx.getFilesDir(), "team");
         java.io.File[] files = dir.listFiles();
+        boolean allGone = true;
         if (files != null) {
-            for (java.io.File f : files) if (f.getName().startsWith("logo_")) f.delete();
+            for (java.io.File f : files)
+                if (f.getName().startsWith("logo_") && f.exists() && !f.delete()) allGone = false;
             // the folder itself only ever held those pictures
             String[] rest = dir.list();
             if (rest != null && rest.length == 0) dir.delete();
         }
-        sp.edit().putBoolean("logoCleanup", true).apply();
+        // the flag is a promise that the old pictures are gone. Set it after a delete that failed and the next start
+        // believes the work is done, so the picture he asked to be rid of stays on the phone for good
+        if (allGone) sp.edit().putBoolean("logoCleanup", true).apply();
     }
 
     // ---- teams ----
