@@ -1014,16 +1014,19 @@ class Extras {
         // Arabic wants the dual at two: «متوسط على مدى دورتين», not «٢ دورات»
         c.addView(a.tv(n > 2 ? Loc.f(R.string.s303, MainActivity.ar(n)) : n == 2 ? Loc.s(R.string.s304) : Loc.s(R.string.s302), 12, MainActivity.MUTED, false));
         for (int h : a.hospitals()) {
-            if (tot[h] <= 0) continue;
+            // a place counts its tracks: the loop above fills a record's own count, and a hospital's figure is that
+            // plus every track under it, or a hospital with a second track showed only part of its shifts
+            double count = placeCount(tot, h);
+            if (count <= 0) continue;
             // the same name the attendance log above uses: a bare letter under a block that spells the hospital out
             // reads like a different hospital
-            TextView pl = a.tv(a.hospName(h) + "  " + a.unitNum(tot[h] / n), 13, MainActivity.CYAN, true);
+            TextView pl = a.tv(a.hospName(h) + "  " + a.unitNum(count / n), 13, MainActivity.CYAN, true);
             pl.setPadding(0, a.dp(3), 0, 0);
             c.addView(pl);
         }
         // the same figure the workload tiles show: shifts of 12 hours for that hospital, halves included
         int best = -1; double bc = 0;
-        for (int h : a.hids()) if (s.hcnt[h] > bc) { bc = s.hcnt[h]; best = h; }
+        for (int h : a.hospitals()) { double at = placeCount(tot, h); if (at > bc) { bc = at; best = h; } }
         if (best >= 0) c.addView(cmpRow(Loc.s(R.string.cmp_top), Loc.f(R.string.cmp_top_val, a.hospName(best), a.unitNum(bc)), a.hospText(best)));
         // each count says what it is: a bare "2 / 0" flips its meaning in a right-to-left line
         String la = Loc.f(R.string.cmp_leave_val, MainActivity.ar(s.leave), MainActivity.ar(s.absent));
@@ -1033,6 +1036,13 @@ class Extras {
         c.setOnClickListener(v -> calcDialog());
         a.pressFx(c);
         return c;
+    }
+
+    /** A place's figure from a per-record array: the hospital's own plus every track under it. */
+    double placeCount(double[] perRecord, int h) {
+        double v = perRecord[h];
+        for (int t : a.tracksOf(h)) v += perRecord[t];
+        return v;
     }
 
     /** Shifts calculator: the roster against each hospital's own target, as the schedule stands. */

@@ -888,11 +888,10 @@ class SettingsScreen {
                     if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
                         hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
             int over = Extras.overWeekLimit(a, hours);
-            if (over >= 0) {
-                android.widget.Toast.makeText(a, Loc.f(R.string.k203, a.ex.dl(ws), DataLayer.shiftsCount(a.weekLimitShifts(over))),
-                        android.widget.Toast.LENGTH_LONG).show();
-                return;
-            }
+            // the toast that stood here printed a raw "[k203]": k203 takes a date, a hospital and a count and was
+            // given two, so the reader got the key instead of a sentence. The warnings card on the stats tab already
+            // names the week, the hospital and the limit, so this duplicate is gone rather than half-written.
+            if (over >= 0) return;
             ws.add(Calendar.DAY_OF_MONTH, 7);
         }
     }

@@ -214,8 +214,10 @@ final class Glass {
         private android.graphics.Rect bounds(int i) {
             int w = host.getWidth(), h = host.getHeight(), n = labels.length;
             float tw = w / (float) n;
-            // the first tab is on the right, the way the bar draws itself in Arabic
-            int right = Math.round(w - i * tw), left = Math.round(right - tw);
+            // the focus box follows the bar: first tab on the right in Arabic, on the left in English. Hard-coding the
+            // right-to-left order put TalkBack's rectangle on the wrong tab for an English reader.
+            int left = Math.round(UiKit.RTL ? w - (i + 1) * tw : i * tw);
+            int right = Math.round(left + tw);
             return new android.graphics.Rect(left, 0, right, h);
         }
 

@@ -66,4 +66,15 @@ public class TrackTotalsTest {
         assertEquals("both records count toward the place", 2.0, at.roster, 0.0001);
         assertEquals("and the place's target is the hospital's plus the track's", 20.0, at.target.value(), 0.0001);
     }
+
+    /**
+     * The month-over-month card walks a.hospitals() and reads a.unitsAt(), which already folds the tracks in. Walking
+     * every record printed the hospital and then its track with the same shifts counted twice.
+     */
+    @Test public void aTwoTrackHospitalIsOneRowInTheMonthCard() {
+        MainActivity a = withTrack();
+        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
+        assertEquals("one place, however many records it holds", 1, a.hospitals().size());
+        assertEquals("and its figure holds both records", 2.0, a.unitsAt(g, 0), 0.0001);
+    }
 }

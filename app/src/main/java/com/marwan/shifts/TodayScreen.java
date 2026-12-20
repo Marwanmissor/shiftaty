@@ -331,9 +331,17 @@ class TodayScreen extends Screen {
         return Loc.f(R.string.tod_in_days, DataLayer.daysWord(days));
     }
 
-    /** Days since the epoch on the calendar, so a gap across midnight or a month end counts whole days. */
+    /**
+     * Days since the epoch for the local date, counted in UTC so a clock change cannot move a day. Adding the zone
+     * and DST offsets of the moment being measured is not the same thing: the offset belongs to that instant, so a
+     * date on the other side of a transition came out a day out, and a streak or a gap was counted one short or one
+     * long. Egypt changes its clock in April and again in October, so this is not a theoretical day.
+     */
     static int dayIndex(Calendar c) {
-        return (int) ((c.getTimeInMillis() + c.get(Calendar.ZONE_OFFSET) + c.get(Calendar.DST_OFFSET)) / 86400000L);
+        Calendar u = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"), java.util.Locale.US);
+        u.clear();
+        u.set(c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH));
+        return (int) (u.getTimeInMillis() / 86400000L);
     }
 
     /**
