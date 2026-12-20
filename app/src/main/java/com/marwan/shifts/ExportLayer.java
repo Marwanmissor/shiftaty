@@ -475,6 +475,26 @@ abstract class ExportLayer extends DataLayer {
                 prefs.remove("h" + id);                                      // the later one falls back to its number
                 if (adjusted != null) adjusted.add("h" + id + ": " + Loc.s(com.marwan.shifts.R.string.adjust_name));
             }
+            // a roster holds four hospitals, and a file that carries a fifth is a file from another rule: the first
+            // four in the order it lists them come in, and the rest are named in the report instead of disappearing
+            java.util.List<String> kept = new java.util.ArrayList<>();
+            for (String x : hidsFile.split(",")) {
+                if (x.isEmpty() || kept.size() >= DataLayer.MAX_PER_ROSTER) continue;
+                kept.add(x);
+            }
+            if (kept.size() < hidsFile.split(",").length) {
+                StringBuilder dropped = new StringBuilder();
+                for (String x : hidsFile.split(",")) {
+                    if (x.isEmpty() || kept.contains(x)) continue;
+                    int id = ShiftStore.idOf(x.charAt(0));
+                    Object nm = id < 0 ? null : prefs.get("h" + id);
+                    if (dropped.length() > 0) dropped.append("، ");
+                    dropped.append(nm instanceof String && ((String) nm).trim().length() > 0 ? ((String) nm).trim()
+                            : String.valueOf(x));
+                }
+                prefs.put("hids", android.text.TextUtils.join(",", kept));
+                if (adjusted != null) adjusted.add(Loc.f(com.marwan.shifts.R.string.adjust_hosp_cap, dropped.toString()));
+            }
             // a hospital whose unit the file does not carry keeps 12 hours, which is what the app uses when it has
             // none - but it is said in the report, because the unit is what turns hours into shifts
             for (String x : hidsFile.split(",")) {

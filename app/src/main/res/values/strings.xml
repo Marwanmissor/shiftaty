@@ -406,6 +406,7 @@
   <string name="sb_title">"Settings"</string>
   <string name="sb_sub">"Shiftaty · version %1$s · %2$s"</string>
   <string name="sb_back">"Back"</string>
+  <string name="adjust_hosp_cap">"A roster holds four hospitals, so this did not come in: %1$s"</string>
   <string name="sb_hosp_max">"A roster holds four hospitals. You can start another roster from the top."</string>
   <string name="sb_no_hosp">"No hospitals yet. Tap Add."</string>
   <string name="sb_delete">"Delete hospital"</string>
