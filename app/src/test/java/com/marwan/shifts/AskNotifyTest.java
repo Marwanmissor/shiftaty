@@ -1,0 +1,95 @@
+package com.marwan.shifts;
+
+import android.app.NotificationManager;
+import android.content.Context;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+
+import java.util.Calendar;
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * The shift-start question: it is asked once per shift, and the tap records the answer through the same row the
+ * status buttons write. Nothing here goes through a second way of saving attendance.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
+public class AskNotifyTest {
+
+    private MainActivity a;
+
+    @Before public void fresh() {
+        RosterDb.reset();
+        a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        Shadows.shadowOf(a.getApplication()).grantPermissions("android.permission.POST_NOTIFICATIONS");
+        a.sp.edit().clear().putString("hids", "0").putString("h0", "النور")
+                .putInt("htu_0", 12).putBoolean("askShift", true).commit();
+        a.hidsC = null;
+    }
+
+    private String paintToday(int kind) {
+        String k = a.key(a.today());
+        List<int[]> l = a.shiftsOn(k);
+        a.putShift(k, l, kind, 0);
+        a.saveShifts(k, l);
+        return k;
+    }
+
+    private int notifications() {
+        NotificationManager nm = (NotificationManager) a.getSystemService(Context.NOTIFICATION_SERVICE);
+        return Shadows.shadowOf(nm).size();
+    }
+
+    @Test public void theQuestionIsAskedOnceForOneShift() {
+        String k = paintToday(0);
+        Reminder.notifyAsk(a, k, 0, 0);
+        assertEquals("one notification for the shift", 1, notifications());
+        Reminder.notifyAsk(a, k, 0, 0);
+        assertEquals("and never a second one for the same shift", 1, notifications());
+    }
+
+    @Test public void aTapRecordsThroughTheSameRowTheButtonsWrite() {
+        String k = paintToday(0);
+        Reminder.markShift(a, k, 0, 0, ShiftStore.ST_EARLY);
+        int[] row = null;
+        for (int[] x : a.shiftsOn(k)) if (x[0] == 0 && x[1] == 0) row = x;
+        assertTrue("the shift is still on the day", row != null);
+        assertEquals("the early mark is on the same row the status button would set", ShiftStore.ST_EARLY, row[2]);
+        Attendance at = Attendance.of(a, PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today()), 0);
+        assertEquals("one day shift is one shift of twelve", 1.0, at.roster, 0.0001);
+    }
+
+    @Test public void notGoingIsAbsentAndLeavesTheRoster() {
+        String k = paintToday(0);
+        Reminder.markShift(a, k, 0, 0, ShiftStore.ST_ABSENT);
+        Attendance at = Attendance.of(a, PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today()), 0);
+        assertEquals("the shift stays in the roster", 1.0, at.roster, 0.0001);
+        assertEquals("and is not attended", 0.0, at.attended, 0.0001);
+    }
+
+    @Test public void onTimeClearsTheMarkInsteadOfAddingOne() {
+        String k = paintToday(0);
+        Reminder.markShift(a, k, 0, 0, ShiftStore.ST_EARLY);
+        Reminder.markShift(a, k, 0, 0, 0);
+        int[] row = null;
+        for (int[] x : a.shiftsOn(k)) if (x[0] == 0 && x[1] == 0) row = x;
+        assertTrue(row != null);
+        assertEquals("on time leaves no mark at all", 0, row[2]);
+    }
+
+    @Test public void theAnswerSurvivesInTheDayString() {
+        String k = paintToday(0);
+        Reminder.markShift(a, k, 0, 0, ShiftStore.ST_LEAVE);
+        String raw = RosterDb.get(a).getDay("d", k);
+        assertTrue("leave is in the stored day: " + raw, raw.contains(String.valueOf(ShiftStore.ST_LEAVE)));
+    }
+}

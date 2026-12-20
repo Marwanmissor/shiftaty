@@ -113,6 +113,9 @@
   <string name="kw_d">"Day"</string>
   <string name="kw_n">"Night"</string>
   <string name="tod_shift">"shifts"</string>
+  <string name="ask_title">"How did the shift go?"</string>
+  <string name="ask_text">"One tap records it."</string>
+  <string name="ask_ontime">"On time"</string>
   <string name="st_early">"Came early"</string>
   <string name="st_late">"Came late"</string>
   <string name="st_deduct">"Deducted"</string>

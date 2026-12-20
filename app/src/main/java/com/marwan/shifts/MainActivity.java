@@ -100,6 +100,9 @@ public class MainActivity extends DialogLayer {
             return;
         }
         RosterDb.get(this);
+        // a shift that started while the phone was off still gets its question: the alarm never rang, so this open
+        // is the first chance the app has to ask, and the answer is recorded through the same path
+        try { Reminder.askMissed(this); } catch (Throwable ignored) {}
         if (RosterDb.migrationError != null) {
             applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
             getWindow().setBackgroundDrawable(new ColorDrawable(BG));
