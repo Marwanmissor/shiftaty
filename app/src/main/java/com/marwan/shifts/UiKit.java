@@ -995,6 +995,14 @@ abstract class UiKit extends Activity {
         w.setLayout(dialogWidth(0.94f), -2);
         WindowManager.LayoutParams lp = w.getAttributes();
         lp.y = dp(14);
+        // The dialog theme the sheet is built on asks the IME to stay hidden and marks the window ALT_FOCUSABLE_IM,
+        // so a field took focus and drew a cursor while the keyboard could never attach. Five sheets cleared the
+        // flags one by one after showing; the Add-hospital sheet never did, and a first-run user could not type his
+        // hospital's name at all. Cleared here, for every sheet, before the window is shown rather than after, and
+        // the IME state left to the system instead of always-hidden.
+        lp.flags &= ~(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED;
         w.setAttributes(lp);
         final View dv = dsv;
         dlg.setOnShowListener(x -> {
@@ -1107,7 +1115,19 @@ abstract class UiKit extends Activity {
         // a target can be a half shift (8.5), and TargetCount.parse already reads the Arabic decimal mark, a point
         // and a comma: the field refused every one of them because the decimal flag was never set
         if (num) e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        // the keyboard comes up on the tap, not on a second one: the field asks for it the moment it has focus
+        e.setOnFocusChangeListener((v, has) -> { if (has) showIme(v); });
         return e;
+    }
+    /** Ask the IME for a field, after the window has had its say. Harmless where the keyboard is already up. */
+    void showIme(final View v) {
+        v.post(() -> {
+            try {
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(v, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            } catch (Throwable ignored) {}
+        });
     }
     LinearLayout.LayoutParams gap() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(4); p.bottomMargin = dp(8); return p; }
     /** A settings row: label on one side, a small switch on the other. One line, aligned with the rest. */
