@@ -997,23 +997,29 @@ class Extras {
     View compareCard() {
         St s = stats(), pv = stats(-1), p2 = stats(-2);
         int n = 0;
+        // counted in shifts, not in hours turned into units: the log beside this card counts shifts, and the two
+        // disagreed on the same screen - four shifts there, three here, because an X was two units and an A or a B
+        // was half of one
         double[] tot = new double[DataLayer.MAX_IDS];
-        for (St x : new St[]{s, pv, p2}) if (x.shifts > 0) { n++; for (int h : a.hids()) tot[h] += x.hh[h]; }
+        for (St x : new St[]{s, pv, p2}) if (x.shifts > 0) { n++; for (int h : a.hids()) tot[h] += x.hcnt[h]; }
         if (n == 0) return null;
         LinearLayout c = a.card(0);
         c.addView(a.tv(Loc.s(R.string.cmp_title), 13, MainActivity.MUTED, true));
         // the average per cycle, each hospital in its own shift units: two hospitals' shifts do not add into one
         // count, and hours are not shown (decision 1)
-        StringBuilder avg = new StringBuilder();
+        // one place per line under the caption, the way the attendance log reads, instead of one run-on line of
+        // places and counts
+        c.addView(a.tv(Loc.s(R.string.cmp_avg), 12, MainActivity.MUTED, false));
         for (int h : a.hids()) {
-            if (avg.length() > 0) avg.append(" · ");
-            avg.append(a.hospNameShort(h)).append(' ').append(a.duNumAt(tot[h] / n, h));
+            if (tot[h] <= 0) continue;
+            TextView pl = a.tv(a.hospNameShort(h) + "  " + a.unitNum(tot[h] / n), 13, MainActivity.CYAN, true);
+            pl.setPadding(0, a.dp(3), 0, 0);
+            c.addView(pl);
         }
-        c.addView(cmpRow(Loc.s(R.string.cmp_avg), avg.toString(), MainActivity.CYAN));
         // the same figure the workload tiles show: shifts of 12 hours for that hospital, halves included
         int best = -1; double bc = 0;
-        for (int h : a.hids()) if (s.hh[h] > bc) { bc = s.hh[h]; best = h; }
-        if (best >= 0) c.addView(cmpRow(Loc.s(R.string.cmp_top), Loc.f(R.string.cmp_top_val, a.hospName(best), a.duNumAt(bc, best)), a.hospText(best)));
+        for (int h : a.hids()) if (s.hcnt[h] > bc) { bc = s.hcnt[h]; best = h; }
+        if (best >= 0) c.addView(cmpRow(Loc.s(R.string.cmp_top), Loc.f(R.string.cmp_top_val, a.hospName(best), a.unitNum(bc)), a.hospText(best)));
         // each count says what it is: a bare "2 / 0" flips its meaning in a right-to-left line
         String la = Loc.f(R.string.cmp_leave_val, MainActivity.ar(s.leave), MainActivity.ar(s.absent));
         if (pv.leave + pv.absent > 0) la += "  " + Loc.f(R.string.cmp_prev_val, MainActivity.ar(pv.leave), MainActivity.ar(pv.absent));

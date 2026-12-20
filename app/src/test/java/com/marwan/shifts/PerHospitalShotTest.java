@@ -103,6 +103,20 @@ public class PerHospitalShotTest {
         shotBottom(a, name);
     }
 
+    /** The same screen at the largest font Android offers, which is where a fixed width or a single line breaks. */
+    static void bigFont(String lang, String name) throws Exception {
+        MainActivity a = seeded(lang);
+        android.content.res.Configuration cfg = new android.content.res.Configuration(a.getResources().getConfiguration());
+        cfg.fontScale = 1.3f;
+        a.getResources().updateConfiguration(cfg, a.getResources().getDisplayMetrics());
+        a.tab = 2;
+        shotBottom(a, name);
+    }
+
+    @Test public void bigFontArabic() throws Exception { bigFont("ar", "big-ar"); }
+
+    @Test public void bigFontEnglish() throws Exception { bigFont("en", "big-en"); }
+
     @Test public void trackArabic() throws Exception { withTrack("ar", "track-ar"); }
 
     @Test public void trackEnglish() throws Exception { withTrack("en", "track-en"); }
