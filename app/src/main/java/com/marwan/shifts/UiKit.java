@@ -1024,6 +1024,20 @@ abstract class UiKit extends Activity {
     android.graphics.drawable.Drawable btn(int color) { return Glass.accent(16, solid(color)); }
     /** The ink for a label written on btn(color): measured on the fill btn() draws, which solid() may have darkened. */
     int btnInk(int color) { return inkOnSolid(solid(color)); }
+    /**
+     * The fill under a white label: darkened until white ink holds 4.5:1 on the lightest stop of the gradient btn()
+     * paints. A filled button's label is white in this app, so a fill that cannot carry white is taken down until it
+     * can, rather than the ink flipping to black and the row reading as two designs.
+     */
+    static int fillForWhite(int color) {
+        int base = solid(color);
+        int r = Color.red(base), g = Color.green(base), b = Color.blue(base);
+        for (float f = 1f; f > 0.2f; f -= 0.02f) {
+            int t = Color.rgb((int) (r * f), (int) (g * f), (int) (b * f));
+            if (contrast(Glass.mixWhite(t, 0.29f), 0xFFFFFFFF) >= 4.6) return t;
+        }
+        return base;
+    }
     /** Selected pills are solid glossy colour, unselected ones are clear glass with coloured text. */
     void setPillOn(TextView v, int color, boolean on) {
         int fill = solid(color);

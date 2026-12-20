@@ -120,18 +120,21 @@ abstract class ExportLayer extends DataLayer {
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, CYAN, true));
         box.addView(tv(Loc.s(com.marwan.shifts.R.string.s81), 12, MUTED, false));
-        TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 17, btnInk(CYAN), true);
-        a.setGravity(Gravity.CENTER); a.setBackground(btn(CYAN)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
+        // white on every one of the three: the green fill was light enough that the ink flipped to black, which put one
+        // dark label between two white ones. The fills are taken down until white holds on all three.
+        final int fA = fillForWhite(CYAN), fB = fillForWhite(MAG), fC = fillForWhite(GREEN);
+        TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 17, 0xFFFFFFFF, true);
+        a.setGravity(Gravity.CENTER); a.setBackground(Glass.accent(16, fA)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2); al.topMargin = dp(12);
         a.setOnClickListener(v -> { dlg.dismiss(); doExport(true); });
         box.addView(a, al);
-        TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 17, btnInk(MAG), true);
-        b.setGravity(Gravity.CENTER); b.setBackground(btn(MAG)); b.setPadding(dp(8), dp(14), dp(8), dp(14));
+        TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 17, 0xFFFFFFFF, true);
+        b.setGravity(Gravity.CENTER); b.setBackground(Glass.accent(16, fB)); b.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
         b.setOnClickListener(v -> { dlg.dismiss(); doExport(false); });
         box.addView(b, bl);
-        TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 17, btnInk(GREEN), true);
-        c.setGravity(Gravity.CENTER); c.setBackground(btn(GREEN)); c.setPadding(dp(8), dp(14), dp(8), dp(14));
+        TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 17, 0xFFFFFFFF, true);
+        c.setGravity(Gravity.CENTER); c.setBackground(Glass.accent(16, fC)); c.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = dp(8);
         c.setOnClickListener(v -> { dlg.dismiss(); shareRoster(); });
         box.addView(c, cl);
