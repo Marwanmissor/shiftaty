@@ -1091,9 +1091,7 @@ class Extras {
         String la = Loc.f(R.string.cmp_leave_val, MainActivity.ar(s.leave), MainActivity.ar(s.absent));
         if (pv.leave + pv.absent > 0) la += "  " + Loc.f(R.string.cmp_prev_val, MainActivity.ar(pv.leave), MainActivity.ar(pv.absent));
         c.addView(cmpRow(Loc.s(R.string.cmp_leave), la, MainActivity.TXT));
-        c.addView(a.note(Loc.s(R.string.cmp_tap)));
-        c.setOnClickListener(v -> calcDialog());
-        a.pressFx(c);
+        // the calculator is gone: the card states the month, it is not a door to a second set of figures
         return c;
     }
 
@@ -1102,16 +1100,6 @@ class Extras {
         double v = perRecord[h];
         for (int t : a.tracksOf(h)) v += perRecord[t];
         return v;
-    }
-
-    /** Shifts calculator: the roster against each hospital's own target, as the schedule stands. */
-    void calcDialog() {
-        LinearLayout box = a.dialogBox();
-        final AlertDialog dlg = a.styled(box);
-        calcInto(box, dlg);
-        dlg.show();
-        dlg.getWindow().setLayout(a.dialogWidth(0.92f), -2);
-        dlg.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
 
     /**

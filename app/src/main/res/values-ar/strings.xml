@@ -77,7 +77,6 @@
   <string name="auto_fail_hint">"افتح التطبيق واختار فولدر الباك أب تاني"</string>
   <string name="calc_title">"حاسبة الشيفتات"</string>
   <string name="calc_swap_hint">"التبديل مش بيغيّر عدد شيفتات الروستر، فالسطور دي مش بتتحرك"</string>
-  <string name="cmp_tap">"اضغط للحاسبة"</string>
   <string name="cmp_title">"مقارنة"</string>
   <string name="cmp_top">"أكتر مستشفى"</string>
   <string name="cmp_leave">"إجازات / غياب"</string>
