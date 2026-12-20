@@ -15,10 +15,19 @@ import java.util.List;
  * instead: a touch that lands in the padding around a control is handed to that control as if it had been aimed at
  * it. A parent can only hold one TouchDelegate, which is why this one holds several areas and picks the one the
  * touch fell in.
+ *
+ * A gesture belongs to the control that took its ACTION_DOWN. Every later event of that gesture - a move that drifts
+ * off the area, the lift, a cancel - goes to the same control, which is how a view's own press works: without that,
+ * a press that started on a chip and lifted a few dp away delivered the lift to a different chip and neither one
+ * fired its click.
  */
 final class Hit extends TouchDelegate {
     private final List<View> views = new ArrayList<>();
     private final List<Rect> rects = new ArrayList<>();
+    /** The control that took this gesture's ACTION_DOWN, or null when the gesture did not start in an area. */
+    private View active;
+    /** One event reused for the whole gesture: a move does not need a new object every time it arrives. */
+    private MotionEvent reuse;
 
     /** The platform's own constructor asks a view for the touch slop, so it needs a real one to hold on to. */
     Hit(View any) { super(new Rect(), any); }
@@ -31,26 +40,50 @@ final class Hit extends TouchDelegate {
 
     View target(int i) { return views.get(i); }
 
+    /** The control holding the current gesture, or null between gestures. */
+    View active() { return active; }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
-        for (int i = 0; i < rects.size(); i++) {
-            Rect r = rects.get(i);
-            if (!r.contains((int) e.getX(), (int) e.getY())) continue;
-            View v = views.get(i);
-            MotionEvent c = MotionEvent.obtain(e);
-            c.setLocation(e.getX() - v.getLeft(), e.getY() - v.getTop());
-            boolean handled = v.dispatchTouchEvent(c);
-            c.recycle();
-            return handled;
+        final int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            end();
+            for (int i = 0; i < rects.size(); i++) {
+                if (!rects.get(i).contains((int) e.getX(), (int) e.getY())) continue;
+                active = views.get(i);
+                reuse = MotionEvent.obtain(e);
+                return send(active, e);
+            }
+            return false;
         }
-        return false;
+        if (active == null) return false;
+        boolean handled = send(active, e);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) end();
+        return handled;
+    }
+
+    /** Hands one event to the control that owns the gesture, in that control's own coordinates. */
+    private boolean send(View v, MotionEvent e) {
+        MotionEvent c = reuse != null ? reuse : MotionEvent.obtain(e);
+        c.setAction(e.getAction());
+        c.setLocation(e.getX() - v.getLeft(), e.getY() - v.getTop());
+        boolean handled = v.dispatchTouchEvent(c);
+        if (reuse == null) c.recycle();
+        return handled;
+    }
+
+    /** The gesture is over: nothing is held, and the reused event goes back. */
+    private void end() {
+        active = null;
+        if (reuse != null) { reuse.recycle(); reuse = null; }
     }
 
     /**
      * Gives every clickable child of a row a finger-sized touch area around the same picture. A child smaller than
-     * 48dp keeps its size on screen and gains the room around it; where two children sit closer together than 48dp,
-     * their areas meet at the midpoint between them instead of overlapping, so a bigger target never steals a touch
-     * from the control beside it. The areas are worked out again after every layout, and a row that has no clickable
-     * child yet keeps the areas it already had rather than losing them.
+     * 48dp keeps its size on screen and gains the room around it; where two clickable children sit closer together
+     * than 48dp, their areas meet at the midpoint between them instead of overlapping, so a bigger target never
+     * steals a touch from the control beside it. A child that is not clickable is not a neighbour and does not
+     * break the pair: the clickable controls on either side of it still meet in the middle. The areas are worked out
+     * again after every layout, and a row that has no clickable child yet keeps the areas it already had.
      */
     static void fatFinger(final Context ctx, final ViewGroup row, final int sizeDp) {
         apply(ctx, row, sizeDp);
@@ -60,34 +93,26 @@ final class Hit extends TouchDelegate {
     private static void apply(Context ctx, ViewGroup row, int sizeDp) {
         if (row == null || row.getWidth() <= 0 || row.getChildCount() == 0) return;
         final int want = Math.round(sizeDp * ctx.getResources().getDisplayMetrics().density);
-        int n = row.getChildCount();
-        int[] left = new int[n], right = new int[n], top = new int[n], bottom = new int[n];
-        for (int i = 0; i < n; i++) left[i] = -1;
         List<View> targets = new ArrayList<>();
-        for (int i = 0; i < n; i++) {
+        List<Rect> areas = new ArrayList<>();
+        for (int i = 0; i < row.getChildCount(); i++) {
             View c = row.getChildAt(i);
             if (c.getVisibility() != View.VISIBLE || !c.isClickable()) continue;
             int cx = (c.getLeft() + c.getRight()) / 2, cy = (c.getTop() + c.getBottom()) / 2;
-            left[i] = Math.max(0, cx - want / 2);
-            right[i] = cx + want / 2;
-            top[i] = Math.max(0, cy - want / 2);
-            bottom[i] = Math.min(row.getHeight(), cy + want / 2);
+            areas.add(new Rect(Math.max(0, cx - want / 2), Math.max(0, cy - want / 2),
+                    Math.min(row.getWidth(), cx + want / 2), Math.min(row.getHeight(), cy + want / 2)));
             targets.add(c);
         }
-        // two neighbours meet in the middle: whichever is asked for, the finger gets the nearer button
-        for (int i = 0; i + 1 < n; i++) {
-            if (left[i] < 0 || left[i + 1] < 0) continue;
-            View a1 = row.getChildAt(i), a2 = row.getChildAt(i + 1);
+        if (targets.isEmpty()) return;
+        // two neighbours meet in the middle: whichever is asked for, the finger gets the nearer control
+        for (int i = 0; i + 1 < targets.size(); i++) {
+            View a1 = targets.get(i), a2 = targets.get(i + 1);
             int mid = ((a1.getLeft() + a1.getRight()) / 2 + (a2.getLeft() + a2.getRight()) / 2) / 2;
-            right[i] = Math.min(right[i], mid);
-            left[i + 1] = Math.max(left[i + 1], mid);
+            areas.get(i).right = Math.min(areas.get(i).right, mid);
+            areas.get(i + 1).left = Math.max(areas.get(i + 1).left, mid);
         }
         Hit hit = new Hit(row);
-        int k = 0;
-        for (int i = 0; i < n; i++) {
-            if (left[i] < 0) continue;
-            hit.add(targets.get(k++), new Rect(left[i], top[i], right[i], bottom[i]));
-        }
-        if (hit.size() > 0) row.setTouchDelegate(hit);
+        for (int i = 0; i < targets.size(); i++) hit.add(targets.get(i), areas.get(i));
+        row.setTouchDelegate(hit);
     }
 }
