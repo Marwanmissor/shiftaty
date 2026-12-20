@@ -124,10 +124,14 @@ public class ThemeTest {
                 .getSharedPreferences("theme-migration", 0);
         sp.edit().clear().putInt("theme", 10).commit();
         assertEquals(1, UiKit.stored(sp));      // a phone coming from 4.2: 10 meant the light look
+        // 7 and 6 are looks the eight families no longer offer: a phone sitting on one draws the app's own family,
+        // on the side that look was, rather than nothing at all
         sp.edit().putInt("theme", 7).commit();
-        assertEquals(7, UiKit.stored(sp));      // the marker is set, so 7 is Paper Editorial from now on
+        assertEquals(UiKit.FAMILIES[0].day, UiKit.stored(sp));
         sp.edit().putInt("theme", 6).commit();
-        assertEquals(6, UiKit.stored(sp));
+        assertEquals(UiKit.FAMILIES[0].day, UiKit.stored(sp));
+        sp.edit().putInt("theme", 16).commit();
+        assertEquals(16, UiKit.stored(sp));     // a kept look stays itself
         assertEquals(0, UiKit.norm(999));
         assertEquals(0, UiKit.norm(-3));
         for (int t = 0; t < UiKit.themeCount(); t++) assertEquals(t, UiKit.norm(t));

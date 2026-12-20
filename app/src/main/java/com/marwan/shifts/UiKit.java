@@ -522,6 +522,61 @@ abstract class UiKit extends Activity {
             new PickRow(32, 32, 33)
     };
 
+    /**
+     * The eight looks the app keeps, each one design with its day and its night side. A family is a data row: cutting
+     * the list later is deleting a line here, and nothing in a screen knows how many there are.
+     *
+     * Chosen from the twenty that shipped, by character, with two rules: the app's own look stays because the stored
+     * default points at it, and high contrast stays because it is not a look but how someone who cannot read the
+     * screen uses the app.
+     */
+    static final class Family {
+        final int day, night;
+        Family(int day, int night) { this.day = day; this.night = night; }
+    }
+
+    static final Family[] FAMILIES = {
+            new Family(1, 0),     // هادي
+            new Family(26, 27),   // حبر
+            new Family(28, 29),   // زمردي
+            new Family(30, 31),   // حجر رملي
+            new Family(32, 33),   // طباعة سويسرية
+            new Family(16, 17),   // توقيت
+            new Family(24, 25),   // تباين عالٍ
+            new Family(4, 3)      // مونيت: the phone's wallpaper colours, kept because he asked for them
+    };
+
+    /** «اتبع نظام الموبايل», its own choice and not a family: it is the phone's answer, not a look. */
+    static final int FOLLOW_SYSTEM = 2;
+
+    /** The sixteen choices the picker draws, a family's day then its night, in the order of the families. */
+    static final int[] CHOICES = choices();
+
+    static int[] choices() {
+        int[] out = new int[FAMILIES.length * 2];
+        for (int i = 0; i < FAMILIES.length; i++) {
+            out[i * 2] = FAMILIES[i].day;
+            out[i * 2 + 1] = FAMILIES[i].night;
+        }
+        return out;
+    }
+
+    static boolean isChoice(int t) {
+        for (int c : CHOICES) if (c == t) return true;
+        return t == FOLLOW_SYSTEM;
+    }
+
+    /**
+     * Where a stored look lands once the list is cut: a kept look stays itself, the follow-system choice stays, and a
+     * look that is no longer offered lands on the day or night side of the app's own family, by whether it was a
+     * light look. A phone sitting on a dropped id never ends up on nothing.
+     */
+    static int kept(int t) {
+        t = norm(t);
+        if (isChoice(t)) return t;
+        return themeAt(t).light ? FAMILIES[0].day : FAMILIES[0].night;
+    }
+
     /** The ids the picker offers, in order: what the row grid draws, read from the rows themselves. */
     static final int[] PICK = pickIds();
 
@@ -585,7 +640,9 @@ abstract class UiKit extends Activity {
             if (t == 7 || t == 10) { t = THEME_LIGHT; sp.edit().putInt("theme", t).apply(); }
             sp.edit().putBoolean("themeIds", true).apply();
         }
-        return t;
+        // a phone sitting on a look that is no longer offered draws the nearest kept one immediately, and the picker
+        // writes the new id the next time he chooses
+        return kept(t);
     }
     static boolean isMonet(int t) { return themeAt(t).dynamic; }
     /** The thirteen colours actually drawn: the row's own palette, or the phone's wallpaper colours for Material You. */
