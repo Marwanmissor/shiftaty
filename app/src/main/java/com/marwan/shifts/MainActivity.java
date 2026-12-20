@@ -25,6 +25,7 @@ import java.util.ArrayList;
 public class MainActivity extends DialogLayer {
     ScrollView sv;
     AppLock lock;
+    StartScreen start;
     Screen[] screens;
     String renderedDay = "";
     /** الإعدادات is a full screen of its own now (the board plus four pages), not a sheet over the tabs. */
@@ -870,12 +871,12 @@ public class MainActivity extends DialogLayer {
      * editor so he can name it and set its shift system. Day, Calendar and Settings all call this, so the path is the
      * same wherever he starts, and it is a tap, never a gesture.
      */
-    void addHospital() {
+    android.app.AlertDialog addHospital() {
         int nid = SettingsScreen.canAddHospital(this);
         if (nid < 0) {
             android.widget.Toast.makeText(this, Loc.s(nid == -1 ? R.string.sb_hosp_max : R.string.sb_hosp_records),
                     android.widget.Toast.LENGTH_LONG).show();
-            return;
+            return null;
         }
         List<Integer> all = new ArrayList<>(allHids());
         all.add(nid);
@@ -887,7 +888,7 @@ public class MainActivity extends DialogLayer {
         animNext = false;
         render();
         if (settings == null) settings = new SettingsScreen(this);
-        settings.editHospital(nid);
+        return settings.editHospital(nid);
     }
 
     /**
@@ -918,6 +919,10 @@ public class MainActivity extends DialogLayer {
     // ---------- render ----------
     void render() {
         if (root == null) return;
+        // a fresh install has no hospital and nothing to count, so it opens on the start page: one headline, one
+        // action. The tab bar goes with it, because every tab behind it would be an empty screen.
+        boolean startPage = !settingsOpen && hids().isEmpty();
+        if (tabBar != null) tabBar.setVisibility(startPage ? View.GONE : View.VISIBLE);
         syncBarSpace();          // every screen change settles how much room the bar below takes, open or hidden
         curAnim = animNext; animNext = false; cellN = 0;
         cellViews.clear();
@@ -933,7 +938,10 @@ public class MainActivity extends DialogLayer {
         Calendar nf1 = (Calendar) td.clone(); nf1.add(Calendar.DAY_OF_MONTH, 45);
         prefetch(pre(), pf0, pf1);
         prefetch("d_", pf0.before(td) ? pf0 : td, pf1.after(nf1) ? pf1 : nf1);
-        if (settingsOpen) {
+        if (startPage) {
+            if (start == null) start = new StartScreen(this);
+            start.build(root);
+        } else if (settingsOpen) {
             if (settings == null) settings = new SettingsScreen(this);
             settings.build(root);
         } else {
