@@ -118,6 +118,29 @@ public class NumericFieldSweepTest {
         assertTrue("the sweep really looked at something: " + checked, checked >= 8);
     }
 
+    /**
+     * The first run's own four screens, which the sweep used to skip: they are the first fields a man meets, and the
+     * setup's target box refused a half shift there while Settings and the day sheet took one.
+     */
+    @Test public void theFirstRunsOwnScreensAreSweptToo() {
+        SetupScreen ss = new SetupScreen(a);
+        for (int step = 0; step < SetupScreen.STEPS; step++) {
+            a.sp.edit().putInt(SetupScreen.K_STEP, step).commit();
+            android.widget.LinearLayout root = new android.widget.LinearLayout(a);
+            ss.build(root);
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            check("setup step " + step, root);
+        }
+        // the setup's target box parses a fraction with TargetCount.parse, so it must offer the decimal key, exactly
+        // as the same box does in Settings and in the day sheet
+        assertEquals("the setup's target box takes a half shift", "fraction", ss.pendingTgt.getTag());
+        assertTrue("and it offers the decimal key",
+                (ss.pendingTgt.getInputType() & InputType.TYPE_NUMBER_FLAG_DECIMAL) != 0);
+        // the field keeps what the key types: the integer filter used to drop the mark and leave 85
+        ss.pendingTgt.setText("8.5");
+        assertEquals("a half shift stays a half shift in the box", "8.5", ss.pendingTgt.getText().toString());
+    }
+
     static Dialog last() {
         List<Dialog> all = ShadowDialog.getShownDialogs();
         for (int i = all.size() - 1; i >= 0; i--) if (all.get(i).isShowing()) return all.get(i);
