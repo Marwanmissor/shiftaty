@@ -44,7 +44,8 @@ public class NumberFieldTest {
 
     @Test public void aHalfShiftStillTypes() {
         MainActivity a = ShotTest.open("ar", 0);
-        EditText e = a.field("", true);
+        // a half shift belongs in a fraction field; a whole-number field drops the mark on purpose
+        EditText e = a.fieldFrac("");
         e.setText("8.5");
         idle();
         assertEquals("a half shift is a number, not a letter", "8.5", e.getText().toString());
