@@ -282,6 +282,7 @@ public class ShiftWidget extends AppWidgetProvider {
             }
             StringBuilder shifts = new StringBuilder();
             LinkedHashSet<String> hosps = new LinkedHashSet<String>();
+            int shiftCount = 0;
             for (int[] x : ws) {
                 if (shifts.length() > 0) shifts.append(" + ");
                 if (x[0] < ShiftStore.START_MIN.length) {
@@ -289,7 +290,16 @@ public class ShiftWidget extends AppWidgetProvider {
                     if (code == null) shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ");
                     shifts.append(ShiftWidget.span(ShiftStore.START_MIN[x[0]], ShiftStore.END_MIN[x[0]]));
                 }
+                shiftCount++;
                 hosps.add(Reminder.hname(ctx, sp, x[1]));
+            }
+            // a day with several shifts or several hospitals cannot print them all in a home-screen cell: the first
+            // one is named and the rest are counted, so the row says everything it is about without cutting a word
+            if (shiftCount > 1) {
+                String firstSpan = ws.get(0)[0] < ShiftStore.START_MIN.length
+                        ? span(ShiftStore.START_MIN[ws.get(0)[0]], ShiftStore.END_MIN[ws.get(0)[0]]) : "";
+                shifts.setLength(0);
+                shifts.append(firstSpan).append(" +").append(MainActivity.ar(shiftCount - 1));
             }
             String hosp = join(hosps);
             if (twoLines) {
@@ -325,9 +335,10 @@ public class ShiftWidget extends AppWidgetProvider {
         return clockMin(startMin) + (Loc.en ? " \u2192 " : " \u2190 ") + clockMin(endMin);
     }
 
+    /** The hospitals of a row: the first is named, the rest are counted, because a cell cannot hold four names. */
     static String join(LinkedHashSet<String> s) {
-        StringBuilder b = new StringBuilder();
-        for (String x : s) { if (b.length() > 0) b.append(" + "); b.append(x); }
-        return b.toString();
+        if (s.size() <= 1) return s.isEmpty() ? "" : s.iterator().next();
+        String first = s.iterator().next();
+        return first + " +" + MainActivity.ar(s.size() - 1);
     }
 }
