@@ -22,7 +22,7 @@ public class StaleHospitalKeyTest {
                 .putString("h0", "A").putString("he0", "A Hospital")
                 .putString("h2", "C").putString("he2", "C Hospital")
                 .putInt("htu_2", 18).putInt("htl_2", 240).putString("htype_2", "shift")
-                .putInt("ht_2_2026-12-01", 180).putInt("wlh_2", 40).putInt("hp2", 1)
+                .putInt("ht_2_2026-12-01", 180).putInt("hp2", 1)
                 .putInt("theme", 1).commit();
         a.hidsC = null;
         return a;
@@ -39,7 +39,7 @@ public class StaleHospitalKeyTest {
         // back to three on the phone, then restore the two-hospital file over it
         a.sp.edit().putString("hids", "0,1,2").putString("h2", "C").putString("he2", "C Hospital")
                 .putInt("htu_2", 18).putInt("htl_2", 240).putString("htype_2", "shift")
-                .putInt("ht_2_2026-12-01", 180).putInt("wlh_2", 40).putInt("hp2", 1).commit();
+                .putInt("ht_2_2026-12-01", 180).putInt("hp2", 1).commit();
         a.hidsC = null;
         a.applyBackup(doc);
         assertEquals("two hospitals after the restore", "0,1", a.sp.getString("hids", ""));
@@ -49,7 +49,6 @@ public class StaleHospitalKeyTest {
         assertNull("its target hours", a.sp.getAll().get("htl_2"));
         assertNull("how it pays him", a.sp.getString("htype_2", null));
         assertNull("its target for a period", a.sp.getAll().get("ht_2_2026-12-01"));
-        assertNull("its weekly limit", a.sp.getAll().get("wlh_2"));
         assertNull("and its Beta-1 roster record", a.sp.getAll().get("hp2"));
         assertEquals("and the hospitals the file does name keep theirs", "A", a.sp.getString("h0", ""));
         assertEquals("the app's own setting is untouched", 1, a.sp.getInt("theme", 0));

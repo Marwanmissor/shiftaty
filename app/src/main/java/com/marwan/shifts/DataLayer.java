@@ -660,45 +660,10 @@ abstract class DataLayer extends UiKit {
         int h = parentOf(h0);
         freezeTargets(h);
         int u = unit == 18 || unit == 24 ? unit : UNIT_H;
-        // every record of the hospital, its second track included: the limit is kept in hours per record, so a
-        // track left behind keeps the old unit's hours and its limit silently changes meaning
         SharedPreferences.Editor e = sp.edit();
         for (int id : allHids()) {
             if (parentOf(id) != h) continue;
-            double wl = weekLimitShifts(id);            // read at the old unit, before htu_ is written
             e.putInt("htu_" + id, u);
-            if (wl > 0) e.putInt("wlh_" + id, weekLimitHoursOf(wl, u));
-        }
-        e.apply();
-    }
-    /**
-     * The weekly limit at one hospital, in hours; 0 means none. He types and reads it in shifts, it is kept in
-     * hours so the check runs on the hours worked. A limit saved before Beta 1 is one hours figure for every
-     * hospital, and it still reads as exactly that figure.
-     */
-    int weekLimitHours(int h) {
-        if (sp.contains("wlh_" + h)) return Math.max(0, sp.getInt("wlh_" + h, 0));
-        if (sp.contains("weekLimit")) return Math.max(0, sp.getInt("weekLimit", 0));
-        // a hospital added after the limit was typed takes the same count of shifts at its own unit
-        for (int o : allHids())
-            if (o != h && sp.contains("wlh_" + o)) return weekLimitHoursOf(weekLimitShifts(o), unitOf(h));
-        return 0;
-    }
-    /** The same limit in that hospital's shifts, the only way it is ever shown. */
-    double weekLimitShifts(int h) {
-        return unitsOf(weekLimitHours(h), unitOf(h));
-    }
-    /** A count of shifts as hours at one unit, capped at the hours a week has. */
-    static int weekLimitHoursOf(double shifts, int unit) {
-        return (int) Math.max(0, Math.min(WEEK_HOURS, Math.round(shifts * unit)));
-    }
-    static final int WEEK_HOURS = 168;
-    /** Saves the limit he typed, in shifts, as each hospital's hours at that hospital's own unit; 0 clears it. */
-    void setWeekLimit(double shifts) {
-        SharedPreferences.Editor e = sp.edit().remove("weekLimit");
-        for (int h : allHids()) {
-            if (shifts > 0) e.putInt("wlh_" + h, weekLimitHoursOf(shifts, unitOf(h)));
-            else e.remove("wlh_" + h);
         }
         e.apply();
     }

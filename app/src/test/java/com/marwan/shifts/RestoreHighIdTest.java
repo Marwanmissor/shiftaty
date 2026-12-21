@@ -24,7 +24,7 @@ public class RestoreHighIdTest {
                 .putString("h10", "Ten").putString("he10", "Ten Hospital")
                 .putInt("htu_10", 12).putInt("htl_10", 192).putString("htype_10", "shift")
                 .putString("h11", "Eleven").putInt("htu_11", 24).putInt("hp11", 1)
-                .putString("h35", "Last").putString("he35", "Last Hospital").putInt("wlh_35", 40)
+                .putString("h35", "Last").putString("he35", "Last Hospital")
                 .putInt("theme", 1).commit();
         a.hidsC = null;
         JSONObject doc = new JSONObject(ExportLayer.backupJson(org.robolectric.RuntimeEnvironment.getApplication()))
@@ -36,7 +36,6 @@ public class RestoreHighIdTest {
         assertEquals("and its unit", 12, a.sp.getInt("htu_10", 0));
         assertEquals("and its target", 192, a.sp.getInt("htl_10", 0));
         assertEquals("record 11 keeps its unit", 24, a.sp.getInt("htu_11", 0));
-        assertEquals("record 35 keeps its weekly limit", 40, a.sp.getInt("wlh_35", 0));
         assertEquals("and the app's own setting is untouched", 1, a.sp.getInt("theme", 0));
     }
 }

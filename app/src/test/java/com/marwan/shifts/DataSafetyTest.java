@@ -85,13 +85,10 @@ public class DataSafetyTest {
         MainActivity a = Beta1CountingTest.install("0,1");
         a.sp.edit().putInt("htu_0", 12).putInt("htl_0", 204)
                 .putInt("htu_1", 24).putInt("htl_1", 216)
-                .putInt("weekLimit", 60)
                 .putString("rate", "100").putString("rate_1", "20").remove("rateMode").commit();
         a.migrateRates();
         assertEquals("204 hours at 12 is 17 shifts", TargetCount.of(17, 1), a.target(0));
         assertEquals("216 hours at 24 is 9 shifts", TargetCount.of(9, 1), a.target(1));
-        assertEquals("the weekly limit keeps its 60 hours at both", 60, a.weekLimitHours(0));
-        assertEquals(60, a.weekLimitHours(1));
         // money: 36 hours at 100 an hour was 3600; 48 hours at 20 an hour was 960
         assertEquals(3600, a.ex.pay(36, 0), 1e-9);
         assertEquals(960, a.ex.pay(48, 1), 1e-9);
