@@ -511,7 +511,11 @@ abstract class DialogLayer extends ExportLayer {
             tr.setPadding(0, dp(si == 0 ? 14 : 8), 0, 0);
             TextView tt;
             if (si == 0 && !off(s0[0])) {
-                String times = "‪" + TodayScreen.hhmm(ShiftStore.START_MIN[s0[0]]) + " – " + TodayScreen.hhmm(ShiftStore.END_MIN[s0[0]]) + "‬";
+                // X and the combos end on the clock at their own start, so the row read "08:00 – 08:00": the
+                // same plus-one the Today screen and the Settings roster row carry says it runs into tomorrow
+                String plus = TodayScreen.crossesMidnight(s0[0])
+                        ? " " + (Loc.rtl ? "+" + MainActivity.ar(1) : "+1") : "";
+                String times = "‪" + TodayScreen.hhmm(ShiftStore.START_MIN[s0[0]]) + " – " + TodayScreen.hhmm(ShiftStore.END_MIN[s0[0]]) + plus + "‬";
                 tt = tv(Loc.s(R.string.day_time) + times, T_SMALL, sk().txt, true);
             } else {
                 tt = tv("● " + (off(s0[0]) ? KIND_NAME[s0[0]] : KIND_NAME[s0[0]] + " (" + ar(KIND_HOURS[s0[0]]) + Loc.s(R.string.s30) + hospName(s0[1])), si == 0 ? T_SMALL : 14, scText(s0), true);
