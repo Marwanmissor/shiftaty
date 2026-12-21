@@ -465,6 +465,8 @@
   <string name="day_many">"days"</string>
   <string name="cmp_top_val">"%1$s (%2$s)"</string>
   <string name="cmp_leave_val">"leave %1$s • absent %2$s"</string>
+  <string name="cmp_cycle_prev">"Shifts the previous cycle"</string>
+  <string name="cmp_cycle_prev2">"Shifts the cycle before it"</string>
   <string name="cmp_prev_val">"(previous: leave %1$s • absent %2$s)"</string>
   <string name="sb_build">"build %1$s"</string>
   <string name="roster_start">"Starts"</string>

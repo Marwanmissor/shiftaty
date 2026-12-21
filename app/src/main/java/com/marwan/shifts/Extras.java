@@ -1099,7 +1099,10 @@ class Extras {
         // leave day raises that tally (it counts one shift of the target it covers), so a cycle that was nothing but
         // leave counted as a cycle with shifts and then printed no hospital under the caption: a heading with no
         // figure, and an average pulled down by days he did not work anywhere
-        for (St x : new St[]{s, pv, p2}) {
+        St[] three = {s, pv, p2};
+        int only = -1;   // which cycle the figures come from when just one of them carries shifts
+        for (int i = 0; i < three.length; i++) {
+            St x = three[i];
             double at = 0;
             for (int h : a.hospitals()) {
                 at += x.hcnt[h];
@@ -1107,6 +1110,7 @@ class Extras {
             }
             if (at <= 0) continue;
             n++;
+            only = i;
             // every record, tracks included: a.hids() is every record in the roster, a track among them, and the
             // line below is one per place and adds its track's own total once - so this fills the array the line
             // reads, and the place's figure is the hospital's own plus its track's, counted once
@@ -1125,7 +1129,17 @@ class Extras {
         // average to speak of, and calling four shifts "an average" is a promise the number does not keep
         // Arabic wants the dual at two: «متوسط على مدى دورتين», not «٢ دورات»
         // the caption goes with the figures under it: with no cycle carrying a shift there is no number to head
-        if (n > 0) c.addView(a.tv(n > 2 ? Loc.f(R.string.s303, MainActivity.ar(n)) : n == 2 ? Loc.s(R.string.s304) : Loc.s(R.string.s302), 12, sk().muted, false));
+        // the caption names the cycle the figures come from. At the start of a new cycle this one has no shifts and
+        // the previous one does, so the count was one and the previous cycle's figures printed as "this cycle" for
+        // the first days of every cycle
+        if (n > 0) {
+            String cap = n > 2 ? Loc.f(R.string.s303, MainActivity.ar(n))
+                    : n == 2 ? Loc.s(R.string.s304)
+                    : only == 0 ? Loc.s(R.string.s302)
+                    : only == 1 ? Loc.s(R.string.cmp_cycle_prev)
+                    : Loc.s(R.string.cmp_cycle_prev2);
+            c.addView(a.tv(cap, 12, sk().muted, false));
+        }
         for (int h : a.hospitals()) {
             // a place counts its tracks: the loop above fills a record's own count, and a hospital's figure is that
             // plus every track under it, or a hospital with a second track showed only part of its shifts

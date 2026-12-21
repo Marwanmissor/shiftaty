@@ -465,6 +465,8 @@
   <string name="day_many">"يوم"</string>
   <string name="cmp_top_val">"%1$s (%2$s)"</string>
   <string name="cmp_leave_val">"إجازة %1$s • غياب %2$s"</string>
+  <string name="cmp_cycle_prev">"شيفتات الدورة اللي فاتت"</string>
+  <string name="cmp_cycle_prev2">"شيفتات الدورة اللي قبلها"</string>
   <string name="cmp_prev_val">"(اللي فات: إجازة %1$s • غياب %2$s)"</string>
   <string name="sb_build">"بناء %1$s"</string>
   <string name="roster_start">"تبدأ"</string>

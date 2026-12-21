@@ -226,7 +226,10 @@ class SetupScreen extends Screen {
 
         body.addView(a.label(Loc.s(R.string.start_target)));
         TargetCount t0 = hid >= 0 ? a.target(hid) : TargetCount.NONE;
-        final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
+        // the target can be a half shift (8.5), and TargetCount.parse below reads one: this box has to offer the
+        // decimal key, as the same box does in Settings and in the day sheet. It was the one place that refused it,
+        // and it is the place a new man meets first
+        final EditText tgt = a.fieldFrac(t0.isSet() ? DataLayer.numLoc(t0.value()) : "");
         tgt.setHint(Loc.s(R.string.setup_target_hint));
         tgt.setHintTextColor(sk().muted);
         body.addView(tgt, a.gap());
@@ -258,7 +261,7 @@ class SetupScreen extends Screen {
     }
 
     // what step one is holding while the footer's Next is tapped
-    private EditText pendingAr, pendingEn, pendingTgt;
+    EditText pendingAr, pendingEn, pendingTgt;   // the sheet's fields, read by the sweep test
     private int[] pendingColour, pendingUnit;
 
     /** Writes the hospital through the app's own setters. False when the screen has to stay and say why. */
