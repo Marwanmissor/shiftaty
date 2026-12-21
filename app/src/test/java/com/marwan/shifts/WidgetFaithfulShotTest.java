@@ -44,7 +44,31 @@ public class WidgetFaithfulShotTest {
         o.close();
     }
 
+    /** The face the app's own screens use. RemoteViews carries no typeface, so a launcher draws the system default. */
+    static void typeface(View v) {
+        if (v instanceof android.widget.TextView) {
+            android.widget.TextView tv = (android.widget.TextView) v;
+            tv.setTypeface(Fonts.ui(tv.getTypeface() != null && tv.getTypeface().isBold()));
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) typeface(g.getChildAt(i));
+        }
+    }
+
     @Test public void miniAr() throws Exception { shoot("ar", R.layout.widget_xs, 150, 70, "faithful-xs-ar"); }
 
     @Test public void miniEn() throws Exception { shoot("en", R.layout.widget_xs, 150, 70, "faithful-xs-en"); }
+
+    @Test public void smallAr() throws Exception { shoot("ar", R.layout.widget, 320, 130, "faithful-s-ar"); }
+
+    @Test public void smallEn() throws Exception { shoot("en", R.layout.widget, 320, 130, "faithful-s-en"); }
+
+    @Test public void midAr() throws Exception { shoot("ar", R.layout.widget_m, 320, 180, "faithful-m-ar"); }
+
+    @Test public void midEn() throws Exception { shoot("en", R.layout.widget_m, 320, 180, "faithful-m-en"); }
+
+    @Test public void largeAr() throws Exception { shoot("ar", R.layout.widget_l, 320, 250, "faithful-l-ar"); }
+
+    @Test public void largeEn() throws Exception { shoot("en", R.layout.widget_l, 320, 250, "faithful-l-en"); }
 }
