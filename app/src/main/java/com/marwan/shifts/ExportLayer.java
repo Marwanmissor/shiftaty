@@ -716,7 +716,9 @@ abstract class ExportLayer extends DataLayer {
                     // A day value is a list of shifts, each two or more digits with its own optional nap token:
                     // "10n1,00" is a night with a nap plus a second shift. The pattern before this one allowed a
                     // single token at the very end, so it dropped every day that held two shifts and a nap.
-                    if (k.matches("[dr]_.*") && !v.matches("[0-9][0-9a-z][0-9]*(n[0-9]+)?(,[0-9][0-9a-z][0-9]*(n[0-9]+)?)*")) continue;
+                    // the leave make-up flag rides at the end of a shift ("0016x", "10n1x"), and this pattern left
+                    // it out, so a restore dropped every deducted-leave day as if the file were corrupt
+                    if (k.matches("[dr]_.*") && !v.matches("[0-9][0-9a-z][0-9]*(n[0-9]+)?x?(,[0-9][0-9a-z][0-9]*(n[0-9]+)?x?)*")) continue;
                     if (k.equals("hids") && !v.matches("[0-9a-z](,[0-9a-z])*")) continue;
                     if (k.equals("lang") && !v.matches("device|ar|en")) continue;
                     if ((k.startsWith("hs_") || k.startsWith("hsl_")) && !TargetCount.validStore(v)) continue;
