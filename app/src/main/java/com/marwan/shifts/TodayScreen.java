@@ -232,7 +232,9 @@ class TodayScreen extends Screen {
     LinearLayout clockRow(int[] s) {
         LinearLayout times = new LinearLayout(a);
         times.setOrientation(LinearLayout.HORIZONTAL);
-        times.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        // the range is laid out in the reading direction, so the eye meets the start first: forced LTR, Arabic read
+        // «٢٠:٠٠ – ٠٨:٠٠» and the shift looked like it ended before it began. Each time keeps its own LTR run
+        times.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         times.setGravity(Gravity.CENTER_VERTICAL);
         times.addView(clock(a, hhmm(ShiftStore.START_MIN[s[0]])));
         times.addView(clock(a, "–"));

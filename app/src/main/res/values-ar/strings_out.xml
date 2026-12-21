@@ -14,4 +14,5 @@
   <string name="export_share">"شارك"</string>
   <string name="setup_target_hint">"كام شيفت في الشهر؟ مثلًا ١٧"</string>
   <string name="setup_month_needed">"علّم شيفت واحد على الأقل في الشهر الأول: التطبيق بيفتح على الشهر ده، ومينفعش يبقى فاضي"</string>
+  <string name="nav_today">"اليوم"</string>
 </resources>

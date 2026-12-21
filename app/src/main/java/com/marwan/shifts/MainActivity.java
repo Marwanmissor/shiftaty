@@ -562,7 +562,7 @@ public class MainActivity extends DialogLayer {
 
     // ---------- settings, language, layout ----------
     String[] tabLabels() {
-        return new String[]{Loc.s(R.string.k53), Loc.s(R.string.k2), Loc.s(R.string.k66), Loc.s(R.string.k67)};
+        return new String[]{Loc.s(R.string.nav_today), Loc.s(R.string.k2), Loc.s(R.string.k66), Loc.s(R.string.k67)};
     }
 
     void openSettings() {

@@ -700,6 +700,15 @@ class SettingsScreen {
         a.render();
     }
 
+    /** A colour tile: the same corner every control in this language uses, never a circle. */
+    GradientDrawable tile() {
+        GradientDrawable g = new GradientDrawable();
+        // 6dp on a 22dp tile: the corner is visibly square on a swatch, and the ring sits inside it. A control's own
+        // 14dp would round a tile this small into the circle the decision rules out
+        g.setCornerRadius(dp(6));
+        return g;
+    }
+
     android.app.AlertDialog editHospital(final int hid) {
         sel = hid;                       // the card stays on the hospital that was just made or tapped
         LinearLayout box = a.dialogBox();
@@ -777,8 +786,7 @@ class SettingsScreen {
                                 MainActivity.matte(MainActivity.PALETTE[q]) == MainActivity.matte(colour)));
                         continue;
                     }
-                    GradientDrawable g2 = new GradientDrawable();
-                    g2.setShape(GradientDrawable.OVAL);
+                    GradientDrawable g2 = tile();
                     g2.setColor(MainActivity.PALETTE[q]);
                     if (MainActivity.matte(MainActivity.PALETTE[q]) == MainActivity.matte(colour)) g2.setStroke(dp(2), sk().acc);
                     dots[q].setBackground(g2);
@@ -800,6 +808,8 @@ class SettingsScreen {
         // the field says what to type: an empty grey box left him guessing. A short hint, so it cannot be cut at the
         // field's edge in either language, and the digits sit in the line by the same rule as every other number
         tgt.setHint(Loc.s(R.string.setup_target_hint));
+        tgt.setHintTextColor(sk().muted);
+        tgt.setTextColor(sk().txt);
         box.addView(tgt, a.gap());
         // two work tracks: the switch adds the second record, or moves its shifts back after asking first
         box.addView(a.tv(Loc.s(R.string.track_two_tracks), UiKit.T_SMALL, sk().txt, true));
