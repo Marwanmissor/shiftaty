@@ -63,18 +63,22 @@ public class QuickEntryShotTest {
     static void run(String lang, int theme) throws Exception {
         MainActivity a = ShotTest.open(lang, theme, true);
         UiKit.applyTheme(a, theme);
-        a.sp.edit().putInt("htu_0", 12).putInt("htu_1", 12).putInt("lasthosp", 1).commit();
+        // four hospitals, which is the row that used to run off the sheet
+        a.sp.edit().putString("hids", "0,1,2,3").putString("h3", lang.equals("ar") ? "مستشفى الحياة" : "El Hayat Hospital")
+                .putInt("htu_0", 12).putInt("htu_1", 12).putInt("htu_2", 12).putInt("htu_3", 12)
+                .putInt("lasthosp", 1).commit();
         a.hidsC = null;
         Calendar d = (Calendar) a.periodStart().clone();
         a.quickEntry(d);
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         String tag = lang + (theme == UiKit.THEME_DARK ? "-dark" : "-light");
+        // as it opens: nothing chosen, so Save must look like it does nothing
+        shot(last(), "quick-" + tag);
         AlertDialog dlg = last();
-        // one code chosen, so the sheet shows what a chosen code looks like with its hospitals
         View pick = find(dlg.getWindow().getDecorView(), a.KIND_NAME[1]);
         if (pick != null) pick.performClick();
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-        shot(last(), "quick-" + tag);
+        shot(last(), "quick-chosen-" + tag);
     }
 
     @Test public void arabicLight() throws Exception { run("ar", UiKit.THEME_LIGHT); }

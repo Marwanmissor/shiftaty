@@ -154,21 +154,29 @@ abstract class DialogLayer extends ExportLayer {
         hd.addView(close);
         box.addView(hd, new LinearLayout.LayoutParams(-1, -2));
 
-        // the hospital, as the same chips the full sheet uses; Off has no hospital, so it is not asked for
-        if (state[0] >= 0 && !off(state[0])) {
-            List<Integer> hs = hospitals();
+        // the hospitals, as the full sheet's chips, in a row that scrolls inside the sheet: four hospitals cannot
+        // share the width without one of them running off the screen, and a chip cut at the sheet's own edge shows
+        // there is more without hiding the one he picked
+        List<Integer> hs = hospitals();
+        if (!hs.isEmpty()) {
+            android.widget.HorizontalScrollView sc = new android.widget.HorizontalScrollView(this);
+            sc.setHorizontalScrollBarEnabled(false);
             LinearLayout hr = new LinearLayout(this);
             hr.setPadding(0, dp(10), 0, 0);
+            final TextView[] chosen = new TextView[1];
             for (int i = 0; i < hs.size(); i++) {
                 final int fi = hs.get(i);
                 TextView p = sheetChip("\u25cf " + hospName(fi), parentOf(state[1]) == fi, hospColor(fi));
                 p.setTextSize(T_MICRO);
                 p.setOnClickListener(v -> { state[1] = fi; buildQuick(box, d, k, dlg, state); });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
                 lp.setMargins(dp(4), 0, dp(4), 0);
                 hr.addView(p, lp);
+                if (parentOf(state[1]) == fi) chosen[0] = p;
             }
-            box.addView(hr);
+            sc.addView(hr, new android.widget.FrameLayout.LayoutParams(-2, -2));
+            box.addView(sc, new LinearLayout.LayoutParams(-1, -2));
+            sc.post(() -> { if (chosen[0] != null) sc.smoothScrollTo(Math.max(0, chosen[0].getLeft() - dp(8)), 0); });
         }
 
         // the eight codes as large buttons in their own colours: one tap chooses, the second tap on it clears
