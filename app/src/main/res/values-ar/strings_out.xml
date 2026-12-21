@@ -5,4 +5,5 @@
   <string name="export_roster">"الروستر"</string>
   <string name="export_hospitals">"المستشفيات اللي هتتصدر"</string>
   <string name="export_pick_hint">"دوس على المستشفى تشيلها أو ترجّعها"</string>
+  <string name="export_none">"مفيش مستشفى متعلّم عليه، فمفيش حاجة تتصدّر."</string>
 </resources>

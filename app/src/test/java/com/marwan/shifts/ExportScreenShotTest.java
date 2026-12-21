@@ -63,6 +63,24 @@ public class ExportScreenShotTest {
         shot(last(), "export-screen-" + tag);
     }
 
+    /** Two rosters with different hospitals, the sheet on each: the names, the ticks and the preview follow. */
+    @Test public void twoRostersArabic() throws Exception {
+        MainActivity a = ExportRosterSwitchTest.twoRosters();
+        UiKit.applyTheme(a, UiKit.THEME_LIGHT);
+        a.expRoster = 1;
+        a.resetPick();
+        a.exportDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        shot(last(), "export-roster1-ar-light");
+        // the switch, from inside the sheet
+        a.expRoster = 2;
+        a.resetPick();
+        a.expPick.remove(Integer.valueOf(3));
+        a.exportDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        shot(last(), "export-roster2-ar-light");
+    }
+
     @Test public void arabicLight() throws Exception { run("ar", UiKit.THEME_LIGHT); }
     @Test public void englishLight() throws Exception { run("en", UiKit.THEME_LIGHT); }
 }

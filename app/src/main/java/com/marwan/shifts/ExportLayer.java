@@ -74,7 +74,9 @@ abstract class ExportLayer extends DataLayer {
 
     void drawRoster(android.graphics.Canvas cv, float W, float H, boolean cards) {
         // the file is the selection he made in the export sheet, never the whole app
-        java.util.Set<Integer> only = expRoster >= 0 && !expPick.isEmpty() ? expPick : null;
+        // once the sheet has been opened the selection decides, even when it is empty: an empty pick used to fall
+        // back to the whole app, which would print hospitals from every roster he never ticked
+        java.util.Set<Integer> only = expRoster >= 0 ? expPick : null;
         RosterPaint.page(cv, W, H, RosterPaint.of((MainActivity) this, only), cards);
     }
 
@@ -193,16 +195,31 @@ abstract class ExportLayer extends DataLayer {
         TextView hint = tv(Loc.s(com.marwan.shifts.R.string.export_pick_hint), T_MICRO, sk().muted, false);
         hint.setPadding(0, dp(2), 0, dp(2));
         box.addView(hint);
+        // the preview: the page drawn by the same code that makes the file, at its own A4 landscape size, scaled to
+        // the sheet. It follows the roster and the ticks because it is rebuilt with them, and there is no second
+        // drawing path that could disagree with what PDF and PNG produce
+        android.widget.ImageView pv = new android.widget.ImageView(this);
+        android.graphics.Bitmap page = android.graphics.Bitmap.createBitmap(842, 595, android.graphics.Bitmap.Config.ARGB_8888);
+        RosterPaint.page(new android.graphics.Canvas(page), 842, 595,
+                RosterPaint.of((MainActivity) this, expPick), true);
+        int pw = (int) (getResources().getDisplayMetrics().widthPixels * 0.86f);
+        int ph = Math.max(1, pw * 595 / 842);
+        pv.setImageBitmap(android.graphics.Bitmap.createScaledBitmap(page, pw, ph, true));
+        pv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, ph);
+        plp.topMargin = dp(10);
+        box.addView(pv, plp);
+
         // one action family: PDF is the single primary in the app's accent, PNG and the text share are secondary
         TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 16, btnInk(sk().acc), true);
         a.setGravity(Gravity.CENTER); a.setBackground(btn(sk().acc)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2); al.topMargin = dp(12);
-        a.setOnClickListener(v -> { dlg.dismiss(); doExport(true); });
+        a.setOnClickListener(v -> { if (expPick.isEmpty()) { Toast.makeText(this, Loc.s(com.marwan.shifts.R.string.export_none), Toast.LENGTH_LONG).show(); return; } dlg.dismiss(); doExport(true); });
         box.addView(a, al);
         TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 16, sk().txt, false);
         b.setGravity(Gravity.CENTER); b.setBackground(outline()); b.setPadding(dp(8), dp(12), dp(8), dp(12));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
-        b.setOnClickListener(v -> { dlg.dismiss(); doExport(false); });
+        b.setOnClickListener(v -> { if (expPick.isEmpty()) { Toast.makeText(this, Loc.s(com.marwan.shifts.R.string.export_none), Toast.LENGTH_LONG).show(); return; } dlg.dismiss(); doExport(false); });
         box.addView(b, bl);
         TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 16, sk().txt, false);
         c.setGravity(Gravity.CENTER); c.setBackground(outline()); c.setPadding(dp(8), dp(12), dp(8), dp(12));

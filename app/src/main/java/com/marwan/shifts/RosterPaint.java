@@ -101,8 +101,12 @@ final class RosterPaint {
         while (m.days.size() < 35 || m.days.size() % 7 != 0) m.days.add(new Day());
         for (int h = 0; h < DataLayer.MAX_IDS; h++) { m.hospName[h] = a.hospName(h); m.hospColor[h] = a.hospColor(h); m.hospShort[h] = a.hospNameShort(h); }
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
-        for (int h : a.hospitals()) {
-            if (only != null && !only.contains(Integer.valueOf(h))) continue;
+        // the cards are the ticked hospitals, in hospital order: taking them from the roster on screen printed the
+        // active roster's cards even when the export was for another roster
+        java.util.List<Integer> cardHospitals = new java.util.ArrayList<>();
+        if (only != null) { for (int h : only) cardHospitals.add(h); java.util.Collections.sort(cardHospitals); }
+        else cardHospitals.addAll(a.hospitals());
+        for (int h : cardHospitals) {
             Card cd = new Card();
             cd.name = a.nameBesideTag(h);
             cd.type = a.typeTag(h);
