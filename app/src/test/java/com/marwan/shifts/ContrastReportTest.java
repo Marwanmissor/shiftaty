@@ -39,15 +39,15 @@ public class ContrastReportTest {
         for (int t = 0; t < UiKit.themeCount(); t++) {
             UiKit.applyTheme(c, t);
             String where = "theme " + t;
-            assertTrue(where + " text on background " + fmt(ratio(UiKit.TXT, UiKit.BG)), ratio(UiKit.TXT, UiKit.BG) >= 4.5);
-            assertTrue(where + " muted text " + fmt(ratio(UiKit.MUTED, UiKit.BG)), ratio(UiKit.MUTED, UiKit.BG) >= 4.5);
-            assertTrue(where + " muted on card " + fmt(ratio(UiKit.MUTED, UiKit.CARD)), ratio(UiKit.MUTED, UiKit.CARD) >= 4.5);
-            assertTrue(where + " amber as text " + fmt(ratio(UiKit.AMBER_TXT, UiKit.BG)), ratio(UiKit.AMBER_TXT, UiKit.BG) >= 4.5);
-            assertTrue(where + " green as text " + fmt(ratio(UiKit.GREEN_TXT, UiKit.BG)), ratio(UiKit.GREEN_TXT, UiKit.BG) >= 4.5);
-            assertTrue(where + " accent as text " + fmt(ratio(UiKit.ACC_TXT, UiKit.BG)), ratio(UiKit.ACC_TXT, UiKit.BG) >= 4.5);
+            assertTrue(where + " text on background " + fmt(ratio(UiKit.skin().txt, UiKit.skin().bg)), ratio(UiKit.skin().txt, UiKit.skin().bg) >= 4.5);
+            assertTrue(where + " muted text " + fmt(ratio(UiKit.skin().muted, UiKit.skin().bg)), ratio(UiKit.skin().muted, UiKit.skin().bg) >= 4.5);
+            assertTrue(where + " muted on card " + fmt(ratio(UiKit.skin().muted, UiKit.skin().card)), ratio(UiKit.skin().muted, UiKit.skin().card) >= 4.5);
+            assertTrue(where + " amber as text " + fmt(ratio(UiKit.skin().amberTxt, UiKit.skin().bg)), ratio(UiKit.skin().amberTxt, UiKit.skin().bg) >= 4.5);
+            assertTrue(where + " green as text " + fmt(ratio(UiKit.skin().greenTxt, UiKit.skin().bg)), ratio(UiKit.skin().greenTxt, UiKit.skin().bg) >= 4.5);
+            assertTrue(where + " accent as text " + fmt(ratio(UiKit.skin().accTxt, UiKit.skin().bg)), ratio(UiKit.skin().accTxt, UiKit.skin().bg) >= 4.5);
             // the label on an accent chip is the theme's own choice of ink; it is measured and reported, not forced
-            assertTrue(where + " ink on the accent " + fmt(ratio(UiKit.ON_ACC, UiKit.ACC)), ratio(UiKit.ON_ACC, UiKit.ACC) >= 3.0);
-            assertTrue(where + " accent ink " + fmt(ratio(UiKit.ACC_INK, UiKit.BG)), ratio(UiKit.ACC_INK, UiKit.BG) >= 4.5);
+            assertTrue(where + " ink on the accent " + fmt(ratio(UiKit.skin().onAcc, UiKit.skin().acc)), ratio(UiKit.skin().onAcc, UiKit.skin().acc) >= 3.0);
+            assertTrue(where + " accent ink " + fmt(ratio(UiKit.skin().accInk, UiKit.skin().bg)), ratio(UiKit.skin().accInk, UiKit.skin().bg) >= 4.5);
         }
     }
 
@@ -59,20 +59,20 @@ public class ContrastReportTest {
             UiKit.applyTheme(c, t);
             StringBuilder b = new StringBuilder();
             b.append("T").append(t).append(UiKit.LIGHT ? " light" : " dark");
-            b.append(" txt/bg=").append(fmt(ratio(UiKit.TXT, UiKit.BG)));
-            b.append(" txt/card=").append(fmt(ratio(UiKit.TXT, UiKit.CARD)));
-            b.append(" muted/bg=").append(fmt(ratio(UiKit.MUTED, UiKit.BG)));
-            b.append(" muted/card=").append(fmt(ratio(UiKit.MUTED, UiKit.CARD)));
-            b.append(" acc/bg=").append(fmt(ratio(UiKit.ACC, UiKit.BG)));
-            b.append(" onAcc/acc=").append(fmt(ratio(UiKit.ON_ACC, UiKit.ACC)));
-            b.append(" accInk/bg=").append(fmt(ratio(UiKit.ACC_INK, UiKit.BG)));
-            b.append(" ink2/bg=").append(fmt(ratio(UiKit.INK2, UiKit.BG)));
-            b.append(" amberTxt/bg=").append(fmt(ratio(UiKit.AMBER_TXT, UiKit.BG)));
-            b.append(" greenTxt/bg=").append(fmt(ratio(UiKit.GREEN_TXT, UiKit.BG)));
-            b.append(" accTxt/bg=").append(fmt(ratio(UiKit.ACC_TXT, UiKit.BG)));
-            b.append(" green/bg=").append(fmt(ratio(UiKit.GREEN, UiKit.BG)));
-            b.append(" amber/bg=").append(fmt(ratio(UiKit.AMBER, UiKit.BG)));
-            b.append(" muted=").append(hex(UiKit.MUTED)).append(" bg=").append(hex(UiKit.BG));
+            b.append(" txt/bg=").append(fmt(ratio(UiKit.skin().txt, UiKit.skin().bg)));
+            b.append(" txt/card=").append(fmt(ratio(UiKit.skin().txt, UiKit.skin().card)));
+            b.append(" muted/bg=").append(fmt(ratio(UiKit.skin().muted, UiKit.skin().bg)));
+            b.append(" muted/card=").append(fmt(ratio(UiKit.skin().muted, UiKit.skin().card)));
+            b.append(" acc/bg=").append(fmt(ratio(UiKit.skin().acc, UiKit.skin().bg)));
+            b.append(" onAcc/acc=").append(fmt(ratio(UiKit.skin().onAcc, UiKit.skin().acc)));
+            b.append(" accInk/bg=").append(fmt(ratio(UiKit.skin().accInk, UiKit.skin().bg)));
+            b.append(" ink2/bg=").append(fmt(ratio(UiKit.skin().ink2, UiKit.skin().bg)));
+            b.append(" amberTxt/bg=").append(fmt(ratio(UiKit.skin().amberTxt, UiKit.skin().bg)));
+            b.append(" greenTxt/bg=").append(fmt(ratio(UiKit.skin().greenTxt, UiKit.skin().bg)));
+            b.append(" accTxt/bg=").append(fmt(ratio(UiKit.skin().accTxt, UiKit.skin().bg)));
+            b.append(" green/bg=").append(fmt(ratio(UiKit.skin().green, UiKit.skin().bg)));
+            b.append(" amber/bg=").append(fmt(ratio(UiKit.skin().amber, UiKit.skin().bg)));
+            b.append(" muted=").append(hex(UiKit.skin().muted)).append(" bg=").append(hex(UiKit.skin().bg));
             System.out.println(b);
         }
     }

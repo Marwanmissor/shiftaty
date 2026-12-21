@@ -41,16 +41,16 @@ public class ThemeGoldenTest {
         StringBuilder b = new StringBuilder();
         b.append("theme=").append(id).append(" resolved=").append(UiKit.CUR);
         // the palette, in the order every theme row is written in
-        hex(b, "bg", UiKit.BG); hex(b, "card", UiKit.CARD); hex(b, "cyan", UiKit.CYAN);
-        hex(b, "mag", UiKit.MAG); hex(b, "aur3", UiKit.AUR3); hex(b, "txt", UiKit.TXT);
-        hex(b, "muted", UiKit.MUTED); hex(b, "line", UiKit.LINE); hex(b, "frost", UiKit.FROST);
-        hex(b, "deep", UiKit.DEEP); hex(b, "hdr", UiKit.HDR); hex(b, "green", UiKit.GREEN);
-        hex(b, "amber", UiKit.AMBER);
+        hex(b, "bg", s.bg); hex(b, "card", s.card); hex(b, "cyan", s.cyan);
+        hex(b, "mag", s.mag); hex(b, "aur3", s.aur3); hex(b, "txt", s.txt);
+        hex(b, "muted", s.muted); hex(b, "line", s.line); hex(b, "frost", s.frost);
+        hex(b, "deep", s.deep); hex(b, "hdr", s.hdr); hex(b, "green", s.green);
+        hex(b, "amber", s.amber);
         // the inks that are derived from it, and the accent set the settings board draws with
-        hex(b, "amberTxt", UiKit.AMBER_TXT); hex(b, "greenTxt", UiKit.GREEN_TXT);
-        hex(b, "accTxt", UiKit.ACC_TXT); hex(b, "acc", UiKit.ACC); hex(b, "accSoft", UiKit.ACC_SOFT);
-        hex(b, "accInk", UiKit.ACC_INK); hex(b, "onAcc", UiKit.ON_ACC);
-        hex(b, "s2", UiKit.S2); hex(b, "ink2", UiKit.INK2);
+        hex(b, "amberTxt", s.amberTxt); hex(b, "greenTxt", s.greenTxt);
+        hex(b, "accTxt", s.accTxt); hex(b, "acc", s.acc); hex(b, "accSoft", s.accSoft);
+        hex(b, "accInk", s.accInk); hex(b, "onAcc", s.onAcc);
+        hex(b, "s2", s.s2); hex(b, "ink2", s.ink2);
         // the five status colours, as drawn
         for (int i = 0; i < UiKit.ST_COL.length; i++) hex(b, "st" + i, UiKit.ST_COL[i]);
         // the two widget inks
@@ -80,39 +80,11 @@ public class ThemeGoldenTest {
         b.append(' ').append(name).append('=').append(String.format("%08X", c));
     }
 
-    /** The skin and the statics are two views of one theme: if they ever disagree, a screen draws something else. */
-    static void assertSkinMatchesStatics(int id) {
+    /** The skin is the only source now: the dump is taken from it, so a token that moves shows here first. */
+    static void assertSkinIsWhole(int id) {
         UiKit.Skin s = UiKit.skin();
-        assertEquals("skin bg, theme " + id, UiKit.BG, s.bg);
-        assertEquals("skin card, theme " + id, UiKit.CARD, s.card);
-        assertEquals("skin cyan, theme " + id, UiKit.CYAN, s.cyan);
-        assertEquals("skin mag, theme " + id, UiKit.MAG, s.mag);
-        assertEquals("skin aur3, theme " + id, UiKit.AUR3, s.aur3);
-        assertEquals("skin txt, theme " + id, UiKit.TXT, s.txt);
-        assertEquals("skin muted, theme " + id, UiKit.MUTED, s.muted);
-        assertEquals("skin line, theme " + id, UiKit.LINE, s.line);
-        assertEquals("skin frost, theme " + id, UiKit.FROST, s.frost);
-        assertEquals("skin deep, theme " + id, UiKit.DEEP, s.deep);
-        assertEquals("skin hdr, theme " + id, UiKit.HDR, s.hdr);
-        assertEquals("skin green, theme " + id, UiKit.GREEN, s.green);
-        assertEquals("skin amber, theme " + id, UiKit.AMBER, s.amber);
-        assertEquals("skin amberTxt, theme " + id, UiKit.AMBER_TXT, s.amberTxt);
-        assertEquals("skin greenTxt, theme " + id, UiKit.GREEN_TXT, s.greenTxt);
-        assertEquals("skin accTxt, theme " + id, UiKit.ACC_TXT, s.accTxt);
-        assertEquals("skin acc, theme " + id, UiKit.ACC, s.acc);
-        assertEquals("skin accSoft, theme " + id, UiKit.ACC_SOFT, s.accSoft);
-        assertEquals("skin accInk, theme " + id, UiKit.ACC_INK, s.accInk);
-        assertEquals("skin onAcc, theme " + id, UiKit.ON_ACC, s.onAcc);
-        assertEquals("skin s2, theme " + id, UiKit.S2, s.s2);
-        assertEquals("skin ink2, theme " + id, UiKit.INK2, s.ink2);
-        assertEquals("skin light, theme " + id, UiKit.LIGHT, s.light);
-        assertEquals("skin amoled, theme " + id, UiKit.AMOLED, s.amoled);
-        assertEquals("skin rtl, theme " + id, UiKit.RTL, s.rtl);
-        assertEquals("skin metrics, theme " + id, UiKit.M, s.m);
-        assertEquals("skin status colours, theme " + id, UiKit.ST_COL.length, s.stCol.length);
-        for (int i = 0; i < UiKit.ST_COL.length; i++)
-            assertEquals("skin status " + i + ", theme " + id, UiKit.ST_COL[i], s.stCol[i]);
-        assertEquals("skin theme id", id, s.theme);
+        assertEquals("the skin was built for this theme", id, s.theme);
+        assertEquals("its palette is the theme's", UiKit.palette(org.robolectric.RuntimeEnvironment.getApplication(), id)[0], s.bg);
     }
 
     static File goldenFile() {
@@ -130,7 +102,7 @@ public class ThemeGoldenTest {
         for (int id : UiKit.CHOICES) {
             assertEquals("a choice is applied as itself, not mapped somewhere else", id, UiKit.resolve(ctx, id));
             String line = dump(ctx, id);
-            assertSkinMatchesStatics(id);
+            assertSkinIsWhole(id);
             all.append(line).append('\n');
         }
         File f = goldenFile();

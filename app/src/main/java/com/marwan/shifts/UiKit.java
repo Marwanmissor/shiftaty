@@ -43,12 +43,6 @@ abstract class UiKit extends Activity {
         return sb.toString();
     }
     /** Board tokens: the second surface, a matte accent, its wash and the ink that reads on it (no neon anywhere). */
-    static int S2 = 0xFF141618, ACC = 0xFF6FA9A1, ACC_SOFT = 0x1F6FA9A1, ACC_INK = 0xFFA6D0C9,
-            INK2 = 0xFFC6CACD, ON_ACC = 0xFF06100E;
-    /** The same colours, moved only as far as they need to read as text on this theme's background. */
-    static int AMBER_TXT = 0xFFFFB020, GREEN_TXT = 0xFF39FF88, ACC_TXT = 0xFF00F0FF;
-    static int BG = 0xFF070B14, CARD = 0xFF0E1626, CYAN = 0xFF00F0FF, MAG = 0xFFFF2BD6, AUR3 = 0xFF7C5CFF,
-            TXT = 0xFFE6F1FF, MUTED = 0xFF7A8BA8, LINE = 0xFF1B2A44, FROST = 0xFFFFFFFF, DEEP = 0xFF0A1220, HDR = 0xFF16233A, GREEN = 0xFF39FF88, AMBER = 0xFFFFB020;
     static boolean LIGHT = false;
     /** The theme on screen: a helper has to tell a direction's night side from one of the old dark rows. */
     static int CUR = 0;
@@ -89,7 +83,7 @@ abstract class UiKit extends Activity {
     static final String[] MONTHS = new String[12];
     static class AuroraView extends View {
         final android.graphics.Paint[] ps = new android.graphics.Paint[3];
-        final int[] cols = {CYAN, MAG, AUR3};
+        final int[] cols = {skin().cyan, skin().mag, skin().aur3};
         float phase = 0f; android.animation.ValueAnimator va; int lastW = 0; long lastDraw = 0;
         float shift = 0f; android.animation.ValueAnimator sa;
         final android.graphics.Paint pb = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -155,7 +149,7 @@ abstract class UiKit extends Activity {
         @Override protected void onDraw(android.graphics.Canvas cv) {
             float d = getResources().getDisplayMetrics().density, cx = getWidth() / 2f, cy = getHeight() / 2f, r = 6.5f * d;
             cv.save(); cv.rotate((1f - prog) * -70f, cx, cy); cv.scale(0.6f + 0.4f * prog, 0.6f + 0.4f * prog, cx, cy);
-            p.setShader(null); p.setColor(TXT); p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setShader(null); p.setColor(skin().txt); p.setStyle(android.graphics.Paint.Style.FILL);
             if (light) {
                 cv.drawCircle(cx, cy, r * 0.62f, p);
                 p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(1.6f * d); p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
@@ -177,7 +171,7 @@ abstract class UiKit extends Activity {
      * comes from its row. Adding a theme is adding one row here and one name in res/array/theme_names, in both
      * languages, and nothing else.
      *
-     * Palette order: BG, CARD, CYAN (primary), MAG (secondary), AUR3, TXT, MUTED, LINE, FROST, DEEP, HDR, GREEN, AMBER.
+     * Palette order: skin().bg, skin().card, skin().cyan (primary), skin().mag (secondary), skin().aur3, skin().txt, skin().muted, skin().line, skin().frost, skin().deep, skin().hdr, skin().green, skin().amber.
      */
     /**
      * The other half of a look: the dimensions. A theme is a palette and a set of measurements and both live in the
@@ -681,7 +675,7 @@ abstract class UiKit extends Activity {
         // the settings board's own tokens, derived from the theme so nothing is hardcoded per screen
         int acc = th.acc != 0 ? th.acc : x[2];
         int accSoft = th.acc != 0 ? th.accSoft : al(th.light ? 0x14 : 0x1C, acc);
-        // ON_ACC is deliberately left as the theme drew it: making it pass on theme 13 turns a white label into a
+        // skin().onAcc is deliberately left as the theme drew it: making it pass on theme 13 turns a white label into a
         // dark one on a coloured chip, which changes the look rather than fixing the reading. That is his call.
         int accInk = readable(th.accInk, x[0], x[5], 4.5);
         int s2 = blend(x[1], x[0], 0.55f);
@@ -693,29 +687,23 @@ abstract class UiKit extends Activity {
     }
 
     /**
-     * The theme on the phone, applied: the skin is built once by skinFor and then mirrored into the fields the
-     * screens read. Nothing here decides a colour of its own - if a token looks wrong, it is wrong in skinFor and
-     * wrong for the widget too, which is the point.
+     * The theme on the phone, applied: the skin is built once by skinFor and handed to everything that draws. Nothing
+     * here decides a colour of its own - if a token looks wrong, it is wrong in skinFor and wrong for the widget too,
+     * which is the point. The type steps and the status colours are still mirrored here for the screens that read
+     * them by name.
      */
     static void applyTheme(Context ctx, int t) {
         t = resolve(ctx, t);
         Skin s = skinFor(ctx, t);
         SKIN = s;
-        BG = s.bg; CARD = s.card; CYAN = s.cyan; MAG = s.mag; AUR3 = s.aur3;
-        TXT = s.txt; MUTED = s.muted; LINE = s.line; FROST = s.frost; DEEP = s.deep; HDR = s.hdr;
-        GREEN = s.green; AMBER = s.amber;
+        // the dimensions, the flags and the type steps are not colours: they stay named fields because screens and
+        // helpers read them by name, and they are set here from the same resolved skin
         M = s.m;
-        T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display; T_NUM = M.num;
         LIGHT = s.light;
-        CUR = t;
         AMOLED = s.amoled;
         RTL = s.rtl;
-        AMBER_TXT = s.amberTxt;
-        GREEN_TXT = s.greenTxt;
-        ACC_TXT = s.accTxt;
-        ACC = s.acc; ACC_SOFT = s.accSoft; ACC_INK = s.accInk; ON_ACC = s.onAcc;
-        S2 = s.s2;
-        INK2 = s.ink2;
+        T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display; T_NUM = M.num;
+        CUR = t;
         for (int i = 0; i < ST_COL.length; i++) ST_COL[i] = s.stCol[i];
     }
     /** Palette colours for the theme chooser swatches. */
@@ -791,10 +779,10 @@ abstract class UiKit extends Activity {
      */
     static int legible(int c) {
         for (int i = 0; i <= 10; i++) {
-            int x = blend(c, TXT, i / 10f);
-            if (contrast(x, CARD) >= 4.5) return x;
+            int x = blend(c, skin().txt, i / 10f);
+            if (contrast(x, skin().card) >= 4.5) return x;
         }
-        return TXT;
+        return skin().txt;
     }
     static int txtOn(int c) { return LIGHT ? Color.rgb((int) (Color.red(c) * 0.55), (int) (Color.green(c) * 0.55), (int) (Color.blue(c) * 0.55)) : c; }
     static boolean lum(int c) { return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 140; }
@@ -855,10 +843,10 @@ abstract class UiKit extends Activity {
      * light themes as well.
      */
     TextView tagView(String word) {
-        TextView v = tv(word, 9, legible(ACC_INK), true);
+        TextView v = tv(word, 9, legible(skin().accInk), true);
         v.setPadding(dp(5), dp(1), dp(5), dp(2));
         GradientDrawable g = new GradientDrawable();
-        g.setColor(ACC_SOFT);
+        g.setColor(skin().accSoft);
         g.setCornerRadius(dp(4));
         v.setBackground(g);
         return v;
@@ -868,8 +856,8 @@ abstract class UiKit extends Activity {
         l.setOrientation(LinearLayout.VERTICAL);
         // the argument was ignored: the week-limit card asked for an amber edge and got the theme's own. A card that
         // asks for a colour now gets it, and a card that asks for none keeps exactly what it had before.
-        int edge = stroke != 0 ? stroke : (M.bordered ? LINE : 0);
-        l.setBackground(stroke != 0 || M.flat ? box(CARD, edge, M.radius) : Glass.surface(M.radius, CYAN, 0.55f));
+        int edge = stroke != 0 ? stroke : (M.bordered ? skin().line : 0);
+        l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
         l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(M.cardGap);
@@ -878,7 +866,7 @@ abstract class UiKit extends Activity {
     }
     /** A section label the way the sheets set one: small, spaced out, and upper case where the script has case. */
     TextView label(String t) {
-        TextView v = tv(M.flat && Loc.en ? t.toUpperCase(java.util.Locale.US) : t, T_MICRO, MUTED, true);
+        TextView v = tv(M.flat && Loc.en ? t.toUpperCase(java.util.Locale.US) : t, T_MICRO, skin().muted, true);
         // tracking on Arabic pulls the joined letters apart for no gain: it is set for the Latin script only
         if (M.flat && Loc.en) v.setLetterSpacing(0.09f);
         return v;
@@ -886,7 +874,7 @@ abstract class UiKit extends Activity {
     /** A drawn rule at the theme's own weight: the sheets use a line where 4.4.4 used a shadow. */
     View rule() {
         View v = new View(this);
-        v.setBackgroundColor(LINE);
+        v.setBackgroundColor(skin().line);
         v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(M.rule))));
         return v;
     }
@@ -897,8 +885,8 @@ abstract class UiKit extends Activity {
      * colour between them when the accent sits too close to the day's colour to read as a border.
      */
     android.graphics.drawable.Drawable todayCell(int tint, int radiusDp) {
-        int ring = CYAN;
-        boolean gap = contrast(ring, blend(CARD, tint, 0.12f)) < 3.0;
+        int ring = skin().cyan;
+        boolean gap = contrast(ring, blend(skin().card, tint, 0.12f)) < 3.0;
         GradientDrawable fill = new GradientDrawable();
         fill.setColor(al(0x1E, tint));
         fill.setCornerRadius(dp(radiusDp));
@@ -910,7 +898,7 @@ abstract class UiKit extends Activity {
         GradientDrawable sep = new GradientDrawable();
         sep.setColor(0);
         sep.setCornerRadius(dp(radiusDp));
-        sep.setStroke(Math.max(1, dp(M.rule)), CARD);
+        sep.setStroke(Math.max(1, dp(M.rule)), skin().card);
         android.graphics.drawable.LayerDrawable l =
             new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{fill, sep, line});
         l.setLayerInset(1, dp(1), dp(1), dp(1), dp(1));
@@ -923,9 +911,9 @@ abstract class UiKit extends Activity {
     android.graphics.drawable.Drawable surf(int radiusDp, int colour, float alpha) {
         if (!M.bordered) return Glass.surface(radiusDp, colour, alpha);
         GradientDrawable d = new GradientDrawable();
-        d.setColor(blend(CARD, colour, 0.12f));
+        d.setColor(blend(skin().card, colour, 0.12f));
         d.setCornerRadius(dp(radiusDp));
-        d.setStroke(Math.max(1, dp(M.rule)), LINE);
+        d.setStroke(Math.max(1, dp(M.rule)), skin().line);
         return d;
     }
     GradientDrawable tinted(int colour, int radiusDp, boolean dashed) {
@@ -974,9 +962,9 @@ abstract class UiKit extends Activity {
     /** A label written on a tint of its own colour. The colour keeps the label when it holds on that tint; when it
      *  does not, the ink that reads on it takes over, so a label never sits at the ground's own value. */
     int readableOn(int colour) {
-        int fill = blend(CARD, colour, 0.12f);
+        int fill = blend(skin().card, colour, 0.12f);
         if (contrast(colour, fill) >= 3.0) return colour;
-        return contrast(TXT, fill) >= contrast(MUTED, fill) ? TXT : MUTED;
+        return contrast(skin().txt, fill) >= contrast(skin().muted, fill) ? skin().txt : skin().muted;
     }
     /** A radius a glass surface would use: a direction whose own corner radius is 0 draws it square instead. */
     /** A flat direction drawn at a hairline radius reads as square: its cells, chips and bars follow the corner. */
@@ -1023,10 +1011,10 @@ abstract class UiKit extends Activity {
             float t = Math.max(1, tg);
             float pw = (float) Math.min(1.0, planned / t) * w;
             float dw = (float) Math.min(1.0, done / t) * w;
-            if (pw > 0) { p.setColor(al(0x77, CYAN)); if (RTL) cv.drawRoundRect(w - Math.max(pw, h), 0, w, h, r, r, p); else cv.drawRoundRect(0, 0, Math.max(pw, h), h, r, r, p); }
+            if (pw > 0) { p.setColor(al(0x77, skin().cyan)); if (RTL) cv.drawRoundRect(w - Math.max(pw, h), 0, w, h, r, r, p); else cv.drawRoundRect(0, 0, Math.max(pw, h), h, r, r, p); }
             if (dw > 0) {
                 float x0 = RTL ? w - Math.max(dw, h) : 0, x1 = RTL ? w : Math.max(dw, h);
-                p.setShader(new android.graphics.LinearGradient(RTL ? x1 : x0, 0, RTL ? x0 : x1, 0, new int[]{Glass.mixWhite(GREEN, 0.3f), GREEN, CYAN}, null, android.graphics.Shader.TileMode.CLAMP));
+                p.setShader(new android.graphics.LinearGradient(RTL ? x1 : x0, 0, RTL ? x0 : x1, 0, new int[]{Glass.mixWhite(skin().green, 0.3f), skin().green, skin().cyan}, null, android.graphics.Shader.TileMode.CLAMP));
                 cv.drawRoundRect(x0, 0, x1, h, r, r, p);
                 p.setShader(null);
             }
@@ -1169,9 +1157,9 @@ abstract class UiKit extends Activity {
     /** Fully opaque, matte sheet background: nothing behind it shows through. */
     android.graphics.drawable.Drawable sheet(int radiusDp) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(CARD);
+        g.setColor(skin().card);
         g.setCornerRadius(dp(radiusDp));
-        g.setStroke(dp(1), LINE);
+        g.setStroke(dp(1), skin().line);
         return g;
     }
 
@@ -1213,7 +1201,7 @@ abstract class UiKit extends Activity {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(LIGHT ? 0xFFE4E8EE : 0xFF1B2534);
         g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), LINE);
+        g.setStroke(dp(1), skin().line);
         return g;
     }
 
@@ -1241,11 +1229,11 @@ abstract class UiKit extends Activity {
     }
     EditText field(String val, boolean num) {
         EditText e = new EditText(this);
-        e.setText(val); e.setTextColor(TXT); e.setTextSize(T_BODY);
+        e.setText(val); e.setTextColor(skin().txt); e.setTextSize(T_BODY);
         e.setTypeface(Fonts.ui(false));
         e.setMaxLines(1);
-        e.setBackground(box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, FROST), 14));
-        e.setHintTextColor(MUTED);
+        e.setBackground(box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, skin().frost), 14));
+        e.setHintTextColor(skin().muted);
         e.setPadding(dp(14), dp(12), dp(14), dp(12));
         // a target can be a half shift (8.5), and TargetCount.parse already reads the Arabic decimal mark, a point
         // and a comma: the field refused every one of them because the decimal flag was never set
@@ -1278,7 +1266,7 @@ abstract class UiKit extends Activity {
     }
     /** A small caption above a field on a full page: the words the sheets used to carry in their own layout. */
     TextView label(int res) {
-        TextView t = tv(Loc.s(res), T_MICRO, MUTED, true);
+        TextView t = tv(Loc.s(res), T_MICRO, skin().muted, true);
         t.setPadding(0, dp(8), 0, 0);
         return t;
     }
@@ -1289,7 +1277,7 @@ abstract class UiKit extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(48));
-        row.addView(tv(label, 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(tv(label, 14, skin().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
         final android.widget.FrameLayout track = new android.widget.FrameLayout(this);
         final View knob = new View(this);
         android.graphics.drawable.GradientDrawable kg = new android.graphics.drawable.GradientDrawable();
@@ -1300,14 +1288,14 @@ abstract class UiKit extends Activity {
         kp.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
         kp.setMargins(dp(2), 0, dp(2), 0);
         track.addView(knob, kp);
-        track.setBackground(st[0] ? Glass.accent(11, solid(GREEN)) : trackOff());
+        track.setBackground(st[0] ? Glass.accent(11, solid(skin().green)) : trackOff());
         row.addView(track, new LinearLayout.LayoutParams(dp(40), dp(22)));
         row.setOnClickListener(v -> {
             st[0] = !st[0];
             android.widget.FrameLayout.LayoutParams q = (android.widget.FrameLayout.LayoutParams) knob.getLayoutParams();
             q.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
             knob.setLayoutParams(q);
-            track.setBackground(st[0] ? Glass.accent(11, solid(GREEN)) : trackOff());
+            track.setBackground(st[0] ? Glass.accent(11, solid(skin().green)) : trackOff());
             if (onChange != null) onChange.run();
         });
         pressFx(row);
@@ -1319,7 +1307,7 @@ abstract class UiKit extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(48));
-        row.addView(tv(label, 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(tv(label, 14, skin().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
         e.setGravity(Gravity.CENTER);
         row.addView(e, new LinearLayout.LayoutParams(dp(76), -2));
         return row;
@@ -1327,16 +1315,16 @@ abstract class UiKit extends Activity {
 
     /** A quiet line of explanation under a row. */
     TextView note(String t) {
-        TextView v = tv(t, 12, MUTED, false);
+        TextView v = tv(t, 12, skin().muted, false);
         v.setPadding(0, dp(2), 0, dp(8));
         return v;
     }
     TextView toggle(final String label, final boolean[] st) {
-        final TextView t = pill(st[0] ? "✓ " + label : label + Loc.s(R.string.s286), GREEN, st[0]);
+        final TextView t = pill(st[0] ? "✓ " + label : label + Loc.s(R.string.s286), skin().green, st[0]);
         t.setOnClickListener(v -> {
             st[0] = !st[0];
             t.setText(st[0] ? "✓ " + label : label + Loc.s(R.string.s286));
-            setPillOn(t, GREEN, st[0]);
+            setPillOn(t, skin().green, st[0]);
         });
         return t;
     }

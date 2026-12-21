@@ -168,8 +168,8 @@ public class ToolsAndTodayShotTest {
         LinearLayout b = new LinearLayout(a);
         b.setGravity(android.view.Gravity.CENTER_VERTICAL);
         b.setPadding(a.dp(8), a.dp(4), a.dp(8), a.dp(4));
-        b.addView(new Glyphs.Icon(a, glyph, MainActivity.CYAN), new LinearLayout.LayoutParams(a.dp(16), a.dp(16)));
-        TextView t = a.tv(word, 12, MainActivity.CYAN, true);
+        b.addView(new Glyphs.Icon(a, glyph, UiKit.skin().cyan), new LinearLayout.LayoutParams(a.dp(16), a.dp(16)));
+        TextView t = a.tv(word, 12, UiKit.skin().cyan, true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMarginStart(a.dp(4));
         b.addView(t, lp);

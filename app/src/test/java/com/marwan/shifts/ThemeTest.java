@@ -163,17 +163,17 @@ public class ThemeTest {
             if (th.dynamic) continue;                     // Material You asks the phone for its colours; that is tested below
             if (t == UiKit.THEME_SYSTEM) continue;        // it resolves to dark or light before anything is drawn
             UiKit.applyTheme(ctx, t);
-            assertEquals("row " + t + " background", th.pal[0], UiKit.BG);
-            assertEquals("row " + t + " card", th.pal[1], UiKit.CARD);
-            assertEquals("row " + t + " text", th.pal[5], UiKit.TXT);
-            assertEquals("row " + t + " muted", th.pal[6], UiKit.MUTED);
-            assertEquals("row " + t + " line", th.pal[7], UiKit.LINE);
+            assertEquals("row " + t + " background", th.pal[0], UiKit.skin().bg);
+            assertEquals("row " + t + " card", th.pal[1], UiKit.skin().card);
+            assertEquals("row " + t + " text", th.pal[5], UiKit.skin().txt);
+            assertEquals("row " + t + " muted", th.pal[6], UiKit.skin().muted);
+            assertEquals("row " + t + " line", th.pal[7], UiKit.skin().line);
             assertEquals("row " + t + " light flag", th.light, UiKit.LIGHT);
             assertEquals("row " + t + " amoled flag", th.amoled, UiKit.AMOLED);
-            if (th.acc != 0) assertEquals("row " + t + " accent", th.acc, UiKit.ACC);
-            else assertEquals("row " + t + " accent from the palette", th.pal[2], UiKit.ACC);
-            assertEquals("row " + t + " ink on the accent", th.onAcc, UiKit.ON_ACC);
-            assertNotEquals("row " + t + " always has an accent", 0, UiKit.ACC);
+            if (th.acc != 0) assertEquals("row " + t + " accent", th.acc, UiKit.skin().acc);
+            else assertEquals("row " + t + " accent from the palette", th.pal[2], UiKit.skin().acc);
+            assertEquals("row " + t + " ink on the accent", th.onAcc, UiKit.skin().onAcc);
+            assertNotEquals("row " + t + " always has an accent", 0, UiKit.skin().acc);
         }
     }
 
@@ -181,11 +181,11 @@ public class ThemeTest {
         android.content.Context ctx = RuntimeEnvironment.getApplication();
         // Android 12 and up answers with the wallpaper tones; below that, and on a stripped ROM, with the fixed pair
         UiKit.applyTheme(ctx, UiKit.THEME_MONET_DARK);
-        assertEquals(UiKit.palette(ctx, UiKit.THEME_MONET_DARK)[0], UiKit.BG);
+        assertEquals(UiKit.palette(ctx, UiKit.THEME_MONET_DARK)[0], UiKit.skin().bg);
         assertFalse(UiKit.LIGHT);
-        assertNotEquals(0, UiKit.ACC);
+        assertNotEquals(0, UiKit.skin().acc);
         UiKit.applyTheme(ctx, UiKit.THEME_MONET_LIGHT);
-        assertEquals(UiKit.palette(ctx, UiKit.THEME_MONET_LIGHT)[0], UiKit.BG);
+        assertEquals(UiKit.palette(ctx, UiKit.THEME_MONET_LIGHT)[0], UiKit.skin().bg);
         assertTrue(UiKit.LIGHT);
         // the fixed pair is what a phone without Material You gets, and it has to be usable on its own
         for (int[] pal : UiKit.MONET_FALLBACK) {
@@ -202,11 +202,11 @@ public class ThemeTest {
         assertEquals(4, UiKit.resolve(ctx, 4));
         // and it draws exactly the row it resolved to, with nothing of its own
         UiKit.applyTheme(ctx, UiKit.THEME_SYSTEM);
-        int bgSystem = UiKit.BG, txtSystem = UiKit.TXT;
+        int bgSystem = UiKit.skin().bg, txtSystem = UiKit.skin().txt;
         boolean lightSystem = UiKit.LIGHT;
         UiKit.applyTheme(ctx, r);
-        assertEquals(UiKit.BG, bgSystem);
-        assertEquals(UiKit.TXT, txtSystem);
+        assertEquals(UiKit.skin().bg, bgSystem);
+        assertEquals(UiKit.skin().txt, txtSystem);
         assertEquals(UiKit.LIGHT, lightSystem);
     }
 

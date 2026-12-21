@@ -23,12 +23,12 @@ public class SkinTest {
             a.themeLive(t);
             UiKit.Skin s = UiKit.skin();
             assertNotNull("a skin exists after applying " + t, s);
-            assertEquals("the background", UiKit.BG, s.bg);
-            assertEquals("the card", UiKit.CARD, s.card);
-            assertEquals("the ink", UiKit.TXT, s.txt);
-            assertEquals("the muted ink", UiKit.MUTED, s.muted);
-            assertEquals("the accent", UiKit.ACC, s.acc);
-            assertEquals("the accent's ink", UiKit.ACC_INK, s.accInk);
+            assertEquals("the background", UiKit.skin().bg, s.bg);
+            assertEquals("the card", UiKit.skin().card, s.card);
+            assertEquals("the ink", UiKit.skin().txt, s.txt);
+            assertEquals("the muted ink", UiKit.skin().muted, s.muted);
+            assertEquals("the accent", UiKit.skin().acc, s.acc);
+            assertEquals("the accent's ink", UiKit.skin().accInk, s.accInk);
             assertEquals("the status colours", UiKit.ST_COL[0], s.stCol[0]);
             assertEquals("light or dark", UiKit.LIGHT, s.light);
             assertEquals("the metrics", UiKit.M.title, s.m.title);

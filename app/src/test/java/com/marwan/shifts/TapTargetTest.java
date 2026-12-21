@@ -18,7 +18,7 @@ public class TapTargetTest {
 
     @Test public void aPillIsAtLeastFortyEightDp() {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
-        TextView p = a.pill("تمام", UiKit.ACC, true);
+        TextView p = a.pill("تمام", UiKit.skin().acc, true);
         // measured the way the screen measures it: the view cannot come out shorter than its own minimum
         p.measure(android.view.View.MeasureSpec.makeMeasureSpec(a.dp(200), android.view.View.MeasureSpec.EXACTLY),
                 android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
