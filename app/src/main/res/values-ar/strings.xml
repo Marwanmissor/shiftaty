@@ -354,6 +354,7 @@
   <string name="sum_btn">"ملخص الشهر"</string>
   <string name="search_title">"دوّر في الروستر"</string>
   <string name="search_hint">"اسم مستشفى، كود شيفت، أو ملاحظة"</string>
+  <string name="search_capped">"أول %1$s نتيجة. ضيّق البحث لو اليوم مش موجود."</string>
   <string name="search_none">"مفيش حاجة بالاسم ده"</string>
   <string name="copy_prev_pick">"اختار مستشفى الأول"</string>
   <string name="copy_prev_none">"مفيش أيام مختارة"</string>
@@ -501,6 +502,7 @@
   <string name="upd_new_title">"فيه تحديث جديد"</string>
   <string name="upd_new_line">"الإصدار %1$s جاهز على جيت هب"</string>
   <string name="upd_mb">"%1$s م.ب"</string>
+  <string name="mig_line">"الروستر اتنقل للتخزين الجديد: %1$s يوم، %2$s ملاحظة."</string>
   <string name="upd_never">"ولا مرة"</string>
   <string name="nap_card_title">"التشفت"</string>
   <string name="nap_none">"مقفول"</string>

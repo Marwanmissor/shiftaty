@@ -620,6 +620,10 @@ final class RosterDb extends SQLiteOpenHelper {
             db.insertWithOnConflict("meta", null, m, SQLiteDatabase.CONFLICT_REPLACE);
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+        // what moved, counted while it moved, so the app can name it once instead of doing it silently (item 8)
+        int days = 0, notes = 0;
+        for (String k : keys) if (k.charAt(0) == 'd' || k.charAt(0) == 'r') days++; else notes++;
+        sp.edit().putInt("migDays", days).putInt("migNotes", notes).putBoolean("migShown", false).apply();
         // only after the transaction is committed (and verified) are the old copies removed
         if (!keys.isEmpty()) { SharedPreferences.Editor ed = sp.edit(); for (String k : keys) ed.remove(k); ed.commit(); }
     }

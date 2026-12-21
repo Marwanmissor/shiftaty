@@ -132,6 +132,14 @@ class CalendarScreen extends Screen {
                     out.addView(none);
                     return;
                 }
+                // the list stops at the search's own limit, and says so: a capped list that does not say it is
+                // capped reads as "that is everything there is" (reviewer item 8)
+                if (hits.size() >= RosterSearch.LIMIT) {
+                    TextView cap = a.tv(Loc.f(R.string.search_capped, MainActivity.ar(RosterSearch.LIMIT)),
+                            UiKit.T_MICRO, sk().muted, false);
+                    cap.setPadding(a.dp(4), a.dp(10), a.dp(4), a.dp(2));
+                    out.addView(cap);
+                }
                 for (RosterSearch.Hit h : hits) {
                     TextView row = a.tv(search.line(h), UiKit.T_SMALL, sk().txt, false);
                     row.setPadding(a.dp(4), a.dp(10), a.dp(4), a.dp(10));
@@ -155,6 +163,9 @@ class CalendarScreen extends Screen {
             }
         });
         self[0] = a.styled(box);
+        // the sheet was built and never shown: the search button on the calendar did nothing at all, which is why
+        // the list's limit and its results were never seen by anyone (reviewer item 8)
+        self[0].show();
         q.requestFocus();
     }
 
