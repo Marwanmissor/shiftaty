@@ -873,7 +873,7 @@ class SettingsScreen {
             // go in silently, and a blank card is a hospital he cannot tell from another
             if (!a.isTrack(hid) && arName.length() == 0) { a.refuse(ar, Loc.s(R.string.name_needed)); return; }
             for (int o : a.allHids()) {
-                if (o == hid || a.isTrack(o) || a.rosterOf(o) != a.rosterOf(hid)) continue;
+                if (o == hid || a.isTrack(o) || !a.sharesRoster(o, hid)) continue;
                 if (a.sp.getString("h" + o, "").trim().equals(arName)) { a.refuse(ar, Loc.s(R.string.name_taken)); return; }
             }
             // the target is checked before anything is written: a stray letter used to be dropped and the old value
@@ -883,7 +883,7 @@ class SettingsScreen {
             // the same Arabic name in another roster is allowed, but he is told: it is saved either way
             if (arName.length() > 0) {
                 for (int o : a.allHids()) {
-                    if (o != hid && a.rosterOf(o) != a.rosterOf(hid) && a.sp.getString("h" + o, "").trim().equals(arName)) {
+                    if (o != hid && !a.sharesRoster(o, hid) && a.sp.getString("h" + o, "").trim().equals(arName)) {
                         android.widget.Toast.makeText(a, Loc.s(R.string.track_dup_roster), android.widget.Toast.LENGTH_LONG).show();
                         break;
                     }

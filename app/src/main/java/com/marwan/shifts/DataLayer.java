@@ -47,7 +47,7 @@ abstract class DataLayer extends UiKit {
         if (hidsC != null) return hidsC;
         List<Integer> r = new ArrayList<>();
         int ro = activeRoster();
-        for (int h : allHids()) if (rosterOf(h) == ro) r.add(h);
+        for (int h : allHids()) if (inRoster(h, ro)) r.add(h);
         hidsC = r;
         return r;
     }
@@ -60,7 +60,7 @@ abstract class DataLayer extends UiKit {
     static boolean[] onScreenMask(SharedPreferences sp) {
         int ro = sp.getInt("roster", 1);
         boolean[] m = new boolean[ShiftStore.MAX_IDS];
-        for (int h : allHids(sp)) if (Math.max(1, sp.getInt("hr" + h, 1)) == ro) m[h] = true;
+        for (int h : allHids(sp)) if (inRoster(sp, h, ro)) m[h] = true;
         return m;
     }
     static List<Integer> allHids(SharedPreferences sp) {
@@ -75,8 +75,40 @@ abstract class DataLayer extends UiKit {
     static final int MAX_PER_ROSTER = 4;
     /** Hospital records the storage can name, across every roster: one id character per shift entry. */
     static final int MAX_IDS = ShiftStore.MAX_IDS;
-    /** The roster a hospital belongs to; every hospital of an install older than Beta 1 is in «روستر ١». */
-    int rosterOf(int h) { return Math.max(1, sp.getInt("hr" + h, 1)); }
+    /**
+     * The rosters a hospital is in, in order. A hospital is defined once and a roster selects it, so the same hospital
+     * can be in more than one roster: the record, its name, its colour, its unit and its days stay one thing.
+     * Installs from before this carry a single number in hr{h}; that is read as a membership of one.
+     */
+    List<Integer> rostersOf(int h) { return rostersOf(sp, h); }
+    static List<Integer> rostersOf(SharedPreferences sp, int h) {
+        List<Integer> out = new ArrayList<>();
+        for (String x : sp.getString("hrs" + h, "").split(",")) {
+            if (x.length() == 0) continue;
+            int r;
+            try { r = Integer.parseInt(x.trim()); } catch (Exception e) { continue; }
+            if (r >= 1 && !out.contains(r)) out.add(r);
+        }
+        if (out.isEmpty()) out.add(Math.max(1, sp.getInt("hr" + h, 1)));
+        return out;
+    }
+    /** Whether two hospitals are in at least one roster together: that is what makes their names clash. */
+    boolean sharesRoster(int x, int y) {
+        for (int r : rostersOf(y)) if (inRoster(x, r)) return true;
+        return false;
+    }
+    /** Whether this hospital is in that roster. */
+    boolean inRoster(int h, int r) { return inRoster(sp, h, r); }
+    static boolean inRoster(SharedPreferences sp, int h, int r) { return rostersOf(sp, h).contains(r); }
+    /** Writes the rosters a hospital belongs to, and keeps hr{h} at the first of them for anything older reading it. */
+    static void setRosters(SharedPreferences.Editor e, int h, List<Integer> rs) {
+        StringBuilder b = new StringBuilder();
+        for (int r : rs) { if (b.length() > 0) b.append(','); b.append(r); }
+        e.putString("hrs" + h, b.toString());
+        e.putInt("hr" + h, rs.isEmpty() ? 1 : rs.get(0));
+    }
+    /** The first roster a hospital is in; every hospital of an install older than Beta 1 is in «روستر ١». */
+    int rosterOf(int h) { List<Integer> r = rostersOf(h); return r.isEmpty() ? 1 : r.get(0); }
     int activeRoster() {
         int r = sp.getInt("roster", 1);
         return rosters().contains(r) ? r : 1;
@@ -85,7 +117,7 @@ abstract class DataLayer extends UiKit {
     List<Integer> rosters() {
         java.util.TreeSet<Integer> s = new java.util.TreeSet<>();
         s.add(1);
-        for (int h : allHids()) s.add(rosterOf(h));
+        for (int h : allHids()) s.addAll(rostersOf(h));
         return new ArrayList<>(s);
     }
     String rosterName(int r) {
@@ -922,7 +954,9 @@ abstract class DataLayer extends UiKit {
         all.add(all.indexOf(parent) + 1, nid);
         SharedPreferences.Editor e = sp.edit();
         putHids(e, all);
-        e.putInt("hp" + nid, parent).putInt("hr" + nid, rosterOf(parent)).putString("tn" + nid, "").apply();
+        e.putInt("hp" + nid, parent).putString("tn" + nid, "");
+        setRosters(e, nid, rostersOf(parent));
+        e.apply();
         hidsC = null;
         dbChanged();
         return nid;
