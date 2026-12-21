@@ -261,7 +261,14 @@ public class MainActivity extends DialogLayer {
         if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(this::openSettings);
         // Two answers the phone owes us before a reminder can be trusted to arrive: notifications, and exact
         // alarms. The battery offer comes first because it is the app's own question; the phone's two follow it.
-        sv.post(() -> { if (!offerAwake()) sv.postDelayed(this::firstRunGates, 600); });
+        // nothing is asked over the intro and nothing before there is a hospital: the first-run flow has its own
+        // alerts step where the notification ask belongs, and spending it at launch over the intro used up the one
+        // time Android gives (Claude's finding 9)
+        sv.post(() -> {
+            if (sp.getBoolean(SetupScreen.K_RUNNING, false)) return;
+            if (hids().isEmpty()) return;
+            if (!offerAwake()) sv.postDelayed(this::firstRunGates, 600);
+        });
     }
 
     /**
