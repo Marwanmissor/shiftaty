@@ -47,6 +47,10 @@ final class RosterDb extends SQLiteOpenHelper {
         if (c != null) {
             try { c.deleteDatabase(NAME); } catch (Throwable ignored) {}
         }
+        // the wiped file is not the only place a day's shifts live: DataLayer keeps the parsed rows in a static
+        // cache, so a wipe that did not clear it left the next test reading a row another test had written - a day
+        // already marked خصم came back with its reason field open. The wipe owns everything it wipes.
+        DataLayer.clearCachesForTest();
     }
 
     private static boolean underTest() {
