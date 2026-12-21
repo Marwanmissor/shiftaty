@@ -860,8 +860,11 @@ abstract class DataLayer extends UiKit {
         final Context app = getApplicationContext();
         WORK.execute(() -> {
             syncPending.set(false);
-            // a save re-arms only what it changed: the nine-day booking used to run on every write
+            // a save re-arms only what it changed: the nine-day booking used to run on every write.
+            // the ask question is booked here too: it used to be booked only by the daily pass, so a shift he
+            // entered in the evening got no question the next morning
             try { Reminder.rescheduleIfChanged(app); ShiftWidget.refresh(app); } catch (Exception ignored) {}
+            try { Reminder.scheduleAsk(app); } catch (Throwable ignored) {}
         });
     }
     Calendar today() {
