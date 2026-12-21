@@ -59,7 +59,9 @@ class Extras {
         return MainActivity.DAYS[dow] + " " + c.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)];
     }
     Calendar parseKey(String k) {
-        Calendar c = a.today();
+        // noon, not midnight: the app's day walks start here, and a midnight cursor repeats or skips a day on the
+        // night the clocks go back, so the week the story drew was a day out
+        Calendar c = DataLayer.dayCursor(a.today());
         try { c.set(Integer.parseInt(k.substring(0, 4)), Integer.parseInt(k.substring(5, 7)) - 1, Integer.parseInt(k.substring(8, 10))); } catch (Exception ignored) {}
         return c;
     }
@@ -866,7 +868,7 @@ class Extras {
 
     // ---------- story ----------
     Calendar weekStart(int off) {
-        Calendar c = a.today();
+        Calendar c = DataLayer.dayCursor(a.today());
         c.add(Calendar.DAY_OF_MONTH, -((c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7) + off * 7);
         return c;
     }
