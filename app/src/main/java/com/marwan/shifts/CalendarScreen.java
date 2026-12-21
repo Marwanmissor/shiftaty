@@ -762,7 +762,10 @@ class CalendarScreen extends Screen {
                 if (pvRedraw != null) pvRedraw.run();
                 return;
             }
-            if (a.selMode) { if (!a.selected.remove(k)) a.selected.add(k); a.render(); } else a.dayDialog(dd);
+            if (a.selMode) { if (!a.selected.remove(k)) a.selected.add(k); a.render(); }
+            // item 5: an empty day takes the short path; a day that already holds a shift opens the full sheet
+            else if (a.shiftsOn(k).isEmpty()) a.quickEntry(dd);
+            else a.dayDialog(dd);
         });
         c.setOnLongClickListener(v -> {
             if (pv != null) return false;

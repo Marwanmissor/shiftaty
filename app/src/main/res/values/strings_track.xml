@@ -19,4 +19,7 @@
   <string name="roster_off_prev">"Take them out of the roster they were in?"</string>
   <string name="roster_off_yes">"Take them out"</string>
   <string name="roster_off_no">"Leave them"</string>
+  <string name="quick_more">"Open the full sheet"</string>
+  <string name="quick_repeat">"Repeat on other days"</string>
+  <string name="quick_repeat_hint">"Tap the days that get the same shift"</string>
 </resources>

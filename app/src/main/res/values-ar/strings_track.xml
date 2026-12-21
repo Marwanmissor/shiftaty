@@ -19,4 +19,7 @@
   <string name="roster_off_prev">"أشيلهم من الروستر اللي كانوا فيه؟"</string>
   <string name="roster_off_yes">"شيلهم"</string>
   <string name="roster_off_no">"سيبهم"</string>
+  <string name="quick_more">"افتح الشيت الكامل"</string>
+  <string name="quick_repeat">"كرّرها على أيام تانية"</string>
+  <string name="quick_repeat_hint">"دوس على الأيام اللي عايز فيها نفس الشيفت"</string>
 </resources>

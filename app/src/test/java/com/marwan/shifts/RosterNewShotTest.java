@@ -95,7 +95,7 @@ public class RosterNewShotTest {
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         String tag = lang + (theme == MainActivity.THEME_DARK ? "-dark" : "-light");
         AlertDialog sheet = find(Loc.s(R.string.roster_new));
-        click(sheet == null ? null : sheet.getWindow().getDecorView(), "\u25CB ", "الجوي");
+        click(sheet == null ? null : sheet.getWindow().getDecorView(), "\u25CB ", "ar".equals(lang) ? "الجوي" : "Air Force");
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         shot(sheet, "newroster-" + tag);
         a.makeRoster(Arrays.asList(0));
