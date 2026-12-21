@@ -26,7 +26,12 @@ import java.util.Calendar;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class WidgetTapTest {
 
-    @Before public void fresh() { RosterDb.reset(); }
+    /**
+     * The roster database is one file for the whole run, so a class that writes rows leaves them for the next one:
+     * this test opens the app on a day with no hospitals configured, and a roster left behind by an earlier class
+     * made the day's sheet throw on its way up. The test owns the file it reads.
+     */
+    @Before public void fresh() { RosterDb.wipeForTest(RuntimeEnvironment.getApplication()); }
 
     @Test public void theRowCarriesItsOwnDay() {
         Context ctx = RuntimeEnvironment.getApplication();
@@ -106,6 +111,9 @@ public class WidgetTapTest {
         Intent i = new Intent(a, MainActivity.class);
         i.putExtra("day", MainActivity.key(d));
         a.openDayFromIntent(i);
+        // the sheet arrives in a fragment transaction, which the main looper runs on its next turn: without this the
+        // assertion read the app between the intent and the sheet, and passed or failed on timing
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         assertEquals("the calendar tab is showing", MainActivity.TAB_CAL, a.tab);
         assertTrue("the day's sheet is open", Dlg.lastShown() != null);
     }
