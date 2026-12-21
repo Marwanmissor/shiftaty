@@ -94,6 +94,16 @@ class ToolsScreen extends Screen {
         TextView w = a.tv(last > 0 ? whenMs(last) : Loc.s(R.string.upd_never), UiKit.T_MICRO, sk().muted, false);
         w.setPadding(0, dp(6), 0, 0);
         c.addView(w);
+        // a move the app did to his data says what it moved, once, and then stops saying it
+        if (!a.sp.getBoolean("migShown", true)) {
+            int days = a.sp.getInt("migDays", 0), notes = a.sp.getInt("migNotes", 0);
+            if (days + notes > 0) {
+                TextView mig = a.tv(Loc.f(R.string.mig_line, a.numLoc(days), a.numLoc(notes)), UiKit.T_MICRO, sk().muted, false);
+                mig.setPadding(0, dp(4), 0, 0);
+                c.addView(mig);
+            }
+            a.sp.edit().putBoolean("migShown", true).apply();
+        }
         return c;
     }
 

@@ -354,6 +354,7 @@
   <string name="sum_btn">"Month summary"</string>
   <string name="search_title">"Search the roster"</string>
   <string name="search_hint">"A hospital, a shift code, or a note"</string>
+  <string name="search_capped">"First %1$s results. Narrow the search if the day is not here."</string>
   <string name="search_none">"Nothing matches that"</string>
   <string name="copy_prev_pick">"Pick a hospital first"</string>
   <string name="copy_prev_none">"No days selected"</string>
@@ -501,6 +502,7 @@
   <string name="upd_new_title">"A new version is available"</string>
   <string name="upd_new_line">"Version %1$s is on GitHub"</string>
   <string name="upd_mb">"%1$s MB"</string>
+  <string name="mig_line">"Roster moved to the new storage: %1$s days, %2$s notes."</string>
   <string name="upd_never">"never"</string>
   <string name="nap_card_title">"The nap"</string>
   <string name="nap_none">"Off"</string>
