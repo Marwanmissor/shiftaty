@@ -12,19 +12,22 @@ import java.util.List;
 
 /** Tab 2: the month grid. Actual roster or wishes, selection mode, hospital filter. */
 class CalendarScreen extends Screen {
+
+    /** The look resolved when the theme was applied: this screen reads it, never a static field of its own. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     CalendarScreen(MainActivity a) { super(a); }
 
     @Override void build(LinearLayout root) {
         Calendar td = a.today(), ps = a.periodStart(), pe = a.periodEnd();
         List<View> actions = new ArrayList<>();
         TextView selb = iconBtn(a.selMode ? "✕" : "☑", a.selMode ? Loc.s(R.string.s0) : Loc.s(R.string.s1), v -> { a.selMode = !a.selMode; a.selected.clear(); a.render(); });
-        if (a.selMode) selb.setTextColor(MainActivity.MAG);
+        if (a.selMode) selb.setTextColor(sk().mag);
         TextView exp = iconBtn("⇪",Loc.s(R.string.k0), v -> a.exportDialog());
         actions.add(selb); actions.add(exp);
         if (a.reqMode) actions.add(iconChip(trashGlyph(),Loc.s(R.string.k1), v -> clearWishes()));
         root.addView(header(a.reqMode ? Loc.s(R.string.s2) : Loc.s(R.string.s3),Loc.s(R.string.k2), actions.toArray(new View[0])));
 
-        Glass.Segment seg = new Glass.Segment(a, new String[]{Loc.s(R.string.k3),Loc.s(R.string.k4)}, new int[]{MainActivity.CYAN, MainActivity.MAG}, a.reqMode ? 1 : 0, i -> {
+        Glass.Segment seg = new Glass.Segment(a, new String[]{Loc.s(R.string.k3),Loc.s(R.string.k4)}, new int[]{sk().cyan, sk().mag}, a.reqMode ? 1 : 0, i -> {
             a.animNext = true; a.reqMode = i == 1; a.periodOffset = i == 1 ? 1 : 0; a.selected.clear(); a.render();
         });
         root.addView(seg, lp(-1, dp(48), 10));
@@ -55,7 +58,7 @@ class CalendarScreen extends Screen {
             // is worse than a line that answers the question before he taps it
             boolean canCopy = prevHasRoster();
             TextView prev = a.tv(Loc.s(canCopy ? R.string.cal_copy_prev : R.string.cal_no_prev),
-                    UiKit.T_SMALL, canCopy ? MainActivity.CYAN : MainActivity.MUTED, true);
+                    UiKit.T_SMALL, canCopy ? sk().cyan : sk().muted, true);
             prev.setGravity(android.view.Gravity.CENTER);
             prev.setPadding(0, dp(12), 0, dp(2));
             if (canCopy) {
@@ -69,7 +72,7 @@ class CalendarScreen extends Screen {
         // the hospital chips row is gone: the three cards above it already carry the same names with the same
         // colour dots, so it repeated them, and it pushed the grid's last row past the fold. Hiding a hospital from
         // the grid is still stored (hfilt) and still read here; its toggle moved to the card's own name.
-        TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, MainActivity.MUTED, false);
+        TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, sk().muted, false);
         hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
         root.addView(hint);
         if (a.selMode) {
@@ -139,23 +142,23 @@ class CalendarScreen extends Screen {
             Attendance at = Attendance.of(a, g, h);
             LinearLayout c = new LinearLayout(a);
             c.setOrientation(LinearLayout.VERTICAL);
-            if (UiKit.M.flat) {
+            if (sk().m.flat) {
                 // a bordered direction frames these cards at its own rule weight, so a 3px page does not carry
                 // two 1px cards; the shared box helper stays as it is
-                android.graphics.drawable.GradientDrawable hb = a.box(MainActivity.DEEP, MainActivity.LINE, UiKit.M.radius);
-                hb.setStroke(Math.max(1, dp(UiKit.M.rule)), MainActivity.LINE);
+                android.graphics.drawable.GradientDrawable hb = a.box(sk().deep, sk().line, sk().m.radius);
+                hb.setStroke(Math.max(1, dp(sk().m.rule)), sk().line);
                 c.setBackground(hb);
-            } else c.setBackground(Glass.surface(UiKit.M.radius, a.hospColor(h), 0.5f));
+            } else c.setBackground(Glass.surface(sk().m.radius, a.hospColor(h), 0.5f));
             c.setPadding(dp(12), dp(10), dp(12), dp(12));
             LinearLayout top = new LinearLayout(a);
             top.setGravity(Gravity.CENTER_VERTICAL);
             View dot = new View(a);
-            dot.setBackground(a.box(a.hospColor(h), 0, UiKit.M.radiusPill));
+            dot.setBackground(a.box(a.hospColor(h), 0, sk().m.radiusPill));
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(7), dp(7));
             dlp.setMarginEnd(dp(5));
             top.addView(dot, dlp);
             // a hospital name is never cut with dots: it gives up a point of size instead
-            TextView nm = a.tv(a.hospName(h), UiKit.T_MICRO, MainActivity.TXT, true);
+            TextView nm = a.tv(a.hospName(h), UiKit.T_MICRO, sk().txt, true);
             nm.setMaxLines(1);
             nm.setEllipsize(null);
             if (android.os.Build.VERSION.SDK_INT >= 26)
@@ -166,7 +169,7 @@ class CalendarScreen extends Screen {
             final String photoMonth = Sync.monthKey(a.periodStart());
             final boolean hasPhoto = RosterPhoto.file(a, h, photoMonth).exists();
             android.widget.FrameLayout cam = new android.widget.FrameLayout(a);
-            cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? MainActivity.CYAN : UiKit.MUTED),
+            cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? sk().cyan : sk().muted),
                     new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
             cam.setContentDescription(Loc.s(R.string.photo_change));
             cam.setOnClickListener(v -> RosterPhoto.open(a, h, photoMonth));
@@ -185,7 +188,7 @@ class CalendarScreen extends Screen {
             c.addView(top);
             // «من» says which number is which: a bare «٧ / ٢١» reads either way round in Arabic
             TextView fig = a.tv(at.hasRoster() ? DataLayer.attendedLine(at) : Loc.s(R.string.att_empty),
-                    UiKit.T_MICRO, MainActivity.MUTED, true);
+                    UiKit.T_MICRO, sk().muted, true);
             fig.setMaxLines(1);
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 fig.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
@@ -194,14 +197,14 @@ class CalendarScreen extends Screen {
             LinearLayout track = new LinearLayout(a);
             // the unfilled part of the measure is a pale track, not the rule colour: a black remainder reads as the
             // filled part on a direction whose rules are ink
-            track.setBackground(a.box(UiKit.al(0x26, MainActivity.TXT), 0, UiKit.M.radiusPill));
+            track.setBackground(a.box(UiKit.al(0x26, sk().txt), 0, sk().m.radiusPill));
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, dp(5));
             tlp.topMargin = dp(8);
             track.setLayoutParams(tlp);
             double ratio = at.percent() / 100.0;
             if (ratio > 0) {
                 View fill = new View(a);
-                fill.setBackground(a.box(a.hospColor(h), 0, UiKit.M.radiusPill));
+                fill.setBackground(a.box(a.hospColor(h), 0, sk().m.radiusPill));
                 track.addView(fill, new LinearLayout.LayoutParams(0, -1, (float) ratio));
                 track.addView(new View(a), new LinearLayout.LayoutParams(0, -1, (float) Math.max(0.001, 1 - ratio)));
             }
@@ -263,30 +266,30 @@ class CalendarScreen extends Screen {
         if (r == null) return null;
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(UiKit.M.flat
-            ? a.box(UiKit.al(0x1E, MainActivity.CYAN), UiKit.al(0x59, MainActivity.CYAN), UiKit.M.radius)
-            : Glass.surface(UiKit.M.radius, MainActivity.CYAN, 0.55f));
+        box.setBackground(sk().m.flat
+            ? a.box(UiKit.al(0x1E, sk().cyan), UiKit.al(0x59, sk().cyan), sk().m.radius)
+            : Glass.surface(sk().m.radius, sk().cyan, 0.55f));
         box.setPadding(dp(14), dp(12), dp(14), dp(12));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
         blp.topMargin = dp(10);
         box.setLayoutParams(blp);
-        box.addView(a.tv(Loc.s(R.string.pat_label), UiKit.T_MICRO, MainActivity.CYAN, true));
-        TextView line = a.tv(patternLine(r), UiKit.T_SMALL, MainActivity.TXT, true);
+        box.addView(a.tv(Loc.s(R.string.pat_label), UiKit.T_MICRO, sk().cyan, true));
+        TextView line = a.tv(patternLine(r), UiKit.T_SMALL, sk().txt, true);
         line.setPadding(0, dp(5), 0, 0);
         box.addView(line);
         LinearLayout btns = new LinearLayout(a);
         btns.setPadding(0, dp(11), 0, 0);
         // white on the fill, not the darkened tone used for text on a pale background
         TextView go = a.tv(Loc.s(R.string.pat_preview), UiKit.T_MICRO,
-                UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)), true);
+                UiKit.inkOnSolid(UiKit.solid(sk().cyan)), true);
         go.setGravity(Gravity.CENTER);
         go.setPadding(dp(10), dp(9), dp(10), dp(9));
-        go.setBackground(UiKit.M.flat ? a.box(UiKit.solid(MainActivity.CYAN), 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.CYAN));
+        go.setBackground(sk().m.flat ? a.box(UiKit.solid(sk().cyan), 0, sk().m.radiusPill) : Glass.accent(12, sk().cyan));
         go.setOnClickListener(v -> patternSheet(r, mk, ps));
-        TextView no = a.tv(Loc.s(R.string.pat_not_now), UiKit.T_MICRO, MainActivity.MUTED, true);
+        TextView no = a.tv(Loc.s(R.string.pat_not_now), UiKit.T_MICRO, sk().muted, true);
         no.setGravity(Gravity.CENTER);
         no.setPadding(dp(10), dp(9), dp(10), dp(9));
-        no.setBackground(UiKit.M.flat ? a.box(0x00000000, MainActivity.LINE, UiKit.M.radiusPill) : a.chipOff());
+        no.setBackground(sk().m.flat ? a.box(0x00000000, sk().line, sk().m.radiusPill) : a.chipOff());
         no.setOnClickListener(v -> { a.sp.edit().putString("patDismissMonth", mk).apply(); a.render(); });
         btns.addView(go, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -369,9 +372,9 @@ class CalendarScreen extends Screen {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView v = a.tv(value, UiKit.T_TITLE, MainActivity.TXT, true);
+        TextView v = a.tv(value, UiKit.T_TITLE, sk().txt, true);
         v.setGravity(Gravity.CENTER);
-        TextView l = a.tv(label, UiKit.T_MICRO, MainActivity.MUTED, false);
+        TextView l = a.tv(label, UiKit.T_MICRO, sk().muted, false);
         l.setGravity(Gravity.CENTER);
         col.addView(v);
         col.addView(l);
@@ -382,16 +385,16 @@ class CalendarScreen extends Screen {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         android.graphics.drawable.GradientDrawable sheet = new android.graphics.drawable.GradientDrawable();
-        sheet.setColor(UiKit.CARD);
+        sheet.setColor(sk().card);
         sheet.setCornerRadius(dp(26));
-        sheet.setStroke(Math.max(1, dp(1)), MainActivity.CYAN);
+        sheet.setStroke(Math.max(1, dp(1)), sk().cyan);
         box.setBackground(sheet);
         box.setPadding(dp(16), dp(14), dp(16), dp(14));
-        box.addView(a.tv(Loc.f(R.string.pat_title, MainActivity.MONTHS[ps.get(Calendar.MONTH)]), UiKit.T_TITLE, MainActivity.CYAN, true));
-        TextView learned = a.tv(Loc.s(R.string.pat_learned), UiKit.T_MICRO, MainActivity.MUTED, false);
+        box.addView(a.tv(Loc.f(R.string.pat_title, MainActivity.MONTHS[ps.get(Calendar.MONTH)]), UiKit.T_TITLE, sk().cyan, true));
+        TextView learned = a.tv(Loc.s(R.string.pat_learned), UiKit.T_MICRO, sk().muted, false);
         learned.setPadding(0, dp(3), 0, 0);
         box.addView(learned);
-        TextView cy = a.tv(Loc.f(R.string.pat_cycle, a.numLoc(r.cycle), r.start.length() > 0 ? dayShort(r.start) : "—"), UiKit.T_SMALL, MainActivity.TXT, false);
+        TextView cy = a.tv(Loc.f(R.string.pat_cycle, a.numLoc(r.cycle), r.start.length() > 0 ? dayShort(r.start) : "—"), UiKit.T_SMALL, sk().txt, false);
         cy.setPadding(0, dp(9), 0, 0);
         box.addView(cy);
         LinearLayout row = new LinearLayout(a);
@@ -403,16 +406,16 @@ class CalendarScreen extends Screen {
         box.addView(row);
         LinearLayout br = new LinearLayout(a);
         br.setPadding(0, dp(12), 0, 0);
-        TextView fill = a.pill(Loc.s(R.string.pat_fill), MainActivity.CYAN, true);
+        TextView fill = a.pill(Loc.s(R.string.pat_fill), sk().cyan, true);
         fill.setMinimumHeight(dp(40));
         fill.setOnClickListener(v -> fillPattern(r, mk));
-        TextView no = a.pill(Loc.s(R.string.pat_not_now), MainActivity.MUTED, false);
+        TextView no = a.pill(Loc.s(R.string.pat_not_now), sk().muted, false);
         no.setMinimumHeight(dp(40));
         no.setOnClickListener(v -> { a.sp.edit().putString("patDismissMonth", mk).apply(); a.render(); });
         br.addView(fill, a.weight());
         br.addView(no, a.weight());
         box.addView(br);
-        TextView note = a.tv(Loc.s(R.string.pat_undo_note), UiKit.T_MICRO, MainActivity.MUTED, false);
+        TextView note = a.tv(Loc.s(R.string.pat_undo_note), UiKit.T_MICRO, sk().muted, false);
         note.setPadding(0, dp(8), 0, 0);
         box.addView(note);
         a.setOverlay(box, 74);
@@ -452,9 +455,9 @@ class CalendarScreen extends Screen {
     void selectionBar() {
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackground(Glass.surface(28, UiKit.solid(MainActivity.CYAN), 1f));
+        bar.setBackground(Glass.surface(28, UiKit.solid(sk().cyan), 1f));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
-        TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) + " " + Loc.plural(a.selected.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), MainActivity.CYAN, true);
+        TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) + " " + Loc.plural(a.selected.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), sk().cyan, true);
         add.setOnClickListener(v -> { if (a.selected.isEmpty()) return; a.bulkDialog(); });
         TextView del = a.pill(Loc.s(R.string.s11), 0xFFFF5470, false);
         del.setOnClickListener(v -> {
@@ -488,9 +491,9 @@ class CalendarScreen extends Screen {
     for (int i = 0; i < 7; i++) {
         // the sheet names the days in full over the grid; the single letters stay on the glass themes, which
         // were drawn with them
-        TextView t = UiKit.M.flat
-            ? a.tv(UiKit.DAYS[i], UiKit.T_MICRO, i == 6 ? MainActivity.AMBER_TXT : MainActivity.MUTED, true)
-            : a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? MainActivity.AMBER_TXT : MainActivity.MUTED, true);
+        TextView t = sk().m.flat
+            ? a.tv(UiKit.DAYS[i], UiKit.T_MICRO, i == 6 ? sk().amberTxt : sk().muted, true)
+            : a.tv(MainActivity.DAYS_SHORT[i], 13, i == 6 ? sk().amberTxt : sk().muted, true);
         t.setMaxLines(1);
         // a weekday name is never cut: it gives up a point of size instead, the way a hospital name does
         if (android.os.Build.VERSION.SDK_INT >= 26)
@@ -533,7 +536,7 @@ class CalendarScreen extends Screen {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER);
         for (int i = 0; i < UiKit.ST_MARK.length; i++) {
-            TextView t = a.tv(UiKit.ST_MARK[i].trim() + " " + UiKit.ST_NAME[i], 10, UiKit.ST_COL[i], false);
+            TextView t = a.tv(UiKit.ST_MARK[i].trim() + " " + UiKit.ST_NAME[i], 10, sk().stCol[i], false);
             t.setPadding(dp(4), dp(8), dp(4), 0);
             row.addView(t);
         }
@@ -577,19 +580,19 @@ class CalendarScreen extends Screen {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         if (l.size() <= 1) {
-            int ink = l.isEmpty() ? (isToday ? MainActivity.txtOn(MainActivity.CYAN) : (past ? MainActivity.MUTED : MainActivity.TXT)) : a.inkOf(l.get(0));
-            android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(16, MainActivity.AMBER, 0f) : Glass.faint(16)) : Glass.accent(16, a.fillOf(l.get(0)));
+            int ink = l.isEmpty() ? (isToday ? MainActivity.txtOn(sk().cyan) : (past ? sk().muted : sk().txt)) : a.inkOf(l.get(0));
+            android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(16, sk().amber, 0f) : Glass.faint(16)) : Glass.accent(16, a.fillOf(l.get(0)));
             // on the sheet themes a day is a pale tint with its own hairline, and today is the dashed one: the
             // colour marks the cell instead of flooding it, which is what keeps a month readable at a glance
             // a rest cell has no colour of its own, so it is tinted from the muted ink: tinted from the header
             // colour it would be the card's own value, and the word on it would read as an empty cell
-            if (UiKit.M.flat) {
+            if (sk().m.flat) {
                 boolean rest = !l.isEmpty() && MainActivity.off(l.get(0)[0]) && l.get(0)[0] == 3;
-                int sc = l.isEmpty() ? MainActivity.MUTED : rest ? MainActivity.MUTED : a.fillOf(l.get(0));
+                int sc = l.isEmpty() ? sk().muted : rest ? sk().muted : a.fillOf(l.get(0));
                 // the tint is the day's own colour and the ring is the theme's accent, which is how the sheets mark
                 // today on every direction
                 bg = isToday ? a.todayCell(sc, UiKit.rr(14)) : a.tinted(sc, UiKit.rr(14), false);
-                if (!l.isEmpty()) ink = MainActivity.TXT;
+                if (!l.isEmpty()) ink = sk().txt;
             }
             // a preview is a month of what would be written, not a month of blank cells: an empty day carries no
             // surface at all there, so the days that would take a shift are the only ones with weight
@@ -601,7 +604,7 @@ class CalendarScreen extends Screen {
             c.addView(dn1);
             // a day with no record is blank on the sheet: printing «Off» under it says he is off on a day nothing
             // has been written for, which is a different claim. A real Off day still shows its own code below.
-            if (l.isEmpty() && pv == null && !a.reqMode && !hidAny && !UiKit.M.flat) c.addView(a.cellText(Loc.s(R.string.s13), 11, MainActivity.al(0xCC, MainActivity.MUTED), false));
+            if (l.isEmpty() && pv == null && !a.reqMode && !hidAny && !sk().m.flat) c.addView(a.cellText(Loc.s(R.string.s13), 11, MainActivity.al(0xCC, sk().muted), false));
             if (!l.isEmpty()) {
                 int[] x = l.get(0);
                 // the code carries the shift's own colour on the sheet, not white on the hospital's colour.
@@ -609,20 +612,20 @@ class CalendarScreen extends Screen {
                 // languages - it used to read «راحة» here and Off there, two words for one state on one screen.
                 boolean rest = MainActivity.off(x[0]) && x[0] == 3;
                 c.addView(a.cellText(a.kindLbl(x), 13,
-                        UiKit.M.flat ? (rest ? a.readableOn(MainActivity.MUTED) : a.scText(x)) : ink, true));
+                        sk().m.flat ? (rest ? a.readableOn(sk().muted) : a.scText(x)) : ink, true));
                 // the third line is the hospital's number, which the code's own colour already carries: with the
                 // phone's text turned up it was the line that got cut to a sliver at the cell's edge, so it is the
                 // one that gives way — the day and its code stay whole at every scale
-                if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !UiKit.M.flat && fontScale() <= 1.15f)
+                if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !sk().m.flat && fontScale() <= 1.15f)
                     c.addView(a.cellText(MainActivity.ar(a.hids().indexOf(x[1]) + 1), 10, ink, false));
             }
         } else {
-            c.setBackground(Glass.surface(16, MainActivity.CYAN, 0.35f));
+            c.setBackground(Glass.surface(16, sk().cyan, 0.35f));
             c.setPadding(dp(3), dp(4), dp(3), dp(3));
             // a day with a shift at each hospital has to fit the same cell height as a day with one: the number
             // and two codes are set at sizes that add up inside it, instead of splitting the height by weight and
             // letting the second code spill out of the cell
-            TextView num = a.cellText(dn, 13, isToday ? MainActivity.txtOn(MainActivity.CYAN) : MainActivity.TXT, true);
+            TextView num = a.cellText(dn, 13, isToday ? MainActivity.txtOn(sk().cyan) : sk().txt, true);
             if (clash) Loc.direction(num);
             c.addView(num, new LinearLayout.LayoutParams(-1, -2));
             int shown2 = Math.min(2, l.size()), more = l.size() - shown2;
@@ -641,7 +644,7 @@ class CalendarScreen extends Screen {
                 codes.addView(h2, hp);
             }
             if (more > 0) {
-                TextView pm = a.cellText("+" + MainActivity.ar(more), 10, MainActivity.TXT, true);
+                TextView pm = a.cellText("+" + MainActivity.ar(more), 10, sk().txt, true);
                 pm.setGravity(Gravity.CENTER);
                 codes.addView(pm, new LinearLayout.LayoutParams(-2, -2));
             }
@@ -649,12 +652,12 @@ class CalendarScreen extends Screen {
             cp2.topMargin = dp(1);
             c.addView(codes, cp2);
         }
-        if (sel) c.setBackground(ringed(c.getBackground(), MainActivity.TXT, UiKit.rr(16), 2));
+        if (sel) c.setBackground(ringed(c.getBackground(), sk().txt, UiKit.rr(16), 2));
         // on the sheet themes today is the dashed hairline and nothing else: a solid ring on top of it marks the
         // same day twice, and a faded past day is not what the sheet draws either
-        else if (isToday && !UiKit.M.flat) c.setBackground(ringed(c.getBackground(), MainActivity.CYAN, UiKit.rr(16), 2));
+        else if (isToday && !sk().m.flat) c.setBackground(ringed(c.getBackground(), sk().cyan, UiKit.rr(16), 2));
         a.pressFx(c);
-        if (past && !sel && !UiKit.M.flat) c.setAlpha(0.62f);
+        if (past && !sel && !sk().m.flat) c.setAlpha(0.62f);
         if (isToday) {
             final android.animation.ObjectAnimator px = android.animation.ObjectAnimator.ofFloat(c, "scaleX", 1f, 1.05f);
             final android.animation.ObjectAnimator py = android.animation.ObjectAnimator.ofFloat(c, "scaleY", 1f, 1.05f);
