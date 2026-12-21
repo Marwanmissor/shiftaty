@@ -119,7 +119,11 @@ public class RosterPhotoShotTest {
         MainActivity a = seeded("ar", true);
         File f = RosterPhoto.file(a, 0, Sync.monthKey(a.periodStart()));
         PhotoViewer.show(a, 0, Sync.monthKey(a.periodStart()), f);
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+        // the photo is decoded on its own thread now, so the window opens when the bitmap is ready
+        for (int i = 0; i < 60 && org.robolectric.shadows.ShadowDialog.getLatestDialog() == null; i++) {
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+            if (org.robolectric.shadows.ShadowDialog.getLatestDialog() == null) Thread.sleep(50);
+        }
         android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         org.junit.Assert.assertNotNull("the photo opens in a window of its own", d);
         org.junit.Assert.assertTrue("and it is showing", d.isShowing());

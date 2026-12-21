@@ -76,6 +76,8 @@ public class ScenarioTest {
         for (char c : s.toCharArray()) {
             if (c >= 0x0660 && c <= 0x0669) b.append((char) ('0' + (c - 0x0660)));
             else if (c == 0x066B) b.append('.');
+            // the isolates that keep a decimal figure in one run are layout, not content
+            else if (c == 0x2066 || c == 0x2069) { }
             else b.append(c);
         }
         return b.toString();
