@@ -156,12 +156,15 @@ public class MainActivity extends DialogLayer {
         migrateRates();              // earnings rates are per shift only from Beta 1
         cleanSeededEnglishNames();   // no fixed hospital names: drop the two v4.2.2 prefilled ones, once
         applyTimes(sp);              // shift start times and hours come from settings, not constants
+        final String fromWidget = getIntent().getStringExtra("day");
+        if (fromWidget != null) getWindow().getDecorView().post(() -> { android.content.Intent i = new android.content.Intent(); i.putExtra("day", fromWidget); openDayFromIntent(i); });
 
         // edge to edge: bars are transparent and the aurora shows through them
         insetTop = dp(30); insetBottom = 0; insetSide = 0;
 
         // restore / open state
         if (getIntent().getBooleanExtra("req", false)) { tab = TAB_CAL; calReq = true; calOff = 1; }
+        // launched from a widget row: that day's sheet, once the screens exist
         if (b != null) {
             tab = Math.max(0, Math.min(3, b.getInt("tab", tab)));
             calReq = b.getBoolean("calReq", calReq); calOff = b.getInt("calOff", calOff); stOff = b.getInt("stOff", stOff);
@@ -806,6 +809,31 @@ public class MainActivity extends DialogLayer {
         setIntent(i);
         if (root == null) return;
         if (i.getBooleanExtra("req", false)) openWishes();
+        openDayFromIntent(i);
+    }
+
+    /**
+     * A widget row says which day it is: opening the app on that day means the calendar of that day's period, drawn,
+     * with the day's own sheet open - the same place a tap on the grid lands.
+     */
+    void openDayFromIntent(android.content.Intent i) {
+        String key = i.getStringExtra("day");
+        if (key == null || key.length() < 10) return;
+        i.removeExtra("day");
+        try {
+            java.util.Calendar d = java.util.Calendar.getInstance();
+            String[] p = key.split("-");
+            d.set(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[2]), 12, 0, 0);
+            d.set(java.util.Calendar.MILLISECOND, 0);
+            int off = 0;
+            while (off > -24 && d.before(PeriodCalc.start(today(), startDay(), off))) off--;
+            tab = TAB_CAL;
+            reqMode = false;
+            periodOffset = off;
+            animNext = false;
+            render();
+            dayDialog(d);
+        } catch (Throwable ignored) {}
     }
     @Override public void onBackPressed() { backPressed(); }
 

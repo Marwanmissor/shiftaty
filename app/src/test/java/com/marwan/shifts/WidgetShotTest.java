@@ -46,6 +46,11 @@ public class WidgetShotTest {
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
+        // the launcher inflates the widget in its own context, so the row's direction follows the phone, not the app
+        v.setLayoutDirection(Loc.en ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
         dump(v, "");
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
@@ -67,6 +72,36 @@ public class WidgetShotTest {
             for (int i = 0; i < g.getChildCount(); i++) dump(g.getChildAt(i), pad + "  ");
         }
     }
+
+    /** The smallest cell a launcher offers: two cells wide, one tall. */
+    static void drawMini(MainActivity a, String name) throws Exception {
+        ShiftWidget.Data d = ShiftWidget.load(a);
+        android.widget.RemoteViews rv = ShiftWidget.render(a, d, R.layout.widget_xs);
+        View v = rv.apply(a, new FrameLayout(a));
+        int w = a.dp(150), h = a.dp(70);
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        // the launcher inflates the widget in its own context, so the row's direction follows the phone, not the app
+        v.setLayoutDirection(Loc.en ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        dump(v, "");
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(0xFFE8EBF2);
+        v.draw(c);
+        File out = new File(ThemeShotsTest.outDir(), name + ".png");
+        FileOutputStream o = new FileOutputStream(out);
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("SHOT " + name);
+    }
+
+    @Test public void miniAr() throws Exception { drawMini(seeded("ar"), "widget-xs-ar"); }
+
+    @Test public void miniEn() throws Exception { drawMini(seeded("en"), "widget-xs-en"); }
 
     @Test public void small() throws Exception { draw(seeded("ar"), R.layout.widget, "widget-ar-small"); }
 
