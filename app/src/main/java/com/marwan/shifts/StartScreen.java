@@ -16,6 +16,9 @@ import android.widget.TextView;
  * same step rather than a setting he has to find later.
  */
 class StartScreen extends Screen {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     StartScreen(MainActivity a) { super(a); }
 
     @Override void build(LinearLayout root) {
@@ -24,13 +27,13 @@ class StartScreen extends Screen {
         // reads as air above and below it. When the content is taller than the screen both weights collapse and the
         // page stays top-aligned and scrolls, which is what a small screen needs.
         root.addView(new View(a), new LinearLayout.LayoutParams(-1, 0, 1));
-        root.addView(a.tv(Loc.s(R.string.start_headline), UiKit.T_DISPLAY, MainActivity.TXT, true), top(dp(4)));
-        TextView sub = a.tv(Loc.s(R.string.start_sub), UiKit.T_BODY, MainActivity.MUTED, false);
+        root.addView(a.tv(Loc.s(R.string.start_headline), UiKit.T_DISPLAY, sk().txt, true), top(dp(4)));
+        TextView sub = a.tv(Loc.s(R.string.start_sub), UiKit.T_BODY, sk().muted, false);
         sub.setPadding(0, dp(8), 0, 0);
         root.addView(sub);
         root.addView(workplaces(), top(dp(20)));
         // the action follows the card: pinned to the bottom of an otherwise empty screen it read as a missing block
-        TextView foot = a.tv(Loc.s(R.string.start_foot), UiKit.T_MICRO, MainActivity.MUTED, false);
+        TextView foot = a.tv(Loc.s(R.string.start_foot), UiKit.T_MICRO, sk().muted, false);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, dp(18), 0, dp(10));
         root.addView(foot);
@@ -48,14 +51,14 @@ class StartScreen extends Screen {
         ImageView logo = new ImageView(a);
         logo.setImageResource(R.mipmap.ic_launcher);
         mark.addView(logo, new LinearLayout.LayoutParams(dp(28), dp(28)));
-        TextView name = a.tv(Loc.s(R.string.app_name), UiKit.T_TITLE, MainActivity.TXT, true);
+        TextView name = a.tv(Loc.s(R.string.app_name), UiKit.T_TITLE, sk().txt, true);
         name.setPadding(dp(8), 0, 0, 0);
         mark.addView(name);
         row.addView(mark, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView lang = a.tv(Loc.en ? "العربية" : "English", UiKit.T_MICRO, MainActivity.MUTED, true);
+        TextView lang = a.tv(Loc.en ? "العربية" : "English", UiKit.T_MICRO, sk().muted, true);
         lang.setGravity(Gravity.CENTER);
         lang.setPadding(dp(12), dp(8), dp(12), dp(8));
-        lang.setBackground(Glass.surface(14, MainActivity.CYAN, 0.35f));
+        lang.setBackground(Glass.surface(14, sk().cyan, 0.35f));
         lang.setContentDescription(Loc.s(R.string.st_row_look));
         lang.setOnClickListener(v -> a.switchLang(Loc.en ? "ar" : "en"));
         a.pressFx(lang);
@@ -69,7 +72,7 @@ class StartScreen extends Screen {
         LinearLayout card = a.card(0);
         LinearLayout eyebrow = new LinearLayout(a);
         eyebrow.setGravity(Gravity.CENTER_VERTICAL);
-        eyebrow.addView(a.tv(Loc.s(R.string.start_places), UiKit.T_MICRO, MainActivity.MUTED, true),
+        eyebrow.addView(a.tv(Loc.s(R.string.start_places), UiKit.T_MICRO, sk().muted, true),
                 new LinearLayout.LayoutParams(0, -2, 1));
         card.addView(eyebrow);
 
@@ -79,18 +82,18 @@ class StartScreen extends Screen {
         slot.setBackground(Glass.faint(16));
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(MainActivity.al(0x1E, MainActivity.CYAN));
+        g.setColor(MainActivity.al(0x1E, sk().cyan));
         g.setCornerRadius(dp(12));
         box.setBackground(g);
-        box.addView(new Glyphs.Icon(a, Glyphs.BUILDING, MainActivity.CYAN),
+        box.addView(new Glyphs.Icon(a, Glyphs.BUILDING, sk().cyan),
                 new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(38), dp(38));
         bl.setMarginEnd(dp(10));
         slot.addView(box, bl);
         LinearLayout text = new LinearLayout(a);
         text.setOrientation(LinearLayout.VERTICAL);
-        text.addView(a.tv(Loc.s(R.string.start_first), UiKit.T_BODY, MainActivity.TXT, true));
-        text.addView(a.tv(Loc.s(R.string.start_first_sub), UiKit.T_MICRO, MainActivity.MUTED, false));
+        text.addView(a.tv(Loc.s(R.string.start_first), UiKit.T_BODY, sk().txt, true));
+        text.addView(a.tv(Loc.s(R.string.start_first_sub), UiKit.T_MICRO, sk().muted, false));
         slot.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
         // no bare plus on the far side of the row: the boxed mark at its start already reads as "add", and two
         // plus marks in one row made the row look like two different actions
@@ -104,7 +107,7 @@ class StartScreen extends Screen {
 
         // a second hospital is part of the design, not an afterthought: the line is a real control, and it opens
         // the same add the first slot does
-        TextView later = a.tv("+ " + Loc.s(R.string.start_add_later), UiKit.T_MICRO, MainActivity.CYAN, false);
+        TextView later = a.tv("+ " + Loc.s(R.string.start_add_later), UiKit.T_MICRO, sk().cyan, false);
         later.setPadding(dp(12), dp(10), dp(12), dp(10));
         later.setOnClickListener(v -> a.addHospital());
         a.pressFx(later);
@@ -118,10 +121,10 @@ class StartScreen extends Screen {
     /** The one action: it says what it will ask for, so nothing on the next step is a surprise. */
     TextView primary() {
         TextView b = a.tv(Loc.s(R.string.start_cta) + (Loc.en ? "  \u2192" : "  \u2190"),
-                UiKit.T_BODY, UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)), true);
+                UiKit.T_BODY, UiKit.inkOnSolid(UiKit.solid(sk().cyan)), true);
         b.setGravity(Gravity.CENTER);
         b.setMinimumHeight(dp(52));
-        b.setBackground(Glass.accent(18, MainActivity.CYAN));
+        b.setBackground(Glass.accent(18, sk().cyan));
         b.setContentDescription(Loc.s(R.string.start_cta));
         b.setOnClickListener(v -> a.addHospital());
         a.pressFx(b);

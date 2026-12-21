@@ -25,6 +25,7 @@ import java.util.Calendar;
 import java.util.List;
 
 abstract class DialogLayer extends ExportLayer {
+
     /**
      * Per-hospital target: the count of shifts he types, and the 12 / 18 / 24 hours one shift is worth there. The
      * count is the target and the unit only converts, so a chip never rewrites the count (rule 3), exactly as on the
@@ -40,34 +41,34 @@ abstract class DialogLayer extends ExportLayer {
                     String typedShifts, int typedUnit) {
         this.sheet = sheet;
         box.addView(tv(Loc.s(R.string.s25) + hospName(h), 19, hospText(h), true));
-        box.addView(tv(Loc.s(R.string.s26), 12, MUTED, false));
+        box.addView(tv(Loc.s(R.string.s26), 12, sk().muted, false));
         TargetCount t0 = target(h);
         // the count as it is stored, not rounded: a fraction such as 50/3 or a small count keeps its value on open
         final String shown0 = t0.isSet() ? targetText(t0) : "";
         final EditText es = field(shown0, true);
-        box.addView(tv(Loc.s(R.string.target_shifts), 12, MUTED, false));
+        box.addView(tv(Loc.s(R.string.target_shifts), 12, sk().muted, false));
         box.addView(es, gap());
-        box.addView(tv(Loc.s(R.string.target_unit), 12, MUTED, false));
+        box.addView(tv(Loc.s(R.string.target_unit), 12, sk().muted, false));
         final int[] unit = {typedUnit > 0 ? typedUnit : unitOf(h)};
         targetTypedUnit = typedUnit;
         LinearLayout ur = new LinearLayout(this);
         final TextView[] ps = new TextView[UNITS.length];
         for (int i = 0; i < UNITS.length; i++) {
             final int fu = UNITS[i];
-            final TextView p = pill(MainActivity.ar(fu) + Loc.s(R.string.target_unit_h), GREEN, unit[0] == fu);
+            final TextView p = pill(MainActivity.ar(fu) + Loc.s(R.string.target_unit_h), sk().green, unit[0] == fu);
             ps[i] = p;
             p.setOnClickListener(v -> {
                 unit[0] = fu;
                 targetTypedUnit = fu;
-                for (int q = 0; q < ps.length; q++) setPillOn(ps[q], GREEN, ps[q] == v);
+                for (int q = 0; q < ps.length; q++) setPillOn(ps[q], sk().green, ps[q] == v);
             });
             ur.addView(p, weight());
         }
         box.addView(ur);
         // the primary action of the dialog, so it wears the direction's accent and not the hospital's own colour:
         // a hospital colour is data, and it tells him which hospital a day belongs to
-        TextView save = tv(Loc.s(R.string.s27), 15, btnInk(CYAN), true);
-        save.setGravity(Gravity.CENTER); save.setBackground(btn(CYAN)); save.setPadding(dp(8), dp(12), dp(8), dp(12));
+        TextView save = tv(Loc.s(R.string.s27), 15, btnInk(sk().cyan), true);
+        save.setGravity(Gravity.CENTER); save.setBackground(btn(sk().cyan)); save.setPadding(dp(8), dp(12), dp(8), dp(12));
         save.setOnClickListener(v -> {
             // a field he never changed saves the count exactly as it was stored, never a rounded copy of it
             TargetCount t = es.getText().toString().equals(shown0) ? t0 : TargetCount.parse(es.getText().toString());
@@ -125,9 +126,9 @@ abstract class DialogLayer extends ExportLayer {
         // the sheet draws the day as a bottom sheet, not a floating card: the screen's full width, docked at the
         // foot, and rounded at the top corners only
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(UiKit.CARD);
+        bg.setColor(sk().card);
         bg.setCornerRadii(new float[]{dp(26), dp(26), dp(26), dp(26), 0, 0, 0, 0});
-        bg.setStroke(dp(1), UiKit.LINE);
+        bg.setStroke(dp(1), sk().line);
         box.setBackground(bg);
         box.setPadding(dp(18), dp(14), dp(18), dp(18) + insetBottom);
         // a bottom sheet docked to the foot of the screen: the full width, flush with the bottom edge, not a card that
@@ -183,7 +184,7 @@ abstract class DialogLayer extends ExportLayer {
         for (int q = 0; q < 2; q++) {
             final int f = q;
             TextView p = sheetChip(q == 0 ? Loc.s(R.string.leave_in_target) : Loc.s(R.string.leave_deduct_target),
-                    flag == f, q == 0 ? GREEN : AMBER);
+                    flag == f, q == 0 ? sk().green : sk().amber);
             p.setTextSize(T_MICRO - 1);
             p.setContentDescription(q == 0 ? Loc.s(R.string.leave_in_target) : Loc.s(R.string.leave_deduct_target));
             p.setOnClickListener(v -> {
@@ -208,7 +209,7 @@ abstract class DialogLayer extends ExportLayer {
                 DataLayer.numLoc(Math.round(t.value())),
                 DataLayer.numLoc(Math.max(0, Math.round(t.value() - units))),
                 DataLayer.shiftsCount(units));
-        TextView lv = tv(line, 12, flag == ShiftStore.LEAVE_COUNTED ? MUTED : 0xFFFF8A3D, false);
+        TextView lv = tv(line, 12, flag == ShiftStore.LEAVE_COUNTED ? sk().muted : 0xFFFF8A3D, false);
         lv.setPadding(dp(4), dp(6), dp(4), dp(2));
         Loc.direction(lv);
         box.addView(lv);
@@ -226,12 +227,12 @@ abstract class DialogLayer extends ExportLayer {
         LinearLayout hd = new LinearLayout(this);
         hd.setGravity(Gravity.CENTER_VERTICAL);
         // the body step, not the title: the full date at the title size runs out of the sheet's width
-        TextView date = tv(DAYS[dow] + " " + ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[d.get(Calendar.MONTH)] + " " + ar(d.get(Calendar.YEAR)), T_BODY, TXT, true);
+        TextView date = tv(DAYS[dow] + " " + ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[d.get(Calendar.MONTH)] + " " + ar(d.get(Calendar.YEAR)), T_BODY, sk().txt, true);
         // a normal multi-line layout: the single-line BoringLayout mis-measures this Arabic run and clips the weekday
         date.setMaxLines(2);
         hd.addView(date, new LinearLayout.LayoutParams(0, -2, 1));
         // the mark alone: the date needs the width more than the word does
-        TextView close = tv("\u2715", T_BODY, MUTED, true);
+        TextView close = tv("\u2715", T_BODY, sk().muted, true);
         close.setPadding(dp(14), dp(10), dp(6), dp(10));
         close.setContentDescription(Loc.s(R.string.s8));
         close.setOnClickListener(v -> dlg.dismiss());
@@ -245,7 +246,7 @@ abstract class DialogLayer extends ExportLayer {
             box.addView(cw);
         }
         if (undoSnap != null && k.equals(undoDay) && android.os.SystemClock.uptimeMillis() - undoAt < 5000) {
-            TextView ub = pill(Loc.s(R.string.s28), CYAN, true);
+            TextView ub = pill(Loc.s(R.string.s28), sk().cyan, true);
             ub.setMinimumHeight(dp(48));
             final long stamp0 = undoAt;
             box.postDelayed(() -> { if (undoAt == stamp0 && undoSnap != null && dlg.isShowing()) { undoSnap = null; buildDay(box, d, k, dlg); } },
@@ -296,7 +297,7 @@ abstract class DialogLayer extends ExportLayer {
         }
 
         // «رمز النوبة»: the codes in two rows of four, the chosen one outlined in its own colour
-        TextView kl = tv(Loc.s(R.string.s41), T_MICRO, MUTED, true);
+        TextView kl = tv(Loc.s(R.string.s41), T_MICRO, sk().muted, true);
         kl.setPadding(0, dp(12), 0, dp(6));
         box.addView(kl);
         for (int g = 0; g * 4 < ORDER.length; g++) {
@@ -305,7 +306,7 @@ abstract class DialogLayer extends ExportLayer {
                 if (q >= ORDER.length) { kr.addView(new View(this), weight()); continue; }
                 final int fi = ORDER[q];
                 boolean on = selKind == fi;
-                TextView p = sheetChip(KIND_NAME[fi], on, off(fi) ? MUTED : GREEN);
+                TextView p = sheetChip(KIND_NAME[fi], on, off(fi) ? sk().muted : sk().green);
                 p.setOnClickListener(v -> { selKind = fi; picked = true; buildDay(box, d, k, dlg); });
                 LinearLayout.LayoutParams lp3 = new LinearLayout.LayoutParams(0, -2, 1);
                 lp3.setMargins(dp(4), dp(4), dp(4), 0);
@@ -325,7 +326,7 @@ abstract class DialogLayer extends ExportLayer {
             TextView tt;
             if (si == 0 && !off(s0[0])) {
                 String times = "‪" + TodayScreen.hhmm(ShiftStore.START_MIN[s0[0]]) + " – " + TodayScreen.hhmm(ShiftStore.END_MIN[s0[0]]) + "‬";
-                tt = tv(Loc.s(R.string.day_time) + times, T_SMALL, TXT, true);
+                tt = tv(Loc.s(R.string.day_time) + times, T_SMALL, sk().txt, true);
             } else {
                 tt = tv("● " + (off(s0[0]) ? KIND_NAME[s0[0]] : KIND_NAME[s0[0]] + " (" + ar(KIND_HOURS[s0[0]]) + Loc.s(R.string.s30) + hospName(s0[1])), si == 0 ? T_SMALL : 14, scText(s0), true);
             }
@@ -375,19 +376,19 @@ abstract class DialogLayer extends ExportLayer {
                 LinearLayout nc = new LinearLayout(this);
                 nc.setOrientation(LinearLayout.VERTICAL);
                 // a paper card with its hairline, the same card as everything else on the sheet
-                nc.setBackground(box(CARD, LINE, M.radius));
+                nc.setBackground(box(sk().card, sk().line, M.radius));
                 nc.setPadding(dp(12), dp(10), dp(12), dp(12));
                 LinearLayout.LayoutParams nclp = new LinearLayout.LayoutParams(-1, -2);
                 nclp.topMargin = dp(12);
                 nc.setLayoutParams(nclp);
-                nc.addView(tv(Loc.s(R.string.nap_card_title), T_MICRO, MUTED, true));
+                nc.addView(tv(Loc.s(R.string.nap_card_title), T_MICRO, sk().muted, true));
                 final int cn = ShiftStore.napOf(s0);
                 LinearLayout nr = new LinearLayout(this);
                 nr.setPadding(0, dp(8), 0, 0);
                 String[] nl = {Loc.s(R.string.nap_none), Loc.s(R.string.nap_window_1), Loc.s(R.string.nap_window_2)};
                 for (int q = 0; q < 3; q++) {
                     final int nq2 = q - 1;
-                    TextView nb = sheetChip(nl[q], cn == nq2 || (cn < 0 && nq2 < 0), nq2 < 0 ? MUTED : CYAN);
+                    TextView nb = sheetChip(nl[q], cn == nq2 || (cn < 0 && nq2 < 0), nq2 < 0 ? sk().muted : sk().cyan);
                     nb.setContentDescription(nl[q]);
                     nb.setOnClickListener(v -> {
                         l.set(fi, ShiftStore.withNap(s0, nq2));
@@ -425,20 +426,20 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     TextView sheetChip(String t, boolean on, int colour) {
-        TextView v = tv(t, T_MICRO, on ? readableOn(colour) : MUTED, true);
+        TextView v = tv(t, T_MICRO, on ? readableOn(colour) : sk().muted, true);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(8), dp(9), dp(8), dp(9));
         v.setMaxLines(1);
         // a chip label is never cut with dots: it gives up a point of size instead
         if (android.os.Build.VERSION.SDK_INT >= 26)
             v.setAutoSizeTextTypeUniformWithConfiguration(8, T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        v.setBackground(on ? tinted(colour, M.radiusPill, false) : box(0x00000000, LINE, M.radiusPill));
+        v.setBackground(on ? tinted(colour, M.radiusPill, false) : box(0x00000000, sk().line, M.radiusPill));
         return v;
     }
 
     /** The one action at the foot of the sheet: a solid block of the accent colour. */
     TextView sheetSave(String t) {
-        int fill = solid(CYAN);
+        int fill = solid(sk().cyan);
         TextView v = tv(t, T_SMALL, inkOnSolid(fill), true);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(10), dp(14), dp(10), dp(14));
@@ -484,7 +485,7 @@ abstract class DialogLayer extends ExportLayer {
     void pickers(LinearLayout box, final Runnable refresh) { pickers(box, refresh, null); }
     void pickers(LinearLayout box, final Runnable refresh, final Runnable instant) {
         if (!off(selKind)) {
-            box.addView(tv(Loc.s(R.string.s40), 12, MUTED, false));
+            box.addView(tv(Loc.s(R.string.s40), 12, sk().muted, false));
             LinearLayout hr = new LinearLayout(this);
             // selHosp may be a track record: the pill that stays lit is its hospital
             List<Integer> hs1 = hospitals();
@@ -511,13 +512,13 @@ abstract class DialogLayer extends ExportLayer {
                 box.addView(trow);
             }
         }
-        box.addView(tv(Loc.s(R.string.s41), 12, MUTED, false));
+        box.addView(tv(Loc.s(R.string.s41), 12, sk().muted, false));
         for (int g = 0; g * 4 < ORDER.length; g++) {
             LinearLayout kr = new LinearLayout(this);
             for (int q = g * 4; q < g * 4 + 4; q++) {
                 if (q >= ORDER.length) { kr.addView(new View(this), weight()); continue; }
                 final int fi = ORDER[q];
-                TextView p = pill(KIND_NAME[fi], off(fi) ? (fi == 3 ? MUTED : AMBER) : GREEN, selKind == fi);
+                TextView p = pill(KIND_NAME[fi], off(fi) ? (fi == 3 ? sk().muted : sk().amber) : sk().green, selKind == fi);
                 p.setPadding(dp(4), dp(8), dp(4), dp(8)); p.setMinimumHeight(dp(48));
                 p.setOnClickListener(v -> { selKind = fi; picked = true; if (instant != null) instant.run(); else refresh.run(); });
                 kr.addView(p, weight());
@@ -557,11 +558,11 @@ abstract class DialogLayer extends ExportLayer {
     }
     void buildBulk(final LinearLayout box, final AlertDialog dlg) {
         box.removeAllViews();
-        box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + UiKit.dayWord(selected.size()), 19, CYAN, true));
+        box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + UiKit.dayWord(selected.size()), 19, sk().cyan, true));
         pickers(box, new Runnable() { public void run() { buildBulk(box, dlg); } });
-        TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + UiKit.dayWord(selected.size()), 17, btnInk(CYAN), true);
+        TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + UiKit.dayWord(selected.size()), 17, btnInk(sk().cyan), true);
         add.setGravity(Gravity.CENTER);
-        add.setBackground(btn(CYAN));
+        add.setBackground(btn(sk().cyan));
         add.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2); ap.topMargin = dp(12);
         add.setOnClickListener(v -> {

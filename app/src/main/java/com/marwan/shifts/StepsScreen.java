@@ -18,6 +18,9 @@ import android.widget.TextView;
  * dark ground. The block is centred in the page the way the direct page is.
  */
 class StepsScreen extends Screen {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     StepsScreen(MainActivity a) { super(a); }
 
     /** What the one button does. The first run points it at its next screen; on its own page it adds a hospital. */
@@ -34,14 +37,14 @@ class StepsScreen extends Screen {
 
         // the eyebrow, the headline and the line under it all start on the reading edge, so the block reads as one
         // column in both languages instead of a centred headline between two right-aligned lines
-        TextView eyebrow = a.tv(Loc.s(R.string.steps_eyebrow), UiKit.T_MICRO, MainActivity.CYAN, true);
+        TextView eyebrow = a.tv(Loc.s(R.string.steps_eyebrow), UiKit.T_MICRO, sk().cyan, true);
         edge(eyebrow);
         eyebrow.setPadding(0, dp(4), 0, 0);
         body.addView(eyebrow);
-        TextView head = a.tv(Loc.s(R.string.steps_headline), UiKit.T_DISPLAY, MainActivity.TXT, true);
+        TextView head = a.tv(Loc.s(R.string.steps_headline), UiKit.T_DISPLAY, sk().txt, true);
         edge(head);
         body.addView(head, top(dp(8)));
-        TextView sub = a.tv(Loc.s(R.string.steps_sub), UiKit.T_BODY, MainActivity.MUTED, false);
+        TextView sub = a.tv(Loc.s(R.string.steps_sub), UiKit.T_BODY, sk().muted, false);
         edge(sub);
         sub.setPadding(0, dp(8), 0, 0);
         Loc.direction(sub);
@@ -58,7 +61,7 @@ class StepsScreen extends Screen {
         steps.addView(step(3, R.string.steps_three, R.string.steps_three_sub, false, steps.discs));
         body.addView(steps, top(dp(22)));
 
-        TextView foot = a.tv(Loc.s(R.string.steps_foot), UiKit.T_MICRO, MainActivity.MUTED, false);
+        TextView foot = a.tv(Loc.s(R.string.steps_foot), UiKit.T_MICRO, sk().muted, false);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, dp(18), 0, dp(10));
         body.addView(foot);
@@ -74,14 +77,14 @@ class StepsScreen extends Screen {
         ImageView logo = new ImageView(a);
         logo.setImageResource(R.mipmap.ic_launcher);
         mark.addView(logo, new LinearLayout.LayoutParams(dp(28), dp(28)));
-        TextView name = a.tv(Loc.s(R.string.app_name), UiKit.T_TITLE, MainActivity.TXT, true);
+        TextView name = a.tv(Loc.s(R.string.app_name), UiKit.T_TITLE, sk().txt, true);
         name.setPadding(dp(8), 0, 0, 0);
         mark.addView(name);
         row.addView(mark, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView lang = a.tv(Loc.en ? "العربية" : "English", UiKit.T_MICRO, MainActivity.MUTED, true);
+        TextView lang = a.tv(Loc.en ? "العربية" : "English", UiKit.T_MICRO, sk().muted, true);
         lang.setGravity(Gravity.CENTER);
         lang.setPadding(dp(12), dp(8), dp(12), dp(8));
-        lang.setBackground(Glass.surface(14, MainActivity.CYAN, 0.35f));
+        lang.setBackground(Glass.surface(14, sk().cyan, 0.35f));
         lang.setContentDescription(Loc.s(R.string.st_row_look));
         lang.setOnClickListener(v -> a.switchLang(Loc.en ? "ar" : "en"));
         a.pressFx(lang);
@@ -104,18 +107,18 @@ class StepsScreen extends Screen {
         row.setPadding(dp(10), dp(9), dp(10), dp(9));
         row.setMinimumHeight(dp(52));
         // only the step he is on is tinted: three tinted cards read as a settings list, one does not
-        if (here) row.setBackground(Glass.surface(16, MainActivity.CYAN, 0.55f));
+        if (here) row.setBackground(Glass.surface(16, sk().cyan, 0.55f));
 
         FrameLayout disc = new FrameLayout(a);
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.OVAL);
         // an unfilled disc takes the page's own colour, not a hole: the thread runs behind it and must not show
         // through the ring and across the digit
-        d.setColor(here ? UiKit.solid(MainActivity.CYAN) : UiKit.BG);
-        if (!here) d.setStroke(dp(2), UiKit.LINE);
+        d.setColor(here ? UiKit.solid(sk().cyan) : sk().bg);
+        if (!here) d.setStroke(dp(2), sk().line);
         disc.setBackground(d);
         TextView num = a.tv(MainActivity.ar(n), UiKit.T_SMALL,
-                here ? UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)) : MainActivity.MUTED, true);
+                here ? UiKit.inkOnSolid(UiKit.solid(sk().cyan)) : sk().muted, true);
         UiKit.centreInk(num);
         disc.addView(num, new FrameLayout.LayoutParams(-1, -1));
         row.addView(disc, new LinearLayout.LayoutParams(dp(30), dp(30)));
@@ -125,9 +128,9 @@ class StepsScreen extends Screen {
         text.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1);
         tp.setMarginStart(dp(12));
-        TextView title = a.tv(Loc.s(label), UiKit.T_BODY, MainActivity.TXT, here);
+        TextView title = a.tv(Loc.s(label), UiKit.T_BODY, sk().txt, here);
         text.addView(title);
-        TextView sub = a.tv(Loc.s(subId), UiKit.T_MICRO, MainActivity.MUTED, false);
+        TextView sub = a.tv(Loc.s(subId), UiKit.T_MICRO, sk().muted, false);
         sub.setPadding(0, dp(2), 0, 0);
         Loc.direction(sub);
         text.addView(sub);
@@ -146,7 +149,7 @@ class StepsScreen extends Screen {
         Column() {
             super(a);
             setWillNotDraw(false);
-            paint.setColor(UiKit.LINE);
+            paint.setColor(sk().line);
             paint.setStrokeWidth(dp(2));
         }
 
@@ -176,10 +179,10 @@ class StepsScreen extends Screen {
     /** The one action, in the accent, heavier than anything else on the page. */
     TextView primary() {
         TextView b = a.tv(Loc.s(R.string.steps_cta) + (Loc.en ? "  \u2192" : "  \u2190"),
-                UiKit.T_BODY, UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)), true);
+                UiKit.T_BODY, UiKit.inkOnSolid(UiKit.solid(sk().cyan)), true);
         b.setGravity(Gravity.CENTER);
         b.setMinimumHeight(dp(52));
-        b.setBackground(Glass.accent(18, MainActivity.CYAN));
+        b.setBackground(Glass.accent(18, sk().cyan));
         b.setContentDescription(Loc.s(R.string.steps_cta));
         b.setOnClickListener(v -> { if (onStart != null) onStart.run(); else a.addHospital(); });
         a.pressFx(b);

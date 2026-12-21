@@ -18,6 +18,9 @@ import java.util.List;
  * here can disagree with the screens afterwards. Nothing is a dialog and nothing is a sheet: he said that twice.
  */
 class SetupScreen extends Screen {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     static final int STEPS = 4;   // the steps page he picked, hospital, roster (reckoning under it), alerts
     static final String K_RUNNING = "setupRunning", K_STEP = "setupStep", K_HID = "setupHid";
 
@@ -62,7 +65,7 @@ class SetupScreen extends Screen {
         h.setOrientation(LinearLayout.VERTICAL);
         h.setPadding(dp(18), dp(10), dp(18), dp(2));
         TextView count = a.tv(Loc.f(R.string.setup_step_of, MainActivity.ar(step + 1), MainActivity.ar(STEPS)),
-                UiKit.T_MICRO, MainActivity.CYAN, true);
+                UiKit.T_MICRO, sk().cyan, true);
         h.addView(count);
         LinearLayout marks = new LinearLayout(a);
         marks.setOrientation(LinearLayout.HORIZONTAL);
@@ -71,7 +74,7 @@ class SetupScreen extends Screen {
             View mark = new View(a);
             android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
             d.setCornerRadius(dp(2));
-            d.setColor(i <= step ? UiKit.solid(MainActivity.CYAN) : UiKit.LINE);
+            d.setColor(i <= step ? UiKit.solid(sk().cyan) : sk().line);
             mark.setBackground(d);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(3), 1);
             lp.setMarginEnd(dp(4));
@@ -83,7 +86,7 @@ class SetupScreen extends Screen {
 
     /** «استرجع نسخة احتياطية», a quiet link on the first screen. */
     TextView restoreLink() {
-        TextView restore = a.tv(Loc.s(R.string.setup_restore), UiKit.T_SMALL, MainActivity.CYAN, true);
+        TextView restore = a.tv(Loc.s(R.string.setup_restore), UiKit.T_SMALL, sk().cyan, true);
         restore.setGravity(Gravity.CENTER);
         restore.setPadding(dp(10), dp(6), dp(10), dp(2));
         restore.setOnClickListener(v -> a.pickBackup());
@@ -96,7 +99,7 @@ class SetupScreen extends Screen {
         f.setGravity(Gravity.CENTER_VERTICAL);
         f.setPadding(dp(18), dp(8), dp(18), dp(14));
         if (step > 0) {
-            TextView back = a.tv(Loc.s(R.string.setup_back), UiKit.T_BODY, MainActivity.MUTED, true);
+            TextView back = a.tv(Loc.s(R.string.setup_back), UiKit.T_BODY, sk().muted, true);
             back.setGravity(Gravity.CENTER);
             back.setPadding(dp(10), dp(14), dp(10), dp(14));
             back.setOnClickListener(v -> go(step - 1));
@@ -104,9 +107,9 @@ class SetupScreen extends Screen {
             f.addView(back);
         }
         TextView next = a.tv(Loc.s(step == STEPS - 1 ? R.string.setup_save : R.string.setup_next),
-                UiKit.T_BODY, UiKit.ON_ACC, true);
+                UiKit.T_BODY, sk().onAcc, true);
         next.setGravity(Gravity.CENTER);
-        next.setBackground(Glass.accent(14, UiKit.solid(MainActivity.CYAN)));
+        next.setBackground(Glass.accent(14, UiKit.solid(sk().cyan)));
         next.setPadding(dp(10), dp(14), dp(10), dp(14));
         next.setOnClickListener(v -> {
             if (step == STEPS - 1) { finish(); return; }
@@ -152,8 +155,8 @@ class SetupScreen extends Screen {
     // ---------- 2. the hospital ----------
     void hospitalStep(LinearLayout body) {
         final int hid = hid();
-        body.addView(a.tv(Loc.s(R.string.setup_hosp_title), UiKit.T_DISPLAY, MainActivity.TXT, true));
-        TextView sub = a.tv(Loc.s(R.string.setup_hosp_sub), UiKit.T_BODY, MainActivity.MUTED, false);
+        body.addView(a.tv(Loc.s(R.string.setup_hosp_title), UiKit.T_DISPLAY, sk().txt, true));
+        TextView sub = a.tv(Loc.s(R.string.setup_hosp_sub), UiKit.T_BODY, sk().muted, false);
         sub.setPadding(0, dp(6), 0, dp(12));
         Loc.direction(sub);
         body.addView(sub);
@@ -197,10 +200,10 @@ class SetupScreen extends Screen {
         ur.setPadding(0, dp(4), 0, dp(8));
         for (int i = 0; i < up.length; i++) {
             final int u = DataLayer.UNITS[i];
-            up[i] = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), UiKit.GREEN, unit[0] == u);
+            up[i] = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), sk().green, unit[0] == u);
             up[i].setOnClickListener(v -> {
                 unit[0] = u;
-                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], UiKit.GREEN, DataLayer.UNITS[q] == u);
+                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], sk().green, DataLayer.UNITS[q] == u);
             });
             ur.addView(up[i], a.weight());
         }
@@ -211,7 +214,7 @@ class SetupScreen extends Screen {
         final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
         body.addView(tgt, a.gap());
 
-        TextView add = a.tv(Loc.s(R.string.setup_add_hosp), UiKit.T_SMALL, MainActivity.CYAN, true);
+        TextView add = a.tv(Loc.s(R.string.setup_add_hosp), UiKit.T_SMALL, sk().cyan, true);
         add.setGravity(Gravity.CENTER);
         add.setPadding(dp(10), dp(14), dp(10), dp(6));
         add.setOnClickListener(v -> addHospital());
@@ -265,14 +268,14 @@ class SetupScreen extends Screen {
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         d.setColor(colour);
-        if (chosen) d.setStroke(dp(2), UiKit.TXT);
+        if (chosen) d.setStroke(dp(2), sk().txt);
         return d;
     }
 
     // ---------- 2. the roster ----------
     void rosterStep(LinearLayout body) {
-        body.addView(a.tv(Loc.s(R.string.setup_roster_title), UiKit.T_DISPLAY, MainActivity.TXT, true));
-        TextView sub = a.tv(Loc.s(R.string.setup_roster_sub), UiKit.T_BODY, MainActivity.MUTED, false);
+        body.addView(a.tv(Loc.s(R.string.setup_roster_title), UiKit.T_DISPLAY, sk().txt, true));
+        TextView sub = a.tv(Loc.s(R.string.setup_roster_sub), UiKit.T_BODY, sk().muted, false);
         sub.setPadding(0, dp(6), 0, dp(8));
         Loc.direction(sub);
         body.addView(sub);
@@ -304,13 +307,13 @@ class SetupScreen extends Screen {
             // to the month, and the noun agrees with the count on the work side (٠ يوم، يوم واحد، يومين، ١٠ أيام).
             int off = Math.max(0, days[1] - days[0]);
             TextView set = a.tv(Loc.f(R.string.setup_month_mix, DataLayer.daysWord(days[0]), MainActivity.ar(off)),
-                    UiKit.T_MICRO, MainActivity.MUTED, false);
+                    UiKit.T_MICRO, sk().muted, false);
             set.setPadding(dp(4), 0, dp(4), dp(4));
             Loc.direction(set);
             cal.addView(set);
             String pace = paceLine(at, days);
             if (pace != null) {
-                TextView pv = a.tv(pace, UiKit.T_SMALL, MainActivity.CYAN, true);
+                TextView pv = a.tv(pace, UiKit.T_SMALL, sk().cyan, true);
                 pv.setPadding(dp(4), 0, dp(4), dp(8));
                 Loc.direction(pv);
                 cal.addView(pv);
@@ -346,8 +349,8 @@ class SetupScreen extends Screen {
 
     // ---------- 3. the alerts ----------
     void settingsStep(LinearLayout body) {
-        body.addView(a.tv(Loc.s(R.string.setup_settings_title), UiKit.T_DISPLAY, MainActivity.TXT, true));
-        TextView sub = a.tv(Loc.s(R.string.setup_settings_sub), UiKit.T_BODY, MainActivity.MUTED, false);
+        body.addView(a.tv(Loc.s(R.string.setup_settings_title), UiKit.T_DISPLAY, sk().txt, true));
+        TextView sub = a.tv(Loc.s(R.string.setup_settings_sub), UiKit.T_BODY, sk().muted, false);
         sub.setPadding(0, dp(6), 0, dp(12));
         Loc.direction(sub);
         body.addView(sub);
@@ -364,7 +367,7 @@ class SetupScreen extends Screen {
         // the question at the shift's start is a notification, so it has its own switch next to the others
         list.addView(toggle(R.string.ask_title, "askShift"));
         // the same notification the reminder posts, so he can hear it and see it before he trusts it with a shift
-        TextView tryIt = a.tv(Loc.s(R.string.setup_test_alert), UiKit.T_SMALL, MainActivity.CYAN, true);
+        TextView tryIt = a.tv(Loc.s(R.string.setup_test_alert), UiKit.T_SMALL, sk().cyan, true);
         tryIt.setGravity(Gravity.CENTER);
         tryIt.setPadding(dp(10), dp(16), dp(10), dp(10));
         tryIt.setOnClickListener(v -> {

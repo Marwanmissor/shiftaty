@@ -19,6 +19,9 @@ import android.widget.TextView;
  * QR library and no internet to show it.
  */
 class ShareApp {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     /** The permanent link: every release replaces Shiftaty.apk, so this address never changes. */
     static final String LINK = "https://github.com/Marwanmissor/shiftaty/releases/latest/download/Shiftaty.apk";
 
@@ -57,9 +60,9 @@ class ShareApp {
     void open() {
         LinearLayout box = a.dialogBox();
         final android.app.AlertDialog dlg = a.styled(box);
-        TextView title = a.tv(Loc.s(R.string.sh_title), 19, UiKit.TXT, true);
+        TextView title = a.tv(Loc.s(R.string.sh_title), 19, sk().txt, true);
         box.addView(title);
-        TextView sub = a.tv(Loc.s(R.string.sh_sub), 12, UiKit.MUTED, false);
+        TextView sub = a.tv(Loc.s(R.string.sh_sub), 12, sk().muted, false);
         sub.setPadding(0, dp(3), 0, dp(12));
         box.addView(sub);
 
@@ -77,20 +80,20 @@ class ShareApp {
         plp.gravity = Gravity.CENTER_HORIZONTAL;
         box.addView(plate, plp);
 
-        TextView link = a.tv(LINK, 11, UiKit.ACC, false);
+        TextView link = a.tv(LINK, 11, sk().acc, false);
         link.setGravity(Gravity.CENTER);
         link.setPadding(0, dp(12), 0, dp(4));
         box.addView(link);
-        TextView note = a.tv(Loc.s(R.string.sh_note), 11, UiKit.MUTED, false);
+        TextView note = a.tv(Loc.s(R.string.sh_note), 11, sk().muted, false);
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, 0, 0, dp(12));
         box.addView(note);
 
         LinearLayout row = new LinearLayout(a);
-        TextView copy = a.tv(Loc.s(R.string.sh_copy), 13, UiKit.ON_ACC, true);
+        TextView copy = a.tv(Loc.s(R.string.sh_copy), 13, sk().onAcc, true);
         copy.setGravity(Gravity.CENTER);
         GradientDrawable cg = new GradientDrawable();
-        cg.setColor(UiKit.ACC);
+        cg.setColor(sk().acc);
         cg.setCornerRadius(dp(14));
         copy.setBackground(cg);
         copy.setPadding(dp(8), dp(12), dp(8), dp(12));
@@ -100,12 +103,12 @@ class ShareApp {
             copy.setText(Loc.s(R.string.sh_copied));
         });
         a.pressFx(copy);
-        TextView send = a.tv(Loc.s(R.string.sh_send), 13, UiKit.TXT, true);
+        TextView send = a.tv(Loc.s(R.string.sh_send), 13, sk().txt, true);
         send.setGravity(Gravity.CENTER);
         GradientDrawable sg = new GradientDrawable();
         sg.setColor(Color.TRANSPARENT);
         sg.setCornerRadius(dp(14));
-        sg.setStroke(dp(1), UiKit.LINE);
+        sg.setStroke(dp(1), sk().line);
         send.setBackground(sg);
         send.setPadding(dp(8), dp(12), dp(8), dp(12));
         send.setOnClickListener(v -> {

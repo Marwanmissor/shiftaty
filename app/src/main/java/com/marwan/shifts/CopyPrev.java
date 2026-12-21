@@ -28,6 +28,9 @@ import java.util.Set;
  */
 final class CopyPrev {
 
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
+
     private final MainActivity a;
 
     CopyPrev(MainActivity a) { this.a = a; }
@@ -138,16 +141,16 @@ final class CopyPrev {
         // the sheet's own box, docked at the foot of the screen and rounded at the top corners only, like the day sheet
         final LinearLayout box = a.dialogBox();
         android.graphics.drawable.GradientDrawable ground = new android.graphics.drawable.GradientDrawable();
-        ground.setColor(UiKit.CARD);
+        ground.setColor(sk().card);
         ground.setCornerRadii(new float[]{a.dp(26), a.dp(26), a.dp(26), a.dp(26), 0, 0, 0, 0});
-        ground.setStroke(a.dp(1), UiKit.LINE);
+        ground.setStroke(a.dp(1), sk().line);
         box.setBackground(ground);
         box.setPadding(a.dp(18), a.dp(10), a.dp(18), a.dp(18) + a.insetBottom);
 
         // the grabber, then one title line and one hint line, tight under it and centred: nothing else in the head
         View grab = new View(a);
         android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
-        gd.setColor(UiKit.al(0x40, MainActivity.MUTED));
+        gd.setColor(UiKit.al(0x40, sk().muted));
         gd.setCornerRadius(a.dp(2));
         grab.setBackground(gd);
         LinearLayout grabRow = new LinearLayout(a);
@@ -156,11 +159,11 @@ final class CopyPrev {
         grabRow.addView(grab, new LinearLayout.LayoutParams(a.dp(36), a.dp(4)));
         box.addView(grabRow);
 
-        TextView title = a.tv(Loc.s(R.string.copy_prev_title), UiKit.T_TITLE, MainActivity.TXT, true);
+        TextView title = a.tv(Loc.s(R.string.copy_prev_title), UiKit.T_TITLE, sk().txt, true);
         title.setGravity(Gravity.CENTER);
         Loc.direction(title);
         box.addView(title);
-        TextView hint = a.tv(Loc.s(R.string.copy_prev_head), UiKit.T_SMALL, MainActivity.MUTED, false);
+        TextView hint = a.tv(Loc.s(R.string.copy_prev_head), UiKit.T_SMALL, sk().muted, false);
         hint.setGravity(Gravity.CENTER);
         Loc.direction(hint);
         hint.setPadding(0, a.dp(6), 0, a.dp(12));
@@ -182,7 +185,7 @@ final class CopyPrev {
         final LinearLayout holder = new LinearLayout(a);
         holder.setOrientation(LinearLayout.VERTICAL);
         final Calendar ps = a.periodStart(), pe = a.periodEnd(), td = a.today();
-        final TextView count = a.tv("", UiKit.T_SMALL, MainActivity.TXT, true);
+        final TextView count = a.tv("", UiKit.T_SMALL, sk().txt, true);
         count.setGravity(Gravity.CENTER);
         Loc.direction(count);
         count.setPadding(0, a.dp(12), 0, a.dp(12));
@@ -206,9 +209,9 @@ final class CopyPrev {
                 // ink, not a dimmed copy of the live one
                 copyRef[0].setEnabled(can);
                 copyRef[0].setClickable(can);
-                copyRef[0].setBackground(can ? Glass.accent(16, UiKit.solid(MainActivity.CYAN))
-                        : a.box(MainActivity.CARD, MainActivity.LINE, 16));
-                copyRef[0].setTextColor(can ? UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)) : MainActivity.MUTED);
+                copyRef[0].setBackground(can ? Glass.accent(16, UiKit.solid(sk().cyan))
+                        : a.box(sk().card, sk().line, 16));
+                copyRef[0].setTextColor(can ? UiKit.inkOnSolid(UiKit.solid(sk().cyan)) : sk().muted);
             }
         };
         // switching hospital: the month is filled again from that hospital's own last-month pattern
@@ -255,12 +258,12 @@ final class CopyPrev {
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(0, a.dp(8), 0, 0);
-        TextView cancel = a.tv(Loc.s(R.string.copy_prev_cancel), UiKit.T_SMALL, MainActivity.MUTED, true);
+        TextView cancel = a.tv(Loc.s(R.string.copy_prev_cancel), UiKit.T_SMALL, sk().muted, true);
         cancel.setPadding(a.dp(4), a.dp(12), a.dp(14), a.dp(12));
         cancel.setOnClickListener(v -> self[0].dismiss());
         a.pressFx(cancel);
         bar.addView(cancel, new LinearLayout.LayoutParams(-2, -2));
-        final TextView copy = a.pill(Loc.s(R.string.s194), MainActivity.CYAN, true);
+        final TextView copy = a.pill(Loc.s(R.string.s194), sk().cyan, true);
         copyRef[0] = copy;
         // the button is built after the month, so its first state is drawn here rather than by the redraw that ran
         // before it existed: with nothing chosen it opens as an outline that cannot be pressed

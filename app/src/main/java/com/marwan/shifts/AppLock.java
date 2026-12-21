@@ -28,6 +28,9 @@ import androidx.biometric.BiometricManager;
  * It is asked for on every return to the app, not only on a cold start, which is what a lock is for.
  */
 class AppLock {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     static final String ON = "lock_on";      // true when the lock is on; the only thing this class writes
     /** What the PIN pad of the first build wrote. Removed the moment the lock is read or turned off. */
     private static final String OLD_PIN = "lock_pin", OLD_LEN = "lock_len", OLD_AT = "lock_at";
@@ -78,7 +81,7 @@ class AppLock {
         Dlg.dismissAll();
         FrameLayout gate = new FrameLayout(a);
         gate.setTag(GATE);
-        gate.setBackgroundColor(UiKit.BG);
+        gate.setBackgroundColor(sk().bg);
         gate.setClickable(true);          // swallows taps meant for the app behind it
         gate.setFocusable(true);
         gate.setOnClickListener(v -> { }); // and swallows them even when nothing is listening
@@ -86,14 +89,14 @@ class AppLock {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setPadding(a.dp(24), a.dp(24), a.dp(24), a.dp(24));
-        TextView title = a.tv(Loc.s(R.string.lock_title), 20, UiKit.TXT, true);
+        TextView title = a.tv(Loc.s(R.string.lock_title), 20, sk().txt, true);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
-        TextView sub = a.tv(Loc.s(R.string.lock_sub), 12, UiKit.MUTED, false);
+        TextView sub = a.tv(Loc.s(R.string.lock_sub), 12, sk().muted, false);
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, a.dp(8), 0, a.dp(22));
         box.addView(sub);
-        TextView again = a.pill(Loc.s(R.string.lock_try_again), UiKit.ACC, true);
+        TextView again = a.pill(Loc.s(R.string.lock_try_again), sk().acc, true);
         again.setOnClickListener(v -> ask());
         box.addView(again);
         gate.addView(box, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));

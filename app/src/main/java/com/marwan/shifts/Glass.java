@@ -31,6 +31,9 @@ import android.widget.TextView;
  * progress ring, bar chart). Everything is drawn with plain Canvas calls, no libraries.
  */
 final class Glass {
+
+    /** The look resolved when the theme was applied: the surfaces are drawn from it, never from a static field. */
+    static UiKit.Skin sk() { return UiKit.skin(); }
     private Glass() {}
 
     static float D = 3f;
@@ -118,7 +121,7 @@ final class Glass {
             float w = b.width(), h = b.height();
             if (w <= 0 || h <= 0) return;
             boolean light = UiKit.LIGHT;
-            int base = UiKit.CARD;
+            int base = sk().card;
             int top, bot;
             if (light) {
                 top = al(Math.round(0x90 + 0x60 * strength), 0xFFFFFF);
@@ -160,7 +163,7 @@ final class Glass {
         final RectF rf = new RectF();
         final float sw = dp(1);
         /** A direction row fills flat, so the gloss pass has nothing to draw and must not draw at all. */
-        final boolean flatFill = UiKit.M.flat;
+        final boolean flatFill = sk().m.flat;
         Accent(float rPx, int color) {
             this.r = rPx; this.color = color;
             pr.setStyle(Paint.Style.STROKE); pr.setStrokeWidth(sw);
@@ -205,7 +208,7 @@ final class Glass {
         return d;
     }
     /** Very faint glass for empty calendar cells and list rows. */
-    static Drawable faint(int radiusDp) { return new Surface(dp(radiusDp), UiKit.FROST, 0f); }
+    static Drawable faint(int radiusDp) { return new Surface(dp(radiusDp), sk().frost, 0f); }
 
     // ---------- tab bar with a lens you can drag ----------
     /**
@@ -330,25 +333,25 @@ final class Glass {
          *  It is asked at draw time: a theme switched in place hands the same bar a different shape. */
         boolean square() { return UiKit.squared(); }
         android.graphics.drawable.Drawable bar() {
-            if (!UiKit.M.flat) {
-                if (!UiKit.M.bordered) {
+            if (!sk().m.flat) {
+                if (!sk().m.bordered) {
                     // the glass alone let the page read through the capsule: a row's digits sat legible beside the
                     // tab labels. A scrim under it turns whatever passes beneath into a soft shape.
                     return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                            solidBox(34, al(0xEC, UiKit.CARD), 0, 0),
-                            surface(34, UiKit.solid(UiKit.CYAN), 0.75f)});
+                            solidBox(34, al(0xEC, sk().card), 0, 0),
+                            surface(34, UiKit.solid(sk().cyan), 0.75f)});
                 }
-                return solidBox(34, UiKit.CARD, UiKit.LINE, Math.max(1, UiKit.M.rule));
+                return solidBox(34, sk().card, sk().line, Math.max(1, sk().m.rule));
             }
             // a flat direction keeps its bar flat: paper, one rule, and the direction's own corner
-            return solidBox(square() ? 0 : Math.min(34, UiKit.M.radius), UiKit.CARD, UiKit.LINE,
-                    Math.max(1, UiKit.M.rule));
+            return solidBox(square() ? 0 : Math.min(34, sk().m.radius), sk().card, sk().line,
+                    Math.max(1, sk().m.rule));
         }
 
         /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */
         android.graphics.drawable.Drawable lensDrawable() {
-            return UiKit.M.flat ? solidBox(Math.min(28, UiKit.M.radius), UiKit.ACC_SOFT, 0, 0)
-                    : surface(28, UiKit.solid(UiKit.CYAN), 0.2f);
+            return sk().m.flat ? solidBox(Math.min(28, sk().m.radius), UiKit.ACC_SOFT, 0, 0)
+                    : surface(28, UiKit.solid(sk().cyan), 0.2f);
         }
         void refresh() {
             setBackground(bar());
@@ -445,20 +448,20 @@ final class Glass {
                 float tw = tabW();
                 android.graphics.Paint pr = ip;
                 pr.setStyle(android.graphics.Paint.Style.FILL);
-                pr.setColor(UiKit.solid(UiKit.CYAN));
+                pr.setColor(UiKit.solid(sk().cyan));
                 // the rule sits on the lens centre, the same centre the icons light from, so it lands on the open
                 // tab in either reading direction; placing it by a left-to-right column put it one cell off in Arabic
                 c.drawRect(lensX - tw / 2f, 0, lensX + tw / 2f, dp(3), pr);
-                pr.setColor(UiKit.LINE);
+                pr.setColor(sk().line);
                 for (int i = 1; i < n; i++) c.drawRect(i * tw, 0, i * tw + dp(1), h, pr);
                 pr.setStyle(android.graphics.Paint.Style.STROKE);
             }
-            int active = UiKit.LIGHT ? UiKit.txtOn(UiKit.CYAN) : UiKit.CYAN;
+            int active = UiKit.LIGHT ? UiKit.txtOn(sk().cyan) : sk().cyan;
             for (int i = 0; i < n; i++) {
                 // the tab nearest the lens lights up, so the icon follows the finger while dragging
                 boolean on = Math.abs(lensX - cx(i)) < tabW() * 0.5f;
                 float s = dp(22) * (1f + bounce[i]) * (on ? 1.06f : 1f);
-                int col = on ? active : UiKit.MUTED;
+                int col = on ? active : sk().muted;
                 ip.setColor(col);
                 float cx = cx(i), cy = h * 0.37f;
                 icon(c, i, cx, cy, s);
@@ -514,9 +517,9 @@ final class Glass {
             super(c);
             this.labels = labels; this.colors = colors; this.n = labels.length; this.sel = sel; this.cb = cb;
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Fonts.ui(true));
-            if (UiKit.M.flat) setBackground(solidBox(square() ? 0 : Math.min(22, UiKit.M.radius), UiKit.CARD,
-                    UiKit.LINE, Math.max(1, UiKit.M.rule)));
-            else setBackground(surface(22, UiKit.CYAN, 0.45f));
+            if (sk().m.flat) setBackground(solidBox(square() ? 0 : Math.min(22, sk().m.radius), sk().card,
+                    sk().line, Math.max(1, sk().m.rule)));
+            else setBackground(surface(22, sk().cyan, 0.45f));
             final TabsA11y a11y = new TabsA11y(this, labels, new TabsA11y.Src() {
                 @Override public int sel() { return sel; }
                 @Override public void pick(int i) { choose(i); }
@@ -563,7 +566,7 @@ final class Glass {
         @Override public boolean performClick() { return super.performClick(); }
         /** The chosen cell: a solid block of its colour on a flat direction, a glass lens on the others. */
         Drawable segLens(int i) {
-            return UiKit.M.flat ? solidBox(Math.min(19, UiKit.M.radius), UiKit.solid(colors[i]), 0, 0)
+            return sk().m.flat ? solidBox(Math.min(19, sk().m.radius), UiKit.solid(colors[i]), 0, 0)
                     : accent(19, UiKit.solid(colors[i]));
         }
         @Override protected void onDraw(Canvas c) {
@@ -576,12 +579,12 @@ final class Glass {
                 // the block sits on the same centre the lens uses, so it lands under the chosen label in either
                 // reading direction
                 c.drawRect(lensX - tw / 2, 0, lensX + tw / 2, getHeight(), fp);
-                fp.setColor(UiKit.LINE);
+                fp.setColor(sk().line);
                 for (int i = 1; i < n; i++) { float x = getWidth() - i * tw; c.drawRect(x, 0, x + dp(1), getHeight(), fp); }
             } else { c.save(); c.translate(lensX, getHeight() / 2f); lens.draw(c); c.restore(); }
             for (int i = 0; i < n; i++) {
                 boolean on = i == sel;
-                tp.setColor(on ? UiKit.inkOnSolid(UiKit.solid(colors[i])) : UiKit.MUTED);
+                tp.setColor(on ? UiKit.inkOnSolid(UiKit.solid(colors[i])) : sk().muted);
                 c.drawText(labels[i], cx(i), getHeight() / 2f + tp.getTextSize() * 0.35f, tp);
             }
         }
@@ -623,7 +626,7 @@ final class Glass {
         @Override protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight(), sw = w * 0.115f, pad = sw * 1.2f;
             r.set(pad, pad, w - pad, h - pad);
-            int main = req ? UiKit.MAG : UiKit.GREEN, alt = req ? UiKit.AUR3 : UiKit.CYAN;
+            int main = req ? sk().mag : sk().green, alt = req ? sk().aur3 : sk().cyan;
             p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(sw);
             p.setColor(al(UiKit.LIGHT ? 0x18 : 0x1F, UiKit.LIGHT ? 0x000000 : 0xFFFFFF));
             cv.drawArc(r, 0, 360, false, p);
@@ -651,10 +654,10 @@ final class Glass {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFFFFFFF); cv.drawCircle(hx, hy, sw * 0.32f, p);
             }
-            t.setColor(UiKit.TXT); t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setColor(sk().txt); t.setTypeface(Typeface.DEFAULT_BOLD);
             t.setTextSize(w * 0.21f);
             cv.drawText(label, w / 2f, h / 2f + w * (sub == null ? 0.07f : 0.03f), t);
-            if (sub != null) { t.setTypeface(Typeface.DEFAULT); t.setColor(UiKit.MUTED); t.setTextSize(Math.max(dp(UiKit.T_MICRO), w * 0.095f)); cv.drawText(sub, w / 2f, h / 2f + w * 0.17f, t); }
+            if (sub != null) { t.setTypeface(Typeface.DEFAULT); t.setColor(sk().muted); t.setTextSize(Math.max(dp(UiKit.T_MICRO), w * 0.095f)); cv.drawText(sub, w / 2f, h / 2f + w * 0.17f, t); }
         }
     }
 
@@ -690,15 +693,15 @@ final class Glass {
                 bh = Math.max(bh, v[i] > 0 ? dp(6) * Math.min(1f, Math.max(0f, prog)) : 0);
                 r.set(cx - bw / 2, bottom - bh, cx + bw / 2, bottom);
                 // a flat direction prints a flat bar; the gradient belongs to the glass looks
-                if (UiKit.M.flat) { p.setShader(null); p.setColor(color); }
+                if (sk().m.flat) { p.setShader(null); p.setColor(color); }
                 else p.setShader(new LinearGradient(0, r.top, 0, r.bottom, mixWhite(color, 0.25f), deeper(color, 0.8f), Shader.TileMode.CLAMP));
                 float br = UiKit.rr(0) == 0 ? 0 : bw / 2.4f; c.drawRoundRect(r, br, br, p);
                 p.setShader(null);
                 if (v[i] > 0) {
-                    t.setColor(UiKit.TXT); t.setTextSize(dp(11)); t.setTypeface(Typeface.DEFAULT_BOLD);
+                    t.setColor(sk().txt); t.setTextSize(dp(11)); t.setTypeface(Typeface.DEFAULT_BOLD);
                     c.drawText(UiKit.hrs(v[i]), cx, Math.max(dp(12), bottom - bh - dp(5)), t);
                 }
-                t.setColor(UiKit.MUTED); t.setTextSize(dp(10)); t.setTypeface(Typeface.DEFAULT);
+                t.setColor(sk().muted); t.setTextSize(dp(10)); t.setTypeface(Typeface.DEFAULT);
                 c.drawText(lab[i], cx, h - dp(3), t);
             }
         }

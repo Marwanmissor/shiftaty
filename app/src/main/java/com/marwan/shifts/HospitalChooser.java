@@ -18,6 +18,9 @@ import java.util.Set;
  * The rest either move to a new roster or are deleted. Nothing is written until he picks one of those.
  */
 final class HospitalChooser {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    static UiKit.Skin sk() { return UiKit.skin(); }
     private HospitalChooser() {}
 
     /** The first roster with more than MAX_PER_ROSTER hospitals, or null when every roster is within the limit. */
@@ -43,12 +46,12 @@ final class HospitalChooser {
 
         LinearLayout box = a.dialogBox();
         final AlertDialog dlg = a.styled(box);
-        box.addView(a.tv(Loc.s(R.string.chooser_title), 17, UiKit.TXT, true));
-        box.addView(a.tv(Loc.s(R.string.chooser_body), 14, UiKit.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.chooser_title), 17, sk().txt, true));
+        box.addView(a.tv(Loc.s(R.string.chooser_body), 14, sk().muted, false));
 
-        final TextView move = a.tv(Loc.s(R.string.chooser_move), 15, UiKit.ACC, true);
-        final TextView del = a.tv(Loc.s(R.string.chooser_delete), 15, UiKit.ACC, true);
-        final TextView hint = a.tv(Loc.s(R.string.chooser_pick), 13, UiKit.MUTED, false);
+        final TextView move = a.tv(Loc.s(R.string.chooser_move), 15, sk().acc, true);
+        final TextView del = a.tv(Loc.s(R.string.chooser_delete), 15, sk().acc, true);
+        final TextView hint = a.tv(Loc.s(R.string.chooser_pick), 13, sk().muted, false);
         hint.setGravity(Gravity.CENTER);
 
         final Runnable refresh = () -> {
@@ -85,7 +88,7 @@ final class HospitalChooser {
             dlg.dismiss();
             confirmDelete(a, roster, keep, counts);
         });
-        TextView later = a.tv(Loc.s(R.string.chooser_later), 15, UiKit.MUTED, false);
+        TextView later = a.tv(Loc.s(R.string.chooser_later), 15, sk().muted, false);
         later.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
         later.setOnClickListener(v -> dlg.dismiss());
         box.addView(move);

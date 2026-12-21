@@ -20,6 +20,9 @@ import java.util.Calendar;
 import java.util.List;
 
 class Extras {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     /** The warning card's own open state: a field, so it survives a rebuild of the screen. */
     boolean fatOpen;
     final MainActivity a;
@@ -82,8 +85,8 @@ class Extras {
     LinearLayout chip(String val, String label, int tint) {
         LinearLayout b = new LinearLayout(a); b.setOrientation(LinearLayout.VERTICAL); b.setGravity(Gravity.CENTER);
         b.setBackground(a.box(MainActivity.al(0x1C, tint), MainActivity.al(0x55, tint), UiKit.rr(12))); b.setPadding(a.dp(4), a.dp(8), a.dp(4), a.dp(8));
-        TextView x = a.tv(val, 18, MainActivity.TXT, true); x.setGravity(Gravity.CENTER);
-        TextView l = a.tv(label, 10, MainActivity.MUTED, false); l.setGravity(Gravity.CENTER);
+        TextView x = a.tv(val, 18, sk().txt, true); x.setGravity(Gravity.CENTER);
+        TextView l = a.tv(label, 10, sk().muted, false); l.setGravity(Gravity.CENTER);
         b.addView(x); b.addView(l);
         return b;
     }
@@ -97,7 +100,7 @@ class Extras {
         if (items.length % 3 != 0) for (int i = items.length % 3; i < 3; i++) row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1));
     }
     TextView closeBtn(final AlertDialog[] d) {
-        TextView t = a.pill(Loc.s(R.string.s23), MainActivity.CYAN, true);
+        TextView t = a.pill(Loc.s(R.string.s23), sk().cyan, true);
         t.setOnClickListener(v -> d[0].dismiss());
         return t;
     }
@@ -288,8 +291,8 @@ class Extras {
     void compareDialog() {
         Calendar ps = a.periodStart(), pe = a.periodEnd();
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.s120), 18, MainActivity.MAG, true));
-        box.addView(a.tv(periodLabel(), 12, MainActivity.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.s120), 18, sk().mag, true));
+        box.addView(a.tv(periodLabel(), 12, sk().muted, false));
         List<String[]> rows = new ArrayList<>();
         int req = 0, ok = 0, extra = 0; boolean anyActual = false;
         Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe);
@@ -315,21 +318,21 @@ class Extras {
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
         if (req == 0) {
-            box.addView(line(Loc.s(R.string.s122), 14, MainActivity.AMBER, false, 12));
+            box.addView(line(Loc.s(R.string.s122), 14, sk().amber, false, 12));
         } else if (!anyActual) {
-            box.addView(line(Loc.s(R.string.s123) + MainActivity.ar(req) + ")", 14, MainActivity.AMBER, false, 12));
+            box.addView(line(Loc.s(R.string.s123) + MainActivity.ar(req) + ")", 14, sk().amber, false, 12));
         } else {
             int pct = Math.round(100f * ok / req);
             chips(box, new String[][]{{MainActivity.ar(ok),Loc.s(R.string.k25)}, {MainActivity.ar(req - ok),Loc.s(R.string.k26)}, {Loc.f(R.string.k27, MainActivity.ar(pct)),Loc.s(R.string.k28)}},
-                new int[]{MainActivity.GREEN, RED, MainActivity.CYAN});
-            if (extra > 0) box.addView(line(Loc.s(R.string.s124) + MainActivity.ar(extra) + Loc.s(R.string.s125), 12, MainActivity.MUTED, false, 10));
+                new int[]{sk().green, RED, sk().cyan});
+            if (extra > 0) box.addView(line(Loc.s(R.string.s124) + MainActivity.ar(extra) + Loc.s(R.string.s125), 12, sk().muted, false, 10));
             for (String[] r : rows) {
                 boolean good = r[0].equals("1");
                 LinearLayout row = new LinearLayout(a); row.setOrientation(LinearLayout.VERTICAL);
-                row.setBackground(a.box(MainActivity.al(0x18, good ? MainActivity.GREEN : RED), 0, 10)); row.setPadding(a.dp(10), a.dp(6), a.dp(10), a.dp(6));
-                row.addView(a.tv((good ? "✓ " : "✗ ") + r[1], 13, good ? MainActivity.GREEN_TXT : RED, true));
-                row.addView(a.tv(Loc.s(R.string.s126) + r[2], 12, MainActivity.TXT, false));
-                if (!good) row.addView(a.tv(Loc.s(R.string.s127) + r[3], 12, MainActivity.MUTED, false));
+                row.setBackground(a.box(MainActivity.al(0x18, good ? sk().green : RED), 0, 10)); row.setPadding(a.dp(10), a.dp(6), a.dp(10), a.dp(6));
+                row.addView(a.tv((good ? "✓ " : "✗ ") + r[1], 13, good ? sk().greenTxt : RED, true));
+                row.addView(a.tv(Loc.s(R.string.s126) + r[2], 12, sk().txt, false));
+                if (!good) row.addView(a.tv(Loc.s(R.string.s127) + r[3], 12, sk().muted, false));
                 box.addView(row, top(6));
             }
         }
@@ -353,7 +356,7 @@ class Extras {
     }
     void buildSwaps(final LinearLayout box, final AlertDialog[] d, final int[] dir, final String[] date) {
         box.removeAllViews();
-        box.addView(a.tv(Loc.s(R.string.s128), 18, MainActivity.CYAN, true));
+        box.addView(a.tv(Loc.s(R.string.s128), 18, sk().cyan, true));
         final org.json.JSONArray arr = swaps();
         java.util.TreeMap<String, Integer> bal = new java.util.TreeMap<>();
         for (int i = 0; i < arr.length(); i++) {
@@ -366,26 +369,26 @@ class Extras {
         for (java.util.Map.Entry<String, Integer> e : bal.entrySet()) {
             int v = e.getValue();
             if (v == 0) continue;
-            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + UiKit.dayWord(v) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + UiKit.dayWord(-v), 13, v > 0 ? MainActivity.GREEN : MainActivity.AMBER, true, 6));
+            box.addView(line(v > 0 ? "● " + e.getKey() + Loc.s(R.string.s129) + MainActivity.ar(v) + UiKit.dayWord(v) : Loc.s(R.string.s130) + e.getKey() + Loc.s(R.string.s131) + MainActivity.ar(-v) + UiKit.dayWord(-v), 13, v > 0 ? sk().green : sk().amber, true, 6));
         }
         LinearLayout dr = new LinearLayout(a);
-        final TextView p0 = a.pill(Loc.s(R.string.s132), MainActivity.CYAN, dir[0] == 0), p1 = a.pill(Loc.s(R.string.s133), MainActivity.MAG, dir[0] == 1);
+        final TextView p0 = a.pill(Loc.s(R.string.s132), sk().cyan, dir[0] == 0), p1 = a.pill(Loc.s(R.string.s133), sk().mag, dir[0] == 1);
         dr.addView(p0, a.weight()); dr.addView(p1, a.weight());
         box.addView(dr, top(10));
-        final EditText who = a.field("", false); who.setHint(Loc.s(R.string.s134)); who.setHintTextColor(MainActivity.MUTED);
-        final EditText note = a.field("", false); note.setHint(Loc.s(R.string.s135)); note.setHintTextColor(MainActivity.MUTED);
+        final EditText who = a.field("", false); who.setHint(Loc.s(R.string.s134)); who.setHintTextColor(sk().muted);
+        final EditText note = a.field("", false); note.setHint(Loc.s(R.string.s135)); note.setHintTextColor(sk().muted);
         box.addView(who, top(8)); box.addView(note, top(6));
         Calendar dc = parseKey(date[0]);
-        final TextView dt = a.pill(dlabel(dc), MainActivity.CYAN, false);
+        final TextView dt = a.pill(dlabel(dc), sk().cyan, false);
         dt.setOnClickListener(v -> {
             Calendar q = parseKey(date[0]);
             new android.app.DatePickerDialog(a, (vw, y, m, dd) -> { date[0] = MainActivity.key(y, m, dd); dt.setText(dlabel(parseKey(date[0]))); }, q.get(Calendar.YEAR), q.get(Calendar.MONTH), q.get(Calendar.DAY_OF_MONTH)).show();
         });
         box.addView(dt, top(6));
-        p0.setOnClickListener(v -> { dir[0] = 0; a.setPillOn(p0, MainActivity.CYAN, true); a.setPillOn(p1, MainActivity.MAG, false); });
-        p1.setOnClickListener(v -> { dir[0] = 1; a.setPillOn(p1, MainActivity.MAG, true); a.setPillOn(p0, MainActivity.CYAN, false); });
-        TextView add = a.tv(Loc.s(R.string.s136), 15, a.btnInk(MainActivity.GREEN), true);
-        add.setGravity(Gravity.CENTER); add.setBackground(a.btn(MainActivity.GREEN)); add.setPadding(a.dp(8), a.dp(11), a.dp(8), a.dp(11));
+        p0.setOnClickListener(v -> { dir[0] = 0; a.setPillOn(p0, sk().cyan, true); a.setPillOn(p1, sk().mag, false); });
+        p1.setOnClickListener(v -> { dir[0] = 1; a.setPillOn(p1, sk().mag, true); a.setPillOn(p0, sk().cyan, false); });
+        TextView add = a.tv(Loc.s(R.string.s136), 15, a.btnInk(sk().green), true);
+        add.setGravity(Gravity.CENTER); add.setBackground(a.btn(sk().green)); add.setPadding(a.dp(8), a.dp(11), a.dp(8), a.dp(11));
         add.setOnClickListener(v -> {
             String w = who.getText().toString().trim(); if (w.length() > 40) w = w.substring(0, 40);
             String n = note.getText().toString().trim(); if (n.length() > 80) n = n.substring(0, 80);
@@ -403,18 +406,18 @@ class Extras {
             buildSwaps(box, d, dir, date);
         });
         box.addView(add, top(8));
-        box.addView(line(Loc.s(R.string.s138), 12, MainActivity.MUTED, false, 14));
-        if (arr.length() == 0) box.addView(line(Loc.s(R.string.s139), 13, MainActivity.MUTED, false, 6));
+        box.addView(line(Loc.s(R.string.s138), 12, sk().muted, false, 14));
+        if (arr.length() == 0) box.addView(line(Loc.s(R.string.s139), 13, sk().muted, false, 6));
         for (int i = arr.length() - 1; i >= 0; i--) {
             final int fi = i;
             org.json.JSONArray e = arr.optJSONArray(i); if (e == null) continue;
             boolean took = e.optInt(0) == 0;
             LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackground(a.box(MainActivity.al(0x18, took ? MainActivity.CYAN : MainActivity.MAG), 0, 10)); row.setPadding(a.dp(10), a.dp(6), a.dp(6), a.dp(6));
+            row.setBackground(a.box(MainActivity.al(0x18, took ? sk().cyan : sk().mag), 0, 10)); row.setPadding(a.dp(10), a.dp(6), a.dp(6), a.dp(6));
             LinearLayout col = new LinearLayout(a); col.setOrientation(LinearLayout.VERTICAL);
-            col.addView(a.tv((took ? Loc.s(R.string.s140) : Loc.s(R.string.s141)) + e.optString(2), 14, took ? MainActivity.CYAN : MainActivity.MAG, true));
+            col.addView(a.tv((took ? Loc.s(R.string.s140) : Loc.s(R.string.s141)) + e.optString(2), 14, took ? sk().cyan : sk().mag, true));
             String sub = dlabel(parseKey(e.optString(1))) + (e.optString(3).length() > 0 ? " • " + e.optString(3) : "");
-            col.addView(a.tv(sub, 11, MainActivity.MUTED, false));
+            col.addView(a.tv(sub, 11, sk().muted, false));
             row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
             TextView x = a.tv("✕", 16, RED, true); x.setPadding(a.dp(10), a.dp(4), a.dp(10), a.dp(4));
             x.setOnClickListener(v -> new Dlg.Builder(a).setMessage(Loc.s(R.string.s142)).setPositiveButton(Loc.s(R.string.s55), (dd, w2) -> {
@@ -449,13 +452,13 @@ class Extras {
     }
     void buildLeave(final LinearLayout box, final AlertDialog[] d, final int[] yr) {
         box.removeAllViews();
-        box.addView(a.tv(Loc.s(R.string.s143), 18, MainActivity.AMBER_TXT, true));
+        box.addView(a.tv(Loc.s(R.string.s143), 18, sk().amberTxt, true));
         LinearLayout nav = new LinearLayout(a); nav.setGravity(Gravity.CENTER_VERTICAL);
-        TextView pv = a.tv("‹", 26, MainActivity.CYAN, true); pv.setPadding(a.dp(14), 0, a.dp(14), 0);
-        TextView nx = a.tv("›", 26, MainActivity.CYAN, true); nx.setPadding(a.dp(14), 0, a.dp(14), 0);
+        TextView pv = a.tv("‹", 26, sk().cyan, true); pv.setPadding(a.dp(14), 0, a.dp(14), 0);
+        TextView nx = a.tv("›", 26, sk().cyan, true); nx.setPadding(a.dp(14), 0, a.dp(14), 0);
         pv.setOnClickListener(v -> { yr[0]--; buildLeave(box, d, yr); });
         nx.setOnClickListener(v -> { yr[0]++; buildLeave(box, d, yr); });
-        TextView ylab = a.tv(Loc.s(R.string.s144) + MainActivity.ar(yr[0]), 16, MainActivity.TXT, true); ylab.setGravity(Gravity.CENTER);
+        TextView ylab = a.tv(Loc.s(R.string.s144) + MainActivity.ar(yr[0]), 16, sk().txt, true); ylab.setGravity(Gravity.CENTER);
         nav.addView(pv); nav.addView(ylab, new LinearLayout.LayoutParams(0, -2, 1)); nav.addView(nx);
         box.addView(nav, top(6));
         List<String> dates = new ArrayList<>();
@@ -463,15 +466,15 @@ class Extras {
         if (tot > 0) {
             int rem = tot - used;
             chips(box, new String[][]{{MainActivity.ar(tot),Loc.s(R.string.k29)}, {MainActivity.ar(used),Loc.s(R.string.k30)}, {MainActivity.ar(rem), rem < 0 ? Loc.s(R.string.s145) : Loc.s(R.string.s146)}},
-                new int[]{MainActivity.CYAN, MainActivity.AMBER, rem < 0 ? RED : MainActivity.GREEN});
+                new int[]{sk().cyan, sk().amber, rem < 0 ? RED : sk().green});
             box.addView(a.bar(used, used, tot));
         } else {
-            box.addView(line(Loc.s(R.string.s147) + MainActivity.ar(used) + Loc.s(R.string.s148), 13, MainActivity.MUTED, false, 8));
+            box.addView(line(Loc.s(R.string.s147) + MainActivity.ar(used) + Loc.s(R.string.s148), 13, sk().muted, false, 8));
         }
-        box.addView(line(Loc.s(R.string.s149), 12, MainActivity.MUTED, false, 10));
+        box.addView(line(Loc.s(R.string.s149), 12, sk().muted, false, 10));
         final EditText e = a.field(tot > 0 ? String.valueOf(tot) : "", true);
         box.addView(e, a.gap());
-        TextView sv = a.pill(Loc.s(R.string.s150), MainActivity.GREEN, true);
+        TextView sv = a.pill(Loc.s(R.string.s150), sk().green, true);
         sv.setOnClickListener(v -> {
             // the year's leave allowance: a value that is not a whole number of days is refused, not read as zero,
             // and 0 is still a real answer when he clears the box
@@ -491,10 +494,10 @@ class Extras {
         });
         box.addView(sv);
         if (!dates.isEmpty()) {
-            box.addView(line(Loc.s(R.string.s151), 12, MainActivity.MUTED, false, 12));
+            box.addView(line(Loc.s(R.string.s151), 12, sk().muted, false, 12));
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < dates.size(); i++) { if (i > 0) sb.append(" • "); Calendar c = parseKey(dates.get(i)); sb.append(MainActivity.ar(c.get(Calendar.DAY_OF_MONTH))).append(" ").append(MainActivity.MONTHS[c.get(Calendar.MONTH)]); }
-            box.addView(line(sb.toString(), 13, MainActivity.TXT, false, 4));
+            box.addView(line(sb.toString(), 13, sk().txt, false, 4));
         }
         box.addView(closeBtn(d), top(14));
     }
@@ -575,14 +578,14 @@ class Extras {
     }
     void buildEarn(final LinearLayout box, final AlertDialog[] d) {
         box.removeAllViews();
-        box.addView(a.tv(Loc.s(R.string.s152), 18, MainActivity.GREEN_TXT, true));
-        box.addView(a.tv(Loc.s(R.string.s153), 12, MainActivity.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.s152), 18, sk().greenTxt, true));
+        box.addView(a.tv(Loc.s(R.string.s153), 12, sk().muted, false));
         // the general price is stated at the base unit, and each hospital's own field names that hospital's unit as
         // it stands in Settings this moment: a shift is 12, 18 or 24 hours there, and a price without its unit is
         // a number that means nothing
-        box.addView(line(Loc.f(R.string.earn_unit_price, Loc.num(12)), 12, MainActivity.MUTED, false, 10));
+        box.addView(line(Loc.f(R.string.earn_unit_price, Loc.num(12)), 12, sk().muted, false, 10));
         final EditText g = decField(a.sp.getString("rate", "")); box.addView(g, a.gap());
-        box.addView(line(Loc.s(R.string.s157), 12, MainActivity.MUTED, false, 4));
+        box.addView(line(Loc.s(R.string.s157), 12, sk().muted, false, 4));
         final EditText[] he = new EditText[DataLayer.MAX_IDS];
         java.util.List<Integer> paid = new java.util.ArrayList<>(), gov = new java.util.ArrayList<>();
         // the fields belong to the hospital, not to a track: a track is paid like its hospital, and listing it
@@ -595,14 +598,14 @@ class Extras {
             box.addView(line(Loc.f(R.string.earn_hosp_price, a.hospName(h), Loc.num(a.unitOf(h))), 12, a.hospText(h), true, 4));
             he[h] = decField(a.sp.getString("rate_" + h, "")); box.addView(he[h], a.gap());
         }
-        for (int h : gov) box.addView(line(Loc.f(R.string.earn_gov_out, a.hospName(h)), 11, MainActivity.MUTED, false, 4));
+        for (int h : gov) box.addView(line(Loc.f(R.string.earn_gov_out, a.hospName(h)), 11, sk().muted, false, 4));
         // what the figure is made of, in shifts and never in hours
-        box.addView(line(Loc.s(R.string.earn_rule), 11, MainActivity.MUTED, false, 10));
+        box.addView(line(Loc.s(R.string.earn_rule), 11, sk().muted, false, 10));
         // nothing on a per-shift price means nothing to estimate: one line says so rather than a row of zeros
-        if (paid.isEmpty()) box.addView(line(Loc.s(R.string.earn_none_paid), 11, MainActivity.MUTED, false, 10));
+        if (paid.isEmpty()) box.addView(line(Loc.s(R.string.earn_none_paid), 11, sk().muted, false, 10));
         // one button: it saves what is typed and closes the sheet. A second «تمام» that saved nothing read as the
         // same act and threw away whatever had just been typed
-        TextView sv = a.pill(Loc.s(R.string.s27), MainActivity.GREEN, true);
+        TextView sv = a.pill(Loc.s(R.string.s27), sk().green, true);
         sv.setOnClickListener(v -> {
             SharedPreferences.Editor ed = a.sp.edit();
             String gv = cleanNum(g.getText().toString());
@@ -622,8 +625,8 @@ class Extras {
         box.addView(sv, top(4));
         if (!paid.isEmpty() && hasRates()) {
             St s = stats(); double[] e = earn(s);
-            box.addView(line(Loc.s(R.string.s158) + periodLabel(), 12, MainActivity.MUTED, false, 14));
-            chips(box, new String[][]{{money(e[0]),Loc.s(R.string.k31)}, {money(e[1]),Loc.s(R.string.k32)}}, new int[]{MainActivity.GREEN, MainActivity.CYAN});
+            box.addView(line(Loc.s(R.string.s158) + periodLabel(), 12, sk().muted, false, 14));
+            chips(box, new String[][]{{money(e[0]),Loc.s(R.string.k31)}, {money(e[1]),Loc.s(R.string.k32)}}, new int[]{sk().green, sk().cyan});
             // each paid hospital's roster in its own shifts, times what one shift pays there
             for (int h : paid) box.addView(line("● " + Loc.f(R.string.earn_line, a.hospName(h), a.duAt(earnableAt(s, h), h),
                     arDigits(trim(perShift(h))), money(pay(earnableAt(s, h), h)), Loc.s(R.string.s160)), 13, a.hospText(h), true, 6));
@@ -671,9 +674,9 @@ class Extras {
     // ---------- themes ----------
     void themeDialog() {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.s161), 18, MainActivity.CYAN, true));
-        box.addView(a.tv(Loc.s(R.string.s162), 12, MainActivity.MUTED, false));
-        box.addView(a.tv(Loc.s(R.string.s163), 11, MainActivity.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.s161), 18, sk().cyan, true));
+        box.addView(a.tv(Loc.s(R.string.s162), 12, sk().muted, false));
+        box.addView(a.tv(Loc.s(R.string.s163), 11, sk().muted, false));
         final int cur = UiKit.pickRowOf(MainActivity.norm(Selection.of(a).id(a)));
         final AlertDialog[] d = new AlertDialog[1];
         android.widget.ScrollView sc = new android.widget.ScrollView(a);
@@ -868,7 +871,7 @@ class Extras {
         Bitmap bm = Bitmap.createBitmap((int) (1080 * scale), (int) (1920 * scale), Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(bm);
         cv.scale(scale, scale);
-        RosterPaint.story(cv, RosterPaint.of(a), new int[]{MainActivity.BG, MainActivity.TXT, MainActivity.CYAN});
+        RosterPaint.story(cv, RosterPaint.of(a), new int[]{sk().bg, sk().txt, sk().cyan});
         return bm;
     }
 
@@ -878,8 +881,8 @@ class Extras {
         Canvas cv = new Canvas(bm);
         cv.scale(scale, scale);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        cv.drawColor(MainActivity.BG);
-        int[] gc = {MainActivity.CYAN, MainActivity.MAG, MainActivity.AUR3};
+        cv.drawColor(sk().bg);
+        int[] gc = {sk().cyan, sk().mag, sk().aur3};
         float[][] gp = {{120, 160, 760}, {1000, 900, 700}, {200, 1750, 800}};
         for (int i = 0; i < 3; i++) {
             int c = gc[i] & 0xFFFFFF;
@@ -889,12 +892,12 @@ class Extras {
         p.setShader(null);
         Calendar ws = weekStart(off), we = (Calendar) ws.clone(); we.add(Calendar.DAY_OF_MONTH, 6);
         p.setTextAlign(Paint.Align.CENTER); p.setStyle(Paint.Style.FILL); p.setFakeBoldText(true);
-        p.setShader(new android.graphics.LinearGradient(W / 2 - 220, 0, W / 2 + 220, 0, new int[]{MainActivity.CYAN, 0xFFB388FF, MainActivity.MAG}, null, android.graphics.Shader.TileMode.CLAMP));
+        p.setShader(new android.graphics.LinearGradient(W / 2 - 220, 0, W / 2 + 220, 0, new int[]{sk().cyan, 0xFFB388FF, sk().mag}, null, android.graphics.Shader.TileMode.CLAMP));
         a.fitText(cv, p,Loc.s(R.string.k58), W / 2, 150, 700, 110);
         p.setShader(null);
-        p.setColor(MainActivity.TXT); p.setFakeBoldText(true);
+        p.setColor(sk().txt); p.setFakeBoldText(true);
         a.fitText(cv, p, req ? Loc.s(R.string.s174) : Loc.s(R.string.s175), W / 2, 245, 800, 54);
-        p.setColor(MainActivity.MUTED); p.setFakeBoldText(false);
+        p.setColor(sk().muted); p.setFakeBoldText(false);
         a.fitText(cv, p, MainActivity.ar(ws.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ws.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(we.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[we.get(Calendar.MONTH)], W / 2, 315, 800, 38);
         Calendar td = a.today();
         // the day name leads the row in the app's own reading direction: on the right in Arabic, on the left in
@@ -908,21 +911,21 @@ class Extras {
             boolean isToday = MainActivity.key(c).equals(MainActivity.key(td));
             float top = y0 + i * (rowH + gap);
             RectF r = new RectF(60, top, W - 60, top + rowH);
-            p.setStyle(Paint.Style.FILL); p.setColor(MainActivity.al(0xBB, MainActivity.CARD));
+            p.setStyle(Paint.Style.FILL); p.setColor(MainActivity.al(0xBB, sk().card));
             cv.drawRoundRect(r, 44, 44, p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(isToday ? 5 : 2); p.setColor(isToday ? MainActivity.CYAN : MainActivity.al(0x44, MainActivity.CYAN));
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(isToday ? 5 : 2); p.setColor(isToday ? sk().cyan : MainActivity.al(0x44, sk().cyan));
             cv.drawRoundRect(r, 44, 44, p);
             p.setStyle(Paint.Style.FILL);
             p.setTextAlign(Paint.Align.CENTER);
-            p.setFakeBoldText(true); p.setColor(isToday ? MainActivity.CYAN : MainActivity.TXT);
+            p.setFakeBoldText(true); p.setColor(isToday ? sk().cyan : sk().txt);
             float dx = rtl ? W - 60 - 130 : 60 + 130;
             a.fitText(cv, p, MainActivity.DAYS[i], dx, top + 68, 230, 52);
-            p.setFakeBoldText(false); p.setColor(MainActivity.MUTED);
+            p.setFakeBoldText(false); p.setColor(sk().muted);
             a.fitText(cv, p, MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)], dx, top + 125, 230, 34);
             float ax0 = rtl ? 90 : 60 + 270, ax1 = rtl ? W - 60 - 270 : W - 90;
             int n = l.size();
             if (n == 0) {
-                p.setColor(MainActivity.al(0x88, MainActivity.MUTED)); p.setFakeBoldText(false);
+                p.setColor(MainActivity.al(0x88, sk().muted)); p.setFakeBoldText(false);
                 a.fitText(cv, p, req ? "—" : Loc.s(R.string.s13), (ax0 + ax1) / 2, top + rowH / 2, 200, 50);
             } else {
                 boolean horiz = n <= 2;
@@ -948,7 +951,7 @@ class Extras {
             }
         }
         p.setStyle(Paint.Style.FILL); p.setTextAlign(Paint.Align.CENTER);
-        p.setColor(MainActivity.TXT); p.setFakeBoldText(true);
+        p.setColor(sk().txt); p.setFakeBoldText(true);
         // the week's own figures, from the same aggregation the PDF card prints: summing each shift's length was
         // neither the roster count nor what he attended, so one week read 3 where the card said 1 of 4 (R-17).
         // The plan counts the roster it holds; the actual week prints the card's own attended line.
@@ -962,7 +965,7 @@ class Extras {
               .append(req ? DataLayer.shiftsCount(at.roster) : DataLayer.attendedLine(at));
         }
         a.fitText(cv, p, Loc.f(R.string.k59, wk.length() > 0 ? wk.toString() : DataLayer.shiftsCount(0)) + " \u00B7 " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual), W / 2, 1750, 900, 44);
-        p.setColor(MainActivity.al(0xAA, MainActivity.MUTED)); p.setFakeBoldText(false);
+        p.setColor(MainActivity.al(0xAA, sk().muted)); p.setFakeBoldText(false);
         a.fitText(cv, p,Loc.s(R.string.k58), W / 2, 1830, 400, 32);
         return bm;
     }
@@ -981,20 +984,20 @@ class Extras {
     }
     void buildStory(final LinearLayout box, final AlertDialog[] d, final int[] off, final boolean[] req) {
         box.removeAllViews();
-        box.addView(a.tv(Loc.s(R.string.s176), 18, MainActivity.MAG, true));
+        box.addView(a.tv(Loc.s(R.string.s176), 18, sk().mag, true));
         LinearLayout nav = new LinearLayout(a); nav.setGravity(Gravity.CENTER_VERTICAL);
-        TextView pv = a.tv("‹", 28, MainActivity.CYAN, true); pv.setPadding(a.dp(16), 0, a.dp(16), 0);
-        TextView nx = a.tv("›", 28, MainActivity.CYAN, true); nx.setPadding(a.dp(16), 0, a.dp(16), 0);
+        TextView pv = a.tv("‹", 28, sk().cyan, true); pv.setPadding(a.dp(16), 0, a.dp(16), 0);
+        TextView nx = a.tv("›", 28, sk().cyan, true); nx.setPadding(a.dp(16), 0, a.dp(16), 0);
         pv.setOnClickListener(v -> { off[0]--; buildStory(box, d, off, req); });
         nx.setOnClickListener(v -> { off[0]++; buildStory(box, d, off, req); });
         Calendar ws = weekStart(off[0]), we = (Calendar) ws.clone(); we.add(Calendar.DAY_OF_MONTH, 6);
-        TextView lab = a.tv(MainActivity.ar(ws.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ws.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(we.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[we.get(Calendar.MONTH)], 14, MainActivity.TXT, true);
+        TextView lab = a.tv(MainActivity.ar(ws.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ws.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(we.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[we.get(Calendar.MONTH)], 14, sk().txt, true);
         lab.setGravity(Gravity.CENTER);
         nav.addView(pv); nav.addView(lab, new LinearLayout.LayoutParams(0, -2, 1)); nav.addView(nx);
         box.addView(nav, top(4));
         LinearLayout tg = new LinearLayout(a);
-        TextView t1 = a.pill(Loc.s(R.string.s3), MainActivity.CYAN, !req[0] && !storyMonth), t2 = a.pill(Loc.s(R.string.s177), MainActivity.MAG, req[0] && !storyMonth);
-        TextView t3 = a.pill(Loc.s(R.string.wire_month_story), MainActivity.GREEN, storyMonth);
+        TextView t1 = a.pill(Loc.s(R.string.s3), sk().cyan, !req[0] && !storyMonth), t2 = a.pill(Loc.s(R.string.s177), sk().mag, req[0] && !storyMonth);
+        TextView t3 = a.pill(Loc.s(R.string.wire_month_story), sk().green, storyMonth);
         t1.setOnClickListener(v -> { req[0] = false; storyMonth = false; buildStory(box, d, off, req); });
         t2.setOnClickListener(v -> { req[0] = true; storyMonth = false; buildStory(box, d, off, req); });
         // the month story ignores the week arrows: it always draws the period the app is showing
@@ -1014,7 +1017,7 @@ class Extras {
             int hpx = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.55f);
             LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, hpx); ip.topMargin = a.dp(8);
             box.addView(iv, ip);
-            TextView sh = a.pill(Loc.s(R.string.s178), MainActivity.GREEN, true);
+            TextView sh = a.pill(Loc.s(R.string.s178), sk().green, true);
             sh.setOnClickListener(v -> {
                 a.work(() -> {
                     Bitmap full = sm ? storyMonthBitmap(1f) : storyBitmap(so, sr, 1f);
@@ -1062,7 +1065,7 @@ class Extras {
         // all to say when it does not
         if (n == 0 && s.leave + s.absent == 0) return null;
         LinearLayout c = a.card(0);
-        c.addView(a.tv(Loc.s(R.string.cmp_title), 13, MainActivity.MUTED, true));
+        c.addView(a.tv(Loc.s(R.string.cmp_title), 13, sk().muted, true));
         // the average per cycle, each hospital in its own shift units: two hospitals' shifts do not add into one
         // count, and hours are not shown (decision 1)
         // one place per line under the caption, the way the attendance log reads, instead of one run-on line of
@@ -1071,7 +1074,7 @@ class Extras {
         // average to speak of, and calling four shifts "an average" is a promise the number does not keep
         // Arabic wants the dual at two: «متوسط على مدى دورتين», not «٢ دورات»
         // the caption goes with the figures under it: with no cycle carrying a shift there is no number to head
-        if (n > 0) c.addView(a.tv(n > 2 ? Loc.f(R.string.s303, MainActivity.ar(n)) : n == 2 ? Loc.s(R.string.s304) : Loc.s(R.string.s302), 12, MainActivity.MUTED, false));
+        if (n > 0) c.addView(a.tv(n > 2 ? Loc.f(R.string.s303, MainActivity.ar(n)) : n == 2 ? Loc.s(R.string.s304) : Loc.s(R.string.s302), 12, sk().muted, false));
         for (int h : a.hospitals()) {
             // a place counts its tracks: the loop above fills a record's own count, and a hospital's figure is that
             // plus every track under it, or a hospital with a second track showed only part of its shifts
@@ -1079,7 +1082,7 @@ class Extras {
             if (count <= 0) continue;
             // the same name the attendance log above uses: a bare letter under a block that spells the hospital out
             // reads like a different hospital
-            TextView pl = a.tv(a.hospName(h) + "  " + a.unitNum(count / n), 13, MainActivity.CYAN, true);
+            TextView pl = a.tv(a.hospName(h) + "  " + a.unitNum(count / n), 13, sk().cyan, true);
             pl.setPadding(0, a.dp(3), 0, 0);
             c.addView(pl);
         }
@@ -1090,7 +1093,7 @@ class Extras {
         // each count says what it is: a bare "2 / 0" flips its meaning in a right-to-left line
         String la = Loc.f(R.string.cmp_leave_val, MainActivity.ar(s.leave), MainActivity.ar(s.absent));
         if (pv.leave + pv.absent > 0) la += "  " + Loc.f(R.string.cmp_prev_val, MainActivity.ar(pv.leave), MainActivity.ar(pv.absent));
-        c.addView(cmpRow(Loc.s(R.string.cmp_leave), la, MainActivity.TXT));
+        c.addView(cmpRow(Loc.s(R.string.cmp_leave), la, sk().txt));
         // the calculator is gone: the card states the month, it is not a door to a second set of figures
         return c;
     }
@@ -1107,7 +1110,7 @@ class Extras {
      * screenshot renders the same content over the day screen. A null dialog means nothing to dismiss.
      */
     void calcInto(LinearLayout box, final AlertDialog dlg) {
-        box.addView(a.tv(Loc.s(R.string.calc_title), 19, MainActivity.CYAN, true));
+        box.addView(a.tv(Loc.s(R.string.calc_title), 19, sk().cyan, true));
         // one line per hospital: the roster against that hospital's own target. It used to take a number of leave
         // days and add them to every hospital, and answer «فاضل للتارجت»: a plain leave day belongs to no hospital
         // (K-7), and a count of what is left is not a figure this app gives (rule 1).
@@ -1120,9 +1123,9 @@ class Extras {
             box.addView(a.tv(DataLayer.coverageLine(at), 14, DataLayer.coverageColor(at), false));
         }
         box.addView(a.note(Loc.s(R.string.calc_swap_hint)));
-        TextView close = a.tv(Loc.s(R.string.s23), 15, a.btnInk(MainActivity.CYAN), true);
+        TextView close = a.tv(Loc.s(R.string.s23), 15, a.btnInk(sk().cyan), true);
         close.setGravity(Gravity.CENTER);
-        close.setBackground(a.btn(MainActivity.CYAN));
+        close.setBackground(a.btn(sk().cyan));
         close.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
         close.setOnClickListener(v -> { if (dlg != null) dlg.dismiss(); });
         box.addView(close);
@@ -1153,7 +1156,7 @@ class Extras {
         TextView v = a.tv(value, 14, color, true);
         v.setMaxLines(1);
         r.addView(v);
-        TextView c = a.tv(label, 12, MainActivity.MUTED, false);
+        TextView c = a.tv(label, 12, sk().muted, false);
         c.setPadding(0, a.dp(2), 0, 0);
         r.addView(c);
         return r;
@@ -1165,13 +1168,13 @@ class Extras {
         if (hasRates() && !a.reqMode) {
             St s = stats(); double[] e = earn(s);
             LinearLayout c = a.card(0);
-            c.addView(a.tv(Loc.s(R.string.s181), 12, MainActivity.MUTED, false));
+            c.addView(a.tv(Loc.s(R.string.s181), 12, sk().muted, false));
             // the same rule as the comparison rows: the figure on its own line, the caption under it
             LinearLayout r = new LinearLayout(a); r.setOrientation(LinearLayout.VERTICAL); r.setPadding(0, a.dp(6), 0, 0);
-            TextView big = a.tv(money(e[0]) + Loc.s(R.string.s160), 24, MainActivity.GREEN_TXT, true);
+            TextView big = a.tv(money(e[0]) + Loc.s(R.string.s160), 24, sk().greenTxt, true);
             big.setMaxLines(1);
             r.addView(big);
-            r.addView(a.tv(Loc.s(R.string.s182) + money(e[1]) + Loc.s(R.string.s160), 12, MainActivity.MUTED, false));
+            r.addView(a.tv(Loc.s(R.string.s182) + money(e[1]) + Loc.s(R.string.s160), 12, sk().muted, false));
             c.addView(r);
             c.setOnClickListener(v -> earningsDialog()); a.pressFx(c);
             root.addView(c);
@@ -1180,7 +1183,7 @@ class Extras {
             int yr = a.today().get(Calendar.YEAR);
             int used = leaveUsed(yr, null), rem = leaveTotal() - used;
             LinearLayout c = a.card(0);
-            c.addView(a.tv(Loc.s(R.string.s183) + MainActivity.ar(yr) + Loc.s(R.string.s184) + MainActivity.ar(rem) + Loc.s(R.string.s185) + MainActivity.ar(leaveTotal()), 14, rem < 0 ? RED : MainActivity.AMBER_TXT, true));
+            c.addView(a.tv(Loc.s(R.string.s183) + MainActivity.ar(yr) + Loc.s(R.string.s184) + MainActivity.ar(rem) + Loc.s(R.string.s185) + MainActivity.ar(leaveTotal()), 14, rem < 0 ? RED : sk().amberTxt, true));
             c.setOnClickListener(v -> leaveDialog()); a.pressFx(c);
             root.addView(c);
         }
@@ -1240,11 +1243,11 @@ class Extras {
             ws.add(Calendar.DAY_OF_MONTH, 7);
         }
         if (w.isEmpty()) return null;
-        final LinearLayout card = a.card(MainActivity.AMBER);
-        final TextView head = a.tv("", 14, MainActivity.AMBER_TXT, true);
+        final LinearLayout card = a.card(sk().amber);
+        final TextView head = a.tv("", 14, sk().amberTxt, true);
         head.setMinimumHeight(a.dp(48)); head.setGravity(Gravity.CENTER_VERTICAL);
         final LinearLayout body = new LinearLayout(a); body.setOrientation(LinearLayout.VERTICAL);
-        for (String s : w) { TextView t = a.tv("• " + s, 13, MainActivity.TXT, false); t.setPadding(0, a.dp(3), 0, a.dp(3)); body.addView(t); }
+        for (String s : w) { TextView t = a.tv("• " + s, 13, sk().txt, false); t.setPadding(0, a.dp(3), 0, a.dp(3)); body.addView(t); }
         final String title =Loc.f(R.string.k62, MainActivity.ar(w.size()));
         head.setText(title + (fatOpen ? "  ▴" : "  ▾"));
         body.setVisibility(fatOpen ? View.VISIBLE : View.GONE);
@@ -1280,16 +1283,16 @@ class Extras {
         final LinearLayout box = a.dialogBox();
         final AlertDialog[] d = new AlertDialog[1];
         d[0] = a.styled(box);
-        box.addView(a.tv(Loc.s(R.string.s186), 18, MainActivity.MAG, true));
-        box.addView(a.tv(Loc.s(R.string.s187) + (a.reqMode ? Loc.s(R.string.s177) : Loc.s(R.string.s3)) + Loc.s(R.string.s188), 12, MainActivity.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.s186), 18, sk().mag, true));
+        box.addView(a.tv(Loc.s(R.string.s187) + (a.reqMode ? Loc.s(R.string.s177) : Loc.s(R.string.s3)) + Loc.s(R.string.s188), 12, sk().muted, false));
         Calendar ps = a.periodStart(), pe = a.periodEnd(), td = a.today();
         Calendar ws = (!td.before(ps) && !td.after(pe)) ? (Calendar) td.clone() : (Calendar) ps.clone();
         ws.add(Calendar.DAY_OF_MONTH, -((ws.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
         final Calendar src = ws;
         Calendar we = (Calendar) ws.clone(); we.add(Calendar.DAY_OF_MONTH, 6);
-        box.addView(a.tv(Loc.s(R.string.s189) + dl(ws) + Loc.s(R.string.s88) + dl(we) + Loc.s(R.string.s190), 13, MainActivity.TXT, true), top(12));
+        box.addView(a.tv(Loc.s(R.string.s189) + dl(ws) + Loc.s(R.string.s88) + dl(we) + Loc.s(R.string.s190), 13, sk().txt, true), top(12));
         final EditText nEt = a.field("3", true); box.addView(nEt, top(4));
-        TextView go1 = a.pill(Loc.s(R.string.s191), MainActivity.CYAN, true);
+        TextView go1 = a.pill(Loc.s(R.string.s191), sk().cyan, true);
         go1.setOnClickListener(v -> {
             // a length that is not 1..6 is refused with the reason instead of being read as one and drawn as a
             // pattern he never asked for
@@ -1302,8 +1305,8 @@ class Extras {
                 .setPositiveButton(Loc.s(R.string.s194), (dd, w) -> copyWeek(src, fn)).setNegativeButton(Loc.s(R.string.s8), null).show();
         });
         box.addView(go1, top(6));
-        box.addView(a.tv(Loc.s(R.string.s195), 13, MainActivity.TXT, true), top(14));
-        TextView go2 = a.pill(Loc.s(R.string.s196), MainActivity.MAG, true);
+        box.addView(a.tv(Loc.s(R.string.s195), 13, sk().txt, true), top(14));
+        TextView go2 = a.pill(Loc.s(R.string.s196), sk().mag, true);
         go2.setOnClickListener(v -> {
             d[0].dismiss();
             new CopyPrev(a).show();
