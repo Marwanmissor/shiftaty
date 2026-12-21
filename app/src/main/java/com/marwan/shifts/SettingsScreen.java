@@ -1174,9 +1174,21 @@ class SettingsScreen {
             // the end on the clock, not a length: the length is worked out from the two times and never written
             // (decision 9). The stored value stays the length, so every count it feeds is the same as before.
             if (combo) {
+                LinearLayout endCell = new LinearLayout(a);
+                endCell.setGravity(Gravity.CENTER);
                 TextView en = txt(TodayScreen.hhmm(ShiftStore.END_MIN[k]), UiKit.T_BODY, sk().muted, false);
                 en.setGravity(Gravity.CENTER);
-                rowT.addView(en, colLp());
+                endCell.addView(en);
+                // a combo ends on the clock at its own start (AC and BC end 32 hours in, which the clock reads as
+                // 08:00), so the row said "08:00 to 08:00", a shift of no length. The same plus-one the Today screen
+                // carries says it runs into the next day, in both languages and with no word to translate
+                if (TodayScreen.crossesMidnight(k)) {
+                    TextView plus = txt(Loc.rtl ? "+" + MainActivity.ar(1) : "+1", UiKit.T_MICRO, sk().muted, true);
+                    plus.setContentDescription(Loc.s(R.string.next_day));
+                    plus.setPadding(a.dp(3), 0, 0, 0);
+                    endCell.addView(plus);
+                }
+                rowT.addView(endCell, colLp());
             } else {
                 final int kk = k;
                 final EditText e2 = a.field(MainActivity.ar(ShiftTimes.endHour(k)), true);
