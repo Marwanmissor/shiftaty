@@ -44,7 +44,7 @@ public class StartShotTest {
             v.layout(0, 0, w, v.getMeasuredHeight());
             android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(w, Math.max(1, v.getMeasuredHeight()),
                     android.graphics.Bitmap.Config.ARGB_8888);
-            b.eraseColor(UiKit.BG);
+            b.eraseColor(UiKit.skin().bg);
             v.draw(new android.graphics.Canvas(b));
             java.io.File dir = new java.io.File(System.getProperty("shots.dir", "/tmp/shots"));
             dir.mkdirs();

@@ -91,7 +91,7 @@ public class RosterPhotoShotTest {
             android.widget.LinearLayout root = new android.widget.LinearLayout(a);
             root.setOrientation(android.widget.LinearLayout.VERTICAL);
             root.setPadding(a.dp(14), a.dp(14), a.dp(14), a.dp(14));
-            root.setBackgroundColor(UiKit.BG);
+            root.setBackgroundColor(UiKit.skin().bg);
             root.addView(a.settings.hospCard());
             a.setContentView(root);
             capture(a, root, "photo-card-" + lang + (photo ? "-with" : "-without"));

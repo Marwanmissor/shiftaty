@@ -350,7 +350,7 @@ final class Glass {
 
         /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */
         android.graphics.drawable.Drawable lensDrawable() {
-            return sk().m.flat ? solidBox(Math.min(28, sk().m.radius), UiKit.ACC_SOFT, 0, 0)
+            return sk().m.flat ? solidBox(Math.min(28, sk().m.radius), sk().accSoft, 0, 0)
                     : surface(28, UiKit.solid(sk().cyan), 0.2f);
         }
         void refresh() {
