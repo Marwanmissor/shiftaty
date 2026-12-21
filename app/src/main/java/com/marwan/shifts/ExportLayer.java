@@ -214,6 +214,14 @@ abstract class ExportLayer extends DataLayer {
         i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, sb.toString());
         chooser(i, com.marwan.shifts.R.string.s91);
     }
+    /** Share a block of text through the app's own chooser, the way every other share in the app goes. */
+    void shareText(String body) {
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(android.content.Intent.EXTRA_TEXT, body);
+        chooser(i, com.marwan.shifts.R.string.s91);
+    }
+
     /**
      * One hospital's line in the shared text: what he has and what the target is, both counted in shifts. The count
      * arrives already in that hospital's units, the same number the screen shows.

@@ -348,6 +348,11 @@
   <string name="copy_prev_title">"This month, from last month"</string>
   <string name="copy_prev_cancel">"Cancel"</string>
   <string name="copy_prev_from">"From %1$s's roster"</string>
+  <string name="sum_title">"Month summary, %1$s to %2$s"</string>
+  <string name="sum_leave">"Leave: %1$s days"</string>
+  <string name="sum_absent">"Absent: %1$s days"</string>
+  <string name="sum_makeup">"You owe %1$s to make up"</string>
+  <string name="sum_btn">"Month summary"</string>
   <string name="search_title">"Search the roster"</string>
   <string name="search_hint">"A hospital, a shift code, or a note"</string>
   <string name="search_none">"Nothing matches that"</string>
