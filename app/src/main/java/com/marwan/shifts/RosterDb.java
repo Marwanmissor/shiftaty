@@ -358,7 +358,23 @@ final class RosterDb extends SQLiteOpenHelper {
         // so what is stored is always in the current spelling
         // one row per shift, and a day string that names the same shift twice is a day that says one thing twice:
         // the marks are merged the way the migration merges them instead of the last copy simply replacing the row
+        for (int[] v0 : mergeRows(raw).values()) {
+            ContentValues v = new ContentValues();
+            v.put("layer", layer); v.put("date", date);
+            v.put("kind", v0[0]); v.put("hosp", v0[1]); v.put("status", v0[2] & 63); v.put("nap", v0[3]);
+            v.put("makeUp", v0.length > 4 ? v0[4] : 0);
+            db.insertWithOnConflict("shifts", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        }
+    }
+
+    /**
+     * The rows a day string is stored as: one per kind and hospital, with a day that names the same shift twice
+     * folded into one and its marks merged. The migration's check reads a day back through this, so what it compares
+     * is what the writer meant, not the raw string it started from.
+     */
+    static LinkedHashMap<String, int[]> mergeRows(String raw) {
         LinkedHashMap<String, int[]> one = new LinkedHashMap<>();
+        if (raw == null) return one;
         for (int[] s : ShiftStore.parseAll(raw)) {
             String key = s[0] + "|" + s[1];
             int[] seen = one.get(key);
@@ -372,14 +388,11 @@ final class RosterDb extends SQLiteOpenHelper {
                 seen[4] = makeUp;
             }
         }
-        for (int[] v0 : one.values()) {
-            ContentValues v = new ContentValues();
-            v.put("layer", layer); v.put("date", date);
-            v.put("kind", v0[0]); v.put("hosp", v0[1]); v.put("status", v0[2] & 63); v.put("nap", v0[3]);
-            v.put("makeUp", v0.length > 4 ? v0[4] : 0);
-            db.insertWithOnConflict("shifts", null, v, SQLiteDatabase.CONFLICT_REPLACE);
-        }
+        return one;
     }
+
+    /** The day string the writer stores for an old one, which is what a read-back has to equal. */
+    static String storedDay(String raw) { return ShiftStore.encode(new ArrayList<>(mergeRows(raw).values())); }
 
     /** One entry in the canonical spelling: "kind hosp" plus the two-digit status, the same form everywhere. */
     private static void appendEntry(StringBuilder sb, int kind, int hosp, int status, int nap, int makeUp) {
@@ -668,8 +681,10 @@ final class RosterDb extends SQLiteOpenHelper {
                 String v = sp.getString(k, "");
                 if (k.charAt(0) == 'd' || k.charAt(0) == 'r') {
                     String back = getDayIn(db, k.substring(0, 1), k.substring(2));
-                    // the day writer folds identical repeats into one shift, so the comparison folds them too
-                    if (!uniq(norm(v)).equals(uniq(back))) throw new IllegalStateException("migration mismatch " + k);
+                    // a day that names the same shift twice is stored as one row with both marks, so the comparison
+                    // is against what the writer stores, not against the raw string it read: comparing the raw string
+                    // made a real day ("0001,0002") look like a failed migration and stopped the app from starting
+                    if (!uniq(storedDay(v)).equals(uniq(back))) throw new IllegalStateException("migration mismatch " + k);
                 } else if (k.length() == 15 && v.length() > 0) {
                     if (collided.contains(k)) continue;
                     Cursor c = db.rawQuery("SELECT note FROM notes WHERE date=? AND kind=? AND hosp=?", new String[]{k.substring(2, 12), "" + ShiftStore.normKind(k.charAt(13) - '0'), "" + ShiftStore.idOf(k.charAt(14))});
