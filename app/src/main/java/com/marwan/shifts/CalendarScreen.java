@@ -289,7 +289,7 @@ class CalendarScreen extends Screen {
         TextView no = a.tv(Loc.s(R.string.pat_not_now), UiKit.T_MICRO, sk().muted, true);
         no.setGravity(Gravity.CENTER);
         no.setPadding(dp(10), dp(9), dp(10), dp(9));
-        no.setBackground(sk().m.flat ? a.box(0x00000000, sk().line, sk().m.radiusPill) : a.chipOff());
+        no.setBackground(sk().m.flat ? a.box(android.graphics.Color.TRANSPARENT, sk().line, sk().m.radiusPill) : a.chipOff());
         no.setOnClickListener(v -> { a.sp.edit().putString("patDismissMonth", mk).apply(); a.render(); });
         btns.addView(go, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);

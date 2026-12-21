@@ -461,7 +461,7 @@ class SettingsScreen {
         final View thumb = new View(a);
         GradientDrawable th = new GradientDrawable();
         th.setShape(GradientDrawable.OVAL);
-        th.setColor(0xFFFFFFFF);
+        th.setColor(android.graphics.Color.WHITE);
         thumb.setBackground(th);
         pill.addView(track, new android.widget.FrameLayout.LayoutParams(-1, -1));
         pill.addView(thumb, new android.widget.FrameLayout.LayoutParams(dp(16), dp(16)));
