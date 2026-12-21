@@ -435,7 +435,10 @@ abstract class DataLayer extends UiKit {
         double r = Math.round(units * 10) / 10.0;   // a tie goes up, as in the PDF (C-4)
         String t = Math.abs(r - Math.rint(r)) < 0.001 ? String.valueOf((long) Math.rint(r))
                 : String.format(java.util.Locale.US, "%.1f", r);
-        return Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
+        // a decimal figure inside an Arabic sentence is reordered by the bidi algorithm: the printed card
+        // read «١٢٫٥» as «٥٫١٢», so the figure is isolated as one left-to-right run and keeps its order
+        String out = Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
+        return Loc.en ? out : "\u2066" + out + "\u2069";
     }
     /** The count a plural word agrees with: a fraction takes the "many" form. */
     /**
