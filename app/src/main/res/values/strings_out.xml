@@ -6,4 +6,10 @@
   <string name="export_hospitals">"Hospitals to export"</string>
   <string name="export_pick_hint">"Tap a hospital to take it out or put it back"</string>
   <string name="export_none">"No hospital is ticked, so there is nothing to export."</string>
+  <string name="export_pick_count">"%1$s of %2$s"</string>
+  <string name="export_ticked">"ticked for export"</string>
+  <string name="export_unticked">"not ticked"</string>
+  <string name="export_ready">"File ready"</string>
+  <string name="export_open">"Open"</string>
+  <string name="export_share">"Share"</string>
 </resources>

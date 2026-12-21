@@ -86,6 +86,62 @@ public class ExportScreenShotTest {
         shot(last(), "export-roster2-" + tag);
     }
 
+    /** One hospital ticked: the sheet as it looks with a single card, and the page whose rows fill the sheet. */
+    @Test public void oneHospital() throws Exception {
+        MainActivity a = ExportRosterSwitchTest.twoRosters();
+        UiKit.applyTheme(a, UiKit.THEME_LIGHT);
+        a.expRoster = 1;
+        a.resetPick();
+        a.expPick.retainAll(java.util.Collections.singleton(Integer.valueOf(0)));
+        a.exportDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        shot(last(), "export-one-ar-light");
+        // the printed page itself, at the file's own size, for the one-hospital sheet
+        android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1754, 1240, android.graphics.Bitmap.Config.ARGB_8888);
+        a.drawRoster(new android.graphics.Canvas(bm), 1754, 1240, true);
+        FileOutputStream o = new FileOutputStream(new File(outDir(), "export-one-page.png"));
+        bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+    }
+
+    /** Four cards on one page, so the same row maths can be looked at at the other end. */
+    @Test public void fourHospitals() throws Exception {
+        MainActivity a = ExportRosterSwitchTest.twoRosters();
+        UiKit.applyTheme(a, UiKit.THEME_LIGHT);
+        a.expRoster = 2;
+        a.resetPick();
+        a.expPick.add(Integer.valueOf(1));
+        android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1754, 1240, android.graphics.Bitmap.Config.ARGB_8888);
+        a.drawRoster(new android.graphics.Canvas(bm), 1754, 1240, true);
+        FileOutputStream o = new FileOutputStream(new File(outDir(), "export-page-4.png"));
+        bm.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+    }
+
+    /** Nothing ticked: the three actions dim and the sheet says why under them. */
+    @Test public void nothingTicked() throws Exception {
+        MainActivity a = ExportRosterSwitchTest.twoRosters();
+        UiKit.applyTheme(a, UiKit.THEME_LIGHT);
+        a.expRoster = 1;
+        a.resetPick();
+        a.expPick.clear();
+        a.exportDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        shot(last(), "export-none-ar-light");
+    }
+
+    /** The file is written: it says so and offers open or share, instead of jumping into the share sheet. */
+    @Test public void fileReady() throws Exception {
+        MainActivity a = ExportRosterSwitchTest.twoRosters();
+        UiKit.applyTheme(a, UiKit.THEME_LIGHT);
+        java.io.File f = new java.io.File(a.getCacheDir(), "export/roster-r1-2026-12.pdf");
+        f.getParentFile().mkdirs();
+        try (FileOutputStream o = new FileOutputStream(f)) { o.write(new byte[]{'%', 'P', 'D', 'F'}); }
+        a.exportDone(f, true);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        shot(last(), "export-done-ar-light");
+    }
+
     @Test public void arabicLight() throws Exception { run("ar", UiKit.THEME_LIGHT); }
     @Test public void englishLight() throws Exception { run("en", UiKit.THEME_LIGHT); }
     @Test public void arabicDark() throws Exception { run("ar", UiKit.THEME_DARK); }
