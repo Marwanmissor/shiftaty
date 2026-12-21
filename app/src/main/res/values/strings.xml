@@ -120,7 +120,7 @@
     <string name="leave_in_target">"Counts in the target"</string>
   <string name="leave_deduct_target">"Deducted from the target"</string>
   <string name="leave_counted_line">"Counted in the target: nothing to make up."</string>
-  <string name="leave_deduct_line">"Deducted, it drops from %1$s to %2$s, so %3$s to make up."</string>
+  <string name="leave_deduct_line">"If you deduct it: the target stays %1$s, the shift is not counted, so you are %3$s short."</string>
 <string name="st_early">"Came early"</string>
   <string name="st_late">"Came late"</string>
   <string name="st_deduct">"Deducted"</string>
@@ -350,7 +350,6 @@
   <string name="sum_title">"Month summary, %1$s to %2$s"</string>
   <string name="sum_leave">"Leave: %1$s days"</string>
   <string name="sum_absent">"Absent: %1$s days"</string>
-  <string name="sum_makeup">"You owe %1$s to make up"</string>
   <string name="sum_btn">"Month summary"</string>
   <string name="search_title">"Search the roster"</string>
   <string name="search_hint">"A hospital, a shift code, or a note"</string>

@@ -691,6 +691,9 @@ public class Reminder extends BroadcastReceiver {
         if (ACT_ASK.equals(a)) {
             String key = in.getStringExtra("k");
             if (key == null) return;
+            // the switch is read when the alarm fires, not only when it was booked: an alarm booked while the
+            // question was on used to ask anyway after he turned it off (Claude's finding 10)
+            if (!sp.getBoolean("askShift", true)) return;
             int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0);
             // re-read the day: the shift may be gone, or already answered since the alarm was booked
             int mark = -1;

@@ -370,15 +370,18 @@ class SetupScreen extends Screen {
     }
 
     /**
-     * «لو كملت كده هتوصل ١٥ من ١٧»: the pace he has set so far, carried to the end of the month, never past the
-     * target. Nothing is claimed before a few days are in, and nothing is said when no target is set.
+     * «لو كملت كده هتوصل ١٥ من ١٧»: what the month holds so far against the target. Nothing is claimed before a
+     * few days are in, and nothing is said when no target is set.
      */
     String paceLine(Attendance at, int[] days) {
         TargetCount t = at.target;
         if (t == null || !t.isSet() || days[0] < 3 || days[1] <= days[0]) return null;
-        double projected = at.roster + (at.roster / days[0]) * (days[1] - days[0]);
-        double shown = Math.min(projected, t.value());
-        return Loc.f(R.string.setup_predict, DataLayer.numLoc(Math.round(shown)), DataLayer.numLoc(Math.round(t.value())));
+        // what the month already holds, and nothing extrapolated: carrying the painted days' average over the
+        // remaining ones assumed every remaining day is a work day, which he never said, and capping it at the
+        // target made it print the target for any healthy month, which contradicts a target being a minimum
+        // (Claude's finding 7). Every number here is one the app already counts.
+        double projected = at.roster;
+        return Loc.f(R.string.setup_predict, DataLayer.numLoc(Math.round(projected)), DataLayer.numLoc(Math.round(t.value())));
     }
 
     // ---------- 3. the alerts ----------
