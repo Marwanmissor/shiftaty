@@ -12,6 +12,8 @@ import java.io.FileOutputStream;
 
 import org.junit.Before;
 import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
@@ -104,13 +106,25 @@ public class ExportScreenShotTest {
         o.close();
     }
 
-    /** Four cards on one page, so the same row maths can be looked at at the other end. */
+    /**
+     * Four cards on one page, drawn through the export path from a roster that really holds four hospitals: a page
+     * fed a hand-made list of ids printed hospitals from two rosters at once, which is the defect this export fixed.
+     */
     @Test public void fourHospitals() throws Exception {
         MainActivity a = ExportRosterSwitchTest.twoRosters();
         UiKit.applyTheme(a, UiKit.THEME_LIGHT);
-        a.expRoster = 2;
+        android.content.SharedPreferences.Editor e = a.sp.edit();
+        for (int h = 0; h < 4; h++) DataLayer.setRosters(e, h, java.util.Arrays.asList(1, 2, 3));
+        e.putInt("roster", 3);
+        e.commit();
+        a.hidsC = null;
+        a.render();
+        a.expRoster = 3;
         a.resetPick();
-        a.expPick.add(Integer.valueOf(1));
+        assertEquals("the third roster really holds four hospitals", 4, a.expPick.size());
+        a.exportDialog();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        shot(last(), "export-four-ar-light");
         android.graphics.Bitmap bm = android.graphics.Bitmap.createBitmap(1754, 1240, android.graphics.Bitmap.Config.ARGB_8888);
         a.drawRoster(new android.graphics.Canvas(bm), 1754, 1240, true);
         FileOutputStream o = new FileOutputStream(new File(outDir(), "export-page-4.png"));
