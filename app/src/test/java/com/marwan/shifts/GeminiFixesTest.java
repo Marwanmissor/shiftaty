@@ -17,6 +17,9 @@ import static org.junit.Assert.*;
 public class GeminiFixesTest {
 
     static MainActivity hospital() {
+        // every case here names the days it writes, so it must own the roster: a row left by the case before it
+        // made "today has nothing on it" false and the clash check answered about that row instead
+        RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
         MainActivity a = Beta1CountingTest.install("0,1");
         a.sp.edit().putInt("htu_0", 12).putInt("htu_1", 12).commit();
         return a;

@@ -250,25 +250,71 @@ abstract class DataLayer extends UiKit {
     }
 
     /** True when two shifts on this day (or one running in from the night before) overlap in real time. */
-    boolean clashOn(String k) {
-        // only yesterday against today, and only shifts he actually worked: two shifts that overlap each other
-        // yesterday are yesterday's business, and a night marked leave or absent occupies no time at all
-        List<long[]> before = new ArrayList<>(), today = new ArrayList<>();
-        for (int[] s : shiftsOn(dayShift(k, -1)))
-            if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) before.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], -1)));
-        for (int[] s : shiftsOn(k))
-            if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) today.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], 0)));
-        // two shifts on the same day: the roster can ask for a morning A and a night N that do not touch, and it
-        // can also ask for a D and an X, which do. Only the night running in from yesterday was checked before, so
-        // a day that carried two overlapping shifts of its own was never flagged.
-        for (int i = 0; i < today.size(); i++)
-            for (int j = i + 1; j < today.size(); j++)
-                if (today.get(i)[0] < today.get(j)[1] && today.get(j)[0] < today.get(i)[1]) return true;
-        for (long[] a : before)
-            for (long[] b : today)
-                if (a[0] < b[1] && b[0] < a[1]) return true;
-        return false;
+    /**
+     * One warning on a day: two shifts that overlap, or two at different hospitals with less than the travel gap
+     * between them. It carries who and how long, because "there is a clash on the 14th" tells him nothing he can act
+     * on: the two hospitals' names and the minutes are what he needs.
+     */
+    static final class Clash {
+        final int hidA, hidB, kindA, kindB;
+        final int overlap;   // minutes the two shifts share; 0 when they do not
+        final int gap;       // minutes between one ending and the other starting; 0 when they overlap
+        Clash(int hidA, int hidB, int kindA, int kindB, int overlap, int gap) {
+            this.hidA = hidA; this.hidB = hidB; this.kindA = kindA; this.kindB = kindB;
+            this.overlap = overlap; this.gap = gap;
+        }
+        boolean overlaps() { return overlap > 0; }
     }
+
+    /** The least time he can have between two hospitals, in minutes: under it the two shifts are a warning. */
+    int travelGap() {
+        int v = sp.getInt("travelgap", 45);
+        return v < 0 ? 0 : Math.min(v, 240);
+    }
+
+    void setTravelGap(int minutes) {
+        sp.edit().putInt("travelgap", Math.max(0, Math.min(minutes, 240))).apply();
+    }
+
+    /**
+     * Every warning on this day: a pair of shifts that overlap in real time, and a pair at two hospitals with less
+     * than the travel gap between them. Only yesterday against today, and only shifts he actually worked: two shifts
+     * that overlap each other yesterday are yesterday's business, and a night marked leave or absent occupies no
+     * time at all.
+     */
+    List<Clash> clashesOn(String k) {
+        List<Clash> out = new ArrayList<>();
+        List<int[]> recs = new ArrayList<>();   // {kind, hospital, day offset}
+        for (int[] s : shiftsOn(dayShift(k, -1)))
+            if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) recs.add(new int[]{s[0], s[1], -1});
+        for (int[] s : shiftsOn(k))
+            if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) recs.add(new int[]{s[0], s[1], 0});
+        int gapLimit = travelGap();
+        for (int i = 0; i < recs.size(); i++)
+            for (int j = i + 1; j < recs.size(); j++) {
+                int[] x = recs.get(i), y = recs.get(j);
+                // yesterday's own business: two shifts that overlapped yesterday are not today's warning
+                if (x[2] == -1 && y[2] == -1) continue;
+                int shared = 0, nearest = Integer.MAX_VALUE;
+                for (long[] p : ShiftTimes.spans(x[0], x[2]))
+                    for (long[] q : ShiftTimes.spans(y[0], y[2])) {
+                        long o = Math.min(p[1], q[1]) - Math.max(p[0], q[0]);
+                        if (o > 0) shared += (int) o;
+                        else {
+                            // zero counts: one shift ending at 20:00 and another starting at 20:00 in a second
+                            // hospital is not a gap he can travel in
+                            long g = q[0] >= p[1] ? q[0] - p[1] : p[0] - q[1];
+                            if (g >= 0 && g < nearest) nearest = (int) g;
+                        }
+                    }
+                if (shared > 0) out.add(new Clash(x[1], y[1], x[0], y[0], shared, 0));
+                else if (x[1] != y[1] && nearest != Integer.MAX_VALUE && nearest < gapLimit)
+                    out.add(new Clash(x[1], y[1], x[0], y[0], 0, nearest));
+            }
+        return out;
+    }
+
+    boolean clashOn(String k) { return !clashesOn(k).isEmpty(); }
 
     /**
      * The two switches on the alerts page were wired to each other's key: "12 hours before a shift" wrote the key
@@ -737,8 +783,12 @@ abstract class DataLayer extends UiKit {
     }
     void dbChanged() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
 
-    /** Everything the app remembers about the stored days, dropped: a test that wipes the file must drop this too. */
-    static void clearCachesForTest() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
+    /**
+     * Everything the app remembers about the stored days, dropped. Anything that writes the days without going
+     * through saveShifts (a raw write, a wipe) must call this, or the next read answers from the rows it already
+     * parsed: a day read before the write came back unchanged after it.
+     */
+    static void clearCaches() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
     /** Load a range of days into the parse cache with one query instead of one query per day. */
     void prefetch(String pf, Calendar from, Calendar to) {
         boolean need = false;

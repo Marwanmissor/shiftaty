@@ -1163,6 +1163,23 @@ class Extras {
         return c;
     }
 
+    /** A span of minutes the way a person says it: «ساعتين و٣٠ دقيقة», «٤٥ دقيقة», «ساعة». */
+    String clashSpan(int minutes) {
+        int h = minutes / 60, m = minutes % 60;
+        String hs = h == 0 ? null : h == 1 ? Loc.s(R.string.clash_h1) : h == 2 ? Loc.s(R.string.clash_h2)
+                : Loc.f(R.string.clash_hn, Extras.arDigits(String.valueOf(h)));
+        String ms = m == 0 ? null : Loc.f(R.string.clash_m, Extras.arDigits(String.valueOf(m)));
+        if (hs == null) return ms == null ? Loc.f(R.string.clash_m, Extras.arDigits("0")) : ms;
+        return ms == null ? hs : Loc.f(R.string.clash_hm, hs, ms);
+    }
+
+    /** One warning in words: who, and how much they overlap or how little is between them. */
+    String clashLine(DataLayer.Clash c) {
+        String a1 = a.hospName(c.hidA), b1 = a.hospName(c.hidB);
+        return c.overlaps() ? Loc.f(R.string.clash_overlap, a1, b1, clashSpan(c.overlap))
+                : Loc.f(R.string.clash_gap, a1, b1, clashSpan(c.gap));
+    }
+
     /** A place's figure from a per-record array: the hospital's own plus every track under it. */
     double placeCount(double[] perRecord, int h) {
         double v = perRecord[h];

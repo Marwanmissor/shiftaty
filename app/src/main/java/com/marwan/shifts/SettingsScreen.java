@@ -1253,6 +1253,15 @@ class SettingsScreen {
         try { return Integer.parseInt(plainDigits(s).trim()); } catch (Exception e) { return dflt; }
     }
 
+    /** The travel gap as typed: minutes, and nothing outside what a day can hold. */
+    void saveTravelGap(EditText e) {
+        int v;
+        try { v = Integer.parseInt(Extras.latinDigits(e.getText().toString()).trim()); }
+        catch (Exception bad) { e.setText(MainActivity.ar(a.travelGap())); return; }
+        a.setTravelGap(v);
+        e.setText(MainActivity.ar(a.travelGap()));
+    }
+
     void alertsPage(LinearLayout root) {
         LinearLayout c = card();
         c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, sk().muted));
@@ -1295,6 +1304,11 @@ class SettingsScreen {
             a.sp.edit().putBoolean("remindPre", twelve[0]).apply();
             save.run();
         }));
+        // how little time between two hospitals he counts as a warning: his own travel time, not the app's guess
+        final EditText tg = a.field(MainActivity.ar(a.travelGap()), true);
+        c.addView(a.valueRow(Loc.s(R.string.travel_gap_row), tg));
+        tg.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveTravelGap(tg); });
+        tg.setOnEditorActionListener((tv, actionId, ev) -> { tg.clearFocus(); return true; });
         final EditText rd = a.field(MainActivity.ar(a.sp.getInt("reqDay", 15)), true);
         c.addView(a.valueRow(Loc.s(R.string.s64s), rd));
         rd.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveDay(rd, false); });

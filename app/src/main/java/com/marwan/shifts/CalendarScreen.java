@@ -649,7 +649,8 @@ class CalendarScreen extends Screen {
         String hf = a.sp.getString("hfilt", "");
         if (hf.length() > 0) for (int q = l.size() - 1; q >= 0; q--) if (!MainActivity.off(l.get(q)[0]) && hf.indexOf(ShiftStore.idChar(l.get(q)[1])) >= 0) { l.remove(q); hidAny = true; }
         boolean isToday = k.equals(MainActivity.key(td));
-        boolean clash = a.clashOn(k);
+        List<DataLayer.Clash> dayClashes = a.clashesOn(k);
+        boolean clash = !dayClashes.isEmpty();
         String dn = clash ? Loc.warn(MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)))
                 : MainActivity.ar(d.get(Calendar.DAY_OF_MONTH));
         boolean sel = a.selected.contains(k);
@@ -658,6 +659,14 @@ class CalendarScreen extends Screen {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
+        if (clash) {
+            StringBuilder cd = new StringBuilder();
+            for (DataLayer.Clash cl : dayClashes) {
+                if (cd.length() > 0) cd.append(" \u00b7 ");
+                cd.append(a.ex.clashLine(cl));
+            }
+            c.setContentDescription(cd.toString());
+        }
         if (l.size() <= 1) {
             int ink = l.isEmpty() ? (isToday ? MainActivity.txtOn(sk().cyan) : (past ? sk().muted : sk().txt)) : a.inkOf(l.get(0));
             android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(16, sk().amber, 0f) : Glass.faint(16)) : Glass.accent(16, a.fillOf(l.get(0)));

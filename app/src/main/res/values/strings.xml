@@ -693,4 +693,12 @@
   <string name="setup_before_shift">"A reminder before the shift"</string>
   <string name="cov_empty">"No shifts in the roster yet"</string>
   <string name="num_only">"Numbers only: letters and spaces are not counted"</string>
+  <string name="travel_gap_row">"Shortest travel between hospitals (minutes)"</string>
+  <string name="clash_overlap">"%1$s and %2$s overlap by %3$s"</string>
+  <string name="clash_gap">"Only %3$s between %1$s and %2$s"</string>
+  <string name="clash_h1">"1 hour"</string>
+  <string name="clash_h2">"2 hours"</string>
+  <string name="clash_hn">"%s hours"</string>
+  <string name="clash_m">"%s minutes"</string>
+  <string name="clash_hm">"%1$s and %2$s"</string>
 </resources>

@@ -50,7 +50,7 @@ final class RosterDb extends SQLiteOpenHelper {
         // the wiped file is not the only place a day's shifts live: DataLayer keeps the parsed rows in a static
         // cache, so a wipe that did not clear it left the next test reading a row another test had written - a day
         // already marked خصم came back with its reason field open. The wipe owns everything it wipes.
-        DataLayer.clearCachesForTest();
+        DataLayer.clearCaches();
     }
 
     private static boolean underTest() {
@@ -522,6 +522,8 @@ final class RosterDb extends SQLiteOpenHelper {
         return null;
     }
     synchronized void putRaw(String key, String v) {
+        // a raw write goes round saveShifts, so it has to drop the parsed rows itself
+        DataLayer.clearCaches();
         if ((key.startsWith("d_") || key.startsWith("r_")) && key.length() == 12) putDay(key, key.substring(2), v == null || v.length() == 0 ? null : v);
         else if (key.startsWith("n_") && key.length() == 15 && key.charAt(12) == '_') setNote("d", key.substring(2, 12), key.charAt(13) - '0', ShiftStore.idOf(key.charAt(14)), v);
         else if (key.startsWith("n_r_") && key.length() == 17 && key.charAt(14) == '_') setNote("r", key.substring(4, 14), key.charAt(15) - '0', ShiftStore.idOf(key.charAt(16)), v);
