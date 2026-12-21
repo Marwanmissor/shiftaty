@@ -708,4 +708,12 @@
   <string name="num_detail_counted">"اللي اتحسب"</string>
   <string name="num_detail_removed">"اللي متشال"</string>
   <string name="num_detail_none">"مفيش"</string>
+  <string name="review_title">"مراجعة آخر الشهر"</string>
+  <string name="review_sub">"اللي لسه مفتوح قبل ما الشهر يقفل"</string>
+  <string name="review_unanswered">"%1$s: %2$s شيفت من غير رد"</string>
+  <string name="review_no_reason">"%1$s: %2$s خصم من غير سبب"</string>
+  <string name="review_ok">"مفيش حاجة مفتوحة: كل شيفت ليه رد وكل خصم ليه سببه"</string>
+  <string name="review_backup">"آخر نسخة احتياطية: %1$s"</string>
+  <string name="review_no_backup">"مافيش نسخة احتياطية اتعملت لسه"</string>
+  <string name="review_tile_sub">"اللي لسه مفتوح في الشهر"</string>
 </resources>
