@@ -33,7 +33,8 @@ public class SheetImeTest {
         EditText ar = a.field("", false);
         ar.setHint("Arabic name");
         box.addView(ar);
-        EditText target = a.field("", true);
+        // a target is a fraction field: the sheet's own box takes a half shift, and the keyboard must offer it
+        EditText target = a.fieldFrac("");
         box.addView(target);
         d.show();
         out[0] = ar;
