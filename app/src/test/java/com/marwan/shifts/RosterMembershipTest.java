@@ -96,8 +96,10 @@ public class RosterMembershipTest {
         DataLayer.setRosters(e2, 0, Arrays.asList(1));
         e2.commit();
         a.hidsC = null;
-        assertEquals("the second roster is empty now", 0, a.hids().size());
-        assertEquals("but the hospital and its name are still there", "صيدناوي", a.sp.getString("h0", ""));
+        // an empty roster is not a roster: it leaves the list and the app falls back to the first one
+        assertFalse("the second roster is gone", a.rosters().contains(2));
+        assertEquals("so the app shows the first", 1, a.activeRoster());
+        assertEquals("and the hospital and its name are still there", "صيدناوي", a.sp.getString("h0", ""));
         a.switchRoster(1);
         assertEquals("and it is still in the first", Arrays.asList(0, 1), a.hids());
     }
