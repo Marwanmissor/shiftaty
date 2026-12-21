@@ -308,6 +308,10 @@ public class ShiftWidget extends AppWidgetProvider {
                 rv.setViewVisibility(ids[5], View.VISIBLE);
             } else {
                 rv.setTextViewText(ids[4], shifts.toString() + "  " + hosp);
+                // the single line carries the shift and the hospital, and with two or more hospitals the count on
+                // the end was the first thing an ellipsis ate: a smaller step keeps the whole row, count included
+                if (hosps.size() > 1 || hosp.length() > 10)
+                    rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
             }
         }
         return rv;
