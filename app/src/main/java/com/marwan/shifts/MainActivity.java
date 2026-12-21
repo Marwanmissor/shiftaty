@@ -837,8 +837,11 @@ public class MainActivity extends DialogLayer {
             String[] p = key.split("-");
             d.set(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[2]), 12, 0, 0);
             d.set(java.util.Calendar.MILLISECOND, 0);
+            // the day may be in a period after the one on screen: a widget row for a day in the next month opened the
+            // current month's grid with that day's sheet on top of a month that does not contain it
             int off = 0;
             while (off > -24 && d.before(PeriodCalc.start(today(), startDay(), off))) off--;
+            while (off < 24 && !d.before(PeriodCalc.end(PeriodCalc.start(today(), startDay(), off)))) off++;
             tab = TAB_CAL;
             reqMode = false;
             periodOffset = off;
@@ -1129,8 +1132,8 @@ public class MainActivity extends DialogLayer {
 
     /** Creates the roster and puts the ticked hospitals in it; an empty pick still gets one blank hospital. */
     void makeRoster(List<Integer> pick) {
-        List<Integer> rs = rosters();
-        final int r = rs.get(rs.size() - 1) + 1;
+        // numbered from every roster that ever existed: an emptied roster is still a name he gave something
+        final int r = maxRosterUsed() + 1;
         SharedPreferences.Editor e = sp.edit();
         final List<Integer> from = new ArrayList<>();
         if (pick.isEmpty()) {
