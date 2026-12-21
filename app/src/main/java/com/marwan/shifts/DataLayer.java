@@ -120,6 +120,23 @@ abstract class DataLayer extends UiKit {
         for (int h : allHids()) s.addAll(rostersOf(h));
         return new ArrayList<>(s);
     }
+    /**
+     * The highest roster number this install has ever used, not only the ones still holding a hospital: emptying a
+     * roster dropped it from rosters(), so the next new roster took its number and inherited its name.
+     */
+    int maxRosterUsed() {
+        int max = 1;
+        for (int r : rosters()) max = Math.max(max, r);
+        for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+            String k = en.getKey();
+            try {
+                if (k.matches("rn\\d{1,2}")) max = Math.max(max, Integer.parseInt(k.substring(2)));
+                if (k.matches("hr\\d{1,2}") && en.getValue() instanceof Integer) max = Math.max(max, (Integer) en.getValue());
+            } catch (Throwable ignored) { }
+        }
+        return max;
+    }
+
     String rosterName(int r) {
         String n = sp.getString("rn" + r, "").trim();
         return n.length() > 0 ? n : Loc.f(R.string.roster_n, ar(r));
