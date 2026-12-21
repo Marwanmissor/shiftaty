@@ -202,7 +202,9 @@ class Extras {
                 int stt = x.length > 2 ? x[2] : 0;
                 boolean leave = ShiftStore.isLeave(stt);   // leave is a mark on an off day now, not a type
                 if (kd == 3 && !leave) { st.off++; continue; }
-                String nt = notes.get(k + "_" + kd + x[1]);
+                // the note key carries the hospital the same way the roster file does, one character: "0" to "9"
+                // then "a" for 10, so a note on the tenth hospital was looked up as "..._010" and never found
+                String nt = notes.get(k + "_" + kd + ShiftStore.idChar(x[1]));
                 if (nt == null) nt = "";
                 String[] rec = {dlabel(c), a.hospName(x[1]), MainActivity.KIND_NAME[kd], ShiftStore.any(stt) ? MainActivity.stText(stt) : "", nt};
                 if (leave) {
