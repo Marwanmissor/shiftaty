@@ -19,6 +19,24 @@ final class Loc {
     /** True when the layout is right to left (Arabic). */
     static boolean rtl = true;
 
+    /**
+     * A figure as it is written for him: the app's own digits, and a decimal isolated as one left-to-right run.
+     *
+     * The isolation lives here rather than at each call site because a decimal inside an Arabic sentence is
+     * reordered by the bidi algorithm - «١٢٫٥» printed as «٥٫١٢» - and a call site that forgets to wrap it prints the
+     * number backwards. Two places wrote this figure before, and only one of them wrapped it.
+     */
+    static String num(String digits) {
+        if (digits == null) return "";
+        boolean decimal = digits.indexOf('.') >= 0;
+        if (en) return decimal ? "\u2066" + digits + "\u2069" : digits;
+        String mark = s(R.string.s285);
+        StringBuilder o = new StringBuilder();
+        for (char ch : digits.toCharArray())
+            o.append(ch >= '0' && ch <= '9' ? (char) ('\u0660' + ch - '0') : ch == '.' ? mark.charAt(0) : ch);
+        return decimal ? "\u2066" + o + "\u2069" : o.toString();
+    }
+
     static void attach(Context c) {
         if (c == null) return;
         // The app-wide language choice lives in the "shifts" prefs, and a background worker (the reminder, the
