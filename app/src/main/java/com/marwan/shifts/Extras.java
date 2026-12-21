@@ -816,13 +816,17 @@ class Extras {
             D.row(hh, hw, 22, 0xFFF3F4F6, 0xFF374151, true);
             double totPlan = 0;
             for (int h : a.hids()) {
-                String plan = a.duNumAt(s.hh[h], h), done = a.duNumAt(s.hd[h], h);
+                // the document prices what the card prices: the hours marked absent are not earnable, and the PDF
+                // was paying for them while the screen did not, so a month with an absence printed two different
+                // money figures for the same month (DeepSeek's finding 1)
+                double earnable = earnableAt(s, h);
+                String plan = a.duNumAt(earnable, h), done = a.duNumAt(s.hd[h], h);
                 // a hospital on a salary has no price, so its money cell is a dash and it adds nothing to the total
                 boolean paid = a.paidPerShift(h);
-                String[] r = money ? new String[]{a.hospName(h), plan, done, paid ? money2(pay(s.hh[h], h)) : "—"}
+                String[] r = money ? new String[]{a.hospName(h), plan, done, paid ? money2(pay(earnable, h)) : "—"}
                     : new String[]{a.hospName(h), plan, done};
                 D.row(r, hw, 22, a.mix(a.hospColor(h), 0.85f), 0xFF111827, false);
-                if (paid) totPlan += pay(s.hh[h], h);
+                if (paid) totPlan += pay(earnable, h);
             }
             // two hospitals' shifts do not add up into one count, so only the money has a total
             if (money) D.row(new String[]{Loc.s(R.string.k46), "—", "—", money2(totPlan)}, hw, 22, 0xFFF3F4F6, 0xFF111827, true);
