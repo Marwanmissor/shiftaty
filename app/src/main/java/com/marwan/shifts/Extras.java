@@ -574,7 +574,8 @@ class Extras {
     EditText decField(String v) {
         EditText e = a.field(v, false);
         e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        e.setFilters(new android.text.InputFilter[]{a.numberOnly(e)});
+        e.setFilters(new android.text.InputFilter[]{a.numberOnly(e, true)});
+        e.setTag("fraction");
         return e;
     }
     void buildEarn(final LinearLayout box, final AlertDialog[] d) {

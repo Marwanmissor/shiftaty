@@ -820,7 +820,7 @@ class SettingsScreen {
         // the monthly target, in the unit chosen just above it
         box.addView(a.tv(Loc.s(R.string.start_target), UiKit.T_MICRO, sk().muted, true));
         TargetCount t0 = a.target(hid);
-        final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
+        final EditText tgt = a.fieldFrac(t0.isSet() ? DataLayer.numLoc(t0.value()) : "");
         // the field says what to type: an empty grey box left him guessing. A short hint, so it cannot be cut at the
         // field's edge in either language, and the digits sit in the line by the same rule as every other number
         tgt.setHint(Loc.s(R.string.setup_target_hint));
@@ -1047,7 +1047,7 @@ class SettingsScreen {
         tc.addView(hsv, hsvLp);
         // the count he types is the target, and the chips only say what one shift is worth here: a chip never
         // rewrites the count (rule 3). The sheet on Today saves through the same two calls, so both agree.
-        final EditText es = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
+        final EditText es = a.fieldFrac(t0.isSet() ? DataLayer.numLoc(t0.value()) : "");
         es.setContentDescription(Loc.s(R.string.target_shifts));
         tc.addView(es, a.gap());
         LinearLayout ur = new LinearLayout(a);

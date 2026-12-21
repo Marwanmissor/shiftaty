@@ -1,5 +1,6 @@
 package com.marwan.shifts;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -72,6 +73,12 @@ public class NumericFieldSweepTest {
             String what = where + ": a numeric field with no filter, hint «" + e.getHint() + "»";
             assertTrue(what, e.getFilters() != null && e.getFilters().length > 0);
             for (android.text.InputFilter f : e.getFilters()) assertTrue(what + " (a null filter guards nothing)", f != null);
+            // the keyboard has to agree with what the field accepts: a field that parses a fraction offers the
+            // decimal key, and one that does not must not, or it offers a key whose only use is a refusal
+            boolean takesFraction = "fraction".equals(e.getTag());
+            boolean offersDecimal = (e.getInputType() & InputType.TYPE_NUMBER_FLAG_DECIMAL) != 0;
+            assertEquals(where + ": the decimal key must match what the field parses, hint «" + e.getHint() + "»",
+                    takesFraction, offersDecimal);
         }
     }
 
