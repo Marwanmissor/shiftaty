@@ -17,16 +17,70 @@ final class Dlg {
 
     private static final ArrayList<WeakReference<android.app.Dialog>> open = new ArrayList<>();
 
-    /** An AlertDialog.Builder that remembers the dialog it showed. Everything else is the framework's. */
+    /**
+     * The app's one confirmation box. It used to be a plain AlertDialog.Builder, which drew on the app's Android
+     * theme - a fixed dark Material box - so every confirm in a light app came out dark. It builds the app's own
+     * surface instead: the skin's card, radius, type and accent, in both themes. Every confirm in the app comes
+     * through here, so there is one box to fix and no second set of colours to drift.
+     */
     static final class Builder extends AlertDialog.Builder {
-        Builder(Context c) { super(c); }
+        private final Context c;
+        private CharSequence title, msg, pos, neg;
+        private android.content.DialogInterface.OnClickListener posL, negL;
+        private android.content.DialogInterface.OnCancelListener cancelL;
+        private android.view.View view;
+        private boolean cancelable = true;
+
+        Builder(Context c) { super(c); this.c = c; }
+
+        @Override public Builder setTitle(CharSequence t) { title = t; return this; }
+        @Override public Builder setMessage(CharSequence m) { msg = m; return this; }
+        @Override public Builder setView(android.view.View v) { view = v; return this; }
+        @Override public Builder setCancelable(boolean b) { cancelable = b; return this; }
+        @Override public Builder setPositiveButton(CharSequence t, android.content.DialogInterface.OnClickListener l) { pos = t; posL = l; return this; }
+        @Override public Builder setNegativeButton(CharSequence t, android.content.DialogInterface.OnClickListener l) { neg = t; negL = l; return this; }
+        @Override public Builder setOnCancelListener(android.content.DialogInterface.OnCancelListener l) { cancelL = l; return this; }
+
         @Override public AlertDialog show() {
-            AlertDialog d = super.show();
-            synchronized (open) {
-                prune();
-                open.add(new WeakReference<>(d));
+            if (!(c instanceof MainActivity)) {
+                AlertDialog d = super.show();
+                synchronized (open) { prune(); open.add(new WeakReference<>(d)); }
+                return d;
             }
-            return d;
+            final MainActivity a = (MainActivity) c;
+            android.widget.LinearLayout box = new android.widget.LinearLayout(a);
+            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+            box.setBackground(a.sheet(20));
+            box.setPadding(a.dp(18), a.dp(16), a.dp(18), a.dp(14));
+            if (title != null) box.addView(a.tv(title.toString(), 17, a.sk().txt, true));
+            if (msg != null) {
+                android.widget.TextView m = a.tv(msg.toString(), a.T_SMALL, a.sk().muted, false);
+                m.setPadding(0, a.dp(8), 0, 0);
+                box.addView(m);
+            }
+            if (view != null) box.addView(view);
+            final AlertDialog dlg = a.centred(box);
+            dlg.setCancelable(cancelable);
+            if (cancelL != null) dlg.setOnCancelListener(cancelL);
+            if (pos != null) {
+                android.widget.TextView yes = a.tv(pos.toString(), 16, a.btnInk(a.sk().acc), true);
+                yes.setGravity(android.view.Gravity.CENTER);
+                yes.setBackground(a.btn(a.sk().acc));
+                yes.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
+                android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-1, -2);
+                lp.topMargin = a.dp(14);
+                yes.setOnClickListener(v -> { dlg.dismiss(); if (posL != null) posL.onClick(dlg, 0); });
+                box.addView(yes, lp);
+            }
+            if (neg != null) {
+                android.widget.TextView no = a.tv(neg.toString(), 15, a.sk().muted, false);
+                no.setGravity(android.view.Gravity.CENTER);
+                no.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(6));
+                no.setOnClickListener(v -> { dlg.dismiss(); if (negL != null) negL.onClick(dlg, 0); });
+                box.addView(no);
+            }
+            dlg.show();
+            return dlg;
         }
     }
 
