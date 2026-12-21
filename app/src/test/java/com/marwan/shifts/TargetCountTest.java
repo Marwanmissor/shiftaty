@@ -27,10 +27,17 @@ public class TargetCountTest {
         assertNull(TargetCount.parse("."));
     }
 
-    @Test public void theCeilingIsFiveHundred() {
-        assertEquals(TargetCount.of(500, 1), TargetCount.parse("9999999999"));
-        assertEquals(TargetCount.of(500, 1), TargetCount.parse("501"));
-        assertEquals(TargetCount.of(500, 1), TargetCount.parse("500"));
+    /** Fifty is the ceiling and it is a refusal, not a clamp: above it, or at or below zero, nothing is stored. */
+    @Test public void theCeilingIsFiftyAndItIsRefused() {
+        assertEquals(TargetCount.of(50, 1), TargetCount.parse("50"));
+        assertEquals(TargetCount.of(50, 1), TargetCount.parse("٥٠"));
+        assertEquals(TargetCount.of(17, 2), TargetCount.parse("٨٫٥"));
+        assertNull("above the ceiling is refused, not clamped", TargetCount.parse("51"));
+        assertNull(TargetCount.parse("9999999999"));
+        assertNull("and so is zero", TargetCount.parse("0"));
+        assertNull("and a negative", TargetCount.parse("-4"));
+        assertNull(TargetCount.parse("1.2.3"));
+        assertNull(TargetCount.parse("."));
     }
 
     /** The hours every older install holds become the count its screens already showed: nothing moves. */

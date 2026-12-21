@@ -26,6 +26,9 @@ import java.util.Calendar;
 import java.util.List;
 
 abstract class ExportLayer extends DataLayer {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    static UiKit.Skin sk() { return UiKit.skin(); }
     /**
      * Hours one saved shift counts in the PDF/PNG and in the shared text. A shift marked إجازة counts the hours
      * of the shift it replaced, so an X taken as leave counts its 24 and AC / BC their 18; a leave day with no
@@ -70,7 +73,10 @@ abstract class ExportLayer extends DataLayer {
     void drawRoster(android.graphics.Canvas cv, float W, float H) { drawRoster(cv, W, H, true); }
 
     void drawRoster(android.graphics.Canvas cv, float W, float H, boolean cards) {
-        RosterPaint.page(cv, W, H, RosterPaint.of((MainActivity) this), cards);
+        // the file is the selection he made in the export sheet, never the whole app
+        // once the sheet has been opened the selection decides, even when it is empty: an empty pick used to fall
+        // back to the whole app, which would print hospitals from every roster he never ticked
+        RosterPaint.page(cv, W, H, exportModel(), cards);
     }
 
     /**
@@ -115,33 +121,213 @@ abstract class ExportLayer extends DataLayer {
     private static String clock(String name, int from, int to) {
         return name + " " + "\u202A" + ShiftWidget.clockMin(from) + "–" + ShiftWidget.clockMin(to) + "\u202C";
     }
+    /** The roster this export is about: the one he came from, and the switcher can change it from inside. */
+    int expRoster = -1;
+    /** The one model of this selection. Built once and read by the preview, the PDF, the PNG and the shared text. */
+    private RosterPaint.Model expModel;
+    private String expModelKey;
+
+    /**
+     * The model every reader of the export draws from. It is built from the roster and the ticks alone, so the sheet,
+     * the file and the text cannot describe different pages, and it is kept until the selection changes.
+     */
+    RosterPaint.Model exportModel() {
+        String key = expRoster + ":" + new java.util.TreeSet<Integer>(expPick) + ":" + reqMode;
+        if (expModel == null || !key.equals(expModelKey)) {
+            expModel = RosterPaint.of((MainActivity) this, expRoster >= 0 ? expPick : null);
+            expModelKey = key;
+        }
+        return expModel;
+    }
+    /** The hospitals of that roster that print. All of them until he takes one out. */
+    final java.util.Set<Integer> expPick = new java.util.HashSet<>();
+
     void exportDialog() {
-        LinearLayout box = dialogBox();
+        if (expRoster < 0) { expRoster = activeRoster(); resetPick(); }
+        final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
-        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, CYAN, true));
-        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s81), 12, MUTED, false));
-        TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 17, btnInk(CYAN), true);
-        a.setGravity(Gravity.CENTER); a.setBackground(btn(CYAN)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2); al.topMargin = dp(12);
-        a.setOnClickListener(v -> { dlg.dismiss(); doExport(true); });
-        box.addView(a, al);
-        TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 17, btnInk(MAG), true);
-        b.setGravity(Gravity.CENTER); b.setBackground(btn(MAG)); b.setPadding(dp(8), dp(14), dp(8), dp(14));
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
-        b.setOnClickListener(v -> { dlg.dismiss(); doExport(false); });
-        box.addView(b, bl);
-        TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 17, btnInk(GREEN), true);
-        c.setGravity(Gravity.CENTER); c.setBackground(btn(GREEN)); c.setPadding(dp(8), dp(14), dp(8), dp(14));
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = dp(8);
-        c.setOnClickListener(v -> { dlg.dismiss(); shareRoster(); });
-        box.addView(c, cl);
+        buildExport(box, dlg);
         dlg.show();
         dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
+    }
+
+    /** The hospitals of the roster on screen, all ticked: the export starts as the whole roster, as it always was. */
+    void resetPick() {
+        expPick.clear();
+        for (int h : allHids()) if (!isTrack(h) && inRoster(h, expRoster)) expPick.add(h);
+    }
+
+    /** The export sheet, drawn again on every tap so the ticks and the roster are what he sees. */
+    void buildExport(final LinearLayout box, final AlertDialog dlg) {
+        box.removeAllViews();
+        expModel = null;
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, sk().txt, true));
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s81), 12, sk().muted, false));
+        // white on every one of the three: the green fill was light enough that the ink flipped to black, which put one
+        // dark label between two white ones. The fills are taken down until white holds on all three.
+        // the roster he is on, by name, and the hospitals of it under it: the switcher sits here so a roster can be
+        // changed without leaving the sheet, and the ticks decide what prints
+        LinearLayout rr = new LinearLayout(this);
+        rr.setGravity(Gravity.CENTER_VERTICAL);
+        rr.setPadding(0, dp(12), 0, 0);
+        TextView rl = tv(Loc.s(com.marwan.shifts.R.string.export_roster), T_MICRO, sk().muted, true);
+        rr.addView(rl, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView rv = tv(rosterName(expRoster) + "  \u25BE", 15, sk().acc, true);
+        rv.setPadding(dp(10), dp(8), dp(4), dp(8));
+        rv.setOnClickListener(v -> rosterPick(dlg));
+        rr.addView(rv);
+        box.addView(rr);
+        // the header counts what is ticked: «المستشفيات اللي هتتصدر · ٣ من ٤», so the sheet says how many will print
+        final TextView hdr = tv("", T_MICRO, sk().muted, true);
+        box.addView(hdr);
+        // the tick rows are the input, one per hospital of this roster, and an unticked one steps back rather than
+        // disappearing: it stays where it was so it can be put back
+        final java.util.List<Runnable> paints = new java.util.ArrayList<>();
+        final Runnable[] refresh = new Runnable[1];
+        for (final int h : allHids()) {
+            if (isTrack(h) || !inRoster(h, expRoster)) continue;
+            final LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(4), 0, dp(4));
+            // the tick is its own control at the leading edge; the hospital's colour dot stays a colour, so the
+            // mark that decides what prints is never the same signal as the colour that names the hospital
+            final TextView tick = tv("", T_MICRO, sk().acc, true);
+            tick.setGravity(Gravity.CENTER);
+            tick.setWidth(dp(26)); tick.setHeight(dp(26));
+            tick.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(tick);
+            TextView dot = tv("\u25CF", T_MICRO, hospColor(h), false);
+            dot.setPadding(dp(8), 0, dp(4), 0);
+            dot.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(dot);
+            TextView name = tv(hospName(h), T_SMALL, sk().txt, false);
+            name.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            final Runnable paint = () -> {
+                boolean on = expPick.contains(Integer.valueOf(h));
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setCornerRadius(dp(6));
+                g.setColor(on ? sk().acc : 0x00000000);
+                g.setStroke(dp(1), on ? sk().acc : sk().line);
+                tick.setBackground(g);
+                tick.setText(on ? "\u2713" : "");
+                tick.setTextColor(btnInk(sk().acc));
+                row.setAlpha(on ? 1f : 0.45f);
+                // one node for a screen reader, name and state together, instead of a bare name beside an empty box
+                row.setContentDescription(hospName(h) + ", " + Loc.s(on
+                        ? com.marwan.shifts.R.string.export_ticked : com.marwan.shifts.R.string.export_unticked));
+            };
+            row.setOnClickListener(v -> { if (!expPick.remove(Integer.valueOf(h))) expPick.add(Integer.valueOf(h)); refresh[0].run(); });
+            paints.add(paint);
+            box.addView(row);
+        }
+        TextView hint = tv(Loc.s(com.marwan.shifts.R.string.export_pick_hint), T_MICRO, sk().muted, false);
+        hint.setPadding(0, dp(2), 0, dp(2));
+        box.addView(hint);
+        // the preview: below the ticks, because the ticks are the input and this is the output. It is the same model
+        // and the same drawing the file is made from, so there is no second path that could disagree with the file
+        final android.widget.ImageView pv = new android.widget.ImageView(this);
+        int pw = (int) (getResources().getDisplayMetrics().widthPixels * 0.86f);
+        int ph = Math.max(1, pw * 595 / 842);
+        pv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, ph);
+        plp.topMargin = dp(10);
+        box.addView(pv, plp);
+
+        // one action family: PDF is the single primary in the app's accent, PNG and the text share are secondary
+        final TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 16, btnInk(sk().acc), true);
+        a.setGravity(Gravity.CENTER); a.setBackground(btn(sk().acc)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2); al.topMargin = dp(12);
+        a.setOnClickListener(v -> { if (expPick.isEmpty()) return; dlg.dismiss(); doExport(true); });
+        box.addView(a, al);
+        final TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 16, sk().txt, false);
+        b.setGravity(Gravity.CENTER); b.setBackground(outline()); b.setPadding(dp(8), dp(12), dp(8), dp(12));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
+        b.setOnClickListener(v -> { if (expPick.isEmpty()) return; dlg.dismiss(); doExport(false); });
+        box.addView(b, bl);
+        final TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 16, sk().txt, false);
+        c.setGravity(Gravity.CENTER); c.setBackground(outline()); c.setPadding(dp(8), dp(12), dp(8), dp(12));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = dp(8);
+        c.setOnClickListener(v -> { if (expPick.isEmpty()) return; dlg.dismiss(); shareRoster(); });
+        box.addView(c, cl);
+        // why the three are dimmed, in words under them, instead of a toast that comes and goes on the tap
+        final TextView reason = tv(Loc.s(com.marwan.shifts.R.string.export_none), T_MICRO, UiKit.legible(sk().stCol[2]), false);
+        reason.setPadding(0, dp(8), 0, 0);
+        reason.setVisibility(android.view.View.GONE);
+        box.addView(reason);
+
+        refresh[0] = () -> {
+            for (Runnable r : paints) r.run();
+            int on = 0, total = 0;
+            for (int h : allHids()) {
+                if (isTrack(h) || !inRoster(h, expRoster)) continue;
+                total++;
+                if (expPick.contains(Integer.valueOf(h))) on++;
+            }
+            hdr.setText(Loc.s(com.marwan.shifts.R.string.export_hospitals) + "  \u00B7  "
+                    + Loc.f(com.marwan.shifts.R.string.export_pick_count, unitNum(on), unitNum(total)));
+            boolean any = on > 0;
+            a.setAlpha(any ? 1f : 0.45f);
+            b.setAlpha(any ? 1f : 0.45f);
+            c.setAlpha(any ? 1f : 0.45f);
+            reason.setVisibility(any ? android.view.View.GONE : android.view.View.VISIBLE);
+            // the ticks changed, so the model is stale and the preview is drawn again from the new one
+            expModel = null;
+            pv.setImageBitmap(previewPage(pw));
+        };
+        refresh[0].run();
+    }
+
+    /** The page the sheet shows: the same model and the same drawing the file is made from, scaled to the sheet. */
+    android.graphics.Bitmap previewPage(int pw) {
+        android.graphics.Bitmap page = android.graphics.Bitmap.createBitmap(842, 595, android.graphics.Bitmap.Config.ARGB_8888);
+        RosterPaint.page(new android.graphics.Canvas(page), 842, 595, exportModel(), true);
+        int ph = Math.max(1, pw * 595 / 842);
+        android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(page, pw, ph, true);
+        page.recycle();
+        return small;
+    }
+
+    /** The secondary action's surface: the sheet's own line colour, transparent inside. */
+    android.graphics.drawable.Drawable outline() {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(0x00000000);
+        g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), sk().line);
+        return g;
+    }
+
+    /** The roster list, opened from the export sheet: choosing one redraws the sheet on that roster, all ticked. */
+    void rosterPick(final AlertDialog sheet) {
+        final LinearLayout box = dialogBox();
+        final AlertDialog pick = styled(box);
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.roster_pick), 17, sk().txt, true));
+        for (final int r : rosters()) {
+            TextView row = tv((r == expRoster ? "\u25CF " : "\u25CB ") + rosterName(r), 15,
+                    r == expRoster ? sk().acc : sk().txt, r == expRoster);
+            row.setPadding(dp(4), dp(12), dp(4), dp(12));
+            row.setOnClickListener(v -> {
+                expRoster = r;
+                resetPick();
+                pick.dismiss();
+                final LinearLayout again = dialogBox();
+                final AlertDialog next = styled(again);
+                buildExport(again, next);
+                next.show();
+                next.getWindow().setLayout(dialogWidth(0.92f), -2);
+                sheet.dismiss();
+            });
+            box.addView(row);
+        }
+        pick.show();
+        pick.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void doExport(final boolean pdf) {
         java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();
         Calendar ps = periodStart();
-        String base = (reqMode ? "raghabat-" : "roster-") + ps.get(Calendar.YEAR) + "-" + (ps.get(Calendar.MONTH) + 1);
+        // the name says which roster and which month: two files from two rosters used to arrive with the same name
+        int r = expRoster > 0 ? expRoster : activeRoster();
+        String base = (reqMode ? "raghabat-" : "roster-") + "r" + r + "-" + ps.get(Calendar.YEAR) + "-" + (ps.get(Calendar.MONTH) + 1);
         final java.io.File f = new java.io.File(dir, base + (pdf ? ".pdf" : ".png"));
         // drawn into a temporary file and moved into place only while the screen is still there, so an export that
         // finishes after the screen was destroyed leaves no half-shared file behind (item 5)
@@ -162,63 +348,148 @@ abstract class ExportLayer extends DataLayer {
                 bm.recycle();
             }
             return f;
-        }, r -> {
+        }, done -> {
             if (!tmp.renameTo(f)) { tmp.delete(); Toast.makeText(this, Loc.s(com.marwan.shifts.R.string.share_failed), Toast.LENGTH_LONG).show(); return; }
-            android.net.Uri u = android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName());
+            exportDone(f, pdf);
+        });
+    }
+
+    /**
+     * What happens when the file is written: it says the file is ready and offers the two things he does next, open it
+     * or send it. The share sheet used to open by itself, which gave him no chance to look at the page first.
+     */
+    void exportDone(final java.io.File f, final boolean pdf) {
+        final LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.export_ready), 17, sk().txt, true));
+        TextView name = tv(f.getName(), T_MICRO, sk().muted, false);
+        name.setPadding(0, dp(4), 0, dp(4));
+        box.addView(name);
+        final android.net.Uri u = android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName());
+        final String type = pdf ? "application/pdf" : "image/png";
+        TextView open = tv(Loc.s(com.marwan.shifts.R.string.export_open), 16, btnInk(sk().acc), true);
+        open.setGravity(Gravity.CENTER); open.setBackground(btn(sk().acc)); open.setPadding(dp(8), dp(14), dp(8), dp(14));
+        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, -2); ol.topMargin = dp(12);
+        open.setOnClickListener(v -> {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+            i.setDataAndType(u, type);
+            i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try { startActivity(i); } catch (Exception e) { Toast.makeText(this, Loc.s(com.marwan.shifts.R.string.share_failed), Toast.LENGTH_LONG).show(); }
+            dlg.dismiss();
+        });
+        box.addView(open, ol);
+        TextView share = tv(Loc.s(com.marwan.shifts.R.string.export_share), 16, sk().txt, false);
+        share.setGravity(Gravity.CENTER); share.setBackground(outline()); share.setPadding(dp(8), dp(12), dp(8), dp(12));
+        LinearLayout.LayoutParams sl2 = new LinearLayout.LayoutParams(-1, -2); sl2.topMargin = dp(8);
+        share.setOnClickListener(v -> {
+            dlg.dismiss();
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
-            i.setType(pdf ? "application/pdf" : "image/png");
+            i.setType(type);
             i.putExtra(android.content.Intent.EXTRA_STREAM, u);
             i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             chooser(i, com.marwan.shifts.R.string.s85);
         });
+        box.addView(share, sl2);
+        dlg.show();
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void shareRoster() {
-        Calendar ps = periodStart(), pe = periodEnd(), c = DataLayer.dayCursor(ps), peDay = DataLayer.dayCursor(pe);
+        // the text is the same page as the file: it walks the one model, so the ticks decide the days and the
+        // hospitals here exactly as they decide the picture
+        RosterPaint.Model m = exportModel();
+        Calendar ps = periodStart(), pe = periodEnd();
         StringBuilder sb = new StringBuilder((reqMode ? Loc.s(com.marwan.shifts.R.string.s86) : Loc.s(com.marwan.shifts.R.string.s87)) + ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + Loc.s(com.marwan.shifts.R.string.s88) + ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + "\n\n");
-        double[] hh = new double[DataLayer.MAX_IDS];
-        while (!c.after(peDay)) {
-            List<int[]> l = shiftsOn(key(c));
-            if (!l.isEmpty()) {
-                int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-                sb.append(DAYS[dow]).append(" ").append(ar(c.get(Calendar.DAY_OF_MONTH))).append(": ");
-                for (int i = 0; i < l.size(); i++) {
-                    if (i > 0) sb.append(" + ");
-                    sb.append(exportLabel(l.get(i)).replace(" ● ", " - "));
-                    if (!off(l.get(i)[0])) hh[l.get(i)[1]] += totalHoursOf(l.get(i));
-                }
-                sb.append("\n");
+        int di = 0;
+        for (RosterPaint.Day d : m.days) {
+            int col = di++ % 7;
+            if (!d.inPeriod || d.shifts.isEmpty()) continue;
+            sb.append(DAYS[col]).append(" ").append(ar(d.dom)).append(": ");
+            for (int i = 0; i < d.shifts.size(); i++) {
+                if (i > 0) sb.append(" + ");
+                sb.append(exportLabel(d.shifts.get(i)).replace(" \u25CF ", " - "));
             }
-            c.add(Calendar.DAY_OF_MONTH, 1);
+            sb.append("\n");
         }
-        // one line per hospital, each against its own target: there is no combined total. This text keeps its
-        // hours pair on purpose: the owner parked changing it (decision 11), so it prints what it always printed,
-        // the target as the hours its count is worth at that hospital's unit.
+        // one line per ticked hospital, each against its own target: there is no combined total. The counts are the
+        // card's own figures, so the text cannot report a different number from the card beside it.
         StringBuilder sl = new StringBuilder();
-        for (int h : hids()) {
-            TargetCount t = target(h);
+        for (RosterPaint.Card c : m.cards) {
             if (sl.length() > 0) sl.append("\n");
-            // the shared text speaks in shifts, the way he counts them: «١٢ شيفت من ١٧», not a pair of hours.
-            // The hours pair was parked as decision 11; he has unparked it.
-            sl.append("● ").append(hospName(h)).append(": ").append(shareLine(h, hh[h], t));
+            sl.append("\u25CF ").append(c.name).append(": ")
+              .append(shareLine(c.at.roster, c.at.target.value(), c.at.target.isSet()));
         }
         if (sl.length() > 0) sb.append("\n").append(sl);
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
         i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, sb.toString());
         chooser(i, com.marwan.shifts.R.string.s91);
     }
-    /** One hospital's line in the shared text: what he has and what the target is, both counted in shifts. */
-    String shareLine(int h, double hours, TargetCount t) {
-        String line = duAt(hours, h);
-        if (t.isSet()) line += " / " + shiftsCount(t.value());
+    /** Share a block of text through the app's own chooser, the way every other share in the app goes. */
+    void shareText(String body) {
+        android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(android.content.Intent.EXTRA_TEXT, body);
+        chooser(i, com.marwan.shifts.R.string.s91);
+    }
+
+    /**
+     * One hospital's line in the shared text: what he has and what the target is, both counted in shifts. The count
+     * arrives already in that hospital's units, the same number the screen shows.
+     */
+    /**
+     * The units a hospital's line stands for: its own and its tracks'. The day lines above print a track's shifts
+     * under the track's name, so a hospital line that summed only the hospital contradicted them and lost the shifts
+     * he filed under a second track.
+     */
+    double unitsAt(PeriodAgg g, int h) {
+        double s = g.hu[h];
+        for (int t : tracksOf(h)) s += g.hu[t];
+        return s;
+    }
+    String shareLine(double units, double target, boolean targetSet) {
+        String line = shiftsCount(units);
+        if (targetSet) line += " / " + shiftsCount(target);
         return line;
     }
 
     // ---------- backup / restore ----------
     static char keyType(String k) { return BackupKeys.type(k); }
     static boolean allowedKey(String k) { return BackupKeys.allowed(k); }
+
+    /**
+     * The hospital a setting belongs to, or -1 when it belongs to none. Only the keys that carry one hospital's own
+     * name, unit, price, arrangement, target, weekly limit, hours or Beta-1 record: a key that merely starts with an
+     * h (hids, hfilt, ht_hours, hp with no digit) names no hospital and is left alone.
+     */
+    static int hospitalKeyId(String k) {
+        if (k == null) return -1;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(?:h|he|hc|hr|hk|hp|htu_|htl_|wlh_|rate_|htype_|hsl_)(\\d{1,2})$").matcher(k);
+        if (m.matches()) return Integer.parseInt(m.group(1));
+        m = java.util.regex.Pattern.compile("^(?:ht_|hs_)(\\d{1,2})_\\d{4}-\\d{2}-\\d{2}$").matcher(k);
+        if (m.matches()) return Integer.parseInt(m.group(1));
+        return -1;
+    }
     static int clampInt(String k, int v) { return BackupKeys.clamp(k, v); }
     /** The whole backup document as JSON text: settings plus the roster. */
     String backupJson() throws Exception { return backupJson(this); }
+
+    /**
+     * The rosters a hospital belongs to, read from the FILE rather than from the phone: a restore is deciding what
+     * to keep before anything is written. The same two keys the app uses, hrs{id} and the older single hr{id}.
+     */
+    static java.util.List<Integer> rostersInFile(java.util.Map<String, Object> prefs, int h) {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        Object rs = prefs.get("hrs" + h);
+        if (rs instanceof String) for (String t : ((String) rs).split(",")) {
+            if (t.trim().length() == 0) continue;
+            try { int r = Integer.parseInt(t.trim()); if (r >= 1 && !out.contains(r)) out.add(r); } catch (Exception ignored) {}
+        }
+        if (out.isEmpty()) {
+            Object one = prefs.get("hr" + h);
+            out.add(one instanceof Integer ? (Integer) one : 1);
+        }
+        return out;
+    }
 
     /** Same document, built from a bare Context so the weekly job can run outside the activity. */
     static String backupJson(android.content.Context ctx) throws Exception {
@@ -246,6 +517,49 @@ abstract class ExportLayer extends DataLayer {
         return System.currentTimeMillis() - sp.getLong("lastAuto", 0L) > 6L * 24 * 3600 * 1000;
     }
 
+    /**
+     * Keeps the last three backups in the folder he picked and deletes the older ones this app wrote there.
+     * Only names the app itself produces are candidates, so nothing else in his folder is at risk; a deletion that
+     * fails is left for the next weekly run rather than failing the backup that just succeeded.
+     */
+    static void rotate(android.content.Context ctx, android.net.Uri parent) {
+        try {
+            java.util.List<String> names = new java.util.ArrayList<String>();
+            android.net.Uri kids = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(parent,
+                    android.provider.DocumentsContract.getDocumentId(parent));
+            String[] cols = {android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID};
+            android.database.Cursor c = ctx.getContentResolver().query(kids, cols, null, null, null);
+            if (c == null) return;
+            try {
+                while (c.moveToNext()) names.add(c.getString(0));
+            } finally { c.close(); }
+            java.util.List<String> stale = BackupRotation.stale(names, BackupRotation.KEEP);
+            for (String n : stale) {
+                // the id of a stale name is looked up again here: the cursor above is already closed by the time we delete
+                android.database.Cursor d = ctx.getContentResolver().query(kids, cols,
+                        android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME + "=?", new String[] {n}, null);
+                if (d == null) continue;
+                String id;
+                try { id = d.moveToFirst() ? d.getString(1) : null; } finally { d.close(); }
+                if (id == null) continue;
+                try {
+                    android.provider.DocumentsContract.deleteDocument(ctx.getContentResolver(),
+                            android.provider.DocumentsContract.buildDocumentUriUsingTree(parent, id));
+                } catch (Exception ignored) { }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** The same three-file limit for the copies kept in the app's own export folder. */
+    static void rotateDir(java.io.File dir) {
+        java.util.List<String> names = new java.util.ArrayList<String>();
+        java.io.File[] all = dir == null ? null : dir.listFiles();
+        if (all == null) return;
+        for (java.io.File f : all) names.add(f.getName());
+        for (String n : BackupRotation.stale(names, BackupRotation.KEEP)) new java.io.File(dir, n).delete();
+    }
+
     /** Writes the backup into the folder he picked (a Drive folder works through the system picker). */
     static boolean writeAutoBackup(android.content.Context ctx, android.content.SharedPreferences sp) {
         try {
@@ -265,6 +579,7 @@ abstract class ExportLayer extends DataLayer {
                 else os.write(json.getBytes("UTF-8"));
             }
             sp.edit().putLong("lastAuto", System.currentTimeMillis()).apply();
+            rotate(ctx, parent);
             return true;
         } catch (Exception e) {
             // a weekly backup that fails is worth a line somewhere: it used to return false and leave nothing behind
@@ -289,9 +604,10 @@ abstract class ExportLayer extends DataLayer {
             i.putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName()));
             i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s92)));
+            rotateDir(dir);
             sp.edit().putLong("lastBackup", System.currentTimeMillis()).apply();
         } catch (Exception e) {
-            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+            new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         }
     }
     void pickBackupFolder() {
@@ -315,13 +631,6 @@ abstract class ExportLayer extends DataLayer {
             if (lk != null) lk.onCredentialResult(res);
             return;
         }
-        if (req == 80 || req == 81) {
-            if (res != RESULT_OK || data == null || data.getData() == null) return;
-            TeamScreen ts = new TeamScreen((MainActivity) this);
-            ts.open();   // sets the store and the team, which onResult needs
-            ts.onResult(req, res, data);
-            return;
-        }
         if (req == RosterPhoto.REQ_PICK) { RosterPhoto.onPicked((MainActivity) this, res, data); return; }
         if (req == 78) {
             if (res != RESULT_OK || data == null || data.getData() == null) return;
@@ -341,8 +650,37 @@ abstract class ExportLayer extends DataLayer {
         // a zip's photos are unpacked into photos.new here, off the main thread; a failure there is shown by work()
         work(() -> RosterPhoto.readPicked(this, picked), r -> {
             final org.json.JSONObject d = (org.json.JSONObject) r;
-            int cnt = d.length();
-            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96))
+            // the count is what this restore will actually write, read by the same reader that will write it: the
+            // file's own key count included entries the reader skips, so the number he agreed to was never the
+            // number that landed on the phone
+            java.util.LinkedHashMap<String, Object> willPrefs = new java.util.LinkedHashMap<>();
+            java.util.LinkedHashMap<String, String> willRoster = new java.util.LinkedHashMap<>();
+            try {
+                readBackup(d, willPrefs, willRoster);
+            } catch (Exception ignored) {
+                willPrefs.clear(); willRoster.clear();
+            }
+            int cnt = willPrefs.size() + willRoster.size();
+            // photos a zip brought with it are part of what this restore writes, so the count says so
+            int photos = 0;
+            java.io.File[] staged = RosterPhoto.staging(this).listFiles();
+            if (staged != null) for (java.io.File f : staged) if (f.getName().endsWith(".jpg")) photos++;
+            if (cnt == 0 && photos == 0) {
+                // nothing this app can read: offering Restore here promised a restore that would fail the moment he
+                // tapped it, after he had already agreed to replace everything
+                RosterPhoto.discardStaged(this);
+                new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s300))
+                    .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s27), null)
+                    .show();
+                return;
+            }
+            // a file that carries only photos has nothing to count in items: "0 items + 3 photos" read as a restore
+            // that brought nothing, when the three photos were the whole of what it brought
+            String msg = cnt > 0
+                    ? Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96)
+                    : ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
+            if (photos > 0 && cnt > 0) msg = msg + " + " + ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
+            new Dlg.Builder(this).setMessage(msg)
                 .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d))
                 .setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
                 .setOnCancelListener(dd -> RosterPhoto.discardStaged(this))
@@ -356,6 +694,14 @@ abstract class ExportLayer extends DataLayer {
      */
     static void readBackup(org.json.JSONObject d, java.util.LinkedHashMap<String, Object> prefs,
                            java.util.LinkedHashMap<String, String> roster) throws Exception {
+        readBackup(d, prefs, roster, null);
+    }
+
+    /** As above, and every number the file asked for outside its range is recorded in {@code adjusted} as
+     *  "key: from -> to", so the restore can say what it changed instead of quietly writing another value. */
+    static void readBackup(org.json.JSONObject d, java.util.LinkedHashMap<String, Object> prefs,
+                           java.util.LinkedHashMap<String, String> roster, java.util.List<String> adjusted)
+            throws Exception {
             // 1. read and check the whole file first; nothing is touched until all of it is valid
             java.util.Iterator<String> it = d.keys();
             while (it.hasNext()) {
@@ -375,8 +721,105 @@ abstract class ExportLayer extends DataLayer {
                     if (k.equals("lang") && !v.matches("device|ar|en")) continue;
                     if ((k.startsWith("hs_") || k.startsWith("hsl_")) && !TargetCount.validStore(v)) continue;
                     if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);
-                } else if (want == 'i') prefs.put(k, clampInt(k, x.getInt("v")));
+                } else if (want == 'i') {
+                    int raw = x.getInt("v"), kept = clampInt(k, raw);
+                    if (adjusted != null && kept != raw) adjusted.add(k + ": " + raw + " -> " + kept);
+                    prefs.put(k, kept);
+                }
                 else prefs.put(k, x.getBoolean("v"));
+            }
+            // The same rules the sheet enforces, applied to what comes back from a file: two hospitals in one roster
+            // cannot carry one name, and a note cannot be longer than the box that types it. Both are repaired or
+            // dropped here and said out loud in the restore's own report, never loaded as they are.
+            String hidsFile = prefs.get("hids") instanceof String ? (String) prefs.get("hids") : "";
+            java.util.Set<String> names = new java.util.HashSet<>();
+            for (String x : hidsFile.split(",")) {
+                if (x.isEmpty()) continue;
+                int id = ShiftStore.idOf(x.charAt(0));
+                if (id < 0 || prefs.containsKey("hp" + id)) continue;      // a track is named by its type, not a name
+                Object nm = prefs.get("h" + id);
+                String name = nm instanceof String ? ((String) nm).trim() : "";
+                if (name.isEmpty()) continue;                                // blank reads as the hospital's number
+                Object ro = prefs.get("hr" + id);
+                int rosterNo = ro instanceof Integer ? (Integer) ro : 1;
+                if (names.add(rosterNo + "|" + name)) continue;
+                prefs.remove("h" + id);                                      // the later one falls back to its number
+                if (adjusted != null) adjusted.add("h" + id + ": " + Loc.s(com.marwan.shifts.R.string.adjust_name));
+            }
+            // a roster holds four hospitals, and a file that carries a fifth is a file from another rule: the first
+            // four in the order it lists them come in, and the rest are named in the report instead of disappearing
+            // The cap is four per ROSTER, not four in the whole file: the file's hospital list is the union of every
+            // roster's, so counting it as one list kept the first four ids and dropped hospitals that belonged to
+            // other rosters. A work track is not a hospital and never takes one of the four places.
+            java.util.List<String> kept = new java.util.ArrayList<>();
+            java.util.List<Integer> droppedIds = new java.util.ArrayList<>();
+            java.util.Map<Integer, Integer> perRoster = new java.util.HashMap<>();
+            for (String x : hidsFile.split(",")) {
+                if (x.isEmpty()) continue;
+                int id = ShiftStore.idOf(x.charAt(0));
+                if (id < 0) continue;
+                if (prefs.containsKey("hp" + id)) { kept.add(x); continue; }   // a work track: it comes in, but it is not a hospital and takes no place among the four
+                boolean fits = true;
+                for (int r : rostersInFile(prefs, id)) {
+                    Integer n = perRoster.get(r);
+                    if (n != null && n >= DataLayer.MAX_PER_ROSTER) fits = false;
+                }
+                if (!fits) { droppedIds.add(id); continue; }
+                for (int r : rostersInFile(prefs, id)) {
+                    Integer n = perRoster.get(r);
+                    perRoster.put(r, n == null ? 1 : n + 1);
+                }
+                kept.add(x);
+            }
+            // the dropped hospitals' shift rows and notes go with them: a row whose hospital is no longer in the
+            // file would be counted by a screen that never names it
+            if (!droppedIds.isEmpty()) {
+                for (String k : new java.util.ArrayList<>(prefs.keySet())) {
+                    Object v = prefs.get(k);
+                    if (!(v instanceof String)) continue;
+                    if (k.startsWith("d_") || k.startsWith("r_")) {
+                        java.util.List<int[]> rows = ShiftStore.parseAll((String) v);
+                        java.util.List<int[]> stay = new java.util.ArrayList<>();
+                        for (int[] row : rows) if (!droppedIds.contains(row[1])) stay.add(row);
+                        if (stay.size() != rows.size()) prefs.put(k, ShiftStore.encode(stay));
+                    }
+                }
+                // the notes live in the roster map, not the settings map, and a note on a hospital the file no
+                // longer names would be shown on a day whose row it no longer has
+                for (String k : new java.util.ArrayList<>(roster.keySet())) {
+                    if (!k.startsWith("n_") || k.length() != 15) continue;
+                    if (droppedIds.contains(ShiftStore.idOf(k.charAt(14)))) roster.remove(k);
+                }
+            }
+            // only a file that carries a hospital list can have too many: an empty list used to fall through here
+            // and write hids="" back, so restoring a settings-only file would have wiped the hospitals off the phone
+            if (!hidsFile.isEmpty() && kept.size() < hidsFile.split(",").length) {
+                StringBuilder dropped = new StringBuilder();
+                for (String x : hidsFile.split(",")) {
+                    if (x.isEmpty() || kept.contains(x)) continue;
+                    int id = ShiftStore.idOf(x.charAt(0));
+                    Object nm = id < 0 ? null : prefs.get("h" + id);
+                    if (dropped.length() > 0) dropped.append("، ");
+                    dropped.append(nm instanceof String && ((String) nm).trim().length() > 0 ? ((String) nm).trim()
+                            : String.valueOf(x));
+                }
+                prefs.put("hids", android.text.TextUtils.join(",", kept));
+                if (adjusted != null) adjusted.add(Loc.f(com.marwan.shifts.R.string.adjust_hosp_cap, dropped.toString()));
+            }
+            // a hospital whose unit the file does not carry keeps 12 hours, which is what the app uses when it has
+            // none - but it is said in the report, because the unit is what turns hours into shifts
+            for (String x : hidsFile.split(",")) {
+                if (x.isEmpty()) continue;
+                int id = ShiftStore.idOf(x.charAt(0));
+                if (id < 0 || prefs.containsKey("hp" + id) || prefs.containsKey("htu_" + id)) continue;
+                if (adjusted != null) adjusted.add("htu_" + id + ": " + Loc.s(com.marwan.shifts.R.string.adjust_unit_default));
+            }
+            for (String k : new java.util.ArrayList<>(roster.keySet())) {
+                if (!k.startsWith("n_")) continue;
+                String v = roster.get(k);
+                if (v != null && v.length() <= DialogLayer.NOTE_MAX) continue;
+                roster.remove(k);
+                if (adjusted != null) adjusted.add("note: " + Loc.s(com.marwan.shifts.R.string.adjust_note));
             }
             // a track's parent must be a hospital, not another track: drop a link that points at a track
             for (String k : new java.util.ArrayList<>(prefs.keySet())) {
@@ -393,8 +836,9 @@ abstract class ExportLayer extends DataLayer {
         final java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
         final java.util.Map<String, String> rosterBefore;
         final java.util.Map<String, ?> prefsBefore;
+        final java.util.List<String> adjusted = new java.util.ArrayList<>();
         try {
-            readBackup(d, prefs, roster);
+            readBackup(d, prefs, roster, adjusted);
             // a file that carries nothing usable must never empty the phone: readBackup skips every entry it cannot
             // read, so an empty result here means the file was junk, not that he has no data
             if (prefs.isEmpty() && roster.isEmpty()) throw new java.io.IOException("no usable data in the file");
@@ -412,8 +856,12 @@ abstract class ExportLayer extends DataLayer {
             if (!roster.isEmpty()) { db().replaceAll(roster); dbChanged(); }
             // 3. then the settings. Every setting a backup can carry is replaced; local ones (theme, backup folder, alarms) stay.
             SharedPreferences.Editor ed = sp.edit();
+            // only the keys this file will actually write are cleared. It used to clear every key a backup may carry,
+            // so a key the reader had skipped (a value past its cap, a broken number) lost the value on the phone
+            // without being replaced by anything: he kept a backup and lost a setting by restoring it.
+            java.util.Set<String> written = new java.util.HashSet<>(prefs.keySet());
             for (String k : new ArrayList<>(sp.getAll().keySet()))
-                if (allowedKey(k) && !k.equals("theme") && !k.startsWith("d_") && !k.startsWith("r_") && !k.startsWith("n_")) ed.remove(k);
+                if (written.contains(k) && allowedKey(k) && !k.equals("theme") && !k.startsWith("d_") && !k.startsWith("r_") && !k.startsWith("n_")) ed.remove(k);
             for (java.util.Map.Entry<String, Object> e : prefs.entrySet()) {
                 Object v = e.getValue();
                 if (v instanceof String) ed.putString(e.getKey(), (String) v);
@@ -422,6 +870,28 @@ abstract class ExportLayer extends DataLayer {
             }
             // a settings write that did not land is a failed restore, not a successful one
             if (!ed.commit()) throw new java.io.IOException("settings were not written");
+            // a file that brings fewer hospitals than the phone holds must not leave the missing ones behind. Their
+            // names, units, prices and targets used to survive the restore, and the next hospital to take that id -
+            // he adds one, he restores again - was born with a stranger's name and a price he never set. Only the
+            // keys of hospitals the file does not name go; every setting of the hospitals it does name stays.
+            if (prefs.containsKey("hids")) {
+                // the file names hospitals by their id CHARACTER ("a" is record 10), and hospitalKeyId answers in
+                // the decimal id, so both sides are read into the same form here: compared as strings, "a" never
+                // met "10" and every hospital from the eleventh on lost its name, colour, unit, price and targets
+                java.util.Set<Integer> keep = new java.util.HashSet<>();
+                for (String part : String.valueOf(prefs.get("hids")).split(",")) {
+                    String t = part.trim();
+                    if (t.length() == 1 && ShiftStore.idOf(t.charAt(0)) >= 0) keep.add(ShiftStore.idOf(t.charAt(0)));
+                }
+                SharedPreferences.Editor gone = sp.edit();
+                boolean any = false;
+                for (String k : new ArrayList<>(sp.getAll().keySet())) {
+                    int id = hospitalKeyId(k);
+                    if (id < 0 || keep.contains(id)) continue;
+                    gone.remove(k); any = true;
+                }
+                if (any && !gone.commit()) throw new java.io.IOException("a hospital's old settings were not cleared");
+            }
             // photos from a zip: the current set moves aside and the unpacked one takes its place (no-op for plain JSON)
             RosterPhoto.swapIn(this);
             hidsC = null; migrate();
@@ -451,8 +921,51 @@ abstract class ExportLayer extends DataLayer {
         try {
             if (!langBefore.equals(sp.getString("lang", "device"))) { recreate(); return; }
             render();
-            new AlertDialog.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s99)).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+            String done = Loc.s(com.marwan.shifts.R.string.s99);
+            if (!adjusted.isEmpty()) done += "\n\n" + Loc.s(com.marwan.shifts.R.string.s291)
+                    + "\n" + adjustmentLines(adjusted);
+            new Dlg.Builder(this).setMessage(done).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         } catch (Throwable ignored) {}
+    }
+
+    /** What each adjusted value was, in words rather than in the key the file stores it under. */
+    static String adjustmentLine(String row) {
+        int cut = row.indexOf(':');
+        if (cut < 0) return row;
+        String k = row.substring(0, cut).trim(), rest = row.substring(cut + 1).trim();
+        String what;
+        if (k.matches("h\\d{1,2}")) what = Loc.f(com.marwan.shifts.R.string.adjust_hospital, digits(k.substring(1)));
+        else if (k.equals("note")) what = Loc.s(com.marwan.shifts.R.string.adjust_note);
+        else if (k.startsWith("hr")) what = Loc.f(com.marwan.shifts.R.string.s292, digits(k.substring(2)));
+        else if (k.startsWith("hp")) what = Loc.f(com.marwan.shifts.R.string.s293, digits(k.substring(2)));
+        else if (k.startsWith("htu_")) what = Loc.f(com.marwan.shifts.R.string.s294, digits(k.substring(4)));
+        else if (k.equals("lasthosp")) what = Loc.s(com.marwan.shifts.R.string.s295);
+        else what = k;
+        // the numbers go through the same digits as every other number in the app: Arabic-Indic in Arabic, and the
+        // two values are joined with words rather than an arrow, whose meaning flips with the reading direction
+        String[] parts = rest.split("->");
+        String nums = rest;
+        if (parts.length == 2) {
+            nums = Loc.f(com.marwan.shifts.R.string.s296, digits(parts[0].trim()), digits(parts[1].trim()));
+        }
+        return what + ": " + nums;
+    }
+
+    /** A number as the app prints numbers, without throwing on anything that is not one. */
+    static String digits(String n) {
+        try { return Loc.num(Integer.parseInt(n.trim())); } catch (Throwable t) { return n; }
+    }
+
+    static String adjustmentLines(java.util.List<String> adjusted) {
+        StringBuilder b = new StringBuilder();
+        int shown = 0;
+        for (String row : adjusted) {
+            if (shown == 8) { b.append("…"); break; }
+            if (b.length() > 0) b.append("\n");
+            b.append(adjustmentLine(row));
+            shown++;
+        }
+        return b.toString();
     }
 
     static java.io.File journal(android.content.Context c) { return new java.io.File(c.getFilesDir(), "restore-journal.json"); }
@@ -529,7 +1042,7 @@ abstract class ExportLayer extends DataLayer {
         String why = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
         String msg = Loc.s(com.marwan.shifts.R.string.s22) + why
                 + (putBack ? "" : "\n" + Loc.s(com.marwan.shifts.R.string.restore_not_back));
-        new AlertDialog.Builder(this).setMessage(msg).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
+        new Dlg.Builder(this).setMessage(msg).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
     }
 
     /** Writes a settings map back the way it was, which is what a restore that failed half way through needs. */

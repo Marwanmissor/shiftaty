@@ -82,9 +82,14 @@ public class ThemeTest {
         }
     }
 
-    /** The picker is twenty rows, and the night side of a direction is the system's call, not a second row. */
-    @Test public void thePickerIsTwentyRowsAndNightRidesTheSystem() {
-        assertEquals("six looks plus fourteen directions", 20, UiKit.PICK.length);
+    /** One row per look in the picker, the merged look included, and a row's night side rides the system. */
+    @Test public void thePickerIsOneRowPerLookAndNightRidesTheSystem() {
+        // the number of rows is the design's to change: what holds is one row per look, no look twice, and a night
+        // side of its own. Asserting 21 broke the moment the picker lost the family that used to be the default.
+        java.util.Set<Integer> looks = new java.util.HashSet<>();
+        for (int id : UiKit.PICK) looks.add(id);
+        assertEquals("one row per look, the merged one included", looks.size(), UiKit.PICK.length);
+        assertTrue("the picker is not empty", UiKit.PICK.length > 1);
         assertEquals(UiKit.PICK.length, UiKit.PAIR_DAY.length);
         assertEquals(UiKit.PICK.length, UiKit.PAIR_NIGHT.length);
         for (int i = 0; i < UiKit.PICK.length; i++) {
@@ -122,12 +127,25 @@ public class ThemeTest {
         // is translated where the setting is read, and the table itself stays positional
         android.content.SharedPreferences sp = org.robolectric.RuntimeEnvironment.getApplication()
                 .getSharedPreferences("theme-migration", 0);
+        // 4.2's 10 is a look the eight families do not hold: it lands on the app's own family, following the phone
         sp.edit().clear().putInt("theme", 10).commit();
-        assertEquals(1, UiKit.stored(sp));      // a phone coming from 4.2: 10 meant the light look
-        sp.edit().putInt("theme", 7).commit();
-        assertEquals(7, UiKit.stored(sp));      // the marker is set, so 7 is Paper Editorial from now on
-        sp.edit().putInt("theme", 6).commit();
-        assertEquals(6, UiKit.stored(sp));
+        Selection s = Selection.read(sp);
+        assertEquals("a look no family holds lands on the app's own", 0, s.family);
+        assertEquals("and follows the phone, which is what it did before", Selection.FOLLOW, s.mode);
+        // 7 and 6 are looks the eight families no longer offer either
+        sp.edit().clear().putInt("theme", 7).commit();
+        assertEquals(0, Selection.read(sp).family);
+        sp.edit().clear().putInt("theme", 6).commit();
+        assertEquals(0, Selection.read(sp).family);
+        // a look the families do hold keeps itself, on the side it was: 16 is Timetable's day, 17 its night
+        sp.edit().clear().putInt("theme", 16).commit();
+        assertEquals("Timetable", 5, Selection.read(sp).family);
+        sp.edit().clear().putInt("theme", 17).commit();
+        assertEquals(5, Selection.read(sp).family);
+        assertEquals("a night side stays the night side", Selection.NIGHT, Selection.read(sp).mode);
+        // a fresh install follows the phone
+        sp.edit().clear().commit();
+        assertEquals(Selection.FOLLOW, Selection.read(sp).mode);
         assertEquals(0, UiKit.norm(999));
         assertEquals(0, UiKit.norm(-3));
         for (int t = 0; t < UiKit.themeCount(); t++) assertEquals(t, UiKit.norm(t));
@@ -150,17 +168,17 @@ public class ThemeTest {
             if (th.dynamic) continue;                     // Material You asks the phone for its colours; that is tested below
             if (t == UiKit.THEME_SYSTEM) continue;        // it resolves to dark or light before anything is drawn
             UiKit.applyTheme(ctx, t);
-            assertEquals("row " + t + " background", th.pal[0], UiKit.BG);
-            assertEquals("row " + t + " card", th.pal[1], UiKit.CARD);
-            assertEquals("row " + t + " text", th.pal[5], UiKit.TXT);
-            assertEquals("row " + t + " muted", th.pal[6], UiKit.MUTED);
-            assertEquals("row " + t + " line", th.pal[7], UiKit.LINE);
+            assertEquals("row " + t + " background", th.pal[0], UiKit.skin().bg);
+            assertEquals("row " + t + " card", th.pal[1], UiKit.skin().card);
+            assertEquals("row " + t + " text", th.pal[5], UiKit.skin().txt);
+            assertEquals("row " + t + " muted", th.pal[6], UiKit.skin().muted);
+            assertEquals("row " + t + " line", th.pal[7], UiKit.skin().line);
             assertEquals("row " + t + " light flag", th.light, UiKit.LIGHT);
             assertEquals("row " + t + " amoled flag", th.amoled, UiKit.AMOLED);
-            if (th.acc != 0) assertEquals("row " + t + " accent", th.acc, UiKit.ACC);
-            else assertEquals("row " + t + " accent from the palette", th.pal[2], UiKit.ACC);
-            assertEquals("row " + t + " ink on the accent", th.onAcc, UiKit.ON_ACC);
-            assertNotEquals("row " + t + " always has an accent", 0, UiKit.ACC);
+            if (th.acc != 0) assertEquals("row " + t + " accent", th.acc, UiKit.skin().acc);
+            else assertEquals("row " + t + " accent from the palette", th.pal[2], UiKit.skin().acc);
+            assertEquals("row " + t + " ink on the accent", th.onAcc, UiKit.skin().onAcc);
+            assertNotEquals("row " + t + " always has an accent", 0, UiKit.skin().acc);
         }
     }
 
@@ -168,11 +186,11 @@ public class ThemeTest {
         android.content.Context ctx = RuntimeEnvironment.getApplication();
         // Android 12 and up answers with the wallpaper tones; below that, and on a stripped ROM, with the fixed pair
         UiKit.applyTheme(ctx, UiKit.THEME_MONET_DARK);
-        assertEquals(UiKit.palette(ctx, UiKit.THEME_MONET_DARK)[0], UiKit.BG);
+        assertEquals(UiKit.palette(ctx, UiKit.THEME_MONET_DARK)[0], UiKit.skin().bg);
         assertFalse(UiKit.LIGHT);
-        assertNotEquals(0, UiKit.ACC);
+        assertNotEquals(0, UiKit.skin().acc);
         UiKit.applyTheme(ctx, UiKit.THEME_MONET_LIGHT);
-        assertEquals(UiKit.palette(ctx, UiKit.THEME_MONET_LIGHT)[0], UiKit.BG);
+        assertEquals(UiKit.palette(ctx, UiKit.THEME_MONET_LIGHT)[0], UiKit.skin().bg);
         assertTrue(UiKit.LIGHT);
         // the fixed pair is what a phone without Material You gets, and it has to be usable on its own
         for (int[] pal : UiKit.MONET_FALLBACK) {
@@ -189,11 +207,11 @@ public class ThemeTest {
         assertEquals(4, UiKit.resolve(ctx, 4));
         // and it draws exactly the row it resolved to, with nothing of its own
         UiKit.applyTheme(ctx, UiKit.THEME_SYSTEM);
-        int bgSystem = UiKit.BG, txtSystem = UiKit.TXT;
+        int bgSystem = UiKit.skin().bg, txtSystem = UiKit.skin().txt;
         boolean lightSystem = UiKit.LIGHT;
         UiKit.applyTheme(ctx, r);
-        assertEquals(UiKit.BG, bgSystem);
-        assertEquals(UiKit.TXT, txtSystem);
+        assertEquals(UiKit.skin().bg, bgSystem);
+        assertEquals(UiKit.skin().txt, txtSystem);
         assertEquals(UiKit.LIGHT, lightSystem);
     }
 

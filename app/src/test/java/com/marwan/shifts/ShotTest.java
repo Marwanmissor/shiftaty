@@ -738,7 +738,7 @@ public class ShotTest {
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
         System.out.println("CASE hd0=" + g.hd[0] + " hh0=" + g.hh[0] + " hd1=" + g.hd[1] + " hh1=" + g.hh[1]
             + " t0=" + a.target(0) + " t1=" + a.target(1)
-            + " pct0=" + Attendance.of(g, 0, a.target(0)).percent() + " pct1=" + Attendance.of(g, 1, a.target(1)).percent());
+            + " pct0=" + Attendance.of(a, g, 0).percent() + " pct1=" + Attendance.of(a, g, 1).percent());
     }
 
     /**
@@ -1205,16 +1205,18 @@ public class ShotTest {
         }
     }
 
-    /** One direction, one theme, one language: the same fixture and the same order as the sheet. */
-    static void variantShot(int variant, int theme, String loc, String name) throws Exception {
-        TodayScreen.VARIANT = variant;
-        try {
+    /**
+     * The day screen in one theme and one language. The three alternative layouts this used to switch between are
+     * gone: only the panel ships, so there is nothing to switch.
+     */
+    static void panelShot(int theme, String loc, String name) throws Exception {
+        {
             MainActivity a = open(loc, theme, true);
             seed(a);
             seedPrayer(a);
             seedTargets(a);
             nightToday(a, -1);
-            if (variant == 4) {
+            {
                 // the panel is where the attendance chips live, and a selected one is the state he reported as
                 // unreadable in dark mode: the render carries one so the label can be checked in pixels
                 String tk = a.key(a.today());
@@ -1227,8 +1229,6 @@ public class ShotTest {
             }
             a.tab = 0;
             shot(a, name);
-        } finally {
-            TodayScreen.VARIANT = 0;
         }
     }
 
@@ -1236,7 +1236,6 @@ public class ShotTest {
     @Test public void renderAppStates() throws Exception {
         for (String loc : new String[]{"ar", "en"})
             for (int th : new int[]{UiKit.THEME_LIGHT, UiKit.THEME_DARK}) {
-                TodayScreen.VARIANT = 0;
                 MainActivity a = open(loc, th, true);
                 seed(a);
                 seedPrayer(a);
@@ -1247,21 +1246,9 @@ public class ShotTest {
             }
     }
 
-    @Test public void renderFocusAr() throws Exception { variantShot(1, UiKit.THEME_LIGHT, "ar", "focus-ar"); }
-    @Test public void renderFocusEn() throws Exception { variantShot(1, UiKit.THEME_LIGHT, "en", "focus-en"); }
-    @Test public void renderFocusDarkAr() throws Exception { variantShot(1, UiKit.THEME_DARK, "ar", "focus-dark-ar"); }
-    @Test public void renderFocusDarkEn() throws Exception { variantShot(1, UiKit.THEME_DARK, "en", "focus-dark-en"); }
-    @Test public void renderRosterAr() throws Exception { variantShot(2, UiKit.THEME_LIGHT, "ar", "roster-ar"); }
-    @Test public void renderRosterEn() throws Exception { variantShot(2, UiKit.THEME_LIGHT, "en", "roster-en"); }
-    @Test public void renderRosterDarkAr() throws Exception { variantShot(2, UiKit.THEME_DARK, "ar", "roster-dark-ar"); }
-    @Test public void renderRosterDarkEn() throws Exception { variantShot(2, UiKit.THEME_DARK, "en", "roster-dark-en"); }
-    @Test public void renderWeekAr() throws Exception { variantShot(3, UiKit.THEME_LIGHT, "ar", "week-ar"); }
-    @Test public void renderWeekEn() throws Exception { variantShot(3, UiKit.THEME_LIGHT, "en", "week-en"); }
-    @Test public void renderWeekDarkAr() throws Exception { variantShot(3, UiKit.THEME_DARK, "ar", "week-dark-ar"); }
-    @Test public void renderWeekDarkEn() throws Exception { variantShot(3, UiKit.THEME_DARK, "en", "week-dark-en"); }
-    @Test public void renderPanelAr() throws Exception { variantShot(4, UiKit.THEME_LIGHT, "ar", "panel-ar"); }
-    @Test public void renderPanelEn() throws Exception { variantShot(4, UiKit.THEME_LIGHT, "en", "panel-en"); }
-    @Test public void renderPanelDarkAr() throws Exception { variantShot(4, UiKit.THEME_DARK, "ar", "panel-dark-ar"); }
-    @Test public void renderPanelDarkEn() throws Exception { variantShot(4, UiKit.THEME_DARK, "en", "panel-dark-en"); }
+    @Test public void renderPanelAr() throws Exception { panelShot(UiKit.THEME_LIGHT, "ar", "panel-ar"); }
+    @Test public void renderPanelEn() throws Exception { panelShot(UiKit.THEME_LIGHT, "en", "panel-en"); }
+    @Test public void renderPanelDarkAr() throws Exception { panelShot(UiKit.THEME_DARK, "ar", "panel-dark-ar"); }
+    @Test public void renderPanelDarkEn() throws Exception { panelShot(UiKit.THEME_DARK, "en", "panel-dark-en"); }
 
 }

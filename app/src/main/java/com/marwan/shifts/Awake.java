@@ -15,12 +15,15 @@ import android.provider.Settings;
  * The request is ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS for our own package, which is the one-tap dialog
  * Android owns; it needs REQUEST_IGNORE_BATTERY_OPTIMIZATIONS in the manifest. Google Play restricts that
  * permission to a narrow set of app categories. This app is sideloaded as an APK and released on GitHub, so the
- * restriction does not apply to it. IF IT EVER GOES TO PLAY, THIS IS THE LINE THAT HAS TO CHANGE: the direct
+ * restriction does not apply to it. IF IT EVER GOES TO PLAY, THIS IS THE sk().line THAT HAS TO CHANGE: the direct
  * request goes, and only the settings list may be opened.
  *
  * No app can take the exemption without a tap, so the app says so in its own words instead of pretending.
  */
 final class Awake {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    static UiKit.Skin sk() { return UiKit.skin(); }
     private Awake() {}
 
     /** True when the system already lets the app run when it needs to, or when it is too old to ask. */

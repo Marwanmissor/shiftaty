@@ -10,17 +10,24 @@ final class BackupKeys {
     /** 's' string, 'i' int, 'b' boolean, 0 = not part of a backup (this phone's own folder choice, alarms, bookkeeping). */
     static char type(String k) {
         if (k == null) return 0;
-        if (k.matches("[dr]_\\d{4}-\\d{2}-\\d{2}|n_\\d{4}-\\d{2}-\\d{2}_\\d[0-9a-z]|h\\d{1,2}|he\\d{1,2}|hids|hfilt|swaps|recent|pattern|rate|rate_\\d{1,2}|lang|rn\\d+|tn\\d{1,2}")) return 's';
+        if (k.matches("[dr]_\\d{4}-\\d{2}-\\d{2}|n_\\d{4}-\\d{2}-\\d{2}_\\d[0-9a-z]|h\\d{1,2}|he\\d{1,2}|hids|hfilt|swaps|recent|pattern|rate|rate_\\d{1,2}|lang|rn\\d+|tn\\d{1,2}|hrs\\d{1,2}")) return 's';
         if (k.matches("hc\\d{1,2}|ht_\\d{1,2}_\\d{4}-\\d{2}-\\d{2}|htl_\\d{1,2}|htu_\\d{1,2}|target|tgtUnit|startday|reqDay|lasthosp|theme|leaveTotal|rateMode|weekLimit|wlh_\\d{1,2}|st_\\d|sh_\\d|hr\\d{1,2}|roster|hk\\d{1,2}|hp\\d{1,2}")) return 'i';
         // ht_hours is the marker that says the targets in this file are hours, not shifts: a restore needs it, or
         // it cannot tell a real 24-hour target from an old 24-shift one
         // the prayer preferences are settings like any other: without them a restore on a new phone turns the
         // alerts off, or loses the per-prayer choice. A new prayer key has to be added here too.
+        // how a hospital pays him: without it a restore flips every contract hospital back to a salary while
+        // its price survives, and a new hospital reusing a deleted id is born on the wrong arrangement
+        if (k.matches("htype_\\d{1,2}")) return 's';
         if (k.matches("prayOn|prayPre|prayOn\\d|prayPre\\d")) return 'b';
-        if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|ht_hours")) return 'b';
-        if (k.equals("prayCity")) return 's';
-        // the new small tools keep one JSON string each (Beta 1, item 12)
-        if (k.matches("x_(tasbih|handover|docs|duty|travel|missions)")) return 's';
+        // askShift is the shift question's switch: without it a restore leaves the question on whatever the new
+        // phone held, which is not the answer he gave (his rule, 21 Dec)
+        if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|ht_hours|askShift")) return 'b';
+        // the small tools keep one string each under an x_ name: the tasbih counter, the last dhikr he was reading,
+        // the last place in the Quran, and whatever a later tool adds. Only x_tasbih used to be carried, so a
+        // restore on a new phone lost his reading places without a word; a key this file carries is a key the
+        // restore applies, which is also what makes the count in the confirm true.
+        if (k.matches("x_[a-z0-9_]+")) return 's';
         // a target as the exact count he typed, "n/d" (Beta 1): the file carries it as written, never as hours
         if (k.matches("hs_\\d{1,2}_\\d{4}-\\d{2}-\\d{2}|hsl_\\d{1,2}")) return 's';
         return 0;

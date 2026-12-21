@@ -1,0 +1,69 @@
+package com.marwan.shifts;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.Calendar;
+import java.util.List;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * A night that runs past midnight belongs to the day it started on, once. His case: 20:00 on the 9th, ending 08:00
+ * on the 10th, is one shift on the 9th and nothing at all on the 10th.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
+public class OvernightTest {
+
+    private MainActivity a;
+
+    @Before public void fresh() {
+        RosterDb.reset();
+        a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.sp.edit().clear().putString("hids", "0").putString("h0", "النور").putInt("htu_0", 12).commit();
+        a.hidsC = null;
+    }
+
+    private String day(int offset) {
+        Calendar c = (Calendar) a.periodStart().clone();
+        c.add(Calendar.DAY_OF_MONTH, offset);
+        return a.key(c);
+    }
+
+    @Test public void aNightPastMidnightIsOneShiftOnTheDayItStarted() {
+        String k9 = day(8), k10 = day(9);
+        List<int[]> l = a.shiftsOn(k9);
+        a.putShift(k9, l, 1, 0);   // night, 20:00 to 08:00
+        a.saveShifts(k9, l);
+
+        assertEquals("one shift on the day it started", 1, a.shiftsOn(k9).size());
+        assertTrue("and nothing at all on the next day", a.shiftsOn(k10).isEmpty());
+
+        Attendance at = Attendance.of(a, PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today()), 0);
+        assertEquals("a twelve-hour night is one shift of twelve, counted once", 1.0, at.roster, 0.0001);
+        assertEquals(1.0, at.attended, 0.0001);
+    }
+
+    @Test public void theNextDayIsNeverGivenASecondShiftOfItsOwn() {
+        // a night that began yesterday evening is still running this morning: it is shown on today, and it is
+        // counted once, on the day it started
+        Calendar y = (Calendar) a.today().clone();
+        y.add(Calendar.DAY_OF_MONTH, -1);
+        String ky = a.key(y), kt = a.key(a.today());
+        List<int[]> l = a.shiftsOn(ky);
+        a.putShift(ky, l, 1, 0);
+        a.saveShifts(ky, l);
+        // once the night has ended it is no longer carried onto today: nothing is invented on a day it never reached
+        int[] carried = new TodayScreen(a).carriedOver(a.today());
+        assertTrue("an ended night is not carried onto today", carried == null);
+        assertTrue("today's own roster holds nothing of it", a.shiftsOn(kt).isEmpty());
+        assertEquals("and it is one shift, not two", 1.0,
+                Attendance.of(a, PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today()), 0).roster, 0.0001);
+    }
+}

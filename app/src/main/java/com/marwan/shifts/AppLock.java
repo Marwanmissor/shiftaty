@@ -28,6 +28,9 @@ import androidx.biometric.BiometricManager;
  * It is asked for on every return to the app, not only on a cold start, which is what a lock is for.
  */
 class AppLock {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     static final String ON = "lock_on";      // true when the lock is on; the only thing this class writes
     /** What the PIN pad of the first build wrote. Removed the moment the lock is read or turned off. */
     private static final String OLD_PIN = "lock_pin", OLD_LEN = "lock_len", OLD_AT = "lock_at";
@@ -67,15 +70,35 @@ class AppLock {
         if (overlay != null || asking) return;
         if (!enabled(a.sp)) return;
         if (!canAuthenticate()) { turnOff(); return; }   // never lock him out of his own roster
+        // the roster must not be in the recents thumbnail or in a screenshot while the lock is up: the cover is on
+        // the screen, and the picture the system keeps of the screen has to agree with it (reviewer item 3)
+        try {
+            a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        } catch (Throwable ignored) {
+        }
         buildGate();
         ask();
     }
 
+    /**
+     * True while the lock covers the app: he turned it on and this phone can prove who he is. The widget asks the
+     * same question, so a locked app never has its roster printed on the home screen beside it.
+     */
+    static boolean up(Context c) {
+        if (c == null) return false;
+        // the stored flag alone: a phone that cannot ask who he is has the lock turned off the first time the app
+        // opens, and until then the widget is the side that stays quiet rather than the side that shows the roster
+        return c.getSharedPreferences("shifts", Context.MODE_PRIVATE).getBoolean(ON, false);
+    }
+
     /** The full-window cover: the app behind it cannot be seen or touched until the phone says who he is. */
     private void buildGate() {
+        // a dialog is its own window and would sit above this cover: close what is open before covering the app,
+        // so nothing he opened before the lock can be read while the lock is up
+        Dlg.dismissAll();
         FrameLayout gate = new FrameLayout(a);
         gate.setTag(GATE);
-        gate.setBackgroundColor(UiKit.BG);
+        gate.setBackgroundColor(sk().bg);
         gate.setClickable(true);          // swallows taps meant for the app behind it
         gate.setFocusable(true);
         gate.setOnClickListener(v -> { }); // and swallows them even when nothing is listening
@@ -83,14 +106,14 @@ class AppLock {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setPadding(a.dp(24), a.dp(24), a.dp(24), a.dp(24));
-        TextView title = a.tv(Loc.s(R.string.lock_title), 20, UiKit.TXT, true);
+        TextView title = a.tv(Loc.s(R.string.lock_title), 20, sk().txt, true);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
-        TextView sub = a.tv(Loc.s(R.string.lock_sub), 12, UiKit.MUTED, false);
+        TextView sub = a.tv(Loc.s(R.string.lock_sub), 12, sk().muted, false);
         sub.setGravity(Gravity.CENTER);
         sub.setPadding(0, a.dp(8), 0, a.dp(22));
         box.addView(sub);
-        TextView again = a.pill(Loc.s(R.string.lock_try_again), UiKit.ACC, true);
+        TextView again = a.pill(Loc.s(R.string.lock_try_again), sk().acc, true);
         again.setOnClickListener(v -> ask());
         box.addView(again);
         gate.addView(box, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
@@ -114,7 +137,9 @@ class AppLock {
         BiometricPrompt.Builder b = new BiometricPrompt.Builder(a)
                 .setTitle(Loc.s(R.string.lock_title))
                 .setSubtitle(Loc.s(R.string.lock_sub));
-        if (Build.VERSION.SDK_INT >= 29) {
+        // setAllowedAuthenticators arrived in API 30. At >= 29 an Android 10 phone called a method that does not
+        // exist, threw NoSuchMethodError, and the catch in ask() left the gate shut with no prompt at all
+        if (Build.VERSION.SDK_INT >= 30) {
             // weak biometrics (fingerprint, face) with the phone's PIN/pattern/password as the fallback: the
             // app is a roster, not a bank, and a phone whose fingerprint is wet still has to get him in
             b.setAllowedAuthenticators(0x00FF | 0x8000);

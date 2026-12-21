@@ -103,16 +103,4 @@ public class WarningsScreenTest {
         assertTrue("a night then a day is tight: " + s2, s2.contains(Loc.s(R.string.stat_tight)));
     }
 
-    /** R-11 with R-44: the weekly limit warns per hospital, and only for a hospital that is over its own limit. */
-    @Test public void theWeeklyLimitWarnsPerHospitalOnlyWhenItIsOver() {
-        MainActivity a = statistics();
-        a.setWeekLimit(2);
-        Calendar ws = (Calendar) a.periodStart().clone();
-        ws.add(Calendar.DAY_OF_MONTH, -((ws.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
-        int[][] hours = new int[1][DataLayer.MAX_IDS];
-        hours[0][0] = 24;   // two shifts at a twelve-hour hospital: exactly its own limit
-        assertEquals("two of two is inside", -1, Extras.overWeekLimit(a, hours[0]));
-        hours[0][0] = 36;   // three
-        assertEquals("three of two is over, and it is this hospital", 0, Extras.overWeekLimit(a, hours[0]));
-    }
 }

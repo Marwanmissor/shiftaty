@@ -32,6 +32,9 @@ import java.util.Map;
  * the link sit under the list on every screen of the reader, and again in the About sheet.
  */
 final class QuranReader {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     private static final int LIST_H = 400;          // dp: the height the list gets inside the sheet
     private static final String LINK = "https://tanzil.net/";
 
@@ -77,7 +80,7 @@ final class QuranReader {
         } catch (Exception e) {
             // the text ships inside the app, so this is a broken install, not a network problem: say so plainly
             LinearLayout err = a.dialogBox();
-            err.addView(a.tv(Loc.s(R.string.quran_missing), UiKit.T_SMALL, UiKit.TXT, false));
+            err.addView(a.tv(Loc.s(R.string.quran_missing), UiKit.T_SMALL, sk().txt, false));
             a.styled(err).show();
             return null;
         }
@@ -90,16 +93,16 @@ final class QuranReader {
 
         // the title gets its own row: beside the pill its line box came out short and the marks under the
         // letters were cut off, which no padding inside the title could fix
-        title = a.tv("", 16, UiKit.TXT, true);
+        title = a.tv("", 16, sk().txt, true);
         title.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
         // the face draws its marks below the line box: the row is given the height they need
         title.setMinHeight(a.dp(36));
         root.addView(title);
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        sub = a.tv("", 11, UiKit.MUTED, false);
+        sub = a.tv("", 11, sk().muted, false);
         top.addView(sub, new LinearLayout.LayoutParams(0, -2, 1));
-        back = a.pill(Loc.s(R.string.quran_back), UiKit.ACC, false);
+        back = a.pill(Loc.s(R.string.quran_back), sk().acc, false);
         back.setMinimumHeight(a.dp(36));
         back.setOnClickListener(v -> showSurahs());
         top.addView(back);
@@ -124,11 +127,11 @@ final class QuranReader {
         foot.setGravity(Gravity.CENTER_VERTICAL);
         // the foot is opaque: the list's last row is cut at its edge, and a half glyph under the credit reads
         // as a rendering fault rather than as a scroll boundary
-        foot.setBackgroundColor(UiKit.CARD);
+        foot.setBackgroundColor(sk().card);
         foot.setPadding(0, a.dp(6), 0, 0);
-        TextView credit = a.tv(Loc.s(R.string.quran_credit), 10, UiKit.MUTED, false);
+        TextView credit = a.tv(Loc.s(R.string.quran_credit), 10, sk().muted, false);
         foot.addView(credit, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView link = a.tv(Loc.s(R.string.quran_link), 10, UiKit.ACC, true);
+        TextView link = a.tv(Loc.s(R.string.quran_link), 10, sk().acc, true);
         link.setPadding(a.dp(6), 0, a.dp(2), 0);
         link.setOnClickListener(v -> openLink());
         foot.addView(link);
@@ -196,18 +199,18 @@ final class QuranReader {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(a.dp(6), a.dp(11), a.dp(6), a.dp(11));
-        TextView n = a.tv(Loc.num(s.index), 12, UiKit.ACC_INK, true);
+        TextView n = a.tv(Loc.num(s.index), 12, sk().accInk, true);
         n.setGravity(Gravity.CENTER);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);
-        g.setColor(UiKit.ACC_SOFT);
+        g.setColor(sk().accSoft);
         n.setBackground(g);
         r.addView(n, new LinearLayout.LayoutParams(a.dp(30), a.dp(30)));
-        TextView name = a.tv(s.name, 15, UiKit.TXT, true);
+        TextView name = a.tv(s.name, 15, sk().txt, true);
         name.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
         name.setPadding(a.dp(11), 0, a.dp(11), 0);
         r.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(a.tv(count(s.ayas), 11, UiKit.MUTED, false));
+        r.addView(a.tv(count(s.ayas), 11, sk().muted, false));
         r.setOnClickListener(v -> showSurah(s.index, 1));
         a.pressFx(r);
         r.setContentDescription(s.name + Loc.s(R.string.s17) + count(s.ayas));
@@ -224,8 +227,8 @@ final class QuranReader {
         int from = sb.length();
         // «﴿٧﴾» after the ayah: the same shape the printed mushaf uses to close an ayah
         sb.append(' ').append('\uFD3F').append(Loc.num(ay.number)).append('\uFD3E');
-        sb.setSpan(new ForegroundColorSpan(UiKit.ACC), from, sb.length(), SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
-        TextView t = a.tv("", 19, UiKit.TXT, false);
+        sb.setSpan(new ForegroundColorSpan(sk().acc), from, sb.length(), SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
+        TextView t = a.tv("", 19, sk().txt, false);
         t.setTypeface(Fonts.basmala());
         t.setTextDirection(View.TEXT_DIRECTION_RTL);
         t.setGravity(Gravity.START);

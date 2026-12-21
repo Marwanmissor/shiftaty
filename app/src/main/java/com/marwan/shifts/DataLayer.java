@@ -26,6 +26,9 @@ import java.util.Calendar;
 import java.util.List;
 
 abstract class DataLayer extends UiKit {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    static UiKit.Skin sk() { return UiKit.skin(); }
     SharedPreferences sp;
     LinearLayout root;
     AuroraView aurora;
@@ -44,7 +47,7 @@ abstract class DataLayer extends UiKit {
         if (hidsC != null) return hidsC;
         List<Integer> r = new ArrayList<>();
         int ro = activeRoster();
-        for (int h : allHids()) if (rosterOf(h) == ro) r.add(h);
+        for (int h : allHids()) if (inRoster(h, ro)) r.add(h);
         hidsC = r;
         return r;
     }
@@ -57,22 +60,55 @@ abstract class DataLayer extends UiKit {
     static boolean[] onScreenMask(SharedPreferences sp) {
         int ro = sp.getInt("roster", 1);
         boolean[] m = new boolean[ShiftStore.MAX_IDS];
-        for (int h : allHids(sp)) if (Math.max(1, sp.getInt("hr" + h, 1)) == ro) m[h] = true;
+        for (int h : allHids(sp)) if (inRoster(sp, h, ro)) m[h] = true;
         return m;
     }
     static List<Integer> allHids(SharedPreferences sp) {
         List<Integer> r = new ArrayList<>();
-        for (String x : sp.getString("hids", "0").split(","))
+        for (String x : sp.getString("hids", "").split(","))
             if (x.length() == 1 && ShiftStore.idOf(x.charAt(0)) >= 0 && !r.contains(ShiftStore.idOf(x.charAt(0)))) r.add(ShiftStore.idOf(x.charAt(0)));
-        if (r.isEmpty()) r.add(0);
+        // no fallback record: an install with no hospital is a real state now, and inventing record 0 here is what
+        // put "Hospital 1" in front of a man who had never entered one. Every caller answers the empty list itself.
         return r;
     }
     /** Hospitals a roster may hold (the owner's decision, item 6). It is about hospitals, never about the target. */
     static final int MAX_PER_ROSTER = 4;
     /** Hospital records the storage can name, across every roster: one id character per shift entry. */
     static final int MAX_IDS = ShiftStore.MAX_IDS;
-    /** The roster a hospital belongs to; every hospital of an install older than Beta 1 is in «روستر ١». */
-    int rosterOf(int h) { return Math.max(1, sp.getInt("hr" + h, 1)); }
+    /**
+     * The rosters a hospital is in, in order. A hospital is defined once and a roster selects it, so the same hospital
+     * can be in more than one roster: the record, its name, its colour, its unit and its days stay one thing.
+     * Installs from before this carry a single number in hr{h}; that is read as a membership of one.
+     */
+    List<Integer> rostersOf(int h) { return rostersOf(sp, h); }
+    static List<Integer> rostersOf(SharedPreferences sp, int h) {
+        List<Integer> out = new ArrayList<>();
+        for (String x : sp.getString("hrs" + h, "").split(",")) {
+            if (x.length() == 0) continue;
+            int r;
+            try { r = Integer.parseInt(x.trim()); } catch (Exception e) { continue; }
+            if (r >= 1 && !out.contains(r)) out.add(r);
+        }
+        if (out.isEmpty()) out.add(Math.max(1, sp.getInt("hr" + h, 1)));
+        return out;
+    }
+    /** Whether two hospitals are in at least one roster together: that is what makes their names clash. */
+    boolean sharesRoster(int x, int y) {
+        for (int r : rostersOf(y)) if (inRoster(x, r)) return true;
+        return false;
+    }
+    /** Whether this hospital is in that roster. */
+    boolean inRoster(int h, int r) { return inRoster(sp, h, r); }
+    static boolean inRoster(SharedPreferences sp, int h, int r) { return rostersOf(sp, h).contains(r); }
+    /** Writes the rosters a hospital belongs to, and keeps hr{h} at the first of them for anything older reading it. */
+    static void setRosters(SharedPreferences.Editor e, int h, List<Integer> rs) {
+        StringBuilder b = new StringBuilder();
+        for (int r : rs) { if (b.length() > 0) b.append(','); b.append(r); }
+        e.putString("hrs" + h, b.toString());
+        e.putInt("hr" + h, rs.isEmpty() ? 1 : rs.get(0));
+    }
+    /** The first roster a hospital is in; every hospital of an install older than Beta 1 is in «روستر ١». */
+    int rosterOf(int h) { List<Integer> r = rostersOf(h); return r.isEmpty() ? 1 : r.get(0); }
     int activeRoster() {
         int r = sp.getInt("roster", 1);
         return rosters().contains(r) ? r : 1;
@@ -81,7 +117,7 @@ abstract class DataLayer extends UiKit {
     List<Integer> rosters() {
         java.util.TreeSet<Integer> s = new java.util.TreeSet<>();
         s.add(1);
-        for (int h : allHids()) s.add(rosterOf(h));
+        for (int h : allHids()) s.addAll(rostersOf(h));
         return new ArrayList<>(s);
     }
     String rosterName(int r) {
@@ -205,6 +241,12 @@ abstract class DataLayer extends UiKit {
             if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) before.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], -1)));
         for (int[] s : shiftsOn(k))
             if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) today.addAll(java.util.Arrays.asList(ShiftTimes.spans(s[0], 0)));
+        // two shifts on the same day: the roster can ask for a morning A and a night N that do not touch, and it
+        // can also ask for a D and an X, which do. Only the night running in from yesterday was checked before, so
+        // a day that carried two overlapping shifts of its own was never flagged.
+        for (int i = 0; i < today.size(); i++)
+            for (int j = i + 1; j < today.size(); j++)
+                if (today.get(i)[0] < today.get(j)[1] && today.get(j)[0] < today.get(i)[1]) return true;
         for (long[] a : before)
             for (long[] b : today)
                 if (a[0] < b[1] && b[0] < a[1]) return true;
@@ -226,11 +268,18 @@ abstract class DataLayer extends UiKit {
     void migrate() {
         if (sp.contains("hids")) return;
         SharedPreferences.Editor e = sp.edit();
-        if (sp.getAll().size() > 0) {
+        // A fresh install starts with no hospital at all: he may work at one government hospital only, and a
+        // hospital he did not enter is a hospital the app invented. An install that already holds saved days,
+        // notes or hospital names is an upgrade from a version that kept two by default, and those are his data,
+        // so they stay exactly as they were.
+        boolean hadData = false;
+        for (String k : sp.getAll().keySet())
+            if (k.startsWith("d_") || k.startsWith("n_") || k.equals("h0") || k.equals("h1")) { hadData = true; break; }
+        if (hadData) {
             e.putString("hids", "0,1");
             e.putInt("hc0", PALETTE[0]).putInt("hc1", PALETTE[1]);
         } else {
-            e.putString("hids", "0").putString("h0", "").putInt("hc0", PALETTE[0]);
+            e.putString("hids", "");
         }
         e.apply();
     }
@@ -310,12 +359,52 @@ abstract class DataLayer extends UiKit {
      * because the other default would have every new hospital invent earnings it does not have.
      */
     String payType(int h) {
-        String t = h >= 0 && h < MAX_IDS ? sp.getString("htype_" + parentOf(h), PAY_SALARY) : PAY_SALARY;
-        return PAY_SHIFT.equals(t) ? PAY_SHIFT : PAY_SALARY;
+        if (h < 0 || h >= MAX_IDS) return PAY_SALARY;
+        int p = parentOf(h);
+        String t = sp.getString("htype_" + p, null);
+        if (t != null) return PAY_SHIFT.equals(t) ? PAY_SHIFT : PAY_SALARY;
+        // no answer yet. A price he had already typed is evidence he is paid per shift: the field did not exist
+        // before this version, and calling those hospitals a salary would delete the money he had already entered
+        // on the upgrade. The general price counts too - a man who set only «سعر الشيفت» and never opened a
+        // hospital's own field had every hospital read as a salary, which emptied his whole estimate.
+        if (priceSet("rate_" + p) || priceSet("rate")) {
+            // written down the first time it is inferred: an inferred type that is recomputed on every read changes
+            // under him the moment he edits a price, and a hospital whose id is reused would come back with a
+            // different arrangement than the one he last saw
+            sp.edit().putString("htype_" + p, PAY_SHIFT).putString("htypeAuto_" + p, "1").apply();
+            return PAY_SHIFT;
+        }
+        return PAY_SALARY;
+    }
+    /** True when a price is actually stored under this key: a number above zero, not a blank or a broken value. */
+    private boolean priceSet(String key) {
+        try {
+            return Double.parseDouble(sp.getString(key, "").trim()) > 0;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
     boolean paidPerShift(int h) { return PAY_SHIFT.equals(payType(h)); }
     void setPayType(int h, String type) {
-        sp.edit().putString("htype_" + parentOf(h), PAY_SHIFT.equals(type) ? PAY_SHIFT : PAY_SALARY).apply();
+        // an answer he gave is not an inference: the marker that says "this was worked out from a price" goes
+        sp.edit().putString("htype_" + parentOf(h), PAY_SHIFT.equals(type) ? PAY_SHIFT : PAY_SALARY)
+                .remove("htypeAuto_" + parentOf(h)).apply();
+    }
+    /**
+     * Forgets every pay type that was only ever inferred from a price. He set that axis himself, and a hospital read
+     * as per-shift because a number was typed in its price field must not stay per-shift after the number is cleared:
+     * the evidence is gone, so it goes back to the salary the old code would have given it.
+     */
+    void forgetInferredPay() {
+        SharedPreferences.Editor ed = sp.edit();
+        boolean any = false;
+        for (String k : new ArrayList<>(sp.getAll().keySet())) {
+            if (!k.startsWith("htypeAuto_")) continue;
+            String p = k.substring("htypeAuto_".length());
+            ed.remove(k).remove("htype_" + p);
+            any = true;
+        }
+        if (any) ed.apply();
     }
 
     int unitOf(int h) {
@@ -374,7 +463,7 @@ abstract class DataLayer extends UiKit {
         if (Loc.en) return MainActivity.ar(n) + " " + Loc.plural(n, R.string.day_1, R.string.day_2,
                 R.string.day_few, R.string.day_many);
         int m = Math.abs(n) % 100;
-        if (n == 1) return "يوم واحد";
+        if (n == 1) return Loc.s(R.string.s298);
         if (n == 2) return Loc.s(R.string.day_2);
         return MainActivity.ar(n) + " " + Loc.s(m >= 3 && m <= 10 ? R.string.day_few : R.string.day_many);
     }
@@ -393,6 +482,22 @@ abstract class DataLayer extends UiKit {
         if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
         return Loc.f(R.string.att_line, unitNum(at.attended), shiftsCount(at.roster));
     }
+    /**
+     * The attended line on a printed page. A page that is printing a roster is never "no roster yet": a hospital with
+     * no shifts on it is a count of zero, «حضرت ٠ من ٠ شيفتات في الروستر», which is the same line every other card
+     * carries with its own figures.
+     */
+    static String attendedLineOnPage(Attendance at) {
+        return Loc.f(R.string.att_line, unitNum(at.attended), shiftsCount(at.roster));
+    }
+    /**
+     * The coverage line on a printed card, or null when the page has nothing to compare. A hospital with no shifts on
+     * the page used to print «لسه مفيش شيفتات في الروستر» above a line that already says «حضرت ٠ من ٠ شيفتات في
+     * الروستر»: the same fact twice. The card keeps the attended-of-total line, the one every other card carries.
+     */
+    static String coverageLineOnPage(Attendance at) {
+        return at.roster > 0 ? coverageLine(at) : null;
+    }
     /** The same comparison as a bare pair, «٤ من ١١»: what the Statistics row prints, and the card's short form. */
     static String attendedOf(Attendance at) {
         if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
@@ -403,6 +508,8 @@ abstract class DataLayer extends UiKit {
      * than the target, never that the target was met or how many are left to work.
      */
     static String coverageLine(Attendance at) {
+        // an empty roster is not a count of nothing: «حاطط ٠٠» reads as a figure he entered
+        if (at.roster <= 0) return Loc.s(R.string.cov_empty);
         if (!at.target.isSet()) return Loc.s(R.string.cov_none);
         String r = unitNum(at.roster), t = unitNum(at.target.value());
         switch (at.coverage()) {
@@ -431,8 +538,8 @@ abstract class DataLayer extends UiKit {
         }
     }
     static int coverageColor(Attendance at) {
-        if (!at.target.isSet()) return MUTED;
-        return UiKit.legible(at.coverage() >= 0 ? GREEN : UiKit.ST_COL[2]);
+        if (!at.target.isSet()) return sk().muted;
+        return UiKit.legible(at.coverage() >= 0 ? sk().green : UiKit.ST_COL[2]);
     }
     /** A number as he would type it: whole numbers plain, halves as 8.5. */
     static String num(double v) {
@@ -475,11 +582,23 @@ abstract class DataLayer extends UiKit {
     // one shift per hospital per day; off/leave replace everything; a work shift replaces off/leave
     void putShift(String k, List<int[]> l, int kind, int hosp) {
         for (int[] x : l) if (x[0] == kind && x[1] == hosp && !off(kind)) return;
+        // changing the code of a shift is an edit of the shift, never of its attendance: the marks on the row it
+        // replaces come with it, so مبكر or خصم is still there after D becomes N (item 7's rule)
+        int carry = 0, nap = -1, flag = ShiftStore.LEAVE_COUNTED;
+        boolean had = false;
         for (int i = l.size() - 1; i >= 0; i--) {
             int[] x = l.get(i);
-            if (off(kind) || off(x[0]) || x[1] == hosp) { delNote(k, x); l.remove(i); }
+            if (off(kind) || off(x[0]) || x[1] == hosp) {
+                if (!off(kind) && !off(x[0]) && x[1] == hosp) {
+                    carry = x.length > 2 ? x[2] : 0;
+                    nap = x.length > 3 ? x[3] : -1;
+                    flag = ShiftStore.leaveFlagOf(x);
+                    had = true;
+                }
+                delNote(k, x); l.remove(i);
+            }
         }
-        l.add(new int[]{kind, hosp, 0});
+        l.add(had ? new int[]{kind, hosp, carry, nap, flag} : new int[]{kind, hosp, 0});
     }
     java.util.Map<String, String> undoSnap; String undoDay = ""; long undoAt = 0;
     void noteRecent(int kind, int hosp) {
@@ -504,6 +623,8 @@ abstract class DataLayer extends UiKit {
     View overlay;
     boolean overlayAnim = true;
     boolean reqMode = false;
+    /** True only while the first run's roster step draws the calendar: the same screen, without what needs a past. */
+    boolean inSetup = false;
     String pre() { return reqMode ? "r_" : "d_"; }
     List<int[]> shiftsOn(String k) { return shiftsOnL(pre(), k); }
     /**
@@ -519,6 +640,16 @@ abstract class DataLayer extends UiKit {
         if (sp.contains("hsl_" + h)) return TargetCount.fromStore(sp.getString("hsl_" + h, ""));
         return TargetCount.ofHours(sp.getInt("htl_" + h, 0), unitOf(h));
     }
+    /**
+     * A place's target: the hospital's own plus the one on each of its tracks. A track can carry a target of its own,
+     * and a count that stopped at the hospital record is why a track showed a target of zero beside shifts it held.
+     */
+    TargetCount placeTarget(int h) {
+        TargetCount t = target(h);
+        for (int x : tracksOf(h)) t = t.plus(target(x));
+        return t;
+    }
+
     /** Saves this period's target, and the one later periods start from. Both target editors save through here. */
     void setTarget(int h, TargetCount t) {
         freezeTargets(h);
@@ -529,45 +660,10 @@ abstract class DataLayer extends UiKit {
         int h = parentOf(h0);
         freezeTargets(h);
         int u = unit == 18 || unit == 24 ? unit : UNIT_H;
-        // every record of the hospital, its second track included: the limit is kept in hours per record, so a
-        // track left behind keeps the old unit's hours and its limit silently changes meaning
         SharedPreferences.Editor e = sp.edit();
         for (int id : allHids()) {
             if (parentOf(id) != h) continue;
-            double wl = weekLimitShifts(id);            // read at the old unit, before htu_ is written
             e.putInt("htu_" + id, u);
-            if (wl > 0) e.putInt("wlh_" + id, weekLimitHoursOf(wl, u));
-        }
-        e.apply();
-    }
-    /**
-     * The weekly limit at one hospital, in hours; 0 means none. He types and reads it in shifts, it is kept in
-     * hours so the check runs on the hours worked. A limit saved before Beta 1 is one hours figure for every
-     * hospital, and it still reads as exactly that figure.
-     */
-    int weekLimitHours(int h) {
-        if (sp.contains("wlh_" + h)) return Math.max(0, sp.getInt("wlh_" + h, 0));
-        if (sp.contains("weekLimit")) return Math.max(0, sp.getInt("weekLimit", 0));
-        // a hospital added after the limit was typed takes the same count of shifts at its own unit
-        for (int o : allHids())
-            if (o != h && sp.contains("wlh_" + o)) return weekLimitHoursOf(weekLimitShifts(o), unitOf(h));
-        return 0;
-    }
-    /** The same limit in that hospital's shifts, the only way it is ever shown. */
-    double weekLimitShifts(int h) {
-        return unitsOf(weekLimitHours(h), unitOf(h));
-    }
-    /** A count of shifts as hours at one unit, capped at the hours a week has. */
-    static int weekLimitHoursOf(double shifts, int unit) {
-        return (int) Math.max(0, Math.min(WEEK_HOURS, Math.round(shifts * unit)));
-    }
-    static final int WEEK_HOURS = 168;
-    /** Saves the limit he typed, in shifts, as each hospital's hours at that hospital's own unit; 0 clears it. */
-    void setWeekLimit(double shifts) {
-        SharedPreferences.Editor e = sp.edit().remove("weekLimit");
-        for (int h : allHids()) {
-            if (shifts > 0) e.putInt("wlh_" + h, weekLimitHoursOf(shifts, unitOf(h)));
-            else e.remove("wlh_" + h);
         }
         e.apply();
     }
@@ -690,7 +786,7 @@ abstract class DataLayer extends UiKit {
         b.setGravity(Gravity.CENTER);
         android.widget.ProgressBar pb = new android.widget.ProgressBar(this);
         b.addView(pb, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        TextView t = tv(Loc.s(R.string.s21), 16, CYAN, true); t.setGravity(Gravity.CENTER); t.setPadding(0, dp(10), 0, 0);
+        TextView t = tv(Loc.s(R.string.s21), 16, sk().cyan, true); t.setGravity(Gravity.CENTER); t.setPadding(0, dp(10), 0, 0);
         b.addView(t);
         final AlertDialog dlg = styled(b);
         dlg.setCancelable(false);
@@ -705,7 +801,7 @@ abstract class DataLayer extends UiKit {
                 // activity can show no dialog and start no share sheet, so the result is dropped (item 5)
                 if (isFinishing() || isDestroyed()) { try { dlg.dismiss(); } catch (Exception ignored) {} return; }
                 if (busy == dlg) closeBusy(); else try { dlg.dismiss(); } catch (Exception ignored) {}
-                if (fe != null) new AlertDialog.Builder(this).setMessage(Loc.s(R.string.s22) + fe).setPositiveButton(Loc.s(R.string.s23), null).show();
+                if (fe != null) new Dlg.Builder(this).setMessage(Loc.s(R.string.s22) + fe).setPositiveButton(Loc.s(R.string.s23), null).show();
                 else done.ok(fr);
             });
         }).start();
@@ -716,10 +812,10 @@ abstract class DataLayer extends UiKit {
         if (undoBar != null) { fl.removeView(undoBar); undoBar = null; }
         final LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setBackground(Glass.surface(26, CYAN, 1f));
+        b.setBackground(Glass.surface(26, sk().cyan, 1f));
         b.setPadding(dp(18), dp(8), dp(8), dp(8));
-        b.addView(tv(msg, 14, TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView u = pill(Loc.s(R.string.s24), CYAN, true);
+        b.addView(tv(msg, 14, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView u = pill(Loc.s(R.string.s24), sk().cyan, true);
         u.setOnClickListener(v -> { fl.removeView(b); if (undoBar == b) undoBar = null; undo.run(); });
         b.addView(u, new LinearLayout.LayoutParams(-2, -2));
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
@@ -770,7 +866,7 @@ abstract class DataLayer extends UiKit {
         return c;
     }
     Calendar periodStart() { return PeriodCalc.start(today(), startDay(), periodOffset); }
-    int sc(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER) : hospColor(s[1]); }
+    int sc(int[] s) { return off(s[0]) ? (s[0] == 3 ? sk().muted : sk().amber) : hospColor(s[1]); }
     String shiftLabel(int[] s) { return off(s[0]) ? KIND_NAME[s[0]] : KIND_NAME[s[0]] + " ● " + hospName(s[1]); }
 
     /**
@@ -789,10 +885,10 @@ abstract class DataLayer extends UiKit {
     boolean selMode = false;
     java.util.TreeSet<String> selected = new java.util.TreeSet<>();
     int hospText(int h) { return txtOn(hospColor(h)); }
-    int scText(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER) : hospText(s[1]); }
+    int scText(int[] s) { return off(s[0]) ? (s[0] == 3 ? sk().muted : sk().amberTxt) : hospText(s[1]); }
     int hospColor(int h) { int p = parentOf(h); return matte(sp.getInt("hc" + p, PALETTE[p % PALETTE.length])); }
-    int fillOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? HDR : AMBER) : hospColor(s[1]); }
-    int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? TXT : Color.BLACK) : inkOnSolid(hospColor(s[1])); }
+    int fillOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? sk().hdr : sk().amber) : hospColor(s[1]); }
+    int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? sk().txt : Color.BLACK) : inkOnSolid(hospColor(s[1])); }
     String kindLbl(int[] s) { return KIND_NAME[s[0]] + (!reqMode && s.length > 2 ? stMarks(s[2]) : ""); }
 
     /** The record of a second track of this hospital, or -1 when it has only one. */
@@ -851,7 +947,9 @@ abstract class DataLayer extends UiKit {
         all.add(all.indexOf(parent) + 1, nid);
         SharedPreferences.Editor e = sp.edit();
         putHids(e, all);
-        e.putInt("hp" + nid, parent).putInt("hr" + nid, rosterOf(parent)).putString("tn" + nid, "").apply();
+        e.putInt("hp" + nid, parent).putString("tn" + nid, "");
+        setRosters(e, nid, rostersOf(parent));
+        e.apply();
         hidsC = null;
         dbChanged();
         return nid;
@@ -862,6 +960,17 @@ abstract class DataLayer extends UiKit {
     boolean isTrack(int h) { return isTrack(sp, h); }
     static boolean isTrack(SharedPreferences sp, int h) { return parentOf(sp, h) != h; }
 
+    /**
+     * The tracks under one hospital, the hospital itself left out. A track is part of the place it belongs to, so
+     * every figure printed for that place has to add its tracks in: the shared text summed the hospital alone and
+     * dropped every shift he filed under a second track, while the day lines above it still printed them.
+     */
+    List<Integer> tracksOf(int h) {
+        List<Integer> r = new ArrayList<>();
+        for (int x : hids()) if (x != h && parentOf(x) == h) r.add(x);
+        return r;
+    }
+
     /** The hospitals that own a place of their own: tracks are counted with their hospital, not as places. */
     List<Integer> hospitals() {
         List<Integer> r = new ArrayList<>();
@@ -869,15 +978,56 @@ abstract class DataLayer extends UiKit {
         return r;
     }
 
+    /**
+     * A hospital delete that a crash interrupted. The id is written here before anything is removed and cleared
+     * only once every trace of it is gone, so the next launch finishes the job instead of leaving shifts, settings
+     * or photos behind for a hospital he already deleted.
+     */
+    static final String K_PENDING_DEL = "pendingHospDel";
+
     /** Removes one hospital record and everything stored for it: settings, filters, targets and its shifts. */
     void deleteHospital(int hid) {
+        markPending(hid, true);
+        purgeHospital(hid);
+        markPending(hid, false);
+    }
+
+    /** Adds or removes one id in the pending-delete list, kept as a plain comma list with no empty entries. */
+    private void markPending(int hid, boolean on) {
+        java.util.TreeSet<String> ids = new java.util.TreeSet<>();
+        for (String x : sp.getString(K_PENDING_DEL, "").split(",")) if (!x.isEmpty()) ids.add(x);
+        if (on) ids.add("" + hid); else ids.remove("" + hid);
+        StringBuilder sb = new StringBuilder();
+        for (String x : ids) { if (sb.length() > 0) sb.append(','); sb.append(x); }
+        sp.edit().putString(K_PENDING_DEL, sb.toString()).apply();
+    }
+
+    /** Finishes any hospital delete a crash interrupted. Once per process; safe to call on every start. */
+    static boolean deletesChecked = false;
+    void finishPendingDeletes() {
+        if (deletesChecked) return;
+        deletesChecked = true;
+        String pend = sp.getString(K_PENDING_DEL, "");
+        if (pend == null || pend.isEmpty()) return;
+        for (String x : pend.split(",")) {
+            if (x.isEmpty()) continue;
+            try { purgeHospital(Integer.parseInt(x)); } catch (Throwable ignored) {}
+        }
+        sp.edit().putString(K_PENDING_DEL, "").apply();
+        hidsC = null;
+    }
+
+    /** Every trace of one hospital: its keys, its place in the list, its shifts and its photos. Safe to run
+     *  twice, which is what a resumed delete does. */
+    void purgeHospital(int hid) {
         List<Integer> all = new ArrayList<>(allHids());
         all.remove((Integer) hid);
         SharedPreferences.Editor ed = sp.edit();
         putHids(ed, all);
         ed.remove("hr" + hid).remove("hk" + hid).remove("hp" + hid).remove("tn" + hid)
                 .remove("h" + hid).remove("hc" + hid).remove("he" + hid)
-                .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid);
+                .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid)
+                .remove("htype_" + hid);
         ed.putString("hfilt", sp.getString("hfilt", "").replace(String.valueOf(ShiftStore.idChar(hid)), ""));
         for (String k : new ArrayList<>(sp.getAll().keySet()))
             if (k.startsWith("ht_" + hid + "_") || k.startsWith("hs_" + hid + "_")) ed.remove(k);

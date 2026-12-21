@@ -11,7 +11,7 @@ import android.graphics.Typeface;
 final class Fonts {
     private Fonts() {}
 
-    private static Typeface reg, med, semi, bold, scheh;
+    private static Typeface reg, med, semi, scheh;
     private static boolean loaded;
 
     static void load(Context c) {
@@ -20,12 +20,10 @@ final class Fonts {
         reg = asset(c, "IBMPlexSansArabic-Regular.ttf");
         med = asset(c, "IBMPlexSansArabic-Medium.ttf");
         semi = asset(c, "IBMPlexSansArabic-SemiBold.ttf");
-        bold = asset(c, "IBMPlexSansArabic-Bold.ttf");
         scheh = asset(c, "ScheherazadeNew-Regular.ttf");
         if (reg == null) reg = Typeface.DEFAULT;
         if (med == null) med = reg;
         if (semi == null) semi = med;
-        if (bold == null) bold = semi;
         if (scheh == null) scheh = reg;
     }
 

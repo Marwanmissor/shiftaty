@@ -4,8 +4,10 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
+import android.database.DatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,14 +21,40 @@ import java.util.Map;
  */
 final class RosterDb extends SQLiteOpenHelper {
     private static RosterDb inst;
+    private final Context ctx;
     private static final String DAY_RE = "\\d{4}-\\d{2}-\\d{2}";
 
     /** Set when the one-time migration from SharedPreferences failed. The old data is untouched in that case
      *  (the transaction is rolled back and nothing is deleted), and the screen refuses to start until fixed. */
     static volatile String migrationError = null;
+    /** The database file's name, in one place: reset() has to be able to delete it. */
+    static final String NAME = "roster.db";
+    /** The context the open handle was made with, so reset() can reach the file after the handle is closed. */
+    private static Context lastCtx;
+
     static synchronized void reset() {
         if (inst != null) { try { inst.close(); } catch (Exception ignored) {} }
         inst = null; migrationError = null;
+    }
+
+    /**
+     * The same close, and the file with it. Tests that must start from an empty roster call this instead of reset():
+     * reset() keeps the file because the app's own recovery («Try again» after a corrupt file) relies on that, and
+     * because a test that simulates a restart has to find its database still there.
+     */
+    static synchronized void wipeForTest(Context c) {
+        reset();
+        if (c != null) {
+            try { c.deleteDatabase(NAME); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static boolean underTest() {
+        try {
+            return Class.forName("org.robolectric.Robolectric") != null;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /**
@@ -43,6 +71,7 @@ final class RosterDb extends SQLiteOpenHelper {
 
     static synchronized RosterDb get(Context c) {
         if (inst == null) {
+            lastCtx = c.getApplicationContext();
             RosterDb d = new RosterDb(c.getApplicationContext());
             try { d.migrate(c.getApplicationContext()); }
             catch (Exception e) { migrationError = e.getClass().getSimpleName() + ": " + e.getMessage(); }
@@ -51,12 +80,69 @@ final class RosterDb extends SQLiteOpenHelper {
         return inst;
     }
 
-    private RosterDb(Context c) { super(c, "roster.db", null, DB_VERSION); }
+    /** The framework's own handler deletes a corrupt database. This one moves it aside and records where,
+     *  then lets the framework open a fresh one, so the app still runs and nothing is lost. */
+    private static final class KeepCorrupt implements DatabaseErrorHandler {
+        private final Context c;
+        KeepCorrupt(Context c) { this.c = c.getApplicationContext(); }
+        @Override public void onCorruption(SQLiteDatabase db) {
+            try { db.close(); } catch (Throwable ignored) {}
+            keepCorruptDatabase(c);
+        }
+    }
+
+    private RosterDb(Context c) {
+        super(c, NAME, null, DB_VERSION, new KeepCorrupt(c));
+        ctx = c.getApplicationContext();
+    }
+
+    /** Where the database was moved when it came back corrupt, and when. Kept in prefs so a later launch still
+     *  knows, and so the screen can tell him instead of starting on an empty roster in silence. */
+    static final String K_CORRUPT_PATH = "rosterCorruptPath";
+    static final String K_CORRUPT_AT = "rosterCorruptAt";
+
+    static String corruptionPath(Context c) {
+        try { return c.getSharedPreferences("shifts", Context.MODE_PRIVATE).getString(K_CORRUPT_PATH, null); }
+        catch (Throwable t) { return null; }
+    }
+
+    static void clearCorruption(Context c) {
+        try {
+            c.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
+                .remove(K_CORRUPT_PATH).remove(K_CORRUPT_AT).apply();
+        } catch (Throwable ignored) {}
+    }
+
+    /** Moves the corrupt file aside and records where it went. Returns the kept file, or null if it could not
+     *  be moved (a database the system will not let us rename stays where it is, and the flag says so). */
+    static File keepCorruptDatabase(Context c) {
+        File base = c.getDatabasePath("roster.db");
+        File dir = base.getParentFile();
+        if (dir != null && !dir.exists()) dir.mkdirs();
+        String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US)
+            .format(new java.util.Date());
+        File keep = new File(dir, "roster-corrupt-" + stamp + ".db");
+        for (int n = 1; keep.exists(); n++) keep = new File(dir, "roster-corrupt-" + stamp + "-" + n + ".db");
+        boolean moved = base.exists() && base.renameTo(keep);
+        // the write-ahead log and its index belong to the same database: they travel with it
+        if (moved) {
+            for (String suffix : new String[]{"-wal", "-shm"}) {
+                File extra = new File(dir, base.getName() + suffix);
+                if (extra.exists()) extra.renameTo(new File(dir, keep.getName() + suffix));
+            }
+        }
+        try {
+            c.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
+                .putString(K_CORRUPT_PATH, moved ? keep.getAbsolutePath() : "")
+                .putLong(K_CORRUPT_AT, System.currentTimeMillis()).apply();
+        } catch (Throwable ignored) {}
+        return moved ? keep : null;
+    }
 
     /** Schema version. Bump it and add one additive step in upgradeTo() for every future schema change. */
-    static final int DB_VERSION = 5;
+    static final int DB_VERSION = 6;
 
-    private static final String SQL_SHIFTS = "CREATE TABLE IF NOT EXISTS shifts(id INTEGER PRIMARY KEY AUTOINCREMENT, layer TEXT NOT NULL, date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0, nap INTEGER NOT NULL DEFAULT -1)";
+    private static final String SQL_SHIFTS = "CREATE TABLE IF NOT EXISTS shifts(id INTEGER PRIMARY KEY AUTOINCREMENT, layer TEXT NOT NULL, date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0, nap INTEGER NOT NULL DEFAULT -1, makeUp INTEGER NOT NULL DEFAULT 0)";
     /** One shift per day per kind per hospital: the row the app writes, and the only one it can write. */
     private static final String SQL_SHIFTS_UNIQUE = "CREATE UNIQUE INDEX IF NOT EXISTS shifts_unique ON shifts(layer, date, kind, hosp)";
     private static final String SQL_NOTES = "CREATE TABLE IF NOT EXISTS notes(date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(date, kind, hosp))";
@@ -90,6 +176,7 @@ final class RosterDb extends SQLiteOpenHelper {
             case 3: upgradeTo3(db); break;
             case 4: upgradeTo4(db); break;
             case 5: upgradeTo5(db); break;
+            case 6: upgradeTo6(db); break;
             default: break;   // a version this build does not know: leave the data untouched
         }
     }
@@ -135,9 +222,9 @@ final class RosterDb extends SQLiteOpenHelper {
                     int st = c.getInt(5);
                     if ((st & ShiftStore.ST_ABSENT) != 0) seen[1] = (seen[1] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
                     else if ((seen[1] & ShiftStore.ST_ABSENT) == 0) seen[1] |= st;
-                    // the nap is one value, not flags, so the newest copy wins: keeping only the first copy's nap
-                    // threw away a real nap window when the first copy happened to hold a different one
-                    seen[2] = c.getInt(6);
+                    // the nap is one value, not flags: the newest copy that carries one wins, because that is the
+                    // window he last set, and a later copy that carries none does not erase it.
+                    if (c.getInt(6) >= 0) seen[2] = c.getInt(6);   // -1 is "no nap"
                     merged.add(seen);
                     dup.add(new long[]{c.getLong(0)});
                 }
@@ -195,6 +282,15 @@ final class RosterDb extends SQLiteOpenHelper {
         db.execSQL("ALTER TABLE shifts ADD COLUMN nap INTEGER NOT NULL DEFAULT -1");
     }
 
+    /**
+     * 5 -> 6: whether a leave day has to be made up. A day saved before this column existed does not, which is the
+     * default he chose, so the upgrade adds the column and leaves every existing row at zero.
+     */
+    private static void upgradeTo6(SQLiteDatabase db) {
+        if (hasColumn(db, "shifts", "makeUp")) return;
+        db.execSQL("ALTER TABLE shifts ADD COLUMN makeUp INTEGER NOT NULL DEFAULT 0");
+    }
+
     private static boolean hasColumn(SQLiteDatabase db, String table, String col) {
         Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null);
         try {
@@ -231,27 +327,31 @@ final class RosterDb extends SQLiteOpenHelper {
             String key = s[0] + "|" + s[1];
             int[] seen = one.get(key);
             int st = s.length > 2 ? s[2] : 0, nap = ShiftStore.napOf(s);
-            if (seen == null) one.put(key, new int[]{s[0], s[1], st, nap});
+            int makeUp = ShiftStore.leaveDeducted(s) ? 1 : 0;
+            if (seen == null) one.put(key, new int[]{s[0], s[1], st, nap, makeUp});
             else {
                 if ((st & ShiftStore.ST_ABSENT) != 0) seen[2] = (seen[2] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
                 else if ((seen[2] & ShiftStore.ST_ABSENT) == 0) seen[2] |= st;
                 seen[3] = nap;
+                seen[4] = makeUp;
             }
         }
         for (int[] v0 : one.values()) {
             ContentValues v = new ContentValues();
             v.put("layer", layer); v.put("date", date);
             v.put("kind", v0[0]); v.put("hosp", v0[1]); v.put("status", v0[2] & 63); v.put("nap", v0[3]);
+            v.put("makeUp", v0.length > 4 ? v0[4] : 0);
             db.insertWithOnConflict("shifts", null, v, SQLiteDatabase.CONFLICT_REPLACE);
         }
     }
 
     /** One entry in the canonical spelling: "kind hosp" plus the two-digit status, the same form everywhere. */
-    private static void appendEntry(StringBuilder sb, int kind, int hosp, int status, int nap) {
+    private static void appendEntry(StringBuilder sb, int kind, int hosp, int status, int nap, int makeUp) {
         if (sb.length() > 0) sb.append(',');
         sb.append(kind).append(ShiftStore.idChar(hosp)).append(ShiftStore.statusStr(status));
         // the nap is the optional fourth token: a day saved before it existed reads back exactly as it did
         if (nap >= 0) sb.append('n').append(nap);
+        if (makeUp != 0) sb.append('x');
     }
 
     private static String layerOf(String l) { return l.substring(0, 1); }
@@ -266,10 +366,10 @@ final class RosterDb extends SQLiteOpenHelper {
 
     synchronized String getDay(String layer, String date) {
         SQLiteDatabase db = getReadableDatabase();
-        Cursor c = db.rawQuery("SELECT kind,hosp,status,nap FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layerOf(layer), date});
+        Cursor c = db.rawQuery("SELECT kind,hosp,status,nap,makeUp FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layerOf(layer), date});
         try {
             StringBuilder sb = new StringBuilder();
-            while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3));
+            while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4));
             return sb.toString();
         } finally { c.close(); }
     }
@@ -277,13 +377,13 @@ final class RosterDb extends SQLiteOpenHelper {
     /** All days of one layer between two date keys (inclusive) in one query. Days without shifts are absent. */
     synchronized Map<String, String> getDays(String layer, String from, String to) {
         LinkedHashMap<String, StringBuilder> m = new LinkedHashMap<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,status,nap FROM shifts WHERE layer=? AND date>=? AND date<=? ORDER BY date,id", new String[]{layerOf(layer), from, to});
+        Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,status,nap,makeUp FROM shifts WHERE layer=? AND date>=? AND date<=? ORDER BY date,id", new String[]{layerOf(layer), from, to});
         try {
             while (c.moveToNext()) {
                 String d = c.getString(0);
                 StringBuilder sb = m.get(d);
                 if (sb == null) { sb = new StringBuilder(); m.put(d, sb); }
-                appendEntry(sb, c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4));
+                appendEntry(sb, c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5));
             }
         } finally { c.close(); }
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
@@ -363,13 +463,13 @@ final class RosterDb extends SQLiteOpenHelper {
     synchronized Map<String, String> exportAll() {
         SQLiteDatabase db = getReadableDatabase();
         LinkedHashMap<String, StringBuilder> days = new LinkedHashMap<>();
-        Cursor c = db.rawQuery("SELECT layer,date,kind,hosp,status,nap FROM shifts ORDER BY layer,date,id", null);
+        Cursor c = db.rawQuery("SELECT layer,date,kind,hosp,status,nap,makeUp FROM shifts ORDER BY layer,date,id", null);
         try {
             while (c.moveToNext()) {
                 String k = c.getString(0) + "_" + c.getString(1);
                 StringBuilder sb = days.get(k);
                 if (sb == null) { sb = new StringBuilder(); days.put(k, sb); }
-                appendEntry(sb, c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5));
+                appendEntry(sb, c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5), c.getInt(6));
             }
         } finally { c.close(); }
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
@@ -467,7 +567,10 @@ final class RosterDb extends SQLiteOpenHelper {
         if (v == null) return "";
         java.util.LinkedHashSet<String> s = new java.util.LinkedHashSet<>();
         for (String p : v.split(",")) if (p.length() > 0) s.add(p);
-        return String.join(",", s);
+        // String.join is API 26: on Android 5 to 7 this line was a crash, so it is spelled out
+        StringBuilder joined = new StringBuilder();
+        for (String x : s) { if (joined.length() > 0) joined.append(','); joined.append(x); }
+        return joined.toString();
     }
 
     /** Test seam: the one-time migration, run on demand so its failure modes can be held by a test. */
@@ -494,7 +597,8 @@ final class RosterDb extends SQLiteOpenHelper {
             // left out of the check below instead of failing the whole migration and blocking the app at startup
             java.util.Set<String> collided = new java.util.HashSet<>();
             java.util.List<String> ordered = new java.util.ArrayList<>(keys);
-            ordered.sort((x, y) -> Boolean.compare(retiredNote(x, sp), retiredNote(y, sp)));
+            // List.sort is API 24: Collections.sort does the same job on every version the app runs on
+            java.util.Collections.sort(ordered, (x, y) -> Boolean.compare(retiredNote(x, sp), retiredNote(y, sp)));
             for (String k : ordered) {
                 String v = sp.getString(k, "");
                 if (k.charAt(0) == 'd' || k.charAt(0) == 'r') putDayIn(db, k.substring(0, 1), k.substring(2), v);
@@ -521,15 +625,19 @@ final class RosterDb extends SQLiteOpenHelper {
             db.insertWithOnConflict("meta", null, m, SQLiteDatabase.CONFLICT_REPLACE);
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+        // what moved, counted while it moved, so the app can name it once instead of doing it silently (item 8)
+        int days = 0, notes = 0;
+        for (String k : keys) if (k.charAt(0) == 'd' || k.charAt(0) == 'r') days++; else notes++;
+        sp.edit().putInt("migDays", days).putInt("migNotes", notes).putBoolean("migShown", false).apply();
         // only after the transaction is committed (and verified) are the old copies removed
         if (!keys.isEmpty()) { SharedPreferences.Editor ed = sp.edit(); for (String k : keys) ed.remove(k); ed.commit(); }
     }
 
     private String getDayIn(SQLiteDatabase db, String layer, String date) {
-        Cursor c = db.rawQuery("SELECT kind,hosp,status,nap FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layer, date});
+        Cursor c = db.rawQuery("SELECT kind,hosp,status,nap,makeUp FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layer, date});
         try {
             StringBuilder sb = new StringBuilder();
-            while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3));
+            while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4));
             return sb.toString();
         } finally { c.close(); }
     }

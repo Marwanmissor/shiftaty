@@ -80,11 +80,48 @@ public class ShiftWidget extends AppWidgetProvider {
         });
     }
 
+    /**
+     * «المغرب ٥:١٩» for the next prayer still ahead today, or the first one tomorrow once the day's are gone. Null
+     * when the times are not cached yet, which is the state before the app has ever fetched them.
+     */
+    static String nextPrayer(Context ctx, SharedPreferences sp) {
+        try {
+            Calendar now = Calendar.getInstance();
+            int min = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+            String[] t = PrayerCache.day(sp, MainActivity.key(now));
+            if (t != null) for (int i = 0; i < t.length && i < 5; i++) {
+                if (t[i] == null || t[i].length() < 4) continue;
+                int p = minutes(t[i]);
+                if (p <= min) continue;
+                return Loc.s(Reminder.prayerName(i)) + " " + Prayer.fmt12(t[i], !Loc.en);
+            }
+            Calendar tm = (Calendar) now.clone();
+            tm.add(Calendar.DAY_OF_MONTH, 1);
+            String[] n = PrayerCache.day(sp, MainActivity.key(tm));
+            if (n == null || n.length == 0 || n[0] == null) return null;
+            return Loc.s(R.string.s244) + " " + Loc.s(Reminder.prayerName(0)) + " " + Prayer.fmt12(n[0], !Loc.en);
+        } catch (Throwable t) { return null; }
+    }
+
+    /** "05:19" as minutes past midnight. */
+    static int minutes(String hhmm) {
+        try {
+            int c = hhmm.indexOf(':');
+            if (c < 0) return -1;
+            return Integer.parseInt(hhmm.substring(0, c).trim()) * 60 + Integer.parseInt(hhmm.substring(c + 1).trim());
+        } catch (Throwable t) { return -1; }
+    }
+
     /** The layout a widget's height asks for: one line a row, the hospital under it, or the large type. */
     static int layoutFor(AppWidgetManager m, int id) {
         Bundle o = m.getAppWidgetOptions(id);
         int h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
-        return h >= 220 ? R.layout.widget_l : h >= 150 ? R.layout.widget_m : R.layout.widget;
+        return pick(h);
+    }
+
+    /** The layout for a cell {@code hDp} tall: four sizes, and the smallest still shows today and opens it. */
+    static int pick(int hDp) {
+        return hDp >= 220 ? R.layout.widget_l : hDp >= 150 ? R.layout.widget_m : hDp >= 110 ? R.layout.widget : R.layout.widget_xs;
     }
 
     /** What the three rows say, read once per build. {@code days} is null when the roster could not be opened. */
@@ -179,19 +216,43 @@ public class ShiftWidget extends AppWidgetProvider {
         PendingIntent pi = PendingIntent.getActivity(ctx, 1, new Intent(ctx, MainActivity.class),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         rv.setOnClickPendingIntent(R.id.w_root, pi);
+        if (AppLock.up(ctx)) {
+            // the app is behind its lock, so the widget says so instead of printing the shifts beside it
+            for (int[] ids : ROWS) {
+                rv.setViewVisibility(ids[1], View.GONE);
+                rv.setTextViewText(ids[4], "");
+                rv.setTextViewText(ids[0], "");
+                rv.setTextViewText(ids[5], "");
+            }
+            rv.setViewVisibility(R.id.w_prayer, View.GONE);
+            rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
+            rv.setTextViewText(ROWS[0][4], Loc.s(R.string.widget_locked));
+            return rv;
+        }
         if (d.dbError) {
             for (int[] ids : ROWS) { rv.setViewVisibility(ids[1], View.GONE); rv.setTextViewText(ids[4], ""); rv.setTextViewText(ids[0], ""); }
             rv.setTextViewText(ROWS[0][4], Loc.s(R.string.s257));
             rv.setTextColor(ROWS[0][4], 0xFFFF5470);
             return rv;
         }
-        int[] pal = UiKit.palette(ctx, UiKit.resolve(ctx, UiKit.concrete(ctx, UiKit.stored(sp))));
+        int themeId = UiKit.resolve(ctx, Selection.of(ctx).id(ctx));
+        int[] pal = UiKit.palette(ctx, themeId);
         int bg = pal[0], card = pal[1], accent = pal[2], txt = pal[5], muted = pal[6];
-        int labelColor = UiKit.contrast(muted, card) >= 4.5 ? muted : txt;
+        // the widget resolves its own skin from this context and this phone's stored theme. It used to read the
+        // skin the activity had applied, which is null in a fresh process: the widget was the one screen that could
+        // draw with a theme that had never been built here.
+        UiKit.Skin skin = UiKit.skinFor(ctx, themeId);
+        int labelColor = skin.labelOnCard;
         boolean twoLines = layout != R.layout.widget;
         rv.setInt(R.id.w_bg, "setColorFilter", bg);
+        // the next prayer under the title, so one look answers both questions: the next shift and the next prayer
+        rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
+        String pray = nextPrayer(ctx, sp);
+        rv.setTextColor(R.id.w_prayer, labelColor);
+        rv.setTextViewText(R.id.w_prayer, pray == null ? "" : pray);
+        rv.setViewVisibility(R.id.w_prayer, pray == null ? View.GONE : View.VISIBLE);
         // the app name is not data, but it still has to be readable: the accent fell under 4.5:1 on four light themes
-        rv.setTextColor(R.id.w_title, UiKit.contrast(accent, bg) >= 4.5 ? accent : txt);
+        rv.setTextColor(R.id.w_title, skin.titleOnBg);
         for (int i = 0; i < 3; i++) {
             int[] ids = ROWS[i];
             Day day = d.days[i];
@@ -203,19 +264,24 @@ public class ShiftWidget extends AppWidgetProvider {
             if (day != null) for (int[] x : day.shifts) if (working(x)) ws.add(x);
             if (day == null) {
                 rv.setTextViewText(ids[0], "");
-                rv.setTextViewText(ids[4], Loc.s(R.string.widget_none));
+                // the later rows are the next two working days; when there are none, the first one says so once and
+                // the row under it stays empty instead of printing the same sentence twice
+                rv.setTextViewText(ids[4], i == 1 ? Loc.s(R.string.widget_none) : "");
                 rv.setViewVisibility(ids[1], View.GONE);
                 rv.setTextViewText(ids[5], "");
                 continue;
             }
             rv.setTextViewText(ids[0], i == 0 ? Loc.s(R.string.widget_today) : dayLabel(day.date));
             if (ws.isEmpty()) {
-                // a day with only off or leave reads as off
+                // a day with only off or leave reads as off, and still opens its own day
                 rv.setTextViewText(ids[4], Loc.s(R.string.widget_off));
                 rv.setViewVisibility(ids[1], View.GONE);
                 rv.setTextViewText(ids[5], "");
+                rv.setOnClickPendingIntent(ids[6], dayIntent(ctx, day.date, 200 + i));
                 continue;
             }
+            // the row opens that day, not just the app: the widget is a shortcut to the three days it shows
+            rv.setOnClickPendingIntent(ids[6], dayIntent(ctx, day.date, 200 + i));
             int[] first = ws.get(0);
             String code = first[0] < CODE.length ? CODE[first[0]] : null;
             if (code == null) {
@@ -229,13 +295,24 @@ public class ShiftWidget extends AppWidgetProvider {
             }
             StringBuilder shifts = new StringBuilder();
             LinkedHashSet<String> hosps = new LinkedHashSet<String>();
+            int shiftCount = 0;
             for (int[] x : ws) {
                 if (shifts.length() > 0) shifts.append(" + ");
                 if (x[0] < ShiftStore.START_MIN.length) {
-                    shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ")
-                            .append(clockMin(ShiftStore.START_MIN[x[0]])).append(" - ").append(clockMin(ShiftStore.END_MIN[x[0]]));
+                    // the badge already carries the letter; the name is printed only when there is no letter to carry
+                    if (code == null) shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ");
+                    shifts.append(ShiftWidget.span(ShiftStore.START_MIN[x[0]], ShiftStore.END_MIN[x[0]]));
                 }
+                shiftCount++;
                 hosps.add(Reminder.hname(ctx, sp, x[1]));
+            }
+            // a day with several shifts or several hospitals cannot print them all in a home-screen cell: the first
+            // one is named and the rest are counted, so the row says everything it is about without cutting a word
+            if (shiftCount > 1) {
+                String firstSpan = ws.get(0)[0] < ShiftStore.START_MIN.length
+                        ? span(ShiftStore.START_MIN[ws.get(0)[0]], ShiftStore.END_MIN[ws.get(0)[0]]) : "";
+                shifts.setLength(0);
+                shifts.append(firstSpan).append(" +").append(MainActivity.ar(shiftCount - 1));
             }
             String hosp = join(hosps);
             if (twoLines) {
@@ -244,20 +321,41 @@ public class ShiftWidget extends AppWidgetProvider {
                 rv.setViewVisibility(ids[5], View.VISIBLE);
             } else {
                 rv.setTextViewText(ids[4], shifts.toString() + "  " + hosp);
+                // the single line carries the shift and the hospital, and with two or more hospitals the count on
+                // the end was the first thing an ellipsis ate: a smaller step keeps the whole row, count included
+                if (hosps.size() > 1 || hosp.length() > 10)
+                    rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
             }
         }
         return rv;
     }
 
     /** Day name and date, as the roster prints them: "الاتنين 14". */
+    /** The intent that opens the app on one day: the calendar of its period, with that day's sheet open. */
+    static PendingIntent dayIntent(Context ctx, Calendar day, int req) {
+        android.content.Intent i = new android.content.Intent(ctx, MainActivity.class);
+        i.putExtra("day", MainActivity.key(day));
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(ctx, req, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     static String dayLabel(Calendar c) {
         int wd = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         return MainActivity.DAYS[wd] + " " + MainActivity.ar(c.get(Calendar.DAY_OF_MONTH));
     }
 
+    /**
+     * The shift's clock in the direction the eye reads. A range written "start - end" in Arabic is laid out from the
+     * right, so the end lands first and «٨م - ٨ص» reads backwards; the arrow points the way the shift runs instead.
+     */
+    static String span(int startMin, int endMin) {
+        return clockMin(startMin) + (Loc.en ? " \u2192 " : " \u2190 ") + clockMin(endMin);
+    }
+
+    /** The hospitals of a row: the first is named, the rest are counted, because a cell cannot hold four names. */
     static String join(LinkedHashSet<String> s) {
-        StringBuilder b = new StringBuilder();
-        for (String x : s) { if (b.length() > 0) b.append(" + "); b.append(x); }
-        return b.toString();
+        if (s.size() <= 1) return s.isEmpty() ? "" : s.iterator().next();
+        String first = s.iterator().next();
+        return first + " +" + MainActivity.ar(s.size() - 1);
     }
 }

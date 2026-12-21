@@ -2,5 +2,6 @@
 <resources>
   <string name="widget_today">"Today"</string>
   <string name="widget_off">"Off"</string>
+  <string name="widget_locked">"Locked - open Shiftaty"</string>
   <string name="widget_none">"No upcoming shift"</string>
 </resources>

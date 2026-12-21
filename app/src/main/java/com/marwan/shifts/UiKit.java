@@ -43,10 +43,6 @@ abstract class UiKit extends Activity {
         return sb.toString();
     }
     /** Board tokens: the second surface, a matte accent, its wash and the ink that reads on it (no neon anywhere). */
-    static int S2 = 0xFF141618, ACC = 0xFF6FA9A1, ACC_SOFT = 0x1F6FA9A1, ACC_INK = 0xFFA6D0C9,
-            INK2 = 0xFFC6CACD, ON_ACC = 0xFF06100E;
-    static int BG = 0xFF070B14, CARD = 0xFF0E1626, CYAN = 0xFF00F0FF, MAG = 0xFFFF2BD6, AUR3 = 0xFF7C5CFF,
-            TXT = 0xFFE6F1FF, MUTED = 0xFF7A8BA8, LINE = 0xFF1B2A44, FROST = 0xFFFFFFFF, DEEP = 0xFF0A1220, HDR = 0xFF16233A, GREEN = 0xFF39FF88, AMBER = 0xFFFFB020;
     static boolean LIGHT = false;
     /** The theme on screen: a helper has to tell a direction's night side from one of the old dark rows. */
     static int CUR = 0;
@@ -87,7 +83,7 @@ abstract class UiKit extends Activity {
     static final String[] MONTHS = new String[12];
     static class AuroraView extends View {
         final android.graphics.Paint[] ps = new android.graphics.Paint[3];
-        final int[] cols = {CYAN, MAG, AUR3};
+        final int[] cols = {skin().cyan, skin().mag, skin().aur3};
         float phase = 0f; android.animation.ValueAnimator va; int lastW = 0; long lastDraw = 0;
         float shift = 0f; android.animation.ValueAnimator sa;
         final android.graphics.Paint pb = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -153,7 +149,7 @@ abstract class UiKit extends Activity {
         @Override protected void onDraw(android.graphics.Canvas cv) {
             float d = getResources().getDisplayMetrics().density, cx = getWidth() / 2f, cy = getHeight() / 2f, r = 6.5f * d;
             cv.save(); cv.rotate((1f - prog) * -70f, cx, cy); cv.scale(0.6f + 0.4f * prog, 0.6f + 0.4f * prog, cx, cy);
-            p.setShader(null); p.setColor(TXT); p.setStyle(android.graphics.Paint.Style.FILL);
+            p.setShader(null); p.setColor(skin().txt); p.setStyle(android.graphics.Paint.Style.FILL);
             if (light) {
                 cv.drawCircle(cx, cy, r * 0.62f, p);
                 p.setStyle(android.graphics.Paint.Style.STROKE); p.setStrokeWidth(1.6f * d); p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
@@ -175,7 +171,7 @@ abstract class UiKit extends Activity {
      * comes from its row. Adding a theme is adding one row here and one name in res/array/theme_names, in both
      * languages, and nothing else.
      *
-     * Palette order: BG, CARD, CYAN (primary), MAG (secondary), AUR3, TXT, MUTED, LINE, FROST, DEEP, HDR, GREEN, AMBER.
+     * Palette order: skin().bg, skin().card, skin().cyan (primary), skin().mag (secondary), skin().aur3, skin().txt, skin().muted, skin().line, skin().frost, skin().deep, skin().hdr, skin().green, skin().amber.
      */
     /**
      * The other half of a look: the dimensions. A theme is a palette and a set of measurements and both live in the
@@ -212,26 +208,37 @@ abstract class UiKit extends Activity {
 
     /** 4.4.4's own dimensions, kept for the six rows that shipped with them: the glass surface, 26dp corners. */
     static final Metrics M_GLASS = new Metrics(11, 13, 15, 18, 24, 1.15f, 26, 14, 999, 18, 16, 14, 12, 14, 1, false, false, false);
+    /**
+     * The merged default's own dimensions: 16dp corners, matte cards separated by a hairline, and a ladder that runs
+     * from a 10sp caption to a 28sp display. Bordered and flat, because a shadow is what disappears on true black.
+     */
+    static final Metrics M_MERGE = new Metrics(10, 12, 15, 20, 28, 18, 1.24f, 16, 10, 999, 16, 16, 14, 10, 14, 1,
+            true, true, true);
     /** The dimensions of the theme on screen. */
     static Metrics M = M_GLASS;
 
     static final class Theme {
         final int[] pal;
         /** The accent's fill value: the same hue at the value its ink needs. 0 means "derive it from the accent". */
-        int fill;
+        final int fill;
         /** The settings board's accent set. acc 0 means "take it from the palette's primary", which is what Material You does. */
         final int acc, accSoft, accInk, onAcc;
         final boolean light, amoled, dynamic;
         /** The row's dimensions: type ladder, corners, rhythm, how a card is built. */
         final Metrics m;
         Theme(int[] pal, boolean light, boolean amoled, boolean dynamic, int acc, int accSoft, int accInk, int onAcc) {
-            this(pal, light, amoled, dynamic, acc, accSoft, accInk, onAcc, M_GLASS);
+            this(pal, light, amoled, dynamic, acc, accSoft, accInk, onAcc, M_GLASS, 0);
         }
         Theme(int[] pal, boolean light, boolean amoled, boolean dynamic, int acc, int accSoft, int accInk, int onAcc, Metrics m) {
+            this(pal, light, amoled, dynamic, acc, accSoft, accInk, onAcc, m, 0);
+        }
+        /** A row with its accent fill: the last field of the row, never set after the row is built. */
+        Theme(int[] pal, boolean light, boolean amoled, boolean dynamic, int acc, int accSoft, int accInk, int onAcc,
+              Metrics m, int fill) {
             this.pal = pal; this.light = light; this.amoled = amoled; this.dynamic = dynamic;
             this.acc = acc; this.accSoft = accSoft; this.accInk = accInk; this.onAcc = onAcc; this.m = m;
+            this.fill = fill;
         }
-        Theme fill(int f) { this.fill = f; return this; }
     }
 
     /** The ids are what SharedPreferences has stored since 4.2: they keep their number for ever, whatever is added. */
@@ -261,6 +268,9 @@ abstract class UiKit extends Activity {
     static final int THEME_SANDSTONE_NIGHT = 31;
     static final int THEME_SWISS = 32;
     static final int THEME_SWISS_NIGHT = 33;
+    /** The default he set: AMOLED and Monet as one look, with a day side and a true-black night side. */
+    static final int THEME_MERGE_DAY = 34;
+    static final int THEME_MERGE_NIGHT = 35;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
@@ -446,34 +456,39 @@ abstract class UiKit extends Activity {
         new Theme(CALM_GLASS, true, false, false, 0xFF306860, al(0x14, 0xFF306860), 0xFF24504A, 0xFFFFFFFF, M_CALM_GLASS),
         new Theme(PAPER, true, false, false, 0xFF214771, 0xFFE5ECF4, 0xFF1B3557, 0xFFFFFFFF, M_PAPER),
         new Theme(DASH, true, false, false, 0xFF235688, 0xFFE3EAF3, 0xFF1B4569, 0xFFFFFFFF, M_DASH),
-        new Theme(DASH_NIGHT, false, false, false, 0xFF6EA8E0, 0xFF1B2734, 0xFF9CC6EE, 0xFF0B1117, M_DASH).fill(0xFF436688),
+        new Theme(DASH_NIGHT, false, false, false, 0xFF6EA8E0, 0xFF1B2734, 0xFF9CC6EE, 0xFF0B1117, M_DASH, 0xFF436688),
         new Theme(CLINICAL, true, false, false, 0xFF386B5A, 0xFFE3ECE7, 0xFF2A5446, 0xFFFFFFFF, M_CLINICAL),
-        new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL).fill(0xFF476A5C),
-        new Theme(NIGHTFIRST, false, false, false, 0xFFE5A54B, 0xFF1B1F26, 0xFFF0C079, 0xFF0B0C10, M_NIGHTFIRST).fill(0xFFE5A54B),
+        new Theme(CLINICAL_NIGHT, false, false, false, 0xFF7FBFA6, 0xFF1B2621, 0xFF9FD6C0, 0xFF0C1210, M_CLINICAL, 0xFF476A5C),
+        new Theme(NIGHTFIRST, false, false, false, 0xFFE5A54B, 0xFF1B1F26, 0xFFF0C079, 0xFF0B0C10, M_NIGHTFIRST, 0xFFE5A54B),
         new Theme(NIGHTFIRST_DAY, true, false, false, 0xFFB87A18, 0xFFF6EFE2, 0xFF8C5C10, 0xFFFFFFFF, M_NIGHTFIRST),
-        new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS).fill(0xFF306860),
-        new Theme(PAPER_NIGHT, false, false, false, 0xFF8FA9EA, al(0x1C, 0xFF8FA9EA), 0xFFB7C8F2, 0xFF0D1830, M_PAPER).fill(0xFF1E3B8B),
+        new Theme(CALM_GLASS_NIGHT, false, false, false, 0xFF5FBFAF, al(0x1C, 0xFF5FBFAF), 0xFF9FD9D0, 0xFF06100E, M_CALM_GLASS, 0xFF306860),
+        new Theme(PAPER_NIGHT, false, false, false, 0xFF8FA9EA, al(0x1C, 0xFF8FA9EA), 0xFFB7C8F2, 0xFF0D1830, M_PAPER, 0xFF1E3B8B),
         new Theme(TIMETABLE, true, false, false, 0xFFB3272B, 0xFFF3E4E3, 0xFF8C1D21, 0xFFFFFFFF, M_TIMETABLE),
-        new Theme(TIMETABLE_NIGHT, false, false, false, 0xFFF08A84, al(0x1C, 0xFFF08A84), 0xFFF7B4AF, 0xFF2A0806, M_TIMETABLE).fill(0xFFB3272B),
-        new Theme(CARDBOARD, true, false, false, 0xFF1F7A6E, 0xFFDCEBE7, 0xFF175F55, 0xFFFFFFFF, M_CARDBOARD).fill(0xFF1F7A6E),
-        new Theme(CARDBOARD_NIGHT, false, false, false, 0xFF5FC4B4, al(0x1C, 0xFF5FC4B4), 0xFF8FD8CC, 0xFF0F2B27, M_CARDBOARD).fill(0xFF1F7A6E),
+        new Theme(TIMETABLE_NIGHT, false, false, false, 0xFFF08A84, al(0x1C, 0xFFF08A84), 0xFFF7B4AF, 0xFF2A0806, M_TIMETABLE, 0xFFB3272B),
+        new Theme(CARDBOARD, true, false, false, 0xFF1F7A6E, 0xFFDCEBE7, 0xFF175F55, 0xFFFFFFFF, M_CARDBOARD, 0xFF1F7A6E),
+        new Theme(CARDBOARD_NIGHT, false, false, false, 0xFF5FC4B4, al(0x1C, 0xFF5FC4B4), 0xFF8FD8CC, 0xFF0F2B27, M_CARDBOARD, 0xFF1F7A6E),
         // Dusk's fill carries dark ink on purpose, the way Night-First's amber does: the lavender measures 7.88:1
         // under #1A1526 and only 2.26:1 under white. The ink is measured on the fill, not assumed to be white, so
         // do not "fix" this to white.
         new Theme(DUSK, false, false, false, 0xFFB6A4D8, al(0x1C, 0xFFB6A4D8), 0xFFD6C9EC, 0xFF1A1526, M_DUSK),
-        new Theme(DUSK_DAY, true, false, false, 0xFF7A689C, 0xFFE4DEF4, 0xFF7A689C, 0xFFFFFFFF, M_DUSK).fill(0xFF6A588C),
+        new Theme(DUSK_DAY, true, false, false, 0xFF7A689C, 0xFFE4DEF4, 0xFF7A689C, 0xFFFFFFFF, M_DUSK, 0xFF6A588C),
         new Theme(DEEP_CLINICAL, true, false, false, 0xFF0B5FFF, 0xFFDCE8FF, 0xFF0B5FFF, 0xFFFFFFFF, M_DEEP_CLINICAL),
-        new Theme(DEEP_CLINICAL_NIGHT, false, false, false, 0xFF6B9BFF, al(0x1C, 0xFF6B9BFF), 0xFF9DBBFF, 0xFF06121E, M_DEEP_CLINICAL).fill(0xFF0B5FFF),
+        new Theme(DEEP_CLINICAL_NIGHT, false, false, false, 0xFF6B9BFF, al(0x1C, 0xFF6B9BFF), 0xFF9DBBFF, 0xFF06121E, M_DEEP_CLINICAL, 0xFF0B5FFF),
         new Theme(HIGH_CONTRAST, true, false, false, 0xFF0246FF, 0xFFD9E3FF, 0xFF0246FF, 0xFFFFFFFF, M_HIGH_CONTRAST),
-        new Theme(HIGH_CONTRAST_NIGHT, false, false, false, 0xFF6E9BFF, al(0x22, 0xFF6E9BFF), 0xFF9DBBFF, 0xFF000000, M_HIGH_CONTRAST).fill(0xFF0246FF),
-        new Theme(INK, true, false, false, 0xFF7A5A2E, 0xFFEFE6D4, 0xFF7A5A2E, 0xFFFFFFFF, M_INK).fill(0xFF7A5A2E),
-        new Theme(INK_NIGHT, false, false, false, 0xFFD8B77E, al(0x1C, 0xFFD8B77E), 0xFFEBD3A9, 0xFF1B1509, M_INK).fill(0xFF7A5A2E),
-        new Theme(EMERALD, true, false, false, 0xFF167553, 0xFFDCEFE7, 0xFF167553, 0xFFFFFFFF, M_EMERALD).fill(0xFF167553),
-        new Theme(EMERALD_NIGHT, false, false, false, 0xFF4FBF94, al(0x1C, 0xFF4FBF94), 0xFF7FD8B6, 0xFF04140D, M_EMERALD).fill(0xFF167553),
-        new Theme(SANDSTONE, true, false, false, 0xFFA95032, 0xFFF2DFD6, 0xFFA95032, 0xFFFFFFFF, M_EMERALD).fill(0xFFA95032),
-        new Theme(SANDSTONE_NIGHT, false, false, false, 0xFFE08A6A, al(0x1C, 0xFFE08A6A), 0xFFF0B49B, 0xFF22100A, M_EMERALD).fill(0xFFA95032),
-        new Theme(SWISS, true, false, false, 0xFFD51F2B, 0xFFF7D9DB, 0xFFD51F2B, 0xFFFFFFFF, M_SWISS).fill(0xFFD51F2B),
-        new Theme(SWISS_NIGHT, false, false, false, 0xFFFF5A5A, al(0x22, 0xFFFF5A5A), 0xFFFF8C8C, 0xFF140306, M_SWISS).fill(0xFFD51F2B)
+        new Theme(HIGH_CONTRAST_NIGHT, false, false, false, 0xFF6E9BFF, al(0x22, 0xFF6E9BFF), 0xFF9DBBFF, 0xFF000000, M_HIGH_CONTRAST, 0xFF0246FF),
+        new Theme(INK, true, false, false, 0xFF7A5A2E, 0xFFEFE6D4, 0xFF7A5A2E, 0xFFFFFFFF, M_INK, 0xFF7A5A2E),
+        new Theme(INK_NIGHT, false, false, false, 0xFFD8B77E, al(0x1C, 0xFFD8B77E), 0xFFEBD3A9, 0xFF1B1509, M_INK, 0xFF7A5A2E),
+        new Theme(EMERALD, true, false, false, 0xFF167553, 0xFFDCEFE7, 0xFF167553, 0xFFFFFFFF, M_EMERALD, 0xFF167553),
+        new Theme(EMERALD_NIGHT, false, false, false, 0xFF4FBF94, al(0x1C, 0xFF4FBF94), 0xFF7FD8B6, 0xFF04140D, M_EMERALD, 0xFF167553),
+        new Theme(SANDSTONE, true, false, false, 0xFFA95032, 0xFFF2DFD6, 0xFFA95032, 0xFFFFFFFF, M_EMERALD, 0xFFA95032),
+        new Theme(SANDSTONE_NIGHT, false, false, false, 0xFFE08A6A, al(0x1C, 0xFFE08A6A), 0xFFF0B49B, 0xFF22100A, M_EMERALD, 0xFFA95032),
+        new Theme(SWISS, true, false, false, 0xFFD51F2B, 0xFFF7D9DB, 0xFFD51F2B, 0xFFFFFFFF, M_SWISS, 0xFFD51F2B),
+        new Theme(SWISS_NIGHT, false, false, false, 0xFFFF5A5A, al(0x22, 0xFFFF5A5A), 0xFFFF8C8C, 0xFF140306, M_SWISS, 0xFFD51F2B),
+        // The default: AMOLED and Monet in one look. The palette is the phone's wallpaper, resolved in monetMerge;
+        // the only thing decided here is that the night side is true black and that both sides are matte and bordered.
+        // acc 0 means «take the wallpaper's primary», accInk 0 means «derive the ink from that primary».
+        new Theme(MONET_FALLBACK[1], true, false, true, 0, 0, 0, 0xFFFFFFFF, M_MERGE),
+        new Theme(MONET_FALLBACK[0], false, true, true, 0, 0, 0, 0xFFFFFFFF, M_MERGE)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
@@ -484,67 +499,156 @@ abstract class UiKit extends Activity {
     static int norm(int t) { return t >= 0 && t < THEME_TABLE.length ? t : 0; }
 
     /**
-     * The picker's twenty rows, in order: the six looks 4.4.4 already shipped, then the fourteen directions from
-     * the sheets. A direction is one row, because its night side is not a second choice, it is the same look after
-     * dark. Rows 8, 10, 12, 20, 22, 24, 26, 28, 30 and 32 are the directions whose night half the sheets draw
-     * first; their day half is in PAIR_DAY.
+     * One picker row: the id the row stores, and the two sides it draws as. The three numbers used to be three
+     * arrays read in step by every helper, which is how a row could be added to one and forgotten in another. A row
+     * is one line here, and adding a direction is adding a line.
      */
-    static final int[] PICK = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 18, 20, 22, 24, 26, 28, 30, 32};
-    /** The light side of each pickable row. */
-    static final int[] PAIR_DAY = {0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 16, 18, 21, 22, 24, 26, 28, 30, 32};
-    /** The dark side of each pickable row. */
-    static final int[] PAIR_NIGHT = {0, 1, 2, 3, 4, 5, 14, 15, 9, 11, 12, 17, 19, 20, 23, 25, 27, 29, 31, 33};
+    static final class PickRow {
+        final int id, day, night;
+        PickRow(int id, int day, int night) { this.id = id; this.day = day; this.night = night; }
+    }
+
+    /**
+     * The picker's twenty rows, in order: the six looks 4.4.4 already shipped, then the fourteen directions from the
+     * sheets. A direction is one row, because its night side is not a second choice, it is the same look after dark.
+     */
+    static final PickRow[] PICKS = {
+            new PickRow(34, 34, 35),
+            new PickRow(2, 2, 2),
+            new PickRow(3, 3, 3),
+            new PickRow(4, 4, 4),
+            new PickRow(5, 5, 5),
+            new PickRow(6, 6, 14),
+            new PickRow(7, 7, 15),
+            new PickRow(8, 8, 9),
+            new PickRow(10, 10, 11),
+            new PickRow(12, 13, 12),
+            new PickRow(16, 16, 17),
+            new PickRow(18, 18, 19),
+            new PickRow(20, 21, 20),
+            new PickRow(22, 22, 23),
+            new PickRow(24, 24, 25),
+            new PickRow(26, 26, 27),
+            new PickRow(28, 28, 29),
+            new PickRow(30, 30, 31),
+            new PickRow(32, 32, 33)
+    };
+
+    /**
+     * The eight looks the app keeps, each one design with its day and its night side. A family is a data row: cutting
+     * the list later is deleting a line here, and nothing in a screen knows how many there are.
+     *
+     * Chosen from the twenty that shipped, by character, with two rules: the app's own look stays because the stored
+     * default points at it, and high contrast stays because it is not a look but how someone who cannot read the
+     * screen uses the app.
+     */
+    static final class Family {
+        final int day, night;
+        Family(int day, int night) { this.day = day; this.night = night; }
+    }
+
+    static final Family[] FAMILIES = {
+            new Family(34, 35),   // أسود ومونيت: الافتراضي، ومن هنا فصاعدًا
+            new Family(26, 27),   // حبر
+            new Family(28, 29),   // زمردي
+            new Family(30, 31),   // حجر رملي
+            new Family(32, 33),   // طباعة سويسرية
+            new Family(16, 17),   // توقيت
+            new Family(24, 25),   // تباين عالٍ
+            new Family(4, 3)      // مونيت: the phone's wallpaper colours, kept because he asked for them
+    };
+
+    /** «اتبع نظام الموبايل», its own choice and not a family: it is the phone's answer, not a look. */
+    static final int FOLLOW_SYSTEM = 2;
+
+    /** The sixteen choices the picker draws, a family's day then its night, in the order of the families. */
+    static final int[] CHOICES = choices();
+
+    static int[] choices() {
+        int[] out = new int[FAMILIES.length * 2];
+        for (int i = 0; i < FAMILIES.length; i++) {
+            out[i * 2] = FAMILIES[i].day;
+            out[i * 2 + 1] = FAMILIES[i].night;
+        }
+        return out;
+    }
+
+    static boolean isChoice(int t) {
+        for (int c : CHOICES) if (c == t) return true;
+        return t == FOLLOW_SYSTEM;
+    }
+
+    /**
+     * Where a stored look lands once the list is cut: a kept look stays itself, the follow-system choice stays, and a
+     * look that is no longer offered lands on the day or night side of the app's own family, by whether it was a
+     * light look. A phone sitting on a dropped id never ends up on nothing.
+     */
+    static int kept(int t) {
+        t = norm(t);
+        if (isChoice(t)) return t;
+        return themeAt(t).light ? FAMILIES[0].day : FAMILIES[0].night;
+    }
+
+    /** The ids the picker offers, in order: what the row grid draws, read from the rows themselves. */
+    static final int[] PICK = pickIds();
+
+    /** The light side of each row, read from the rows: the arrays are views of PICKS, never a second source. */
+    static final int[] PAIR_DAY = pickSide(true);
+    /** The dark side of each row, read from the rows. */
+    static final int[] PAIR_NIGHT = pickSide(false);
+
+    static int[] pickSide(boolean day) {
+        int[] out = new int[PICKS.length];
+        for (int i = 0; i < PICKS.length; i++) out[i] = day ? PICKS[i].day : PICKS[i].night;
+        return out;
+    }
+
+    static int[] pickIds() {
+        int[] out = new int[PICKS.length];
+        for (int i = 0; i < PICKS.length; i++) out[i] = PICKS[i].id;
+        return out;
+    }
 
     /** The row a stored id belongs to, or -1 for an id the picker does not offer. */
     static int pickRowOf(int t) {
-        for (int i = 0; i < PICK.length; i++)
-            if (PICK[i] == t || PAIR_DAY[i] == t || PAIR_NIGHT[i] == t) return i;
+        for (int i = 0; i < PICKS.length; i++)
+            if (PICKS[i].id == t || PICKS[i].day == t || PICKS[i].night == t) return i;
         return -1;
     }
 
     static int pickIndex(int t) {
-        for (int i = 0; i < PICK.length; i++) if (PICK[i] == t) return i;
+        for (int i = 0; i < PICKS.length; i++) if (PICKS[i].id == t) return i;
         return -1;
     }
 
-    /**
-     * The row a stored id draws as. A picker row resolves to the side the phone is in right now, so one direction
-     * is one choice and its night side rides the system. Any other id is already a concrete look and is left alone,
-     * which is how a phone that stored 15 keeps Paper Editorial at night exactly as it was.
-     */
-    static int concrete(android.content.Context ctx, int t) {
-        t = norm(t);
-        int i = pickIndex(t);
-        if (i < 0) return t;
-        // a direction rides the phone's night mode, unless he flipped the toggle by hand: the toggle stores the
-        // row and records the side he asked for, so one tap no longer pins the look to that side for good
-        int side = PICK[i] > 5 ? ctx.getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE)
-                .getInt("themeSide" + PICK[i], 0) : 0;
-        if (side == 1) return PAIR_DAY[i];
-        if (side == 2) return PAIR_NIGHT[i];
-        boolean night = (ctx.getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        return night ? PAIR_NIGHT[i] : PAIR_DAY[i];
-    }
-    /**
-     * 4.2 stored 7 and 10 to mean the light look. Those numbers are real directions now, so the old value is
-     * translated once, where the setting is read, instead of reserving two ids for ever.
-     */
-    static int stored(android.content.SharedPreferences sp) {
-        int t = sp.getInt("theme", 0);
-        // 4.2 wrote 7 and 10 for the light look, and 7 is a real direction now: translate once, behind a marker,
-        // so a phone coming from 4.2..4.4.4 keeps its light look and 7 means Paper Editorial from then on
-        if (!sp.getBoolean("themeIds", false)) {
-            if (t == 7 || t == 10) { t = THEME_LIGHT; sp.edit().putInt("theme", t).apply(); }
-            sp.edit().putBoolean("themeIds", true).apply();
-        }
-        return t;
-    }
     static boolean isMonet(int t) { return themeAt(t).dynamic; }
     /** The thirteen colours actually drawn: the row's own palette, or the phone's wallpaper colours for Material You. */
     static int[] palette(Context ctx, int t) {
         Theme th = themeAt(t);
-        return th.dynamic ? monet(ctx, th.light) : th.pal;
+        if (!th.dynamic) return th.pal;
+        if (merged(t)) return monetMerge(ctx, th.light);
+        return monet(ctx, th.light);
+    }
+    /** The two rows that are AMOLED and Monet in one: the wallpaper's accent, on true black or on white. */
+    static boolean merged(int t) { return t == THEME_MERGE_DAY || t == THEME_MERGE_NIGHT; }
+
+    /**
+     * The merged palette: the wallpaper's accents, with the surfaces decided instead of measured off it. On the night
+     * side the ground is #000000, the card is the smallest step above it that still separates a card (#0D0E11), the
+     * hairline is #22252C - visible on black, invisible against nothing - and the inks are the ones that read on
+     * black. No shadow is asked to do work here, because a shadow on true black is not there.
+     */
+    static int[] monetMerge(Context ctx, boolean light) {
+        int[] m = monet(ctx, light);
+        // the hairline is #3A3E46 and not the #22252C the old AMOLED row used: on true black that measured 1.3:1, which
+        // is a line you cannot see on his phone at night. This one measures 2.0:1 on black and still reads on the card,
+        // so a card is separated by a border that is there rather than by a shadow that is not.
+        if (!light) return new int[]{0xFF000000, 0xFF0D0E11, m[2], m[3], m[4], 0xFFF4F6FA, 0xFF8C93A0,
+                0xFF3A3E46, 0xFFFFFFFF, 0xFF050506, 0xFF16181D, 0xFF52C79A, 0xFFE3B04B};
+        // the day side is the wallpaper on white: the card is pure white, so the ground takes the smallest tint of the
+        // wallpaper's own neutral, and the hairline is deepened until it is a line on white and not a suggestion
+        return new int[]{m[0], 0xFFFFFFFF, m[2], m[3], m[4], m[5], m[6], blend(m[7], m[5], 0.14f), 0xFFFFFFFF,
+                m[9], m[10], m[11], m[12]};
     }
     /** The theme actually drawn: system resolves to dark/light, monet keeps its own two variants. */
     static int resolve(Context ctx, int t) {
@@ -555,24 +659,93 @@ abstract class UiKit extends Activity {
         }
         return t;
     }
-    static void applyTheme(Context ctx, int t) {
-        t = resolve(ctx, t);
+    /**
+     * One theme, resolved once. Everything a screen needs to draw is decided when the theme is applied, not while it
+     * is drawing: this object is built there, handed to the screens through {@link #skin()}, and never changed after.
+     * The static fields above are its first reader; they exist so a screen that has not been moved over yet still
+     * draws the same colours, not a second copy of them.
+     */
+    static final class Skin {
+        final int theme, bg, card, cyan, mag, aur3, txt, muted, line, frost, deep, hdr, green, amber;
+        final int amberTxt, greenTxt, accTxt, acc, accSoft, accInk, onAcc, s2, ink2;
+        final int[] stCol;
+        final Metrics m;
+        final boolean light, amoled, rtl;
+        /** The two inks the widget draws with, decided here instead of inside its build: the quiet label on a card,
+         *  and the app's name on the background. Both fall back to the plain ink when the colour does not read. */
+        final int labelOnCard, titleOnBg;
+        Skin(int theme, int[] x, Metrics m, boolean light, boolean amoled, boolean rtl,
+             int amberTxt, int greenTxt, int acc, int accSoft, int accInk, int onAcc, int s2, int ink2, int[] stCol) {
+            this.theme = theme;
+            this.bg = x[0]; this.card = x[1]; this.cyan = x[2]; this.mag = x[3]; this.aur3 = x[4];
+            this.txt = x[5]; this.muted = x[6]; this.line = x[7]; this.frost = x[8]; this.deep = x[9];
+            this.hdr = x[10]; this.green = x[11]; this.amber = x[12];
+            this.m = m; this.light = light; this.amoled = amoled; this.rtl = rtl;
+            this.amberTxt = amberTxt; this.greenTxt = greenTxt; this.acc = acc; this.accSoft = accSoft;
+            // a label drawn on an accent fill has to read on it: the merged night side's accent is a light blue, and
+            // white on it measures 1.7:1, so the ink follows the accent instead of being fixed by the theme row
+            this.onAcc = contrast(onAcc, acc) >= 3.0 ? onAcc : 0xFF06100E;
+            this.accInk = accInk; this.s2 = s2; this.ink2 = ink2; this.stCol = stCol;
+            this.accTxt = readable(acc, x[0], x[5], 4.5);
+            this.labelOnCard = contrast(x[6], x[1]) >= 4.5 ? x[6] : x[5];
+            this.titleOnBg = contrast(acc, x[0]) >= 4.5 ? acc : x[5];
+        }
+    }
+
+    /** The theme on the phone, resolved. Never null after the first apply. */
+    static Skin SKIN;
+
+    static Skin skin() { return SKIN; }
+
+    /**
+     * One theme's tokens, resolved from a context and a theme id and nothing else: no static field is read or
+     * written here, so a process that has never drawn a screen - the widget - gets the same answer as the activity.
+     * The activity's applyTheme mirrors this object into the fields the screens still read; the widget keeps its
+     * own copy. One resolver, so there is no second set of rules to drift.
+     */
+    static Skin skinFor(Context ctx, int t) {
         Theme th = themeAt(t);
         int[] x = palette(ctx, t);
-        BG = x[0]; CARD = x[1]; CYAN = x[2]; MAG = x[3]; AUR3 = x[4]; TXT = x[5]; MUTED = x[6]; LINE = x[7]; FROST = x[8]; DEEP = x[9]; HDR = x[10]; GREEN = x[11]; AMBER = x[12];
-        M = th.m;
-        T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display; T_NUM = M.num;
-        LIGHT = th.light;
-        CUR = t;
-        AMOLED = th.amoled;
-        RTL = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-        ST_COL[0] = GREEN; ST_COL[1] = AMBER; ST_COL[2] = LIGHT ? 0xFFC2403F : 0xFFD9605E;
-        ST_COL[3] = MAG; ST_COL[4] = LIGHT ? 0xFF6B7280 : 0xFF9AA3B2;
+        boolean rtl = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        // ink only: a status colour drawn as a label is text, and amber on every light theme was 3.07:1 while
+        // green was 3.94:1. The fills keep the colour the theme was drawn with.
+        int amberTxt = readable(x[12], x[0], x[5], 4.5);
+        int greenTxt = readable(x[11], x[0], x[5], 4.5);
         // the settings board's own tokens, derived from the theme so nothing is hardcoded per screen
-        S2 = blend(CARD, BG, 0.55f);
-        INK2 = blend(TXT, MUTED, 0.3f);
-        if (th.acc != 0) { ACC = th.acc; ACC_SOFT = th.accSoft; ACC_INK = th.accInk; ON_ACC = th.onAcc; }
-        else { ACC = CYAN; ACC_SOFT = al(th.light ? 0x14 : 0x1C, ACC); ACC_INK = th.accInk; ON_ACC = th.onAcc; }
+        int acc = th.acc != 0 ? th.acc : x[2];
+        int accSoft = th.acc != 0 ? th.accSoft : al(th.light ? 0x14 : 0x1C, acc);
+        // skin().onAcc is deliberately left as the theme drew it: making it pass on theme 13 turns a white label into a
+        // dark one on a coloured chip, which changes the look rather than fixing the reading. That is his call.
+        // a row with no ink of its own takes the ink of the accent it was handed: on a wallpaper accent a fixed ink
+        // is a guess that fails on the first wallpaper with a pale or a deep tone
+        int accInk = readable(th.accInk == 0 ? acc : th.accInk, x[0], x[5], 4.5);
+        int s2 = blend(x[1], x[0], 0.55f);
+        int ink2 = blend(x[5], x[6], 0.3f);
+        int[] st = {x[11], x[12], th.light ? 0xFFC2403F : 0xFFD9605E, x[3],
+                th.light ? 0xFF6B7280 : 0xFF9AA3B2};
+        return new Skin(t, x, th.m, th.light, th.amoled, rtl, amberTxt, greenTxt, acc, accSoft, accInk,
+                th.onAcc, s2, ink2, st);
+    }
+
+    /**
+     * The theme on the phone, applied: the skin is built once by skinFor and handed to everything that draws. Nothing
+     * here decides a colour of its own - if a token looks wrong, it is wrong in skinFor and wrong for the widget too,
+     * which is the point. The type steps and the status colours are still mirrored here for the screens that read
+     * them by name.
+     */
+    static void applyTheme(Context ctx, int t) {
+        t = resolve(ctx, t);
+        Skin s = skinFor(ctx, t);
+        SKIN = s;
+        // the dimensions, the flags and the type steps are not colours: they stay named fields because screens and
+        // helpers read them by name, and they are set here from the same resolved skin
+        M = s.m;
+        LIGHT = s.light;
+        AMOLED = s.amoled;
+        RTL = s.rtl;
+        T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display; T_NUM = M.num;
+        CUR = t;
+        for (int i = 0; i < ST_COL.length; i++) ST_COL[i] = s.stCol[i];
     }
     /** Palette colours for the theme chooser swatches. */
     static int[] previewOf(int t) {
@@ -580,6 +753,21 @@ abstract class UiKit extends Activity {
         int[] x = th.dynamic ? (th.light ? MONET_FALLBACK[1] : MONET_FALLBACK[0]) : th.pal;
         return new int[]{x[0], x[2], x[3], x[4]};
     }
+    /**
+     * The colour it was, moved toward the theme's ink in the smallest step that reads as text on this background.
+     * A status colour used as a label is text, and amber on a light theme was 3.07:1. Mixing toward the theme's own
+     * ink keeps the hue and the theme's character instead of swapping in a hand-tuned hex. Fills never use this.
+     */
+    static int readable(int c, int bg, int ink, double min) {
+        if (contrast(c, bg) >= min) return c;
+        int out = c;
+        for (int i = 1; i <= 20; i++) {
+            out = blend(c, ink, i / 20f);
+            if (contrast(out, bg) >= min) return out;
+        }
+        return out;
+    }
+
     static int blend(int a, int b, float t) {
         return Color.rgb(Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * t), Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * t), Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * t));
     }
@@ -632,10 +820,10 @@ abstract class UiKit extends Activity {
      */
     static int legible(int c) {
         for (int i = 0; i <= 10; i++) {
-            int x = blend(c, TXT, i / 10f);
-            if (contrast(x, CARD) >= 4.5) return x;
+            int x = blend(c, skin().txt, i / 10f);
+            if (contrast(x, skin().card) >= 4.5) return x;
         }
-        return TXT;
+        return skin().txt;
     }
     static int txtOn(int c) { return LIGHT ? Color.rgb((int) (Color.red(c) * 0.55), (int) (Color.green(c) * 0.55), (int) (Color.blue(c) * 0.55)) : c; }
     static boolean lum(int c) { return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 140; }
@@ -654,6 +842,25 @@ abstract class UiKit extends Activity {
      * 26sp screen title and a 32sp display against a 10sp caption changes every screen by changing one row.
      */
     static int T_MICRO = 11, T_SMALL = 13, T_BODY = 15, T_TITLE = 18, T_DISPLAY = 24, T_NUM = 18;
+
+    /**
+     * A numeral or a single glyph inside a fixed shape. A TextView centres its line box, and the line box keeps room
+     * under the baseline for descenders a digit never uses, plus the font's own padding: the ink ends up above the
+     * middle of a circle. This centres the ink itself, measured from the paint, so it holds at any text scale.
+     */
+    static void centreInk(TextView v) {
+        v.setIncludeFontPadding(false);
+        v.setGravity(android.view.Gravity.CENTER);
+        CharSequence cs = v.getText();
+        if (cs == null || cs.length() == 0) return;
+        android.graphics.Paint p = v.getPaint();
+        android.graphics.Paint.FontMetricsInt fm = p.getFontMetricsInt();
+        android.graphics.Rect r = new android.graphics.Rect();
+        p.getTextBounds(cs.toString(), 0, cs.length(), r);
+        float box = (fm.ascent + fm.descent) / 2f;
+        float ink = (r.top + r.bottom) / 2f;
+        v.setTranslationY(box - ink);
+    }
 
     TextView tv(String t, int size, int color, boolean bold) {
         TextView v = new TextView(this);
@@ -677,10 +884,10 @@ abstract class UiKit extends Activity {
      * light themes as well.
      */
     TextView tagView(String word) {
-        TextView v = tv(word, 9, legible(ACC_INK), true);
+        TextView v = tv(word, 9, legible(skin().accInk), true);
         v.setPadding(dp(5), dp(1), dp(5), dp(2));
         GradientDrawable g = new GradientDrawable();
-        g.setColor(ACC_SOFT);
+        g.setColor(skin().accSoft);
         g.setCornerRadius(dp(4));
         v.setBackground(g);
         return v;
@@ -688,7 +895,10 @@ abstract class UiKit extends Activity {
     LinearLayout card(int stroke) {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackground(M.flat ? box(CARD, M.bordered ? LINE : 0, M.radius) : Glass.surface(M.radius, CYAN, 0.55f));
+        // the argument was ignored: the week-limit card asked for an amber edge and got the theme's own. A card that
+        // asks for a colour now gets it, and a card that asks for none keeps exactly what it had before.
+        int edge = stroke != 0 ? stroke : (M.bordered ? skin().line : 0);
+        l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
         l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(M.cardGap);
@@ -697,7 +907,7 @@ abstract class UiKit extends Activity {
     }
     /** A section label the way the sheets set one: small, spaced out, and upper case where the script has case. */
     TextView label(String t) {
-        TextView v = tv(M.flat && Loc.en ? t.toUpperCase(java.util.Locale.US) : t, T_MICRO, MUTED, true);
+        TextView v = tv(M.flat && Loc.en ? t.toUpperCase(java.util.Locale.US) : t, T_MICRO, skin().muted, true);
         // tracking on Arabic pulls the joined letters apart for no gain: it is set for the Latin script only
         if (M.flat && Loc.en) v.setLetterSpacing(0.09f);
         return v;
@@ -705,7 +915,7 @@ abstract class UiKit extends Activity {
     /** A drawn rule at the theme's own weight: the sheets use a line where 4.4.4 used a shadow. */
     View rule() {
         View v = new View(this);
-        v.setBackgroundColor(LINE);
+        v.setBackgroundColor(skin().line);
         v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(M.rule))));
         return v;
     }
@@ -716,8 +926,8 @@ abstract class UiKit extends Activity {
      * colour between them when the accent sits too close to the day's colour to read as a border.
      */
     android.graphics.drawable.Drawable todayCell(int tint, int radiusDp) {
-        int ring = CYAN;
-        boolean gap = contrast(ring, blend(CARD, tint, 0.12f)) < 3.0;
+        int ring = skin().cyan;
+        boolean gap = contrast(ring, blend(skin().card, tint, 0.12f)) < 3.0;
         GradientDrawable fill = new GradientDrawable();
         fill.setColor(al(0x1E, tint));
         fill.setCornerRadius(dp(radiusDp));
@@ -729,7 +939,7 @@ abstract class UiKit extends Activity {
         GradientDrawable sep = new GradientDrawable();
         sep.setColor(0);
         sep.setCornerRadius(dp(radiusDp));
-        sep.setStroke(Math.max(1, dp(M.rule)), CARD);
+        sep.setStroke(Math.max(1, dp(M.rule)), skin().card);
         android.graphics.drawable.LayerDrawable l =
             new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{fill, sep, line});
         l.setLayerInset(1, dp(1), dp(1), dp(1), dp(1));
@@ -742,9 +952,9 @@ abstract class UiKit extends Activity {
     android.graphics.drawable.Drawable surf(int radiusDp, int colour, float alpha) {
         if (!M.bordered) return Glass.surface(radiusDp, colour, alpha);
         GradientDrawable d = new GradientDrawable();
-        d.setColor(blend(CARD, colour, 0.12f));
+        d.setColor(blend(skin().card, colour, 0.12f));
         d.setCornerRadius(dp(radiusDp));
-        d.setStroke(Math.max(1, dp(M.rule)), LINE);
+        d.setStroke(Math.max(1, dp(M.rule)), skin().line);
         return d;
     }
     GradientDrawable tinted(int colour, int radiusDp, boolean dashed) {
@@ -793,9 +1003,9 @@ abstract class UiKit extends Activity {
     /** A label written on a tint of its own colour. The colour keeps the label when it holds on that tint; when it
      *  does not, the ink that reads on it takes over, so a label never sits at the ground's own value. */
     int readableOn(int colour) {
-        int fill = blend(CARD, colour, 0.12f);
+        int fill = blend(skin().card, colour, 0.12f);
         if (contrast(colour, fill) >= 3.0) return colour;
-        return contrast(TXT, fill) >= contrast(MUTED, fill) ? TXT : MUTED;
+        return contrast(skin().txt, fill) >= contrast(skin().muted, fill) ? skin().txt : skin().muted;
     }
     /** A radius a glass surface would use: a direction whose own corner radius is 0 draws it square instead. */
     /** A flat direction drawn at a hairline radius reads as square: its cells, chips and bars follow the corner. */
@@ -808,7 +1018,7 @@ abstract class UiKit extends Activity {
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(11), dp(6), dp(11), dp(6));
         v.setMaxLines(1);
-        v.setBackground(M.flat ? box(fill, 0, M.radiusPill) : Glass.accent(12, fill));
+        v.setBackground(Ctrl.on() ? Ctrl.pillBg(fill, true) : M.flat ? box(fill, 0, M.radiusPill) : Glass.accent(12, fill));
         return v;
     }
     static String ar(int n) { return Loc.num(n); }
@@ -842,10 +1052,10 @@ abstract class UiKit extends Activity {
             float t = Math.max(1, tg);
             float pw = (float) Math.min(1.0, planned / t) * w;
             float dw = (float) Math.min(1.0, done / t) * w;
-            if (pw > 0) { p.setColor(al(0x77, CYAN)); if (RTL) cv.drawRoundRect(w - Math.max(pw, h), 0, w, h, r, r, p); else cv.drawRoundRect(0, 0, Math.max(pw, h), h, r, r, p); }
+            if (pw > 0) { p.setColor(al(0x77, skin().cyan)); if (RTL) cv.drawRoundRect(w - Math.max(pw, h), 0, w, h, r, r, p); else cv.drawRoundRect(0, 0, Math.max(pw, h), h, r, r, p); }
             if (dw > 0) {
                 float x0 = RTL ? w - Math.max(dw, h) : 0, x1 = RTL ? w : Math.max(dw, h);
-                p.setShader(new android.graphics.LinearGradient(RTL ? x1 : x0, 0, RTL ? x0 : x1, 0, new int[]{Glass.mixWhite(GREEN, 0.3f), GREEN, CYAN}, null, android.graphics.Shader.TileMode.CLAMP));
+                p.setShader(new android.graphics.LinearGradient(RTL ? x1 : x0, 0, RTL ? x0 : x1, 0, new int[]{Glass.mixWhite(skin().green, 0.3f), skin().green, skin().cyan}, null, android.graphics.Shader.TileMode.CLAMP));
                 cv.drawRoundRect(x0, 0, x1, h, r, r, p);
                 p.setShader(null);
             }
@@ -906,6 +1116,7 @@ abstract class UiKit extends Activity {
         dlg.setView(dsv);
         dlg.content = dsv; dlg.ck = key;
         dlg.create();
+        Dlg.track(dlg);
         dlg.getWindow().setBackgroundDrawable(new ColorDrawable(0x00000000));
         final View dv = dsv;
         dv.setAlpha(0f);
@@ -933,6 +1144,26 @@ abstract class UiKit extends Activity {
                 .withEndAction(() -> { try { super.dismiss(); } catch (Exception e) {} }).start();
         }
     }
+    /**
+     * A confirmation's window: the same skin surface, radius and type as the sheets, centred instead of docked, so a
+     * confirm follows the light and dark themes like everything else the app draws.
+     */
+    AlertDialog centred(View content) {
+        final SheetDialog dlg = new SheetDialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        dlg.setView(content);
+        dlg.content = content;
+        dlg.create();
+        Dlg.track(dlg);
+        Window w = dlg.getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        w.setGravity(Gravity.CENTER);
+        // a decision darkens what is behind it: without this the box reads as a card lying on the page
+        w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        w.setDimAmount(0.55f);
+        w.setLayout(dialogWidth(0.92f), -2);
+        return dlg;
+    }
+
     AlertDialog styled(View content) {
         ScrollView dsv = new ScrollView(this);
         dsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -941,12 +1172,21 @@ abstract class UiKit extends Activity {
         dlg.setView(dsv);
         dlg.content = dsv;
         dlg.create();
+        Dlg.track(dlg);        // the lock closes what it knows about, and a sheet is a window of its own
         Window w = dlg.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(0x00000000));
         w.setGravity(Gravity.BOTTOM);
         w.setLayout(dialogWidth(0.94f), -2);
         WindowManager.LayoutParams lp = w.getAttributes();
         lp.y = dp(14);
+        // The dialog theme the sheet is built on asks the IME to stay hidden and marks the window ALT_FOCUSABLE_IM,
+        // so a field took focus and drew a cursor while the keyboard could never attach. Five sheets cleared the
+        // flags one by one after showing; the Add-hospital sheet never did, and a first-run user could not type his
+        // hospital's name at all. Cleared here, for every sheet, before the window is shown rather than after, and
+        // the IME state left to the system instead of always-hidden.
+        lp.flags &= ~(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED;
         w.setAttributes(lp);
         final View dv = dsv;
         dlg.setOnShowListener(x -> {
@@ -978,42 +1218,60 @@ abstract class UiKit extends Activity {
     /** Fully opaque, matte sheet background: nothing behind it shows through. */
     android.graphics.drawable.Drawable sheet(int radiusDp) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(CARD);
+        g.setColor(skin().card);
         g.setCornerRadius(dp(radiusDp));
-        g.setStroke(dp(1), LINE);
+        g.setStroke(dp(1), skin().line);
         return g;
     }
 
     TextView pill(String t, int color, boolean on) {
-        TextView v = tv(t, 14, Color.WHITE, true);
+        TextView v = tv(t, Ctrl.on() ? Ctrl.pillText() : 14, Color.WHITE, true);
         v.setGravity(Gravity.CENTER);
-        v.setPadding(dp(10), dp(10), dp(10), dp(10));
-        v.setMinimumHeight(dp(44));
+        if (Ctrl.on()) v.setPadding(dp(Ctrl.pillPadH()), dp(Ctrl.pillPadV()), dp(Ctrl.pillPadH()), dp(Ctrl.pillPadV()));
+        else v.setPadding(dp(10), dp(10), dp(10), dp(10));
+        v.setMinimumHeight(dp(Ctrl.on() ? Ctrl.pillHeight() : 48));   // a finger needs 48: 44 was under the platform minimum
         setPillOn(v, color, on);
         pressFx(v);
         return v;
     }
     /** Primary action button background: glossy solid colour. */
-    android.graphics.drawable.Drawable btn(int color) { return Glass.accent(16, solid(color)); }
+    android.graphics.drawable.Drawable btn(int color) { return Ctrl.on() ? Ctrl.primary(color) : Glass.accent(16, solid(color)); }
     /** The ink for a label written on btn(color): measured on the fill btn() draws, which solid() may have darkened. */
-    int btnInk(int color) { return inkOnSolid(solid(color)); }
+    int btnInk(int color) { return Ctrl.on() ? Ctrl.primaryInk(color) : inkOnSolid(solid(color)); }
+    /**
+     * The fill under a white label: darkened until white ink holds 4.5:1 on the lightest stop of the gradient btn()
+     * paints. A filled button's label is white in this app, so a fill that cannot carry white is taken down until it
+     * can, rather than the ink flipping to black and the row reading as two designs.
+     */
+    static int fillForWhite(int color) {
+        int base = solid(color);
+        int r = Color.red(base), g = Color.green(base), b = Color.blue(base);
+        for (float f = 1f; f > 0.2f; f -= 0.02f) {
+            int t = Color.rgb((int) (r * f), (int) (g * f), (int) (b * f));
+            if (contrast(Glass.mixWhite(t, 0.29f), 0xFFFFFFFF) >= 4.6) return t;
+        }
+        return base;
+    }
     /** Selected pills are solid glossy colour, unselected ones are clear glass with coloured text. */
     void setPillOn(TextView v, int color, boolean on) {
+        if (Ctrl.on()) { v.setBackground(Ctrl.pillBg(color, on)); v.setTextColor(Ctrl.pillInk(color, on)); return; }
         int fill = solid(color);
         v.setBackground(on ? Glass.accent(16, fill) : chipOff());
         v.setTextColor(on ? inkOnSolid(fill) : txtOn(color));
     }
     /** Off-state chip and switch track: a plain matte grey that stays visible on the light theme too. */
     android.graphics.drawable.Drawable chipOff() {
+        if (Ctrl.on()) return Ctrl.pillBg(skin().acc, false);
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(LIGHT ? 0xFFE4E8EE : 0xFF1B2534);
         g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), LINE);
+        g.setStroke(dp(1), skin().line);
         return g;
     }
 
     /** The track of a switch in its off state. */
     android.graphics.drawable.Drawable trackOff() {
+        if (Ctrl.on()) return Ctrl.trackBg(skin().green, false);
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(LIGHT ? 0xFFC7CEDA : 0xFF2B3748);
         g.setCornerRadius(dp(11));
@@ -1036,14 +1294,82 @@ abstract class UiKit extends Activity {
     }
     EditText field(String val, boolean num) {
         EditText e = new EditText(this);
-        e.setText(val); e.setTextColor(TXT); e.setTextSize(T_BODY);
+        e.setText(val); e.setTextColor(skin().txt); e.setTextSize(T_BODY);
         e.setTypeface(Fonts.ui(false));
         e.setMaxLines(1);
-        e.setBackground(box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, FROST), 14));
-        e.setHintTextColor(MUTED);
+        e.setBackground(Ctrl.on() ? Ctrl.fieldBg() : box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, skin().frost), 14));
+        e.setHintTextColor(skin().muted);
         e.setPadding(dp(14), dp(12), dp(14), dp(12));
-        if (num) e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        // a target can be a half shift (8.5), and TargetCount.parse already reads the Arabic decimal mark, a point
+        // and a comma: the field refused every one of them because the decimal flag was never set
+        if (num) {
+            e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            e.setFilters(new android.text.InputFilter[]{numberOnly(e)});
+            // a numeric field lays its text out on a one-million-pixel line so it can scroll, and in an Arabic build
+            // the start gravity then measures that line against the view and puts the value a million pixels to the
+            // left: the field showed its box and nothing else. Numbers are short, so the line is the field's own width
+            e.setHorizontallyScrolling(false);
+        }
+        // the keyboard comes up on the tap, not on a second one. A click listener, not a focus listener: several
+        // screens set their own focus listener to validate the value, and this must not replace it
+        e.setOnClickListener(v -> showIme(v));
         return e;
+    }
+    /**
+     * A numeric field that refuses letters however they arrive. The input type alone only shapes the keyboard: a
+     * paste, a dictation or a hardware keyboard walks straight past it and the field ends up holding words. The
+     * offending characters are dropped, the value already typed stays, and the field says why.
+     */
+    android.text.InputFilter numberOnly(final EditText e) {
+        // the last value the field really held: a replacement that leaves no digit at all puts it back, so typing a
+        // word over 17 cannot empty the field and let Save write "no target" over his 17
+        final String[] last = { e.getText() == null ? "" : e.getText().toString() };
+        return (source, start, end, dest, dstart, dend) -> {
+            StringBuilder keep = new StringBuilder();
+            boolean refused = false;
+            for (int i = start; i < end; i++) {
+                char ch = source.charAt(i);
+                // the digits in what he pasted stay: "12abc" leaves 12, it does not empty the field
+                if (Character.isDigit(ch) || ch == '.' || ch == ',' || ch == '\u066B' || ch == '\u066C') keep.append(ch);
+                else refused = true;
+            }
+            if (!refused) {
+                if (keep.length() > 0) last[0] = keep.toString();
+                return null;
+            }
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> refuse(e, Loc.s(R.string.num_only)));
+            if (keep.length() == 0 && last[0].length() > 0) return last[0];
+            if (keep.length() > 0) last[0] = keep.toString();
+            return keep.toString();
+        };
+    }
+
+    /**
+     * Refuses a value: marks the field with the reason, brings the keyboard back to it, and tells the caller not to
+     * save. Every save path uses this so a wrong entry is never written silently.
+     */
+    boolean refuse(EditText e, String why) {
+        if (e == null) return false;
+        e.setError(why);
+        e.requestFocus();
+        showIme(e);
+        return false;
+    }
+    /** Ask the IME for a field, after the window has had its say. Harmless where the keyboard is already up. */
+    void showIme(final View v) {
+        v.post(() -> {
+            try {
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(v, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            } catch (Throwable ignored) {}
+        });
+    }
+    /** A small caption above a field on a full page: the words the sheets used to carry in their own layout. */
+    TextView label(int res) {
+        TextView t = tv(Loc.s(res), T_MICRO, skin().muted, true);
+        t.setPadding(0, dp(8), 0, 0);
+        return t;
     }
     LinearLayout.LayoutParams gap() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(4); p.bottomMargin = dp(8); return p; }
     /** A settings row: label on one side, a small switch on the other. One line, aligned with the rest. */
@@ -1051,8 +1377,8 @@ abstract class UiKit extends Activity {
     LinearLayout switchRow(final String label, final boolean[] st, final Runnable onChange) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(46));
-        row.addView(tv(label, 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
+        row.setMinimumHeight(dp(48));
+        row.addView(tv(label, 14, skin().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
         final android.widget.FrameLayout track = new android.widget.FrameLayout(this);
         final View knob = new View(this);
         android.graphics.drawable.GradientDrawable kg = new android.graphics.drawable.GradientDrawable();
@@ -1063,14 +1389,16 @@ abstract class UiKit extends Activity {
         kp.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
         kp.setMargins(dp(2), 0, dp(2), 0);
         track.addView(knob, kp);
-        track.setBackground(st[0] ? Glass.accent(11, solid(GREEN)) : trackOff());
-        row.addView(track, new LinearLayout.LayoutParams(dp(40), dp(22)));
+        track.setBackground(st[0] ? (Ctrl.on() ? Ctrl.trackBg(skin().green, true) : Glass.accent(11, solid(skin().green))) : trackOff());
+        if (Ctrl.on()) kg.setColor(Ctrl.knobInk(skin().green, st[0]));
+        row.addView(track, new LinearLayout.LayoutParams(dp(Ctrl.on() ? Ctrl.trackW() : 40), dp(Ctrl.on() ? Ctrl.trackH() : 22)));
         row.setOnClickListener(v -> {
             st[0] = !st[0];
             android.widget.FrameLayout.LayoutParams q = (android.widget.FrameLayout.LayoutParams) knob.getLayoutParams();
             q.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
             knob.setLayoutParams(q);
-            track.setBackground(st[0] ? Glass.accent(11, solid(GREEN)) : trackOff());
+            track.setBackground(st[0] ? (Ctrl.on() ? Ctrl.trackBg(skin().green, true) : Glass.accent(11, solid(skin().green))) : trackOff());
+            if (Ctrl.on()) { kg.setColor(Ctrl.knobInk(skin().green, st[0])); knob.setBackground(kg); }
             if (onChange != null) onChange.run();
         });
         pressFx(row);
@@ -1081,8 +1409,8 @@ abstract class UiKit extends Activity {
     LinearLayout valueRow(String label, EditText e) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(46));
-        row.addView(tv(label, 14, TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
+        row.setMinimumHeight(dp(48));
+        row.addView(tv(label, 14, skin().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
         e.setGravity(Gravity.CENTER);
         row.addView(e, new LinearLayout.LayoutParams(dp(76), -2));
         return row;
@@ -1090,16 +1418,16 @@ abstract class UiKit extends Activity {
 
     /** A quiet line of explanation under a row. */
     TextView note(String t) {
-        TextView v = tv(t, 12, MUTED, false);
+        TextView v = tv(t, 12, skin().muted, false);
         v.setPadding(0, dp(2), 0, dp(8));
         return v;
     }
     TextView toggle(final String label, final boolean[] st) {
-        final TextView t = pill(st[0] ? "✓ " + label : label + Loc.s(R.string.s286), GREEN, st[0]);
+        final TextView t = pill(st[0] ? "✓ " + label : label + Loc.s(R.string.s286), skin().green, st[0]);
         t.setOnClickListener(v -> {
             st[0] = !st[0];
             t.setText(st[0] ? "✓ " + label : label + Loc.s(R.string.s286));
-            setPillOn(t, GREEN, st[0]);
+            setPillOn(t, skin().green, st[0]);
         });
         return t;
     }

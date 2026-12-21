@@ -12,4 +12,14 @@
   <string name="track_work_basic">"Basic / assigned"</string>
   <string name="track_work_contract">"Private / contract"</string>
   <string name="track_new_roster">"New roster"</string>
+  <string name="roster_new_sub">"Tick the hospitals this roster holds. They come with their days and their target as they are, and they are not copied."</string>
+  <string name="roster_new_none">"Or start an empty roster"</string>
+  <string name="roster_four">"A roster holds four hospitals"</string>
+  <string name="roster_target">"target %1$s"</string>
+  <string name="roster_off_prev">"Take them out of the roster they were in?"</string>
+  <string name="roster_off_yes">"Take them out"</string>
+  <string name="roster_off_no">"Leave them"</string>
+  <string name="quick_more">"Open the full sheet"</string>
+  <string name="quick_repeat">"Repeat on other days"</string>
+  <string name="quick_repeat_hint">"Tap the days that get the same shift"</string>
 </resources>

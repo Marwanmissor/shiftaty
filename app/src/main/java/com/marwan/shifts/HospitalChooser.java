@@ -18,6 +18,9 @@ import java.util.Set;
  * The rest either move to a new roster or are deleted. Nothing is written until he picks one of those.
  */
 final class HospitalChooser {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    static UiKit.Skin sk() { return UiKit.skin(); }
     private HospitalChooser() {}
 
     /** The first roster with more than MAX_PER_ROSTER hospitals, or null when every roster is within the limit. */
@@ -29,7 +32,7 @@ final class HospitalChooser {
     /** Hospitals of one roster; a track is never a place of its own, so it is not listed. */
     static List<Integer> hospitalsOf(DataLayer a, int roster) {
         List<Integer> r = new ArrayList<>();
-        for (int h : a.allHids()) if (!a.isTrack(h) && a.rosterOf(h) == roster) r.add(h);
+        for (int h : a.allHids()) if (!a.isTrack(h) && a.inRoster(h, roster)) r.add(h);
         return r;
     }
 
@@ -43,12 +46,12 @@ final class HospitalChooser {
 
         LinearLayout box = a.dialogBox();
         final AlertDialog dlg = a.styled(box);
-        box.addView(a.tv(Loc.s(R.string.chooser_title), 17, UiKit.TXT, true));
-        box.addView(a.tv(Loc.s(R.string.chooser_body), 14, UiKit.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.chooser_title), 17, sk().txt, true));
+        box.addView(a.tv(Loc.s(R.string.chooser_body), 14, sk().muted, false));
 
-        final TextView move = a.tv(Loc.s(R.string.chooser_move), 15, UiKit.ACC, true);
-        final TextView del = a.tv(Loc.s(R.string.chooser_delete), 15, UiKit.ACC, true);
-        final TextView hint = a.tv(Loc.s(R.string.chooser_pick), 13, UiKit.MUTED, false);
+        final TextView move = a.tv(Loc.s(R.string.chooser_move), 15, sk().acc, true);
+        final TextView del = a.tv(Loc.s(R.string.chooser_delete), 15, sk().acc, true);
+        final TextView hint = a.tv(Loc.s(R.string.chooser_pick), 13, sk().muted, false);
         hint.setGravity(Gravity.CENTER);
 
         final Runnable refresh = () -> {
@@ -85,7 +88,7 @@ final class HospitalChooser {
             dlg.dismiss();
             confirmDelete(a, roster, keep, counts);
         });
-        TextView later = a.tv(Loc.s(R.string.chooser_later), 15, UiKit.MUTED, false);
+        TextView later = a.tv(Loc.s(R.string.chooser_later), 15, sk().muted, false);
         later.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
         later.setOnClickListener(v -> dlg.dismiss());
         box.addView(move);
@@ -108,8 +111,8 @@ final class HospitalChooser {
         int inGroup = 0;
         for (int h : extras) {
             if (inGroup == DataLayer.MAX_PER_ROSTER) { next++; inGroup = 0; }
-            e.putInt("hr" + h, next);
-            for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) e.putInt("hr" + t, next);
+            moveOne(a, e, h, roster, next);
+            for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) moveOne(a, e, t, roster, next);
             inGroup++;
         }
         e.apply();
@@ -117,6 +120,14 @@ final class HospitalChooser {
         a.hidsC = null;
         a.render();
         Toast.makeText(a, Loc.s(R.string.chooser_moved), Toast.LENGTH_SHORT).show();
+    }
+
+    /** One record leaves this roster and joins the new one; every other roster it was in is left alone. */
+    static void moveOne(DataLayer a, SharedPreferences.Editor e, int h, int from, int to) {
+        List<Integer> rs = new ArrayList<>(a.rostersOf(h));
+        rs.remove(Integer.valueOf(from));
+        if (!rs.contains(to)) rs.add(to);
+        DataLayer.setRosters(e, h, rs);
     }
 
     static void confirmDelete(final MainActivity a, final int roster, final Set<Integer> keep, final int[] counts) {
@@ -128,7 +139,7 @@ final class HospitalChooser {
             int n = counts[h] + (a.trackOf(h) >= 0 ? counts[a.trackOf(h)] : 0);
             body.append('\n').append("• ").append(a.hospNameBase(h)).append(" — ").append(DataLayer.shiftsCount(n));
         }
-        new AlertDialog.Builder(a)
+        new Dlg.Builder(a)
                 .setTitle(Loc.s(R.string.chooser_delete_title))
                 .setMessage(body.toString())
                 .setPositiveButton(Loc.s(R.string.chooser_delete), (d, w) -> {

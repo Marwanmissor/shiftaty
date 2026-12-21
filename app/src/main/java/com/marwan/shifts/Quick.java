@@ -12,6 +12,9 @@ import java.util.List;
 
 /** Small helpers shown on the home screen: attendance chips, forecast, backup reminder, empty period, repeating pattern. */
 class Quick {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     final MainActivity a;
     final Extras ex;
     Quick(MainActivity a, Extras ex) { this.a = a; this.ex = ex; }
@@ -26,49 +29,6 @@ class Quick {
      * حضر بدري and مشي تمام are independent toggles, so both can be on; the rest replace each other.
      * إجازة and غياب sit on their own row: the shift was scheduled but not worked.
      */
-    void attendance(LinearLayout nc, final Calendar d) {
-        if (a.reqMode) return;
-        final String k = MainActivity.key(d);
-        List<int[]> l = a.shiftsOnL("d_", k);
-        int work = 0;
-        for (int[] s : l) if (!ShiftStore.off(s[0])) work++;
-        for (int[] s : l) {
-            if (ShiftStore.off(s[0])) continue;
-            final int kind = s[0], hosp = s[1], cur = s.length > 2 ? s[2] : 0;
-            if (work > 1) {
-                TextView lb = a.tv(MainActivity.KIND_NAME[kind] + " ● " + a.hospName(hosp), 11, MainActivity.MUTED, false);
-                lb.setPadding(0, a.dp(6), 0, 0);
-                nc.addView(lb);
-            }
-            // one quiet line (what is marked now); the five buttons open under it on tap
-            LinearLayout head = new LinearLayout(a);
-            head.setGravity(Gravity.CENTER_VERTICAL);
-            head.setMinimumHeight(a.dp(44));
-            head.addView(a.tv(Loc.s(R.string.att_title), 12, MainActivity.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1));
-            head.addView(a.tv(cur != 0 ? MainActivity.stText(cur) : Loc.s(R.string.att_tap), 12, cur != 0 ? MainActivity.CYAN : MainActivity.MUTED, cur != 0));
-            final TextView chev = a.tv(attOpen ? "▴" : "▾", 14, MainActivity.MUTED, true);
-            chev.setPadding(a.dp(8), 0, 0, 0);
-            head.addView(chev);
-            nc.addView(head);
-            final LinearLayout pills = new LinearLayout(a);
-            pills.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout row = new LinearLayout(a);
-            for (int q = 0; q < 3 && q < MainActivity.ST_NAME.length; q++) row.addView(statePill(d, k, kind, hosp, cur, q, 12, 40), a.weight());
-            pills.addView(row);
-            LinearLayout row2 = new LinearLayout(a);
-            for (int q = 3; q < MainActivity.ST_NAME.length; q++) row2.addView(statePill(d, k, kind, hosp, cur, q, 12, 40), a.weight());
-            pills.addView(row2);
-            pills.setVisibility(attOpen ? View.VISIBLE : View.GONE);
-            nc.addView(pills);
-            head.setOnClickListener(v -> {
-                attOpen = !attOpen;
-                pills.setVisibility(attOpen ? View.VISIBLE : View.GONE);
-                chev.setText(attOpen ? "▴" : "▾");
-            });
-            head.setContentDescription(Loc.s(R.string.att_title));
-        }
-    }
-
     TextView statePill(final Calendar d, final String k, final int kind, final int hosp, int cur, final int q, int size, int minH) {
         final int bit = ShiftStore.ST_BIT[q];
         TextView p = a.pill(MainActivity.ST_NAME[q], MainActivity.ST_COL[q], ShiftStore.has(cur, bit));
@@ -76,6 +36,23 @@ class Quick {
         p.setContentDescription(Loc.s(R.string.s217) + MainActivity.ST_NAME[q]);
         p.setOnClickListener(v -> toggleStatus(d, k, kind, hosp, bit));
         return p;
+    }
+
+    /**
+     * «في الميعاد»: the answer that clears every mark, written the same way the notification's on-time action writes
+     * it. The five answers read the same in the notification and on the screen, and they leave the same row.
+     */
+    void clearStatus(Calendar d, String k, int kind, int hosp) {
+        List<int[]> l = a.shiftsOnL("d_", k);
+        for (int i = 0; i < l.size(); i++) {
+            int[] x = l.get(i);
+            if (x[0] != kind || x[1] != hosp) continue;
+            if ((x.length > 2 ? x[2] : 0) == 0) return;   // already on time: nothing to write
+            l.set(i, new int[]{kind, hosp, 0, x.length > 3 ? x[3] : -1});
+            a.saveShifts(k, l);
+            a.render();
+            return;
+        }
     }
 
     void toggleStatus(Calendar d, String k, int kind, int hosp, int bit) {
@@ -134,14 +111,14 @@ class Quick {
         final Runnable[] redraw = new Runnable[1];
         redraw[0] = () -> {
             box.removeAllViews();
-            box.addView(a.tv(Loc.s(R.string.s231), 19, MainActivity.CYAN, true));
-            box.addView(a.tv(Loc.s(R.string.s232), 12, MainActivity.MUTED, false));
+            box.addView(a.tv(Loc.s(R.string.s231), 19, sk().cyan, true));
+            box.addView(a.tv(Loc.s(R.string.s232), 12, sk().muted, false));
             LinearLayout grid = null;
             for (int i = 0; i < len[0]; i++) {
                 if (i % 4 == 0) { grid = new LinearLayout(a); LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2); gl.topMargin = a.dp(8); box.addView(grid, gl); }
                 final int fi = i;
                 boolean skip = kinds[i] == PatternStore.SKIP;
-                int col = skip ? MainActivity.MUTED : ShiftStore.off(kinds[i]) ? MainActivity.AMBER : a.hospColor(hosps[i]);
+                int col = skip ? sk().muted : ShiftStore.off(kinds[i]) ? sk().amber : a.hospColor(hosps[i]);
                 TextView cell = a.pill(slotText(kinds[i], hosps[i]), col, !skip);
                 cell.setMinimumHeight(a.dp(56));
                 cell.setContentDescription(Loc.s(R.string.s233) + MainActivity.ar(i + 1) + Loc.s(R.string.s234) + (skip ? Loc.s(R.string.s230) : MainActivity.KIND_NAME[kinds[i]]));
@@ -158,28 +135,28 @@ class Quick {
             }
             LinearLayout lr = new LinearLayout(a);
             lr.setGravity(Gravity.CENTER_VERTICAL);
-            TextView minus = a.pill("−", MainActivity.CYAN, false), plus = a.pill("+", MainActivity.CYAN, false);
+            TextView minus = a.pill("−", sk().cyan, false), plus = a.pill("+", sk().cyan, false);
             minus.setOnClickListener(v -> { if (len[0] > 1) { len[0]--; redraw[0].run(); } });
             plus.setOnClickListener(v -> { if (len[0] < PatternStore.MAX) { len[0]++; redraw[0].run(); } });
             minus.setContentDescription(Loc.s(R.string.s235)); plus.setContentDescription(Loc.s(R.string.s236));
-            TextView ll = a.tv(Loc.s(R.string.s237) + MainActivity.ar(len[0]) + Loc.s(R.string.s109), 14, MainActivity.TXT, true);
+            TextView ll = a.tv(Loc.s(R.string.s237) + MainActivity.ar(len[0]) + Loc.s(R.string.s109), 14, sk().txt, true);
             ll.setGravity(Gravity.CENTER);
             lr.addView(minus, new LinearLayout.LayoutParams(a.dp(64), -2));
             lr.addView(ll, new LinearLayout.LayoutParams(0, -2, 1));
             lr.addView(plus, new LinearLayout.LayoutParams(a.dp(64), -2));
             box.addView(lr, top(12));
-            TextView sd = a.pill(Loc.s(R.string.s238) + ex.dlabel(start[0]), MainActivity.MAG, false);
+            TextView sd = a.pill(Loc.s(R.string.s238) + ex.dlabel(start[0]), sk().mag, false);
             sd.setOnClickListener(v -> new android.app.DatePickerDialog(a, (dp, y, m, dd) -> { start[0].set(y, m, dd); redraw[0].run(); },
                 start[0].get(Calendar.YEAR), start[0].get(Calendar.MONTH), start[0].get(Calendar.DAY_OF_MONTH)).show());
             box.addView(sd, top(10));
-            box.addView(a.tv(Loc.s(R.string.s239) + MainActivity.ar(PeriodCalc.end(ps).get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[PeriodCalc.end(ps).get(Calendar.MONTH)] + Loc.s(R.string.s240), 11, MainActivity.MUTED, false), top(6));
-            TextView go = a.tv(Loc.s(R.string.s241), 16, a.btnInk(MainActivity.CYAN), true);
-            go.setGravity(Gravity.CENTER); go.setBackground(a.btn(MainActivity.CYAN)); go.setPadding(a.dp(8), a.dp(14), a.dp(8), a.dp(14));
+            box.addView(a.tv(Loc.s(R.string.s239) + MainActivity.ar(PeriodCalc.end(ps).get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[PeriodCalc.end(ps).get(Calendar.MONTH)] + Loc.s(R.string.s240), 11, sk().muted, false), top(6));
+            TextView go = a.tv(Loc.s(R.string.s241), 16, a.btnInk(sk().cyan), true);
+            go.setGravity(Gravity.CENTER); go.setBackground(a.btn(sk().cyan)); go.setPadding(a.dp(8), a.dp(14), a.dp(8), a.dp(14));
             go.setOnClickListener(v -> { dlg.dismiss(); applyPattern(kinds, hosps, len[0], start[0]); });
             box.addView(go, top(12));
-            TextView fill = a.tv(Loc.s(R.string.smart_fill), 14, MainActivity.CYAN, true);
+            TextView fill = a.tv(Loc.s(R.string.smart_fill), 14, sk().cyan, true);
             fill.setGravity(Gravity.CENTER);
-            fill.setBackground(Glass.surface(16, MainActivity.CYAN, 0.35f));
+            fill.setBackground(Glass.surface(16, sk().cyan, 0.35f));
             fill.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
             fill.setOnClickListener(v -> { dlg.dismiss(); applyPattern(kinds, hosps, len[0], start[0], true); });
             box.addView(fill, top(8));
@@ -205,8 +182,9 @@ class Quick {
         Calendar ps = a.periodStart(), pe = a.periodEnd();
         List<String> keys = new ArrayList<>();
         List<Integer> slots = new ArrayList<>();
-        Calendar t = (Calendar) start.clone();
-        for (int i = 0; !t.after(pe); i++, t.add(Calendar.DAY_OF_MONTH, 1)) {
+        Calendar t = DataLayer.dayCursor(start);   // noon, so a DST night cannot repeat or skip a day
+        Calendar lastDay = DataLayer.dayCursor(pe);   // the last day of the period counts, its midnight does not bound it
+        for (int i = 0; !t.after(lastDay); i++, t.add(Calendar.DAY_OF_MONTH, 1)) {
             if (t.before(ps) || ex.locked(t)) continue;
             String dayKey = MainActivity.key(t);
             int slot = PatternStore.slotFor(i, len);

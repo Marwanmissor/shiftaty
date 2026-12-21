@@ -1,17 +1,23 @@
 package com.marwan.shifts;
 
+import android.content.res.Configuration;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+
 import static org.junit.Assert.*;
 
 /**
- * Following the phone again. A direction remembers the side he pinned by hand, so picking that direction in the
- * picker has to forget the side: otherwise the look comes back pinned to light or dark and there is no way back
- * to following the phone at all.
+ * A look is a family and a mode: follow the phone, or that family's day side, or its night side.
+ *
+ * The phone flipping is what the whole thing turns on. Following it must flip the look while the app is open, and
+ * following it must stay inside the family he picked rather than dropping to the app's own look. A side he chose by
+ * hand is his, and the phone flipping afterwards must not touch it - the two used to be mixed, so a stored day id rode
+ * the phone while a stored night id was pinned.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
@@ -24,42 +30,86 @@ public class ThemeFollowTest {
         return a;
     }
 
-    @Test public void pickingADirectionForgetsTheSideHePinned() {
-        MainActivity a = open();
-        int dir = 7;                       // a direction with a light and a night side
-        a.sp.edit().putInt("themeSide" + dir, 1).apply();
-        assertEquals(UiKit.PAIR_DAY[UiKit.pickIndex(dir)], UiKit.concrete(a, dir));
-        a.pickTheme(dir);
-        assertEquals("picking the direction lets it follow the phone again", -1,
-                a.sp.getInt("themeSide" + dir, -1));
+    /** The phone going to night, or back to day, without recreating anything: what the app sees on a config change. */
+    static void phoneNight(MainActivity a, boolean night) {
+        Configuration c = a.getResources().getConfiguration();
+        c.uiMode = night ? (c.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES
+                : (c.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_NO;
     }
 
-    /**
-     * The combined path Muse caught: the day/night switch writes the side and then draws the look through themeLive.
-     * Clearing the side inside themeLive erased the choice the switch had just made, so tapping light on a dark phone
-     * did nothing at all.
-     */
-    @Test public void theDayNightSwitchKeepsTheSideItJustChose() {
+    @Test public void aFreshInstallFollowsThePhone() {
         MainActivity a = open();
-        int dir = 7;
-        a.sp.edit().putInt("theme", dir).remove("themeSide" + dir).commit();
-        int light = a.familyTheme(true);          // he tapped light while the phone is dark
-        assertEquals("the switch stays on the direction's row", dir, light);
-        a.themeLive(light);                        // and the look is drawn the way the switch does it
-        assertEquals("the side he chose survives the redraw", 1, a.sp.getInt("themeSide" + dir, -1));
-        assertEquals("and the look really is the light side of that direction",
-                UiKit.PAIR_DAY[UiKit.pickIndex(dir)], UiKit.concrete(a, dir));
-        // and the colours that were actually applied are that side's, not the phone's dark ones
-        assertEquals("the drawn background is the light side's",
-                UiKit.palette(a, UiKit.PAIR_DAY[UiKit.pickIndex(dir)])[0], UiKit.BG);
+        a.sp.edit().clear().commit();
+        Selection s = Selection.of(a);
+        assertEquals("the app's own family", 0, s.family);
+        assertEquals("and the phone decides the side", Selection.FOLLOW, s.mode);
+        phoneNight(a, true);
+        assertEquals("night on the phone draws the night side", UiKit.FAMILIES[0].night, Selection.of(a).id(a));
+        phoneNight(a, false);
+        assertEquals("and day draws the day side", UiKit.FAMILIES[0].day, Selection.of(a).id(a));
     }
 
-    @Test public void theDayNightSwitchFromSystemLandsOnAVisibleLook() {
+    /** Following the phone keeps the family: a man on Ink gets Ink after dark, not the app's own look. */
+    @Test public void followingThePhoneKeepsTheFamilyHeChose() {
         MainActivity a = open();
-        a.themeLive(UiKit.THEME_SYSTEM);
-        int t = a.familyTheme(true);
-        assertNotEquals("the toggle is not a dead button on the System row", UiKit.THEME_SYSTEM, t);
-        assertEquals(UiKit.THEME_LIGHT, t);
-        assertNotEquals(UiKit.THEME_SYSTEM, a.familyTheme(false));
+        a.pickTheme(UiKit.THEME_INK);
+        Selection s = Selection.of(a);
+        assertEquals("he picked Ink's day side", Selection.familyOf(UiKit.THEME_INK), s.family);
+        assertEquals(Selection.DAY, s.mode);
+        // now he asks to follow the phone from inside Ink
+        a.themeLive(UiKit.FOLLOW_SYSTEM);
+        assertEquals("still Ink", Selection.familyOf(UiKit.THEME_INK), Selection.of(a).family);
+        assertEquals("and following", Selection.FOLLOW, Selection.of(a).mode);
+        phoneNight(a, true);
+        assertEquals("Ink after dark, not Matte", UiKit.FAMILIES[Selection.familyOf(UiKit.THEME_INK)].night,
+                Selection.of(a).id(a));
+        phoneNight(a, false);
+        assertEquals("Ink by day", UiKit.THEME_INK, Selection.of(a).id(a));
+    }
+
+    /** A side he chose by hand is his: the phone flipping afterwards must not move it. */
+    @Test public void aChosenSideSurvivesThePhoneFlipping() {
+        MainActivity a = open();
+        a.pickTheme(UiKit.THEME_INK);          // the day side of Ink, chosen by hand
+        phoneNight(a, true);
+        assertEquals("a chosen day side does not follow the phone into the dark", UiKit.THEME_INK,
+                Selection.of(a).id(a));
+        assertEquals("and the selection still says day", Selection.DAY, Selection.of(a).mode);
+        a.pickTheme(UiKit.THEME_INK_NIGHT);    // the night side of the same family, also by hand
+        phoneNight(a, false);
+        assertEquals("a chosen night side does not follow the phone into the light", UiKit.THEME_INK_NIGHT,
+                Selection.of(a).id(a));
+        assertEquals("and the selection still says night", Selection.NIGHT, Selection.of(a).mode);
+    }
+
+    /** The day/night switch moves the side of the family he is on, and never leaves it. */
+    @Test public void theDayNightSwitchStaysInTheFamily() {
+        MainActivity a = open();
+        a.pickTheme(UiKit.THEME_EMERALD);
+        int light = a.familyTheme(true), dark = a.familyTheme(false);
+        assertEquals("the light side of the same family", UiKit.THEME_EMERALD, light);
+        assertEquals("and its night side", UiKit.THEME_EMERALD_NIGHT, dark);
+        assertEquals("both in one family", Selection.familyOf(light), Selection.familyOf(dark));
+    }
+
+    /** The switch from a following look still lands on a side he can see, in the family he is on. */
+    @Test public void theDayNightSwitchFromFollowingLandsOnTheFamily() {
+        MainActivity a = open();
+        a.pickTheme(UiKit.THEME_TIMETABLE);
+        a.themeLive(UiKit.FOLLOW_SYSTEM);
+        int light = a.familyTheme(true);
+        assertEquals("a visible side, not the follow-system id", UiKit.THEME_TIMETABLE, light);
+        assertEquals("and it pins the side he asked for", Selection.DAY, Selection.of(a).mode);
+    }
+
+    /** The theme id is what gets drawn, and the picker marks the row the selection names. */
+    @Test public void thePickerMarksTheSelection() {
+        MainActivity a = open();
+        a.pickTheme(UiKit.THEME_SANDSTONE_NIGHT);
+        Selection s = Selection.of(a);
+        assertEquals(Selection.familyOf(UiKit.THEME_SANDSTONE), s.family);
+        assertEquals(Selection.NIGHT, s.mode);
+        a.themeLive(UiKit.FOLLOW_SYSTEM);
+        assertEquals("following is its own row, not a family", Selection.FOLLOW, Selection.of(a).mode);
     }
 }

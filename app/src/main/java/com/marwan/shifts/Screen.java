@@ -12,12 +12,35 @@ import java.util.Calendar;
 
 /** One tab of the app. A screen fills the scrolling column; MainActivity owns navigation, data and dialogs. */
 abstract class Screen {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     final MainActivity a;
     Screen(MainActivity a) { this.a = a; }
     /** Add this screen's views to the column. */
     abstract void build(LinearLayout root);
 
     int dp(int v) { return Glass.dp(v); }
+
+    /**
+     * No hospital at all. A fresh install starts here now, so the block says what is missing in one line and carries
+     * the one control that fixes it, the same button on Day, on Calendar and in Settings. It is never an empty card
+     * that leaves him looking for a way in.
+     */
+    View noHospitalBlock() {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(2), dp(2), dp(2), dp(2));
+        TextView t = a.tv(Loc.s(R.string.no_hosp_title), UiKit.T_TITLE, sk().txt, true);
+        t.setTypeface(Fonts.title());
+        c.addView(t);
+        TextView sub = a.tv(Loc.s(R.string.no_hosp_sub), UiKit.T_MICRO, sk().muted, false);
+        sub.setPadding(0, dp(4), 0, dp(12));
+        Loc.direction(sub);
+        c.addView(sub);
+        c.addView(a.addHospitalButton(), new LinearLayout.LayoutParams(-1, -2));
+        return c;
+    }
 
     LinearLayout.LayoutParams lp(int w, int h, int top) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
@@ -39,9 +62,9 @@ abstract class Screen {
         col.setOrientation(LinearLayout.VERTICAL);
         LinearLayout line = new LinearLayout(a);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        TextView s = a.tv(small, 12, MainActivity.MUTED, false);
+        TextView s = a.tv(small, 12, sk().muted, false);
         s.setMaxLines(1);
-        TextView t = a.tv(title, a.narrow() ? 16 : 17, MainActivity.TXT, true);
+        TextView t = a.tv(title, a.narrow() ? 16 : 17, sk().txt, true);
         t.setTypeface(Fonts.title());
         t.setMaxLines(1);
         t.setPadding(dp(7), 0, dp(7), 0);
@@ -59,15 +82,20 @@ abstract class Screen {
             p.setMargins(dp(5), 0, 0, 0);
             ctl.addView(v, p);
         }
+        // the header's own buttons keep their 34dp picture and answer a 48dp finger: the room comes from the row's
+        // padding and the gap between them, never from the glyph, so no approved screen changes by a pixel
+        Hit.fatFinger(a, ctl, 48);
         row.addView(ctl);
         return row;
     }
 
-    /** A round glass button with a drawn line icon, so no screen has to lean on a text glyph. */
+    /** A glass button with a drawn line icon, so no screen has to lean on a text glyph. */
     View iconBtnGlyph(int glyph, String desc, View.OnClickListener c) {
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
-        box.setBackground(Glass.surface(20, MainActivity.CYAN, 0.5f));
-        box.addView(new Glyphs.Icon(a, glyph, MainActivity.TXT),
+        // a 20dp corner on a 32dp button is a circle, and a circle is a capsule with the radius at half the height:
+        // in the squircle language the button takes the same corner as every other control
+        box.setBackground(Glass.surface(Ctrl.on() ? Ctrl.radius() : 20, sk().cyan, 0.5f));
+        box.addView(new Glyphs.Icon(a, glyph, sk().txt),
                 new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
         box.setContentDescription(desc);
         box.setOnClickListener(c);
@@ -76,10 +104,49 @@ abstract class Screen {
     }
 
     /** Round glass button holding one glyph. */
+    /**
+     * The same chip as iconBtn(String...), holding a glyph drawn here instead of one taken from the font. The clear
+     * button was an emoji, which came out as a shaded object between three line glyphs; this draws the same can at
+     * their stroke weight and their optical size.
+     */
+    View iconChip(View inner, String desc, View.OnClickListener c) {
+        android.widget.FrameLayout f = new android.widget.FrameLayout(a);
+        f.setBackground(Glass.surface(Ctrl.on() ? Ctrl.radius() : 23, sk().cyan, 0.5f));
+        f.setContentDescription(desc);
+        f.setOnClickListener(c);
+        a.pressFx(f);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(dp(20), dp(20));
+        lp.gravity = Gravity.CENTER;
+        f.addView(inner, lp);
+        return f;
+    }
+
+    /** A trash can in strokes: lid, handle, two walls, a floor and one rib, at the weight of the glyphs beside it. */
+    View trashGlyph() {
+        return new View(a) {
+            final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(android.graphics.Canvas cv) {
+                float w = getWidth(), h = getHeight(), cx = w / 2f;
+                float top = h * 0.34f, bot = h * 0.80f, half = w * 0.20f;
+                p.setColor(sk().txt);
+                p.setStyle(android.graphics.Paint.Style.STROKE);
+                p.setStrokeWidth(dp(2));
+                p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                p.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                cv.drawLine(cx - half * 1.30f, top, cx + half * 1.30f, top, p);
+                cv.drawLine(cx - half * 0.50f, top - h * 0.08f, cx + half * 0.50f, top - h * 0.08f, p);
+                cv.drawLine(cx - half, top + h * 0.07f, cx - half * 0.86f, bot, p);
+                cv.drawLine(cx + half, top + h * 0.07f, cx + half * 0.86f, bot, p);
+                cv.drawLine(cx - half * 0.86f, bot, cx + half * 0.86f, bot, p);
+                cv.drawLine(cx, top + h * 0.16f, cx, bot - h * 0.10f, p);
+            }
+        };
+    }
+
     TextView iconBtn(String glyph, String desc, View.OnClickListener c) {
-        TextView v = a.tv(glyph, 20, MainActivity.TXT, false);
+        TextView v = a.tv(glyph, 20, sk().txt, false);
         v.setGravity(Gravity.CENTER);
-        v.setBackground(Glass.surface(23, MainActivity.CYAN, 0.5f));
+        v.setBackground(Glass.surface(23, sk().cyan, 0.5f));
         v.setContentDescription(desc);
         v.setOnClickListener(c);
         a.pressFx(v);
@@ -94,16 +161,16 @@ abstract class Screen {
         LinearLayout band = new LinearLayout(a);
         band.setOrientation(LinearLayout.VERTICAL);
         View top = new View(a);
-        top.setBackgroundColor(MainActivity.LINE);
+        top.setBackgroundColor(sk().line);
         band.addView(top, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
-        TextView b = a.tv(Loc.s(R.string.basmala), a.narrow() ? 26 : 31, MainActivity.TXT, false);
+        TextView b = a.tv(Loc.s(R.string.basmala), a.narrow() ? 26 : 31, sk().txt, false);
         b.setTypeface(Fonts.basmala());
         b.setGravity(Gravity.CENTER);
         b.setIncludeFontPadding(false);
         b.setPadding(0, dp(a.narrow() ? 8 : 10), 0, dp(a.narrow() ? 10 : 12));
         band.addView(b, new LinearLayout.LayoutParams(-1, -2));
         View bot = new View(a);
-        bot.setBackgroundColor(MainActivity.LINE);
+        bot.setBackgroundColor(sk().line);
         band.addView(bot, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(10);
@@ -132,15 +199,15 @@ abstract class Screen {
     View periodNav(Calendar ps, Calendar pe) {
         LinearLayout nav = new LinearLayout(a);
         nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.setBackground(Glass.surface(UiKit.rr(26), MainActivity.CYAN, 0.45f));
+        nav.setBackground(Glass.surface(UiKit.rr(26), sk().cyan, 0.45f));
         nav.setPadding(dp(4), 0, dp(4), 0);
-        TextView pv = a.tv("‹", 30, MainActivity.CYAN, true), nx = a.tv("›", 30, MainActivity.CYAN, true);
+        TextView pv = a.tv("‹", 30, sk().cyan, true), nx = a.tv("›", 30, sk().cyan, true);
         for (TextView x : new TextView[]{pv, nx}) { x.setGravity(Gravity.CENTER); x.setMinimumHeight(dp(52)); x.setMinimumWidth(dp(52)); a.pressFx(x); }
         pv.setContentDescription(Loc.s(R.string.s253)); nx.setContentDescription(Loc.s(R.string.s254));
         pv.setOnClickListener(v -> { a.animNext = true; a.periodOffset--; a.render(); });
         nx.setOnClickListener(v -> { a.animNext = true; a.periodOffset++; a.render(); });
         String range = MainActivity.ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[ps.get(Calendar.MONTH)] + MainActivity.arrow() + MainActivity.ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[pe.get(Calendar.MONTH)] + " " + MainActivity.ar(pe.get(Calendar.YEAR));
-        TextView rg = a.tv(range, 16, MainActivity.TXT, true);
+        TextView rg = a.tv(range, 16, sk().txt, true);
         rg.setGravity(Gravity.CENTER);
         rg.setOnClickListener(v -> { a.animNext = true; a.periodOffset = a.reqMode ? 1 : 0; a.render(); });
         nav.addView(pv);
