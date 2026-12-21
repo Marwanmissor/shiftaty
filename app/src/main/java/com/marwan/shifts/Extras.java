@@ -756,6 +756,10 @@ class Extras {
             y += size * 1.35f + gapAfter;
         }
         void row(String[] cells, float[] w, float h, int fill, int color, boolean bold) {
+            row(cells, w, h, fill, color, bold, 9);
+        }
+        /** The same row with its own type size: a lone zero at nine points reads as a full stop. */
+        void row(String[] cells, float[] w, float h, int fill, int color, boolean bold, float size) {
             ensure(h);
             float tw = W - 2 * m, x = W - m;
             if (fill != 0) { p.setStyle(Paint.Style.FILL); p.setColor(fill); cv.drawRect(m, y, W - m, y + h, p); }
@@ -763,7 +767,7 @@ class Extras {
                 float cw = tw * w[i];
                 p.setStyle(Paint.Style.FILL); p.setFakeBoldText(bold); p.setColor(color);
                 p.setTextAlign(i == 0 ? Paint.Align.RIGHT : Paint.Align.CENTER);
-                float s = 9; p.setTextSize(s);
+                float s = size; p.setTextSize(s);
                 String t = cells[i] == null ? "" : cells[i];
                 while (p.measureText(t) > cw - 8 && s > 5) { s -= 0.5f; p.setTextSize(s); }
                 cv.drawText(t, i == 0 ? x - 5 : x - cw / 2, y + h / 2 + s * 0.35f, p);
@@ -838,10 +842,10 @@ class Extras {
             D.text(Loc.s(R.string.s168), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
             float[] q3 = {1f / 3f, 1f / 3f, 1f / 3f};
             D.row(new String[]{Loc.s(R.string.k47),Loc.s(R.string.k48),Loc.s(R.string.k49)}, q3, 20, 0xFFF3F4F6, 0xFF374151, true);
-            D.row(new String[]{MainActivity.ar(s.stc[0]), MainActivity.ar(s.stc[1]), MainActivity.ar(s.stc[2])}, q3, 22, 0, 0xFF111827, true);
+            D.row(new String[]{MainActivity.ar(s.stc[0]), MainActivity.ar(s.stc[1]), MainActivity.ar(s.stc[2])}, q3, 24, 0, 0xFF111827, true, 11);
             float[] q2 = {0.5f, 0.5f};
             D.row(new String[]{Loc.s(R.string.k51),Loc.s(R.string.k52)}, q2, 20, 0xFFF3F4F6, 0xFF374151, true);
-            D.row(new String[]{MainActivity.ar(s.stc[3]), MainActivity.ar(s.stc[4])}, q2, 22, 0, 0xFF111827, true);
+            D.row(new String[]{MainActivity.ar(s.stc[3]), MainActivity.ar(s.stc[4])}, q2, 24, 0, 0xFF111827, true, 11);
             D.y += 10;
             float[] lw = {0.28f, 0.24f, 0.14f, 0.34f};
             D.text(Loc.s(R.string.s169) + MainActivity.ar(s.lates.size()) + ")", 13, 0xFFB45309, true, Paint.Align.RIGHT, 2);
