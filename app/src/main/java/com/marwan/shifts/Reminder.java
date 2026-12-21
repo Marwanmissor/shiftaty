@@ -404,7 +404,32 @@ public class Reminder extends BroadcastReceiver {
     }
 
     /** Books the question for every shift of the next nine days, at the minute the shift starts. */
+    /**
+     * The flags that keep a shift from being asked about twice are written per shift and were never removed, so a
+     * long install collected one for every shift it ever asked about. A flag whose day is already behind him can
+     * never be consulted again, so it goes.
+     */
+    static void pruneAskFlags(Context ctx) {
+        try {
+            SharedPreferences sp = sp(ctx);
+            Calendar today = Calendar.getInstance();
+            today.add(Calendar.DAY_OF_MONTH, -1);
+            String cut = MainActivity.key(today);
+            SharedPreferences.Editor e = null;
+            for (java.util.Map.Entry<String, ?> en : sp.getAll().entrySet()) {
+                String k = en.getKey();
+                if (!k.startsWith("asked_") || k.length() < 17) continue;
+                String day = k.substring(6, 16);
+                if (day.compareTo(cut) >= 0) continue;
+                if (e == null) e = sp.edit();
+                e.remove(k);
+            }
+            if (e != null) e.apply();
+        } catch (Throwable ignored) {}
+    }
+
     static void scheduleAsk(Context ctx) {
+        pruneAskFlags(ctx);
         try {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
