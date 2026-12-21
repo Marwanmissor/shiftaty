@@ -47,6 +47,28 @@ public class ComboEndMarkerTest {
         }
     }
 
+    /** The day sheet's own time row carries the same marker: it printed «٠٨:٠٠ – ٠٨:٠٠» for X. */
+    @Test public void theDaySheetsTimeRowSaysItToo() {
+        java.util.Calendar day = (java.util.Calendar) a.periodStart().clone();
+        String k = a.key(day);
+        a.sp.edit().remove("d_" + k).remove("r_" + k).commit();
+        a.saveShifts(k, new java.util.ArrayList<int[]>());
+        List<int[]> l = a.shiftsOn(k);
+        a.putShift(k, l, 2, 0);   // X, 08:00 to 08:00 the next morning
+        a.saveShifts(k, l);
+        a.render();
+        a.dayDialog(day);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        android.app.AlertDialog dlg = null;
+        for (android.app.Dialog d : org.robolectric.shadows.ShadowDialog.getShownDialogs())
+            if (d instanceof android.app.AlertDialog) dlg = (android.app.AlertDialog) d;
+        if (dlg == null) throw new AssertionError("the day sheet did not open");
+        List<String> t = new ArrayList<>();
+        texts(dlg.getWindow().getDecorView(), t);
+        String plus = Loc.rtl ? "+" + MainActivity.ar(1) : "+1";
+        assertTrue("the sheet's time row carries the plus-one: " + t, t.toString().contains(plus));
+    }
+
     @Test public void aComboRowSaysItRunsIntoTheNextDay() {
         a.openSettings();
         a.settings.page = SettingsScreen.PAGE_ROSTER;
