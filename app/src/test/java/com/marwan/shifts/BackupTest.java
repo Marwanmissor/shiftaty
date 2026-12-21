@@ -58,7 +58,8 @@ public class BackupTest {
     /** A value that is not a day is still refused, so the wider pattern did not open the door to anything. */
     @Test public void aDayThatIsNotADayIsStillRefused() throws Exception {
         JSONObject doc = new JSONObject()
-                .put("d_2026-12-11", new JSONObject().put("t", "s").put("v", "10n1x"))
+                // "x" is the app's own leave flag now, so the junk case is a letter it never writes
+                .put("d_2026-12-11", new JSONObject().put("t", "s").put("v", "10n1z"))
                 .put("d_2026-12-12", new JSONObject().put("t", "s").put("v", "hello"))
                 .put("d_2026-12-13", new JSONObject().put("t", "s").put("v", "1004"));
         LinkedHashMap<String, String> roster = new LinkedHashMap<>();
