@@ -708,4 +708,12 @@
   <string name="num_detail_counted">"Counted"</string>
   <string name="num_detail_removed">"Left out"</string>
   <string name="num_detail_none">"Nothing"</string>
+  <string name="review_title">"End-of-month review"</string>
+  <string name="review_sub">"What is still open before the month closes"</string>
+  <string name="review_unanswered">"%1$s: %2$s shifts with no answer"</string>
+  <string name="review_no_reason">"%1$s: %2$s deductions with no reason"</string>
+  <string name="review_ok">"Nothing is open: every shift is answered and every deduction has its reason"</string>
+  <string name="review_backup">"Last backup: %1$s"</string>
+  <string name="review_no_backup">"No backup has been made yet"</string>
+  <string name="review_tile_sub">"What is still open in the month"</string>
 </resources>

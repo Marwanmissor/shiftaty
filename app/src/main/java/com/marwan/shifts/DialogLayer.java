@@ -759,6 +759,55 @@ abstract class DialogLayer extends ExportLayer {
         dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
 
+    /**
+     * The end-of-month review: what is still open before the month closes, per hospital. It lists, it does not
+     * decide - a shift nobody answered, a deduction with no reason beside it, and when the last backup was made.
+     */
+    void monthReview() {
+        final LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(R.string.review_title), 19, sk().cyan, true));
+        box.addView(tv(Loc.s(R.string.review_sub), 13, sk().muted, false));
+        Calendar c = (Calendar) periodStart().clone(), end = periodEnd();
+        int[] unanswered = new int[ShiftStore.MAX_IDS], noReason = new int[ShiftStore.MAX_IDS];
+        Calendar td = today();
+        while (!c.after(end)) {
+            if (c.after(td)) break;   // a day that has not happened yet has nothing to answer
+            String key = MainActivity.key(c);
+            for (int[] s : shiftsOn(key)) {
+                if (s.length < 2 || off(s[0])) continue;
+                int st = s.length > 2 ? s[2] : 0;
+                if (!ShiftStore.any(st)) unanswered[s[1]]++;
+                else if (ShiftStore.has(st, ShiftStore.ST_DEDUCT) && note(key, s).trim().length() == 0) noReason[s[1]]++;
+            }
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        boolean any = false;
+        for (int h : hospitals()) {
+            if (unanswered[h] == 0 && noReason[h] == 0) continue;
+            any = true;
+            if (unanswered[h] > 0)
+                box.addView(tv(Loc.f(R.string.review_unanswered, hospName(h), ar(unanswered[h])), 14, sk().txt, false));
+            if (noReason[h] > 0)
+                box.addView(tv(Loc.f(R.string.review_no_reason, hospName(h), ar(noReason[h])), 14, sk().txt, false));
+        }
+        if (!any) box.addView(tv(Loc.s(R.string.review_ok), 14, sk().green, false));
+        long last = sp.getLong("lastBackup", 0L);
+        box.addView(tv(last == 0 ? Loc.s(R.string.review_no_backup)
+                : Loc.f(R.string.review_backup, whenText(last)), 13, sk().muted, false));
+        box.addView(ex.closeBtn(new AlertDialog[]{dlg}));
+        dlg.show();
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
+    }
+
+    /** A past moment as a short line: «٢١ ديسمبر ١١:٤٠ مساءً» is more than this needs, so the day and the hour do. */
+    private String whenText(long stamp) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(stamp);
+        return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)] + " "
+                + MainActivity.ar(c.get(Calendar.HOUR_OF_DAY)) + ":" + MainActivity.ar(c.get(Calendar.MINUTE));
+    }
+
     /** One block of the number-detail sheet: its heading and its lines, or that there are none. */
     private LinearLayout part(String head, java.util.List<String> lines) {
         LinearLayout b = new LinearLayout(this);
