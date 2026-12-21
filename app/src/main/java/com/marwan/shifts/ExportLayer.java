@@ -443,11 +443,12 @@ abstract class ExportLayer extends DataLayer {
      * under the track's name, so a hospital line that summed only the hospital contradicted them and lost the shifts
      * he filed under a second track.
      */
-    double unitsAt(PeriodAgg g, int h) {
-        double s = g.hu[h];
-        for (int t : tracksOf(h)) s += g.hu[t];
-        return s;
-    }
+    /**
+     * The units a hospital holds in this period, its tracks included. It is the roster figure Attendance already
+     * works out, so it asks Attendance instead of adding the same columns a second way: two sums of the same thing
+     * drift apart the day one of them learns something the other does not.
+     */
+    double unitsAt(PeriodAgg g, int h) { return Attendance.of(this, g, h).roster; }
     String shareLine(double units, double target, boolean targetSet) {
         String line = shiftsCount(units);
         if (targetSet) line += " / " + shiftsCount(target);
