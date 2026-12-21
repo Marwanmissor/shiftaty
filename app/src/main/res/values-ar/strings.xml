@@ -348,6 +348,9 @@
   <string name="copy_prev_title">"روستر الشهر ده من الشهر اللي فات"</string>
   <string name="copy_prev_cancel">"إلغاء"</string>
   <string name="copy_prev_from">"من روستر %1$s"</string>
+  <string name="search_title">"دوّر في الروستر"</string>
+  <string name="search_hint">"اسم مستشفى، كود شيفت، أو ملاحظة"</string>
+  <string name="search_none">"مفيش حاجة بالاسم ده"</string>
   <string name="copy_prev_pick">"اختار مستشفى الأول"</string>
   <string name="copy_prev_none">"مفيش أيام مختارة"</string>
   <string name="copy_prev_count">"هينزل %1$s"</string>
