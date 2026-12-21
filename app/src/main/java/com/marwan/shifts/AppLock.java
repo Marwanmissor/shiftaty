@@ -177,6 +177,10 @@ class AppLock {
 
     /** Lifts the gate. Nothing is written: the next return to the app asks again. */
     void hide() {
+        // the flag that keeps the roster out of screenshots and the recents thumbnail belongs to the lock being up:
+        // leaving it on after he unlocks blocked every screenshot for the rest of the session, and screenshots are
+        // how he reports a problem
+        try { a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE); } catch (Throwable ignored) {}
         if (overlay == null) return;
         final View v = overlay;
         overlay = null;
