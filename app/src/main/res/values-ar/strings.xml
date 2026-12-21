@@ -704,4 +704,8 @@
   <string name="today_changed">"آخر ٧ أيام: %1$s"</string>
   <string name="leave_days">"%1$s إجازة"</string>
   <string name="tools_more">"المزيد"</string>
+  <string name="num_detail_title">"الرقم ده جاي منين"</string>
+  <string name="num_detail_counted">"اللي اتحسب"</string>
+  <string name="num_detail_removed">"اللي متشال"</string>
+  <string name="num_detail_none">"مفيش"</string>
 </resources>
