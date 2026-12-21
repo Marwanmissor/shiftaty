@@ -55,8 +55,10 @@ final class CopyPrev {
     List<Integer> hospitalsInPrev() {
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), pe = PeriodCalc.end(ps);
         java.util.Set<Integer> seen = new java.util.HashSet<>();
-        Calendar c = (Calendar) ps.clone();
-        while (!c.after(pe)) {
+        // noon, like every other walk over the roster: a midnight cursor repeats or skips a day on the night the
+        // clocks change, and the last day of the month fell out of the count
+        Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe);
+        while (!c.after(last)) {
             for (int[] x : a.shiftsOn(MainActivity.key(c))) if (!MainActivity.off(x[0])) seen.add(x[1]);
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
@@ -73,8 +75,8 @@ final class CopyPrev {
     List<Pair> pairs(java.util.Set<Integer> hosp) {
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), pe = PeriodCalc.end(ps);
         Map<Integer, List<Calendar>> byWeekday = new HashMap<>();
-        Calendar c = (Calendar) ps.clone();
-        while (!c.after(pe)) {
+        Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe);
+        while (!c.after(last)) {
             int wd = c.get(Calendar.DAY_OF_WEEK);
             List<Calendar> l = byWeekday.get(wd);
             if (l == null) byWeekday.put(wd, l = new ArrayList<>());
@@ -104,7 +106,7 @@ final class CopyPrev {
             if (best != null) rep.put(e.getKey(), latest.get(best));
         }
         List<Pair> out = new ArrayList<>();
-        Calendar t = (Calendar) a.periodStart().clone(), end = a.periodEnd();
+        Calendar t = DataLayer.dayCursor(a.periodStart()), end = DataLayer.dayCursor(a.periodEnd());
         while (!t.after(end)) {
             Calendar src = rep.get(t.get(Calendar.DAY_OF_WEEK));
             if (src != null && !a.ex.locked(t)) {
