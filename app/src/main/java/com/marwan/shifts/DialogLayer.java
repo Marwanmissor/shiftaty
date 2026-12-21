@@ -334,7 +334,12 @@ abstract class DialogLayer extends ExportLayer {
             if (prev != null) t.remove(prev);
             t.add(f, SheetFragment.TAG);
             t.commit();
-        } catch (Throwable ignored) {}
+        } catch (Throwable t) {
+            // a sheet that fails to open used to do nothing at all: he taps a day and the screen does not answer.
+            // A silent catch on a screen he is waiting for is the same as no screen
+            android.util.Log.e("shiftaty", "the sheet did not open", t);
+            try { android.widget.Toast.makeText(this, Loc.s(R.string.s307), android.widget.Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) {}
+        }
     }
 
     /** The sheet on screen, so the body can hand it what it is showing. Null when nothing is open. */
