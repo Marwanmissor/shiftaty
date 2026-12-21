@@ -506,11 +506,6 @@ abstract class ExportLayer extends DataLayer {
             if (allowedKey(e.getKey())) d.put(e.getKey(), new org.json.JSONObject().put("t", "s").put("v", e.getValue()));
         }
         o.put("app", "shifts-planner").put("v", 2).put("time", System.currentTimeMillis()).put("data", d);
-        // the team lives in its own database, which is why it was never in the backup. With the switch on it travels
-        // in the same document, so one file restores the roster and the team that was written against it.
-        if (sp.getBoolean("teamInBackup", false)) {
-            try { o.put("team", new TeamStore(ctx).dump()); } catch (Throwable ignored) {}
-        }
         return o.toString();
     }
 
@@ -634,13 +629,6 @@ abstract class ExportLayer extends DataLayer {
         if (req == AppLock.REQ_CREDENTIAL) {
             AppLock lk = ((MainActivity) this).lock;
             if (lk != null) lk.onCredentialResult(res);
-            return;
-        }
-        if (req == 80 || req == 81) {
-            if (res != RESULT_OK || data == null || data.getData() == null) return;
-            TeamScreen ts = new TeamScreen((MainActivity) this);
-            ts.open();   // sets the store and the team, which onResult needs
-            ts.onResult(req, res, data);
             return;
         }
         if (req == RosterPhoto.REQ_PICK) { RosterPhoto.onPicked((MainActivity) this, res, data); return; }
@@ -882,10 +870,6 @@ abstract class ExportLayer extends DataLayer {
             }
             // a settings write that did not land is a failed restore, not a successful one
             if (!ed.commit()) throw new java.io.IOException("settings were not written");
-            // the team, when the file carries it: after the roster and the settings, in its own transaction
-            if (d.optJSONObject("team") != null) {
-                try { new TeamStore(this).restore(d.optJSONObject("team")); } catch (Throwable ignored) {}
-            }
             // a file that brings fewer hospitals than the phone holds must not leave the missing ones behind. Their
             // names, units, prices and targets used to survive the restore, and the next hospital to take that id -
             // he adds one, he restores again - was born with a stranger's name and a price he never set. Only the

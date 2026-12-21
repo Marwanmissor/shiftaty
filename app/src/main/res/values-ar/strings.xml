@@ -598,10 +598,7 @@
     <string name="chooser_moved">اتنقلوا لروستر تاني.</string>
     <string name="track_assigned">تكليف</string>
     <string name="track_special">تعاقد</string>
-    <string name="tools_s8">الفريق</string>
     <string name="tools_s5">تصدير</string>
-    <string name="tools_team">روستر الفريق</string>
-    <string name="tools_team_sub">جدول الفريق وتوزيع الشيفتات</string>
   <string name="stat_of">"%1$s من %2$s"</string>
   <string name="roster_hosp_1">"مستشفى واحد"</string>
   <string name="roster_hosp_2">"مستشفين"</string>
