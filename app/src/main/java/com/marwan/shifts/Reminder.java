@@ -461,7 +461,10 @@ public class Reminder extends BroadcastReceiver {
                 Intent mi = new Intent(ctx, Reminder.class).setAction(ACT_MARK)
                         .putExtra("k", key).putExtra("kind", kind).putExtra("h", h).putExtra("bit", ASK_BITS[i]);
                 b.addAction(0, Loc.s(ASK_LABELS[i]),
-                        PendingIntent.getBroadcast(ctx, 3000 + kind * 10 + (h % 10) * 10 + i, mi,
+                        // kind and hospital were both multiplied by ten, so D at hospital 1 and N at hospital 0
+                        // produced the same three codes and FLAG_UPDATE_CURRENT made one answer stand for two
+                        // shifts: a tap could record on the wrong row (Claude's finding 4)
+                        PendingIntent.getBroadcast(ctx, 30000 + kind * 1000 + (h % 100) * 10 + i, mi,
                                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
             }
             sp.edit().putBoolean(flag, true).apply();

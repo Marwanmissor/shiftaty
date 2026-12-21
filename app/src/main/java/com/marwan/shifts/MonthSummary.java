@@ -30,12 +30,14 @@ final class MonthSummary {
             if (at.target.isSet()) line += " · " + DataLayer.coverageLine(at);
             out.add(line);
         }
-        // the leave and the make-up, said only when there is something to say
-        if (g.stc[4] > 0) out.add(Loc.f(R.string.sum_leave, MainActivity.ar(g.stc[4])));
-        if (g.stc[5] > 0) out.add(Loc.f(R.string.sum_absent, MainActivity.ar(g.stc[5])));
-        double owed = 0;
-        for (int h : a.hospitals()) owed += Attendance.of(a, g, h).deducted;
-        if (owed > 0) out.add(Loc.f(R.string.sum_makeup, DataLayer.shiftsCount(owed)));
+        // the leave and the absence, said only when there is something to say. The counts are indexed by
+        // ShiftStore.ST_BIT, which has five entries: leave is 3 and absence is 4. Reading 4 and 5 printed the
+        // absence count as leave and never printed the absence at all (Claude's finding 1).
+        if (g.stc[3] > 0) out.add(Loc.f(R.string.sum_leave, MainActivity.ar(g.stc[3])));
+        if (g.stc[4] > 0) out.add(Loc.f(R.string.sum_absent, MainActivity.ar(g.stc[4])));
+        // the make-up figure used to be every hospital's deduction added into one number, which is the one thing
+        // this app never does with shifts. It is out until he decides the rule: one hospital's units, or only the
+        // shortfall the other shifts would not cover (Claude's finding 2, waiting on his word).
         return out;
     }
 
