@@ -27,8 +27,17 @@ public class FirstRunAfterShotTest {
         a.render();
         SetupScreen ss = new SetupScreen(a);
         FirstRunFlowTest.hospitalStep(a, ss, "صيدناوي", "17");
+        // a plausible month, not every day painted: two days on, one day off, nights where he works them, and the
+        // rest of the month left empty - which is what a real roster looks like on the day he finishes the flow
         Calendar c = (Calendar) a.periodStart().clone(), end = a.periodEnd();
-        while (!c.after(end)) { FirstRunFlowTest.paint(a, a.key(c)); c.add(Calendar.DAY_OF_MONTH, 1); }
+        int i = 0;
+        while (!c.after(end)) {
+            // today is always a working day: the Today screen is half of what this pair has to prove
+            boolean today = a.key(c).equals(a.key(a.today()));
+            if (today || i % 3 != 2) FirstRunFlowTest.paint(a, a.key(c), i % 6 >= 3 ? 1 : 0);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+            i++;
+        }
         ss.finish();
         return a;
     }

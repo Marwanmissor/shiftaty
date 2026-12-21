@@ -12,7 +12,8 @@
   <string name="export_ready">"الملف جاهز"</string>
   <string name="export_open">"افتح"</string>
   <string name="export_share">"شارك"</string>
-  <string name="setup_target_hint">"كام شيفت في الشهر؟ مثلًا ١٧"</string>
-  <string name="setup_month_needed">"علّم شيفت واحد على الأقل في الشهر الأول: التطبيق بيفتح على الشهر ده، ومينفعش يبقى فاضي"</string>
+  <string name="setup_target_hint">"مثال: ١٧"</string>
+  <string name="setup_month_needed">"حط شيفتات الشهر الأول: التطبيق بيفتح على الشهر ده. لو مش عايز، اضغط تخطي"</string>
+  <string name="setup_skip">"تخطي"</string>
   <string name="nav_today">"اليوم"</string>
 </resources>

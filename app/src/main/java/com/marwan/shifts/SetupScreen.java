@@ -111,12 +111,22 @@ class SetupScreen extends Screen {
         next.setGravity(Gravity.CENTER);
         next.setBackground(Glass.accent(14, UiKit.solid(sk().cyan)));
         next.setPadding(dp(10), dp(14), dp(10), dp(14));
+        // an empty month does not stop the flow: it warns, and it puts the way past it beside the button. He is the
+        // one who decides to start with an empty month, and the warning is the part he must not miss
+        final boolean warns = step == 2 && daysSet()[0] == 0;
+        final TextView skip = a.tv(Loc.s(R.string.setup_skip), UiKit.T_BODY, sk().cyan, true);
+        skip.setGravity(Gravity.CENTER);
+        skip.setPadding(dp(10), dp(14), dp(10), dp(14));
+        // skipping the month goes on to the alerts step, not out of the flow: ending the first run here was the
+        // one place to set the alerts and the shift question, and it was never shown (Claude's finding 8)
+        skip.setOnClickListener(v -> go(step + 1));
+        a.pressFx(skip);
+        skip.setVisibility(warns ? View.VISIBLE : View.GONE);
+        if (warns) { f.addView(skip); showMonthNote(); }
         next.setOnClickListener(v -> {
             if (step == STEPS - 1) { finish(); return; }
             if (step == 1 && !saveHospital()) return;
-            // the flow is the whole set-up, so it does not hand him an empty month: the calendar is where the month
-            // is planned, and the last screens are only reachable once there is a month to show
-            if (step == 2 && daysSet()[0] == 0) { refuseMonth(); return; }
+            if (step == 2 && daysSet()[0] == 0) { showMonthNote(); return; }
             go(step + 1);
         });
         a.pressFx(next);
@@ -340,8 +350,8 @@ class SetupScreen extends Screen {
     /** The month note, so the refusal lands where the month is, not as a toast that comes and goes. */
     private TextView monthNote;
 
-    /** Says why the flow is not moving on: there is nothing in the month yet, and the app would open on nothing. */
-    void refuseMonth() {
+    /** The warning on the month step: there is nothing in the month yet, and the app would open on an empty one. */
+    void showMonthNote() {
         if (monthNote == null) return;
         monthNote.setText(Loc.s(R.string.setup_month_needed));
         monthNote.setVisibility(View.VISIBLE);
