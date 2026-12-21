@@ -514,8 +514,6 @@ abstract class UiKit extends Activity {
      */
     static final PickRow[] PICKS = {
             new PickRow(34, 34, 35),
-            new PickRow(0, 0, 0),
-            new PickRow(1, 1, 1),
             new PickRow(2, 2, 2),
             new PickRow(3, 3, 3),
             new PickRow(4, 4, 4),
@@ -550,17 +548,14 @@ abstract class UiKit extends Activity {
     }
 
     static final Family[] FAMILIES = {
-            new Family(1, 0),     // هادي
+            new Family(34, 35),   // أسود ومونيت: الافتراضي، ومن هنا فصاعدًا
             new Family(26, 27),   // حبر
             new Family(28, 29),   // زمردي
             new Family(30, 31),   // حجر رملي
             new Family(32, 33),   // طباعة سويسرية
             new Family(16, 17),   // توقيت
             new Family(24, 25),   // تباين عالٍ
-            new Family(4, 3),     // مونيت: the phone's wallpaper colours, kept because he asked for them
-            // the merged look: additive, last, so no stored row index moves and the default stays what it was until
-            // he picks it. Moving it to the head is one line, and it needs the row shift with it
-            new Family(34, 35)    // أسود ومونيت
+            new Family(4, 3)      // مونيت: the phone's wallpaper colours, kept because he asked for them
     };
 
     /** «اتبع نظام الموبايل», its own choice and not a family: it is the phone's answer, not a look. */
@@ -687,7 +682,10 @@ abstract class UiKit extends Activity {
             this.hdr = x[10]; this.green = x[11]; this.amber = x[12];
             this.m = m; this.light = light; this.amoled = amoled; this.rtl = rtl;
             this.amberTxt = amberTxt; this.greenTxt = greenTxt; this.acc = acc; this.accSoft = accSoft;
-            this.accInk = accInk; this.onAcc = onAcc; this.s2 = s2; this.ink2 = ink2; this.stCol = stCol;
+            // a label drawn on an accent fill has to read on it: the merged night side's accent is a light blue, and
+            // white on it measures 1.7:1, so the ink follows the accent instead of being fixed by the theme row
+            this.onAcc = contrast(onAcc, acc) >= 3.0 ? onAcc : 0xFF06100E;
+            this.accInk = accInk; this.s2 = s2; this.ink2 = ink2; this.stCol = stCol;
             this.accTxt = readable(acc, x[0], x[5], 4.5);
             this.labelOnCard = contrast(x[6], x[1]) >= 4.5 ? x[6] : x[5];
             this.titleOnBg = contrast(acc, x[0]) >= 4.5 ? acc : x[5];

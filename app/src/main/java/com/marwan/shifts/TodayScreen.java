@@ -142,7 +142,9 @@ class TodayScreen extends Screen {
             if (rings && at.hasRoster()) {
                 Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%",
                         hs.size() == 1 ? ringHint : "");
-                ring.arcColor = 0xFF3B6FD4;
+                // the arc is the app's, not the hospital's, so it takes the app's accent in the squircle language;
+                // the hardcoded blue was a third hue beside a teal sheet
+                ring.arcColor = Ctrl.LANG == Ctrl.SQUIRCLE ? sk().acc : 0xFF3B6FD4;
                 int d = hs.size() == 1 ? ringDp : Math.max(72, ringDp);
                 r.addView(ring, new LinearLayout.LayoutParams(dp(d), dp(d)));
             }

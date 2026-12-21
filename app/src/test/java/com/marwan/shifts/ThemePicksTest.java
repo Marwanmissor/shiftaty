@@ -43,5 +43,6 @@ public class ThemePicksTest {
     @Test public void looks1to5() throws Exception { render(0, 5); }
     @Test public void looks6to10() throws Exception { render(5, 10); }
     @Test public void looks11to15() throws Exception { render(10, 15); }
-    @Test public void looks16to20() throws Exception { render(15, 20); }
+    /** The last rows of the list as it stands: the picker lost the app's own old look, so the count is the list's. */
+    @Test public void theLastRows() throws Exception { render(15, UiKit.PICK.length); }
 }

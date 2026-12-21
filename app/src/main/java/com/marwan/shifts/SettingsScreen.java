@@ -785,8 +785,11 @@ class SettingsScreen {
                 }
             });
             dots[i] = dot;
-            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(22), dp(22));
-            dl.setMarginEnd(dp(6));
+            // one grid: the tile is the same height family as a chip and sits on the same 8dp rhythm
+            // ten tiles and nine gaps have to fit the sheet's own width: 24 and 6 is the largest pair that does
+            int tile = Ctrl.LANG == Ctrl.SQUIRCLE ? 24 : 22;
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(dp(tile), dp(tile));
+            dl.setMarginEnd(dp(Ctrl.LANG == Ctrl.SQUIRCLE ? 6 : 6));
             cr.addView(dot, dl);
         }
         box.addView(cr);

@@ -39,8 +39,10 @@ final class Ctrl {
     static final int OUTLINE = 3;
     /** 4: an 8dp corner, a lower height, smaller labels, and selection shown by a bar instead of a fill. */
     static final int COMPACT = 4;
+    /** 5: the one he picked, Gemini's Proposal 2, the Structured Squircle at 14dp: no capsule anywhere. */
+    static final int SQUIRCLE = 5;
 
-    static final String[] NAME = {"shipping", "solid", "tonal", "outline", "compact"};
+    static final String[] NAME = {"shipping", "solid", "tonal", "outline", "compact", "squircle"};
 
     static int LANG = SHIPPING;
 
@@ -49,11 +51,11 @@ final class Ctrl {
     // ---------- the measurements a language owns ----------
     /** The corner every control in this language uses. */
     static int radius() { return LANG == COMPACT ? 8 : 14; }
-    static int pillHeight() { return LANG == COMPACT ? 40 : 48; }
+    static int pillHeight() { return LANG == COMPACT ? 40 : LANG == SQUIRCLE ? 44 : 48; }
     static int pillPadH() { return LANG == COMPACT ? 9 : 11; }
     static int pillPadV() { return LANG == COMPACT ? 5 : 6; }
     static int pillText() { return LANG == COMPACT ? UiKit.T_SMALL : 14; }
-    static int actionHeight() { return LANG == COMPACT ? 42 : 48; }
+    static int actionHeight() { return LANG == COMPACT ? 42 : LANG == SQUIRCLE ? 44 : 48; }
     static int actionPadH() { return LANG == COMPACT ? 12 : 16; }
     static int actionPadV() { return LANG == COMPACT ? 9 : 12; }
     static int trackW() { return LANG == COMPACT ? 34 : 40; }
@@ -129,6 +131,11 @@ final class Ctrl {
                 // the theme's hairline is too pale to say «this is a control» on the light themes: an unselected chip
                 // takes the muted ink at half strength, which is still a line and not a fill
                 return selected ? box(0, radius(), 1.5f, fill) : box(0, radius(), 1, UiKit.al(0x66, UiKit.skin().muted));
+            case SQUIRCLE:
+                // Proposal 2: no capsule anywhere. The chosen chip is the accent fill, the rest are a surface fill
+                // behind a hairline, and both take the same 14dp corner as the committing action and the cards
+                return selected ? box(fill, radius())
+                        : box(UiKit.LIGHT ? 0xFFFFFFFF : 0xFF141518, radius(), 1, UiKit.skin().line);
             case COMPACT: {
                 // no pill, and the chosen one is marked by the bar under its label rather than by a fill; the cell
                 // itself stays a cell, faintly, so a row of six still reads as six controls
@@ -147,6 +154,7 @@ final class Ctrl {
             case SOLID: return selected ? UiKit.inkOnSolid(UiKit.blend(fill, UiKit.skin().card, 0.30f)) : UiKit.skin().txt;
             case TONAL: return selected ? UiKit.legible(fill) : UiKit.skin().muted;
             case OUTLINE: return selected ? fill : UiKit.skin().txt;
+            case SQUIRCLE: return selected ? UiKit.inkOnSolid(fill) : UiKit.skin().txt;
             case COMPACT: return selected ? fill : UiKit.skin().muted;
             default: return 0;
         }
@@ -159,6 +167,7 @@ final class Ctrl {
             case SOLID: return box(UiKit.skin().card, 14, 1, UiKit.skin().line);
             case TONAL: return box(UiKit.al(0x10, 0x000000), 14);
             case OUTLINE: return box(0, 14, 1.5f, UiKit.skin().line);
+            case SQUIRCLE: return box(UiKit.LIGHT ? 0xFFFFFFFF : 0xFF101114, radius(), 1, UiKit.skin().line);
             case COMPACT: return box(UiKit.skin().card, 8, 1, UiKit.skin().line);
             default: return null;
         }
@@ -188,6 +197,7 @@ final class Ctrl {
             case SOLID: return box(tint, 14, 1, UiKit.skin().line);
             case TONAL: return box(UiKit.al(UiKit.LIGHT ? 0x0C : 0x2C, 0x000000), 14);
             case OUTLINE: return box(0, 14, 1.5f, UiKit.skin().line);
+            case SQUIRCLE: return box(UiKit.LIGHT ? 0xFFFFFFFF : 0xFF101114, radius(), 1, UiKit.skin().line);
             case COMPACT: return box(tint, 8);
             default: return null;
         }
@@ -212,6 +222,21 @@ final class Ctrl {
     // ---------- the colour swatch ----------
     /** A hospital's colour: the dot itself, and how this language marks the one that is chosen. */
     static Drawable swatch(int colour, boolean selected) {
+        if (LANG == SQUIRCLE) {
+            // Proposal 2 draws the hospital's colour as a tile, not a dot: a rounded square at the control corner,
+            // and the chosen one wears a ring so the colour itself never changes
+            GradientDrawable tile = new GradientDrawable();
+            tile.setColor(colour);
+            tile.setCornerRadius(Glass.dp(10));
+            if (!selected) return tile;
+            GradientDrawable ring = new GradientDrawable();
+            ring.setColor(0);
+            ring.setCornerRadius(Glass.dp(13));
+            ring.setStroke(Math.max(1, Glass.dp(1.5f)), UiKit.skin().acc);
+            LayerDrawable l = new LayerDrawable(new Drawable[]{tile, ring});
+            l.setLayerInset(0, Glass.dp(3), Glass.dp(3), Glass.dp(3), Glass.dp(3));
+            return l;
+        }
         GradientDrawable dot = new GradientDrawable();
         dot.setShape(GradientDrawable.OVAL);
         dot.setColor(colour);
