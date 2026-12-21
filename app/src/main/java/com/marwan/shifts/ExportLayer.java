@@ -295,6 +295,49 @@ abstract class ExportLayer extends DataLayer {
         return System.currentTimeMillis() - sp.getLong("lastAuto", 0L) > 6L * 24 * 3600 * 1000;
     }
 
+    /**
+     * Keeps the last three backups in the folder he picked and deletes the older ones this app wrote there.
+     * Only names the app itself produces are candidates, so nothing else in his folder is at risk; a deletion that
+     * fails is left for the next weekly run rather than failing the backup that just succeeded.
+     */
+    static void rotate(android.content.Context ctx, android.net.Uri parent) {
+        try {
+            java.util.List<String> names = new java.util.ArrayList<String>();
+            android.net.Uri kids = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(parent,
+                    android.provider.DocumentsContract.getDocumentId(parent));
+            String[] cols = {android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID};
+            android.database.Cursor c = ctx.getContentResolver().query(kids, cols, null, null, null);
+            if (c == null) return;
+            try {
+                while (c.moveToNext()) names.add(c.getString(0));
+            } finally { c.close(); }
+            java.util.List<String> stale = BackupRotation.stale(names, BackupRotation.KEEP);
+            for (String n : stale) {
+                // the id of a stale name is looked up again here: the cursor above is already closed by the time we delete
+                android.database.Cursor d = ctx.getContentResolver().query(kids, cols,
+                        android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME + "=?", new String[] {n}, null);
+                if (d == null) continue;
+                String id;
+                try { id = d.moveToFirst() ? d.getString(1) : null; } finally { d.close(); }
+                if (id == null) continue;
+                try {
+                    android.provider.DocumentsContract.deleteDocument(ctx.getContentResolver(),
+                            android.provider.DocumentsContract.buildDocumentUriUsingTree(parent, id));
+                } catch (Exception ignored) { }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** The same three-file limit for the copies kept in the app's own export folder. */
+    static void rotateDir(java.io.File dir) {
+        java.util.List<String> names = new java.util.ArrayList<String>();
+        java.io.File[] all = dir == null ? null : dir.listFiles();
+        if (all == null) return;
+        for (java.io.File f : all) names.add(f.getName());
+        for (String n : BackupRotation.stale(names, BackupRotation.KEEP)) new java.io.File(dir, n).delete();
+    }
+
     /** Writes the backup into the folder he picked (a Drive folder works through the system picker). */
     static boolean writeAutoBackup(android.content.Context ctx, android.content.SharedPreferences sp) {
         try {
@@ -314,6 +357,7 @@ abstract class ExportLayer extends DataLayer {
                 else os.write(json.getBytes("UTF-8"));
             }
             sp.edit().putLong("lastAuto", System.currentTimeMillis()).apply();
+            rotate(ctx, parent);
             return true;
         } catch (Exception e) {
             // a weekly backup that fails is worth a line somewhere: it used to return false and leave nothing behind
@@ -338,6 +382,7 @@ abstract class ExportLayer extends DataLayer {
             i.putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName()));
             i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s92)));
+            rotateDir(dir);
             sp.edit().putLong("lastBackup", System.currentTimeMillis()).apply();
         } catch (Exception e) {
             new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
