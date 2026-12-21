@@ -716,4 +716,12 @@
   <string name="review_backup">"آخر نسخة احتياطية: %1$s"</string>
   <string name="review_no_backup">"مافيش نسخة احتياطية اتعملت لسه"</string>
   <string name="review_tile_sub">"اللي لسه مفتوح في الشهر"</string>
+  <string name="check_title">"فحص البيانات"</string>
+  <string name="check_sub">"اللي غلط في الروستر المحفوظ"</string>
+  <string name="check_orphans">"%1$s شيفت لمستشفى مش موجود في الروستر"</string>
+  <string name="check_dupes">"%1$s شيفت مكتوب مرتين في نفس اليوم"</string>
+  <string name="check_notes">"%1$s ملاحظة من غير شيفت وراها"</string>
+  <string name="check_ok">"مفيش حاجة غلط في اللي محفوظ"</string>
+  <string name="check_no_fix">"الشاشة دي بتسمّي بس: مفيش حاجة بتتغير هنا"</string>
+  <string name="check_tile_sub">"بيسمّي الغلط، ومبيصلحش حاجة"</string>
 </resources>
