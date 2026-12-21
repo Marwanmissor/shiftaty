@@ -57,6 +57,18 @@ public class FirstRunFlowTest {
         return false;
     }
 
+    static TextView find(View v, String text) {
+        if (v instanceof TextView && text.contentEquals(((TextView) v).getText())) return (TextView) v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                TextView t = find(g.getChildAt(i), text);
+                if (t != null) return t;
+            }
+        }
+        return null;
+    }
+
     /** Paints a day the way the calendar does: the app's own day key and the app's own encoder. */
     static void paint(MainActivity a, String key) { paint(a, key, 0); }
 
@@ -128,6 +140,21 @@ public class FirstRunFlowTest {
         assertTrue("the warning is on the step, in words", has(page, Loc.s(R.string.setup_month_needed)));
         LinearLayout foot = ss.footer(2);
         assertTrue("and the skip is beside the button", has(foot, Loc.s(R.string.setup_skip)));
+    }
+
+    /** The skip does not end the flow: the alerts step still comes, and that is where the shift question is set. */
+    @Test public void theSkipGoesOnToTheAlertsStep() {
+        MainActivity a = cleanInstall();
+        SetupScreen ss = new SetupScreen(a);
+        hospitalStep(a, ss, "صيدناوي", "17");
+        a.sp.edit().putInt(SetupScreen.K_STEP, 2).commit();
+        a.render();
+        LinearLayout foot = ss.footer(2);
+        TextView skip = find(foot, Loc.s(R.string.setup_skip));
+        assertTrue("the skip is there on an empty month", skip != null);
+        skip.performClick();
+        assertEquals("the flow goes on to the next step instead of ending", 3, a.sp.getInt(SetupScreen.K_STEP, -1));
+        assertTrue("and it is still running", a.sp.getBoolean(SetupScreen.K_RUNNING, false));
     }
 
     /** He may still choose an empty month: the flow finishes and leaves him in the month he chose. */
