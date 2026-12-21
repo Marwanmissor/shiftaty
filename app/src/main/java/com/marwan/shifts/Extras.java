@@ -1176,6 +1176,10 @@ class Extras {
             big.setMaxLines(1);
             r.addView(big);
             r.addView(a.tv(Loc.s(R.string.s182) + money(e[1]) + Loc.s(R.string.s160), 12, sk().muted, false));
+            // what the number is and is not: a figure with no scope reads as what he will be paid
+            TextView scope = a.tv(Loc.s(R.string.earn_scope), 11, sk().muted, false);
+            scope.setPadding(0, a.dp(4), 0, 0);
+            r.addView(scope);
             c.addView(r);
             c.setOnClickListener(v -> earningsDialog()); a.pressFx(c);
             root.addView(c);
