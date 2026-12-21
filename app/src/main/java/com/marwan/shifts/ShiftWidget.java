@@ -216,6 +216,19 @@ public class ShiftWidget extends AppWidgetProvider {
         PendingIntent pi = PendingIntent.getActivity(ctx, 1, new Intent(ctx, MainActivity.class),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         rv.setOnClickPendingIntent(R.id.w_root, pi);
+        if (AppLock.up(ctx)) {
+            // the app is behind its lock, so the widget says so instead of printing the shifts beside it
+            for (int[] ids : ROWS) {
+                rv.setViewVisibility(ids[1], View.GONE);
+                rv.setTextViewText(ids[4], "");
+                rv.setTextViewText(ids[0], "");
+                rv.setTextViewText(ids[5], "");
+            }
+            rv.setViewVisibility(R.id.w_prayer, View.GONE);
+            rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
+            rv.setTextViewText(ROWS[0][4], Loc.s(R.string.widget_locked));
+            return rv;
+        }
         if (d.dbError) {
             for (int[] ids : ROWS) { rv.setViewVisibility(ids[1], View.GONE); rv.setTextViewText(ids[4], ""); rv.setTextViewText(ids[0], ""); }
             rv.setTextViewText(ROWS[0][4], Loc.s(R.string.s257));
