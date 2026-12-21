@@ -498,12 +498,9 @@ abstract class DataLayer extends UiKit {
         double r = Math.round(units * 10) / 10.0;   // a tie goes up, as in the PDF (C-4)
         String t = Math.abs(r - Math.rint(r)) < 0.001 ? String.valueOf((long) Math.rint(r))
                 : String.format(java.util.Locale.US, "%.1f", r);
-        // a decimal figure inside an Arabic sentence is reordered by the bidi algorithm: the printed card
-        // read «١٢٫٥» as «٥٫١٢», so the figure is isolated as one left-to-right run and keeps its order
-        String out = Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
-        // only a decimal figure can be reordered: an integer is one run already, so it is left exactly as it was
-        boolean decimal = t.indexOf('.') >= 0;
-        return Loc.en || !decimal ? out : "\u2066" + out + "\u2069";
+        // one place writes a figure for him, and it is the one that isolates a decimal: the printed card read
+        // «١٢٫٥» as «٥٫١٢» before that rule existed
+        return Loc.num(t);
     }
     /** The count a plural word agrees with: a fraction takes the "many" form. */
     /**
@@ -617,10 +614,7 @@ abstract class DataLayer extends UiKit {
         return String.format(java.util.Locale.US, "%.1f", r);
     }
     /** A number in the digits of the screen's language: «٥٫٥» in Arabic, «5.5» in English. */
-    static String numLoc(double v) {
-        String t = num(v);
-        return Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
-    }
+    static String numLoc(double v) { return Loc.num(num(v)); }
     int startDay() { return sp.getInt("startday", 1); }
     static String key(int y, int m, int d) { return String.format(java.util.Locale.US, "%04d-%02d-%02d", y, m + 1, d); }
     static String key(Calendar c) { return key(c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)); }
