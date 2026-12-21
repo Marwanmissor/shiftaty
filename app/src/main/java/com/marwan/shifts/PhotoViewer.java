@@ -24,11 +24,44 @@ final class PhotoViewer {
     private PhotoViewer() {}
 
     static void show(final MainActivity a, final int hospital, final String month, final File f) {
-        final Bitmap bm = BitmapFactory.decodeFile(f.getPath());
-        if (bm == null) {
-            Toast.makeText(a, Loc.s(R.string.photo_save_failed), Toast.LENGTH_SHORT).show();
-            return;
-        }
+        // the decode runs off the main thread and at a sample size: a 12 megapixel photo is about 48 MB decoded,
+        // and doing that on the tap froze the screen and could run a small phone out of memory before the viewer
+        // ever opened
+        final int side = screenSide(a);
+        new Thread(() -> {
+            final Bitmap bm = decodeSampled(f, side);
+            a.runOnUiThread(() -> {
+                if (bm == null) { Toast.makeText(a, Loc.s(R.string.photo_save_failed), Toast.LENGTH_SHORT).show(); return; }
+                open(a, hospital, month, f, bm);
+            });
+        }, "photo-decode").start();
+    }
+
+    /** The longest side of the glass: what the photo is shown in, so nothing larger is decoded. */
+    private static int screenSide(MainActivity a) {
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        return Math.max(480, Math.max(dm.widthPixels, dm.heightPixels));
+    }
+
+    /** The file decoded to fit the glass: bounds first, then a power-of-two sample size, as the saver does. */
+    static Bitmap decodeSampled(File f, int maxSide) {
+        try {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(f.getPath(), o);
+            if (o.outWidth <= 0 || o.outHeight <= 0) return null;
+            int longest = Math.max(o.outWidth, o.outHeight), sample = 1;
+            // halve until the result fits the glass: the power-of-two sampling means the answer is at most twice
+            // the side asked for, which is the smallest a sampled decode can be without a second scale pass
+            while (longest / sample > maxSide) sample *= 2;
+            BitmapFactory.Options d = new BitmapFactory.Options();
+            d.inSampleSize = sample;
+            return BitmapFactory.decodeFile(f.getPath(), d);
+        } catch (Throwable t) { return null; }
+    }
+
+    /** The viewer itself, once the photo is in memory. */
+    private static void open(final MainActivity a, final int hospital, final String month, final File f, final Bitmap bm) {
         final Dialog d = Dlg.track(new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen));
         // a full-screen photo covers the tab bar, so hide it while open and restore it when the viewer closes
         if (a.tabBar != null) a.tabBar.setVisibility(View.GONE);
