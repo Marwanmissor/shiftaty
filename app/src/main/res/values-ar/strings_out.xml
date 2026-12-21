@@ -2,4 +2,7 @@
 <resources>
   <string name="out_leave">"إجازة"</string>
   <string name="out_absent">"غياب"</string>
+  <string name="export_roster">"الروستر"</string>
+  <string name="export_hospitals">"المستشفيات اللي هتتصدر"</string>
+  <string name="export_pick_hint">"دوس على المستشفى تشيلها أو ترجّعها"</string>
 </resources>

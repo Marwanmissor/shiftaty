@@ -2,4 +2,7 @@
 <resources>
   <string name="out_leave">"Leave"</string>
   <string name="out_absent">"Absence"</string>
+  <string name="export_roster">"Roster"</string>
+  <string name="export_hospitals">"Hospitals to export"</string>
+  <string name="export_pick_hint">"Tap a hospital to take it out or put it back"</string>
 </resources>
