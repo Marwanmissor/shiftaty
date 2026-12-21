@@ -82,9 +82,10 @@ public class ThemeTest {
         }
     }
 
-    /** The picker is twenty rows, and the night side of a direction is the system's call, not a second row. */
+    /** One row per look in the picker, the merged look included, and a row's night side rides the system. */
     @Test public void thePickerIsTwentyRowsAndNightRidesTheSystem() {
-        assertEquals("six looks plus fourteen directions", 20, UiKit.PICK.length);
+        // the twenty the picker had, plus the merged look's own row: 21
+        assertEquals("one row per look, the merged one included", 21, UiKit.PICK.length);
         assertEquals(UiKit.PICK.length, UiKit.PAIR_DAY.length);
         assertEquals(UiKit.PICK.length, UiKit.PAIR_NIGHT.length);
         for (int i = 0; i < UiKit.PICK.length; i++) {

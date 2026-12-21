@@ -550,7 +550,6 @@ abstract class UiKit extends Activity {
     }
 
     static final Family[] FAMILIES = {
-            new Family(34, 35),   // أسود ومونيت: الافتراضي
             new Family(1, 0),     // هادي
             new Family(26, 27),   // حبر
             new Family(28, 29),   // زمردي
@@ -558,7 +557,10 @@ abstract class UiKit extends Activity {
             new Family(32, 33),   // طباعة سويسرية
             new Family(16, 17),   // توقيت
             new Family(24, 25),   // تباين عالٍ
-            new Family(4, 3)      // مونيت: the phone's wallpaper colours, kept because he asked for them
+            new Family(4, 3),     // مونيت: the phone's wallpaper colours, kept because he asked for them
+            // the merged look: additive, last, so no stored row index moves and the default stays what it was until
+            // he picks it. Moving it to the head is one line, and it needs the row shift with it
+            new Family(34, 35)    // أسود ومونيت
     };
 
     /** «اتبع نظام الموبايل», its own choice and not a family: it is the phone's answer, not a look. */
