@@ -401,14 +401,22 @@ final class RosterPaint {
         float k = Math.max(0.6f, hu / 130f);
         float ks = Math.min(k, 1.5f);
         float t = Math.min(1f, Math.max(0f, (k - 1f) / 1.5f));
-        float yName = y0 + lerp(16 * k, hu * 0.11f, t) * u;
-        float yBig = y0 + lerp(44 * k, hu * 0.34f, t) * u;
-        float yCov = y0 + lerp(62 * k, hu * 0.50f, t) * u;
-        float yRule = y0 + lerp(74 * k, hu * 0.74f, t) * u;
-        float yAtt = y0 + lerp(92 * k, hu * 0.90f, t) * u;
+        // a full-height row is not the short card with its lines spread thin: the number becomes the card's hero, the
+        // name is sized with it, and the divider and the attended line stay at the bottom with real padding under them
+        float yName = y0 + lerp(16 * k, hu * 0.10f, t) * u;
+        float yBig = y0 + lerp(44 * k, hu * 0.46f, t) * u;
+        float yCov = y0 + lerp(62 * k, hu * 0.72f, t) * u;
+        float yRule = y0 + lerp(74 * k, hu * 0.80f, t) * u;
+        float yAtt = y0 + lerp(92 * k, hu * 0.91f, t) * u;
+        float nameSize = lerp(12 * u * ks, hu * 0.055f * u, t);
+        // the number is the hero of a tall row, and the card's own width is its only ceiling: the drawing shrinks it
+        // to fit, so a long pair like «١٠ من ١٧» still lands inside the card
+        float bigSize = lerp(24 * u * ks, Math.min(cw * 0.52f, hu * 0.20f * u), t);
+        float covSize = lerp(9.5f * u * ks, hu * 0.035f * u, t);
+        float attSize = lerp(10.5f * u * ks, hu * 0.040f * u, t);
         p.setTextAlign(Paint.Align.CENTER);
         p.setFakeBoldText(true); p.setColor(0xFF374151);
-        if (c.type == null) text(cv, p, c.name, cx, yName, cw, 12 * u * ks);
+        if (c.type == null) text(cv, p, c.name, cx, yName, cw, nameSize);
         else nameWithTag(cv, p, c, cx, yName, cw, u * ks);
         // roster against the target as one big figure, in the app's own «من»: a bare slash between Arabic-Indic
         // digits is laid out either way round, so the card could read target-over-roster. With no target there is
@@ -416,13 +424,13 @@ final class RosterPaint {
         String big = at.target.isSet() ? Loc.f(R.string.stat_of, DataLayer.unitNum(at.roster), DataLayer.unitNum(at.target.value()))
                 : at.roster > 0 ? DataLayer.unitNum(at.roster) : "—";
         p.setColor(0xFF111827);
-        text(cv, p, big, cx, yBig, cw, 24 * u * ks);
+        text(cv, p, big, cx, yBig, cw, bigSize);
         p.setFakeBoldText(false);
         // the coverage line carries its own sign and words, so it never relies on colour alone
         p.setColor(!at.target.isSet() ? 0xFF6B7280 : at.coverage() >= 0 ? 0xFF2F6B47 : 0xFFA3262A);
         // one line for a hospital with nothing in the roster: the attended-of-total line below the divider says it
         String cov = DataLayer.coverageLineOnPage(at);
-        if (cov != null) text(cv, p, cov, cx, yCov, cw, 9.5f * u * ks);
+        if (cov != null) text(cv, p, cov, cx, yCov, cw, covSize);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.8f * u); p.setColor(0xFF9CA3AF);
         p.setPathEffect(new DashPathEffect(new float[]{4 * u, 3 * u}, 0));
         cv.drawLine(x0 + 10 * u, yRule, x1 - 10 * u, yRule, p);
@@ -430,7 +438,7 @@ final class RosterPaint {
         p.setStyle(Paint.Style.FILL);
         if (!wishes) {
             p.setFakeBoldText(true); p.setColor(0xFF111827);
-            text(cv, p, DataLayer.attendedLineOnPage(at), cx, yAtt, cw, 10.5f * u * ks);
+            text(cv, p, DataLayer.attendedLineOnPage(at), cx, yAtt, cw, attSize);
         }
     }
 
