@@ -615,7 +615,8 @@
   <string name="earn_line">"%1$s — تعاقد: %2$s × %3$s = %4$s%5$s"</string>
   <string name="earn_none_paid">"مفيش مستشفى على أجر بالشيفت، فمفيش مبلغ يتقدر."</string>
   <string name="earn_gov_out">"%1$s: تكليف، مرتب شهري، مش داخل في الحساب."</string>
-  <string name="earn_rule">"الحساب: شيفتات كل مستشفى تعاقد × سعر شيفته."</string>
+  <string name="earn_rule">"الحساب: شيفتات كل مستشفى تعاقد × سعر شيفته. الإجازة والغياب مش بيضيفوا حاجة، والمستشفيات اللي بمرتب شهري برّه الحساب، والرقم قبل أي خصم."</string>
+  <string name="earn_scope">"شيفتات التعاقد بس، وقبل أي خصم. الإجازة والغياب مش بيضيفوا حاجة."</string>
     <string name="htype_salary_note">"مرتّبه شهري، فمفيش سعر شيفت ليه ومش داخل في التقدير."</string>
 <string name="htype_row">"طريقة الأجر"</string>
   <string name="htype_gov">"تكليف (مرتب شهري)"</string>
