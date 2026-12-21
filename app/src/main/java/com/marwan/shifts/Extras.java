@@ -292,6 +292,25 @@ class Extras {
 
     // ---------- compare requests vs actual ----------
     String labelOf(int[] x) { return a.shiftLabel(x); }
+    /**
+     * Which of a day's wishes its actual shifts answer, one actual shift per wish: the match used to be a flag that
+     * was never consumed, so two identical wishes on one date were both counted as met by a single worked shift and
+     * the comparison could say 100% for a wish he never got.
+     */
+    static boolean[] wishMatches(List<int[]> wishes, List<int[]> actual) {
+        boolean[] out = new boolean[wishes.size()];
+        boolean[] used = new boolean[actual.size()];
+        for (int w = 0; w < wishes.size(); w++) {
+            int[] r = wishes.get(w);
+            for (int i = 0; i < actual.size(); i++) {
+                if (used[i]) continue;
+                int[] x = actual.get(i);
+                if (x[0] == r[0] && (MainActivity.off(r[0]) || x[1] == r[1])) { used[i] = true; out[w] = true; break; }
+            }
+        }
+        return out;
+    }
+
     void compareDialog() {
         Calendar ps = a.periodStart(), pe = a.periodEnd();
         LinearLayout box = a.dialogBox();
@@ -304,10 +323,11 @@ class Extras {
             String k = MainActivity.key(c);
             List<int[]> rl = a.shiftsOnL("r_", k), al = a.shiftsOnL("d_", k);
             if (!al.isEmpty()) anyActual = true;
+            boolean[] answered = wishMatches(rl, al);
+            int wi = 0;
             for (int[] r : rl) {
                 req++;
-                boolean m = false;
-                for (int[] x : al) if (x[0] == r[0] && (MainActivity.off(r[0]) || x[1] == r[1])) m = true;
+                boolean m = answered[wi++];
                 StringBuilder ab = new StringBuilder();
                 for (int[] x : al) { if (ab.length() > 0) ab.append(" + "); ab.append(labelOf(x)); }
                 if (m) ok++;
