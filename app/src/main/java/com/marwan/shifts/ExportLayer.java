@@ -118,13 +118,62 @@ abstract class ExportLayer extends DataLayer {
     private static String clock(String name, int from, int to) {
         return name + " " + "\u202A" + ShiftWidget.clockMin(from) + "–" + ShiftWidget.clockMin(to) + "\u202C";
     }
+    /** The roster this export is about: the one he came from, and the switcher can change it from inside. */
+    int expRoster = -1;
+    /** The hospitals of that roster that print. All of them until he takes one out. */
+    final java.util.Set<Integer> expPick = new java.util.HashSet<>();
+
     void exportDialog() {
-        LinearLayout box = dialogBox();
+        if (expRoster < 0) { expRoster = activeRoster(); resetPick(); }
+        final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
+        buildExport(box, dlg);
+        dlg.show();
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
+    }
+
+    /** The hospitals of the roster on screen, all ticked: the export starts as the whole roster, as it always was. */
+    void resetPick() {
+        expPick.clear();
+        for (int h : allHids()) if (!isTrack(h) && inRoster(h, expRoster)) expPick.add(h);
+    }
+
+    /** The export sheet, drawn again on every tap so the ticks and the roster are what he sees. */
+    void buildExport(final LinearLayout box, final AlertDialog dlg) {
+        box.removeAllViews();
         box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, sk().cyan, true));
         box.addView(tv(Loc.s(com.marwan.shifts.R.string.s81), 12, sk().muted, false));
         // white on every one of the three: the green fill was light enough that the ink flipped to black, which put one
         // dark label between two white ones. The fills are taken down until white holds on all three.
+        // the roster he is on, by name, and the hospitals of it under it: the switcher sits here so a roster can be
+        // changed without leaving the sheet, and the ticks decide what prints
+        LinearLayout rr = new LinearLayout(this);
+        rr.setGravity(Gravity.CENTER_VERTICAL);
+        rr.setPadding(0, dp(12), 0, 0);
+        TextView rl = tv(Loc.s(com.marwan.shifts.R.string.export_roster), T_MICRO, sk().muted, true);
+        rr.addView(rl, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView rv = tv(rosterName(expRoster) + "  \u25BE", 15, sk().acc, true);
+        rv.setPadding(dp(10), dp(8), dp(4), dp(8));
+        rv.setOnClickListener(v -> rosterPick(dlg));
+        rr.addView(rv);
+        box.addView(rr);
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.export_hospitals), T_MICRO, sk().muted, true));
+        for (final int h : allHids()) {
+            if (isTrack(h) || !inRoster(h, expRoster)) continue;
+            final TextView row = tv("", 15, sk().txt, false);
+            row.setPadding(dp(4), dp(10), dp(4), dp(10));
+            final Runnable paint = () -> {
+                boolean on = expPick.contains(Integer.valueOf(h));
+                row.setText((on ? "\u25CF " : "\u25CB ") + hospName(h));
+                row.setTextColor(on ? sk().acc : sk().txt);
+            };
+            row.setOnClickListener(v -> { if (!expPick.remove(Integer.valueOf(h))) expPick.add(Integer.valueOf(h)); paint.run(); });
+            paint.run();
+            box.addView(row);
+        }
+        TextView hint = tv(Loc.s(com.marwan.shifts.R.string.export_pick_hint), T_MICRO, sk().muted, false);
+        hint.setPadding(0, dp(2), 0, dp(2));
+        box.addView(hint);
         final int fA = fillForWhite(sk().cyan), fB = fillForWhite(sk().mag), fC = fillForWhite(sk().green);
         TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 17, 0xFFFFFFFF, true);
         a.setGravity(Gravity.CENTER); a.setBackground(Glass.accent(16, fA)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
@@ -141,8 +190,32 @@ abstract class ExportLayer extends DataLayer {
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = dp(8);
         c.setOnClickListener(v -> { dlg.dismiss(); shareRoster(); });
         box.addView(c, cl);
-        dlg.show();
-        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
+    }
+
+    /** The roster list, opened from the export sheet: choosing one redraws the sheet on that roster, all ticked. */
+    void rosterPick(final AlertDialog sheet) {
+        final LinearLayout box = dialogBox();
+        final AlertDialog pick = styled(box);
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.roster_pick), 17, sk().txt, true));
+        for (final int r : rosters()) {
+            TextView row = tv((r == expRoster ? "\u25CF " : "\u25CB ") + rosterName(r), 15,
+                    r == expRoster ? sk().acc : sk().txt, r == expRoster);
+            row.setPadding(dp(4), dp(12), dp(4), dp(12));
+            row.setOnClickListener(v -> {
+                expRoster = r;
+                resetPick();
+                pick.dismiss();
+                final LinearLayout again = dialogBox();
+                final AlertDialog next = styled(again);
+                buildExport(again, next);
+                next.show();
+                next.getWindow().setLayout(dialogWidth(0.92f), -2);
+                sheet.dismiss();
+            });
+            box.addView(row);
+        }
+        pick.show();
+        pick.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void doExport(final boolean pdf) {
         java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();
