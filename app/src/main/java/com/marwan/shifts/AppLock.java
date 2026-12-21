@@ -70,8 +70,25 @@ class AppLock {
         if (overlay != null || asking) return;
         if (!enabled(a.sp)) return;
         if (!canAuthenticate()) { turnOff(); return; }   // never lock him out of his own roster
+        // the roster must not be in the recents thumbnail or in a screenshot while the lock is up: the cover is on
+        // the screen, and the picture the system keeps of the screen has to agree with it (reviewer item 3)
+        try {
+            a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        } catch (Throwable ignored) {
+        }
         buildGate();
         ask();
+    }
+
+    /**
+     * True while the lock covers the app: he turned it on and this phone can prove who he is. The widget asks the
+     * same question, so a locked app never has its roster printed on the home screen beside it.
+     */
+    static boolean up(Context c) {
+        if (c == null) return false;
+        // the stored flag alone: a phone that cannot ask who he is has the lock turned off the first time the app
+        // opens, and until then the widget is the side that stays quiet rather than the side that shows the roster
+        return c.getSharedPreferences("shifts", Context.MODE_PRIVATE).getBoolean(ON, false);
     }
 
     /** The full-window cover: the app behind it cannot be seen or touched until the phone says who he is. */

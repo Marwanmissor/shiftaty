@@ -2,5 +2,6 @@
 <resources>
   <string name="widget_today">"النهاردة"</string>
   <string name="widget_off">"أوف"</string>
+  <string name="widget_locked">"مقفول · افتح شيفتاتي"</string>
   <string name="widget_none">"مفيش شيفت جاي"</string>
 </resources>
