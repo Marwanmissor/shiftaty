@@ -35,12 +35,17 @@ final class RosterDb extends SQLiteOpenHelper {
     static synchronized void reset() {
         if (inst != null) { try { inst.close(); } catch (Exception ignored) {} }
         inst = null; migrationError = null;
-        // Under test the roster file outlives the JVM, and a test that reads another test's rows passes by luck
-        // instead of by proof: it was a status sheet opening on a «خصم» the previous class left behind. A build on
-        // a phone never takes this path, and the app's own recovery (Try again) must keep his data, so the file is
-        // deleted only when the test framework is on the classpath.
-        if (lastCtx != null && underTest()) {
-            try { lastCtx.deleteDatabase(NAME); } catch (Throwable ignored) {}
+    }
+
+    /**
+     * The same close, and the file with it. Tests that must start from an empty roster call this instead of reset():
+     * reset() keeps the file because the app's own recovery («Try again» after a corrupt file) relies on that, and
+     * because a test that simulates a restart has to find its database still there.
+     */
+    static synchronized void wipeForTest(Context c) {
+        reset();
+        if (c != null) {
+            try { c.deleteDatabase(NAME); } catch (Throwable ignored) {}
         }
     }
 

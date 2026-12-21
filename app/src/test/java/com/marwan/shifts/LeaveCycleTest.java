@@ -105,7 +105,9 @@ public class LeaveCycleTest {
     @Test public void theDayRowMarksAShiftThatEndsTomorrow() {
         MainActivity a = app();
         TodayScreen ts = new TodayScreen(a);
-        assertTrue("an X back to its own start is marked", texts(ts.clockRow(new int[]{2, 0, 0, 0})).contains("+1"));
-        assertFalse("a day shift is not", texts(ts.clockRow(new int[]{0, 0, 0, 0})).contains("+1"));
+        // the marker is in the reader's own numerals: a Latin 1 in an Arabic line was the breach he named
+        String plus = "+" + MainActivity.ar(1);
+        assertTrue("an X back to its own start is marked", texts(ts.clockRow(new int[]{2, 0, 0, 0})).contains(plus));
+        assertFalse("a day shift is not", texts(ts.clockRow(new int[]{0, 0, 0, 0})).contains(plus));
     }
 }
