@@ -12,9 +12,10 @@ import static org.junit.Assert.assertTrue;
  */
 public class ThemeFamiliesTest {
 
-    @Test public void eightFamiliesGiveSixteenChoices() {
-        assertEquals("eight designs", 8, UiKit.FAMILIES.length);
-        assertEquals("each with a day and a night", 16, UiKit.CHOICES.length);
+    @Test public void everyFamilyGivesTwoChoices() {
+        // the eight he approved, plus the merged look, which is additive and sits last so no stored row moves
+        assertEquals("nine designs", 9, UiKit.FAMILIES.length);
+        assertEquals("each with a day and a night", 18, UiKit.CHOICES.length);
         for (int i = 0; i < UiKit.FAMILIES.length; i++) {
             UiKit.Family f = UiKit.FAMILIES[i];
             assertEquals("row " + i + " opens on its day side", f.day, UiKit.CHOICES[i * 2]);

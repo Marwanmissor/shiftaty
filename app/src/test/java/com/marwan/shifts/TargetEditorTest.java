@@ -58,7 +58,7 @@ public class TargetEditorTest {
         assertEquals("the sheet opens on the seventeen his 204 hours always showed", 17.0,
                 Extras.parseNum(a.targetShiftsField.getText().toString()), 0.001);
 
-        TextView p24 = label(a, MainActivity.ar(24) + Loc.s(R.string.target_unit_h));
+        TextView p24 = label(a, MainActivity.ar(24) + " " + Loc.s(R.string.target_unit_h));
         assertNotNull("the twenty four pill is on the sheet", p24);
         p24.performClick();
         idle();
