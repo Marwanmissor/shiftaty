@@ -771,8 +771,11 @@ class Extras {
         void ensure(float h) { if (y + h > H - m - 6) page(); }
         void text(String t, float size, int color, boolean bold, Paint.Align al, float gapAfter) {
             ensure(size * 1.4f);
-            p.setStyle(Paint.Style.FILL); p.setFakeBoldText(bold); p.setColor(color); p.setTextAlign(al);
-            float x = al == Paint.Align.CENTER ? W / 2 : al == Paint.Align.RIGHT ? W - m : m;
+            // the page reads in the app's own direction: every heading used to be right-aligned, so an English
+            // report came out right to left with its columns mirrored
+            Paint.Align dir = !Loc.rtl && al == Paint.Align.RIGHT ? Paint.Align.LEFT : !Loc.rtl && al == Paint.Align.LEFT ? Paint.Align.RIGHT : al;
+            p.setStyle(Paint.Style.FILL); p.setFakeBoldText(bold); p.setColor(color); p.setTextAlign(dir);
+            float x = dir == Paint.Align.CENTER ? W / 2 : dir == Paint.Align.RIGHT ? W - m : m;
             float s = size; p.setTextSize(s);
             while (p.measureText(t) > W - 2 * m && s > 5) { s -= 0.5f; p.setTextSize(s); }
             cv.drawText(t, x, y + size, p);
@@ -784,17 +787,19 @@ class Extras {
         /** The same row with its own type size: a lone zero at nine points reads as a full stop. */
         void row(String[] cells, float[] w, float h, int fill, int color, boolean bold, float size) {
             ensure(h);
-            float tw = W - 2 * m, x = W - m;
+            // the first column sits on the reading edge and the rest follow it, in either language
+            float tw = W - 2 * m, x = Loc.rtl ? W - m : m;
             if (fill != 0) { p.setStyle(Paint.Style.FILL); p.setColor(fill); cv.drawRect(m, y, W - m, y + h, p); }
             for (int i = 0; i < cells.length; i++) {
                 float cw = tw * w[i];
                 p.setStyle(Paint.Style.FILL); p.setFakeBoldText(bold); p.setColor(color);
-                p.setTextAlign(i == 0 ? Paint.Align.RIGHT : Paint.Align.CENTER);
+                p.setTextAlign(i == 0 ? (Loc.rtl ? Paint.Align.RIGHT : Paint.Align.LEFT) : Paint.Align.CENTER);
                 float s = size; p.setTextSize(s);
                 String t = cells[i] == null ? "" : cells[i];
                 while (p.measureText(t) > cw - 8 && s > 5) { s -= 0.5f; p.setTextSize(s); }
-                cv.drawText(t, i == 0 ? x - 5 : x - cw / 2, y + h / 2 + s * 0.35f, p);
-                x -= cw;
+                float cx = i == 0 ? (Loc.rtl ? x - 5 : x + 5) : (Loc.rtl ? x - cw / 2 : x + cw / 2);
+                cv.drawText(t, cx, y + h / 2 + s * 0.35f, p);
+                x += Loc.rtl ? -cw : cw;
             }
             p.setColor(0xFFE5E7EB); p.setStyle(Paint.Style.FILL); cv.drawRect(m, y + h - 0.6f, W - m, y + h, p);
             y += h;
@@ -811,7 +816,10 @@ class Extras {
             Calendar ps = a.periodStart();
             String title =Loc.f(R.string.k33, MainActivity.MONTHS[ps.get(Calendar.MONTH)], MainActivity.ar(ps.get(Calendar.YEAR)));
             D.text(title, 22, 0xFF101828, true, Paint.Align.CENTER, 2);
-            D.text(periodLabel().replace(MainActivity.arrow(), Loc.s(R.string.s166)).replace("→", Loc.s(R.string.s166)), 10, 0xFF6B7280, false, Paint.Align.CENTER, 8);
+            // the word between the two dates needs its spaces: the arrow carries them and the word does not, so the
+            // English page read «1 Decemberto31 December 2026»
+            String between = " " + Loc.s(R.string.s166) + " ";
+            D.text(periodLabel().replace(MainActivity.arrow(), between).replace("→", between), 10, 0xFF6B7280, false, Paint.Align.CENTER, 8);
             float bw = 300f / Math.max(1, a.hids().size());
             for (int i = 0; i < a.hids().size(); i++) { D.p.setColor(a.hospColor(a.hids().get(i))); D.p.setStyle(Paint.Style.FILL); D.cv.drawRect(D.W / 2 - 150 + i * bw, D.y, D.W / 2 - 60 + (i + 1) * bw, D.y + 3, D.p); }
             // the bar is a key only if it says which hospital each colour is: the report has no cards under it
