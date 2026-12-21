@@ -114,6 +114,9 @@ class SetupScreen extends Screen {
         next.setOnClickListener(v -> {
             if (step == STEPS - 1) { finish(); return; }
             if (step == 1 && !saveHospital()) return;
+            // the flow is the whole set-up, so it does not hand him an empty month: the calendar is where the month
+            // is planned, and the last screens are only reachable once there is a month to show
+            if (step == 2 && daysSet()[0] == 0) { refuseMonth(); return; }
             go(step + 1);
         });
         a.pressFx(next);
@@ -200,10 +203,12 @@ class SetupScreen extends Screen {
         ur.setPadding(0, dp(4), 0, dp(8));
         for (int i = 0; i < up.length; i++) {
             final int u = DataLayer.UNITS[i];
-            up[i] = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), sk().green, unit[0] == u);
+            // the number and the word are separate runs: with the «س» stuck to the digits the whole label was shaped
+            // as one Arabic run and «١٢» came out «٢١». The accent is the app's own, the same one the button carries
+            up[i] = a.pill(MainActivity.ar(u) + " " + Loc.s(R.string.target_unit_h), sk().acc, unit[0] == u);
             up[i].setOnClickListener(v -> {
                 unit[0] = u;
-                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], sk().green, DataLayer.UNITS[q] == u);
+                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], sk().acc, DataLayer.UNITS[q] == u);
             });
             ur.addView(up[i], a.weight());
         }
@@ -212,6 +217,7 @@ class SetupScreen extends Screen {
         body.addView(a.label(Loc.s(R.string.start_target)));
         TargetCount t0 = hid >= 0 ? a.target(hid) : TargetCount.NONE;
         final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
+        tgt.setHint(Loc.s(R.string.setup_target_hint));
         body.addView(tgt, a.gap());
 
         TextView add = a.tv(Loc.s(R.string.setup_add_hosp), UiKit.T_SMALL, sk().cyan, true);
@@ -268,7 +274,8 @@ class SetupScreen extends Screen {
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         d.setColor(colour);
-        if (chosen) d.setStroke(dp(2), sk().txt);
+        // the dot carries the hospital's colour and nothing else; the ring is the selection, so it takes the accent
+        if (chosen) d.setStroke(dp(2), sk().acc);
         return d;
     }
 
@@ -311,6 +318,11 @@ class SetupScreen extends Screen {
             set.setPadding(dp(4), 0, dp(4), dp(4));
             Loc.direction(set);
             cal.addView(set);
+            monthNote = a.tv(Loc.s(R.string.setup_month_needed), UiKit.T_SMALL, sk().amberTxt, true);
+            monthNote.setPadding(dp(4), dp(4), dp(4), dp(4));
+            monthNote.setVisibility(View.GONE);
+            Loc.direction(monthNote);
+            cal.addView(monthNote);
             String pace = paceLine(at, days);
             if (pace != null) {
                 TextView pv = a.tv(pace, UiKit.T_SMALL, sk().cyan, true);
@@ -321,6 +333,16 @@ class SetupScreen extends Screen {
         }
         sc.addView(cal);
         body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    /** The month note, so the refusal lands where the month is, not as a toast that comes and goes. */
+    private TextView monthNote;
+
+    /** Says why the flow is not moving on: there is nothing in the month yet, and the app would open on nothing. */
+    void refuseMonth() {
+        if (monthNote == null) return;
+        monthNote.setText(Loc.s(R.string.setup_month_needed));
+        monthNote.setVisibility(View.VISIBLE);
     }
 
     /** {days with a shift in this period, days in the period}: what he has painted out of what the month holds. */

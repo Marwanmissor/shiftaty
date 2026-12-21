@@ -12,4 +12,6 @@
   <string name="export_ready">"File ready"</string>
   <string name="export_open">"Open"</string>
   <string name="export_share">"Share"</string>
+  <string name="setup_target_hint">"For example 17"</string>
+  <string name="setup_month_needed">"Mark at least one shift in the month first: the app opens on that month, so it cannot be left empty"</string>
 </resources>

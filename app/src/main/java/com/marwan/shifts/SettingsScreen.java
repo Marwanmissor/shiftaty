@@ -737,11 +737,13 @@ class SettingsScreen {
         final TextView[] up = new TextView[DataLayer.UNITS.length];
         for (int i = 0; i < up.length; i++) {
             final int u = DataLayer.UNITS[i];
-            up[i] = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), sk().green, a.unitOf(hid) == u);
+            // the number and the word are separate runs: with the «س» stuck to the digits the label was shaped as
+            // one Arabic run and «١٢» came out «٢١». One accent for every selected state on the sheet
+            up[i] = a.pill(MainActivity.ar(u) + " " + Loc.s(R.string.target_unit_h), sk().acc, a.unitOf(hid) == u);
             up[i].setTextSize(sp(UiKit.T_SMALL));
             up[i].setOnClickListener(v -> {
                 a.setUnit(hid, u);
-                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], sk().green, DataLayer.UNITS[q] == u);
+                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], sk().acc, DataLayer.UNITS[q] == u);
                 a.animNext = false;
             });
             ur.addView(up[i], a.weight());
@@ -759,7 +761,7 @@ class SettingsScreen {
             GradientDrawable dg = new GradientDrawable();
             dg.setShape(GradientDrawable.OVAL);
             dg.setColor(colour);
-            if (a.hospColor(hid) == MainActivity.matte(colour)) dg.setStroke(dp(2), sk().txt);
+            if (a.hospColor(hid) == MainActivity.matte(colour)) dg.setStroke(dp(2), sk().acc);
             dot.setBackground(dg);
             dot.setContentDescription(Loc.s(R.string.start_colour));
             dot.setOnClickListener(v -> {
@@ -769,7 +771,7 @@ class SettingsScreen {
                     GradientDrawable g2 = new GradientDrawable();
                     g2.setShape(GradientDrawable.OVAL);
                     g2.setColor(MainActivity.PALETTE[q]);
-                    if (MainActivity.matte(MainActivity.PALETTE[q]) == MainActivity.matte(colour)) g2.setStroke(dp(2), sk().txt);
+                    if (MainActivity.matte(MainActivity.PALETTE[q]) == MainActivity.matte(colour)) g2.setStroke(dp(2), sk().acc);
                     dots[q].setBackground(g2);
                 }
             });
@@ -783,8 +785,9 @@ class SettingsScreen {
         box.addView(a.tv(Loc.s(R.string.start_target), UiKit.T_MICRO, sk().muted, true));
         TargetCount t0 = a.target(hid);
         final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
-        // no hint: a worded hint on a number field was drawn shifted and cut at the field's edge in Arabic, and a
-        // bare digit was not drawn at all, so the label above carries the words and the unit
+        // the field says what to type: an empty grey box left him guessing. A short hint, so it cannot be cut at the
+        // field's edge in either language, and the digits sit in the line by the same rule as every other number
+        tgt.setHint(Loc.s(R.string.setup_target_hint));
         box.addView(tgt, a.gap());
         // two work tracks: the switch adds the second record, or moves its shifts back after asking first
         box.addView(a.tv(Loc.s(R.string.track_two_tracks), UiKit.T_SMALL, sk().txt, true));
@@ -1027,12 +1030,12 @@ class SettingsScreen {
         final TextView[] pills = new TextView[DataLayer.UNITS.length];
         for (int i = 0; i < pills.length; i++) {
             final int u = DataLayer.UNITS[i];
-            final TextView p = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), sk().green, a.unitOf(h) == u);
+            final TextView p = a.pill(MainActivity.ar(u) + " " + Loc.s(R.string.target_unit_h), sk().acc, a.unitOf(h) == u);
             p.setTextSize(sp(UiKit.T_SMALL));
             pills[i] = p;
             p.setOnClickListener(v -> {
                 a.setUnit(h, u);
-                for (int q = 0; q < pills.length; q++) a.setPillOn(pills[q], sk().green, DataLayer.UNITS[q] == u);
+                for (int q = 0; q < pills.length; q++) a.setPillOn(pills[q], sk().acc, DataLayer.UNITS[q] == u);
                 a.animNext = false;
             });
             ur.addView(p, a.weight());

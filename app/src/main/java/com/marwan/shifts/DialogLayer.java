@@ -55,12 +55,12 @@ abstract class DialogLayer extends ExportLayer {
         final TextView[] ps = new TextView[UNITS.length];
         for (int i = 0; i < UNITS.length; i++) {
             final int fu = UNITS[i];
-            final TextView p = pill(MainActivity.ar(fu) + Loc.s(R.string.target_unit_h), sk().green, unit[0] == fu);
+            final TextView p = pill(MainActivity.ar(fu) + " " + Loc.s(R.string.target_unit_h), sk().acc, unit[0] == fu);
             ps[i] = p;
             p.setOnClickListener(v -> {
                 unit[0] = fu;
                 targetTypedUnit = fu;
-                for (int q = 0; q < ps.length; q++) setPillOn(ps[q], sk().green, ps[q] == v);
+                for (int q = 0; q < ps.length; q++) setPillOn(ps[q], sk().acc, ps[q] == v);
             });
             ur.addView(p, weight());
         }
