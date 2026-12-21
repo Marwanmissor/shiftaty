@@ -5,4 +5,5 @@
   <string name="export_roster">"Roster"</string>
   <string name="export_hospitals">"Hospitals to export"</string>
   <string name="export_pick_hint">"Tap a hospital to take it out or put it back"</string>
+  <string name="export_none">"No hospital is ticked, so there is nothing to export."</string>
 </resources>
