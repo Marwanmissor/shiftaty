@@ -249,7 +249,8 @@ class TodayScreen extends Screen {
         // a shift that ends on the clock's next round is not a shift of no length: "08:00 - 08:00" is a night that
         // runs into tomorrow, and the plus-one says so in both languages without a word to translate
         if (crossesMidnight(s[0])) {
-            TextView plus = clock(a, "+1");
+            // the app's numerals are the reader's own: a Latin 1 in an Arabic line is the one rule about digits he has
+            TextView plus = clock(a, Loc.rtl ? "+" + MainActivity.ar(1) : "+1");
             plus.setContentDescription(Loc.s(R.string.next_day));
             times.addView(plus);
         }
