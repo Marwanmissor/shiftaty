@@ -383,9 +383,11 @@ public class Reminder extends BroadcastReceiver {
 
     // ---- the shift-start question: the notification asks, one tap records it through the app's own attendance path ----
 
-    static int askCode(int dayIdx, int kind, int h) { return 600000 + dayIdx * 100 + kind * 10 + (h % 10); }
+    // the hospital's whole id, not its last digit: records run past ten, so hospitals 3 and 13 produced the same
+    // notification id and the same alarm code and one shift's question replaced the other's
+    static int askCode(int dayIdx, int kind, int h) { return 600000 + (dayIdx % 1000) * 10000 + kind * 100 + (h % 100); }
 
-    static int askId(int kind, int h) { return 8100 + kind * 10 + (h % 10); }
+    static int askId(int kind, int h) { return 8100 + kind * 100 + (h % 100); }
 
     /** The day index of the local date, the same one the pre-shift alarms use. */
     static int dayIdx(Calendar c) {
