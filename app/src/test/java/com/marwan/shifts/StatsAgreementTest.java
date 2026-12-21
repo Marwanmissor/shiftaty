@@ -101,8 +101,8 @@ public class StatsAgreementTest {
         assertEquals(6.0, s.planned, 0.0001);
         assertEquals(6.0, s.hh[0], 0.0001);
         assertEquals(1, s.hcnt[0]);
-        assertEquals("six hours is half a shift", "\u0660\u066B\u0665", a.duNumAt(s.planned, 0));
-        assertEquals("BC is a shift and a half", "\u0661\u066B\u0665", a.duNumAt(18, 0));
+        assertEquals("six hours is half a shift", "\u2066\u0660\u066B\u0665\u2069", a.duNumAt(s.planned, 0));
+        assertEquals("BC is a shift and a half", "\u2066\u0661\u066B\u0665\u2069", a.duNumAt(18, 0));
     }
 
     static MainActivity a0() {
