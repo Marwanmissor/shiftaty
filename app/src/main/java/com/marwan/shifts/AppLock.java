@@ -40,6 +40,8 @@ class AppLock {
     private final MainActivity a;
     private View overlay;
     private boolean asking;
+    /** The line the gate shows when the phone would not open its prompt: a lock that cannot ask says so. */
+    private TextView notice;
 
     AppLock(MainActivity a) { this.a = a; }
 
@@ -116,29 +118,59 @@ class AppLock {
         TextView again = a.pill(Loc.s(R.string.lock_try_again), sk().acc, true);
         again.setOnClickListener(v -> ask());
         box.addView(again);
+        // the app's own warning colour, made legible on this theme's page: a lock that cannot ask is a failure, not
+        // a quiet note, and the line has to be readable in every theme
+        notice = a.tv(Loc.s(R.string.lock_cannot_ask), 12, UiKit.readable(Extras.RED, sk().bg, sk().txt, 4.5), false);
+        notice.setGravity(Gravity.CENTER);
+        notice.setPadding(0, a.dp(14), 0, 0);
+        notice.setVisibility(View.GONE);
+        box.addView(notice);
         gate.addView(box, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
         overlay = gate;
         a.fl.addView(gate, new FrameLayout.LayoutParams(-1, -1));
     }
+
+    /**
+     * Which way the phone is asked. The platform's BiometricPrompt exists from API 28, but the call that lets the
+     * phone's own screen lock answer it (setDeviceCredentialAllowed) arrived in API 29: on an Android 9 phone the
+     * prompt threw NoSuchMethodError and the gate stayed shut with nothing on the screen. So 29 and up ask with the
+     * prompt, and below it the phone's own confirmation screen is the lock.
+     */
+    static boolean usesBiometricPrompt(int sdk) { return sdk >= 29; }
 
     /** Asks the phone who he is: fingerprint first, the phone's own screen lock as the way through when it fails. */
     void ask() {
         if (asking || overlay == null) return;
         asking = true;
         try {
-            if (Build.VERSION.SDK_INT >= 28) askWithBiometricPrompt();
+            if (usesBiometricPrompt(Build.VERSION.SDK_INT)) askWithBiometricPrompt();
             else askWithKeyguard();
         } catch (Throwable t) {
-            asking = false;   // no prompt, no unlock: the gate stays
+            // no prompt, no unlock: the gate stays, and it says why instead of waiting for a prompt that will never
+            // come. A lock whose asking broke is an app nobody can open, so the failure is never swallowed.
+            asking = false;
+            sayCannotAsk(t);
         }
     }
 
-    private void askWithBiometricPrompt() {
+    /** Puts the reason on the gate. Kept apart from ask() so a test can prove the gate says it. */
+    void sayCannotAsk(Throwable t) {
+        if (notice != null) {
+            notice.setText(Loc.s(R.string.lock_cannot_ask));
+            notice.setVisibility(View.VISIBLE);
+        }
+        try {
+            android.util.Log.w("AppLock", "the phone did not open its unlock prompt", t);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    void askWithBiometricPrompt() {
         BiometricPrompt.Builder b = new BiometricPrompt.Builder(a)
                 .setTitle(Loc.s(R.string.lock_title))
                 .setSubtitle(Loc.s(R.string.lock_sub));
-        // setAllowedAuthenticators arrived in API 30. At >= 29 an Android 10 phone called a method that does not
-        // exist, threw NoSuchMethodError, and the catch in ask() left the gate shut with no prompt at all
+        // setAllowedAuthenticators arrived in API 30, so only 30 and up may call it; 29 uses the method that came
+        // with 29. Both are reached only from 29 upward (usesBiometricPrompt), which is what the version below is
         if (Build.VERSION.SDK_INT >= 30) {
             // weak biometrics (fingerprint, face) with the phone's PIN/pattern/password as the fallback: the
             // app is a roster, not a bank, and a phone whose fingerprint is wet still has to get him in
@@ -161,7 +193,7 @@ class AppLock {
     }
 
     /** Android 8 and older have no BiometricPrompt: the phone's own confirmation screen is the lock. */
-    private void askWithKeyguard() {
+    void askWithKeyguard() {
         KeyguardManager km = (KeyguardManager) a.getSystemService(Context.KEYGUARD_SERVICE);
         Intent i = km == null ? null : km.createConfirmDeviceCredentialIntent(
                 Loc.s(R.string.lock_title), Loc.s(R.string.lock_sub));

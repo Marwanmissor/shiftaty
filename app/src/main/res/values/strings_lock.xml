@@ -9,4 +9,5 @@
   <string name="lock_off_none">"Off, this phone has no fingerprint or screen lock"</string>
   <string name="lock_none_title">"Nothing to unlock with"</string>
   <string name="lock_unavailable">"This phone has no fingerprint enrolled and no screen lock set, so the app cannot be locked. Set either one in the phone\'s settings first."</string>
+  <string name="lock_cannot_ask">"The phone did not open its unlock screen. Lock the phone and open the app again, or tap Try again."</string>
 </resources>
