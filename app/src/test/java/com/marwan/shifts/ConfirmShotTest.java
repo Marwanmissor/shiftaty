@@ -70,7 +70,38 @@ public class ConfirmShotTest {
         HospitalChooser.confirmDelete(a, 1, keep, a.db().shiftCounts());
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         String tag = lang + (theme == UiKit.THEME_DARK ? "-dark" : "-light");
-        shot(last(), "confirm-delete-" + tag);
+        AlertDialog dlg = last();
+        shot(dlg, "confirm-delete-" + tag);
+        screen(a, dlg, "confirm-screen-" + tag);
+    }
+
+    /**
+     * The confirm over the real screen, at the dim the window actually asks for: the activity drawn, the scrim at
+     * 0.55 - the amount centred() sets - and the box on top. Without the scrim a decision reads as a card lying on a
+     * page, so this is the picture that proves it is a decision.
+     */
+    static void screen(MainActivity a, AlertDialog d, String name) throws Exception {
+        View root = a.getWindow().getDecorView();
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2200, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1080, 2200);
+        Bitmap b = Bitmap.createBitmap(1080, 2200, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        root.draw(c);
+        android.graphics.Paint dim = new android.graphics.Paint();
+        dim.setColor(android.graphics.Color.argb((int) (0.55f * 255), 0, 0, 0));
+        c.drawRect(0, 0, 1080, 2200, dim);
+        View v = d.getWindow().getDecorView();
+        v.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.AT_MOST),
+                View.MeasureSpec.makeMeasureSpec(2200, View.MeasureSpec.AT_MOST));
+        v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+        c.save();
+        c.translate((1080 - v.getMeasuredWidth()) / 2f, (2200 - v.getMeasuredHeight()) / 2f);
+        v.draw(c);
+        c.restore();
+        FileOutputStream o = new FileOutputStream(new File(outDir(), name + ".png"));
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
     }
 
     @Test public void arabicLight() throws Exception { run("ar", UiKit.THEME_LIGHT); }

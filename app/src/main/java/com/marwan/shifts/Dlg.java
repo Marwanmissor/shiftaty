@@ -73,11 +73,21 @@ final class Dlg {
                 box.addView(yes, lp);
             }
             if (neg != null) {
-                android.widget.TextView no = a.tv(neg.toString(), 15, a.sk().muted, false);
+                // the second action is a button, not a bare word: full width, the same height language as the
+                // primary, outlined in the skin's line colour with the accent's own ink, and a real 48dp target
+                android.widget.TextView no = a.tv(neg.toString(), 16, a.sk().txt, false);
                 no.setGravity(android.view.Gravity.CENTER);
-                no.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(6));
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setColor(0x00000000);
+                g.setCornerRadius(a.dp(16));
+                g.setStroke(a.dp(1), a.sk().line);
+                no.setBackground(g);
+                no.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
+                no.setMinHeight(a.dp(48));
                 no.setOnClickListener(v -> { dlg.dismiss(); if (negL != null) negL.onClick(dlg, 0); });
-                box.addView(no);
+                android.widget.LinearLayout.LayoutParams np = new android.widget.LinearLayout.LayoutParams(-1, -2);
+                np.topMargin = a.dp(8);
+                box.addView(no, np);
             }
             dlg.show();
             return dlg;

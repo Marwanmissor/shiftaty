@@ -566,11 +566,23 @@ abstract class DataLayer extends UiKit {
     // one shift per hospital per day; off/leave replace everything; a work shift replaces off/leave
     void putShift(String k, List<int[]> l, int kind, int hosp) {
         for (int[] x : l) if (x[0] == kind && x[1] == hosp && !off(kind)) return;
+        // changing the code of a shift is an edit of the shift, never of its attendance: the marks on the row it
+        // replaces come with it, so مبكر or خصم is still there after D becomes N (item 7's rule)
+        int carry = 0, nap = -1, flag = ShiftStore.LEAVE_COUNTED;
+        boolean had = false;
         for (int i = l.size() - 1; i >= 0; i--) {
             int[] x = l.get(i);
-            if (off(kind) || off(x[0]) || x[1] == hosp) { delNote(k, x); l.remove(i); }
+            if (off(kind) || off(x[0]) || x[1] == hosp) {
+                if (!off(kind) && !off(x[0]) && x[1] == hosp) {
+                    carry = x.length > 2 ? x[2] : 0;
+                    nap = x.length > 3 ? x[3] : -1;
+                    flag = ShiftStore.leaveFlagOf(x);
+                    had = true;
+                }
+                delNote(k, x); l.remove(i);
+            }
         }
-        l.add(new int[]{kind, hosp, 0});
+        l.add(had ? new int[]{kind, hosp, carry, nap, flag} : new int[]{kind, hosp, 0});
     }
     java.util.Map<String, String> undoSnap; String undoDay = ""; long undoAt = 0;
     void noteRecent(int kind, int hosp) {
