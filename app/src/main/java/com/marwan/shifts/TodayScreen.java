@@ -137,6 +137,10 @@ class TodayScreen extends Screen {
                     at.hasRoster() ? step : F_BODY, sk().txt, true);
             big.setTypeface(Fonts.title());
             big.setIncludeFontPadding(false);
+            // the figure opens the sheet that names the days behind it: a number he cannot trace is one he has to
+            // take on trust
+            final int hh = h;
+            big.setOnClickListener(v -> a.numberDetail(hh));
             text.addView(big);
             TextView cov = f(Loc.s(R.string.cov_tag) + " \u00b7 " + DataLayer.coverageLine(at), F_MICRO,
                     DataLayer.coverageColor(at), false);

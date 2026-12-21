@@ -704,4 +704,8 @@
   <string name="today_changed">"Last 7 days: %1$s"</string>
   <string name="leave_days">"%1$s leave days"</string>
   <string name="tools_more">"More tools"</string>
+  <string name="num_detail_title">"Where the figure comes from"</string>
+  <string name="num_detail_counted">"Counted"</string>
+  <string name="num_detail_removed">"Left out"</string>
+  <string name="num_detail_none">"Nothing"</string>
 </resources>

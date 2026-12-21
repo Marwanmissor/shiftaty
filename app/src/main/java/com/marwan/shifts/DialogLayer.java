@@ -725,6 +725,63 @@ abstract class DialogLayer extends ExportLayer {
      * إجازة، غياب. A pill writes the state the moment it is tapped, so nothing is a form and nothing is asked for.
      * The note is asked for only while خصم is on, because that is the only state this app keeps a reason for.
      */
+    /**
+     * Where a figure comes from: every shift of this period that counts for the hospital, and every one that was left
+     * out and why. He asked for this because a number he cannot trace is a number he has to take on trust.
+     */
+    void numberDetail(final int hid) {
+        final LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(R.string.num_detail_title), 19, sk().cyan, true));
+        box.addView(tv(hospName(hid), 14, sk().muted, false));
+        java.util.List<String> counted = new java.util.ArrayList<>(), left = new java.util.ArrayList<>();
+        Calendar c = (Calendar) periodStart().clone();
+        Calendar end = periodEnd();
+        while (!c.after(end)) {
+            String key = MainActivity.key(c);
+            for (int[] s : shiftsOn(key)) {
+                if (s.length < 2 || s[1] != hid) continue;
+                int st = s.length > 2 ? s[2] : 0;
+                String when = MainActivity.DAYS[(c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7] + " "
+                        + ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)];
+                String what = when + " \u00b7 " + (off(s[0]) ? KIND_NAME[s[0]] : KIND_NAME[s[0]]);
+                if (off(s[0])) continue;
+                if (ShiftStore.isLeave(st)) left.add(what + " \u00b7 " + Loc.s(R.string.st_leave));
+                else if (ShiftStore.isAbsent(st)) left.add(what + " \u00b7 " + Loc.s(R.string.st_absent));
+                else counted.add(what + (st == 0 ? "" : " \u00b7 " + statusWord(st)));
+            }
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        box.addView(part(Loc.s(R.string.num_detail_counted), counted));
+        box.addView(part(Loc.s(R.string.num_detail_removed), left));
+        box.addView(ex.closeBtn(new AlertDialog[]{dlg}));
+        dlg.show();
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
+    }
+
+    /** One block of the number-detail sheet: its heading and its lines, or that there are none. */
+    private LinearLayout part(String head, java.util.List<String> lines) {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setPadding(0, dp(12), 0, 0);
+        b.addView(tv(head, 13, sk().muted, true));
+        if (lines.isEmpty()) {
+            b.addView(tv(Loc.s(R.string.num_detail_none), 13, sk().muted, false));
+            return b;
+        }
+        for (String l : lines) b.addView(tv(l, 14, sk().txt, false));
+        return b;
+    }
+
+    /** The words for the marks a counted shift can carry. */
+    private String statusWord(int st) {
+        StringBuilder b = new StringBuilder();
+        if (ShiftStore.has(st, ShiftStore.ST_EARLY)) b.append(Loc.s(R.string.st_early));
+        if (ShiftStore.has(st, ShiftStore.ST_LATE)) { if (b.length() > 0) b.append(" \u00b7 "); b.append(Loc.s(R.string.st_late)); }
+        if (ShiftStore.has(st, ShiftStore.ST_DEDUCT)) { if (b.length() > 0) b.append(" \u00b7 "); b.append(Loc.s(R.string.st_deduct)); }
+        return b.toString();
+    }
+
     void statusSheet(final Calendar d, final String k, final int si) {
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
