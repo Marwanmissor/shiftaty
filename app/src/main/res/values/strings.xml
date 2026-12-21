@@ -701,4 +701,6 @@
   <string name="clash_hn">"%s hours"</string>
   <string name="clash_m">"%s minutes"</string>
   <string name="clash_hm">"%1$s and %2$s"</string>
+  <string name="today_changed">"Last 7 days: %1$s"</string>
+  <string name="leave_days">"%1$s leave days"</string>
 </resources>

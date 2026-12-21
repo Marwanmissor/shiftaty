@@ -760,6 +760,10 @@ class TodayScreen extends Screen {
         week.setOrientation(LinearLayout.VERTICAL);
         week.setPadding(dp(4), dp(8), dp(4), 0);
         week.addView(weekLine(td));
+        // what changed over the last seven days: the shifts he worked and the leave he took. It is the line he asked
+        // for so the week behind him is not a blank he has to reconstruct
+        TextView changed = changedLine(td);
+        if (changed != null) week.addView(changed);
         root.addView(week);
 
         List<int[]> tm1 = work(tomorrow(td));
@@ -776,6 +780,34 @@ class TodayScreen extends Screen {
         // the bar floats over the end of the list: without this the last line sits under it and reads as clipped
         View tail = new View(a);
         root.addView(tail, new LinearLayout.LayoutParams(-1, Math.max(dp(8), a.barSpace() + dp(8))));
+    }
+
+    /**
+     * The last seven days, in one line: how many shifts he worked and how many days of leave he took. Nothing when
+     * the week held neither, because a line that says "nothing happened" is noise on the screen he opens most.
+     */
+    TextView changedLine(Calendar td) {
+        int shifts = 0, leave = 0;
+        Calendar d = (Calendar) td.clone();
+        for (int i = 0; i < 7; i++) {
+            d.add(Calendar.DAY_OF_MONTH, -1);
+            boolean dayLeave = false;
+            for (int[] s : a.shiftsOn(MainActivity.key(d))) {
+                if (ShiftStore.off(s[0])) continue;
+                int st = s.length > 2 ? s[2] : 0;
+                if (ShiftStore.has(st, ShiftStore.ST_LEAVE)) { dayLeave = true; continue; }
+                if (ShiftStore.noWork(st)) continue;   // absence is not a shift he worked
+                shifts++;
+            }
+            if (dayLeave) leave++;
+        }
+        if (shifts == 0 && leave == 0) return null;
+        String part = shifts > 0 && leave > 0
+                ? Loc.f(R.string.clash_hm, DataLayer.shiftsCount(shifts), Loc.f(R.string.leave_days, MainActivity.ar(leave)))
+                : shifts > 0 ? DataLayer.shiftsCount(shifts) : Loc.f(R.string.leave_days, MainActivity.ar(leave));
+        TextView t = f(Loc.f(R.string.today_changed, part), F_MICRO, sk().muted, false);
+        t.setPadding(0, dp(4), 0, 0);
+        return t;
     }
 
     /** The prayer times as a flat row inside the panel: no card, no title, the next one in ink and semibold. */
