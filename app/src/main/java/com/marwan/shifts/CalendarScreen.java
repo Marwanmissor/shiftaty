@@ -24,6 +24,8 @@ class CalendarScreen extends Screen {
         if (a.selMode) selb.setTextColor(sk().mag);
         TextView exp = iconBtn("⇪",Loc.s(R.string.k0), v -> a.exportDialog());
         actions.add(selb); actions.add(exp);
+        // «دوّر في الروستر»: the roster he has written, not the month on screen
+        if (!a.reqMode) actions.add(iconBtn("\u2315", Loc.s(R.string.search_title), v -> searchSheet()));
         if (a.reqMode) actions.add(iconChip(trashGlyph(),Loc.s(R.string.k1), v -> clearWishes()));
         root.addView(header(a.reqMode ? Loc.s(R.string.s2) : Loc.s(R.string.s3),Loc.s(R.string.k2), actions.toArray(new View[0])));
 
@@ -96,6 +98,72 @@ class CalendarScreen extends Screen {
             t.add(Calendar.DAY_OF_MONTH, 1); s.add(Calendar.DAY_OF_MONTH, 1);
         }
         return false;
+    }
+
+    /**
+     * The search sheet: a field, and the days that match it as he types. A result is the day itself, so a tap takes
+     * him to that day's sheet - search that cannot take you to the thing it found is a list, not a search.
+     */
+    void searchSheet() {
+        LinearLayout box = a.dialogBox();
+        box.addView(a.tv(Loc.s(R.string.search_title), UiKit.T_BODY, sk().txt, true));
+        TextView hint = a.tv(Loc.s(R.string.search_hint), UiKit.T_MICRO, sk().muted, false);
+        hint.setPadding(0, a.dp(4), 0, a.dp(8));
+        box.addView(hint);
+        final android.widget.EditText q = a.field("", false);
+        q.setHint(Loc.s(R.string.search_hint));
+        box.addView(q);
+        final LinearLayout out = new LinearLayout(a);
+        out.setOrientation(LinearLayout.VERTICAL);
+        final android.widget.ScrollView sc = new android.widget.ScrollView(a);
+        sc.addView(out);
+        box.addView(sc, new LinearLayout.LayoutParams(-1, a.dp(320)));
+        final RosterSearch search = new RosterSearch(a);
+        final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
+        q.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s2, int b, int c, int d) {}
+            public void onTextChanged(CharSequence s2, int b, int c, int d) {}
+            public void afterTextChanged(android.text.Editable e) {
+                out.removeAllViews();
+                java.util.List<RosterSearch.Hit> hits = search.find(e.toString());
+                if (hits.isEmpty()) {
+                    TextView none = a.tv(Loc.s(R.string.search_none), UiKit.T_SMALL, sk().muted, false);
+                    none.setPadding(a.dp(4), a.dp(10), a.dp(4), a.dp(10));
+                    out.addView(none);
+                    return;
+                }
+                for (RosterSearch.Hit h : hits) {
+                    TextView row = a.tv(search.line(h), UiKit.T_SMALL, sk().txt, false);
+                    row.setPadding(a.dp(4), a.dp(10), a.dp(4), a.dp(10));
+                    row.setOnClickListener(v -> {
+                        self[0].dismiss();
+                        int back = 0;
+                        Calendar ps = a.periodStart();
+                        while (back < 24 && PeriodCalc.start(a.today(), a.startDay(), -back).before(ps)) back++;
+                        // the period the day lives in, then the day itself
+                        Calendar p = PeriodCalc.start(a.today(), a.startDay(), 0);
+                        int off = 0;
+                        while (off > -24 && h.day.before(PeriodCalc.start(a.today(), a.startDay(), off))) off--;
+                        a.periodOffset = off;
+                        a.render();
+                        a.dayDialog(h.day);
+                    });
+                    a.pressFx(row);
+                    out.addView(row);
+                    out.addView(rowLine());
+                }
+            }
+        });
+        self[0] = a.styled(box);
+        q.requestFocus();
+    }
+
+    /** The hairline between two results, the same rule the lists use. */
+    View rowLine() {
+        View v = new View(a);
+        v.setBackgroundColor(sk().line);
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, a.dp(1))));
+        return v;
     }
 
     // ---------- the wishes plan ----------

@@ -348,6 +348,9 @@
   <string name="copy_prev_title">"This month, from last month"</string>
   <string name="copy_prev_cancel">"Cancel"</string>
   <string name="copy_prev_from">"From %1$s's roster"</string>
+  <string name="search_title">"Search the roster"</string>
+  <string name="search_hint">"A hospital, a shift code, or a note"</string>
+  <string name="search_none">"Nothing matches that"</string>
   <string name="copy_prev_pick">"Pick a hospital first"</string>
   <string name="copy_prev_none">"No days selected"</string>
   <string name="copy_prev_count">"Will write %1$s"</string>
