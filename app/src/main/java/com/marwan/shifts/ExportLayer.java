@@ -143,7 +143,10 @@ abstract class ExportLayer extends DataLayer {
     final java.util.Set<Integer> expPick = new java.util.HashSet<>();
 
     void exportDialog() {
-        if (expRoster < 0) { expRoster = activeRoster(); resetPick(); }
+        // the sheet exports the roster he came from: it used to keep the first one it ever opened on, so after he
+        // switched rosters on the main screen the sheet still exported the previous one
+        int now = activeRoster();
+        if (expRoster != now) { expRoster = now; resetPick(); }
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         buildExport(box, dlg);
