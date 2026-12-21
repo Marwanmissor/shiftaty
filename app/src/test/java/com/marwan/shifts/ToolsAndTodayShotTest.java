@@ -29,7 +29,9 @@ public class ToolsAndTodayShotTest {
         while (!c.after(a.periodEnd())) {
             String k = MainActivity.key(c);
             String[] v = new String[Prayer.KEY.length];
-            String[] clock = {"05:12", "06:41", "12:04", "15:19", "17:57", "19:21"};
+            // the five times in Prayer.KEY order (Fajr, Dhuhr, Asr, Maghrib, Isha): the fixture used to carry a
+            // sunrise slot the app has no name for, so the widget printed «الظهر» against an AM sunrise time
+            String[] clock = {"05:12", "12:04", "15:19", "17:57", "19:21"};
             for (int i = 0; i < v.length; i++) v[i] = clock[i % clock.length];
             m.put(k, v);
             c.add(Calendar.DAY_OF_MONTH, 1);

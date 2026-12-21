@@ -251,7 +251,9 @@ public class ShiftWidget extends AppWidgetProvider {
             if (day != null) for (int[] x : day.shifts) if (working(x)) ws.add(x);
             if (day == null) {
                 rv.setTextViewText(ids[0], "");
-                rv.setTextViewText(ids[4], Loc.s(R.string.widget_none));
+                // the later rows are the next two working days; when there are none, the first one says so once and
+                // the row under it stays empty instead of printing the same sentence twice
+                rv.setTextViewText(ids[4], i == 1 ? Loc.s(R.string.widget_none) : "");
                 rv.setViewVisibility(ids[1], View.GONE);
                 rv.setTextViewText(ids[5], "");
                 continue;
@@ -283,8 +285,8 @@ public class ShiftWidget extends AppWidgetProvider {
             for (int[] x : ws) {
                 if (shifts.length() > 0) shifts.append(" + ");
                 if (x[0] < ShiftStore.START_MIN.length) {
-                    // the one-cell size has the code in the badge and no room to print it twice
-                    if (layout != R.layout.widget_xs) shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ");
+                    // the badge already carries the letter; the name is printed only when there is no letter to carry
+                    if (code == null) shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ");
                     shifts.append(ShiftWidget.span(ShiftStore.START_MIN[x[0]], ShiftStore.END_MIN[x[0]]));
                 }
                 hosps.add(Reminder.hname(ctx, sp, x[1]));
