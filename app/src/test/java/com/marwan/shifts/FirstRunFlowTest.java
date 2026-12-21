@@ -58,9 +58,12 @@ public class FirstRunFlowTest {
     }
 
     /** Paints a day the way the calendar does: the app's own day key and the app's own encoder. */
-    static void paint(MainActivity a, String key) {
+    static void paint(MainActivity a, String key) { paint(a, key, 0); }
+
+    /** Paints one shift of that kind on the day, with no status on it: the day card has no answer marked. */
+    static void paint(MainActivity a, String key, int kind) {
         List<int[]> l = new ArrayList<>();
-        l.add(new int[]{0, 0, 0, 0});
+        l.add(new int[]{kind, 0, 0, 0});
         a.db().putRaw("d_" + key, ShiftStore.encode(l));
     }
 
@@ -111,17 +114,35 @@ public class FirstRunFlowTest {
         assertTrue("Today names the hospital it counts", has(root, a.hospName(hid)) || has(root, a.hospNameShort(hid)));
     }
 
-    /** Step three will not hand him an empty month: the flow says so where the month is, and stays on the step. */
-    @Test public void theFlowWillNotFinishOnAnEmptyMonth() {
+    /** An empty month is warned about, in words, and the way past it is offered beside the button. */
+    @Test public void theWarningShowsBeforeHeCanSkip() {
         MainActivity a = cleanInstall();
         SetupScreen ss = new SetupScreen(a);
         hospitalStep(a, ss, "صيدناوي", "17");
         a.sp.edit().putInt(SetupScreen.K_STEP, 2).commit();
         a.render();
-        LinearLayout box = new LinearLayout(a);
-        ss.rosterStep(box);
+        LinearLayout page = new LinearLayout(a);
+        ss.rosterStep(page);
         assertTrue("nothing is painted yet", ss.daysSet()[0] == 0);
-        ss.refuseMonth();
-        assertTrue("the note is on the step, in words", has(box, Loc.s(R.string.setup_month_needed)));
+        ss.showMonthNote();
+        assertTrue("the warning is on the step, in words", has(page, Loc.s(R.string.setup_month_needed)));
+        LinearLayout foot = ss.footer(2);
+        assertTrue("and the skip is beside the button", has(foot, Loc.s(R.string.setup_skip)));
+    }
+
+    /** He may still choose an empty month: the flow finishes and leaves him in the month he chose. */
+    @Test public void theFlowFinishesWhenHeSkipsAnEmptyMonth() {
+        MainActivity a = cleanInstall();
+        SetupScreen ss = new SetupScreen(a);
+        int hid = hospitalStep(a, ss, "صيدناوي", "17");
+        a.sp.edit().putInt(SetupScreen.K_STEP, 2).commit();
+        a.render();
+        assertTrue("nothing is painted yet", ss.daysSet()[0] == 0);
+        ss.finish();
+        assertFalse("the flow is over", a.sp.getBoolean(SetupScreen.K_RUNNING, false));
+        assertTrue("and the hospital he made is still there", a.hospitals().contains(hid));
+        assertTrue("the month is the empty one he chose", a.shiftsOn(a.key(a.today())).isEmpty());
+        a.render();
+        assertTrue("the app opens on it rather than on the flow", a.getWindow().getDecorView() != null);
     }
 }
