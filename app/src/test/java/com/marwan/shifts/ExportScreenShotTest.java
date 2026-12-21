@@ -54,6 +54,10 @@ public class ExportScreenShotTest {
         MainActivity a = ShotTest.open(lang, theme, true);
         UiKit.applyTheme(a, theme);
         String tag = lang + (theme == UiKit.THEME_DARK ? "-dark" : "-light");
+        // the sheet opens with the whole roster ticked; one is taken out here so both states are in one picture
+        a.expRoster = a.activeRoster();
+        a.resetPick();
+        a.expPick.remove(Integer.valueOf(2));
         a.exportDialog();
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         shot(last(), "export-screen-" + tag);
