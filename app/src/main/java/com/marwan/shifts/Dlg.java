@@ -25,8 +25,8 @@ final class Dlg {
      */
     static final class Builder extends AlertDialog.Builder {
         private final Context c;
-        private CharSequence title, msg, pos, neg;
-        private android.content.DialogInterface.OnClickListener posL, negL;
+        private CharSequence title, msg, pos, neg, neu;
+        private android.content.DialogInterface.OnClickListener posL, negL, neuL;
         private android.content.DialogInterface.OnCancelListener cancelL;
         private android.view.View view;
         private boolean cancelable = true;
@@ -39,6 +39,8 @@ final class Dlg {
         @Override public Builder setCancelable(boolean b) { cancelable = b; return this; }
         @Override public Builder setPositiveButton(CharSequence t, android.content.DialogInterface.OnClickListener l) { pos = t; posL = l; return this; }
         @Override public Builder setNegativeButton(CharSequence t, android.content.DialogInterface.OnClickListener l) { neg = t; negL = l; return this; }
+        /** The escape hatch on a dialog that deletes something: it was dropped, so "back up now" never appeared. */
+        @Override public Builder setNeutralButton(CharSequence t, android.content.DialogInterface.OnClickListener l) { neu = t; neuL = l; return this; }
         @Override public Builder setOnCancelListener(android.content.DialogInterface.OnCancelListener l) { cancelL = l; return this; }
 
         @Override public AlertDialog show() {
@@ -62,6 +64,16 @@ final class Dlg {
             final AlertDialog dlg = a.centred(box);
             dlg.setCancelable(cancelable);
             if (cancelL != null) dlg.setOnCancelListener(cancelL);
+            if (neu != null) {
+                android.widget.TextView mid = a.tv(neu.toString(), 16, a.sk().txt, false);
+                mid.setGravity(android.view.Gravity.CENTER);
+                mid.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
+                mid.setMinHeight(a.dp(48));
+                android.widget.LinearLayout.LayoutParams mp = new android.widget.LinearLayout.LayoutParams(-1, -2);
+                mp.topMargin = a.dp(12);
+                mid.setOnClickListener(v -> { dlg.dismiss(); if (neuL != null) neuL.onClick(dlg, 0); });
+                box.addView(mid, mp);
+            }
             if (pos != null) {
                 android.widget.TextView yes = a.tv(pos.toString(), 16, a.btnInk(a.sk().acc), true);
                 yes.setGravity(android.view.Gravity.CENTER);
