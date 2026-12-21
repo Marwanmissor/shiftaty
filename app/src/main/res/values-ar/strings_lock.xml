@@ -9,5 +9,5 @@
   <string name="lock_off_none">"مقفول، مفيش بصمة ولا قفل شاشة على الموبايل"</string>
   <string name="lock_none_title">"مفيش حاجة تفتح بيها"</string>
   <string name="lock_unavailable">"الموبايل مافيهوش بصمة متسجلة ولا قفل شاشة، فمش ممكن نقفل التطبيق. سجّل واحدة منهم من إعدادات الموبايل الأول."</string>
-  <string name="lock_cannot_ask">"الموبايل مافتحش شاشة الفتح. اقفل الشاشة وافتح التطبيق تاني، أو دوس جرّب تاني."</string>
+  <string name="lock_cannot_ask">"الموبايل مفتحش شاشة القفل. اقفل الشاشة وافتح التطبيق تاني، أو دوس جرّب تاني."</string>
 </resources>
