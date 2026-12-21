@@ -941,6 +941,8 @@ class SettingsScreen {
             int track = a.trackOf(hid);
             if (wantTwo[0] && track < 0) { track = a.addTrack(hid); wantTwo[0] = track >= 0; }
             if (!wantTwo[0] && track < 0) track = -1;
+            // a hospital the add button opened the editor for does not exist yet: Save is what makes it
+            a.persistHospital(hid);
             android.content.SharedPreferences.Editor e = a.sp.edit()
                     .putString("h" + hid, arName)
                     .putString("he" + hid, en.getText().toString().trim())

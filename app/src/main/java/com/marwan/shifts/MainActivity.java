@@ -939,7 +939,18 @@ public class MainActivity extends DialogLayer {
                     android.widget.Toast.LENGTH_LONG).show();
             return -1;
         }
+        persistHospital(nid);
+        return nid;
+    }
+
+    /**
+     * Writes one hospital record into the list and its roster. Split out of createHospital so the add button can
+     * open the editor on a free id and write the record only when he saves: making it up front left a nameless
+     * hospital behind whenever he backed out.
+     */
+    void persistHospital(int nid) {
         List<Integer> all = new ArrayList<>(allHids());
+        if (all.contains(nid)) return;
         all.add(nid);
         SharedPreferences.Editor e = sp.edit();
         putHids(e, all);
@@ -948,14 +959,17 @@ public class MainActivity extends DialogLayer {
         DataLayer.setRosters(e, nid, Arrays.asList(activeRoster()));
         e.apply();
         hidsC = null;
-        return nid;
     }
 
     android.app.AlertDialog addHospital() {
-        int nid = createHospital();
-        if (nid < 0) return null;
+        // the record is written by Save, not here: an editor he backs out of must leave nothing behind
+        int nid = SettingsScreen.canAddHospital(this);
+        if (nid < 0) {
+            android.widget.Toast.makeText(this, Loc.s(nid == -1 ? R.string.sb_hosp_max : R.string.sb_hosp_records),
+                    android.widget.Toast.LENGTH_LONG).show();
+            return null;
+        }
         animNext = false;
-        render();
         if (settings == null) settings = new SettingsScreen(this);
         return settings.editHospital(nid);
     }
