@@ -705,6 +705,16 @@ abstract class ExportLayer extends DataLayer {
     static void readBackup(org.json.JSONObject d, java.util.LinkedHashMap<String, Object> prefs,
                            java.util.LinkedHashMap<String, String> roster, java.util.List<String> adjusted)
             throws Exception {
+        readBackup(d, prefs, roster, adjusted, null);
+    }
+
+    /**
+     * As above, and every entry the file could not give a usable value for is named in {@code skipped} instead of
+     * aborting the whole restore: one bad number in a file of five hundred entries used to restore nothing at all.
+     */
+    static void readBackup(org.json.JSONObject d, java.util.LinkedHashMap<String, Object> prefs,
+                           java.util.LinkedHashMap<String, String> roster, java.util.List<String> adjusted,
+                           java.util.List<String> skipped) throws Exception {
             // 1. read and check the whole file first; nothing is touched until all of it is valid
             java.util.Iterator<String> it = d.keys();
             while (it.hasNext()) {
@@ -727,11 +737,18 @@ abstract class ExportLayer extends DataLayer {
                     if ((k.startsWith("hs_") || k.startsWith("hsl_")) && !TargetCount.validStore(v)) continue;
                     if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);
                 } else if (want == 'i') {
-                    int raw = x.getInt("v"), kept = clampInt(k, raw);
+                    int raw;
+                    // one unreadable entry skips itself and the rest of the file still restores
+                    try { raw = x.getInt("v"); } catch (org.json.JSONException bad) { skip(skipped, k); continue; }
+                    int kept = clampInt(k, raw);
                     if (adjusted != null && kept != raw) adjusted.add(k + ": " + raw + " -> " + kept);
                     prefs.put(k, kept);
                 }
-                else prefs.put(k, x.getBoolean("v"));
+                else {
+                    boolean b;
+                    try { b = x.getBoolean("v"); } catch (org.json.JSONException bad) { skip(skipped, k); continue; }
+                    prefs.put(k, b);
+                }
             }
             // The same rules the sheet enforces, applied to what comes back from a file: two hospitals in one roster
             // cannot carry one name, and a note cannot be longer than the box that types it. Both are repaired or
@@ -842,8 +859,9 @@ abstract class ExportLayer extends DataLayer {
         final java.util.Map<String, String> rosterBefore;
         final java.util.Map<String, ?> prefsBefore;
         final java.util.List<String> adjusted = new java.util.ArrayList<>();
+        final java.util.List<String> skipped = new java.util.ArrayList<>();
         try {
-            readBackup(d, prefs, roster, adjusted);
+            readBackup(d, prefs, roster, adjusted, skipped);
             // a file that carries nothing usable must never empty the phone: readBackup skips every entry it cannot
             // read, so an empty result here means the file was junk, not that he has no data
             if (prefs.isEmpty() && roster.isEmpty()) throw new java.io.IOException("no usable data in the file");
@@ -929,6 +947,9 @@ abstract class ExportLayer extends DataLayer {
             String done = Loc.s(com.marwan.shifts.R.string.s99);
             if (!adjusted.isEmpty()) done += "\n\n" + Loc.s(com.marwan.shifts.R.string.s291)
                     + "\n" + adjustmentLines(adjusted);
+            // what the file could not give a usable value for is named, not hidden: the rest of the file still came in
+            if (!skipped.isEmpty()) done += "\n\n" + Loc.s(com.marwan.shifts.R.string.s306)
+                    + "\n" + skippedLines(skipped);
             new Dlg.Builder(this).setMessage(done).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         } catch (Throwable ignored) {}
     }
@@ -959,6 +980,23 @@ abstract class ExportLayer extends DataLayer {
     /** A number as the app prints numbers, without throwing on anything that is not one. */
     static String digits(String n) {
         try { return Loc.num(Integer.parseInt(n.trim())); } catch (Throwable t) { return n; }
+    }
+
+    /** One entry the file could not give a usable value for: the restore names it instead of failing whole. */
+    private static void skip(java.util.List<String> skipped, String k) {
+        if (skipped != null && !skipped.contains(k)) skipped.add(k);
+    }
+
+    static String skippedLines(java.util.List<String> skipped) {
+        StringBuilder b = new StringBuilder();
+        int shown = 0;
+        for (String k : skipped) {
+            if (shown == 8) { b.append("…"); break; }
+            if (b.length() > 0) b.append("\n");
+            b.append(k);
+            shown++;
+        }
+        return b.toString();
     }
 
     static String adjustmentLines(java.util.List<String> adjusted) {

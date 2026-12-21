@@ -626,6 +626,7 @@
     <string name="s289">"OK"</string>
     <string name="s290">"The file is locked where it is and could not be moved. The app opened on an empty roster."</string>
     <string name="s291">"Adjusted these values from the file because they were outside the allowed range:"</string>
+    <string name="s306">"Skipped these lines from the file because they could not be read:"</string>
     <string name="s292">"Roster of hospital %s"</string>
     <string name="s293">"Track hospital %s"</string>
     <string name="s294">"Unit of hospital %s"</string>
