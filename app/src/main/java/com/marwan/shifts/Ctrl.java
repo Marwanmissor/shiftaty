@@ -212,7 +212,10 @@ final class Ctrl {
             case TONAL: return on ? box(UiKit.al(0x99, fill), 11) : box(UiKit.al(UiKit.LIGHT ? 0x30 : 0x60, UiKit.LIGHT ? 0x000000 : 0xFFFFFF), 11);
             case OUTLINE: return on ? box(0, 11, 1.5f, fill) : box(0, 11, 1.5f, UiKit.skin().line);
             case COMPACT: return on ? box(fill, 4) : box(trackGrey(), 4);
-            default: return null;
+            // the squircle was never added here, so every switch in the app got a null track: a white knob on
+            // nothing, and only its position said on or off
+            case SQUIRCLE: return on ? box(fill, radius()) : box(trackGrey(), radius());
+            default: return on ? box(fill, 11) : box(trackGrey(), 11);
         }
     }
     static int knobInk(int colour, boolean on) {
