@@ -45,7 +45,8 @@ abstract class DialogLayer extends ExportLayer {
         TargetCount t0 = target(h);
         // the count as it is stored, not rounded: a fraction such as 50/3 or a small count keeps its value on open
         final String shown0 = t0.isSet() ? targetText(t0) : "";
-        final EditText es = field(shown0, true);
+        // a target in shifts takes a fraction: 8.5 is a real half shift
+        final EditText es = fieldFrac(shown0);
         box.addView(tv(Loc.s(R.string.target_shifts), 12, sk().muted, false));
         box.addView(es, gap());
         box.addView(tv(Loc.s(R.string.target_unit), 12, sk().muted, false));

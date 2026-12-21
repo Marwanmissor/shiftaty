@@ -628,6 +628,12 @@ public class MainActivity extends DialogLayer {
      */
     boolean handleBack() {
         if (root == null) return false;
+        // a field is validated when it loses focus, and a page torn down with the focus still in it never runs that:
+        // the refusal was set on a view removed in the same pass, so a half-typed target stayed unsaid and the old
+        // number survived. The focus is dropped here, while the field is still on the screen, so the refusal lands
+        // and the value is either taken or refused before the page goes (Claude's review, the Back case)
+        View focused = getCurrentFocus();
+        if (focused instanceof EditText) focused.clearFocus();
         long armed = exitArmedAt;
         exitArmedAt = 0;
         String top = nav.pop();
