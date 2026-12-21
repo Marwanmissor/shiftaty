@@ -56,7 +56,7 @@
         <item>مونيت أسود</item>
     </string-array>
   <string-array name="status_names">
-    <item>حضرت بدري</item><item>اتأخر</item><item>اتخصم لي</item><item>إجازة</item><item>غياب</item>
+    <item>حضرت بدري</item><item>اتأخرت</item><item>اتخصم لي</item><item>إجازة</item><item>غياب</item>
   </string-array>
   <string name="k0">"تصدير"</string>
   <string name="k1">"مسح كل الرغبات"</string>
@@ -100,7 +100,7 @@
   <string name="k45">"المستحقات (ج)"</string>
   <string name="k46">"الإجمالي"</string>
   <string name="k47">"حضرت بدري"</string>
-  <string name="k48">"اتأخر"</string>
+  <string name="k48">"اتأخرت"</string>
   <string name="k49">"اتخصم لي"</string>
   <string name="k51">"إجازة"</string>
   <string name="k52">"غياب"</string>
@@ -123,7 +123,7 @@
   <string name="leave_counted_line">"محسوبة في التارجت، مش محتاج تعوّض حاجة."</string>
   <string name="leave_deduct_line">"لو خصمتها: الهدف بيفضل %1$s، والشيفت مش هيتحسب، يعني ناقص %3$s."</string>
 <string name="st_early">"حضرت بدري"</string>
-  <string name="st_late">"اتأخر"</string>
+  <string name="st_late">"اتأخرت"</string>
   <string name="st_deduct">"اتخصم لي"</string>
   <string name="st_leave">"إجازة"</string>
   <string name="st_absent">"غياب"</string>
