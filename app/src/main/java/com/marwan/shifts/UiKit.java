@@ -1302,7 +1302,14 @@ abstract class UiKit extends Activity {
         e.setPadding(dp(14), dp(12), dp(14), dp(12));
         // a target can be a half shift (8.5), and TargetCount.parse already reads the Arabic decimal mark, a point
         // and a comma: the field refused every one of them because the decimal flag was never set
-        if (num) { e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL); e.setFilters(new android.text.InputFilter[]{numberOnly(e)}); }
+        if (num) {
+            e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            e.setFilters(new android.text.InputFilter[]{numberOnly(e)});
+            // a numeric field lays its text out on a one-million-pixel line so it can scroll, and in an Arabic build
+            // the start gravity then measures that line against the view and puts the value a million pixels to the
+            // left: the field showed its box and nothing else. Numbers are short, so the line is the field's own width
+            e.setHorizontallyScrolling(false);
+        }
         // the keyboard comes up on the tap, not on a second one. A click listener, not a focus listener: several
         // screens set their own focus listener to validate the value, and this must not replace it
         e.setOnClickListener(v -> showIme(v));
