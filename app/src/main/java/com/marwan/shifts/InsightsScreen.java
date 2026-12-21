@@ -78,9 +78,12 @@ class InsightsScreen extends Screen {
             LinearLayout e = a.card(0);
             e.setGravity(Gravity.CENTER);
             e.setPadding(dp(16), dp(30), dp(16), dp(30));
-            TextView em = a.tv("📭", 40, sk().txt, false); em.setGravity(Gravity.CENTER);
+            // no colour emoji outside the calendar: the empty month is drawn with the app's own calendar line, in
+            // the same stroke weight as every other icon in the app
+            View em = new Glyphs.Icon(a, Glyphs.CALENDAR, sk().muted);
             TextView et = a.tv(Loc.s(R.string.s200), 15, sk().muted, true); et.setGravity(Gravity.CENTER); et.setPadding(0, dp(8), 0, 0);
-            e.addView(em); e.addView(et);
+            e.addView(em, new LinearLayout.LayoutParams(dp(40), dp(40)));
+            e.addView(et);
             root.addView(e);
             return;
         }
