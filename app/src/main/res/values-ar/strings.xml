@@ -703,4 +703,5 @@
   <string name="clash_hm">"%1$s و%2$s"</string>
   <string name="today_changed">"آخر ٧ أيام: %1$s"</string>
   <string name="leave_days">"%1$s إجازة"</string>
+  <string name="tools_more">"المزيد"</string>
 </resources>

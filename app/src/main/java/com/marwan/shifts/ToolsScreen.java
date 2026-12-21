@@ -24,6 +24,18 @@ class ToolsScreen extends Screen {
                   tile(Glyphs.SWAP,Loc.s(R.string.k90),Loc.s(R.string.k91), sk().acc, () -> a.ex.swapsDialog()));
         section(root, R.string.s282, 3, tile(Glyphs.WALLET,Loc.s(R.string.k92),Loc.s(R.string.k93), sk().acc, () -> a.ex.earningsDialog()),
                   tile(Glyphs.UMBRELLA,Loc.s(R.string.k94),Loc.s(R.string.k95), sk().acc, () -> a.ex.leaveDialog()));
+        // the page opens on the six tools he uses, and the rest wait behind «المزيد»: eleven modules in one scroll
+        // buried the three he opens most. Nothing is removed; the second half is one tap away and says so.
+        if (!more) {
+            TextView m = a.pill(Loc.s(R.string.tools_more), sk().acc, false);
+            m.setGravity(Gravity.CENTER);
+            m.setOnClickListener(v -> { more = true; a.render(); });
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
+            mlp.topMargin = dp(14);
+            root.addView(m, mlp);
+            root.addView(lastBackupCard());
+            return;
+        }
         section(root, R.string.s283, 4, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), sk().acc, () -> a.ex.reportPdf()),
                   tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), sk().acc, () -> a.ex.storyDialog()));
         section(root, R.string.tools_s5, 5, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), sk().acc, () -> a.exportDialog()),
@@ -40,6 +52,8 @@ class ToolsScreen extends Screen {
     }
 
     private int delay;
+    /** True once he asked for the second half of the tools: the page remembers it for this visit, nothing saved. */
+    boolean more;
 
     /**
      * One module: its eyebrow and its tiles, and nothing at all when it has no tile to show. A heading over an empty
