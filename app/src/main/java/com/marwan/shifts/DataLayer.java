@@ -731,9 +731,10 @@ abstract class DataLayer extends UiKit {
             }
         }
     }
-    String note(String k, int[] s) { return db().getNote(k, s[0], s[1]); }
-    void setNote(String k, int[] s, String t) { db().setNote(k, s[0], s[1], t); }
-    void delNote(String k, int[] s) { db().setNote(k, s[0], s[1], null); }
+    /** A note is read and written on the layer the screen is on: a wish's note is not the shift's note. */
+    String note(String k, int[] s) { return db().getNote(pre(), k, s[0], s[1]); }
+    void setNote(String k, int[] s, String t) { db().setNote(pre(), k, s[0], s[1], t); }
+    void delNote(String k, int[] s) { db().setNote(pre(), k, s[0], s[1], null); }
     SharedPreferences.Editor ed() { return batch != null ? batch : sp.edit(); }
     void done(SharedPreferences.Editor e) { if (e != batch) e.apply(); }
     List<int[]> shiftsOnL(String pf, String k) {

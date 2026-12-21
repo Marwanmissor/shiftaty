@@ -140,12 +140,16 @@ final class RosterDb extends SQLiteOpenHelper {
     }
 
     /** Schema version. Bump it and add one additive step in upgradeTo() for every future schema change. */
-    static final int DB_VERSION = 6;
+    static final int DB_VERSION = 7;
 
     private static final String SQL_SHIFTS = "CREATE TABLE IF NOT EXISTS shifts(id INTEGER PRIMARY KEY AUTOINCREMENT, layer TEXT NOT NULL, date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0, nap INTEGER NOT NULL DEFAULT -1, makeUp INTEGER NOT NULL DEFAULT 0)";
     /** One shift per day per kind per hospital: the row the app writes, and the only one it can write. */
     private static final String SQL_SHIFTS_UNIQUE = "CREATE UNIQUE INDEX IF NOT EXISTS shifts_unique ON shifts(layer, date, kind, hosp)";
-    private static final String SQL_NOTES = "CREATE TABLE IF NOT EXISTS notes(date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(date, kind, hosp))";
+    /**
+     * A note belongs to a layer as well as a day: the wish layer and the roster layer are two different records for
+     * the same date, and with the day alone as the key a note typed on a wish overwrote the one on the shift.
+     */
+    private static final String SQL_NOTES = "CREATE TABLE IF NOT EXISTS notes(layer TEXT NOT NULL DEFAULT 'd', date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(layer, date, kind, hosp))";
     private static final String SQL_META = "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT)";
 
     @Override public void onConfigure(SQLiteDatabase db) { db.enableWriteAheadLogging(); }
@@ -177,6 +181,7 @@ final class RosterDb extends SQLiteOpenHelper {
             case 4: upgradeTo4(db); break;
             case 5: upgradeTo5(db); break;
             case 6: upgradeTo6(db); break;
+            case 7: upgradeTo7(db); break;
             default: break;   // a version this build does not know: leave the data untouched
         }
     }
@@ -299,15 +304,46 @@ final class RosterDb extends SQLiteOpenHelper {
         } finally { c.close(); }
     }
 
+    /**
+     * 6 -> 7: a note is keyed by its layer too. Every note written before this version was written on the roster
+     * layer, so the whole table copies onto 'd' and the table is rebuilt with the new key. Safe to run twice: a
+     * database that already has the column is left alone.
+     */
+    private static void upgradeTo7(SQLiteDatabase db) {
+        if (hasColumn(db, "notes", "layer")) return;
+        db.execSQL("CREATE TABLE IF NOT EXISTS notes_v7(layer TEXT NOT NULL DEFAULT 'd', date TEXT NOT NULL, kind INTEGER NOT NULL, hosp INTEGER NOT NULL, note TEXT NOT NULL, PRIMARY KEY(layer, date, kind, hosp))");
+        db.execSQL("INSERT OR IGNORE INTO notes_v7(layer,date,kind,hosp,note) SELECT 'd',date,kind,hosp,note FROM notes");
+        db.execSQL("DROP TABLE notes");
+        db.execSQL("ALTER TABLE notes_v7 RENAME TO notes");
+    }
+
+    /** Test seam for the v7 step: runs it in a transaction and can fail on purpose, to prove the rollback. */
+    static void upgradeTo7ForTest(SQLiteDatabase db, boolean fail) {
+        db.beginTransaction();
+        try {
+            upgradeTo7(db);
+            if (fail) throw new IllegalStateException("the migration failed partway");
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+    }
+
     /** Moves the notes of a retired kind onto the kind that replaced it, keeping one note per day and shift. */
     private static void remapNotes(SQLiteDatabase db, int from, int to) {
         List<String[]> mv = new ArrayList<>();
-        Cursor c = db.rawQuery("SELECT date,hosp,note FROM notes WHERE kind=?", new String[]{"" + from});
-        try { while (c.moveToNext()) mv.add(new String[]{c.getString(0), "" + c.getInt(1), c.getString(2)}); } finally { c.close(); }
+        // this step runs before the layer was added on an older database, so it reads the table either way round
+        boolean layered = hasColumn(db, "notes", "layer");
+        Cursor c = db.rawQuery(layered ? "SELECT layer,date,hosp,note FROM notes WHERE kind=?" : "SELECT date,hosp,note FROM notes WHERE kind=?", new String[]{"" + from});
+        try {
+            while (c.moveToNext()) mv.add(layered ? new String[]{c.getString(0), c.getString(1), "" + c.getInt(2), c.getString(3)}
+                    : new String[]{"d", c.getString(0), "" + c.getInt(1), c.getString(2)});
+        } finally { c.close(); }
         for (String[] n : mv) {
-            db.delete("notes", "date=? AND kind=? AND hosp=?", new String[]{n[0], "" + from, n[1]});
+            db.delete("notes",
+                    layered ? "layer=? AND date=? AND kind=? AND hosp=?" : "date=? AND kind=? AND hosp=?",
+                    layered ? new String[]{n[0], n[1], "" + from, n[2]} : new String[]{n[1], "" + from, n[2]});
             ContentValues cv = new ContentValues();
-            cv.put("date", n[0]); cv.put("kind", to); cv.put("hosp", Integer.parseInt(n[1])); cv.put("note", n[2]);
+            if (layered) cv.put("layer", n[0]);
+            cv.put("date", n[1]); cv.put("kind", to); cv.put("hosp", Integer.parseInt(n[2])); cv.put("note", n[3]);
             db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
         }
     }
@@ -394,7 +430,7 @@ final class RosterDb extends SQLiteOpenHelper {
     /** Notes between two date keys, keyed "date_kindhosp". */
     synchronized Map<String, String> getNotesBetween(String from, String to) {
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,note FROM notes WHERE date>=? AND date<=?", new String[]{from, to});
+        Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,note FROM notes WHERE layer='d' AND date>=? AND date<=?", new String[]{from, to});
         try { while (c.moveToNext()) out.put(c.getString(0) + "_" + c.getInt(1) + ShiftStore.idChar(c.getInt(2)), c.getString(3)); } finally { c.close(); }
         return out;
     }
@@ -425,22 +461,31 @@ final class RosterDb extends SQLiteOpenHelper {
     }
 
     // ---------- notes ----------
-    synchronized String getNote(String date, int kind, int hosp) {
-        Cursor c = getReadableDatabase().rawQuery("SELECT note FROM notes WHERE date=? AND kind=? AND hosp=?", new String[]{date, "" + kind, "" + hosp});
+    synchronized String getNote(String layer, String date, int kind, int hosp) {
+        Cursor c = getReadableDatabase().rawQuery("SELECT note FROM notes WHERE layer=? AND date=? AND kind=? AND hosp=?", new String[]{layerOf(layer), date, "" + kind, "" + hosp});
         try { return c.moveToFirst() ? c.getString(0) : ""; } finally { c.close(); }
     }
-    synchronized void setNote(String date, int kind, int hosp, String note) {
+    /** Every note written before the layer existed was written on the roster layer. */
+    synchronized String getNote(String date, int kind, int hosp) { return getNote("d", date, kind, hosp); }
+    synchronized void setNote(String layer, String date, int kind, int hosp, String note) {
         SQLiteDatabase db = getWritableDatabase();
-        if (note == null || note.length() == 0) { db.delete("notes", "date=? AND kind=? AND hosp=?", new String[]{date, "" + kind, "" + hosp}); return; }
+        String l = layerOf(layer);
+        if (note == null || note.length() == 0) { db.delete("notes", "layer=? AND date=? AND kind=? AND hosp=?", new String[]{l, date, "" + kind, "" + hosp}); return; }
         ContentValues v = new ContentValues();
-        v.put("date", date); v.put("kind", kind); v.put("hosp", hosp); v.put("note", note);
+        v.put("layer", l); v.put("date", date); v.put("kind", kind); v.put("hosp", hosp); v.put("note", note);
         db.insertWithOnConflict("notes", null, v, SQLiteDatabase.CONFLICT_REPLACE);
     }
+    synchronized void setNote(String date, int kind, int hosp, String note) { setNote("d", date, kind, hosp, note); }
     synchronized List<String> noteKeys(String date) {
         List<String> r = new ArrayList<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT kind,hosp FROM notes WHERE date=?", new String[]{date});
-        try { while (c.moveToNext()) r.add("n_" + date + "_" + c.getInt(0) + ShiftStore.idChar(c.getInt(1))); } finally { c.close(); }
+        Cursor c = getReadableDatabase().rawQuery("SELECT layer,kind,hosp FROM notes WHERE date=?", new String[]{date});
+        try { while (c.moveToNext()) r.add(noteKey(c.getString(0), date, c.getInt(1), c.getInt(2))); } finally { c.close(); }
         return r;
+    }
+    /** The old key shape for a roster note, and the same shape with the layer marked for a wish note. */
+    static String noteKey(String layer, String date, int kind, int hosp) {
+        String kh = "" + kind + ShiftStore.idChar(hosp);
+        return "d".equals(layerOf(layer)) ? "n_" + date + "_" + kh : "n_" + layerOf(layer) + "_" + date + "_" + kh;
     }
 
     // ---------- old-key view: d_<date>, r_<date>, n_<date>_<kh> ----------
@@ -450,14 +495,19 @@ final class RosterDb extends SQLiteOpenHelper {
             return s.length() == 0 ? null : s;
         }
         if (key.startsWith("n_") && key.length() == 15 && key.charAt(12) == '_') {
-            String s = getNote(key.substring(2, 12), key.charAt(13) - '0', ShiftStore.idOf(key.charAt(14)));
+            String s = getNote("d", key.substring(2, 12), key.charAt(13) - '0', ShiftStore.idOf(key.charAt(14)));
+            return s.length() == 0 ? null : s;
+        }
+        if (key.startsWith("n_r_") && key.length() == 17 && key.charAt(14) == '_') {
+            String s = getNote("r", key.substring(4, 14), key.charAt(15) - '0', ShiftStore.idOf(key.charAt(16)));
             return s.length() == 0 ? null : s;
         }
         return null;
     }
     synchronized void putRaw(String key, String v) {
         if ((key.startsWith("d_") || key.startsWith("r_")) && key.length() == 12) putDay(key, key.substring(2), v == null || v.length() == 0 ? null : v);
-        else if (key.startsWith("n_") && key.length() == 15 && key.charAt(12) == '_') setNote(key.substring(2, 12), key.charAt(13) - '0', ShiftStore.idOf(key.charAt(14)), v);
+        else if (key.startsWith("n_") && key.length() == 15 && key.charAt(12) == '_') setNote("d", key.substring(2, 12), key.charAt(13) - '0', ShiftStore.idOf(key.charAt(14)), v);
+        else if (key.startsWith("n_r_") && key.length() == 17 && key.charAt(14) == '_') setNote("r", key.substring(4, 14), key.charAt(15) - '0', ShiftStore.idOf(key.charAt(16)), v);
     }
 
     synchronized Map<String, String> exportAll() {
@@ -474,8 +524,8 @@ final class RosterDb extends SQLiteOpenHelper {
         } finally { c.close(); }
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
         for (Map.Entry<String, StringBuilder> e : days.entrySet()) out.put(e.getKey(), e.getValue().toString());
-        c = db.rawQuery("SELECT date,kind,hosp,note FROM notes ORDER BY date,kind,hosp", null);
-        try { while (c.moveToNext()) out.put("n_" + c.getString(0) + "_" + c.getInt(1) + ShiftStore.idChar(c.getInt(2)), c.getString(3)); } finally { c.close(); }
+        c = db.rawQuery("SELECT layer,date,kind,hosp,note FROM notes ORDER BY layer,date,kind,hosp", null);
+        try { while (c.moveToNext()) out.put(noteKey(c.getString(0), c.getString(1), c.getInt(2), c.getInt(3)), c.getString(4)); } finally { c.close(); }
         return out;
     }
 
@@ -491,7 +541,12 @@ final class RosterDb extends SQLiteOpenHelper {
                 if ((k.startsWith("d_") || k.startsWith("r_")) && k.length() == 12) putDayIn(db, k.substring(0, 1), k.substring(2), v);
                 else if (k.startsWith("n_") && k.length() == 15 && k.charAt(12) == '_' && v != null && v.length() > 0) {
                     ContentValues cv = new ContentValues();
-                    cv.put("date", k.substring(2, 12)); cv.put("kind", ShiftStore.normKind(k.charAt(13) - '0')); cv.put("hosp", ShiftStore.idOf(k.charAt(14))); cv.put("note", v);
+                    cv.put("layer", "d"); cv.put("date", k.substring(2, 12)); cv.put("kind", ShiftStore.normKind(k.charAt(13) - '0')); cv.put("hosp", ShiftStore.idOf(k.charAt(14))); cv.put("note", v);
+                    db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
+                }
+                else if (k.startsWith("n_r_") && k.length() == 17 && k.charAt(14) == '_' && v != null && v.length() > 0) {
+                    ContentValues cv = new ContentValues();
+                    cv.put("layer", "r"); cv.put("date", k.substring(4, 14)); cv.put("kind", ShiftStore.normKind(k.charAt(15) - '0')); cv.put("hosp", ShiftStore.idOf(k.charAt(16))); cv.put("note", v);
                     db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_REPLACE);
                 }
             }
@@ -552,7 +607,7 @@ final class RosterDb extends SQLiteOpenHelper {
     }
 
     private static boolean isRosterKey(String k) {
-        return k.matches("[dr]_" + DAY_RE) || k.matches("n_" + DAY_RE + "_\\d[0-9a-z]");
+        return k.matches("[dr]_" + DAY_RE) || k.matches("n_" + DAY_RE + "_\\d[0-9a-z]") || k.matches("n_r_" + DAY_RE + "_\\d[0-9a-z]");
     }
 
     /** True when this note key carries a kind that a later version retired, so it normalises onto another kind. */
@@ -604,7 +659,7 @@ final class RosterDb extends SQLiteOpenHelper {
                 if (k.charAt(0) == 'd' || k.charAt(0) == 'r') putDayIn(db, k.substring(0, 1), k.substring(2), v);
                 else if (k.length() == 15 && v.length() > 0) {
                     ContentValues cv = new ContentValues();
-                    cv.put("date", k.substring(2, 12)); cv.put("kind", ShiftStore.normKind(k.charAt(13) - '0')); cv.put("hosp", ShiftStore.idOf(k.charAt(14))); cv.put("note", v);
+                    cv.put("layer", "d"); cv.put("date", k.substring(2, 12)); cv.put("kind", ShiftStore.normKind(k.charAt(13) - '0')); cv.put("hosp", ShiftStore.idOf(k.charAt(14))); cv.put("note", v);
                     if (db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_IGNORE) == -1) collided.add(k);
                 }
             }
