@@ -83,9 +83,13 @@ public class ThemeTest {
     }
 
     /** One row per look in the picker, the merged look included, and a row's night side rides the system. */
-    @Test public void thePickerIsTwentyRowsAndNightRidesTheSystem() {
-        // the twenty the picker had, plus the merged look's own row: 21
-        assertEquals("one row per look, the merged one included", 21, UiKit.PICK.length);
+    @Test public void thePickerIsOneRowPerLookAndNightRidesTheSystem() {
+        // the number of rows is the design's to change: what holds is one row per look, no look twice, and a night
+        // side of its own. Asserting 21 broke the moment the picker lost the family that used to be the default.
+        java.util.Set<Integer> looks = new java.util.HashSet<>();
+        for (int id : UiKit.PICK) looks.add(id);
+        assertEquals("one row per look, the merged one included", looks.size(), UiKit.PICK.length);
+        assertTrue("the picker is not empty", UiKit.PICK.length > 1);
         assertEquals(UiKit.PICK.length, UiKit.PAIR_DAY.length);
         assertEquals(UiKit.PICK.length, UiKit.PAIR_NIGHT.length);
         for (int i = 0; i < UiKit.PICK.length; i++) {

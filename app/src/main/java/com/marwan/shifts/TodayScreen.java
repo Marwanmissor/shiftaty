@@ -117,7 +117,7 @@ class TodayScreen extends Screen {
             Attendance at = attendanceAt(g, h);
             LinearLayout r = new LinearLayout(a);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            if (i > 0) r.setPadding(0, dp(6), 0, 0);
+            if (i > 0) r.setPadding(0, dp(4), 0, 0);
             LinearLayout text = new LinearLayout(a);
             text.setOrientation(LinearLayout.VERTICAL);
             // the work type, when there is one to tell, rides beside the short name on the same line
@@ -150,7 +150,9 @@ class TodayScreen extends Screen {
                 // the arc is the app's, not the hospital's, so it takes the app's accent in the squircle language;
                 // the hardcoded blue was a third hue beside a teal sheet
                 ring.arcColor = Ctrl.LANG == Ctrl.SQUIRCLE ? sk().acc : 0xFF3B6FD4;
-                int d = hs.size() == 1 ? ringDp : Math.max(72, ringDp);
+                // a roster of two or more gets a ring that leaves the summary its own height: 72dp per hospital
+                // pushed the last line of the day under the floating bar in both languages
+                int d = hs.size() == 1 ? ringDp : 52;
                 r.addView(ring, new LinearLayout.LayoutParams(dp(d), dp(d)));
             }
             col.addView(r, new LinearLayout.LayoutParams(-1, -2));
@@ -407,7 +409,9 @@ class TodayScreen extends Screen {
         LinearLayout hr = new LinearLayout(a);
         hr.setGravity(Gravity.CENTER_VERTICAL);
         hr.setPadding(0, dp(2), 0, 0);
-        hr.addView(f(Loc.s(R.string.k53), F_TITLE, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
+        // the header names the screen: k53 is the reports' column header and reads «Day» in English, so the day
+        // screen takes the tab's own word, which is «اليوم» and «Today»
+        hr.addView(f(Loc.s(R.string.nav_today), F_TITLE, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
         hr.addView(moonBlock());
         head.addView(hr);
         int wd = (td.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
@@ -641,8 +645,10 @@ class TodayScreen extends Screen {
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(8), dp(8));
         dlp.setMarginEnd(dp(7));
         line.addView(dot, dlp);
-        line.addView(f(kindWord(sh[0]) + " \u00b7 " + a.hospName(sh[1]), today ? F_TITLE : F_BODY, sk().txt, true),
-                new LinearLayout.LayoutParams(0, -2, 1));
+        // one line, whatever the language: a wrapped hospital name took a second line the screen did not have, and
+        // the second line landed under the floating bar. The name gives up a point of size before a letter.
+        line.addView(a.nameText(kindWord(sh[0]) + " \u00b7 " + a.hospName(sh[1]), today ? F_TITLE : F_BODY,
+                sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
         line.addView(clockRow(sh));
         c.addView(line);
         final TextView head = f("", F_MICRO, sk().muted, false);
@@ -689,7 +695,7 @@ class TodayScreen extends Screen {
         } else {
             panel.addView(heroRow(g, 58, ""));
             TextView split = f(splitLine(g), F_MICRO, sk().muted, false);
-            split.setPadding(0, dp(6), 0, 0);
+            split.setPadding(0, dp(4), 0, 0);
             panel.addView(split, new LinearLayout.LayoutParams(-1, -2));
         }
 
