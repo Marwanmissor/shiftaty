@@ -442,7 +442,7 @@ final class Glass {
                 lens.draw(c);
                 c.restore();
             }
-            if (square()) {
+            if (!Ctrl.on() && square()) {
                 // the ruled bar marks the open tab with a rule of the accent along its top edge, and a hairline
                 // between the cells, the way the sheet's printed strip does
                 float tw = tabW();
@@ -517,7 +517,8 @@ final class Glass {
             super(c);
             this.labels = labels; this.colors = colors; this.n = labels.length; this.sel = sel; this.cb = cb;
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Fonts.ui(true));
-            if (sk().m.flat) setBackground(solidBox(square() ? 0 : Math.min(22, sk().m.radius), sk().card,
+            if (Ctrl.on()) setBackground(Ctrl.segTrack());
+            else if (sk().m.flat) setBackground(solidBox(square() ? 0 : Math.min(22, sk().m.radius), sk().card,
                     sk().line, Math.max(1, sk().m.rule)));
             else setBackground(surface(22, sk().cyan, 0.45f));
             final TabsA11y a11y = new TabsA11y(this, labels, new TabsA11y.Src() {
@@ -566,6 +567,7 @@ final class Glass {
         @Override public boolean performClick() { return super.performClick(); }
         /** The chosen cell: a solid block of its colour on a flat direction, a glass lens on the others. */
         Drawable segLens(int i) {
+            if (Ctrl.on()) return Ctrl.segLens(colors[i]);
             return sk().m.flat ? solidBox(Math.min(19, sk().m.radius), UiKit.solid(colors[i]), 0, 0)
                     : accent(19, UiKit.solid(colors[i]));
         }
@@ -584,7 +586,8 @@ final class Glass {
             } else { c.save(); c.translate(lensX, getHeight() / 2f); lens.draw(c); c.restore(); }
             for (int i = 0; i < n; i++) {
                 boolean on = i == sel;
-                tp.setColor(on ? UiKit.inkOnSolid(UiKit.solid(colors[i])) : sk().muted);
+                tp.setColor(Ctrl.on() ? Ctrl.segInk(colors[i], on)
+                        : on ? UiKit.inkOnSolid(UiKit.solid(colors[i])) : sk().muted);
                 c.drawText(labels[i], cx(i), getHeight() / 2f + tp.getTextSize() * 0.35f, tp);
             }
         }

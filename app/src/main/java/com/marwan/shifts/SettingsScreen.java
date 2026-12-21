@@ -758,16 +758,25 @@ class SettingsScreen {
         for (int i = 0; i < dots.length; i++) {
             final int colour = MainActivity.PALETTE[i];
             android.view.View dot = new android.view.View(a);
-            GradientDrawable dg = new GradientDrawable();
-            dg.setShape(GradientDrawable.OVAL);
-            dg.setColor(colour);
-            if (a.hospColor(hid) == MainActivity.matte(colour)) dg.setStroke(dp(2), sk().acc);
-            dot.setBackground(dg);
+            if (Ctrl.on()) {
+                dot.setBackground(Ctrl.swatch(colour, a.hospColor(hid) == MainActivity.matte(colour)));
+            } else {
+                GradientDrawable dg = new GradientDrawable();
+                dg.setShape(GradientDrawable.OVAL);
+                dg.setColor(colour);
+                if (a.hospColor(hid) == MainActivity.matte(colour)) dg.setStroke(dp(2), sk().acc);
+                dot.setBackground(dg);
+            }
             dot.setContentDescription(Loc.s(R.string.start_colour));
             dot.setOnClickListener(v -> {
                 a.sp.edit().putInt("hc" + hid, colour).apply();
                 a.hidsC = null;
                 for (int q = 0; q < dots.length; q++) {
+                    if (Ctrl.on()) {
+                        dots[q].setBackground(Ctrl.swatch(MainActivity.PALETTE[q],
+                                MainActivity.matte(MainActivity.PALETTE[q]) == MainActivity.matte(colour)));
+                        continue;
+                    }
                     GradientDrawable g2 = new GradientDrawable();
                     g2.setShape(GradientDrawable.OVAL);
                     g2.setColor(MainActivity.PALETTE[q]);
@@ -863,13 +872,20 @@ class SettingsScreen {
         };
         ar.addTextChangedListener(tw);
         en.addTextChangedListener(tw);
-        TextView save = a.tv(Loc.s(R.string.s27), UiKit.T_BODY, sk().onAcc, true);
+        TextView save = a.tv(Loc.s(R.string.s27), UiKit.T_BODY, Ctrl.on() ? Ctrl.primaryInk(sk().acc) : sk().onAcc, true);
         save.setGravity(Gravity.CENTER);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(sk().acc);
-        g.setCornerRadius(dp(12));
-        save.setBackground(g);
-        save.setPadding(dp(8), dp(12), dp(8), dp(12));
+        if (Ctrl.on()) {
+            save.setBackground(Ctrl.primary(sk().acc));
+            save.setPadding(dp(8), dp(Ctrl.actionPadV()), dp(8), dp(Ctrl.actionPadV()));
+        } else {
+            GradientDrawable g = new GradientDrawable();
+            // the merged theme's accent comes from the wallpaper and can be pale: a fill takes the value its ink
+            // needs, which is the rule every other button in the app already follows
+            g.setColor(UiKit.merged(UiKit.CUR) ? UiKit.solid(sk().acc) : sk().acc);
+            g.setCornerRadius(dp(12));
+            save.setBackground(g);
+            save.setPadding(dp(8), dp(12), dp(8), dp(12));
+        }
         save.setOnClickListener(v -> {
             String arName = ar.getText().toString().trim();
             // a hospital with no name is not saved, and a name already used in this roster is refused: both used to

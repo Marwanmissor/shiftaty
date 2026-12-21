@@ -208,6 +208,12 @@ abstract class UiKit extends Activity {
 
     /** 4.4.4's own dimensions, kept for the six rows that shipped with them: the glass surface, 26dp corners. */
     static final Metrics M_GLASS = new Metrics(11, 13, 15, 18, 24, 1.15f, 26, 14, 999, 18, 16, 14, 12, 14, 1, false, false, false);
+    /**
+     * The merged default's own dimensions: 16dp corners, matte cards separated by a hairline, and a ladder that runs
+     * from a 10sp caption to a 28sp display. Bordered and flat, because a shadow is what disappears on true black.
+     */
+    static final Metrics M_MERGE = new Metrics(10, 12, 15, 20, 28, 18, 1.24f, 16, 10, 999, 16, 16, 14, 10, 14, 1,
+            true, true, true);
     /** The dimensions of the theme on screen. */
     static Metrics M = M_GLASS;
 
@@ -262,6 +268,9 @@ abstract class UiKit extends Activity {
     static final int THEME_SANDSTONE_NIGHT = 31;
     static final int THEME_SWISS = 32;
     static final int THEME_SWISS_NIGHT = 33;
+    /** The default he set: AMOLED and Monet as one look, with a day side and a true-black night side. */
+    static final int THEME_MERGE_DAY = 34;
+    static final int THEME_MERGE_NIGHT = 35;
     /** Page 2 of the sheets: Paper Editorial. */
     static final int THEME_PAPER = 7;
     /** Page 3 of the sheets: Data Dashboard. */
@@ -474,7 +483,12 @@ abstract class UiKit extends Activity {
         new Theme(SANDSTONE, true, false, false, 0xFFA95032, 0xFFF2DFD6, 0xFFA95032, 0xFFFFFFFF, M_EMERALD, 0xFFA95032),
         new Theme(SANDSTONE_NIGHT, false, false, false, 0xFFE08A6A, al(0x1C, 0xFFE08A6A), 0xFFF0B49B, 0xFF22100A, M_EMERALD, 0xFFA95032),
         new Theme(SWISS, true, false, false, 0xFFD51F2B, 0xFFF7D9DB, 0xFFD51F2B, 0xFFFFFFFF, M_SWISS, 0xFFD51F2B),
-        new Theme(SWISS_NIGHT, false, false, false, 0xFFFF5A5A, al(0x22, 0xFFFF5A5A), 0xFFFF8C8C, 0xFF140306, M_SWISS, 0xFFD51F2B)
+        new Theme(SWISS_NIGHT, false, false, false, 0xFFFF5A5A, al(0x22, 0xFFFF5A5A), 0xFFFF8C8C, 0xFF140306, M_SWISS, 0xFFD51F2B),
+        // The default: AMOLED and Monet in one look. The palette is the phone's wallpaper, resolved in monetMerge;
+        // the only thing decided here is that the night side is true black and that both sides are matte and bordered.
+        // acc 0 means «take the wallpaper's primary», accInk 0 means «derive the ink from that primary».
+        new Theme(MONET_FALLBACK[1], true, false, true, 0, 0, 0, 0xFFFFFFFF, M_MERGE),
+        new Theme(MONET_FALLBACK[0], false, true, true, 0, 0, 0, 0xFFFFFFFF, M_MERGE)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
@@ -499,6 +513,7 @@ abstract class UiKit extends Activity {
      * sheets. A direction is one row, because its night side is not a second choice, it is the same look after dark.
      */
     static final PickRow[] PICKS = {
+            new PickRow(34, 34, 35),
             new PickRow(0, 0, 0),
             new PickRow(1, 1, 1),
             new PickRow(2, 2, 2),
@@ -535,6 +550,7 @@ abstract class UiKit extends Activity {
     }
 
     static final Family[] FAMILIES = {
+            new Family(34, 35),   // أسود ومونيت: الافتراضي
             new Family(1, 0),     // هادي
             new Family(26, 27),   // حبر
             new Family(28, 29),   // زمردي
@@ -612,7 +628,30 @@ abstract class UiKit extends Activity {
     /** The thirteen colours actually drawn: the row's own palette, or the phone's wallpaper colours for Material You. */
     static int[] palette(Context ctx, int t) {
         Theme th = themeAt(t);
-        return th.dynamic ? monet(ctx, th.light) : th.pal;
+        if (!th.dynamic) return th.pal;
+        if (merged(t)) return monetMerge(ctx, th.light);
+        return monet(ctx, th.light);
+    }
+    /** The two rows that are AMOLED and Monet in one: the wallpaper's accent, on true black or on white. */
+    static boolean merged(int t) { return t == THEME_MERGE_DAY || t == THEME_MERGE_NIGHT; }
+
+    /**
+     * The merged palette: the wallpaper's accents, with the surfaces decided instead of measured off it. On the night
+     * side the ground is #000000, the card is the smallest step above it that still separates a card (#0D0E11), the
+     * hairline is #22252C - visible on black, invisible against nothing - and the inks are the ones that read on
+     * black. No shadow is asked to do work here, because a shadow on true black is not there.
+     */
+    static int[] monetMerge(Context ctx, boolean light) {
+        int[] m = monet(ctx, light);
+        // the hairline is #3A3E46 and not the #22252C the old AMOLED row used: on true black that measured 1.3:1, which
+        // is a line you cannot see on his phone at night. This one measures 2.0:1 on black and still reads on the card,
+        // so a card is separated by a border that is there rather than by a shadow that is not.
+        if (!light) return new int[]{0xFF000000, 0xFF0D0E11, m[2], m[3], m[4], 0xFFF4F6FA, 0xFF8C93A0,
+                0xFF3A3E46, 0xFFFFFFFF, 0xFF050506, 0xFF16181D, 0xFF52C79A, 0xFFE3B04B};
+        // the day side is the wallpaper on white: the card is pure white, so the ground takes the smallest tint of the
+        // wallpaper's own neutral, and the hairline is deepened until it is a line on white and not a suggestion
+        return new int[]{m[0], 0xFFFFFFFF, m[2], m[3], m[4], m[5], m[6], blend(m[7], m[5], 0.14f), 0xFFFFFFFF,
+                m[9], m[10], m[11], m[12]};
     }
     /** The theme actually drawn: system resolves to dark/light, monet keeps its own two variants. */
     static int resolve(Context ctx, int t) {
@@ -677,7 +716,9 @@ abstract class UiKit extends Activity {
         int accSoft = th.acc != 0 ? th.accSoft : al(th.light ? 0x14 : 0x1C, acc);
         // skin().onAcc is deliberately left as the theme drew it: making it pass on theme 13 turns a white label into a
         // dark one on a coloured chip, which changes the look rather than fixing the reading. That is his call.
-        int accInk = readable(th.accInk, x[0], x[5], 4.5);
+        // a row with no ink of its own takes the ink of the accent it was handed: on a wallpaper accent a fixed ink
+        // is a guess that fails on the first wallpaper with a pale or a deep tone
+        int accInk = readable(th.accInk == 0 ? acc : th.accInk, x[0], x[5], 4.5);
         int s2 = blend(x[1], x[0], 0.55f);
         int ink2 = blend(x[5], x[6], 0.3f);
         int[] st = {x[11], x[12], th.light ? 0xFFC2403F : 0xFFD9605E, x[3],
@@ -977,7 +1018,7 @@ abstract class UiKit extends Activity {
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(11), dp(6), dp(11), dp(6));
         v.setMaxLines(1);
-        v.setBackground(M.flat ? box(fill, 0, M.radiusPill) : Glass.accent(12, fill));
+        v.setBackground(Ctrl.on() ? Ctrl.pillBg(fill, true) : M.flat ? box(fill, 0, M.radiusPill) : Glass.accent(12, fill));
         return v;
     }
     static String ar(int n) { return Loc.num(n); }
@@ -1184,18 +1225,19 @@ abstract class UiKit extends Activity {
     }
 
     TextView pill(String t, int color, boolean on) {
-        TextView v = tv(t, 14, Color.WHITE, true);
+        TextView v = tv(t, Ctrl.on() ? Ctrl.pillText() : 14, Color.WHITE, true);
         v.setGravity(Gravity.CENTER);
-        v.setPadding(dp(10), dp(10), dp(10), dp(10));
-        v.setMinimumHeight(dp(48));   // a finger needs 48: 44 was under the platform minimum
+        if (Ctrl.on()) v.setPadding(dp(Ctrl.pillPadH()), dp(Ctrl.pillPadV()), dp(Ctrl.pillPadH()), dp(Ctrl.pillPadV()));
+        else v.setPadding(dp(10), dp(10), dp(10), dp(10));
+        v.setMinimumHeight(dp(Ctrl.on() ? Ctrl.pillHeight() : 48));   // a finger needs 48: 44 was under the platform minimum
         setPillOn(v, color, on);
         pressFx(v);
         return v;
     }
     /** Primary action button background: glossy solid colour. */
-    android.graphics.drawable.Drawable btn(int color) { return Glass.accent(16, solid(color)); }
+    android.graphics.drawable.Drawable btn(int color) { return Ctrl.on() ? Ctrl.primary(color) : Glass.accent(16, solid(color)); }
     /** The ink for a label written on btn(color): measured on the fill btn() draws, which solid() may have darkened. */
-    int btnInk(int color) { return inkOnSolid(solid(color)); }
+    int btnInk(int color) { return Ctrl.on() ? Ctrl.primaryInk(color) : inkOnSolid(solid(color)); }
     /**
      * The fill under a white label: darkened until white ink holds 4.5:1 on the lightest stop of the gradient btn()
      * paints. A filled button's label is white in this app, so a fill that cannot carry white is taken down until it
@@ -1212,12 +1254,14 @@ abstract class UiKit extends Activity {
     }
     /** Selected pills are solid glossy colour, unselected ones are clear glass with coloured text. */
     void setPillOn(TextView v, int color, boolean on) {
+        if (Ctrl.on()) { v.setBackground(Ctrl.pillBg(color, on)); v.setTextColor(Ctrl.pillInk(color, on)); return; }
         int fill = solid(color);
         v.setBackground(on ? Glass.accent(16, fill) : chipOff());
         v.setTextColor(on ? inkOnSolid(fill) : txtOn(color));
     }
     /** Off-state chip and switch track: a plain matte grey that stays visible on the light theme too. */
     android.graphics.drawable.Drawable chipOff() {
+        if (Ctrl.on()) return Ctrl.pillBg(skin().acc, false);
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(LIGHT ? 0xFFE4E8EE : 0xFF1B2534);
         g.setCornerRadius(dp(16));
@@ -1227,6 +1271,7 @@ abstract class UiKit extends Activity {
 
     /** The track of a switch in its off state. */
     android.graphics.drawable.Drawable trackOff() {
+        if (Ctrl.on()) return Ctrl.trackBg(skin().green, false);
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(LIGHT ? 0xFFC7CEDA : 0xFF2B3748);
         g.setCornerRadius(dp(11));
@@ -1252,7 +1297,7 @@ abstract class UiKit extends Activity {
         e.setText(val); e.setTextColor(skin().txt); e.setTextSize(T_BODY);
         e.setTypeface(Fonts.ui(false));
         e.setMaxLines(1);
-        e.setBackground(box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, skin().frost), 14));
+        e.setBackground(Ctrl.on() ? Ctrl.fieldBg() : box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, skin().frost), 14));
         e.setHintTextColor(skin().muted);
         e.setPadding(dp(14), dp(12), dp(14), dp(12));
         // a target can be a half shift (8.5), and TargetCount.parse already reads the Arabic decimal mark, a point
@@ -1337,14 +1382,16 @@ abstract class UiKit extends Activity {
         kp.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
         kp.setMargins(dp(2), 0, dp(2), 0);
         track.addView(knob, kp);
-        track.setBackground(st[0] ? Glass.accent(11, solid(skin().green)) : trackOff());
-        row.addView(track, new LinearLayout.LayoutParams(dp(40), dp(22)));
+        track.setBackground(st[0] ? (Ctrl.on() ? Ctrl.trackBg(skin().green, true) : Glass.accent(11, solid(skin().green))) : trackOff());
+        if (Ctrl.on()) kg.setColor(Ctrl.knobInk(skin().green, st[0]));
+        row.addView(track, new LinearLayout.LayoutParams(dp(Ctrl.on() ? Ctrl.trackW() : 40), dp(Ctrl.on() ? Ctrl.trackH() : 22)));
         row.setOnClickListener(v -> {
             st[0] = !st[0];
             android.widget.FrameLayout.LayoutParams q = (android.widget.FrameLayout.LayoutParams) knob.getLayoutParams();
             q.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
             knob.setLayoutParams(q);
-            track.setBackground(st[0] ? Glass.accent(11, solid(skin().green)) : trackOff());
+            track.setBackground(st[0] ? (Ctrl.on() ? Ctrl.trackBg(skin().green, true) : Glass.accent(11, solid(skin().green))) : trackOff());
+            if (Ctrl.on()) { kg.setColor(Ctrl.knobInk(skin().green, st[0])); knob.setBackground(kg); }
             if (onChange != null) onChange.run();
         });
         pressFx(row);

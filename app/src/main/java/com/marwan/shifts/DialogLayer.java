@@ -607,24 +607,25 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     TextView sheetChip(String t, boolean on, int colour) {
-        TextView v = tv(t, T_MICRO, on ? readableOn(colour) : sk().muted, true);
+        TextView v = tv(t, T_MICRO, Ctrl.on() ? Ctrl.pillInk(colour, on) : on ? readableOn(colour) : sk().muted, true);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(8), dp(9), dp(8), dp(9));
         v.setMaxLines(1);
         // a chip label is never cut with dots: it gives up a point of size instead
         if (android.os.Build.VERSION.SDK_INT >= 26)
             v.setAutoSizeTextTypeUniformWithConfiguration(8, T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        v.setBackground(on ? tinted(colour, M.radiusPill, false) : box(0x00000000, sk().line, M.radiusPill));
+        v.setBackground(Ctrl.on() ? Ctrl.pillBg(colour, on)
+                : on ? tinted(colour, M.radiusPill, false) : box(0x00000000, sk().line, M.radiusPill));
         return v;
     }
 
     /** The one action at the foot of the sheet: a solid block of the accent colour. */
     TextView sheetSave(String t) {
         int fill = solid(sk().cyan);
-        TextView v = tv(t, T_SMALL, inkOnSolid(fill), true);
+        TextView v = tv(t, T_SMALL, Ctrl.on() ? Ctrl.primaryInk(sk().cyan) : inkOnSolid(fill), true);
         v.setGravity(Gravity.CENTER);
-        v.setPadding(dp(10), dp(14), dp(10), dp(14));
-        v.setBackground(box(fill, 0, M.radius));
+        v.setPadding(dp(10), dp(Ctrl.on() ? Ctrl.actionPadV() + 2 : 14), dp(10), dp(Ctrl.on() ? Ctrl.actionPadV() + 2 : 14));
+        v.setBackground(Ctrl.on() ? Ctrl.primary(sk().cyan) : box(fill, 0, M.radius));
         return v;
     }
 
