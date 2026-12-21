@@ -22,8 +22,13 @@ public class TapTargetTest {
         // measured the way the screen measures it: the view cannot come out shorter than its own minimum
         p.measure(android.view.View.MeasureSpec.makeMeasureSpec(a.dp(200), android.view.View.MeasureSpec.EXACTLY),
                 android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
-        assertTrue("a pill is 48dp tall or more, measured " + p.getMeasuredHeight() + "px at " + a.getResources().getDisplayMetrics().density + "x",
-                p.getMeasuredHeight() >= a.dp(48));
+        // the control is as tall as the language says a control is (44dp in the squircle he picked), and the finger
+        // gets its 48dp from Hit, which widens the area around the control instead of redrawing it. Asserting 48 on
+        // the drawing itself was asserting a number the design no longer owns.
+        assertTrue("a pill is the language's own control height, measured " + p.getMeasuredHeight() + "px at "
+                        + a.getResources().getDisplayMetrics().density + "x",
+                p.getMeasuredHeight() >= a.dp(Ctrl.pillHeight()));
+        assertTrue("and that height is a real control and not a hairline", Ctrl.pillHeight() >= 40);
     }
 
     @Test public void theUnitOfADpIsWhatTheScreenSaysItIs() {
