@@ -43,6 +43,17 @@ final class Attendance {
         return new Attendance(attended, roster, d.placeTarget(h), deducted);
     }
 
+    /**
+     * The make-up this hospital owes, at the rule he chose on 21 Dec (rule S): what was deducted, capped by what the
+     * target still needs after the rest of the roster is counted. A deduction the other shifts already cover is not
+     * a make-up, and one that is not covered is owed in full.
+     */
+    double makeup() {
+        if (deducted <= EPS) return 0;
+        double need = target.isSet() ? Math.max(0, target.value() - (roster - deducted)) : deducted;
+        return Math.min(deducted, need);
+    }
+
     boolean hasRoster() { return roster > EPS; }
 
     /** Attended over roster as a whole percent; an empty roster has no percentage (never a division by zero). */

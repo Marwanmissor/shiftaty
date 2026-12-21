@@ -322,6 +322,22 @@ class SettingsScreen {
 
         c.addView(rowLine());
 
+        // the shift question has its own switch: the first-run alerts page was the only place to set it, and a
+        // question he turned off there could never be turned back on (his rule, 21 Dec)
+        final boolean[] ask = {a.sp.getBoolean("askShift", true)};
+        c.addView(sheetRow(Loc.s(R.string.ask_title),
+                ask[0] ? Loc.s(R.string.ask_on) : Loc.s(R.string.sb_off),
+                toggle(ask[0], on -> {
+                    ask[0] = on;
+                    a.sp.edit().putBoolean("askShift", on).apply();
+                    a.rescheduleReminders();
+                    a.animNext = false;
+                    a.render();
+                }),
+                () -> openPage(PAGE_ALERTS)));
+
+        c.addView(rowLine());
+
         final boolean[] pray = {a.sp.getBoolean("prayOn", true)};
         // no city caption here: nothing in the app ever writes a city preference, so the caption could only ever be
         // blank, and Today already names the city and the method under the prayer times. If a city setting is ever

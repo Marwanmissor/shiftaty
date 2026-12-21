@@ -114,6 +114,7 @@
   <string name="kw_d">"Day"</string>
   <string name="kw_n">"Night"</string>
   <string name="tod_shift">"shifts"</string>
+  <string name="ask_on">"30 minutes before the shift"</string>
   <string name="ask_title">"How did the shift go?"</string>
   <string name="ask_text">"One tap records it."</string>
   <string name="ask_ontime">"On time"</string>
@@ -349,6 +350,7 @@
   <string name="copy_prev_from">"From %1$s's roster"</string>
   <string name="sum_title">"Month summary, %1$s to %2$s"</string>
   <string name="sum_leave">"Leave: %1$s days"</string>
+  <string name="today_makeup">"To make up: %1$s at %2$s"</string>
   <string name="sum_absent">"Absent: %1$s days"</string>
   <string name="sum_btn">"Month summary"</string>
   <string name="search_title">"Search the roster"</string>
