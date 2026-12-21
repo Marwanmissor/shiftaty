@@ -35,6 +35,9 @@ class SettingsScreen {
 
     SettingsScreen(MainActivity a) { this.a = a; }
 
+    /** The look resolved when the theme was applied: this screen reads it, never a static field of its own. */
+    UiKit.Skin sk() { return UiKit.skin(); }
+
     int dp(int v) { return Glass.dp(v); }
     float s() { return a.tablet() ? 1.1f : 1f; }
     int sp(float v) { return Math.max(8, Math.round(v * s())); }
@@ -48,9 +51,9 @@ class SettingsScreen {
 
     Drawable cardBg() {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(UiKit.CARD);
+        g.setColor(sk().card);
         g.setCornerRadius(dp(18));
-        g.setStroke(dp(1), UiKit.LINE);
+        g.setStroke(dp(1), sk().line);
         return g;
     }
 
@@ -71,7 +74,7 @@ class SettingsScreen {
 
     /** The word over a shift-time column, so a box is never unlabelled. */
     TextView colHead(String t) {
-        TextView v = txt(t, UiKit.T_MICRO, UiKit.MUTED, false);
+        TextView v = txt(t, UiKit.T_MICRO, sk().muted, false);
         v.setGravity(Gravity.CENTER);
         return v;
     }
@@ -86,14 +89,14 @@ class SettingsScreen {
         row.setGravity(Gravity.CENTER_VERTICAL);
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(UiKit.ACC_SOFT);
+        g.setColor(sk().accSoft);
         g.setCornerRadius(dp(8));
         box.setBackground(g);
-        box.addView(new Glyphs.Icon(a, glyph, UiKit.ACC), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
+        box.addView(new Glyphs.Icon(a, glyph, sk().acc), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
         row.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(dp(8));
-        row.addView(txt(title, UiKit.T_BODY, UiKit.TXT, true), tl);
+        row.addView(txt(title, UiKit.T_BODY, sk().txt, true), tl);
         if (end != null && end.length() > 0) row.addView(txt(end, 10.5f, endColor, false));
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
         rl.topMargin = dp(10);
@@ -126,38 +129,38 @@ class SettingsScreen {
         final String tag = a.sp.getString(Sync.A_TAG, "");
         final String body = a.sp.getString(Sync.A_BODY, "");
         final long size = a.sp.getLong(Sync.A_SIZE, 0);
-        c.addView(head(Glyphs.CYCLE, Loc.s(R.string.upd_title), a.updChecking ? Loc.s(R.string.upd_checking) : a.ver(), UiKit.MUTED));
+        c.addView(head(Glyphs.CYCLE, Loc.s(R.string.upd_title), a.updChecking ? Loc.s(R.string.upd_checking) : a.ver(), sk().muted));
         String state;
         int col;
-        if (found && tag.length() > 0) { state = Loc.f(R.string.upd_available, Version.plain(tag)); col = MainActivity.GREEN; }
-        else if (err) { state = Loc.s(R.string.upd_offline); col = MainActivity.AMBER; }
-        else if (at > 0) { state = Loc.s(R.string.upd_latest); col = MainActivity.GREEN; }
-        else { state = Loc.s(R.string.upd_checking); col = UiKit.MUTED; }
+        if (found && tag.length() > 0) { state = Loc.f(R.string.upd_available, Version.plain(tag)); col = sk().green; }
+        else if (err) { state = Loc.s(R.string.upd_offline); col = sk().amber; }
+        else if (at > 0) { state = Loc.s(R.string.upd_latest); col = sk().green; }
+        else { state = Loc.s(R.string.upd_checking); col = sk().muted; }
         TextView st = txt(state, UiKit.T_SMALL, col, true);
         st.setPadding(dp(2), dp(7), dp(2), 0);
         c.addView(st);
         if (err && at > 0) {
-            TextView h = txt(Loc.s(R.string.upd_offline_hint), 10.5f, UiKit.MUTED, false);
+            TextView h = txt(Loc.s(R.string.upd_offline_hint), 10.5f, sk().muted, false);
             h.setPadding(dp(2), dp(2), dp(2), 0);
             c.addView(h);
         }
         if (found && body.length() > 0) {
-            TextView w = txt(Loc.s(R.string.upd_whatsnew), 10.5f, UiKit.MUTED, true);
+            TextView w = txt(Loc.s(R.string.upd_whatsnew), 10.5f, sk().muted, true);
             w.setPadding(dp(2), dp(9), dp(2), 0);
             c.addView(w);
-            TextView bd = txt(body, UiKit.T_SMALL, UiKit.TXT, false);
+            TextView bd = txt(body, UiKit.T_SMALL, sk().txt, false);
             bd.setPadding(dp(2), dp(2), dp(2), 0);
             c.addView(bd);
         }
         if (found && size > 0) {
-            TextView sz = txt(Loc.f(R.string.upd_mb, a.numLoc(Math.round(size / 10485.76) / 100.0)), 10.5f, UiKit.MUTED, false);
+            TextView sz = txt(Loc.f(R.string.upd_mb, a.numLoc(Math.round(size / 10485.76) / 100.0)), 10.5f, sk().muted, false);
             sz.setPadding(dp(2), dp(4), dp(2), 0);
             c.addView(sz);
         }
         LinearLayout br = new LinearLayout(a);
         br.setPadding(0, dp(10), 0, 0);
         TextView go = a.pill(a.updChecking ? Loc.s(R.string.upd_checking) : Loc.s(found ? R.string.upd_download : R.string.upd_check),
-                found ? MainActivity.GREEN : MainActivity.CYAN, true);
+                found ? sk().green : sk().cyan, true);
         go.setMinimumHeight(dp(38));
         go.setOnClickListener(v -> {
             if (a.updChecking) return;
@@ -165,7 +168,7 @@ class SettingsScreen {
         });
         br.addView(go, a.weight());
         c.addView(br);
-        TextView lc = txt(Loc.f(R.string.upd_last_check, when(at)), 10.5f, UiKit.MUTED, false);
+        TextView lc = txt(Loc.f(R.string.upd_last_check, when(at)), 10.5f, sk().muted, false);
         lc.setPadding(dp(2), dp(7), dp(2), 0);
         c.addView(lc);
         return c;
@@ -173,7 +176,7 @@ class SettingsScreen {
 
     View divider() {
         View v = new View(a);
-        v.setBackgroundColor(UiKit.LINE);
+        v.setBackgroundColor(sk().line);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
         p.topMargin = dp(8);
         p.bottomMargin = dp(4);
@@ -185,27 +188,27 @@ class SettingsScreen {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(dp(20));
-        r.addView(txt(k, UiKit.T_SMALL, UiKit.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(txt(v, 12.5f, UiKit.INK2, false));
+        r.addView(txt(k, UiKit.T_SMALL, sk().muted, false), new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(txt(v, 12.5f, sk().ink2, false));
         return r;
     }
 
     TextView button(String label, boolean primary, final Runnable run) {
-        TextView b = txt(label, 11.5f, primary ? UiKit.ON_ACC : UiKit.INK2, true);
+        TextView b = txt(label, 11.5f, primary ? sk().onAcc : sk().ink2, true);
         b.setGravity(Gravity.CENTER);
         b.setMaxLines(1);
         b.setMinHeight(dp(33));
         b.setPadding(dp(12), dp(8), dp(12), dp(8));
         if (primary) {
             GradientDrawable g = new GradientDrawable();
-            g.setColor(UiKit.ACC);
+            g.setColor(sk().acc);
             g.setCornerRadius(dp(11));
             b.setBackground(g);
         } else {
             GradientDrawable g = new GradientDrawable();
             g.setColor(Color.TRANSPARENT);
             g.setCornerRadius(dp(11));
-            g.setStroke(dp(1), UiKit.LINE);
+            g.setStroke(dp(1), sk().line);
             b.setBackground(g);
         }
         if (run != null) { b.setOnClickListener(v -> run.run()); a.pressFx(b); }
@@ -218,14 +221,14 @@ class SettingsScreen {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         String t = title == null ? Loc.s(R.string.sb_title) : title;
-        col.addView(txt(t, UiKit.T_DISPLAY, UiKit.TXT, true));
+        col.addView(txt(t, UiKit.T_DISPLAY, sk().txt, true));
         // the version as it is written on the release: 5.0.0-beta2. The digits are not turned into Arabic-Indic
         // ones here, because a version is a name, not a count, and the conversion reordered its tail. The build
         // number stays; the commit hash and the build clock belong in a bug report, not on a screen he shares.
         // the version is a Latin run inside an Arabic line, so it is wrapped in an explicit left-to-right mark:
         // without it the bidi pass prints «beta2-5.0.0» and the number reads backwards
-        if (title == null) col.addView(txt(Loc.f(R.string.sb_sub, "\u202A" + a.ver() + "\u202C", a.langLabel()), UiKit.T_MICRO, UiKit.MUTED, false));
-        if (title == null) col.addView(txt(Loc.f(R.string.sb_build, Loc.num(BuildConfig.VERSION_CODE)), UiKit.T_MICRO, UiKit.MUTED, false));
+        if (title == null) col.addView(txt(Loc.f(R.string.sb_sub, "\u202A" + a.ver() + "\u202C", a.langLabel()), UiKit.T_MICRO, sk().muted, false));
+        if (title == null) col.addView(txt(Loc.f(R.string.sb_build, Loc.num(BuildConfig.VERSION_CODE)), UiKit.T_MICRO, sk().muted, false));
         row.addView(backButton(), new LinearLayout.LayoutParams(dp(32), dp(32)));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
         cl.setMarginStart(dp(10));
@@ -238,9 +241,9 @@ class SettingsScreen {
         GradientDrawable g = new GradientDrawable();
         g.setColor(Color.TRANSPARENT);
         g.setCornerRadius(dp(11));
-        g.setStroke(dp(1), UiKit.LINE);
+        g.setStroke(dp(1), sk().line);
         box.setBackground(g);
-        Glyphs.Icon ic = new Glyphs.Icon(a, Glyphs.BACK, UiKit.INK2);
+        Glyphs.Icon ic = new Glyphs.Icon(a, Glyphs.BACK, sk().ink2);
         box.addView(ic, new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
         box.setContentDescription(Loc.s(R.string.sb_back));
         box.setOnClickListener(v -> a.settingsBack());
@@ -368,9 +371,9 @@ class SettingsScreen {
         row.setPadding(dp(2), dp(14), dp(2), dp(14));
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(txt(title, UiKit.T_BODY, UiKit.TXT, true));
+        col.addView(txt(title, UiKit.T_BODY, sk().txt, true));
         if (sub != null && sub.length() > 0) {
-            TextView v = txt(sub, UiKit.T_MICRO, UiKit.MUTED, false);
+            TextView v = txt(sub, UiKit.T_MICRO, sk().muted, false);
             v.setPadding(0, dp(3), 0, 0);
             col.addView(v);
         }
@@ -393,16 +396,16 @@ class SettingsScreen {
     /** The hairline between two rows of the list. */
     View rowLine() {
         View v = new View(a);
-        v.setBackgroundColor(UiKit.LINE);
+        v.setBackgroundColor(sk().line);
         v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
         return v;
     }
 
     /** The current value as a chip, and a tap that changes it. */
     View chip(String t, Runnable tap) {
-        TextView v = txt(t, UiKit.T_MICRO, UiKit.ACC_INK, true);
+        TextView v = txt(t, UiKit.T_MICRO, sk().accInk, true);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(UiKit.ACC_SOFT);
+        g.setColor(sk().accSoft);
         g.setCornerRadius(dp(9));
         v.setBackground(g);
         v.setPadding(dp(9), dp(5), dp(9), dp(5));
@@ -413,7 +416,7 @@ class SettingsScreen {
     /** The chevron that says this row opens a page. */
     View chevron() {
         // the glyph the bidi pass would mirror, so it is pinned: it points out of the row in either language
-        TextView v = txt(Loc.rtl ? "\u2039" : "\u203a", UiKit.T_TITLE, UiKit.MUTED, false);
+        TextView v = txt(Loc.rtl ? "\u2039" : "\u203a", UiKit.T_TITLE, sk().muted, false);
         v.setTextDirection(View.TEXT_DIRECTION_LTR);
         v.setPadding(dp(6), 0, dp(2), 0);
         return v;
@@ -439,7 +442,7 @@ class SettingsScreen {
             row.addView(d, lp);
         }
         if (ids.size() > dots) {
-            TextView more = txt("+" + MainActivity.ar(ids.size() - dots), 9, UiKit.MUTED, false);
+            TextView more = txt("+" + MainActivity.ar(ids.size() - dots), 9, sk().muted, false);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
             mlp.setMarginStart(dp(3));
             row.addView(more, mlp);
@@ -466,7 +469,7 @@ class SettingsScreen {
             GradientDrawable g = new GradientDrawable();
             g.setCornerRadius(dp(11));
             // the track is a fill: it carries the value its white thumb needs, not the lifted text accent
-            g.setColor(state[0] ? UiKit.solid(UiKit.ACC) : UiKit.LINE);
+            g.setColor(state[0] ? UiKit.solid(sk().acc) : sk().line);
             track.setBackground(g);
             android.widget.FrameLayout.LayoutParams tp = (android.widget.FrameLayout.LayoutParams) thumb.getLayoutParams();
             boolean thumbAtEnd = state[0] != Loc.rtl;   // on: the far end of the pill, whichever way it reads
@@ -486,8 +489,8 @@ class SettingsScreen {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(6), dp(16), dp(6), dp(10));
-        TextView one = txt(Loc.s(R.string.sb_footer1), 9.5f, UiKit.MUTED, false);
-        TextView two = txt(Loc.f(R.string.sb_footer2, a.ver()), 9.5f, UiKit.MUTED, false);
+        TextView one = txt(Loc.s(R.string.sb_footer1), 9.5f, sk().muted, false);
+        TextView two = txt(Loc.f(R.string.sb_footer2, a.ver()), 9.5f, sk().muted, false);
         one.setGravity(Gravity.CENTER); two.setGravity(Gravity.CENTER);
         col.addView(one);
         col.addView(two);
@@ -501,14 +504,14 @@ class SettingsScreen {
         h.setGravity(Gravity.CENTER_VERTICAL);
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(UiKit.ACC_SOFT);
+        g.setColor(sk().accSoft);
         g.setCornerRadius(dp(8));
         box.setBackground(g);
-        box.addView(new Glyphs.Icon(a, Glyphs.BUILDING, UiKit.ACC), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
+        box.addView(new Glyphs.Icon(a, Glyphs.BUILDING, sk().acc), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
         h.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(dp(8));
-        h.addView(txt(Loc.s(R.string.sb_hospitals), UiKit.T_BODY, UiKit.TXT, true), tl);
+        h.addView(txt(Loc.s(R.string.sb_hospitals), UiKit.T_BODY, sk().txt, true), tl);
         c.addView(h);
         // the add control is the same button Day and Calendar carry, at the size of a finger, and it sits in the
         // card that lists the hospitals rather than as a small word at the end of its title
@@ -517,13 +520,13 @@ class SettingsScreen {
         alb.bottomMargin = dp(4);
         c.addView(a.addHospitalButton(), alb);
         // with two rosters or more, the card says which one is in front of him
-        if (a.rosters().size() >= 2) c.addView(txt(a.rosterName(a.activeRoster()), 10.5f, UiKit.MUTED, false));
+        if (a.rosters().size() >= 2) c.addView(txt(a.rosterName(a.activeRoster()), 10.5f, sk().muted, false));
 
         // tracks are not listed as hospitals of their own: each row shows its track names under the hospital
         final List<Integer> ids = a.hospitals();
         for (final int hid : ids) c.addView(hospRow(hid, ids.size() > 1));
-        if (ids.isEmpty()) c.addView(txt(Loc.s(R.string.sb_no_hosp), UiKit.T_MICRO, UiKit.MUTED, false));
-        TextView newRoster = txt("+ " + Loc.s(R.string.track_new_roster), UiKit.T_MICRO, UiKit.ACC, true);
+        if (ids.isEmpty()) c.addView(txt(Loc.s(R.string.sb_no_hosp), UiKit.T_MICRO, sk().muted, false));
+        TextView newRoster = txt("+ " + Loc.s(R.string.track_new_roster), UiKit.T_MICRO, sk().acc, true);
         newRoster.setPadding(dp(2), dp(6), dp(2), dp(6));
         newRoster.setOnClickListener(v -> a.newRoster());
         a.pressFx(newRoster);
@@ -532,7 +535,7 @@ class SettingsScreen {
         if (sel >= 0 && ids.contains(sel)) {
             View div = divider();
             c.addView(div);
-            TextView lab = txt(Loc.s(R.string.sb_palette), 10.5f, UiKit.MUTED, false);
+            TextView lab = txt(Loc.s(R.string.sb_palette), 10.5f, sk().muted, false);
             lab.setPadding(dp(2), dp(2), dp(2), dp(6));
             c.addView(lab);
             LinearLayout dots = new LinearLayout(a);
@@ -550,7 +553,7 @@ class SettingsScreen {
                     GradientDrawable ring = new GradientDrawable();
                     ring.setShape(GradientDrawable.OVAL);
                     ring.setColor(Color.TRANSPARENT);
-                    ring.setStroke(dp(1), UiKit.TXT);
+                    ring.setStroke(dp(1), sk().txt);
                     View rv = new View(a);
                     rv.setBackground(ring);
                     wrap.addView(rv, new android.widget.FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
@@ -576,9 +579,9 @@ class SettingsScreen {
         boolean selected = hid == sel;
         // every hospital sits on its own surface, not just the one being edited
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(selected ? UiKit.CARD : UiKit.blend(UiKit.BG, UiKit.CARD, 0.55f));
+        bg.setColor(selected ? sk().card : UiKit.blend(sk().bg, sk().card, 0.55f));
         bg.setCornerRadius(dp(12));
-        bg.setStroke(dp(1), selected ? UiKit.ACC : MainActivity.al(0x33, UiKit.LINE));
+        bg.setStroke(dp(1), selected ? sk().acc : MainActivity.al(0x33, sk().line));
         row.setBackground(bg);
         View rail = new View(a);
         GradientDrawable rg = new GradientDrawable();
@@ -592,8 +595,8 @@ class SettingsScreen {
         col.setOrientation(LinearLayout.VERTICAL);
         String nm = a.hospNameAr(hid).trim();
         if (nm.length() == 0) nm = Loc.f(R.string.sb_unnamed_n, MainActivity.ar(a.hids().indexOf(hid) + 1));
-        TextView name = txt(nm, UiKit.T_BODY, UiKit.TXT, true);
-        TextView en = txt(a.hospNameEnShown(hid), 10.5f, UiKit.MUTED, false);
+        TextView name = txt(nm, UiKit.T_BODY, sk().txt, true);
+        TextView en = txt(a.hospNameEnShown(hid), 10.5f, sk().muted, false);
         // the work type he set reads beside the name: a private hospital, or one of two tracks, says which it is
         // the work line under the name can begin with the same word as the tag («خاص» beside «خاص / تعاقد»), and
         // then the row says the same thing twice. The line wins; the tag goes
@@ -616,10 +619,10 @@ class SettingsScreen {
         // a hospital with two work tracks shows both track names on one small line
         if (a.trackOf(hid) >= 0) {
             String tracks = a.trackName(hid) + "  ·  " + a.trackName(a.trackOf(hid));
-            col.addView(txt(tracks, 10.5f, UiKit.ACC_INK, false));
+            col.addView(txt(tracks, 10.5f, sk().accInk, false));
         }
         // the work type saved in the edit dialog (hk<h>): shown only once one has been saved for this hospital
-        if (workLine != null) col.addView(txt(workLine, 10.5f, UiKit.ACC_INK, true));
+        if (workLine != null) col.addView(txt(workLine, 10.5f, sk().accInk, true));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1);
         clp.setMarginStart(dp(2));
         row.addView(col, clp);
@@ -629,7 +632,7 @@ class SettingsScreen {
         final String photoMonth = Sync.monthKey(a.periodStart());
         final boolean hasPhoto = RosterPhoto.file(a, hid, photoMonth).exists();
         android.widget.FrameLayout cam = new android.widget.FrameLayout(a);
-        cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? MainActivity.CYAN : UiKit.MUTED),
+        cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? sk().cyan : sk().muted),
                 new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
         cam.setContentDescription(Loc.s(R.string.photo_change));
         cam.setContentDescription(Loc.s(hasPhoto ? R.string.photo_change : R.string.photo_add));
@@ -641,7 +644,7 @@ class SettingsScreen {
         row.addView(cam, new LinearLayout.LayoutParams(dp(24), dp(24)));
         if (deletable) {
             android.widget.FrameLayout del = new android.widget.FrameLayout(a);
-            del.addView(new Glyphs.Icon(a, Glyphs.TRASH, UiKit.MUTED), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
+            del.addView(new Glyphs.Icon(a, Glyphs.TRASH, sk().muted), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
             del.setContentDescription(Loc.s(R.string.sb_delete));
             del.setOnClickListener(v -> confirmDelete(hid));
             a.pressFx(del);
@@ -701,25 +704,25 @@ class SettingsScreen {
         sel = hid;                       // the card stays on the hospital that was just made or tapped
         LinearLayout box = a.dialogBox();
         final android.app.AlertDialog dlg = a.styled(box);
-        box.addView(a.tv(Loc.s(R.string.sb_hosp_name), UiKit.T_TITLE, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(R.string.sb_hosp_name), UiKit.T_TITLE, sk().txt, true));
         final EditText ar = a.field(a.sp.getString("h" + hid, ""), false);
         ar.setHint(Loc.s(R.string.sb_ar_hint));
         final EditText en = a.field(a.sp.getString("he" + hid, ""), false);
         en.setHint(Loc.s(R.string.sb_en_hint));
         box.addView(ar, a.gap());
         box.addView(en, a.gap());
-        final TextView preview = a.tv("", UiKit.T_MICRO, UiKit.MUTED, false);
+        final TextView preview = a.tv("", UiKit.T_MICRO, sk().muted, false);
         preview.setPadding(dp(2), 0, dp(2), dp(8));
         box.addView(preview);
         // the work type of this hospital, stored as hk<h>: 0 is assigned (تكليف), 1 is private (خاص)
-        box.addView(a.tv(Loc.s(R.string.track_work_type), UiKit.T_MICRO, UiKit.MUTED, true));
+        box.addView(a.tv(Loc.s(R.string.track_work_type), UiKit.T_MICRO, sk().muted, true));
         final int[] kind = {a.sp.getInt("hk" + hid, 0)};
         LinearLayout kr = new LinearLayout(a);
         kr.setPadding(0, dp(4), 0, dp(8));
-        final TextView kBasic = a.pill(DataLayer.typeWord(0), UiKit.ACC, kind[0] == 0);
-        final TextView kContract = a.pill(DataLayer.typeWord(1), UiKit.ACC, kind[0] == 1);
-        kBasic.setOnClickListener(v -> { kind[0] = 0; a.setPillOn(kBasic, UiKit.ACC, true); a.setPillOn(kContract, UiKit.ACC, false); });
-        kContract.setOnClickListener(v -> { kind[0] = 1; a.setPillOn(kBasic, UiKit.ACC, false); a.setPillOn(kContract, UiKit.ACC, true); });
+        final TextView kBasic = a.pill(DataLayer.typeWord(0), sk().acc, kind[0] == 0);
+        final TextView kContract = a.pill(DataLayer.typeWord(1), sk().acc, kind[0] == 1);
+        kBasic.setOnClickListener(v -> { kind[0] = 0; a.setPillOn(kBasic, sk().acc, true); a.setPillOn(kContract, sk().acc, false); });
+        kContract.setOnClickListener(v -> { kind[0] = 1; a.setPillOn(kBasic, sk().acc, false); a.setPillOn(kContract, sk().acc, true); });
         LinearLayout.LayoutParams k1 = new LinearLayout.LayoutParams(0, -2, 1);
         k1.setMarginEnd(dp(4));
         kr.addView(kBasic, k1);
@@ -728,17 +731,17 @@ class SettingsScreen {
         // The unit belongs to this step, not only to the roster's target card: it is what turns the monthly target
         // from hours into shifts, and the first-run flow asks for the target here. The pills write the same htu_ key
         // through the same a.setUnit the roster uses, so there is one setting with two ways in, not two settings.
-        box.addView(a.tv(Loc.s(R.string.start_unit), UiKit.T_MICRO, UiKit.MUTED, true));
+        box.addView(a.tv(Loc.s(R.string.start_unit), UiKit.T_MICRO, sk().muted, true));
         LinearLayout ur = new LinearLayout(a);
         ur.setPadding(0, dp(4), 0, dp(8));
         final TextView[] up = new TextView[DataLayer.UNITS.length];
         for (int i = 0; i < up.length; i++) {
             final int u = DataLayer.UNITS[i];
-            up[i] = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), UiKit.GREEN, a.unitOf(hid) == u);
+            up[i] = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), sk().green, a.unitOf(hid) == u);
             up[i].setTextSize(sp(UiKit.T_SMALL));
             up[i].setOnClickListener(v -> {
                 a.setUnit(hid, u);
-                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], UiKit.GREEN, DataLayer.UNITS[q] == u);
+                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], sk().green, DataLayer.UNITS[q] == u);
                 a.animNext = false;
             });
             ur.addView(up[i], a.weight());
@@ -746,7 +749,7 @@ class SettingsScreen {
         box.addView(ur);
         // The colour, so the first hospital is his from the first screen: the same hc<h> key the roster and the
         // calendar read, written on the tap.
-        box.addView(a.tv(Loc.s(R.string.start_colour), UiKit.T_MICRO, UiKit.MUTED, true));
+        box.addView(a.tv(Loc.s(R.string.start_colour), UiKit.T_MICRO, sk().muted, true));
         LinearLayout cr = new LinearLayout(a);
         cr.setPadding(0, dp(6), 0, dp(10));
         final android.view.View[] dots = new android.view.View[MainActivity.PALETTE.length];
@@ -756,7 +759,7 @@ class SettingsScreen {
             GradientDrawable dg = new GradientDrawable();
             dg.setShape(GradientDrawable.OVAL);
             dg.setColor(colour);
-            if (a.hospColor(hid) == MainActivity.matte(colour)) dg.setStroke(dp(2), UiKit.TXT);
+            if (a.hospColor(hid) == MainActivity.matte(colour)) dg.setStroke(dp(2), sk().txt);
             dot.setBackground(dg);
             dot.setContentDescription(Loc.s(R.string.start_colour));
             dot.setOnClickListener(v -> {
@@ -766,7 +769,7 @@ class SettingsScreen {
                     GradientDrawable g2 = new GradientDrawable();
                     g2.setShape(GradientDrawable.OVAL);
                     g2.setColor(MainActivity.PALETTE[q]);
-                    if (MainActivity.matte(MainActivity.PALETTE[q]) == MainActivity.matte(colour)) g2.setStroke(dp(2), UiKit.TXT);
+                    if (MainActivity.matte(MainActivity.PALETTE[q]) == MainActivity.matte(colour)) g2.setStroke(dp(2), sk().txt);
                     dots[q].setBackground(g2);
                 }
             });
@@ -777,14 +780,14 @@ class SettingsScreen {
         }
         box.addView(cr);
         // the monthly target, in the unit chosen just above it
-        box.addView(a.tv(Loc.s(R.string.start_target), UiKit.T_MICRO, UiKit.MUTED, true));
+        box.addView(a.tv(Loc.s(R.string.start_target), UiKit.T_MICRO, sk().muted, true));
         TargetCount t0 = a.target(hid);
         final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
         // no hint: a worded hint on a number field was drawn shifted and cut at the field's edge in Arabic, and a
         // bare digit was not drawn at all, so the label above carries the words and the unit
         box.addView(tgt, a.gap());
         // two work tracks: the switch adds the second record, or moves its shifts back after asking first
-        box.addView(a.tv(Loc.s(R.string.track_two_tracks), UiKit.T_SMALL, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(R.string.track_two_tracks), UiKit.T_SMALL, sk().txt, true));
         final LinearLayout swSlot = new LinearLayout(a);
         swSlot.setPadding(0, 0, 0, dp(6));   // the switch sat against the Save button with no room between them
         box.addView(swSlot);
@@ -857,10 +860,10 @@ class SettingsScreen {
         };
         ar.addTextChangedListener(tw);
         en.addTextChangedListener(tw);
-        TextView save = a.tv(Loc.s(R.string.s27), UiKit.T_BODY, UiKit.ON_ACC, true);
+        TextView save = a.tv(Loc.s(R.string.s27), UiKit.T_BODY, sk().onAcc, true);
         save.setGravity(Gravity.CENTER);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(UiKit.ACC);
+        g.setColor(sk().acc);
         g.setCornerRadius(dp(12));
         save.setBackground(g);
         save.setPadding(dp(8), dp(12), dp(8), dp(12));
@@ -913,9 +916,9 @@ class SettingsScreen {
     View languageSegment() {
         LinearLayout seg = new LinearLayout(a);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(UiKit.S2);
+        bg.setColor(sk().s2);
         bg.setCornerRadius(dp(10));
-        bg.setStroke(dp(1), UiKit.LINE);
+        bg.setStroke(dp(1), sk().line);
         seg.setBackground(bg);
         seg.setPadding(dp(3), dp(3), dp(3), dp(3));
         final String[] modes = {"ar", "en", "device"};
@@ -924,15 +927,15 @@ class SettingsScreen {
         for (int i = 0; i < 3; i++) {
             final String mode = modes[i];
             boolean on = cur.equals(mode);
-            TextView t = txt(Loc.s(names[i]), UiKit.T_MICRO, on ? UiKit.TXT : UiKit.MUTED, on);
+            TextView t = txt(Loc.s(names[i]), UiKit.T_MICRO, on ? sk().txt : sk().muted, on);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, dp(7), 0, dp(7));
             t.setMaxLines(1);
             if (on) {
                 GradientDrawable g = new GradientDrawable();
-                g.setColor(UiKit.CARD);
+                g.setColor(sk().card);
                 g.setCornerRadius(dp(8));
-                g.setStroke(dp(1), UiKit.LINE);
+                g.setStroke(dp(1), sk().line);
                 t.setBackground(g);
             }
             t.setOnClickListener(v -> a.switchLang(mode));
@@ -998,7 +1001,7 @@ class SettingsScreen {
         for (final int id : ids) {
             String sn = a.hospNameShort(id).trim();
             if (sn.length() == 0) sn = a.hospName(id);
-            TextView p = a.pill(sn, UiKit.GREEN, id == h);
+            TextView p = a.pill(sn, sk().green, id == h);
             p.setTextSize(sp(UiKit.T_SMALL));
             p.setContentDescription(Loc.s(R.string.sb_target) + " " + a.hospName(id));
             p.setOnClickListener(v -> {
@@ -1024,12 +1027,12 @@ class SettingsScreen {
         final TextView[] pills = new TextView[DataLayer.UNITS.length];
         for (int i = 0; i < pills.length; i++) {
             final int u = DataLayer.UNITS[i];
-            final TextView p = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), UiKit.GREEN, a.unitOf(h) == u);
+            final TextView p = a.pill(MainActivity.ar(u) + Loc.s(R.string.target_unit_h), sk().green, a.unitOf(h) == u);
             p.setTextSize(sp(UiKit.T_SMALL));
             pills[i] = p;
             p.setOnClickListener(v -> {
                 a.setUnit(h, u);
-                for (int q = 0; q < pills.length; q++) a.setPillOn(pills[q], UiKit.GREEN, DataLayer.UNITS[q] == u);
+                for (int q = 0; q < pills.length; q++) a.setPillOn(pills[q], sk().green, DataLayer.UNITS[q] == u);
                 a.animNext = false;
             });
             ur.addView(p, a.weight());
@@ -1038,7 +1041,7 @@ class SettingsScreen {
         // government or private, next to the target because it changes what the target and the price mean: a
         // government hospital is on a monthly salary, so the earnings sheet gives it no price field and leaves it
         // out of the estimate. The words say so, so the setting is not a bare toggle he has to guess at.
-        TextView hl = txt(Loc.s(R.string.htype_row), 10.5f, UiKit.MUTED, false);
+        TextView hl = txt(Loc.s(R.string.htype_row), 10.5f, sk().muted, false);
         hl.setPadding(dp(2), dp(6), dp(2), dp(4));
         tc.addView(hl);
         LinearLayout tr = new LinearLayout(a);
@@ -1047,14 +1050,14 @@ class SettingsScreen {
         for (int i = 0; i < TYPES.length; i++) {
             final String ty = TYPES[i];
             final TextView p = a.pill(Loc.s(DataLayer.PAY_SALARY.equals(ty) ? R.string.htype_gov : R.string.htype_priv),
-                    UiKit.GREEN, a.payType(h).equals(ty));
+                    sk().green, a.payType(h).equals(ty));
             p.setTextSize(sp(UiKit.T_SMALL));
             tpills[i] = p;
             p.setOnClickListener(v -> {
                 if (a.payType(h).equals(ty)) return;
                 a.setPayType(h, ty);
                 for (int q = 0; q < tpills.length; q++)
-                    a.setPillOn(tpills[q], UiKit.GREEN, TYPES[q].equals(ty));
+                    a.setPillOn(tpills[q], sk().green, TYPES[q].equals(ty));
                 a.animNext = false;
             });
             tr.addView(p, a.weight());
@@ -1063,7 +1066,7 @@ class SettingsScreen {
         // the reason in words: a monthly salary means no shift price and no place in the estimate, which is the
         // question he asked when the exclusion was added
         if (!a.paidPerShift(h)) {
-            TextView why = txt(Loc.s(R.string.htype_salary_note), 11, UiKit.MUTED, false);
+            TextView why = txt(Loc.s(R.string.htype_salary_note), 11, sk().muted, false);
             why.setPadding(dp(2), dp(4), dp(2), 0);
             Loc.direction(why);
             tc.addView(why);
@@ -1086,7 +1089,7 @@ class SettingsScreen {
         root.addView(tc, fullLp());
 
         LinearLayout cc = card();
-        cc.addView(head(Glyphs.CYCLE, Loc.s(R.string.sb_cycle), null, UiKit.MUTED));
+        cc.addView(head(Glyphs.CYCLE, Loc.s(R.string.sb_cycle), null, sk().muted));
         final EditText sd = a.field(MainActivity.ar(a.startDay()), true);
         sd.setHint(Loc.s(R.string.cycle_day_hint));
         cc.addView(a.valueRow(Loc.s(R.string.s58s), sd));
@@ -1117,8 +1120,8 @@ class SettingsScreen {
         root.addView(cc, fullLp());
 
         LinearLayout sc = card();
-        sc.addView(head(Glyphs.CLOCK, Loc.s(R.string.shift_times), null, UiKit.MUTED));
-        sc.addView(txt(Loc.s(R.string.shift_times_hint), UiKit.T_MICRO, UiKit.MUTED, false));
+        sc.addView(head(Glyphs.CLOCK, Loc.s(R.string.shift_times), null, sk().muted));
+        sc.addView(txt(Loc.s(R.string.shift_times_hint), UiKit.T_MICRO, sk().muted, false));
         // one head over each column, so every box on the page says what it holds
         LinearLayout hdr = new LinearLayout(a);
         hdr.setGravity(Gravity.CENTER_VERTICAL);
@@ -1135,17 +1138,17 @@ class SettingsScreen {
             rowT.setPadding(0, dp(6), 0, 0);
             LinearLayout nameCol = new LinearLayout(a);
             nameCol.setOrientation(LinearLayout.VERTICAL);
-            nameCol.addView(txt(MainActivity.KIND_NAME[k], UiKit.T_BODY, UiKit.TXT, true));
+            nameCol.addView(txt(MainActivity.KIND_NAME[k], UiKit.T_BODY, sk().txt, true));
             // AC is A then the night and BC is B then the night, so their start is the first half's start.
             // The row says that instead of showing one box where the other rows show two.
             final int first = combo ? (k == ShiftTimes.AC ? ShiftTimes.A : ShiftTimes.B) : -1;
-            if (combo) nameCol.addView(txt(Loc.f(R.string.roster_combo_note, MainActivity.KIND_NAME[first]), UiKit.T_MICRO, UiKit.MUTED, false));
+            if (combo) nameCol.addView(txt(Loc.f(R.string.roster_combo_note, MainActivity.KIND_NAME[first]), UiKit.T_MICRO, sk().muted, false));
             // name at the leading edge, the two columns at the trailing edge, the slack in between: the same
             // arrangement on every row whether or not the row has an editable start hour
             rowT.addView(nameCol);
             rowT.addView(new android.view.View(a), new LinearLayout.LayoutParams(0, 1, 1));
             if (combo) {
-                TextView st = txt(TodayScreen.hhmm(ShiftTimes.start(first)), UiKit.T_BODY, UiKit.MUTED, false);
+                TextView st = txt(TodayScreen.hhmm(ShiftTimes.start(first)), UiKit.T_BODY, sk().muted, false);
                 st.setGravity(Gravity.CENTER);
                 rowT.addView(st, colLp());
             } else {
@@ -1162,7 +1165,7 @@ class SettingsScreen {
             // the end on the clock, not a length: the length is worked out from the two times and never written
             // (decision 9). The stored value stays the length, so every count it feeds is the same as before.
             if (combo) {
-                TextView en = txt(TodayScreen.hhmm(ShiftStore.END_MIN[k]), UiKit.T_BODY, UiKit.MUTED, false);
+                TextView en = txt(TodayScreen.hhmm(ShiftStore.END_MIN[k]), UiKit.T_BODY, sk().muted, false);
                 en.setGravity(Gravity.CENTER);
                 rowT.addView(en, colLp());
             } else {
@@ -1231,7 +1234,7 @@ class SettingsScreen {
 
     void alertsPage(LinearLayout root) {
         LinearLayout c = card();
-        c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, UiKit.MUTED));
+        c.addView(head(Glyphs.BELL, Loc.s(R.string.sb_alerts), null, sk().muted));
         // A refused notification permission is a reminder that fires and says nothing at all, so the page says
         // that plainly while it is missing instead of leaving the switches below looking like they work.
         if (!Reminder.canNotify(a) && android.os.Build.VERSION.SDK_INT >= 33) {
@@ -1240,8 +1243,8 @@ class SettingsScreen {
             LinearLayout nl = new LinearLayout(a);
             nl.setGravity(Gravity.CENTER_VERTICAL);
             nl.setMinimumHeight(a.dp(46));
-            nl.addView(a.tv(Loc.s(R.string.notif_row), 14, UiKit.TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
-            nl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, UiKit.MUTED, false));
+            nl.addView(a.tv(Loc.s(R.string.notif_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
+            nl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             ntf.addView(nl);
             ntf.addView(a.note(Loc.s(R.string.notif_hint)));
             ntf.setOnClickListener(v -> a.askNotifications());
@@ -1287,8 +1290,8 @@ class SettingsScreen {
             LinearLayout bl = new LinearLayout(a);
             bl.setGravity(Gravity.CENTER_VERTICAL);
             bl.setMinimumHeight(a.dp(46));
-            bl.addView(a.tv(Loc.s(askExempt ? R.string.batt_row : R.string.batt_oem_row), 14, UiKit.TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
-            bl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, UiKit.MUTED, false));
+            bl.addView(a.tv(Loc.s(askExempt ? R.string.batt_row : R.string.batt_oem_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
+            bl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             batt.addView(bl);
             batt.addView(a.note(Loc.s(askExempt ? R.string.batt_hint : R.string.batt_oem)));
             batt.setOnClickListener(v -> { if (askExempt) Awake.ask(a); else Awake.open(a); });
@@ -1305,8 +1308,8 @@ class SettingsScreen {
             LinearLayout el = new LinearLayout(a);
             el.setGravity(Gravity.CENTER_VERTICAL);
             el.setMinimumHeight(a.dp(46));
-            el.addView(a.tv(Loc.s(R.string.exact_row), 14, UiKit.TXT, false), new LinearLayout.LayoutParams(0, -2, 1));
-            el.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, UiKit.MUTED, false));
+            el.addView(a.tv(Loc.s(R.string.exact_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
+            el.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             ex.addView(el);
             ex.addView(a.note(Loc.s(R.string.exact_hint)));
             // a phone with no exact-alarm page gets told so: opening the battery page instead let him believe
@@ -1336,7 +1339,7 @@ class SettingsScreen {
         row.setPadding(dp(6), dp(4), dp(6), dp(4));
         if (on) {
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(UiKit.ACC_SOFT);
+            bg.setColor(sk().accSoft);
             bg.setCornerRadius(dp(10));
             row.setBackground(bg);
         }
@@ -1345,13 +1348,13 @@ class SettingsScreen {
         GradientDrawable dg = new GradientDrawable();
         dg.setShape(GradientDrawable.OVAL);
         dg.setColor(prev[0]);
-        dg.setStroke(dp(1), UiKit.LINE);
+        dg.setStroke(dp(1), sk().line);
         dot.setBackground(dg);
         row.addView(dot, new LinearLayout.LayoutParams(dp(16), dp(16)));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
         tl.setMarginStart(dp(9));
-        row.addView(txt(UiKit.THEME_NAME[t], UiKit.T_SMALL, on ? UiKit.ACC_INK : UiKit.TXT, on), tl);
-        if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, UiKit.ACC), new LinearLayout.LayoutParams(dp(16), dp(16)));
+        row.addView(txt(UiKit.THEME_NAME[t], UiKit.T_SMALL, on ? sk().accInk : sk().txt, on), tl);
+        if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, sk().acc), new LinearLayout.LayoutParams(dp(16), dp(16)));
         row.setOnClickListener(v -> a.pickTheme(t));
         a.pressFx(row);
         return row;
@@ -1378,7 +1381,7 @@ class SettingsScreen {
         root.addView(more, fullLp());
 
         LinearLayout lang = card();
-        lang.addView(head(Glyphs.PALETTE, Loc.s(R.string.lang_label), null, UiKit.MUTED));
+        lang.addView(head(Glyphs.PALETTE, Loc.s(R.string.lang_label), null, sk().muted));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);
         lang.addView(languageSegment(), lp);
@@ -1387,8 +1390,8 @@ class SettingsScreen {
 
     void backupPage(LinearLayout root) {
         LinearLayout c = card();
-        c.addView(head(Glyphs.DATABASE, Loc.s(R.string.sb_backup), null, UiKit.MUTED));
-        TextView sub = txt(a.backupLine(), 10.5f, UiKit.MUTED, false);
+        c.addView(head(Glyphs.DATABASE, Loc.s(R.string.sb_backup), null, sk().muted));
+        TextView sub = txt(a.backupLine(), 10.5f, sk().muted, false);
         sub.setPadding(0, dp(4), 0, dp(6));
         c.addView(sub);
         LinearLayout row = new LinearLayout(a);
@@ -1431,28 +1434,28 @@ class SettingsScreen {
         box.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = txt(Loc.s(R.string.about_title), UiKit.T_TITLE, UiKit.TXT, true);
+        TextView t = txt(Loc.s(R.string.about_title), UiKit.T_TITLE, sk().txt, true);
         t.setTypeface(Fonts.title());
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        head.addView(txt(a.ver(), UiKit.T_MICRO, UiKit.MUTED, false));
+        head.addView(txt(a.ver(), UiKit.T_MICRO, sk().muted, false));
         box.addView(head);
 
-        TextView off = txt(Loc.s(R.string.about_offline), UiKit.T_SMALL, UiKit.TXT, false);
+        TextView off = txt(Loc.s(R.string.about_offline), UiKit.T_SMALL, sk().txt, false);
         off.setPadding(0, dp(10), 0, 0);
         off.setLineSpacing(dp(3), 1f);
         box.addView(off);
 
-        TextView q = txt(Loc.s(R.string.about_quran), UiKit.T_SMALL, UiKit.MUTED, false);
+        TextView q = txt(Loc.s(R.string.about_quran), UiKit.T_SMALL, sk().muted, false);
         q.setPadding(0, dp(10), 0, 0);
         q.setLineSpacing(dp(3), 1f);
         box.addView(q);
 
-        TextView az = txt(Loc.s(R.string.about_azkar), UiKit.T_SMALL, UiKit.MUTED, false);
+        TextView az = txt(Loc.s(R.string.about_azkar), UiKit.T_SMALL, sk().muted, false);
         az.setPadding(0, dp(10), 0, 0);
         az.setLineSpacing(dp(3), 1f);
         box.addView(az);
 
-        TextView link = a.pill(Loc.s(R.string.quran_link), UiKit.ACC, false);
+        TextView link = a.pill(Loc.s(R.string.quran_link), sk().acc, false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.topMargin = dp(10);
         link.setOnClickListener(v -> {
