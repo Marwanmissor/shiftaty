@@ -218,6 +218,7 @@ class SetupScreen extends Screen {
         TargetCount t0 = hid >= 0 ? a.target(hid) : TargetCount.NONE;
         final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
         tgt.setHint(Loc.s(R.string.setup_target_hint));
+        tgt.setHintTextColor(sk().muted);
         body.addView(tgt, a.gap());
 
         TextView add = a.tv(Loc.s(R.string.setup_add_hosp), UiKit.T_SMALL, sk().cyan, true);
@@ -271,8 +272,9 @@ class SetupScreen extends Screen {
     }
 
     android.graphics.drawable.GradientDrawable dotDrawable(int colour, boolean chosen) {
+        // a rounded tile with the ring inside it, the same corner as every other control
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        d.setCornerRadius(dp(6));
         d.setColor(colour);
         // the dot carries the hospital's colour and nothing else; the ring is the selection, so it takes the accent
         if (chosen) d.setStroke(dp(2), sk().acc);

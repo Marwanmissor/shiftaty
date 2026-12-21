@@ -42,7 +42,7 @@ public class MergedThemeShotTest {
         Sync.OFF = true;
         android.content.Context app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE).edit().clear()
-                .putBoolean("themeSel", true).putInt("themeFam", UiKit.FAMILIES.length - 1).putInt("themeMode", mode)
+                .putBoolean("themeSel", true).putInt("themeFam", Selection.familyOf(UiKit.THEME_MERGE_DAY)).putInt("themeMode", mode)
                 .putBoolean("sbg", true).putBoolean("themeIds", true)
                 .putString("hids", "0,1")
                 .putString("h0", "\u0645\u0633\u062a\u0634\u0641\u0649 \u0635\u064a\u062f\u0646\u0627\u0648\u064a").putString("he0", "")

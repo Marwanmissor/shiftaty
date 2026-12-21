@@ -44,7 +44,8 @@ final class Ctrl {
 
     static final String[] NAME = {"shipping", "solid", "tonal", "outline", "compact", "squircle"};
 
-    static int LANG = SHIPPING;
+    // his pick: the Structured Squircle at 14dp. SHIPPING is still one edit away, and every seam reads this field
+    static int LANG = SQUIRCLE;
 
     static boolean on() { return LANG != SHIPPING; }
 
@@ -227,11 +228,13 @@ final class Ctrl {
             // and the chosen one wears a ring so the colour itself never changes
             GradientDrawable tile = new GradientDrawable();
             tile.setColor(colour);
-            tile.setCornerRadius(Glass.dp(10));
+            // 24dp tile, 6dp corner: at 10dp the corner swallowed the side and the tile read as a circle, which is
+            // the one thing the decision rules out
+            tile.setCornerRadius(Glass.dp(6));
             if (!selected) return tile;
             GradientDrawable ring = new GradientDrawable();
             ring.setColor(0);
-            ring.setCornerRadius(Glass.dp(13));
+            ring.setCornerRadius(Glass.dp(7));
             ring.setStroke(Math.max(1, Glass.dp(1.5f)), UiKit.skin().acc);
             LayerDrawable l = new LayerDrawable(new Drawable[]{tile, ring});
             l.setLayerInset(0, Glass.dp(3), Glass.dp(3), Glass.dp(3), Glass.dp(3));
