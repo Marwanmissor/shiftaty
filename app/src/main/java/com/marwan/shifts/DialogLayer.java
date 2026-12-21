@@ -111,6 +111,178 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     /**
+     * Item 5: the quick entry from the calendar. A day with nothing on it opens this instead of the full day sheet:
+     * the date, the hospital, the eight codes as large buttons, Save, and a repeat. A day that already carries a shift
+     * still opens the full sheet, so nothing that can be edited is hidden behind the short path, and the short path
+     * itself keeps a way into the full one.
+     */
+    void quickEntry(final Calendar d) {
+        final String k = key(d);
+        final LinearLayout box = dialogBox();
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(sk().card);
+        bg.setCornerRadii(new float[]{dp(26), dp(26), dp(26), dp(26), 0, 0, 0, 0});
+        bg.setStroke(dp(1), sk().line);
+        box.setBackground(bg);
+        box.setPadding(dp(18), dp(14), dp(18), dp(18) + insetBottom);
+        final AlertDialog dlg = styled(box);
+        Window dw = dlg.getWindow();
+        dw.setLayout(-1, -2);
+        WindowManager.LayoutParams dlp = dw.getAttributes();
+        dlp.y = 0;
+        dw.setAttributes(dlp);
+        // nothing is chosen until he chooses it: a sheet that starts on D writes a shift he never asked for
+        final int[] state = {-1, sp.getInt("lasthosp", 0)};
+        List<Integer> hs = hospitals();
+        if (!hs.isEmpty() && !hs.contains(parentOf(state[1]))) state[1] = hs.get(0);
+        buildQuick(box, d, k, dlg, state);
+        dlg.show();
+    }
+
+    /** The quick sheet's body, drawn again on every tap: the sheet keeps nothing the activity does not. */
+    void buildQuick(final LinearLayout box, final Calendar d, final String k, final AlertDialog dlg, final int[] state) {
+        box.removeAllViews();
+        int dow = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        LinearLayout hd = new LinearLayout(this);
+        hd.setGravity(Gravity.CENTER_VERTICAL);
+        TextView date = tv(DAYS[dow] + " " + ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[d.get(Calendar.MONTH)], T_BODY, sk().txt, true);
+        hd.addView(date, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView close = tv("\u2715", T_BODY, sk().muted, true);
+        close.setPadding(dp(14), dp(10), dp(6), dp(10));
+        close.setContentDescription(Loc.s(R.string.s8));
+        close.setOnClickListener(v -> dlg.dismiss());
+        hd.addView(close);
+        box.addView(hd, new LinearLayout.LayoutParams(-1, -2));
+
+        // the hospital, as the same chips the full sheet uses; Off has no hospital, so it is not asked for
+        if (state[0] >= 0 && !off(state[0])) {
+            List<Integer> hs = hospitals();
+            LinearLayout hr = new LinearLayout(this);
+            hr.setPadding(0, dp(10), 0, 0);
+            for (int i = 0; i < hs.size(); i++) {
+                final int fi = hs.get(i);
+                TextView p = sheetChip("\u25cf " + hospName(fi), parentOf(state[1]) == fi, hospColor(fi));
+                p.setTextSize(T_MICRO);
+                p.setOnClickListener(v -> { state[1] = fi; buildQuick(box, d, k, dlg, state); });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+                lp.setMargins(dp(4), 0, dp(4), 0);
+                hr.addView(p, lp);
+            }
+            box.addView(hr);
+        }
+
+        // the eight codes as large buttons in their own colours: one tap chooses, the second tap on it clears
+        TextView kl = tv(Loc.s(R.string.s41), T_MICRO, sk().muted, true);
+        kl.setPadding(0, dp(14), 0, dp(6));
+        box.addView(kl);
+        for (int g = 0; g * 4 < ORDER.length; g++) {
+            LinearLayout kr = new LinearLayout(this);
+            for (int q = g * 4; q < g * 4 + 4; q++) {
+                if (q >= ORDER.length) { kr.addView(new View(this), weight()); continue; }
+                final int fi = ORDER[q];
+                TextView p = sheetChip(KIND_NAME[fi], state[0] == fi, off(fi) ? sk().muted : sk().green);
+                p.setTextSize(T_BODY);
+                p.setMinimumHeight(dp(54));
+                p.setGravity(Gravity.CENTER);
+                p.setOnClickListener(v -> { state[0] = state[0] == fi ? -1 : fi; buildQuick(box, d, k, dlg, state); });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+                lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+                kr.addView(p, lp);
+            }
+            box.addView(kr);
+        }
+
+        final boolean ready = state[0] >= 0;
+        TextView save = tv(Loc.s(R.string.s23), 16, btnInk(sk().acc), true);
+        save.setGravity(Gravity.CENTER);
+        save.setBackground(btn(sk().acc));
+        save.setPadding(dp(8), dp(14), dp(8), dp(14));
+        save.setAlpha(ready ? 1f : 0.4f);
+        save.setOnClickListener(v -> {
+            if (!ready) return;
+            List<int[]> l = shiftsOn(k);
+            putShift(k, l, state[0], off(state[0]) ? 0 : state[1]);
+            saveShifts(k, l);
+            if (!off(state[0])) sp.edit().putInt("lasthosp", state[1]).apply();
+            dlg.dismiss();
+            render();
+        });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.topMargin = dp(14);
+        box.addView(save, slp);
+
+        TextView more = tv(Loc.s(R.string.quick_more), T_SMALL, sk().muted, false);
+        more.setPadding(dp(4), dp(12), dp(4), dp(4));
+        more.setGravity(Gravity.CENTER);
+        more.setOnClickListener(v -> { dlg.dismiss(); dayDialog(d); });
+        box.addView(more);
+
+        TextView rep = tv(Loc.s(R.string.quick_repeat), T_SMALL, ready ? sk().acc : sk().muted, true);
+        rep.setPadding(dp(4), dp(6), dp(4), dp(10));
+        rep.setGravity(Gravity.CENTER);
+        rep.setAlpha(ready ? 1f : 0.4f);
+        rep.setOnClickListener(v -> {
+            if (!ready) return;
+            dlg.dismiss();
+            repeatDialog(d, k, state[0], off(state[0]) ? 0 : state[1]);
+        });
+        box.addView(rep);
+    }
+
+    /**
+     * The quick sheet's repeat: the rest of the period as days to tick, and the same shift goes on every day he ticks.
+     * The day he started from is not in the list and is not touched again.
+     */
+    void repeatDialog(final Calendar from, final String fromKey, final int kind, final int hosp) {
+        final LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(R.string.quick_repeat), 17, sk().txt, true));
+        TextView hint = tv(Loc.s(R.string.quick_repeat_hint), T_MICRO, sk().muted, false);
+        hint.setPadding(0, dp(4), 0, dp(8));
+        box.addView(hint);
+        final java.util.List<String> keys = new java.util.ArrayList<>();
+        final java.util.Set<String> tick = new java.util.HashSet<>();
+        Calendar c = dayCursor(periodStart()), last = dayCursor(periodEnd());
+        while (!c.after(last)) {
+            final String k = key(c);
+            if (!k.equals(fromKey)) {
+                int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+                final String kk = k;
+                TextView row = tv("", T_SMALL, sk().txt, false);
+                row.setPadding(dp(4), dp(10), dp(4), dp(10));
+                final int dayNo = c.get(Calendar.DAY_OF_MONTH), mm = c.get(Calendar.MONTH), ddow = dow;
+                final Runnable paint = () -> {
+                    boolean on = tick.contains(kk);
+                    row.setText((on ? "\u25CF " : "\u25CB ") + DAYS[ddow] + " " + ar(dayNo) + " " + MONTHS[mm]);
+                    row.setTextColor(on ? sk().acc : sk().txt);
+                };
+                row.setOnClickListener(v -> { if (!tick.remove(kk)) tick.add(kk); paint.run(); });
+                paint.run();
+                keys.add(kk);
+                box.addView(row);
+            }
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        TextView ok = tv(Loc.s(R.string.s23), 16, btnInk(sk().acc), true);
+        ok.setGravity(Gravity.CENTER); ok.setBackground(btn(sk().acc)); ok.setPadding(dp(8), dp(12), dp(8), dp(12));
+        ok.setOnClickListener(v -> {
+            for (String k : tick) {
+                List<int[]> l = shiftsOn(k);
+                putShift(k, l, kind, hosp);
+                saveShifts(k, l, false);
+            }
+            if (!tick.isEmpty() && !off(kind)) sp.edit().putInt("lasthosp", hosp).apply();
+            dlg.dismiss();
+            render();
+        });
+        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, -2);
+        ol.topMargin = dp(12);
+        box.addView(ok, ol);
+        dlg.setCancelable(true);
+        dlg.show();
+    }
+
+    /**
      * The day sheet's body and dialog, built by the fragment that hosts it: the framework re-creates the fragment
      * after a rotation, and it asks for the sheet again here. Nothing of the sheet lives in the activity any more,
      * so the rotation cannot leave half of it behind.
