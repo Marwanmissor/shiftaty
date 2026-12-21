@@ -34,7 +34,8 @@ public class StatusSheetTest {
     private String k;
 
     @Before public void fresh() {
-        RosterDb.reset();
+        // this class owns its roster file: reset() alone keeps it, so a row another class wrote would still be here
+        RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
         a = ShotTest.open("ar", MainActivity.THEME_LIGHT, false);
         a.sp.edit().putString("hids", "0").putString("h0", "صيدناوي").putInt("htu_0", 12).commit();
         a.hidsC = null;
