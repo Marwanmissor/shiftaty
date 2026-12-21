@@ -60,8 +60,11 @@ public class SettingsFieldTest {
         }
         assertNotNull("the week limit field is on the settings page", target);
         target.setText("abc");
+        // the filter reports through the looper, so the reason is read after it has run, not before
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         target.requestFocus();      // the validator runs when the box is left, so the box has to hold the focus
         target.clearFocus();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         assertNotNull("the field says why", target.getError());
         assertEquals("and the stored limit did not move", before, a.weekLimitShifts(0), 0.0001);
     }

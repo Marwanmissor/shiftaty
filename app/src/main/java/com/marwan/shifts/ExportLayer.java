@@ -141,7 +141,7 @@ abstract class ExportLayer extends DataLayer {
     /** The export sheet, drawn again on every tap so the ticks and the roster are what he sees. */
     void buildExport(final LinearLayout box, final AlertDialog dlg) {
         box.removeAllViews();
-        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, sk().cyan, true));
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, sk().txt, true));
         box.addView(tv(Loc.s(com.marwan.shifts.R.string.s81), 12, sk().muted, false));
         // white on every one of the three: the green fill was light enough that the ink flipped to black, which put one
         // dark label between two white ones. The fills are taken down until white holds on all three.
@@ -160,13 +160,30 @@ abstract class ExportLayer extends DataLayer {
         box.addView(tv(Loc.s(com.marwan.shifts.R.string.export_hospitals), T_MICRO, sk().muted, true));
         for (final int h : allHids()) {
             if (isTrack(h) || !inRoster(h, expRoster)) continue;
-            final TextView row = tv("", 15, sk().txt, false);
-            row.setPadding(dp(4), dp(10), dp(4), dp(10));
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, dp(4), 0, dp(4));
+            // the tick is its own control at the leading edge; the hospital's colour dot stays a colour, so the
+            // mark that decides what prints is never the same signal as the colour that names the hospital
+            final TextView tick = tv("", T_MICRO, sk().acc, true);
+            tick.setGravity(Gravity.CENTER);
+            tick.setWidth(dp(26)); tick.setHeight(dp(26));
             final Runnable paint = () -> {
                 boolean on = expPick.contains(Integer.valueOf(h));
-                row.setText((on ? "\u25CF " : "\u25CB ") + hospName(h));
-                row.setTextColor(on ? sk().acc : sk().txt);
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+                g.setCornerRadius(dp(6));
+                g.setColor(on ? sk().acc : 0x00000000);
+                g.setStroke(dp(1), on ? sk().acc : sk().line);
+                tick.setBackground(g);
+                tick.setText(on ? "\u2713" : "");
+                tick.setTextColor(btnInk(sk().acc));
             };
+            row.addView(tick);
+            TextView dot = tv("\u25CF", T_MICRO, hospColor(h), false);
+            dot.setPadding(dp(8), 0, dp(4), 0);
+            row.addView(dot);
+            TextView name = tv(hospName(h), T_SMALL, sk().txt, false);
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
             row.setOnClickListener(v -> { if (!expPick.remove(Integer.valueOf(h))) expPick.add(Integer.valueOf(h)); paint.run(); });
             paint.run();
             box.addView(row);
@@ -174,22 +191,31 @@ abstract class ExportLayer extends DataLayer {
         TextView hint = tv(Loc.s(com.marwan.shifts.R.string.export_pick_hint), T_MICRO, sk().muted, false);
         hint.setPadding(0, dp(2), 0, dp(2));
         box.addView(hint);
-        final int fA = fillForWhite(sk().cyan), fB = fillForWhite(sk().mag), fC = fillForWhite(sk().green);
-        TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 17, 0xFFFFFFFF, true);
-        a.setGravity(Gravity.CENTER); a.setBackground(Glass.accent(16, fA)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
+        // one action family: PDF is the single primary in the app's accent, PNG and the text share are secondary
+        TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 16, btnInk(sk().acc), true);
+        a.setGravity(Gravity.CENTER); a.setBackground(btn(sk().acc)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2); al.topMargin = dp(12);
         a.setOnClickListener(v -> { dlg.dismiss(); doExport(true); });
         box.addView(a, al);
-        TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 17, 0xFFFFFFFF, true);
-        b.setGravity(Gravity.CENTER); b.setBackground(Glass.accent(16, fB)); b.setPadding(dp(8), dp(14), dp(8), dp(14));
+        TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 16, sk().txt, false);
+        b.setGravity(Gravity.CENTER); b.setBackground(outline()); b.setPadding(dp(8), dp(12), dp(8), dp(12));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
         b.setOnClickListener(v -> { dlg.dismiss(); doExport(false); });
         box.addView(b, bl);
-        TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 17, 0xFFFFFFFF, true);
-        c.setGravity(Gravity.CENTER); c.setBackground(Glass.accent(16, fC)); c.setPadding(dp(8), dp(14), dp(8), dp(14));
+        TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 16, sk().txt, false);
+        c.setGravity(Gravity.CENTER); c.setBackground(outline()); c.setPadding(dp(8), dp(12), dp(8), dp(12));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = dp(8);
         c.setOnClickListener(v -> { dlg.dismiss(); shareRoster(); });
         box.addView(c, cl);
+    }
+
+    /** The secondary action's surface: the sheet's own line colour, transparent inside. */
+    android.graphics.drawable.Drawable outline() {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(0x00000000);
+        g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), sk().line);
+        return g;
     }
 
     /** The roster list, opened from the export sheet: choosing one redraws the sheet on that roster, all ticked. */
