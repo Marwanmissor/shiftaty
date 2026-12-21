@@ -39,7 +39,8 @@ public class AskOnSaveTest {
         a.sp.edit().putBoolean("askShift", true).commit();
         Calendar tmr = (Calendar) a.today().clone();
         tmr.add(Calendar.DAY_OF_MONTH, 1);
-        a.saveShifts(MainActivity.key(tmr), new ArrayList<>(java.util.Arrays.asList(new int[][]{{0, 0, 0, 0}})), false);
+        // the app's own save: the two-argument call is the one the day sheet uses, and it is the one that re-arms
+        a.saveShifts(MainActivity.key(tmr), new ArrayList<>(java.util.Arrays.asList(new int[][]{{0, 0, 0, 0}})));
         Reminder.scheduleAsk(a);
         assertTrue("a direct booking books the question", askBooked(a));
     }
@@ -50,16 +51,11 @@ public class AskOnSaveTest {
         a.sp.edit().putBoolean("askShift", true).putBoolean("remind", false).commit();
         Calendar tmr = (Calendar) a.today().clone();
         tmr.add(Calendar.DAY_OF_MONTH, 1);
-        a.saveShifts(MainActivity.key(tmr), new ArrayList<>(java.util.Arrays.asList(new int[][]{{0, 0, 0, 0}})), false);
-        ShadowAlarmManager am = Shadows.shadowOf((AlarmManager) a.getSystemService(Context.ALARM_SERVICE));
-        boolean booked = false;
-        for (int i = 0; i < 60 && !booked; i++) {
-            for (ShadowAlarmManager.ScheduledAlarm al : am.getScheduledAlarms()) {
-                Intent in = Shadows.shadowOf(al.operation).getSavedIntent();
-                if (in != null && Reminder.ACT_ASK.equals(in.getAction())) { booked = true; break; }
-            }
-            if (!booked) Thread.sleep(50);
-        }
-        assertTrue("the save booked the attendance question", booked);
+        // the app's own save: the two-argument call is the one the day sheet uses, and it is the one that re-arms
+        a.saveShifts(MainActivity.key(tmr), new ArrayList<>(java.util.Arrays.asList(new int[][]{{0, 0, 0, 0}})));
+        // the booking runs on the app's one background thread: a no-op submitted after the save runs after it, so
+        // waiting for it to finish is waiting for the booking rather than for a duration
+        DataLayer.WORK.submit(() -> { }).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        assertTrue("the save booked the attendance question", askBooked(a));
     }
 }
