@@ -423,8 +423,10 @@ abstract class DialogLayer extends ExportLayer {
         hd.addView(close);
         // the row itself must span the sheet, or the weighted date is squeezed to the close's leftovers
         box.addView(hd, new LinearLayout.LayoutParams(-1, -2));
-        if (clashOn(k)) {
-            TextView cw = tv(Loc.warn(Loc.s(R.string.clash)), 13, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), true);
+        // the warning names the two hospitals and the minutes: a bare "there is a clash" told him a day had a
+        // problem and left him to find it
+        for (DataLayer.Clash cl : clashesOn(k)) {
+            TextView cw = tv(Loc.warn(ex.clashLine(cl)), 13, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), true);
             cw.setPadding(0, dp(6), 0, dp(2));
             Loc.direction(cw);
             box.addView(cw);

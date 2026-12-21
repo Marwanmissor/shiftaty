@@ -693,4 +693,12 @@
   <string name="setup_before_shift">"تنبيه قبل الشيفت"</string>
   <string name="cov_empty">"لسه مفيش شيفتات في الروستر"</string>
   <string name="num_only">"أرقام بس: المسافة والحروف مش بتتحسب"</string>
+  <string name="travel_gap_row">"أقل مشوار بين مستشفيين (دقايق)"</string>
+  <string name="clash_overlap">"%1$s و%2$s متداخلين %3$s"</string>
+  <string name="clash_gap">"%3$s بس بين %1$s و%2$s"</string>
+  <string name="clash_h1">"ساعة"</string>
+  <string name="clash_h2">"ساعتين"</string>
+  <string name="clash_hn">"%s ساعات"</string>
+  <string name="clash_m">"%s دقيقة"</string>
+  <string name="clash_hm">"%1$s و%2$s"</string>
 </resources>
