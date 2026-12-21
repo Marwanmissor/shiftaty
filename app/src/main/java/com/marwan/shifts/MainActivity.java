@@ -952,13 +952,13 @@ public class MainActivity extends DialogLayer {
      * languages: the bidi pass read "+ ضيف مستشفى" as one Arabic run and parked the plus at the end of the words.
      */
     android.widget.LinearLayout addHospitalButton() {
-        int ink = UiKit.inkOnSolid(UiKit.solid(sk().cyan));
+        int ink = Ctrl.on() ? Ctrl.actionInk(sk().cyan) : UiKit.inkOnSolid(UiKit.solid(sk().cyan));
         android.widget.LinearLayout b = new android.widget.LinearLayout(this);
         b.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         b.setGravity(android.view.Gravity.CENTER);
-        b.setMinimumHeight(dp(48));
-        b.setPadding(dp(16), dp(12), dp(16), dp(12));
-        b.setBackground(Glass.accent(16, sk().cyan));
+        b.setMinimumHeight(dp(Ctrl.on() ? Ctrl.actionHeight() : 48));
+        b.setPadding(dp(Ctrl.on() ? Ctrl.actionPadH() : 16), dp(Ctrl.on() ? Ctrl.actionPadV() : 12), dp(Ctrl.on() ? Ctrl.actionPadH() : 16), dp(Ctrl.on() ? Ctrl.actionPadV() : 12));
+        b.setBackground(Ctrl.on() ? Ctrl.action(sk().cyan) : Glass.accent(16, sk().cyan));
         TextView plus = tv("+", UiKit.T_BODY, ink, true);
         TextView word = tv(Loc.s(R.string.no_hosp_add), UiKit.T_BODY, ink, true);
         android.widget.LinearLayout.LayoutParams wl = new android.widget.LinearLayout.LayoutParams(-2, -2);

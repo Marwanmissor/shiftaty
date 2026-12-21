@@ -79,10 +79,10 @@ class TodayScreen extends Screen {
     /** A chip whose selected state is stated, for «في الميعاد»: on time is the absence of a mark, not a bit. */
     void chipBtn(LinearLayout row, String t, boolean sel, int on, final Runnable tap) {
         // the label sits on a fill of its own colour, so it takes the ink that reads on that fill in either theme
-        TextView ch = a.tv(t, UiKit.T_SMALL, sel ? UiKit.inkOnSolid(on) : sk().txt, sel);
+        TextView ch = a.tv(t, UiKit.T_SMALL, Ctrl.on() ? Ctrl.pillInk(on, sel) : sel ? UiKit.inkOnSolid(on) : sk().txt, sel);
         ch.setGravity(Gravity.CENTER);
-        ch.setPadding(dp(6), dp(7), dp(6), dp(7));
-        ch.setBackground(sel ? Glass.solidBox(14, on, 0, 0)
+        ch.setPadding(dp(6), dp(Ctrl.on() ? Ctrl.pillPadV() - 1 : 7), dp(6), dp(Ctrl.on() ? Ctrl.pillPadV() - 1 : 7));
+        ch.setBackground(Ctrl.on() ? Ctrl.pillBg(on, sel) : sel ? Glass.solidBox(14, on, 0, 0)
                 : Glass.solidBox(14, 0, UiKit.al(0x30, sk().muted), 1));
         ch.setContentDescription(t);
         ch.setOnClickListener(v -> tap.run());
