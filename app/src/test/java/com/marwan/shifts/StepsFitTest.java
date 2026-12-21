@@ -33,7 +33,7 @@ public class StepsFitTest {
     void check(String lang, float scale) throws Exception {
         MainActivity a = ShotTest.open(lang, MainActivity.THEME_LIGHT, false);
         a.sp.edit().clear().putString("hids", "").putString("lang", lang)
-                .putInt("theme", MainActivity.THEME_LIGHT).putString("start_style", "steps").commit();
+                .putInt("theme", MainActivity.THEME_LIGHT).commit();
         a.hidsC = null;
         a.tab = 0;
         UiKit.RTL = !"en".equals(lang);

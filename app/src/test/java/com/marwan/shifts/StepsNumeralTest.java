@@ -34,7 +34,7 @@ public class StepsNumeralTest {
     void check(float scale) throws Exception {
         MainActivity a = ShotTest.open("ar", MainActivity.THEME_LIGHT, false);
         a.sp.edit().clear().putString("hids", "").putString("lang", "ar")
-                .putInt("theme", MainActivity.THEME_LIGHT).putString("start_style", "steps").commit();
+                .putInt("theme", MainActivity.THEME_LIGHT).commit();
         a.hidsC = null;
         a.tab = 0;
         UiKit.RTL = true;

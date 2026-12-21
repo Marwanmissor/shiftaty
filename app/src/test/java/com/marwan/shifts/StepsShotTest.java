@@ -20,7 +20,7 @@ public class StepsShotTest {
         for (String lang : new String[]{"ar", "en"}) {
             MainActivity a = ShotTest.open(lang, MainActivity.THEME_LIGHT, false);
             a.sp.edit().clear().putString("hids", "").putString("lang", lang)
-                    .putInt("theme", MainActivity.THEME_LIGHT).putString("start_style", "steps").commit();
+                    .putInt("theme", MainActivity.THEME_LIGHT).commit();
             a.hidsC = null;
             a.tab = 0;
             UiKit.RTL = !"en".equals(lang);
@@ -38,7 +38,7 @@ public class StepsShotTest {
                 // theme flipped afterwards still draws the light one
                 MainActivity a = ShotTest.open(lang, theme, false);
                 a.sp.edit().clear().putString("hids", "").putString("lang", lang).putInt("theme", theme)
-                        .putBoolean("sbg", true).putBoolean("themeIds", true).putString("start_style", "steps").commit();
+                        .putBoolean("sbg", true).putBoolean("themeIds", true).commit();
                 a.hidsC = null;
                 a.tab = 0;
                 UiKit.RTL = !"en".equals(lang);
