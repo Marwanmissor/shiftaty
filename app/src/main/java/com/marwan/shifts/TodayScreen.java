@@ -577,17 +577,25 @@ class TodayScreen extends Screen {
     }
 
     /** A day row where the caption sits above the shift, so a long Arabic day name never wraps mid-line. */
-    View dayLine2(String cap, int[] s) { return dayLine2(cap, s, F_BODY); }
+    View dayLine2(String cap, int[] s) { return dayLine2(cap, java.util.Collections.singletonList(s), F_BODY); }
 
-    /** The next days under today's shift: each one a step smaller, so the scale itself says which day is today. */
-    View dayLine2(String cap, int[] s, int size) {
+    /**
+     * The next days under today's shift: each one a step smaller, so the scale itself says which day is today.
+     * A day that carries a shift at each of two hospitals names the first and counts the rest: a day shown as one
+     * shift when it holds two is a day he would count wrong against his roster (reviewer item 7).
+     */
+    View dayLine2(String cap, List<int[]> day, int size) {
+        int[] s = day.get(0);
+        int more = day.size() - 1;
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(0, dp(8), 0, 0);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(f(cap, F_MICRO, sk().muted, false));
-        col.addView(f(kindWord(s[0]) + " \u00b7 " + a.hospName(s[1]), size, sk().txt, true));
+        String line = kindWord(s[0]) + " \u00b7 " + a.hospName(s[1]);
+        if (more > 0) line = line + "  +" + MainActivity.ar(more);
+        col.addView(f(line, size, sk().txt, true));
         r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         r.addView(clockRow(s));
         return r;
@@ -602,7 +610,7 @@ class TodayScreen extends Screen {
             if (w.isEmpty()) continue;
             int wdn = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
             return dayLine2(Loc.s(R.string.tod_after) + " \u00b7 " + MainActivity.DAYS[wdn] + " "
-                    + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)), w.get(0), F_MICRO);
+                    + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)), w, F_MICRO);
         }
         return null;
     }
@@ -751,7 +759,7 @@ class TodayScreen extends Screen {
             int tdn = (tm.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
             root.addView(pad(dayLine2(Loc.s(R.string.tc_tomorrow) + " \u00b7 " + MainActivity.DAYS[tdn] + " "
                     + MainActivity.ar(tm.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[tm.get(Calendar.MONTH)],
-                    tm1.get(0))));
+                    tm1, F_BODY)));
         }
         View after = afterLine(td);
         if (after != null) root.addView(pad(after));
