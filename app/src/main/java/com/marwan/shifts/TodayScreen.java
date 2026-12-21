@@ -81,13 +81,18 @@ class TodayScreen extends Screen {
         // the label sits on a fill of its own colour, so it takes the ink that reads on that fill in either theme
         TextView ch = a.tv(t, UiKit.T_SMALL, Ctrl.on() ? Ctrl.pillInk(on, sel) : sel ? UiKit.inkOnSolid(on) : sk().txt, sel);
         ch.setGravity(Gravity.CENTER);
+        // the chip is the height of every other control in the language: a 14dp corner on a 30dp chip is half its
+        // height and reads as the capsule the language rules out, which is exactly what the render showed
+        ch.setMinHeight(dp(Ctrl.on() ? Ctrl.pillHeight() : 0));
         ch.setPadding(dp(6), dp(Ctrl.on() ? Ctrl.pillPadV() - 1 : 7), dp(6), dp(Ctrl.on() ? Ctrl.pillPadV() - 1 : 7));
         ch.setBackground(Ctrl.on() ? Ctrl.pillBg(on, sel) : sel ? Glass.solidBox(14, on, 0, 0)
                 : Glass.solidBox(14, 0, UiKit.al(0x30, sk().muted), 1));
         ch.setContentDescription(t);
         ch.setOnClickListener(v -> tap.run());
         a.pressFx(ch);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        // the height is stated, not left to the text: a 14dp corner on a 30dp chip is half the height and reads as
+        // the capsule this language rules out, which is exactly what the render showed
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ctrl.on() ? dp(Ctrl.pillHeight()) : -2, 1);
         lp.setMarginEnd(dp(6));
         row.addView(ch, lp);
     }
@@ -743,6 +748,9 @@ class TodayScreen extends Screen {
         }
         View after = afterLine(td);
         if (after != null) root.addView(pad(after));
+        // the bar floats over the end of the list: without this the last line sits under it and reads as clipped
+        View tail = new View(a);
+        root.addView(tail, new LinearLayout.LayoutParams(-1, Math.max(dp(8), a.barSpace() + dp(8))));
     }
 
     /** The prayer times as a flat row inside the panel: no card, no title, the next one in ink and semibold. */
