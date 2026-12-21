@@ -41,6 +41,10 @@ public class StatusSheetTest {
         a.hidsC = null;
         Calendar d = (Calendar) a.periodStart().clone();
         k = a.key(d);
+        // this class owns its day as well as its roster file: putShift carries the state of a row it replaces, so a
+        // day another test in the same run had already marked خصم came back with the reason field open and the sheet
+        // was read as if he had chosen خصم before touching anything
+        a.sp.edit().remove("d_" + k).remove("r_" + k).commit();
         List<int[]> l = a.shiftsOn(k);
         a.putShift(k, l, 0, 0);
         a.saveShifts(k, l);

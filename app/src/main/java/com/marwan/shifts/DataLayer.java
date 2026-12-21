@@ -736,6 +736,9 @@ abstract class DataLayer extends UiKit {
         dbChanged();
     }
     void dbChanged() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
+
+    /** Everything the app remembers about the stored days, dropped: a test that wipes the file must drop this too. */
+    static void clearCachesForTest() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
     /** Load a range of days into the parse cache with one query instead of one query per day. */
     void prefetch(String pf, Calendar from, Calendar to) {
         boolean need = false;
