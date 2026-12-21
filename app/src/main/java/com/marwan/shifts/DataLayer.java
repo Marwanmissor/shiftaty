@@ -438,7 +438,9 @@ abstract class DataLayer extends UiKit {
         // a decimal figure inside an Arabic sentence is reordered by the bidi algorithm: the printed card
         // read «١٢٫٥» as «٥٫١٢», so the figure is isolated as one left-to-right run and keeps its order
         String out = Loc.en ? t : Extras.arDigits(t.replace(".", Loc.s(R.string.s285)));
-        return Loc.en ? out : "\u2066" + out + "\u2069";
+        // only a decimal figure can be reordered: an integer is one run already, so it is left exactly as it was
+        boolean decimal = t.indexOf('.') >= 0;
+        return Loc.en || !decimal ? out : "\u2066" + out + "\u2069";
     }
     /** The count a plural word agrees with: a fraction takes the "many" form. */
     /**
