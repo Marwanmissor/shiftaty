@@ -1,7 +1,9 @@
 name: Android build
 on:
   push:
-    branches: [beta1, beta1-work]
+    # the branches the code is actually on: beta1 and beta1-work were deleted from the remote, so this workflow
+    # fired on nothing but pull requests while every push to main and to the working branch went untested
+    branches: [main, ctrl-lang-squircle]
   pull_request:
   workflow_dispatch:
 permissions:
