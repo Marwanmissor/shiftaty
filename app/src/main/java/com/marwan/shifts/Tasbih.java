@@ -16,6 +16,9 @@ import android.widget.TextView;
  * Android calls, so they can be tested on the JVM.
  */
 final class Tasbih {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     static final String KEY = "x_tasbih";
     static final int[] GOALS = {33, 100, 0}; // 0 means no goal
 
@@ -105,20 +108,20 @@ final class Tasbih {
         LinearLayout box = a.dialogBox();
         box.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        TextView title = a.tv(Loc.s(R.string.tasbih_title), 16, UiKit.ACC, true);
+        TextView title = a.tv(Loc.s(R.string.tasbih_title), 16, sk().acc, true);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
 
-        roundView = a.tv("", 14, UiKit.MUTED, false);
+        roundView = a.tv("", 14, sk().muted, false);
         roundView.setGravity(Gravity.CENTER);
         box.addView(roundView);
 
-        circle = a.tv("", 56, UiKit.TXT, true);
+        circle = a.tv("", 56, sk().txt, true);
         circle.setGravity(Gravity.CENTER);
         GradientDrawable ring = new GradientDrawable();
         ring.setShape(GradientDrawable.OVAL);
-        ring.setColor(UiKit.ACC_SOFT);
-        ring.setStroke(a.dp(2), UiKit.ACC);
+        ring.setColor(sk().accSoft);
+        ring.setStroke(a.dp(2), sk().acc);
         circle.setBackground(ring);
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(a.dp(220), a.dp(220));
         cp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -128,7 +131,7 @@ final class Tasbih {
         circle.setOnClickListener(v -> tap(v));
         box.addView(circle);
 
-        TextView goalLabel = a.tv(Loc.s(R.string.tasbih_goal), 13, UiKit.MUTED, true);
+        TextView goalLabel = a.tv(Loc.s(R.string.tasbih_goal), 13, sk().muted, true);
         goalLabel.setGravity(Gravity.CENTER);
         box.addView(goalLabel);
 
@@ -137,7 +140,7 @@ final class Tasbih {
         for (int i = 0; i < GOALS.length; i++) {
             final int g = GOALS[i];
             String label = g == 0 ? Loc.s(R.string.tasbih_free) : MainActivity.ar(g);
-            TextView p = a.pill(label, UiKit.ACC, false);
+            TextView p = a.pill(label, sk().acc, false);
             goalPills[i] = p;
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
             lp.setMargins(a.dp(3), a.dp(8), a.dp(3), a.dp(8));
@@ -153,7 +156,7 @@ final class Tasbih {
 
         LinearLayout actions = new LinearLayout(a);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        TextView undo = a.pill(Loc.s(R.string.tasbih_undo), UiKit.ACC, false);
+        TextView undo = a.pill(Loc.s(R.string.tasbih_undo), sk().acc, false);
         undo.setOnClickListener(v -> {
             save(undo(load()));
             refresh();
@@ -177,7 +180,7 @@ final class Tasbih {
         State s = load();
         circle.setText(MainActivity.ar(s.count));
         roundView.setText(Loc.f(R.string.tasbih_round, MainActivity.ar(s.rounds)));
-        for (int i = 0; i < GOALS.length; i++) a.setPillOn(goalPills[i], UiKit.ACC, GOALS[i] == s.goal);
+        for (int i = 0; i < GOALS.length; i++) a.setPillOn(goalPills[i], sk().acc, GOALS[i] == s.goal);
     }
 
     private void tap(View v) {
@@ -193,13 +196,13 @@ final class Tasbih {
 
     private void confirmReset() {
         LinearLayout box = a.dialogBox();
-        TextView q = a.tv(Loc.s(R.string.tasbih_reset_ask), 16, UiKit.TXT, true);
+        TextView q = a.tv(Loc.s(R.string.tasbih_reset_ask), 16, sk().txt, true);
         q.setGravity(Gravity.CENTER);
         box.addView(q);
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
         final AlertDialog ask = a.styled(box);
-        TextView no = a.pill(Loc.s(R.string.tasbih_cancel), UiKit.MUTED, false);
+        TextView no = a.pill(Loc.s(R.string.tasbih_cancel), sk().muted, false);
         no.setOnClickListener(v -> ask.dismiss());
         TextView yes = a.pill(Loc.s(R.string.tasbih_reset), 0xFFFF5470, true);
         yes.setOnClickListener(v -> {

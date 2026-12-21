@@ -44,6 +44,9 @@ import java.util.regex.Pattern;
  * MainActivity must pass results for REQ_IMPORT to onResult().
  */
 final class TeamScreen {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     static final int REQ_IMPORT = 81;
 
     private static final int UNDO_MAX = 20;
@@ -187,7 +190,7 @@ final class TeamScreen {
         issuesBar();
         grid();
         // the note tells him which of the two states the phone is in, instead of always saying there is no copy
-        TextView note = a.tv(Loc.s(a.sp.getBoolean("teamInBackup", false) ? R.string.team_in_backup_note : R.string.team_no_backup), 12, UiKit.MUTED, false);
+        TextView note = a.tv(Loc.s(a.sp.getBoolean("teamInBackup", false) ? R.string.team_in_backup_note : R.string.team_no_backup), 12, sk().muted, false);
         note.setPadding(0, a.dp(10), 0, 0);
         root.addView(note);
         if (hl >= 0 && list != null) {
@@ -199,13 +202,13 @@ final class TeamScreen {
 
     private void header() {
         LinearLayout h = row();
-        TextView name = a.tv(team.name + "  ▾", 18, UiKit.TXT, true);
+        TextView name = a.tv(team.name + "  ▾", 18, sk().txt, true);
         name.setPadding(a.dp(8), a.dp(4), a.dp(8), a.dp(4));
         a.pressFx(name);
         name.setOnClickListener(v -> switchSheet());
         h.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
         addNav(h, "‹", -1);
-        TextView label = a.tv(monthLabel(), 15, UiKit.TXT, true);
+        TextView label = a.tv(monthLabel(), 15, sk().txt, true);
         label.setPadding(a.dp(6), 0, a.dp(6), 0);
         h.addView(label);
         addNav(h, "›", 1);
@@ -213,7 +216,7 @@ final class TeamScreen {
     }
 
     private void addNav(LinearLayout parent, String glyph, final int delta) {
-        TextView t = a.tv(glyph, 22, UiKit.ACC, true);
+        TextView t = a.tv(glyph, 22, sk().acc, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(a.dp(10), 0, a.dp(10), 0);
         a.pressFx(t);
@@ -250,10 +253,10 @@ final class TeamScreen {
     }
 
     private void addPill(LinearLayout parent, int labelRes, View.OnClickListener l) {
-        TextView v = a.tv(Loc.s(labelRes), 14, UiKit.ACC_INK, true);
+        TextView v = a.tv(Loc.s(labelRes), 14, sk().accInk, true);
         v.setGravity(Gravity.CENTER);
         v.setPadding(a.dp(12), a.dp(8), a.dp(12), a.dp(8));
-        v.setBackground(round(UiKit.ACC_SOFT, 14));
+        v.setBackground(round(sk().accSoft, 14));
         v.setOnClickListener(l);
         a.pressFx(v);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
@@ -281,14 +284,14 @@ final class TeamScreen {
         b.setPadding(a.dp(10), a.dp(8), a.dp(10), a.dp(8));
         TextView info = a.tv(Loc.f(R.string.team_preview_info,
                 count(preview.size(), R.string.team_cells_1, R.string.team_cells_2, R.string.team_cells_few, R.string.team_cells_many),
-                MainActivity.ar(previewGaps)), 14, UiKit.TXT, false);
+                MainActivity.ar(previewGaps)), 14, sk().txt, false);
         b.addView(info);
         LinearLayout r = row();
         r.setGravity(Gravity.END);
-        TextView no = textBtn(R.string.team_preview_drop, UiKit.MUTED);
+        TextView no = textBtn(R.string.team_preview_drop, sk().muted);
         no.setOnClickListener(v -> { preview = null; previewCodes.clear(); rebuild(); });
         r.addView(no);
-        TextView ok = actionBtn(R.string.team_preview_apply, UiKit.ACC);
+        TextView ok = actionBtn(R.string.team_preview_apply, sk().acc);
         ok.setOnClickListener(v -> commit(new ArrayList<>(preview)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.leftMargin = a.dp(8);
@@ -303,7 +306,7 @@ final class TeamScreen {
         boolean none = issues.isEmpty();
         TextView t = a.tv(none ? Loc.s(R.string.team_issues_none)
                 : count(issues.size(), R.string.team_issues_1, R.string.team_issues_2, R.string.team_issues_few, R.string.team_issues_many), 14,
-                none ? UiKit.MUTED : RED, true);
+                none ? sk().muted : RED, true);
         t.setPadding(0, a.dp(8), 0, a.dp(4));
         if (!none) {
             a.pressFx(t);
@@ -319,13 +322,13 @@ final class TeamScreen {
     private void grid() {
         LinearLayout head = row();
         head.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        TextView corner = a.tv(Loc.s(R.string.team_col_name), 12, UiKit.MUTED, true);
+        TextView corner = a.tv(Loc.s(R.string.team_col_name), 12, sk().muted, true);
         corner.setPadding(a.dp(6), 0, a.dp(6), 0);
         head.addView(corner, new LinearLayout.LayoutParams(a.dp(NAME_W), a.dp(24)));
         LinearLayout days = new LinearLayout(a);
         days.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         for (int d = 1; d <= dayCount; d++) {
-            TextView t = a.tv(MainActivity.ar(d), 12, UiKit.MUTED, false);
+            TextView t = a.tv(MainActivity.ar(d), 12, sk().muted, false);
             t.setGravity(Gravity.CENTER);
             days.addView(t, new LinearLayout.LayoutParams(a.dp(CELL), a.dp(24)));
         }
@@ -333,7 +336,7 @@ final class TeamScreen {
         root.addView(head);
 
         if (staff.isEmpty()) {
-            TextView empty = a.tv(Loc.s(R.string.team_staff_empty), 14, UiKit.MUTED, false);
+            TextView empty = a.tv(Loc.s(R.string.team_staff_empty), 14, sk().muted, false);
             empty.setPadding(0, a.dp(16), 0, a.dp(16));
             root.addView(empty);
             return;
@@ -353,8 +356,8 @@ final class TeamScreen {
         final TeamStore.Staff s = staff.get(p);
         LinearLayout r = row();
         r.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        if (p == hl) r.setBackgroundColor(UiKit.ACC_SOFT);
-        TextView nm = a.tv(s.name, 14, UiKit.TXT, false);
+        if (p == hl) r.setBackgroundColor(sk().accSoft);
+        TextView nm = a.tv(s.name, 14, sk().txt, false);
         nm.setSingleLine(true);
         nm.setEllipsize(TextUtils.TruncateAt.END);
         nm.setPadding(a.dp(6), 0, a.dp(6), 0);
@@ -381,12 +384,12 @@ final class TeamScreen {
         t.setTypeface(Fonts.ui(true));
         String label = has ? TeamExport.codeText(codes) : (pv != null ? TeamExport.codeText(pv) : "");
         t.setText(label);
-        int fill = has ? TeamExport.colourOf(TeamExport.primary(codes)) : UiKit.CARD;
-        t.setTextColor(has ? INK : (pv != null ? PURPLE : UiKit.MUTED));
-        int stroke = UiKit.LINE;
+        int fill = has ? TeamExport.colourOf(TeamExport.primary(codes)) : sk().card;
+        t.setTextColor(has ? INK : (pv != null ? PURPLE : sk().muted));
+        int stroke = sk().line;
         int strokeDp = 1;
         if (pv != null) { stroke = PURPLE; strokeDp = 2; }
-        if (isChanged) { stroke = UiKit.ACC; strokeDp = 2; }
+        if (isChanged) { stroke = sk().acc; strokeDp = 2; }
         if (issueAt.containsKey(key)) { stroke = RED; strokeDp = 2; }
         FrameLayout f = new FrameLayout(a);
         f.setBackground(box(fill, stroke, 6, strokeDp));
@@ -438,11 +441,11 @@ final class TeamScreen {
         final Set<String> cur = cur0 == null ? new HashSet<String>() : new HashSet<>(cur0);
         final Set<String> pick = new HashSet<>(cur);
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.f(R.string.team_cell_title, s.name, MainActivity.ar(d)), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.f(R.string.team_cell_title, s.name, MainActivity.ar(d)), 17, sk().txt, true));
         LinearLayout codes = row();
         final List<TextView> chips = new ArrayList<>();
         for (final String c : TeamStore.CODES) {
-            final TextView chip = a.tv(c, 14, UiKit.TXT, true);
+            final TextView chip = a.tv(c, 14, sk().txt, true);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(0, a.dp(12), 0, a.dp(12));
             chipStyle(chip, c, pick.contains(c));
@@ -462,13 +465,13 @@ final class TeamScreen {
 
         LinearLayout acts = row();
         acts.setGravity(Gravity.END);
-        TextView clear = textBtn(R.string.team_clear, UiKit.MUTED);
+        TextView clear = textBtn(R.string.team_clear, sk().muted);
         clear.setOnClickListener(v -> {
             pick.clear();
             for (int i = 0; i < chips.size(); i++) chipStyle(chips.get(i), TeamStore.CODES.get(i), false);
         });
         acts.addView(clear);
-        TextView save = actionBtn(R.string.team_save, UiKit.ACC);
+        TextView save = actionBtn(R.string.team_save, sk().acc);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
         sl.leftMargin = a.dp(8);
         acts.addView(save, sl);
@@ -488,17 +491,17 @@ final class TeamScreen {
     }
 
     private void chipStyle(TextView chip, String code, boolean on) {
-        chip.setBackground(box(on ? TeamExport.colourOf(code) : UiKit.CARD, UiKit.LINE, 12, 1));
-        chip.setTextColor(on ? INK : UiKit.TXT);
+        chip.setBackground(box(on ? TeamExport.colourOf(code) : sk().card, sk().line, 12, 1));
+        chip.setTextColor(on ? INK : sk().txt);
     }
 
     // ----- issues -----
 
     private void issuesSheet() {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.team_issues_title), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(R.string.team_issues_title), 17, sk().txt, true));
         for (final TeamRules.Issue is : issues) {
-            TextView t = a.tv(issueLine(is), 14, UiKit.TXT, false);
+            TextView t = a.tv(issueLine(is), 14, sk().txt, false);
             t.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
             a.pressFx(t);
             final int idx = indexOfStaff(is.staff);
@@ -544,18 +547,18 @@ final class TeamScreen {
 
     private void staffSheet() {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.team_staff_title), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(R.string.team_staff_title), 17, sk().txt, true));
         for (final TeamStore.Staff s : store.staff(team.id)) {
             String role = s.role == null ? "" : s.role;
             String line = s.name + (role.isEmpty() ? "" : "  ·  " + role)
                     + (s.active ? "" : "  (" + Loc.s(R.string.team_staff_inactive) + ")");
-            TextView t = a.tv(line, 15, s.active ? UiKit.TXT : UiKit.MUTED, false);
+            TextView t = a.tv(line, 15, s.active ? sk().txt : sk().muted, false);
             t.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
             a.pressFx(t);
             t.setOnClickListener(v -> staffEdit(s));
             box.addView(t);
         }
-        TextView add = a.tv("+ " + Loc.s(R.string.team_staff_add), 15, UiKit.ACC, true);
+        TextView add = a.tv("+ " + Loc.s(R.string.team_staff_add), 15, sk().acc, true);
         add.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
         a.pressFx(add);
         add.setOnClickListener(v -> staffEdit(null));
@@ -566,7 +569,7 @@ final class TeamScreen {
 
     private void staffEdit(final TeamStore.Staff s) {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(s == null ? R.string.team_staff_add : R.string.team_staff_edit_title), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(s == null ? R.string.team_staff_add : R.string.team_staff_edit_title), 17, sk().txt, true));
         final EditText name = field(Loc.s(R.string.team_staff_name), s == null ? "" : s.name, false);
         final EditText role = field(Loc.s(R.string.team_staff_role), s == null || s.role == null ? "" : s.role, false);
         final EditText max = field(Loc.s(R.string.team_staff_max), s == null ? "" : String.valueOf(s.maxShifts), true);
@@ -588,7 +591,7 @@ final class TeamScreen {
             acts.addView(off);
         } else if (s != null) {
             // she keeps her history: the button that hid her is the one that brings her back
-            TextView back = textBtn(R.string.team_staff_restore, UiKit.ACC);
+            TextView back = textBtn(R.string.team_staff_restore, sk().acc);
             back.setOnClickListener(v -> {
                 try { store.setActive(s.id, true); } catch (RuntimeException e) { toast(R.string.team_save_failed); }
                 h[0].dismiss();
@@ -596,10 +599,10 @@ final class TeamScreen {
             });
             acts.addView(back);
         }
-        TextView cancel = textBtn(R.string.team_cancel, UiKit.MUTED);
+        TextView cancel = textBtn(R.string.team_cancel, sk().muted);
         cancel.setOnClickListener(v -> { h[0].dismiss(); staffSheet(); });
         acts.addView(cancel);
-        TextView save = actionBtn(R.string.team_save, UiKit.ACC);
+        TextView save = actionBtn(R.string.team_save, sk().acc);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
         sl.leftMargin = a.dp(8);
         save.setOnClickListener(v -> {
@@ -636,8 +639,8 @@ final class TeamScreen {
         e.setHint(hint);
         e.setText(value);
         e.setSingleLine(true);
-        e.setTextColor(UiKit.TXT);
-        e.setHintTextColor(UiKit.MUTED);
+        e.setTextColor(sk().txt);
+        e.setHintTextColor(sk().muted);
         if (number) e.setInputType(InputType.TYPE_CLASS_NUMBER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = a.dp(8);
@@ -660,14 +663,14 @@ final class TeamScreen {
 
     private void needsSheet() {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.team_needs_title), 17, UiKit.TXT, true));
-        box.addView(a.tv(Loc.s(R.string.team_needs_hint), 13, UiKit.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.team_needs_title), 17, sk().txt, true));
+        box.addView(a.tv(Loc.s(R.string.team_needs_hint), 13, sk().muted, false));
         final AlertDialog[] h = new AlertDialog[1];
         for (final String code : NEED_CODES) {
             LinearLayout r = row();
-            TextView lab = a.tv(code, 16, UiKit.TXT, true);
+            TextView lab = a.tv(code, 16, sk().txt, true);
             r.addView(lab, new LinearLayout.LayoutParams(0, -2, 1f));
-            final TextView cnt = a.tv(String.valueOf(needOf(code)), 16, UiKit.TXT, true);
+            final TextView cnt = a.tv(String.valueOf(needOf(code)), 16, sk().txt, true);
             cnt.setGravity(Gravity.CENTER);
             TextView minus = pill("−");
             TextView plus = pill("+");
@@ -708,9 +711,9 @@ final class TeamScreen {
     }
 
     private TextView pill(String t) {
-        TextView v = a.tv(t, 18, UiKit.ACC_INK, true);
+        TextView v = a.tv(t, 18, sk().accInk, true);
         v.setGravity(Gravity.CENTER);
-        v.setBackground(round(UiKit.ACC_SOFT, 12));
+        v.setBackground(round(sk().accSoft, 12));
         v.setMinWidth(a.dp(44));
         v.setPadding(a.dp(8), a.dp(6), a.dp(8), a.dp(6));
         a.pressFx(v);
@@ -721,22 +724,22 @@ final class TeamScreen {
 
     private void autoSheet() {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.team_auto_title), 17, UiKit.TXT, true));
-        box.addView(a.tv(Loc.s(R.string.team_auto_rules), 13, UiKit.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.team_auto_title), 17, sk().txt, true));
+        box.addView(a.tv(Loc.s(R.string.team_auto_rules), 13, sk().muted, false));
         int[] checks = {R.string.team_issue_gap, R.string.team_issue_double, R.string.team_issue_rest,
                 R.string.team_issue_onoff, R.string.team_issue_over};
         for (int c : checks) {
-            TextView t = a.tv("• " + Loc.s(c), 14, UiKit.TXT, false);
+            TextView t = a.tv("• " + Loc.s(c), 14, sk().txt, false);
             t.setPadding(0, a.dp(4), 0, 0);
             box.addView(t);
         }
         LinearLayout acts = row();
         acts.setGravity(Gravity.END);
         final AlertDialog[] h = new AlertDialog[1];
-        TextView cancel = textBtn(R.string.team_cancel, UiKit.MUTED);
+        TextView cancel = textBtn(R.string.team_cancel, sk().muted);
         cancel.setOnClickListener(v -> h[0].dismiss());
         acts.addView(cancel);
-        TextView go = actionBtn(R.string.team_auto_go, UiKit.ACC);
+        TextView go = actionBtn(R.string.team_auto_go, sk().acc);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-2, -2);
         gl.leftMargin = a.dp(8);
         go.setOnClickListener(v -> {
@@ -884,14 +887,14 @@ final class TeamScreen {
 
     private void importPreview(final List<ImportCell> cells, final List<String> newNames, final List<String> bad) {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.team_import_title), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(R.string.team_import_title), 17, sk().txt, true));
         // the month on the screen is the month the cells land in, so the preview has to name it: a December file
         // read while January is open writes into January
         box.addView(a.tv(Loc.f(R.string.team_import_info, monthLabel(), MainActivity.ar(cells.size()),
-                MainActivity.ar(newNames.size()), MainActivity.ar(bad.size())), 14, UiKit.TXT, false));
+                MainActivity.ar(newNames.size()), MainActivity.ar(bad.size())), 14, sk().txt, false));
         if (!newNames.isEmpty()) {
             box.addView(a.tv(Loc.s(R.string.team_import_new) + "\n" + TextUtils.join("، ", newNames),
-                    13, UiKit.TXT, false));
+                    13, sk().txt, false));
         }
         if (!bad.isEmpty()) {
             StringBuilder sb = new StringBuilder(Loc.s(R.string.team_import_bad));
@@ -899,16 +902,16 @@ final class TeamScreen {
             box.addView(a.tv(sb.toString(), 13, RED, false));
         }
         if (cells.isEmpty() && newNames.isEmpty()) {
-            box.addView(a.tv(Loc.s(R.string.team_import_none), 14, UiKit.MUTED, false));
+            box.addView(a.tv(Loc.s(R.string.team_import_none), 14, sk().muted, false));
         }
         LinearLayout acts = row();
         acts.setGravity(Gravity.END);
         final AlertDialog[] h = new AlertDialog[1];
-        TextView cancel = textBtn(R.string.team_import_cancel, UiKit.MUTED);
+        TextView cancel = textBtn(R.string.team_import_cancel, sk().muted);
         cancel.setOnClickListener(v -> h[0].dismiss());
         acts.addView(cancel);
         if (!cells.isEmpty()) {
-            TextView go = actionBtn(R.string.team_import_apply, UiKit.ACC);
+            TextView go = actionBtn(R.string.team_import_apply, sk().acc);
             LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-2, -2);
             gl.leftMargin = a.dp(8);
             go.setOnClickListener(v -> { h[0].dismiss(); importApply(cells, newNames); });
@@ -950,17 +953,17 @@ final class TeamScreen {
 
     private void exportSheet() {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.team_export_title), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(R.string.team_export_title), 17, sk().txt, true));
         addAction(box, R.string.team_export_xlsx, () -> sharePreview(staffNames(), () -> exportFile("xlsx")));
         addAction(box, R.string.team_export_pdf, () -> sharePreview(staffNames(), () -> exportFile("pdf")));
         addAction(box, R.string.team_export_png, () -> sharePreview(staffNames(), () -> exportFile("png")));
         addAction(box, R.string.team_export_qr, () -> qrPick());
-        box.addView(a.tv(Loc.s(R.string.team_no_backup), 12, UiKit.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.team_no_backup), 12, sk().muted, false));
         sheet(box);
     }
 
     private void addAction(LinearLayout box, int labelRes, final Runnable go) {
-        TextView t = a.tv(Loc.s(labelRes), 15, UiKit.ACC, true);
+        TextView t = a.tv(Loc.s(labelRes), 15, sk().acc, true);
         t.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
         a.pressFx(t);
         t.setOnClickListener(v -> go.run());
@@ -976,16 +979,16 @@ final class TeamScreen {
     /** Shows what leaves the phone and waits for "send". Nothing is shared before that. */
     private void sharePreview(List<String> names, final Runnable go) {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.team_share_title), 17, UiKit.TXT, true));
-        box.addView(a.tv(Loc.f(R.string.team_share_info, monthLabel(), MainActivity.ar(names.size())), 14, UiKit.TXT, false));
-        box.addView(a.tv(Loc.s(R.string.team_share_leaves) + "\n" + TextUtils.join("، ", names), 13, UiKit.MUTED, false));
+        box.addView(a.tv(Loc.s(R.string.team_share_title), 17, sk().txt, true));
+        box.addView(a.tv(Loc.f(R.string.team_share_info, monthLabel(), MainActivity.ar(names.size())), 14, sk().txt, false));
+        box.addView(a.tv(Loc.s(R.string.team_share_leaves) + "\n" + TextUtils.join("، ", names), 13, sk().muted, false));
         LinearLayout acts = row();
         acts.setGravity(Gravity.END);
         final AlertDialog[] h = new AlertDialog[1];
-        TextView cancel = textBtn(R.string.team_share_cancel, UiKit.MUTED);
+        TextView cancel = textBtn(R.string.team_share_cancel, sk().muted);
         cancel.setOnClickListener(v -> h[0].dismiss());
         acts.addView(cancel);
-        TextView send = actionBtn(R.string.team_share_send, UiKit.ACC);
+        TextView send = actionBtn(R.string.team_share_send, sk().acc);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
         sl.leftMargin = a.dp(8);
         send.setOnClickListener(v -> { h[0].dismiss(); go.run(); });
@@ -1041,9 +1044,9 @@ final class TeamScreen {
 
     private void qrPick() {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.team_export_qr), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(R.string.team_export_qr), 17, sk().txt, true));
         for (final TeamStore.Staff s : staff) {
-            TextView t = a.tv(s.name, 15, UiKit.TXT, false);
+            TextView t = a.tv(s.name, 15, sk().txt, false);
             t.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
             a.pressFx(t);
             t.setOnClickListener(v -> qrShow(s));
@@ -1058,10 +1061,10 @@ final class TeamScreen {
         if (bm == null) { toast(R.string.team_qr_too_big); return; }
         LinearLayout box = a.dialogBox();
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.addView(a.tv(Loc.f(R.string.team_qr_title, s.name), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.f(R.string.team_qr_title, s.name), 17, sk().txt, true));
         FrameLayout frame = new FrameLayout(a);
         frame.setPadding(a.dp(10), a.dp(10), a.dp(10), a.dp(10));
-        frame.setBackground(box(0xFFFFFFFF, UiKit.ACC, 12, 3));
+        frame.setBackground(box(0xFFFFFFFF, sk().acc, 12, 3));
         ImageView iv = new ImageView(a);
         iv.setImageBitmap(bm);
         frame.addView(iv, new FrameLayout.LayoutParams(a.dp(260), a.dp(260)));
@@ -1072,14 +1075,14 @@ final class TeamScreen {
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, a.dp(10), 0, 0);
         box.addView(note);
-        box.addView(a.tv(monthLabel(), 13, UiKit.MUTED, false));
+        box.addView(a.tv(monthLabel(), 13, sk().muted, false));
         LinearLayout acts = row();
         acts.setGravity(Gravity.END);
         final AlertDialog[] h = new AlertDialog[1];
-        TextView close = textBtn(R.string.team_cancel, UiKit.MUTED);
+        TextView close = textBtn(R.string.team_cancel, sk().muted);
         close.setOnClickListener(v -> h[0].dismiss());
         acts.addView(close);
-        TextView send = actionBtn(R.string.team_share_send, UiKit.ACC);
+        TextView send = actionBtn(R.string.team_share_send, sk().acc);
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
         sl.leftMargin = a.dp(8);
         send.setOnClickListener(v -> sharePreview(java.util.Collections.singletonList(s.name), () -> shareQr(bm, s.name)));
@@ -1111,10 +1114,10 @@ final class TeamScreen {
 
     private void switchSheet() {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.team_switch_title), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(R.string.team_switch_title), 17, sk().txt, true));
         for (final TeamStore.Team t : store.teams()) {
             TextView row = a.tv((t.id == team.id ? "● " : "○ ") + t.name, 15,
-                    t.id == team.id ? UiKit.ACC : UiKit.TXT, t.id == team.id);
+                    t.id == team.id ? sk().acc : sk().txt, t.id == team.id);
             row.setPadding(a.dp(4), a.dp(12), a.dp(4), a.dp(12));
             a.pressFx(row);
             row.setOnClickListener(v -> select(t.id));
@@ -1151,16 +1154,16 @@ final class TeamScreen {
 
     private void askText(int titleRes, String initial, final Text cb) {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(titleRes), 17, UiKit.TXT, true));
+        box.addView(a.tv(Loc.s(titleRes), 17, sk().txt, true));
         final EditText e = field(Loc.s(R.string.team_name_hint), initial, false);
         box.addView(e);
         LinearLayout acts = row();
         acts.setGravity(Gravity.END);
         final AlertDialog[] h = new AlertDialog[1];
-        TextView cancel = textBtn(R.string.team_cancel, UiKit.MUTED);
+        TextView cancel = textBtn(R.string.team_cancel, sk().muted);
         cancel.setOnClickListener(v -> h[0].dismiss());
         acts.addView(cancel);
-        TextView ok = actionBtn(R.string.team_save, UiKit.ACC);
+        TextView ok = actionBtn(R.string.team_save, sk().acc);
         LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-2, -2);
         ol.leftMargin = a.dp(8);
         ok.setOnClickListener(v -> {
@@ -1178,11 +1181,11 @@ final class TeamScreen {
 
     private void confirm(int msgRes, final Runnable yes) {
         LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(msgRes), 15, UiKit.TXT, false));
+        box.addView(a.tv(Loc.s(msgRes), 15, sk().txt, false));
         LinearLayout acts = row();
         acts.setGravity(Gravity.END);
         final AlertDialog[] h = new AlertDialog[1];
-        TextView no = textBtn(R.string.team_cancel, UiKit.MUTED);
+        TextView no = textBtn(R.string.team_cancel, sk().muted);
         no.setOnClickListener(v -> h[0].dismiss());
         acts.addView(no);
         TextView go = actionBtn(R.string.team_delete, RED);

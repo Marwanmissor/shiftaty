@@ -26,6 +26,9 @@ import java.util.Calendar;
 import java.util.List;
 
 abstract class ExportLayer extends DataLayer {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    static UiKit.Skin sk() { return UiKit.skin(); }
     /**
      * Hours one saved shift counts in the PDF/PNG and in the shared text. A shift marked إجازة counts the hours
      * of the shift it replaced, so an X taken as leave counts its 24 and AC / BC their 18; a leave day with no
@@ -118,11 +121,11 @@ abstract class ExportLayer extends DataLayer {
     void exportDialog() {
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
-        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, CYAN, true));
-        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s81), 12, MUTED, false));
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, sk().cyan, true));
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.s81), 12, sk().muted, false));
         // white on every one of the three: the green fill was light enough that the ink flipped to black, which put one
         // dark label between two white ones. The fills are taken down until white holds on all three.
-        final int fA = fillForWhite(CYAN), fB = fillForWhite(MAG), fC = fillForWhite(GREEN);
+        final int fA = fillForWhite(sk().cyan), fB = fillForWhite(sk().mag), fC = fillForWhite(sk().green);
         TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 17, 0xFFFFFFFF, true);
         a.setGravity(Gravity.CENTER); a.setBackground(Glass.accent(16, fA)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2); al.topMargin = dp(12);

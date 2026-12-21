@@ -26,6 +26,9 @@ import java.util.Calendar;
 import java.util.List;
 
 abstract class DataLayer extends UiKit {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    static UiKit.Skin sk() { return UiKit.skin(); }
     SharedPreferences sp;
     LinearLayout root;
     AuroraView aurora;
@@ -487,8 +490,8 @@ abstract class DataLayer extends UiKit {
         }
     }
     static int coverageColor(Attendance at) {
-        if (!at.target.isSet()) return MUTED;
-        return UiKit.legible(at.coverage() >= 0 ? GREEN : UiKit.ST_COL[2]);
+        if (!at.target.isSet()) return sk().muted;
+        return UiKit.legible(at.coverage() >= 0 ? sk().green : UiKit.ST_COL[2]);
     }
     /** A number as he would type it: whole numbers plain, halves as 8.5. */
     static String num(double v) {
@@ -758,7 +761,7 @@ abstract class DataLayer extends UiKit {
         b.setGravity(Gravity.CENTER);
         android.widget.ProgressBar pb = new android.widget.ProgressBar(this);
         b.addView(pb, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        TextView t = tv(Loc.s(R.string.s21), 16, CYAN, true); t.setGravity(Gravity.CENTER); t.setPadding(0, dp(10), 0, 0);
+        TextView t = tv(Loc.s(R.string.s21), 16, sk().cyan, true); t.setGravity(Gravity.CENTER); t.setPadding(0, dp(10), 0, 0);
         b.addView(t);
         final AlertDialog dlg = styled(b);
         dlg.setCancelable(false);
@@ -784,10 +787,10 @@ abstract class DataLayer extends UiKit {
         if (undoBar != null) { fl.removeView(undoBar); undoBar = null; }
         final LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setBackground(Glass.surface(26, CYAN, 1f));
+        b.setBackground(Glass.surface(26, sk().cyan, 1f));
         b.setPadding(dp(18), dp(8), dp(8), dp(8));
-        b.addView(tv(msg, 14, TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView u = pill(Loc.s(R.string.s24), CYAN, true);
+        b.addView(tv(msg, 14, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView u = pill(Loc.s(R.string.s24), sk().cyan, true);
         u.setOnClickListener(v -> { fl.removeView(b); if (undoBar == b) undoBar = null; undo.run(); });
         b.addView(u, new LinearLayout.LayoutParams(-2, -2));
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
@@ -838,7 +841,7 @@ abstract class DataLayer extends UiKit {
         return c;
     }
     Calendar periodStart() { return PeriodCalc.start(today(), startDay(), periodOffset); }
-    int sc(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER) : hospColor(s[1]); }
+    int sc(int[] s) { return off(s[0]) ? (s[0] == 3 ? sk().muted : sk().amber) : hospColor(s[1]); }
     String shiftLabel(int[] s) { return off(s[0]) ? KIND_NAME[s[0]] : KIND_NAME[s[0]] + " ● " + hospName(s[1]); }
 
     /**
@@ -857,10 +860,10 @@ abstract class DataLayer extends UiKit {
     boolean selMode = false;
     java.util.TreeSet<String> selected = new java.util.TreeSet<>();
     int hospText(int h) { return txtOn(hospColor(h)); }
-    int scText(int[] s) { return off(s[0]) ? (s[0] == 3 ? MUTED : AMBER_TXT) : hospText(s[1]); }
+    int scText(int[] s) { return off(s[0]) ? (s[0] == 3 ? sk().muted : sk().amberTxt) : hospText(s[1]); }
     int hospColor(int h) { int p = parentOf(h); return matte(sp.getInt("hc" + p, PALETTE[p % PALETTE.length])); }
-    int fillOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? HDR : AMBER) : hospColor(s[1]); }
-    int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? TXT : Color.BLACK) : inkOnSolid(hospColor(s[1])); }
+    int fillOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? sk().hdr : sk().amber) : hospColor(s[1]); }
+    int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? sk().txt : Color.BLACK) : inkOnSolid(hospColor(s[1])); }
     String kindLbl(int[] s) { return KIND_NAME[s[0]] + (!reqMode && s.length > 2 ? stMarks(s[2]) : ""); }
 
     /** The record of a second track of this hospital, or -1 when it has only one. */

@@ -12,6 +12,9 @@ import java.util.List;
 
 /** Small helpers shown on the home screen: attendance chips, forecast, backup reminder, empty period, repeating pattern. */
 class Quick {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     final MainActivity a;
     final Extras ex;
     Quick(MainActivity a, Extras ex) { this.a = a; this.ex = ex; }
@@ -108,14 +111,14 @@ class Quick {
         final Runnable[] redraw = new Runnable[1];
         redraw[0] = () -> {
             box.removeAllViews();
-            box.addView(a.tv(Loc.s(R.string.s231), 19, MainActivity.CYAN, true));
-            box.addView(a.tv(Loc.s(R.string.s232), 12, MainActivity.MUTED, false));
+            box.addView(a.tv(Loc.s(R.string.s231), 19, sk().cyan, true));
+            box.addView(a.tv(Loc.s(R.string.s232), 12, sk().muted, false));
             LinearLayout grid = null;
             for (int i = 0; i < len[0]; i++) {
                 if (i % 4 == 0) { grid = new LinearLayout(a); LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2); gl.topMargin = a.dp(8); box.addView(grid, gl); }
                 final int fi = i;
                 boolean skip = kinds[i] == PatternStore.SKIP;
-                int col = skip ? MainActivity.MUTED : ShiftStore.off(kinds[i]) ? MainActivity.AMBER : a.hospColor(hosps[i]);
+                int col = skip ? sk().muted : ShiftStore.off(kinds[i]) ? sk().amber : a.hospColor(hosps[i]);
                 TextView cell = a.pill(slotText(kinds[i], hosps[i]), col, !skip);
                 cell.setMinimumHeight(a.dp(56));
                 cell.setContentDescription(Loc.s(R.string.s233) + MainActivity.ar(i + 1) + Loc.s(R.string.s234) + (skip ? Loc.s(R.string.s230) : MainActivity.KIND_NAME[kinds[i]]));
@@ -132,28 +135,28 @@ class Quick {
             }
             LinearLayout lr = new LinearLayout(a);
             lr.setGravity(Gravity.CENTER_VERTICAL);
-            TextView minus = a.pill("−", MainActivity.CYAN, false), plus = a.pill("+", MainActivity.CYAN, false);
+            TextView minus = a.pill("−", sk().cyan, false), plus = a.pill("+", sk().cyan, false);
             minus.setOnClickListener(v -> { if (len[0] > 1) { len[0]--; redraw[0].run(); } });
             plus.setOnClickListener(v -> { if (len[0] < PatternStore.MAX) { len[0]++; redraw[0].run(); } });
             minus.setContentDescription(Loc.s(R.string.s235)); plus.setContentDescription(Loc.s(R.string.s236));
-            TextView ll = a.tv(Loc.s(R.string.s237) + MainActivity.ar(len[0]) + Loc.s(R.string.s109), 14, MainActivity.TXT, true);
+            TextView ll = a.tv(Loc.s(R.string.s237) + MainActivity.ar(len[0]) + Loc.s(R.string.s109), 14, sk().txt, true);
             ll.setGravity(Gravity.CENTER);
             lr.addView(minus, new LinearLayout.LayoutParams(a.dp(64), -2));
             lr.addView(ll, new LinearLayout.LayoutParams(0, -2, 1));
             lr.addView(plus, new LinearLayout.LayoutParams(a.dp(64), -2));
             box.addView(lr, top(12));
-            TextView sd = a.pill(Loc.s(R.string.s238) + ex.dlabel(start[0]), MainActivity.MAG, false);
+            TextView sd = a.pill(Loc.s(R.string.s238) + ex.dlabel(start[0]), sk().mag, false);
             sd.setOnClickListener(v -> new android.app.DatePickerDialog(a, (dp, y, m, dd) -> { start[0].set(y, m, dd); redraw[0].run(); },
                 start[0].get(Calendar.YEAR), start[0].get(Calendar.MONTH), start[0].get(Calendar.DAY_OF_MONTH)).show());
             box.addView(sd, top(10));
-            box.addView(a.tv(Loc.s(R.string.s239) + MainActivity.ar(PeriodCalc.end(ps).get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[PeriodCalc.end(ps).get(Calendar.MONTH)] + Loc.s(R.string.s240), 11, MainActivity.MUTED, false), top(6));
-            TextView go = a.tv(Loc.s(R.string.s241), 16, a.btnInk(MainActivity.CYAN), true);
-            go.setGravity(Gravity.CENTER); go.setBackground(a.btn(MainActivity.CYAN)); go.setPadding(a.dp(8), a.dp(14), a.dp(8), a.dp(14));
+            box.addView(a.tv(Loc.s(R.string.s239) + MainActivity.ar(PeriodCalc.end(ps).get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[PeriodCalc.end(ps).get(Calendar.MONTH)] + Loc.s(R.string.s240), 11, sk().muted, false), top(6));
+            TextView go = a.tv(Loc.s(R.string.s241), 16, a.btnInk(sk().cyan), true);
+            go.setGravity(Gravity.CENTER); go.setBackground(a.btn(sk().cyan)); go.setPadding(a.dp(8), a.dp(14), a.dp(8), a.dp(14));
             go.setOnClickListener(v -> { dlg.dismiss(); applyPattern(kinds, hosps, len[0], start[0]); });
             box.addView(go, top(12));
-            TextView fill = a.tv(Loc.s(R.string.smart_fill), 14, MainActivity.CYAN, true);
+            TextView fill = a.tv(Loc.s(R.string.smart_fill), 14, sk().cyan, true);
             fill.setGravity(Gravity.CENTER);
-            fill.setBackground(Glass.surface(16, MainActivity.CYAN, 0.35f));
+            fill.setBackground(Glass.surface(16, sk().cyan, 0.35f));
             fill.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
             fill.setOnClickListener(v -> { dlg.dismiss(); applyPattern(kinds, hosps, len[0], start[0], true); });
             box.addView(fill, top(8));

@@ -7,6 +7,9 @@ import android.widget.TextView;
 
 /** Tab 4: everything else, as a grid of glass tiles with plain line icons. */
 class ToolsScreen extends Screen {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     ToolsScreen(MainActivity a) { super(a); }
 
     @Override void build(LinearLayout root) {
@@ -15,26 +18,26 @@ class ToolsScreen extends Screen {
         delay = 0;
         // the sheet's module grid: each pair of tools sits under its module's eyebrow, «CALC // 01», so the page
         // reads as numbered modules instead of one long list. Every tool that was here is still here, in its module.
-        section(root, R.string.s281, 1, tile(Glyphs.CYCLE,Loc.s(R.string.k84),Loc.s(R.string.k85), UiKit.ACC, () -> a.qk.patternDialog()),
-                  tile(Glyphs.COPY,Loc.s(R.string.k86),Loc.s(R.string.k87), UiKit.ACC, () -> a.ex.copyDialog()));
-        section(root, R.string.tools_s2, 2, tile(Glyphs.COMPARE,Loc.s(R.string.k88),Loc.s(R.string.k89), UiKit.ACC, () -> a.ex.compareDialog()),
-                  tile(Glyphs.SWAP,Loc.s(R.string.k90),Loc.s(R.string.k91), UiKit.ACC, () -> a.ex.swapsDialog()));
-        section(root, R.string.s282, 3, tile(Glyphs.WALLET,Loc.s(R.string.k92),Loc.s(R.string.k93), UiKit.ACC, () -> a.ex.earningsDialog()),
-                  tile(Glyphs.UMBRELLA,Loc.s(R.string.k94),Loc.s(R.string.k95), UiKit.ACC, () -> a.ex.leaveDialog()));
-        section(root, R.string.s283, 4, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), UiKit.ACC, () -> a.ex.reportPdf()),
-                  tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), UiKit.ACC, () -> a.ex.storyDialog()));
-        section(root, R.string.tools_s5, 5, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), UiKit.ACC, () -> a.exportDialog()),
-                  tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), UiKit.ACC, () -> a.ex.icsExport()));
+        section(root, R.string.s281, 1, tile(Glyphs.CYCLE,Loc.s(R.string.k84),Loc.s(R.string.k85), sk().acc, () -> a.qk.patternDialog()),
+                  tile(Glyphs.COPY,Loc.s(R.string.k86),Loc.s(R.string.k87), sk().acc, () -> a.ex.copyDialog()));
+        section(root, R.string.tools_s2, 2, tile(Glyphs.COMPARE,Loc.s(R.string.k88),Loc.s(R.string.k89), sk().acc, () -> a.ex.compareDialog()),
+                  tile(Glyphs.SWAP,Loc.s(R.string.k90),Loc.s(R.string.k91), sk().acc, () -> a.ex.swapsDialog()));
+        section(root, R.string.s282, 3, tile(Glyphs.WALLET,Loc.s(R.string.k92),Loc.s(R.string.k93), sk().acc, () -> a.ex.earningsDialog()),
+                  tile(Glyphs.UMBRELLA,Loc.s(R.string.k94),Loc.s(R.string.k95), sk().acc, () -> a.ex.leaveDialog()));
+        section(root, R.string.s283, 4, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), sk().acc, () -> a.ex.reportPdf()),
+                  tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), sk().acc, () -> a.ex.storyDialog()));
+        section(root, R.string.tools_s5, 5, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), sk().acc, () -> a.exportDialog()),
+                  tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), sk().acc, () -> a.ex.icsExport()));
         // the QR and the settings gear are not a share section: this one is the app itself
-        section(root, R.string.tools_sec_app, 6, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), UiKit.ACC, () -> new ShareApp(a).open()),
-                  tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), UiKit.ACC, () -> a.openSettings()));
-        section(root, R.string.tools_sec_backup, 7, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), UiKit.ACC, () -> a.backup()),
-                  tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), UiKit.ACC, () -> a.ex.themeDialog()));
+        section(root, R.string.tools_sec_app, 6, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), sk().acc, () -> new ShareApp(a).open()),
+                  tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), sk().acc, () -> a.openSettings()));
+        section(root, R.string.tools_sec_backup, 7, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), sk().acc, () -> a.backup()),
+                  tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), sk().acc, () -> a.ex.themeDialog()));
         // the team roster is the module's only tool now: «أدوات زيادة» is gone, so its tile takes the full width
-        section(root, R.string.tools_s8, 8, tile(Glyphs.TEAM,Loc.s(R.string.tools_team),Loc.s(R.string.tools_team_sub), UiKit.ACC, () -> new TeamScreen(a).open()));
-        section(root, R.string.tools_sec_quran, 9, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), UiKit.ACC, () -> new QuranReader(a).open()),
-                  tile(Glyphs.DOC,Loc.s(R.string.tools_azkar),Loc.s(R.string.tools_azkar_sub), UiKit.ACC, () -> new AzkarReader(a).open()),
-                  tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), UiKit.ACC, () -> new Tasbih(a).open()));
+        section(root, R.string.tools_s8, 8, tile(Glyphs.TEAM,Loc.s(R.string.tools_team),Loc.s(R.string.tools_team_sub), sk().acc, () -> new TeamScreen(a).open()));
+        section(root, R.string.tools_sec_quran, 9, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), sk().acc, () -> new QuranReader(a).open()),
+                  tile(Glyphs.DOC,Loc.s(R.string.tools_azkar),Loc.s(R.string.tools_azkar_sub), sk().acc, () -> new AzkarReader(a).open()),
+                  tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), sk().acc, () -> new Tasbih(a).open()));
         root.addView(lastBackupCard());
     }
 
@@ -79,16 +82,16 @@ class ToolsScreen extends Screen {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(a.label(Loc.s(R.string.tools_last_backup)), new LinearLayout.LayoutParams(0, -2, 1));
         TextView go = a.tv(Loc.s(R.string.tools_backup_now), UiKit.T_MICRO,
-                UiKit.inkOnSolid(UiKit.solid(MainActivity.CYAN)), true);
+                UiKit.inkOnSolid(UiKit.solid(sk().cyan)), true);
         go.setGravity(Gravity.CENTER);
         go.setPadding(dp(11), dp(7), dp(11), dp(7));
-        go.setBackground(UiKit.M.flat ? a.box(UiKit.solid(MainActivity.CYAN), 0, UiKit.M.radiusPill) : Glass.accent(12, MainActivity.CYAN));
+        go.setBackground(sk().m.flat ? a.box(UiKit.solid(sk().cyan), 0, sk().m.radiusPill) : Glass.accent(12, sk().cyan));
         go.setOnClickListener(v -> a.backup());
         a.pressFx(go);
         top.addView(go);
         c.addView(top);
         long last = Math.max(a.sp.getLong("lastAuto", 0L), a.sp.getLong("lastBackup", 0L));
-        TextView w = a.tv(last > 0 ? whenMs(last) : Loc.s(R.string.upd_never), UiKit.T_MICRO, MainActivity.MUTED, false);
+        TextView w = a.tv(last > 0 ? whenMs(last) : Loc.s(R.string.upd_never), UiKit.T_MICRO, sk().muted, false);
         w.setPadding(0, dp(6), 0, 0);
         c.addView(w);
         return c;
@@ -109,25 +112,25 @@ class ToolsScreen extends Screen {
         LinearLayout t = new LinearLayout(a);
         t.setOrientation(LinearLayout.VERTICAL);
         // the sheet's tool is a flat card with a hairline, not a floating pane
-        t.setBackground(UiKit.M.flat ? a.box(UiKit.CARD, MainActivity.LINE, UiKit.M.radius)
+        t.setBackground(sk().m.flat ? a.box(sk().card, sk().line, sk().m.radius)
                                      : Glass.surface(26, color, 0.55f));
         t.setPadding(dp(14), dp(14), dp(14), dp(14));
         // start, not centre: the sheet puts the icon and the title on the reading edge in both languages
         t.setGravity(Gravity.START);
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(MainActivity.al(UiKit.M.flat ? 0x1E : (MainActivity.LIGHT ? 0x14 : 0x1F), color));
-        g.setCornerRadius(dp(UiKit.M.flat ? UiKit.M.radiusSmall : 14));
-        g.setStroke(dp(1), MainActivity.al(UiKit.M.flat ? 0x59 : 0x40, color));
+        g.setColor(MainActivity.al(sk().m.flat ? 0x1E : (MainActivity.LIGHT ? 0x14 : 0x1F), color));
+        g.setCornerRadius(dp(sk().m.flat ? sk().m.radiusSmall : 14));
+        g.setStroke(dp(1), MainActivity.al(sk().m.flat ? 0x59 : 0x40, color));
         box.setBackground(g);
         Glyphs.Icon ic = new Glyphs.Icon(a, glyph, MainActivity.LIGHT ? a.txtOn(color) : color);
         android.widget.FrameLayout.LayoutParams il = new android.widget.FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER);
         box.addView(ic, il);
         t.addView(box, new LinearLayout.LayoutParams(dp(46), dp(46)));
-        TextView ti = a.tv(title, UiKit.T_BODY, MainActivity.TXT, true);
+        TextView ti = a.tv(title, UiKit.T_BODY, sk().txt, true);
         ti.setPadding(0, dp(12), 0, 0);
         t.addView(ti);
-        TextView su = a.tv(sub, UiKit.T_MICRO, MainActivity.MUTED, false);
+        TextView su = a.tv(sub, UiKit.T_MICRO, sk().muted, false);
         su.setPadding(0, dp(2), 0, 0);
         t.addView(su);
         t.setOnClickListener(v -> run.run());

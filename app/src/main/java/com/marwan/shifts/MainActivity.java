@@ -23,6 +23,7 @@ import java.util.ArrayList;
  * background. Data, dialogs and exports live in the classes it extends; each screen draws itself.
  */
 public class MainActivity extends DialogLayer {
+
     ScrollView sv;
     AppLock lock;
     StartScreen start;
@@ -105,7 +106,7 @@ public class MainActivity extends DialogLayer {
         try { Reminder.askMissed(this); } catch (Throwable ignored) {}
         if (RosterDb.migrationError != null) {
             applyTheme(this, Selection.of(this).id(this));
-            getWindow().setBackgroundDrawable(new ColorDrawable(BG));
+            getWindow().setBackgroundDrawable(new ColorDrawable(sk().bg));
             new Dlg.Builder(this).setCancelable(false)
                 .setMessage(Loc.s(R.string.s213) + RosterDb.migrationError)
                 .setPositiveButton(Loc.s(R.string.s214), (dd, w0) -> finish())
@@ -120,19 +121,19 @@ public class MainActivity extends DialogLayer {
             android.widget.LinearLayout box = new android.widget.LinearLayout(this);
             box.setOrientation(android.widget.LinearLayout.VERTICAL);
             box.setPadding(dp(22), dp(6), dp(22), 0);
-            box.addView(tv(Loc.s(R.string.s287), 15, UiKit.TXT, false));
+            box.addView(tv(Loc.s(R.string.s287), 15, sk().txt, false));
             if (keptDb.isEmpty()) {
-                android.widget.TextView none = tv(Loc.s(R.string.s290), 13, UiKit.MUTED, false);
+                android.widget.TextView none = tv(Loc.s(R.string.s290), 13, sk().muted, false);
                 none.setPadding(0, dp(10), 0, 0);
                 box.addView(none);
             } else {
                 // the file name identifies the file; the folder is support information and reads as such
                 String name = keptDb.substring(keptDb.lastIndexOf('/') + 1);
                 String folder = keptDb.substring(0, Math.max(0, keptDb.lastIndexOf('/')));
-                android.widget.TextView n = tv(name, 15, UiKit.TXT, true);
+                android.widget.TextView n = tv(name, 15, sk().txt, true);
                 n.setPadding(0, dp(12), 0, 0);
                 box.addView(n);
-                android.widget.TextView f = tv(folder, 11, UiKit.MUTED, false);
+                android.widget.TextView f = tv(folder, 11, sk().muted, false);
                 box.addView(f);
             }
             new Dlg.Builder(this).setCancelable(false).setView(box)
@@ -178,7 +179,7 @@ public class MainActivity extends DialogLayer {
         loadTabState();
 
         fl = new android.widget.FrameLayout(this);
-        fl.setBackgroundColor(BG);
+        fl.setBackgroundColor(sk().bg);
         aurora = new AuroraView(this);
         fl.addView(aurora, new android.widget.FrameLayout.LayoutParams(-1, -1));
         aurora.shift = tab * 0.2f;
@@ -268,20 +269,20 @@ public class MainActivity extends DialogLayer {
             if (Awake.exempt(this) || sp.getBoolean("battAsked", false)) return false;
             LinearLayout box = dialogBox();
             final AlertDialog dlg = styled(box);
-            box.addView(tv(Loc.s(R.string.batt_row), 19, CYAN, true));
+            box.addView(tv(Loc.s(R.string.batt_row), 19, sk().cyan, true));
             box.addView(note(Loc.s(R.string.batt_hint)));
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            android.widget.TextView later = tv(Loc.s(R.string.batt_later), 15, MUTED, false);
+            android.widget.TextView later = tv(Loc.s(R.string.batt_later), 15, sk().muted, false);
             later.setGravity(Gravity.CENTER);
             later.setPadding(dp(8), dp(14), dp(8), dp(14));
             // the offer is spent when he answers it: dismissing the dialog without a choice used to spend it too,
             // so the one offer he never saw was the last one he got
             later.setOnClickListener(v -> { sp.edit().putBoolean("battAsked", true).apply(); dlg.dismiss();
                 sv.postDelayed(this::firstRunGates, 400); });
-            android.widget.TextView allow = tv(Loc.s(R.string.batt_allow), 15, btnInk(CYAN), true);
+            android.widget.TextView allow = tv(Loc.s(R.string.batt_allow), 15, btnInk(sk().cyan), true);
             allow.setGravity(Gravity.CENTER);
-            allow.setBackground(btn(CYAN));
+            allow.setBackground(btn(sk().cyan));
             allow.setPadding(dp(8), dp(14), dp(8), dp(14));
             // the offer is spent only when a screen actually opened: a phone where nothing opens has not been
             // asked anything, and spending the one offer on a failed call left the exemption never requested
@@ -370,8 +371,8 @@ public class MainActivity extends DialogLayer {
             applyTheme(this, Selection.of(this).id(this));
             LinearLayout box = new LinearLayout(this);
             box.setGravity(Gravity.CENTER);
-            box.setBackgroundColor(BG);
-            box.addView(tv(Loc.s(R.string.prep_roster), 15, MUTED, false));
+            box.setBackgroundColor(sk().bg);
+            box.addView(tv(Loc.s(R.string.prep_roster), 15, sk().muted, false));
             setContentView(box);
         } catch (Throwable ignored) {}
     }
@@ -444,8 +445,8 @@ public class MainActivity extends DialogLayer {
         applyTheme(this, Selection.of(this).id(this));
         Window w = getWindow();
         bars(w);
-        w.setBackgroundDrawable(new ColorDrawable(BG));
-        if (fl != null) fl.setBackgroundColor(BG);
+        w.setBackgroundDrawable(new ColorDrawable(sk().bg));
+        if (fl != null) fl.setBackgroundColor(sk().bg);
         if (aurora != null) {
             int ai = fl.indexOfChild(aurora);
             fl.removeView(aurora); aurora.stop();
@@ -472,8 +473,8 @@ public class MainActivity extends DialogLayer {
             applyTheme(this, Selection.of(this).id(this));
             Window w = getWindow();
             bars(w);
-            w.setBackgroundDrawable(new ColorDrawable(BG));
-            if (fl != null) fl.setBackgroundColor(BG);
+            w.setBackgroundDrawable(new ColorDrawable(sk().bg));
+            if (fl != null) fl.setBackgroundColor(sk().bg);
             if (aurora != null) {
                 int ai = fl.indexOfChild(aurora);
                 fl.removeView(aurora); aurora.stop();
@@ -661,8 +662,8 @@ public class MainActivity extends DialogLayer {
         if (fl != null) fl.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         if (tabBar != null) tabBar.setLabels(tabLabels());
         bars(getWindow());
-        getWindow().setBackgroundDrawable(new ColorDrawable(BG));
-        if (fl != null) fl.setBackgroundColor(BG);
+        getWindow().setBackgroundDrawable(new ColorDrawable(sk().bg));
+        if (fl != null) fl.setBackgroundColor(sk().bg);
         if (aurora != null) aurora.stop();
         animNext = true;
         render();
@@ -920,13 +921,13 @@ public class MainActivity extends DialogLayer {
      * languages: the bidi pass read "+ ضيف مستشفى" as one Arabic run and parked the plus at the end of the words.
      */
     android.widget.LinearLayout addHospitalButton() {
-        int ink = UiKit.inkOnSolid(UiKit.solid(CYAN));
+        int ink = UiKit.inkOnSolid(UiKit.solid(sk().cyan));
         android.widget.LinearLayout b = new android.widget.LinearLayout(this);
         b.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         b.setGravity(android.view.Gravity.CENTER);
         b.setMinimumHeight(dp(48));
         b.setPadding(dp(16), dp(12), dp(16), dp(12));
-        b.setBackground(Glass.accent(16, CYAN));
+        b.setBackground(Glass.accent(16, sk().cyan));
         TextView plus = tv("+", UiKit.T_BODY, ink, true);
         TextView word = tv(Loc.s(R.string.no_hosp_add), UiKit.T_BODY, ink, true);
         android.widget.LinearLayout.LayoutParams wl = new android.widget.LinearLayout.LayoutParams(-2, -2);
@@ -996,7 +997,7 @@ public class MainActivity extends DialogLayer {
     /** The switcher: the roster in front of him with ▾; nothing at all while there is only one roster. */
     View rosterSwitcher() {
         if (rosters().size() < 2) return null;
-        TextView t = tv(rosterName(activeRoster()) + "  \u25BE", 14, UiKit.ACC, true);
+        TextView t = tv(rosterName(activeRoster()) + "  \u25BE", 14, sk().acc, true);
         t.setPadding(dp(16), dp(10), dp(16), dp(4));
         t.setMinHeight(dp(44));
         t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
@@ -1010,14 +1011,14 @@ public class MainActivity extends DialogLayer {
     void rosterMenu() {
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
-        box.addView(tv(Loc.s(R.string.roster_pick), 17, UiKit.TXT, true));
+        box.addView(tv(Loc.s(R.string.roster_pick), 17, sk().txt, true));
         final int cur = activeRoster();
         for (final int r : rosters()) {
             // the count is hospitals, not records: one hospital with two tracks read «٢ مستشفى»
             int n = 0;
             for (int h : allHids()) if (!isTrack(h) && rosterOf(h) == r) n++;
             TextView row = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + hospitalsWord(n),
-                    15, r == cur ? UiKit.ACC : UiKit.TXT, r == cur);
+                    15, r == cur ? sk().acc : sk().txt, r == cur);
             row.setPadding(dp(4), dp(12), dp(4), dp(12));
             row.setOnClickListener(v -> {
                 dlg.dismiss();
@@ -1028,11 +1029,11 @@ public class MainActivity extends DialogLayer {
             });
             box.addView(row);
         }
-        TextView nw = tv("+ " + Loc.s(R.string.roster_new), 15, UiKit.ACC, true);
+        TextView nw = tv("+ " + Loc.s(R.string.roster_new), 15, sk().acc, true);
         nw.setPadding(dp(4), dp(12), dp(4), dp(12));
         nw.setOnClickListener(v -> { dlg.dismiss(); newRoster(); });
         box.addView(nw);
-        TextView rn = tv(Loc.s(R.string.roster_rename), 15, UiKit.TXT, false);
+        TextView rn = tv(Loc.s(R.string.roster_rename), 15, sk().txt, false);
         rn.setPadding(dp(4), dp(12), dp(4), dp(12));
         rn.setOnClickListener(v -> { dlg.dismiss(); renameRoster(cur); });
         box.addView(rn);
@@ -1058,12 +1059,12 @@ public class MainActivity extends DialogLayer {
     void renameRoster(final int r) {
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
-        box.addView(tv(Loc.s(R.string.roster_rename), 17, UiKit.TXT, true));
+        box.addView(tv(Loc.s(R.string.roster_rename), 17, sk().txt, true));
         final EditText f = field(sp.getString("rn" + r, ""), false);
         f.setHint(rosterName(r));
         box.addView(f);
-        TextView ok = tv(Loc.s(R.string.s23), 16, btnInk(UiKit.ACC), true);
-        ok.setGravity(Gravity.CENTER); ok.setBackground(btn(UiKit.ACC)); ok.setPadding(dp(8), dp(12), dp(8), dp(12));
+        TextView ok = tv(Loc.s(R.string.s23), 16, btnInk(sk().acc), true);
+        ok.setGravity(Gravity.CENTER); ok.setBackground(btn(sk().acc)); ok.setPadding(dp(8), dp(12), dp(8), dp(12));
         ok.setOnClickListener(v -> {
             String n = f.getText().toString().trim();
             if (n.length() > 40) n = n.substring(0, 40);
