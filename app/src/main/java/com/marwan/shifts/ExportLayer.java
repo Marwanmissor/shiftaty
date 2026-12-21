@@ -538,7 +538,9 @@ abstract class ExportLayer extends DataLayer {
                 if (x.isEmpty() || kept.size() >= DataLayer.MAX_PER_ROSTER) continue;
                 kept.add(x);
             }
-            if (kept.size() < hidsFile.split(",").length) {
+            // only a file that carries a hospital list can have too many: an empty list used to fall through here
+            // and write hids="" back, so restoring a settings-only file would have wiped the hospitals off the phone
+            if (!hidsFile.isEmpty() && kept.size() < hidsFile.split(",").length) {
                 StringBuilder dropped = new StringBuilder();
                 for (String x : hidsFile.split(",")) {
                     if (x.isEmpty() || kept.contains(x)) continue;
