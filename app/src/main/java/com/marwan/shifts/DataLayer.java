@@ -490,6 +490,14 @@ abstract class DataLayer extends UiKit {
     static String attendedLineOnPage(Attendance at) {
         return Loc.f(R.string.att_line, unitNum(at.attended), shiftsCount(at.roster));
     }
+    /**
+     * The coverage line on a printed card, or null when the page has nothing to compare. A hospital with no shifts on
+     * the page used to print «لسه مفيش شيفتات في الروستر» above a line that already says «حضرت ٠ من ٠ شيفتات في
+     * الروستر»: the same fact twice. The card keeps the attended-of-total line, the one every other card carries.
+     */
+    static String coverageLineOnPage(Attendance at) {
+        return at.roster > 0 ? coverageLine(at) : null;
+    }
     /** The same comparison as a bare pair, «٤ من ١١»: what the Statistics row prints, and the card's short form. */
     static String attendedOf(Attendance at) {
         if (at.roster <= 0) return Loc.s(R.string.att_no_roster);

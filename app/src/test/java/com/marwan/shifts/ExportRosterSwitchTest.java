@@ -27,8 +27,11 @@ public class ExportRosterSwitchTest {
     @Before public void fresh() { RosterDb.reset(); }
 
     /** Roster 1 holds hospitals 0 and 1, roster 2 holds 2 and 3, and hospital 0 is in both to prove the overlap. */
-    static MainActivity twoRosters() {
-        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
+    static MainActivity twoRosters() { return twoRosters("ar", UiKit.THEME_LIGHT); }
+
+    /** The same fixture in any language and theme: the language comes from the resources, so the screen is opened in it. */
+    static MainActivity twoRosters(String locale, int theme) {
+        MainActivity a = ShotTest.open(locale, theme, false);
         android.content.SharedPreferences.Editor e = a.sp.edit();
         e.putString("hids", "0,1,2,3")
                 .putString("h0", "صيدناوي").putString("h1", "الجوي")

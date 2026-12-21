@@ -405,7 +405,9 @@ final class RosterPaint {
         p.setFakeBoldText(false);
         // the coverage line carries its own sign and words, so it never relies on colour alone
         p.setColor(!at.target.isSet() ? 0xFF6B7280 : at.coverage() >= 0 ? 0xFF2F6B47 : 0xFFA3262A);
-        text(cv, p, DataLayer.coverageLine(at), cx, y0 + 62 * u, cw, 9.5f * u);
+        // one line for a hospital with nothing in the roster: the attended-of-total line below the divider says it
+        String cov = DataLayer.coverageLineOnPage(at);
+        if (cov != null) text(cv, p, cov, cx, y0 + 62 * u, cw, 9.5f * u);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.8f * u); p.setColor(0xFF9CA3AF);
         p.setPathEffect(new DashPathEffect(new float[]{4 * u, 3 * u}, 0));
         cv.drawLine(x0 + 10 * u, y0 + 74 * u, x1 - 10 * u, y0 + 74 * u, p);
