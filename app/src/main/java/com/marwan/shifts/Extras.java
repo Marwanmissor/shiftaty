@@ -1190,7 +1190,7 @@ class Extras {
         }
     }
 
-    // ---------- week limit ----------
+    // ---------- fatigue ----------
     static boolean nightType(int kind) { return ShiftStore.nightType(kind); }
     String dl(Calendar c) { return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)]; }
     /**
@@ -1230,19 +1230,6 @@ class Extras {
         Calendar cc = (Calendar) ps.clone();
         while (!cc.after(pe)) { if (a.clashOn(MainActivity.key(cc))) clashDays++; cc.add(Calendar.DAY_OF_MONTH, 1); }
         if (clashDays > 0) w.add(Loc.s(R.string.clash) + " (" + MainActivity.ar(clashDays) + ")");
-        Calendar ws = (Calendar) ps.clone();
-        ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
-        while (!ws.after(pe)) {
-            int[] hours = new int[DataLayer.MAX_IDS];
-            Calendar d = (Calendar) ws.clone();
-            for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
-                for (int[] x : a.shiftsOnL("d_", MainActivity.key(d)))
-                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
-                        hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
-            int over = overWeekLimit(a, hours);
-            if (over >= 0) w.add(Loc.f(R.string.k203, dl(ws), a.hospName(over), DataLayer.shiftsCount(a.weekLimitShifts(over))));
-            ws.add(Calendar.DAY_OF_MONTH, 7);
-        }
         if (w.isEmpty()) return null;
         final LinearLayout card = a.card(sk().amber);
         final TextView head = a.tv("", 14, sk().amberTxt, true);
@@ -1255,28 +1242,6 @@ class Extras {
         head.setOnClickListener(v -> { fatOpen = !fatOpen; body.setVisibility(fatOpen ? View.VISIBLE : View.GONE); head.setText(title + (fatOpen ? "  ▴" : "  ▾")); });
         card.addView(head); card.addView(body);
         return card;
-    }
-
-    /**
-     * The hospital whose own week passes its own limit, or -1 when no hospital does. Each hospital is weighed on its
-     * own shifts and against its own limit and is never added to another's: a week split between a twelve-hour and a
-     * twenty-four-hour hospital used to be summed into one fraction, which rule 6 forbids, so a week of three shifts
-     * at one and two at the other warned as five of four when neither hospital was over. The single hours figure an
-     * older install saved is read the same way, per hospital, because a warning that names one hospital cannot be
-     * decided by another hospital's week.
-     */
-    static int overWeekLimit(DataLayer a, int[] hours) {
-        // the owner's rule (Dec 15): when a week is over at more than one hospital, the warning goes to the one
-        // with the most hours that week. Each hospital is still weighed only against its own limit.
-        int top = -1;
-        for (int h = 0; h < hours.length; h++) {
-            if (hours[h] <= 0) continue;
-            int lim = a.weekLimitHours(h);
-            if (lim <= 0) continue;
-            if ((double) hours[h] / lim <= 1 + 1e-9) continue;
-            if (top < 0 || hours[h] > hours[top]) top = h;
-        }
-        return top;
     }
 
     // ---------- copy ----------

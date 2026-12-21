@@ -47,43 +47,41 @@ public class SettingsFieldTest {
         }
     }
 
-    /** The week limit: letters are refused with the reason, and nothing is stored. */
-    @Test public void aWeekLimitOfLettersIsRefusedAndNothingIsStored() {
+    /** A day field: a value outside 1..28 is refused with the reason, and nothing is stored. */
+    @Test public void aCycleDayOutOfRangeIsRefusedAndNothingIsStored() {
         a.openSettings();
-        a.settings.page = SettingsScreen.PAGE_ROSTER;   // the page that carries the hospital cards
+        a.settings.page = SettingsScreen.PAGE_ROSTER;
         a.render();
-        double before = a.weekLimitShifts(0);
+        int before = a.startDay();
         EditText target = null;
         for (EditText e : fields()) {
             String hint = e.getHint() == null ? "" : e.getHint().toString();
-            if (hint.equals(Loc.s(R.string.week_open))) target = e;
+            if (hint.equals(Loc.s(R.string.cycle_day_hint))) target = e;
         }
-        assertNotNull("the week limit field is on the settings page", target);
-        target.setText("abc");
-        // the filter reports through the looper, so the reason is read after it has run, not before
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertNotNull("the cycle day field is on the settings page", target);
+        target.setText("44");
         target.requestFocus();      // the validator runs when the box is left, so the box has to hold the focus
         target.clearFocus();
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         assertNotNull("the field says why", target.getError());
-        assertEquals("and the stored limit did not move", before, a.weekLimitShifts(0), 0.0001);
+        assertEquals("and the stored day did not move", before, a.startDay());
     }
 
-    /** The same field with a number is accepted and stored. */
-    @Test public void aWeekLimitOfANumberIsStored() {
+    /** The same field with a day inside the month is accepted and stored. */
+    @Test public void aCycleDayInRangeIsStored() {
         a.openSettings();
-        a.settings.page = SettingsScreen.PAGE_ROSTER;   // the page that carries the hospital cards
+        a.settings.page = SettingsScreen.PAGE_ROSTER;
         a.render();
         EditText target = null;
         for (EditText e : fields()) {
             String hint = e.getHint() == null ? "" : e.getHint().toString();
-            if (hint.equals(Loc.s(R.string.week_open))) target = e;
+            if (hint.equals(Loc.s(R.string.cycle_day_hint))) target = e;
         }
         assertNotNull(target);
-        target.setText("5");
+        target.setText("15");
         target.requestFocus();
         target.clearFocus();
-        assertNull("no error on a number", target.getError());
-        assertEquals("five shifts a week is stored", 5.0, a.weekLimitShifts(0), 0.0001);
+        assertNull("no error on a day inside the month", target.getError());
+        assertEquals("the fifteenth is stored", 15, a.startDay());
     }
 }

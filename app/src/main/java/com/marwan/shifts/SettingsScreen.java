@@ -980,27 +980,6 @@ class SettingsScreen {
     // ---------- pages ----------
     void openPage(int p) { a.openPage(p); }
 
-    /** A short warning for the first week of the period on screen that runs over its hospital's weekly limit. */
-    void warnOverWeek() {
-        Calendar ps = a.periodStart(), pe = a.periodEnd();
-        Calendar ws = (Calendar) ps.clone();
-        ws.add(Calendar.DAY_OF_MONTH, -((ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7));
-        while (!ws.after(pe)) {
-            int[] hours = new int[DataLayer.MAX_IDS];
-            Calendar d = (Calendar) ws.clone();
-            for (int i = 0; i < 7; i++, d.add(Calendar.DAY_OF_MONTH, 1))
-                for (int[] x : a.shiftsOnL("d_", MainActivity.key(d)))
-                    if (!MainActivity.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2])) && x[1] >= 0 && x[1] < DataLayer.MAX_IDS)
-                        hours[x[1]] += MainActivity.KIND_HOURS[x[0]];
-            int over = Extras.overWeekLimit(a, hours);
-            // the toast that stood here printed a raw "[k203]": k203 takes a date, a hospital and a count and was
-            // given two, so the reader got the key instead of a sentence. The warnings card on the stats tab already
-            // names the week, the hospital and the limit, so this duplicate is gone rather than half-written.
-            if (over >= 0) return;
-            ws.add(Calendar.DAY_OF_MONTH, 7);
-        }
-    }
-
     /** The last settings write, so a burst of keystrokes writes once instead of once per character. */
     private Runnable pendingSave;
     private final android.os.Handler saveH = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -1129,26 +1108,6 @@ class SettingsScreen {
         // silently wrote 1 for a day he never chose, and saving on every keystroke wrote 1 while he was typing 15
         sd.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveDay(sd, true); });
         sd.setOnEditorActionListener((tv, actionId, ev) -> { sd.clearFocus(); return true; });
-        // typed and shown in shifts, kept in hours at each hospital's own unit; empty means no weekly limit, which
-        // is what the board card calls مفتوح, and a 0 in the box read like a real limit
-        final double wl0 = a.weekLimitShifts(h);
-        final EditText wl = a.field(wl0 > 0 ? DataLayer.unitNum(wl0) : "", true);
-        wl.setHint(Loc.s(R.string.week_open));
-        cc.addView(a.valueRow(Loc.s(R.string.s59s), wl));
-        // saved when he leaves the box or presses done, not on every keystroke
-        final String[] shownLimit = {wl.getText().toString()};
-        wl.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) return;
-            String now = wl.getText().toString();
-            if (now.equals(shownLimit[0])) return;
-            TargetCount t = TargetCount.parse(now);
-            if (t == null) { wl.setError(Loc.s(R.string.target_bad)); return; }
-            wl.setError(null);
-            shownLimit[0] = now;
-            a.setWeekLimit(t.value());
-            warnOverWeek();
-        });
-        wl.setOnEditorActionListener((tv, actionId, ev) -> { wl.clearFocus(); return true; });
         root.addView(cc, fullLp());
 
         LinearLayout sc = card();

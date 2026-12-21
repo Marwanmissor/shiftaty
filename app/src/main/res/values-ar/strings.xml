@@ -177,7 +177,6 @@
   <string name="k200">"الراحة قليلة بين الشيفتين في %1$s"</string>
   <string name="k201">"الراحة قليلة بين %1$s و%2$s"</string>
   <string name="k202">"%1$s ليالي ورا بعض من %2$s لـ %3$s"</string>
-  <string name="k203">"أسبوع %1$s: فوق حدّك في %2$s (%3$s في الأسبوع)"</string>
   <string name="k204">"اتنسخ %s يوم"</string>
   <string name="k205">"اتنسخ %s يوم من الدورة اللي فاتت"</string>
   <string name="s0">"إلغاء التحديد"</string>
@@ -227,7 +226,6 @@
   <string name="s54">"تمسح المستشفى دي وكل شيفتاتها؟"</string>
   <string name="s55">"امسح"</string>
   <string name="s58s">"بداية الدورة (يوم الشهر)"</string>
-  <string name="s59s">"أقصى عدد شيفتات في الأسبوع"</string>
   <string name="s64s">"يوم تذكير المناسبات"</string>
   <string name="target_unit">"كل شيفت في التارجت بكام ساعة"</string>
   <string name="target_shifts">"عدد الشيفتات"</string>
@@ -240,7 +238,6 @@
   <string name="cov_tag">"جدول"</string>
   <string name="att_empty">"لسه مفيش شيفتات في الروستر"</string>
   <string name="att_no_roster">"مفيش روستر"</string>
-  <string name="week_open">"مفتوح"</string>
   <string name="cycle_day_hint">"يوم الشهر"</string>
   <string name="target_unit_h">"س"</string>
   <string name="s61">"تنبيه الشيفت اللي بكرة الساعة ٨ مساءً"</string>

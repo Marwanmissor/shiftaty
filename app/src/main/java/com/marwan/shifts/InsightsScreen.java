@@ -183,8 +183,8 @@ class InsightsScreen extends Screen {
         rl.setPadding(0, dp(7), 0, 0);
         rc.addView(rl);
         root.addView(rc);
-        // rest, night-run and weekly-limit warnings: null when there is nothing to say. Nothing called this card
-        // since 4.4.14, so the limit he typed in Settings warned no one, himself included (R-44).
+        // rest and night-run warnings: null when there is nothing to say. The weekly limit that used to warn here is
+        // gone with its field and its model (reviewer item 1).
         View fat = a.ex.fatigueCard(ps, pe);
         if (fat != null) root.addView(fat, lp(-1, -2, 10));
 

@@ -93,16 +93,4 @@ public class GeminiFixesTest {
         assertEquals("2", DataLayer.num(2.04));
         assertEquals("1.5", DataLayer.num(1.5));
     }
-
-    /** Changing the hospital's unit carries its second track's weekly limit with it. */
-    @Test public void changingTheUnitCarriesTheSecondTracksLimit() {
-        MainActivity a = hospital();
-        a.sp.edit().putString("hids", "0,1").putInt("hp1", 0)   // record 1 is hospital 0's second track
-                .putInt("htu_0", 12).putInt("htu_1", 12)
-                .putInt("wlh_0", 60).putInt("wlh_1", 60).commit();
-        a.hidsC = null;
-        a.setUnit(0, 24);
-        assertEquals("the hospital's own limit keeps its count", 5, a.weekLimitShifts(0), 1e-9);
-        assertEquals("and so does the second track's", 5, a.weekLimitShifts(1), 1e-9);
-    }
 }

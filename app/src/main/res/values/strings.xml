@@ -177,7 +177,6 @@
   <string name="k200">"Short rest between two shifts on %1$s"</string>
   <string name="k201">"Short rest between %1$s and %2$s"</string>
   <string name="k202">"%1$s nights in a row, from %2$s to %3$s"</string>
-  <string name="k203">"Week of %1$s: over your limit at %2$s (%3$s a week)"</string>
   <string name="k204">"Copied %1$s days"</string>
   <string name="k205">"Copied %1$s days from the last cycle"</string>
   <string name="s0">"Cancel selection"</string>
@@ -227,7 +226,6 @@
   <string name="s54">"Delete this hospital and all its shifts?"</string>
   <string name="s55">"Delete"</string>
   <string name="s58s">"Cycle start day"</string>
-  <string name="s59s">"Most shifts in a week"</string>
   <string name="s64s">"Day of the month for the wishes reminder"</string>
   <string name="target_unit">"Hours a target shift counts"</string>
   <string name="target_shifts">"Number of shifts"</string>
@@ -240,7 +238,6 @@
   <string name="cov_tag">"schedule"</string>
   <string name="att_empty">"No shifts in the roster yet"</string>
   <string name="att_no_roster">"No roster yet"</string>
-  <string name="week_open">"Open"</string>
   <string name="cycle_day_hint">"Day of month"</string>
   <string name="target_unit_h">"h"</string>
   <string name="s61">"Tomorrow's shift reminder at 8 PM"</string>
