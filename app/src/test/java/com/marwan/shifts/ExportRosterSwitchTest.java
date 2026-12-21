@@ -41,6 +41,17 @@ public class ExportRosterSwitchTest {
         DataLayer.setRosters(e, 3, java.util.Arrays.asList(2));
         e.commit();
         a.hidsC = null;
+        // real shifts on both rosters, so the grid and the cards have something to print
+        java.util.Calendar c = (java.util.Calendar) a.periodStart().clone();
+        for (int i = 0; i < 10; i++) {
+            String k = a.key(c);
+            java.util.List<int[]> l = new java.util.ArrayList<int[]>();
+            l.add(new int[]{i % 2 == 0 ? 0 : 1, 0, 0, 0});
+            if (i % 3 == 0) l.add(new int[]{0, 2, 0, 0});
+            a.db().putRaw("d_" + k, ShiftStore.encode(l));
+            c.add(java.util.Calendar.DAY_OF_MONTH, 1);
+        }
+        a.render();
         return a;
     }
 

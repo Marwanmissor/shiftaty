@@ -51,13 +51,13 @@ public class ExportScreenShotTest {
     }
 
     static void run(String lang, int theme) throws Exception {
-        MainActivity a = ShotTest.open(lang, theme, true);
+        // one fixture for the whole set: roster 1 holds صيدناوي and الجوي, roster 2 holds صيدناوي, الرحمة and الحياة
+        MainActivity a = ExportRosterSwitchTest.twoRosters();
+        a.sp.edit().putString("lang", lang).commit();
         UiKit.applyTheme(a, theme);
         String tag = lang + (theme == UiKit.THEME_DARK ? "-dark" : "-light");
-        // the sheet opens with the whole roster ticked; one is taken out here so both states are in one picture
-        a.expRoster = a.activeRoster();
+        a.expRoster = 1;
         a.resetPick();
-        a.expPick.remove(Integer.valueOf(2));
         a.exportDialog();
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         shot(last(), "export-screen-" + tag);
