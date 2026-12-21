@@ -138,6 +138,35 @@ public class AskNotifyTest {
         assertEquals("a second tap on the same answer clears it, as it always did", 0, Reminder.statusOf(a, k, 0, 0));
     }
 
+    /**
+     * Reviewer item 2: the T-30 question keeps its three answers, and a status change made AFTER the answer sticks
+     * and moves the counts. He answers «بدري» from the notification, then changes his mind on the day screen: the row
+     * must hold the new status and the attendance must read it, not the answer that came first.
+     */
+    @Test public void aStatusChangeAfterTheAnswerSticksAndTheCountsUseIt() {
+        String k = paintToday(0);
+        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
+        Reminder.markShift(a, k, 0, 0, ShiftStore.ST_EARLY);
+        assertEquals("the answer from the notification is on the row", ShiftStore.ST_EARLY,
+                Reminder.statusOf(a, k, 0, 0));
+        assertEquals("and the day counts as attended", 1.0, Attendance.of(a, g, 0).attended, 0.0001);
+
+        // the same call the day screen's chip makes
+        a.qk.toggleStatus(a.today(), k, 0, 0, ShiftStore.ST_LEAVE);
+        assertEquals("the later change replaced the answer", ShiftStore.ST_LEAVE, Reminder.statusOf(a, k, 0, 0));
+        assertTrue("and it is in the stored day: " + RosterDb.get(a).getDay("d", k),
+                RosterDb.get(a).getDay("d", k).contains(String.valueOf(ShiftStore.ST_LEAVE)));
+        PeriodAgg g2 = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
+        assertEquals("leave stays in the roster", 1.0, Attendance.of(a, g2, 0).roster, 0.0001);
+        assertEquals("and is never attended", 0.0, Attendance.of(a, g2, 0).attended, 0.0001);
+
+        // back to on time from the screen: the mark clears and the day is attended again
+        a.qk.clearStatus(a.today(), k, 0, 0);
+        assertEquals("the mark is cleared", 0, Reminder.statusOf(a, k, 0, 0));
+        PeriodAgg g3 = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
+        assertEquals("and the day counts again", 1.0, Attendance.of(a, g3, 0).attended, 0.0001);
+    }
+
     @Test public void theAnswerSurvivesInTheDayString() {
         String k = paintToday(0);
         Reminder.markShift(a, k, 0, 0, ShiftStore.ST_LEAVE);
