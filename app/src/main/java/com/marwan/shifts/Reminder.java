@@ -18,8 +18,21 @@ import java.util.List;
 import java.util.Set;
 
 public class Reminder extends BroadcastReceiver {
-    static final String ACT_REMIND = "com.marwan.shifts.REMIND", ACT_PRE = "com.marwan.shifts.PRE", ACT_DAILY = "com.marwan.shifts.DAILY", ACT_MIDNIGHT = "com.marwan.shifts.MIDNIGHT";
-    static final String ACT_PRAYER = "com.marwan.shifts.PRAYER", ACT_SYNC = "com.marwan.shifts.SYNC";
+    // the action names carry this app's own id rather than a fixed string: two builds of the same code installed
+    // side by side are two packages, and an action written by hand would have the second build answering the first
+    // one's alarms, or both answering one alarm and each drawing the other's reminder
+    private static final String ACT = BuildConfig.APPLICATION_ID + ".";
+    static final String ACT_REMIND = ACT + "REMIND", ACT_PRE = ACT + "PRE", ACT_DAILY = ACT + "DAILY", ACT_MIDNIGHT = ACT + "MIDNIGHT";
+    static final String ACT_ASK = ACT + "ASK", ACT_MARK = ACT + "MARK";
+    /**
+     * The three answers the notification carries: the two that decide whether the shift counts at all, and the one
+     * that says he was there. Everything else he edits inside the app, on the shift's own chips.
+     */
+    static final int[] ASK_BITS = {ShiftStore.ST_EARLY, ShiftStore.ST_ABSENT, ShiftStore.ST_LEAVE};
+    static final int[] ASK_LABELS = {R.string.st_early, R.string.st_absent, R.string.st_leave};
+    /** The question goes out half an hour before the shift starts: at the start itself it is swiped away unread. */
+    static final long ASK_LEAD_MS = 30 * 60000L;
+    static final String ACT_PRAYER = ACT + "PRAYER", ACT_SYNC = ACT + "SYNC";
     /** The codes of the prayer alarms currently booked, so the next pass can clear the old ones. */
     static final String PRAY_CODES = "pray_codes";
     /** Half an hour before the prayer, which is the pre-adhan reminder. */
@@ -44,6 +57,21 @@ public class Reminder extends BroadcastReceiver {
     }
 
     /** Shifts for `days` days starting at `from` with a single query. Never throws. */
+    /**
+     * What the alarms would be booked from: the two switches, the start minutes, and every shift with its values
+     * written out. map.toString() printed each int[] as its identity hash, so the signature never matched and every
+     * save re-booked every alarm. Keys are walked in a fixed order so two equal maps always sign the same.
+     */
+    static String alarmSig(boolean pre12, boolean pre1, java.util.Map<String, List<int[]>> map) {
+        StringBuilder sb = new StringBuilder();
+        for (java.util.Map.Entry<String, List<int[]>> en : new java.util.TreeMap<>(map).entrySet()) {
+            sb.append(en.getKey()).append('=');
+            for (int[] row : en.getValue()) sb.append(java.util.Arrays.toString(row)).append(',');
+            sb.append(';');
+        }
+        return pre12 + "/" + pre1 + "/" + java.util.Arrays.toString(ShiftStore.START_MIN) + "/" + sb;
+    }
+
     static java.util.Map<String, List<int[]>> shiftsMap(Context ctx, SharedPreferences sp, Calendar from, int days) {
         return shiftsMap(ctx, sp, from, days, null);
     }
@@ -180,8 +208,7 @@ public class Reminder extends BroadcastReceiver {
                 // the same nine days and the same switches as last time means every alarm that should exist already
                 // does: re-booking them on every save woke the alarm manager for nothing
                 if (!force) {
-                    String sig = pre12 + "/" + pre1 + "/" + java.util.Arrays.toString(ShiftStore.START_MIN) + "/"
-                            + map.toString();
+                    String sig = alarmSig(pre12, pre1, map);
                     String last = sp.getString("alarmSig", "");
                     if (last.equals(sig)) return;
                     sp.edit().putString("alarmSig", sig).apply();
@@ -354,6 +381,152 @@ public class Reminder extends BroadcastReceiver {
         } catch (Throwable t) { return false; }
     }
 
+    // ---- the shift-start question: the notification asks, one tap records it through the app's own attendance path ----
+
+    static int askCode(int dayIdx, int kind, int h) { return 600000 + dayIdx * 100 + kind * 10 + (h % 10); }
+
+    static int askId(int kind, int h) { return 8100 + kind * 10 + (h % 10); }
+
+    /** The day index of the local date, the same one the pre-shift alarms use. */
+    static int dayIdx(Calendar c) {
+        return (int) ((c.getTimeInMillis() - c.getTimeZone().getOffset(c.getTimeInMillis())) / 86400000L % 100000);
+    }
+
+    /** The exact start of one kind on one day, in minutes past midnight as he set them in Settings. */
+    static Calendar startOf(Calendar day, int kind) {
+        Calendar st = (Calendar) day.clone();
+        int sm = ShiftStore.START_MIN[kind];
+        st.set(Calendar.HOUR_OF_DAY, sm / 60);
+        st.set(Calendar.MINUTE, sm % 60);
+        st.set(Calendar.SECOND, 0);
+        st.set(Calendar.MILLISECOND, 0);
+        return st;
+    }
+
+    /** Books the question for every shift of the next nine days, at the minute the shift starts. */
+    static void scheduleAsk(Context ctx) {
+        try {
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            SharedPreferences sp = sp(ctx);
+            if (!sp.getBoolean("askShift", true)) return;
+            boolean[] act = ShiftStore.activeOf(sp.getString("hids", "0"));
+            long now = System.currentTimeMillis();
+            Calendar c = Calendar.getInstance();
+            int count = 0;
+            for (int day = 0; day < 9 && count < 60; day++, c.add(Calendar.DAY_OF_MONTH, 1)) {
+                String key = MainActivity.key(c);
+                List<int[]> sl = ShiftStore.parse(RosterDb.get(ctx).getDay("d", key), act);
+                for (int[] x : sl) {
+                    if (MainActivity.off(x[0])) continue;
+                    Calendar st = startOf(c, x[0]);
+                    long when = st.getTimeInMillis() - ASK_LEAD_MS;
+                    if (when <= now) continue;   // gone: the catch-up on open asks instead
+                    Intent in = new Intent(ctx, Reminder.class).setAction(ACT_ASK)
+                            .putExtra("k", key).putExtra("kind", x[0]).putExtra("h", x[1]).putExtra("start", st.getTimeInMillis());
+                    try {
+                        setAt(ctx, when, pi(ctx, askCode(dayIdx(c), x[0], x[1]), in, PendingIntent.FLAG_UPDATE_CURRENT));
+                        count++;
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Posts the question once per shift. The flag is written before the notification goes out, so a second alarm or a
+     * second open cannot ask the same shift twice.
+     */
+    static void notifyAsk(Context ctx, String key, int kind, int h) {
+        try {
+            SharedPreferences sp = sp(ctx);
+            String flag = "asked_" + key + "_" + kind + "_" + h;
+            if (sp.getBoolean(flag, false)) return;
+            if (!canNotify(ctx)) return;
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(new NotificationChannel("ask", Loc.s(R.string.setup_shift_alerts), NotificationManager.IMPORTANCE_HIGH));
+                b = new Notification.Builder(ctx, "ask");
+            } else b = new Notification.Builder(ctx);
+            Intent open = new Intent(ctx, MainActivity.class);
+            b.setSmallIcon(android.R.drawable.ic_popup_reminder)
+                    .setContentTitle(Loc.s(R.string.ask_title))
+                    .setContentText(MainActivity.KIND_NAME[kind] + " - " + hname(ctx, sp, h) + " · " + Loc.s(R.string.ask_text))
+                    .setStyle(new Notification.BigTextStyle().bigText(MainActivity.KIND_NAME[kind] + " - " + hname(ctx, sp, h) + " · " + Loc.s(R.string.ask_text)))
+                    .setAutoCancel(true)
+                    .setContentIntent(PendingIntent.getActivity(ctx, askId(kind, h), open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+            for (int i = 0; i < ASK_BITS.length; i++) {
+                Intent mi = new Intent(ctx, Reminder.class).setAction(ACT_MARK)
+                        .putExtra("k", key).putExtra("kind", kind).putExtra("h", h).putExtra("bit", ASK_BITS[i]);
+                b.addAction(0, Loc.s(ASK_LABELS[i]),
+                        // kind and hospital were both multiplied by ten, so D at hospital 1 and N at hospital 0
+                        // produced the same three codes and FLAG_UPDATE_CURRENT made one answer stand for two
+                        // shifts: a tap could record on the wrong row (Claude's finding 4)
+                        PendingIntent.getBroadcast(ctx, 30000 + kind * 1000 + (h % 100) * 10 + i, mi,
+                                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+            }
+            sp.edit().putBoolean(flag, true).apply();
+            nm.notify(askId(kind, h), b.build());
+        } catch (Throwable ignored) {}
+    }
+
+    /** The status one row carries now, or -1 when that row is not on the day. */
+    static int statusOf(Context ctx, String key, int kind, int h) {
+        for (int[] x : shifts(ctx, sp(ctx), key)) if (x[0] == kind && x[1] == h) return x.length > 2 ? x[2] : 0;
+        return -1;
+    }
+
+    /**
+     * One row's status, written the way the screen writes it: the same day edit the status buttons use, so a tap from
+     * the notification and a tap in the app leave the identical row.
+     */
+    static void writeStatus(Context ctx, String key, int kind, int h, int status) {
+        try {
+            RosterDb.get(ctx).editDay("d", key, raw -> {
+                List<int[]> l = ShiftStore.parseAll(raw);
+                for (int i = 0; i < l.size(); i++) {
+                    int[] x = l.get(i);
+                    if (x[0] != kind || x[1] != h) continue;
+                    l.set(i, new int[]{kind, h, status, x.length > 3 ? x[3] : -1});
+                }
+                return ShiftStore.encode(l);
+            });
+            try { ShiftWidget.refresh(ctx); } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * The answer. Three actions and no undo: a tap that landed wrong is fixed from the day sheet like any other
+     * attendance, which is what he asked for.
+     */
+    static void markShift(Context ctx, String key, int kind, int h, int bit) {
+        int cur = statusOf(ctx, key, kind, h);
+        if (cur < 0) return;
+        int next = bit == 0 ? 0 : ShiftStore.toggle(cur, bit);
+        writeStatus(ctx, key, kind, h, next);
+    }
+
+    /**
+     * The phone was off at the shift's start, or the alarm was never booked: when he opens the app after a shift has
+     * started and nothing is marked on it yet, the question is still offered. Once per shift, by the same flag.
+     */
+    static void askMissed(Context ctx) {
+        try {
+            SharedPreferences sp = sp(ctx);
+            if (!sp.getBoolean("askShift", true)) return;
+            Calendar now = Calendar.getInstance();
+            String key = MainActivity.key(now);
+            boolean[] act = ShiftStore.activeOf(sp.getString("hids", "0"));
+            for (int[] x : ShiftStore.parse(RosterDb.get(ctx).getDay("d", key), act)) {
+                if (MainActivity.off(x[0]) || (x.length > 2 && x[2] != 0)) continue;
+                if (startOf(now, x[0]).getTimeInMillis() - ASK_LEAD_MS > now.getTimeInMillis()) continue;   // not yet due
+                notifyAsk(ctx, key, x[0], x[1]);
+            }
+        } catch (Throwable ignored) {}
+    }
+
     static void notifyPrayer(Context ctx, int idx, boolean pre, String time) {
         String name = Loc.s(prayerName(idx));
         String when = Prayer.fmt12(time, !Loc.en);
@@ -450,6 +623,7 @@ public class Reminder extends BroadcastReceiver {
         try { scheduleSync(ctx); } catch (Throwable ignored) {}
         try { schedulePrayers(ctx); } catch (Throwable ignored) {}
         try { rescheduleAll(ctx); } catch (Throwable ignored) {}
+        try { scheduleAsk(ctx); } catch (Throwable ignored) {}
         try { ShiftWidget.refresh(ctx); } catch (Throwable ignored) {}
     }
 
@@ -514,6 +688,31 @@ public class Reminder extends BroadcastReceiver {
             notifyPrayer(ctx, idx, pre, t[idx]);
             return;
         }
+        if (ACT_ASK.equals(a)) {
+            String key = in.getStringExtra("k");
+            if (key == null) return;
+            // the switch is read when the alarm fires, not only when it was booked: an alarm booked while the
+            // question was on used to ask anyway after he turned it off (Claude's finding 10)
+            if (!sp.getBoolean("askShift", true)) return;
+            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0);
+            // re-read the day: the shift may be gone, or already answered since the alarm was booked
+            int mark = -1;
+            for (int[] x : shifts(ctx, sp, key)) if (x[0] == kind && x[1] == h) mark = x.length > 2 ? x[2] : 0;
+            if (mark != 0) return;
+            notifyAsk(ctx, key, kind, h);
+            return;
+        }
+        if (ACT_MARK.equals(a)) {
+            String key = in.getStringExtra("k");
+            if (key == null) return;
+            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), bit = in.getIntExtra("bit", 0);
+            markShift(ctx, key, kind, h, bit);
+            try {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(askId(kind, h));
+            } catch (Throwable ignored) {}
+            return;
+        }
         if (ACT_PRE.equals(a)) {
             String key = in.getStringExtra("k");
             int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), off = in.getIntExtra("off", 12);
@@ -534,6 +733,7 @@ public class Reminder extends BroadcastReceiver {
         if (ACT_DAILY.equals(a)) {
             inBackground(this, ctx, () -> {
                 try { rescheduleAll(ctx); } catch (Throwable ignored) {}
+        try { scheduleAsk(ctx); } catch (Throwable ignored) {}
                 try {
                     if (ExportLayer.autoBackupDue(sp) && !ExportLayer.writeAutoBackup(ctx, sp))
                         notifyMsg(ctx, "pre", Loc.s(R.string.k70), 91, Loc.s(R.string.auto_fail), Loc.s(R.string.auto_fail_hint), false);

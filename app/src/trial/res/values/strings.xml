@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The second build says so on the launcher: the same name twice is two icons he cannot tell apart. -->
+<resources>
+  <string name="app_name">Shiftaty β</string>
+</resources>

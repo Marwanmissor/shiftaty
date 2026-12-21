@@ -2,4 +2,18 @@
 <resources>
   <string name="out_leave">"إجازة"</string>
   <string name="out_absent">"غياب"</string>
+  <string name="export_roster">"الروستر"</string>
+  <string name="export_hospitals">"المستشفيات اللي هتتصدر"</string>
+  <string name="export_pick_hint">"دوس على المستشفى تشيلها أو ترجّعها"</string>
+  <string name="export_none">"مفيش مستشفى متعلّم عليه، فمفيش حاجة تتصدّر."</string>
+  <string name="export_pick_count">"%1$s من %2$s"</string>
+  <string name="export_ticked">"متعلّم للتصدير"</string>
+  <string name="export_unticked">"مش متعلّم"</string>
+  <string name="export_ready">"الملف جاهز"</string>
+  <string name="export_open">"افتح"</string>
+  <string name="export_share">"شارك"</string>
+  <string name="setup_target_hint">"مثال: ١٧"</string>
+  <string name="setup_month_needed">"حط شيفتات الشهر الأول: التطبيق بيفتح على الشهر ده. لو مش عايز، اضغط تخطي"</string>
+  <string name="setup_skip">"تخطي"</string>
+  <string name="nav_today">"اليوم"</string>
 </resources>

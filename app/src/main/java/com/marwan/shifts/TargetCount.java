@@ -10,8 +10,8 @@ package com.marwan.shifts;
  * prints exactly what the screens printed before.
  */
 final class TargetCount {
-    /** A period cannot hold more shifts than a person can work; the same ceiling as the sheet always had. */
-    static final long MAX = 500;
+    /** A month cannot hold more shifts than a person can work: fifty is the ceiling, and a count above it is refused. */
+    static final long MAX = 50;
     static final TargetCount NONE = new TargetCount(0, 1);
 
     final long num, den;
@@ -30,6 +30,9 @@ final class TargetCount {
         if (num > MAX * den) return new TargetCount(MAX, 1);
         return new TargetCount(num, den);
     }
+
+    /** Two counts added, for a place that keeps one target on the hospital and one on each of its tracks. */
+    TargetCount plus(TargetCount o) { return o == null ? this : bounded(num * o.den + o.num * den, den * o.den); }
 
     static TargetCount of(long num, long den) { return bounded(num, den); }
 
@@ -57,12 +60,14 @@ final class TargetCount {
         int dot = s.indexOf('.');
         if (dot != s.lastIndexOf('.') || s.equals(".")) return null;
         String whole = dot < 0 ? s : s.substring(0, dot), frac = dot < 0 ? "" : s.substring(dot + 1);
-        // a count past the ceiling is the ceiling; more than nine digits either side cannot be a real count
-        if (whole.length() > 9 || frac.length() > 9) return whole.length() > 9 ? new TargetCount(MAX, 1) : null;
+        // a count that cannot be a month's target is refused, not clamped: the field says why, and nothing is
+        // stored. Above fifty, or at or below zero, is not a target he could have meant (his rule, 21 Dec)
+        if (whole.length() > 9 || frac.length() > 9) return null;
         long den = 1;
         for (int i = 0; i < frac.length(); i++) den *= 10;
         long num = (whole.isEmpty() ? 0 : Long.parseLong(whole)) * den + (frac.isEmpty() ? 0 : Long.parseLong(frac));
-        return bounded(num, den);
+        if (num <= 0 || num > MAX * den) return null;
+        return new TargetCount(num, den);
     }
 
     /** The stored form, «17/1» or «50/3»: exact, and readable in a backup file. */

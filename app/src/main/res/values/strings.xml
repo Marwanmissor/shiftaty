@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+<!--
+    The spaces in these strings are part of them. Several are joined in code with a number, a day name or a
+    marker, and the space lives here: s9 ends with a space because «أضف على » is followed by a count, s18 ends
+    with one because «مستشفى » is followed by a name. A pass that trims or collapses whitespace across this
+    file prints words run together. StringSpacingTest fails if one of those spaces goes.
+-->
+
   <string name="app_name">Shiftaty</string>
   <string-array name="days">
     <item>Saturday</item><item>Sunday</item><item>Monday</item><item>Tuesday</item>
@@ -45,7 +52,9 @@
   <item>Sandstone, night</item>
   <item>Swiss Print</item>
   <item>Swiss Print, night</item>
-  </string-array>
+        <item>Monet Black</item>
+        <item>Monet Black</item>
+    </string-array>
   <string-array name="status_names">
     <item>Early</item><item>Late</item><item>Deduct</item><item>Leave</item><item>Absent</item>
   </string-array>
@@ -57,10 +66,6 @@
   <string name="k5">"Not enough memory"</string>
   <string name="k12">"Hospital"</string>
   <string name="k15">"from %1$s to %2$s"</string>
-  <string name="k16">"Night"</string>
-  <string name="k17">"D"</string>
-  <string name="k18">"X"</string>
-  <string name="k19">"Work days"</string>
   <string name="lang_label">"Language"</string>
   <string name="lang_ar">"العربية"</string>
   <string name="lang_en">"English"</string>
@@ -74,17 +79,10 @@
   <string name="auto_fail_hint">"Open the app and pick the backup folder again"</string>
   <string name="calc_title">"Shifts calculator"</string>
   <string name="calc_swap_hint">"A swap keeps the roster\'s shift count, so these lines do not move"</string>
-  <string name="cmp_tap">"Tap for the calculator"</string>
   <string name="cmp_title">"Comparison"</string>
-  <string name="cmp_avg">"Average shifts per cycle"</string>
   <string name="cmp_top">"Most used hospital"</string>
   <string name="cmp_leave">"Leave / absence"</string>
-  <string name="k20s">"Scheduled"</string>
   <string name="k20">"Rostered"</string>
-  <string name="k21">"Days off"</string>
-  <string name="k22">"Leave days"</string>
-  <string name="k23">"Absent days"</string>
-  <string name="k24">"Weekend shifts"</string>
   <string name="k25">"Approved"</string>
   <string name="k26">"Not approved"</string>
   <string name="k27">"%1$s%%"</string>
@@ -109,7 +107,6 @@
   <string name="k53">"Day"</string>
   <string name="tod_leave">"Leave"</string>
   <string name="tod_absent">"Absent"</string>
-  <string name="tod_coming">"Coming up"</string>
   <string name="tod_ends_in">"Shift ends"</string>
   <string name="tod_starts_in">"Next shift"</string>
   <string name="tc_tomorrow">"Tomorrow"</string>
@@ -117,13 +114,21 @@
   <string name="kw_d">"Day"</string>
   <string name="kw_n">"Night"</string>
   <string name="tod_shift">"shifts"</string>
-  <string name="st_early">"Came early"</string>
+  <string name="ask_on">"30 minutes before the shift"</string>
+  <string name="ask_title">"How did the shift go?"</string>
+  <string name="ask_text">"One tap records it."</string>
+  <string name="ask_ontime">"On time"</string>
+    <string name="leave_in_target">"Counts in the target"</string>
+  <string name="leave_deduct_target">"Deducted from the target"</string>
+  <string name="leave_counted_line">"Counted in the target: nothing to make up."</string>
+  <string name="leave_deduct_line">"If you deduct it: the target stays %1$s, the shift is not counted, so you are %3$s short."</string>
+<string name="st_early">"Came early"</string>
   <string name="st_late">"Came late"</string>
   <string name="st_deduct">"Deducted"</string>
   <string name="st_leave">"Leave"</string>
   <string name="st_absent">"Absent"</string>
   <string name="awake_hint">"Still up?"</string>
-  <string name="bismillah">"In the name of God, the Most Gracious, the Most Merciful"</string>
+  <string name="bismillah">"بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"</string>
   <string name="k54">"Shift"</string>
   <string name="k55">"Note"</string>
   <string name="k56">"Reason"</string>
@@ -151,7 +156,7 @@
   <string name="k85">"Repeat a shift cycle"</string>
   <string name="k86">"Copy schedule"</string>
   <string name="k87">"From a week or a cycle"</string>
-  <string name="k88">"Wishes vs actual"</string>
+  <string name="k88">"Wishes against actual"</string>
   <string name="k89">"Compare what you asked for with what you got"</string>
   <string name="k90">"Swap log"</string>
   <string name="k91">"Swaps you made with colleagues"</string>
@@ -173,7 +178,6 @@
   <string name="k200">"Short rest between two shifts on %1$s"</string>
   <string name="k201">"Short rest between %1$s and %2$s"</string>
   <string name="k202">"%1$s nights in a row, from %2$s to %3$s"</string>
-  <string name="k203">"Week of %1$s: over your limit at %2$s (%3$s a week)"</string>
   <string name="k204">"Copied %1$s days"</string>
   <string name="k205">"Copied %1$s days from the last cycle"</string>
   <string name="s0">"Cancel selection"</string>
@@ -217,32 +221,24 @@
   <string name="s41">"Shift type"</string>
   <string name="s42">"Deduction reason"</string>
   <string name="day_time">"Time: "</string>
-  <string name="s43">"Repeat shift"</string>
-  <string name="s44">"Repeat every"</string>
-  <string name="s45">"days until the end of the cycle"</string>
-  <string name="s46">"↻ Repeat"</string>
-  <string name="s47">"Repeated on "</string>
   <string name="s48">"Shifts for "</string>
   <string name="s49">"Save to "</string>
   <string name="s50">"Added to "</string>
   <string name="s54">"Delete this hospital and all its shifts?"</string>
   <string name="s55">"Delete"</string>
   <string name="s58s">"Cycle start day"</string>
-  <string name="s59s">"Most shifts in a week"</string>
   <string name="s64s">"Day of the month for the wishes reminder"</string>
   <string name="target_unit">"Hours a target shift counts"</string>
   <string name="target_shifts">"Number of shifts"</string>
   <string name="target_bad">"Type a number of shifts, like 17 or 8.5"</string>
-  <string name="att_line">"Attended %1$s of %2$s in the roster"</string>
+  <string name="att_line">"You attended %1$s of %2$s in the roster"</string>
   <string name="cov_over">"Target %2$s, roster %1$s · %3$s over"</string>
   <string name="cov_short">"Target %2$s, roster %1$s · %3$s short"</string>
   <string name="cov_exact">"The roster covers the target exactly (%1$s)"</string>
   <string name="cov_none">"No target set"</string>
   <string name="cov_tag">"schedule"</string>
-  <string name="tod_of_roster">"of the roster"</string>
   <string name="att_empty">"No shifts in the roster yet"</string>
   <string name="att_no_roster">"No roster yet"</string>
-  <string name="week_open">"Open"</string>
   <string name="cycle_day_hint">"Day of month"</string>
   <string name="target_unit_h">"h"</string>
   <string name="s61">"Tomorrow's shift reminder at 8 PM"</string>
@@ -254,9 +250,9 @@
   <string name="s74">"Cycle roster "</string>
   <string name="s80">"Export "</string>
   <string name="s81">"White A4 landscape sheet for printing: one row per hospital, days across the top"</string>
-  <string name="s82">"📄 PDF file"</string>
-  <string name="s83">"🖼 PNG image"</string>
-  <string name="s84">"💬 Share as text (WhatsApp)"</string>
+  <string name="s82">"PDF file"</string>
+  <string name="s83">"PNG image"</string>
+  <string name="s84">"Share as text (WhatsApp)"</string>
   <string name="s85">"Export roster"</string>
   <string name="s86">"My wishes: "</string>
   <string name="s87">"Shift schedule: "</string>
@@ -269,19 +265,14 @@
   <string name="s96">" items). Continue?"</string>
   <string name="s97">"Restore"</string>
   <string name="s99">"Data restored ✓"</string>
-  <string name="s100">"No shifts in the actual roster for this cycle yet."</string>
-  <string name="s105">"🗓 Weekend: Fri "</string>
-  <string name="s106">" • Sat "</string>
-  <string name="s107">"🔥 Longest run of shifts: "</string>
-  <string name="s108">" days"</string>
+  <string name="s300">"This backup has nothing this app can restore. Nothing on your phone was changed."</string>
+  <string name="s301">" photos"</string>
+  <string name="s302">"Shifts this cycle"</string>
+  <string name="s303">"Average over %s cycles"</string>
+  <string name="s304">"Average over two cycles"</string>
   <string name="s109">" days"</string>
   <string name="s110">"By hospital"</string>
-  <string name="s112">"Attendance: early "</string>
-  <string name="s113">" • late "</string>
-  <string name="s114">" • deducted "</string>
-  <string name="s116">" • leave "</string>
-  <string name="s117">" • absent "</string>
-  <string name="s120">"🔍 Wishes vs actual roster"</string>
+  <string name="s120">"Wishes vs actual roster"</string>
   <string name="s121">"No shift"</string>
   <string name="s122">"No wishes saved for this cycle."</string>
   <string name="s123">"The actual roster for this cycle is still empty. Add shifts in the "Actual roster" tab, then compare. (Your wishes: "</string>
@@ -289,7 +280,7 @@
   <string name="s125">" shifts in the roster you didn't ask for."</string>
   <string name="s126">"Wanted: "</string>
   <string name="s127">"Got: "</string>
-  <string name="s128">"🔁 Swap log with colleagues"</string>
+  <string name="s128">"Swap log with colleagues"</string>
   <string name="s129">" owes you "</string>
   <string name="s130">"● You owe "</string>
   <string name="s131">" by "</string>
@@ -313,12 +304,12 @@
   <string name="s149">"Yearly balance (days)"</string>
   <string name="s150">"Save balance"</string>
   <string name="s151">"Leave days recorded"</string>
-  <string name="s152">"💰 Expected earnings"</string>
+  <string name="s152">"Expected earnings"</string>
   <string name="s153">"Optional. Leave it empty and nothing shows. Worked out from the shifts in the actual roster, before deductions."</string>
   <string name="s157">"A different rate for one hospital (optional, empty = the general rate)"</string>
   <string name="s158">"Current cycle: "</string>
   <string name="s160">" EGP"</string>
-  <string name="s161">"🎨 App look"</string>
+  <string name="s161">"App look"</string>
   <string name="s162">"Pick the theme you like. Hospital colours stay the same."</string>
   <string name="s163">"Monet takes the colours from your wallpaper (Android 12 and newer); below that it falls back to fixed colours. AMOLED is true black: it saves battery on OLED screens and turns the moving background off."</string>
   <string name="s164">"Shiftaty  •  Page "</string>
@@ -333,17 +324,17 @@
   <string name="s173">"All shifts in the cycle"</string>
   <string name="s174">"Week wishes"</string>
   <string name="s175">"Week schedule"</string>
-  <string name="s176">"📱 Story image"</string>
+  <string name="s176">"Story image"</string>
   <string name="s177">"Wishes"</string>
-  <string name="s178">"📤 Share image"</string>
+  <string name="s178">"Share image"</string>
   <string name="s179">"Share image"</string>
   <string name="s180">"Couldn't build the image: "</string>
-  <string name="s181">"💰 Expected earnings this cycle"</string>
+  <string name="s181">"Expected earnings this cycle"</string>
   <string name="s182">"So far "</string>
   <string name="s183">"▽ Leave "</string>
   <string name="s184">": left "</string>
   <string name="s185">" of "</string>
-  <string name="s186">"📋 Copy schedule"</string>
+  <string name="s186">"Copy schedule"</string>
   <string name="s187">"Copies into "</string>
   <string name="s188">" in the cycle ahead. Days with shifts are replaced, empty days in the source are left alone, and past days in the actual roster are kept (recorded attendance). Attendance state resets."</string>
   <string name="s189">"1) Copy the week from "</string>
@@ -354,11 +345,26 @@
   <string name="s194">"Copy"</string>
   <string name="s195">"2) Last cycle onto this one (day by day)"</string>
   <string name="s196">"Copy last cycle"</string>
-  <string name="s197">"Copy last cycle's shifts onto this cycle? You can undo after."</string>
+  <string name="copy_prev_title">"This month, from last month"</string>
+  <string name="copy_prev_cancel">"Cancel"</string>
+  <string name="copy_prev_from">"From %1$s's roster"</string>
+  <string name="sum_title">"Month summary, %1$s to %2$s"</string>
+  <string name="sum_leave">"Leave: %1$s days"</string>
+  <string name="today_makeup">"To make up: %1$s at %2$s"</string>
+  <string name="sum_absent">"Absent: %1$s days"</string>
+  <string name="sum_btn">"Month summary"</string>
+  <string name="search_title">"Search the roster"</string>
+  <string name="search_hint">"A hospital, a shift code, or a note"</string>
+  <string name="search_capped">"First %1$s results. Narrow the search if the day is not here."</string>
+  <string name="search_none">"Nothing matches that"</string>
+  <string name="copy_prev_pick">"Pick a hospital first"</string>
+  <string name="copy_prev_none">"No days selected"</string>
+  <string name="copy_prev_count">"Will write %1$s"</string>
+  <string name="copy_prev_head">"This is what lands on this month, by weekday. Tap a day to leave it out before saving."</string>
   <string name="s199">"Stats"</string>
   <string name="s200">"No shifts in this cycle yet"</string>
   <string name="s201">"Shifts attended each week"</string>
-  <string name="s205">"Cycle details"</string>
+  <string name="week_none">"No shifts this cycle"</string>
   <string name="s212">"Attendance log for the cycle"</string>
   <string name="s214">"Close"</string>
   <string name="s213">"Couldn't move your data to the new storage. Your old data is intact and untouched. Reinstall the previous version and send this error:\n\n"</string>
@@ -366,7 +372,7 @@
   <string name="s216">"Switch mode: sun / moon"</string>
   <string name="s217">"Today's attendance: "</string>
   <string name="s230">"Rest"</string>
-  <string name="s231">"🔄 Repeating pattern"</string>
+  <string name="s231">"Repeating pattern"</string>
   <string name="s232">"Set a short pattern (e.g. day, night, rest, rest) and it repeats over the days ahead. Tap a cell to change the shift, long press to change the hospital."</string>
   <string name="s233">"Day "</string>
   <string name="s234">" in the pattern: "</string>
@@ -391,7 +397,8 @@
   <string name="s256">"PM"</string>
   <string name="s257">"Couldn't move the data"</string>
   <string name="s280">"Everything at hand"</string>
-  <string name="s281">"Schedule"</string>
+  <string name="s281">"Pattern and copy"</string>
+  <string name="tools_s2">"Wishes and swaps"</string>
   <string name="s282">"Money and leave"</string>
   <string name="s283">"Share"</string>
   <string name="s285">"."</string>
@@ -400,8 +407,6 @@
   <string name="ics_sub">"Send shifts to your phone calendar"</string>
   <string name="ics_share">"Add roster to calendar"</string>
   <string name="ics_empty">"No shifts to send in this and the next period"</string>
-  <string name="att_title">"Attendance"</string>
-  <string name="att_tap">"Tap to mark today"</string>
   <string name="range_fmt">"%1$s → %2$s"</string>
   <string name="smart_fill">"Fill empty days only"</string>
   <string name="smart_fill_none">"No empty editable days in this period"</string>
@@ -410,6 +415,7 @@
   <string name="sb_title">"Settings"</string>
   <string name="sb_sub">"Shiftaty · version %1$s · %2$s"</string>
   <string name="sb_back">"Back"</string>
+  <string name="adjust_hosp_cap">"A roster holds four hospitals, so this did not come in: %1$s"</string>
   <string name="sb_hosp_max">"A roster holds four hospitals. You can start another roster from the top."</string>
   <string name="sb_no_hosp">"No hospitals yet. Tap Add."</string>
   <string name="sb_delete">"Delete hospital"</string>
@@ -447,6 +453,8 @@
   <string name="sb_unnamed_n">"Hospital %1$s"</string>
   <string name="tc_today">"Your shift today"</string>
   <string name="tc_off">"Off today"</string>
+  <string name="tc_clash">"Two shifts overlap on this day"</string>
+  <string name="next_day">"ends the next day"</string>
   <string name="unit_shift_1">"shift"</string>
   <string name="unit_shift_2">"shifts"</string>
   <string name="unit_shift_few">"shifts"</string>
@@ -463,7 +471,6 @@
   <string name="roster_combo_note">"%1$s then the night"</string>
   <string name="roster_start_of">"Start hour of %1$s"</string>
   <string name="sb_exit">"Press back again to exit"</string>
-  <string name="pray_card_title">"Prayer times"</string>
   <string name="pray_method_eg">"Egyptian method"</string>
   <string name="pray_city_cairo">"Cairo"</string>
   <string name="pray_updated">"Updated %1$s"</string>
@@ -496,6 +503,7 @@
   <string name="upd_new_title">"A new version is available"</string>
   <string name="upd_new_line">"Version %1$s is on GitHub"</string>
   <string name="upd_mb">"%1$s MB"</string>
+  <string name="mig_line">"Roster moved to the new storage: %1$s days, %2$s notes."</string>
   <string name="upd_never">"never"</string>
   <string name="nap_card_title">"The nap"</string>
   <string name="nap_none">"Off"</string>
@@ -512,7 +520,7 @@
   <string name="pat_label">"Pattern suggestion"</string>
   <string name="pat_preview">"Preview and apply"</string>
   <string name="pat_week_line">"Last 3 months: %1$s on %2$s"</string>
-  <string name="stat_mom">"Month over month"</string>
+  <string name="stat_mom">"Against last period"</string>
   <string name="stat_rest">"Rest &amp; fatigue balance"</string>
   <string name="stat_in_target">"Counted in scheduled"</string>
   <string name="stat_tight">"Tight"</string>
@@ -525,7 +533,6 @@
     <string name="st_row_backup">Backup and privacy</string>
     <string name="st_backup_sub">Your data stays on your device</string>
     <string name="st_at_adhan">before and at the call</string>
-    <string name="st_rest">Off</string>
   <string name="pat_week_span">"%1$s \u2013 %2$s"</string>
   <string name="pat_week_span_ar">"%1$s \u2013 %2$s"</string>
   <string name="stat_targets">"Attended vs. roster"</string>
@@ -590,20 +597,14 @@
     <string name="chooser_delete_body">Every shift in them will be deleted, and this cannot be undone.</string>
     <string name="chooser_moved">Moved to another roster.</string>
     <string name="track_assigned">Basic</string>
-    <string name="track_special">Private</string>
-    <string name="tools_s8">Team</string>
+    <string name="track_special">Contract</string>
     <string name="tools_s5">Export</string>
-    <string name="tools_team">روستر إشراف</string>
-    <string name="tools_team_sub">جدول فريقك وتوزيع الشيفتات</string>
-    <string name="tools_ten">أدوات زيادة</string>
-    <string name="tools_ten_sub">تسليم، أوراق، تليفونات، ومراجعة الشهر</string>
   <string name="stat_of">"%1$s of %2$s"</string>
   <string name="roster_hosp_1">"%1$s hospital"</string>
   <string name="roster_hosp_2">"%1$s hospitals"</string>
   <string name="roster_hosp_few">"%1$s hospitals"</string>
   <string name="roster_hosp_many">"%1$s hospitals"</string>
   <string name="sb_hospitals">"Hospitals"</string>
-  <string name="sb_add">"Add"</string>
   <string name="sb_palette">"Colour of the selected hospital in the roster"</string>
   <string name="tools_sec_app">"The app"</string>
   <string name="tools_sec_backup">"Backup and look"</string>
@@ -614,8 +615,86 @@
   <string name="earn_line">"%1$s — contract: %2$s × %3$s = %4$s%5$s"</string>
   <string name="earn_none_paid">"No hospital is paid per shift, so there is no amount to estimate."</string>
   <string name="earn_gov_out">"%1$s: assigned, monthly salary, so it is not in this estimate."</string>
-  <string name="earn_rule">"The figure is each contracted hospital's shifts x its own shift price."</string>
-  <string name="htype_row">"How it pays"</string>
+  <string name="earn_rule">"The figure is each contracted hospital's shifts x its own shift price. Leave and absence add nothing, monthly-salary hospitals are outside it, and it is before any deduction."</string>
+  <string name="earn_scope">"Contracted shifts only, before any deduction. Leave and absence add nothing."</string>
+    <string name="htype_salary_note">"Monthly salary: it has no shift price, so it is not counted in the estimate."</string>
+<string name="htype_row">"How it pays"</string>
   <string name="htype_gov">"Assigned (monthly salary)"</string>
   <string name="htype_priv">"Contract (per shift)"</string>
+    <string name="s287">"The roster database was damaged and could not be read. The original file is kept exactly as it was at:"</string>
+    <string name="s288">"Open backup"</string>
+    <string name="s289">"OK"</string>
+    <string name="s290">"The file is locked where it is and could not be moved. The app opened on an empty roster."</string>
+    <string name="s291">"Adjusted these values from the file because they were outside the allowed range:"</string>
+    <string name="s292">"Roster of hospital %s"</string>
+    <string name="s293">"Track hospital %s"</string>
+    <string name="s294">"Unit of hospital %s"</string>
+    <string name="s295">"Last hospital opened"</string>
+    <string name="s296">"%s, now %s"</string>
+    <string name="s298">"one day"</string>
+    <string name="s299">" &amp; "</string>
+  <string name="no_hosp_title">No hospital yet</string>
+  <string name="no_hosp_sub">Add your hospital and its shift system, and everything is counted for it alone.</string>
+  <string name="no_hosp_add">Add hospital</string>
+  <string name="start_headline">Your work and your shifts in one place.</string>
+  <string name="start_sub">Record shifts across your hospitals and keep your schedule and your monthly target in view.</string>
+  <string name="start_places">Workplaces</string>
+  <string name="start_first">First hospital</string>
+  <string name="start_first_sub">Add your workplace details</string>
+  <string name="start_add_later">Add another hospital whenever you need.</string>
+  <string name="start_foot">Start with one. Set up the rest later.</string>
+  <string name="start_cta">Add your first hospital</string>
+  <string name="start_unit">How long is one shift here?</string>
+  <string name="start_colour">Its colour</string>
+  <string name="start_target">Monthly target, in shifts</string>
+  <string name="steps_eyebrow">Your first step</string>
+  <string name="steps_headline">Your work, set up in three steps.</string>
+  <string name="steps_sub">Three quick things and you are in.</string>
+  <string name="steps_one">Add your hospital</string>
+  <string name="steps_one_sub">Its name and colour</string>
+  <string name="steps_two">Set your shift</string>
+  <string name="steps_two_sub">How long one shift is</string>
+  <string name="steps_three">Plan your month</string>
+  <string name="steps_three_sub">Target and schedule</string>
+  <string name="steps_cta">Start setup</string>
+  <string name="steps_foot">Your data stays on your device.</string>
+  <string name="name_needed">"Type the hospital's name first"</string>
+  <string name="name_taken">"Another hospital in this roster has this name"</string>
+  <string name="day_bad">"Type a day from 1 to 28"</string>
+  <string name="len_bad">"Type how many shifts, from 1 to 6"</string>
+  <string name="days_bad">"Type a number of days, from 0 to 365"</string>
+  <string name="hour_bad">"Type an hour from 0 to 23"</string>
+  <string name="note_long">"This note is too long — 2000 characters at most"</string>
+  <string name="adjust_hospital">"Hospital %1$s's name"</string>
+  <string name="adjust_name">"another hospital already has this name, so it shows as its number"</string>
+  <string name="adjust_note">"a note longer than 2000 characters was left out"</string>
+  <string name="adjust_unit_default">"not in the file, so 12 hours is used"</string>
+  <string name="setup_step_of">"Step %1$s of %2$s"</string>
+  <string name="setup_back">"Back"</string>
+  <string name="setup_next">"Next"</string>
+  <string name="setup_save">"Save and start"</string>
+  <string name="setup_hosp_title">"Your hospital"</string>
+  <string name="setup_hosp_sub">"Its name, its colour, how long one shift is there, and the target you are aiming at this month."</string>
+  <string name="setup_name_ar">"Arabic name"</string>
+  <string name="setup_name_en">"English name (optional)"</string>
+  <string name="setup_roster_title">"Your roster"</string>
+  <string name="setup_roster_sub">"Tap the days you worked and set each shift. This is the same calendar you will paint in from now on."</string>
+  <string name="setup_restore">"Restore a backup"</string>
+  <string name="setup_add_hosp">"Add another hospital"</string>
+  <string name="setup_month_mix">"This month: %1$s of work and %2$s off"</string>
+  <string name="setup_predict">"At this pace you will reach %1$s of %2$s"</string>
+  <string name="setup_test_alert">"Try an alert now"</string>
+  <string name="setup_alert_sent">"The alert was sent"</string>
+  <string name="setup_alert_refused">"Notifications are turned off in the phone settings"</string>
+  <string name="setup_test_title">"A test alert"</string>
+  <string name="setup_test_body">"This is what a shift alert looks like. You can change them in Settings."</string>
+  <string name="cal_copy_prev">"Copy last month’s roster"</string>
+  <string name="cal_no_prev">"No roster for last month"</string>
+  <string name="setup_settings_title">"Alerts"</string>
+  <string name="setup_settings_sub">"Switch on what you want the app to tell you. You can change any of it later in Settings."</string>
+  <string name="setup_prayers">"Prayer times"</string>
+  <string name="setup_shift_alerts">"Shift alerts"</string>
+  <string name="setup_before_shift">"A reminder before the shift"</string>
+  <string name="cov_empty">"No shifts in the roster yet"</string>
+  <string name="num_only">"Numbers only: letters and spaces are not counted"</string>
 </resources>

@@ -52,6 +52,29 @@ public class PatternLearnTest {
         return out;
     }
 
+    @Test public void aDayWithTwoShiftsAtTwoHospitalsIsNotCollapsedToTheLastOne() {
+        List<PatternLearn.Day> days = history(91, "2026-11-30");
+        List<String> twos = new ArrayList<>();
+        for (int i = 0; i < days.size(); i++) {
+            PatternLearn.Day d = days.get(i);
+            if (d.kind == OFF) continue;
+            if (i % 17 != 0) continue;
+            twos.add(d.key);
+            days.add(new PatternLearn.Day(d.key, d.kind == DAY ? NIGHT : DAY, 1 - d.hosp, 0));
+        }
+        PatternLearn.Result r = PatternLearn.learn(days, "2026-12", monthDays("2026-12"));
+        assertEquals("the two-shift days are counted, not swallowed", twos.size(), r.mixed);
+        for (String k : twos) assertFalse("a two-shift day is never filled", r.fills.containsKey(k));
+    }
+
+    @Test public void theSameShiftWrittenTwiceIsStillOneDay() {
+        List<PatternLearn.Day> days = history(91, "2026-11-30");
+        days.add(new PatternLearn.Day(days.get(3).key, days.get(3).kind, days.get(3).hosp, 0));
+        PatternLearn.Result r = PatternLearn.learn(days, "2026-12", monthDays("2026-12"));
+        assertEquals(0, r.mixed);
+        assertTrue(r.why, r.ok);
+    }
+
     @Test public void findsTheFiveDayCycleInThreeMonthsOfRoster() {
         PatternLearn.Result r = PatternLearn.learn(history(91, "2026-11-30"), "2026-12", monthDays("2026-12"));
         assertTrue(r.why, r.ok);

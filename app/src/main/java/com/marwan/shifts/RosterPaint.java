@@ -57,7 +57,13 @@ final class RosterPaint {
         String[][] legendLines = new String[0][];
     }
 
-    static Model of(MainActivity a) {
+    static Model of(MainActivity a) { return of(a, null); }
+
+    /**
+     * The same page, limited to the hospitals he ticked in the export sheet: only their shifts are painted and only
+     * their cards are printed, so the file is the selection and not the whole roster. Null means the whole roster.
+     */
+    static Model of(MainActivity a, java.util.Set<Integer> only) {
         Calendar ps = a.periodStart(), pe = a.periodEnd(), td = a.today();
         Model m = new Model();
         m.title = a.exportTitle();
@@ -80,6 +86,13 @@ final class RosterPaint {
             d.dom = c.get(Calendar.DAY_OF_MONTH);
             d.inPeriod = true;
             d.shifts = new ArrayList<>(a.shiftsOn(k));
+            if (only != null) {
+                for (int i = d.shifts.size() - 1; i >= 0; i--) {
+                    int[] x = d.shifts.get(i);
+                    // an off day belongs to no hospital and stays: it is the day, not a hospital's shift
+                    if (!UiKit.off(x[0]) && !only.contains(Integer.valueOf(x[1]))) d.shifts.remove(i);
+                }
+            }
             d.future = k.compareTo(todayKey) > 0;
             m.days.add(d);
             c.add(Calendar.DAY_OF_MONTH, 1);
@@ -88,12 +101,17 @@ final class RosterPaint {
         while (m.days.size() < 35 || m.days.size() % 7 != 0) m.days.add(new Day());
         for (int h = 0; h < DataLayer.MAX_IDS; h++) { m.hospName[h] = a.hospName(h); m.hospColor[h] = a.hospColor(h); m.hospShort[h] = a.hospNameShort(h); }
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
-        for (int h : a.hids()) {
+        // the cards are the ticked hospitals, in hospital order: taking them from the roster on screen printed the
+        // active roster's cards even when the export was for another roster
+        java.util.List<Integer> cardHospitals = new java.util.ArrayList<>();
+        if (only != null) { for (int h : only) cardHospitals.add(h); java.util.Collections.sort(cardHospitals); }
+        else cardHospitals.addAll(a.hospitals());
+        for (int h : cardHospitals) {
             Card cd = new Card();
             cd.name = a.nameBesideTag(h);
             cd.type = a.typeTag(h);
             cd.color = a.hospColor(h);
-            cd.at = Attendance.of(g, h, a.target(h));
+            cd.at = Attendance.of(a, g, h);
             m.cards.add(cd);
         }
         return m;
@@ -121,7 +139,9 @@ final class RosterPaint {
             int cols = n <= 4 ? 1 : 2;
             int rowsC = (n + cols - 1) / cols;
             float cardW = (cardsW - (cols - 1) * gap) / cols;
-            float cardH = Math.min(130 * u, (bottom - top - (rowsC - 1) * gap) / rowsC);
+            // the rows take the column's whole height: one hospital fills the sheet instead of a short card with half
+            // the page white under it, and four still land near the card's own 130-unit shape
+            float cardH = (bottom - top - (rowsC - 1) * gap) / rowsC;
             for (int i = 0; i < n; i++) {
                 int col = i % cols, row = i / cols;
                 float x0 = rtl ? cardsX0 + (cols - 1 - col) * (cardW + gap) : cardsX0 + col * (cardW + gap);
@@ -373,31 +393,56 @@ final class RosterPaint {
         p.setStyle(Paint.Style.FILL);
         Attendance at = c.at;
         float cx = (x0 + x1) / 2, cw = w - 10 * u;
+        // a taller row spreads its lines over its own height instead of stacking them at the top and leaving the
+        // rest empty; a 130-unit row keeps the shape it always had
+        // every anchor is worked out in units and multiplied by u once, so a tall row spreads its lines over its own
+        // height instead of stacking them at the top and leaving the rest empty
+        float hu = h / u;
+        float k = Math.max(0.6f, hu / 130f);
+        float ks = Math.min(k, 1.5f);
+        float t = Math.min(1f, Math.max(0f, (k - 1f) / 1.5f));
+        // a full-height row is not the short card with its lines spread thin: the number becomes the card's hero, the
+        // name is sized with it, and the divider and the attended line stay at the bottom with real padding under them
+        float yName = y0 + lerp(16 * k, hu * 0.10f, t) * u;
+        float yBig = y0 + lerp(44 * k, hu * 0.46f, t) * u;
+        float yCov = y0 + lerp(62 * k, hu * 0.72f, t) * u;
+        float yRule = y0 + lerp(74 * k, hu * 0.80f, t) * u;
+        float yAtt = y0 + lerp(92 * k, hu * 0.91f, t) * u;
+        float nameSize = lerp(12 * u * ks, hu * 0.055f * u, t);
+        // the number is the hero of a tall row, and the card's own width is its only ceiling: the drawing shrinks it
+        // to fit, so a long pair like «١٠ من ١٧» still lands inside the card
+        float bigSize = lerp(24 * u * ks, Math.min(cw * 0.52f, hu * 0.20f * u), t);
+        float covSize = lerp(9.5f * u * ks, hu * 0.035f * u, t);
+        float attSize = lerp(10.5f * u * ks, hu * 0.040f * u, t);
         p.setTextAlign(Paint.Align.CENTER);
         p.setFakeBoldText(true); p.setColor(0xFF374151);
-        if (c.type == null) text(cv, p, c.name, cx, y0 + 16 * u, cw, 12 * u);
-        else nameWithTag(cv, p, c, cx, y0 + 16 * u, cw, u);
+        if (c.type == null) text(cv, p, c.name, cx, yName, cw, nameSize);
+        else nameWithTag(cv, p, c, cx, yName, cw, u * ks);
         // roster against the target as one big figure, in the app's own «من»: a bare slash between Arabic-Indic
         // digits is laid out either way round, so the card could read target-over-roster. With no target there is
         // no «من», only the roster, and nothing at all when there is no roster either: the words below say why
         String big = at.target.isSet() ? Loc.f(R.string.stat_of, DataLayer.unitNum(at.roster), DataLayer.unitNum(at.target.value()))
                 : at.roster > 0 ? DataLayer.unitNum(at.roster) : "—";
         p.setColor(0xFF111827);
-        text(cv, p, big, cx, y0 + 44 * u, cw, 24 * u);
+        text(cv, p, big, cx, yBig, cw, bigSize);
         p.setFakeBoldText(false);
         // the coverage line carries its own sign and words, so it never relies on colour alone
         p.setColor(!at.target.isSet() ? 0xFF6B7280 : at.coverage() >= 0 ? 0xFF2F6B47 : 0xFFA3262A);
-        text(cv, p, DataLayer.coverageLine(at), cx, y0 + 62 * u, cw, 9.5f * u);
+        // one line for a hospital with nothing in the roster: the attended-of-total line below the divider says it
+        String cov = DataLayer.coverageLineOnPage(at);
+        if (cov != null) text(cv, p, cov, cx, yCov, cw, covSize);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(0.8f * u); p.setColor(0xFF9CA3AF);
         p.setPathEffect(new DashPathEffect(new float[]{4 * u, 3 * u}, 0));
-        cv.drawLine(x0 + 10 * u, y0 + 74 * u, x1 - 10 * u, y0 + 74 * u, p);
+        cv.drawLine(x0 + 10 * u, yRule, x1 - 10 * u, yRule, p);
         p.setPathEffect(null);
         p.setStyle(Paint.Style.FILL);
         if (!wishes) {
             p.setFakeBoldText(true); p.setColor(0xFF111827);
-            text(cv, p, DataLayer.attendedLine(at), cx, y0 + 92 * u, cw, 10.5f * u);
+            text(cv, p, DataLayer.attendedLineOnPage(at), cx, yAtt, cw, attSize);
         }
     }
+
+    private static float lerp(float a, float b, float t) { return a + (b - a) * t; }
 
     private static String mark(String name) {
         if (name == null) return "";

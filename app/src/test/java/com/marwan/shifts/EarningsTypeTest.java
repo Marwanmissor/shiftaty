@@ -39,6 +39,10 @@ public class EarningsTypeTest {
     /** One 12-hour day shift at each hospital in this period, so both have a roster to price. */
     static MainActivity withRoster() {
         MainActivity a = hospital();
+        // the roster database outlives a single test in this sandbox, so the month is emptied first: a leftover day
+        // from another fixture would be counted here and the money would not be the fixture's
+        java.util.Calendar c = (java.util.Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new java.util.ArrayList<int[]>()); c.add(java.util.Calendar.DAY_OF_MONTH, 1); }
         day(a, "2026-12-10", new int[]{0, 0, 0, 0});
         day(a, "2026-12-11", new int[]{0, 1, 0, 0});
         return a;
@@ -121,11 +125,15 @@ public class EarningsTypeTest {
     }
 
     /**
-     * A hospital he never answered for is on a monthly salary, so a brand new hospital adds no field and no money:
-     * the other default would have every hospital he adds invent earnings from the general price.
+     * A hospital he never answered for is on a monthly salary when no price is stored anywhere, so a brand new
+     * hospital adds no field and no money. The general price counts as a price: with one stored, the hospitals he
+     * never answered for are paid per shift at it, which is what keeps a man who set only that price from losing
+     * his whole estimate (TrackTotalsTest holds that side).
      */
     @Test public void aHospitalWithNoAnswerIsOnASalaryAndAddsNoMoney() {
         MainActivity a = withRoster();
+        // no answer and no price typed anywhere: nothing says he is paid per shift
+        a.sp.edit().remove("rate_1").remove("rate").commit();
         assertEquals("an unanswered hospital is on a salary", DataLayer.PAY_SALARY, a.payType(1));
         assertFalse("so it gets no price field",
                 anyText(texts(a), Loc.f(R.string.earn_hosp_price, "مستشفى ب", Loc.num(12))));

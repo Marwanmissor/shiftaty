@@ -17,18 +17,24 @@ import android.widget.EditText;
 import android.content.SharedPreferences;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * Hosts the four screens (اليوم / التقويم / إحصائيات / أدوات), the floating glass tab bar and the aurora
  * background. Data, dialogs and exports live in the classes it extends; each screen draws itself.
  */
 public class MainActivity extends DialogLayer {
+
     ScrollView sv;
     AppLock lock;
+    StartScreen start;
+    StepsScreen stepsPage;
+    SetupScreen setupPage;
     Screen[] screens;
     String renderedDay = "";
     /** الإعدادات is a full screen of its own now (the board plus four pages), not a sheet over the tabs. */
     SettingsScreen settings;
+    CalendarScreen calendar;      // the roster the first-run step shows, built once and reused
     boolean settingsOpen = false;
     /** The screens standing on the tab (the settings board and the page open on it), one back step each. */
     final Nav nav = new Nav();
@@ -96,18 +102,50 @@ public class MainActivity extends DialogLayer {
             return;
         }
         RosterDb.get(this);
+        // a shift that started while the phone was off still gets its question: the alarm never rang, so this open
+        // is the first chance the app has to ask, and the answer is recorded through the same path
+        try { Reminder.askMissed(this); } catch (Throwable ignored) {}
         if (RosterDb.migrationError != null) {
-            applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
-            getWindow().setBackgroundDrawable(new ColorDrawable(BG));
-            new AlertDialog.Builder(this).setCancelable(false)
+            applyTheme(this, Selection.of(this).id(this));
+            getWindow().setBackgroundDrawable(new ColorDrawable(sk().bg));
+            new Dlg.Builder(this).setCancelable(false)
                 .setMessage(Loc.s(R.string.s213) + RosterDb.migrationError)
                 .setPositiveButton(Loc.s(R.string.s214), (dd, w0) -> finish())
                 .setNegativeButton(Loc.s(R.string.s215), (dd, w0) -> { RosterDb.reset(); recreate(); }).show();
             return;
         }
+        finishPendingDeletes();   // a hospital delete cut off half way is finished before anything reads the list
+        // a database that came back corrupt was moved aside, not deleted: say so before he starts wondering
+        // where his roster went, and offer the restore instead of a silent empty month
+        String keptDb = RosterDb.corruptionPath(this);
+        if (keptDb != null) {
+            android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+            box.setPadding(dp(22), dp(6), dp(22), 0);
+            box.addView(tv(Loc.s(R.string.s287), 15, sk().txt, false));
+            if (keptDb.isEmpty()) {
+                android.widget.TextView none = tv(Loc.s(R.string.s290), 13, sk().muted, false);
+                none.setPadding(0, dp(10), 0, 0);
+                box.addView(none);
+            } else {
+                // the file name identifies the file; the folder is support information and reads as such
+                String name = keptDb.substring(keptDb.lastIndexOf('/') + 1);
+                String folder = keptDb.substring(0, Math.max(0, keptDb.lastIndexOf('/')));
+                android.widget.TextView n = tv(name, 15, sk().txt, true);
+                n.setPadding(0, dp(12), 0, 0);
+                box.addView(n);
+                android.widget.TextView f = tv(folder, 11, sk().muted, false);
+                box.addView(f);
+            }
+            new Dlg.Builder(this).setCancelable(false).setView(box)
+                .setPositiveButton(Loc.s(R.string.s288), (dd, w0) -> {
+                    RosterDb.clearCorruption(this); tab = TAB_TOOLS; recreate();
+                })
+                .setNegativeButton(Loc.s(R.string.s289), (dd, w0) -> RosterDb.clearCorruption(this)).show();
+        }
         cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
-        applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
+        applyTheme(this, Selection.of(this).id(this));
         ex = new Extras(this);
         qk = new Quick(this, ex);
         screens = new Screen[]{new TodayScreen(this), new CalendarScreen(this), new InsightsScreen(this), new ToolsScreen(this)};
@@ -118,12 +156,15 @@ public class MainActivity extends DialogLayer {
         migrateRates();              // earnings rates are per shift only from Beta 1
         cleanSeededEnglishNames();   // no fixed hospital names: drop the two v4.2.2 prefilled ones, once
         applyTimes(sp);              // shift start times and hours come from settings, not constants
+        final String fromWidget = getIntent().getStringExtra("day");
+        if (fromWidget != null) getWindow().getDecorView().post(() -> { android.content.Intent i = new android.content.Intent(); i.putExtra("day", fromWidget); openDayFromIntent(i); });
 
         // edge to edge: bars are transparent and the aurora shows through them
         insetTop = dp(30); insetBottom = 0; insetSide = 0;
 
         // restore / open state
         if (getIntent().getBooleanExtra("req", false)) { tab = TAB_CAL; calReq = true; calOff = 1; }
+        // launched from a widget row: that day's sheet, once the screens exist
         if (b != null) {
             tab = Math.max(0, Math.min(3, b.getInt("tab", tab)));
             calReq = b.getBoolean("calReq", calReq); calOff = b.getInt("calOff", calOff); stOff = b.getInt("stOff", stOff);
@@ -141,7 +182,7 @@ public class MainActivity extends DialogLayer {
         loadTabState();
 
         fl = new android.widget.FrameLayout(this);
-        fl.setBackgroundColor(BG);
+        fl.setBackgroundColor(sk().bg);
         aurora = new AuroraView(this);
         fl.addView(aurora, new android.widget.FrameLayout.LayoutParams(-1, -1));
         aurora.shift = tab * 0.2f;
@@ -219,7 +260,14 @@ public class MainActivity extends DialogLayer {
         if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(this::openSettings);
         // Two answers the phone owes us before a reminder can be trusted to arrive: notifications, and exact
         // alarms. The battery offer comes first because it is the app's own question; the phone's two follow it.
-        sv.post(() -> { if (!offerAwake()) sv.postDelayed(this::firstRunGates, 600); });
+        // nothing is asked over the intro and nothing before there is a hospital: the first-run flow has its own
+        // alerts step where the notification ask belongs, and spending it at launch over the intro used up the one
+        // time Android gives (Claude's finding 9)
+        sv.post(() -> {
+            if (sp.getBoolean(SetupScreen.K_RUNNING, false)) return;
+            if (hids().isEmpty()) return;
+            if (!offerAwake()) sv.postDelayed(this::firstRunGates, 600);
+        });
     }
 
     /**
@@ -231,20 +279,20 @@ public class MainActivity extends DialogLayer {
             if (Awake.exempt(this) || sp.getBoolean("battAsked", false)) return false;
             LinearLayout box = dialogBox();
             final AlertDialog dlg = styled(box);
-            box.addView(tv(Loc.s(R.string.batt_row), 19, CYAN, true));
+            box.addView(tv(Loc.s(R.string.batt_row), 19, sk().cyan, true));
             box.addView(note(Loc.s(R.string.batt_hint)));
             LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            android.widget.TextView later = tv(Loc.s(R.string.batt_later), 15, MUTED, false);
+            android.widget.TextView later = tv(Loc.s(R.string.batt_later), 15, sk().muted, false);
             later.setGravity(Gravity.CENTER);
             later.setPadding(dp(8), dp(14), dp(8), dp(14));
             // the offer is spent when he answers it: dismissing the dialog without a choice used to spend it too,
             // so the one offer he never saw was the last one he got
             later.setOnClickListener(v -> { sp.edit().putBoolean("battAsked", true).apply(); dlg.dismiss();
                 sv.postDelayed(this::firstRunGates, 400); });
-            android.widget.TextView allow = tv(Loc.s(R.string.batt_allow), 15, btnInk(CYAN), true);
+            android.widget.TextView allow = tv(Loc.s(R.string.batt_allow), 15, btnInk(sk().cyan), true);
             allow.setGravity(Gravity.CENTER);
-            allow.setBackground(btn(CYAN));
+            allow.setBackground(btn(sk().cyan));
             allow.setPadding(dp(8), dp(14), dp(8), dp(14));
             // the offer is spent only when a screen actually opened: a phone where nothing opens has not been
             // asked anything, and spending the one offer on a failed call left the exemption never requested
@@ -330,11 +378,11 @@ public class MainActivity extends DialogLayer {
     /** The quiet line shown while the one-time move runs. It is the first frame, not a screen he sits on. */
     void preparing() {
         try {
-            applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
+            applyTheme(this, Selection.of(this).id(this));
             LinearLayout box = new LinearLayout(this);
             box.setGravity(Gravity.CENTER);
-            box.setBackgroundColor(BG);
-            box.addView(tv(Loc.s(R.string.prep_roster), 15, MUTED, false));
+            box.setBackgroundColor(sk().bg);
+            box.addView(tv(Loc.s(R.string.prep_roster), 15, sk().muted, false));
             setContentView(box);
         } catch (Throwable ignored) {}
     }
@@ -356,44 +404,21 @@ public class MainActivity extends DialogLayer {
      * only the side he asked for is recorded, so the look goes back to following the phone when he asks again.
      */
     int familyTheme(boolean toLight) {
-        int cur = norm(UiKit.stored(sp));
-        int row = UiKit.pickRowOf(cur);
-        // Following the phone is a look, not a mode a toggle can flip: a flip from it lands on the plain light or
-        // dark look, which is a change he can see, and the System row in the picker is the way back to following.
-        if (row >= 0 && cur > 5) {
-            // the side is remembered per direction: one global value gave a newly picked direction the side he
-            // had chosen for the one before it
-            sp.edit().putInt("themeSide" + UiKit.PICK[row], toLight ? 1 : 2).apply();
-            return UiKit.PICK[row];
-        }
-        // a plain look has no side to remember, and any side he chose inside a direction goes with it
-        clearThemeSides();
-        if (toLight) {
-            if (!LIGHT) sp.edit().putInt("lastDark", cur == THEME_AMOLED ? THEME_AMOLED : 0).apply();
-            return isMonet(cur) ? THEME_MONET_LIGHT : 1;
-        }
-        return isMonet(cur) ? THEME_MONET_DARK : sp.getInt("lastDark", 0) == THEME_AMOLED ? THEME_AMOLED : 0;
+        // the switch moves the side of the family he is on and never leaves it: the family is his choice, the side is
+        // what he just asked for
+        Selection cur = Selection.of(this);
+        Selection next = new Selection(cur.family, toLight ? Selection.DAY : Selection.NIGHT);
+        // the side is recorded here, not only when the redraw lands: the switch fades the screen first, and a man who
+        // leaves the app inside that fade still finds the side he tapped
+        next.save(sp);
+        return next.id(this);
     }
     /**
      * Picking a direction in the picker. Picking the direction is not picking a side, so a side he had pinned inside
      * it goes and the look follows the phone again. This lives here and not in themeLive, because the day/night
      * switch writes the side and then calls themeLive: clearing it there erased the choice the switch had just made.
      */
-    void pickTheme(int t) {
-        try {
-            if (UiKit.pickIndex(UiKit.norm(t)) >= 0) sp.edit().remove("themeSide" + UiKit.norm(t)).apply();
-        } catch (Throwable ignored) {}
-        themeLive(t);
-    }
-
-    /** Forgets every direction's chosen side, so the next look follows the phone again. */
-    void clearThemeSides() {
-        try {
-            android.content.SharedPreferences.Editor ed = sp.edit();
-            for (String k : new java.util.ArrayList<>(sp.getAll().keySet())) if (k.startsWith("themeSide")) ed.remove(k);
-            ed.apply();
-        } catch (Throwable ignored) {}
-    }
+    void pickTheme(int t) { themeLive(t); }
 
     /** Switch dark/light in place: the old screen fades out over the new one. */
     void switchTheme(boolean toLight) {
@@ -425,13 +450,13 @@ public class MainActivity extends DialogLayer {
      * re-read the palette left the page white behind white text and the status bar clock white on white.
      */
     void themeLive(int t) {
-        // the row is what gets stored; what gets drawn is the side the phone is in
-        sp.edit().putInt("theme", t).apply();
-        applyTheme(this, UiKit.concrete(this, t));
+        // one writer: a cell of the picker is a family and a side, and following the phone is a mode of its own
+        Selection.fromTheme(t, Selection.of(this)).save(sp);
+        applyTheme(this, Selection.of(this).id(this));
         Window w = getWindow();
         bars(w);
-        w.setBackgroundDrawable(new ColorDrawable(BG));
-        if (fl != null) fl.setBackgroundColor(BG);
+        w.setBackgroundDrawable(new ColorDrawable(sk().bg));
+        if (fl != null) fl.setBackgroundColor(sk().bg);
         if (aurora != null) {
             int ai = fl.indexOfChild(aurora);
             fl.removeView(aurora); aurora.stop();
@@ -445,6 +470,36 @@ public class MainActivity extends DialogLayer {
         applyInsets();
         render();
         if (tabBar != null) tabBar.refresh();
+    }
+
+    /**
+     * The phone went from day to night, or back, while the app was open. A look that follows the phone flips with it;
+     * a look he pinned stays exactly where he put it, because the selection says which of the two it is. The screen is
+     * drawn again rather than the activity recreated, so nothing he was in the middle of is thrown away.
+     */
+    @Override public void onConfigurationChanged(android.content.res.Configuration cfg) {
+        super.onConfigurationChanged(cfg);
+        try {
+            applyTheme(this, Selection.of(this).id(this));
+            Window w = getWindow();
+            bars(w);
+            w.setBackgroundDrawable(new ColorDrawable(sk().bg));
+            if (fl != null) fl.setBackgroundColor(sk().bg);
+            if (aurora != null) {
+                int ai = fl.indexOfChild(aurora);
+                fl.removeView(aurora); aurora.stop();
+                aurora = new AuroraView(this);
+                aurora.shift = tab * 0.2f;
+                fl.addView(aurora, Math.max(0, ai), new android.widget.FrameLayout.LayoutParams(-1, -1));
+                aurora.start();
+            }
+            animNext = false;
+            applyInsets();
+            render();
+            if (tabBar != null) tabBar.refresh();
+            // the widget follows the same selection from its own process, so it is told to draw again
+            ShiftWidget.refresh(this);
+        } catch (Throwable ignored) {}
     }
 
     /**
@@ -513,7 +568,7 @@ public class MainActivity extends DialogLayer {
 
     // ---------- settings, language, layout ----------
     String[] tabLabels() {
-        return new String[]{Loc.s(R.string.k53), Loc.s(R.string.k2), Loc.s(R.string.k66), Loc.s(R.string.k67)};
+        return new String[]{Loc.s(R.string.nav_today), Loc.s(R.string.k2), Loc.s(R.string.k66), Loc.s(R.string.k67)};
     }
 
     void openSettings() {
@@ -612,13 +667,13 @@ public class MainActivity extends DialogLayer {
         if (mode == null || mode.length() == 0) mode = "device";
         sp.edit().putString("lang", mode).apply();
         Loc.attach(this);
-        applyTheme(this, UiKit.concrete(this, UiKit.stored(sp)));
+        applyTheme(this, Selection.of(this).id(this));
         Glass.D = getResources().getDisplayMetrics().density;
         if (fl != null) fl.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         if (tabBar != null) tabBar.setLabels(tabLabels());
         bars(getWindow());
-        getWindow().setBackgroundDrawable(new ColorDrawable(BG));
-        if (fl != null) fl.setBackgroundColor(BG);
+        getWindow().setBackgroundDrawable(new ColorDrawable(sk().bg));
+        if (fl != null) fl.setBackgroundColor(sk().bg);
         if (aurora != null) aurora.stop();
         animNext = true;
         render();
@@ -761,6 +816,31 @@ public class MainActivity extends DialogLayer {
         setIntent(i);
         if (root == null) return;
         if (i.getBooleanExtra("req", false)) openWishes();
+        openDayFromIntent(i);
+    }
+
+    /**
+     * A widget row says which day it is: opening the app on that day means the calendar of that day's period, drawn,
+     * with the day's own sheet open - the same place a tap on the grid lands.
+     */
+    void openDayFromIntent(android.content.Intent i) {
+        String key = i.getStringExtra("day");
+        if (key == null || key.length() < 10) return;
+        i.removeExtra("day");
+        try {
+            java.util.Calendar d = java.util.Calendar.getInstance();
+            String[] p = key.split("-");
+            d.set(Integer.parseInt(p[0]), Integer.parseInt(p[1]) - 1, Integer.parseInt(p[2]), 12, 0, 0);
+            d.set(java.util.Calendar.MILLISECOND, 0);
+            int off = 0;
+            while (off > -24 && d.before(PeriodCalc.start(today(), startDay(), off))) off--;
+            tab = TAB_CAL;
+            reqMode = false;
+            periodOffset = off;
+            animNext = false;
+            render();
+            dayDialog(d);
+        } catch (Throwable ignored) {}
     }
     @Override public void onBackPressed() { backPressed(); }
 
@@ -835,9 +915,78 @@ public class MainActivity extends DialogLayer {
         });
     }
 
+    /**
+     * The one way a hospital is added, from any screen: make its record in the roster in front of him, then open its
+     * editor so he can name it and set its shift system. Day, Calendar and Settings all call this, so the path is the
+     * same wherever he starts, and it is a tap, never a gesture.
+     */
+    /**
+     * Makes the record for one more hospital and returns it, or -1 when the roster or the storage has no room. The
+     * first-run step and the add button both come through here, so a hospital made either way is the same record.
+     */
+    int createHospital() {
+        int nid = SettingsScreen.canAddHospital(this);
+        if (nid < 0) {
+            android.widget.Toast.makeText(this, Loc.s(nid == -1 ? R.string.sb_hosp_max : R.string.sb_hosp_records),
+                    android.widget.Toast.LENGTH_LONG).show();
+            return -1;
+        }
+        List<Integer> all = new ArrayList<>(allHids());
+        all.add(nid);
+        SharedPreferences.Editor e = sp.edit();
+        putHids(e, all);
+        e.putString("h" + nid, "").putString("he" + nid, "")
+                .putInt("hc" + nid, PALETTE[nid % PALETTE.length]);
+        DataLayer.setRosters(e, nid, Arrays.asList(activeRoster()));
+        e.apply();
+        hidsC = null;
+        return nid;
+    }
+
+    android.app.AlertDialog addHospital() {
+        int nid = createHospital();
+        if (nid < 0) return null;
+        animNext = false;
+        render();
+        if (settings == null) settings = new SettingsScreen(this);
+        return settings.editHospital(nid);
+    }
+
+    /**
+     * The control that adds a hospital: the same button on Day, on Calendar and in Settings. The plus is its own
+     * view rather than a character in the label, so the layout direction puts it on the leading edge in both
+     * languages: the bidi pass read "+ ضيف مستشفى" as one Arabic run and parked the plus at the end of the words.
+     */
+    android.widget.LinearLayout addHospitalButton() {
+        int ink = Ctrl.on() ? Ctrl.actionInk(sk().cyan) : UiKit.inkOnSolid(UiKit.solid(sk().cyan));
+        android.widget.LinearLayout b = new android.widget.LinearLayout(this);
+        b.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        b.setGravity(android.view.Gravity.CENTER);
+        b.setMinimumHeight(dp(Ctrl.on() ? Ctrl.actionHeight() : 48));
+        b.setPadding(dp(Ctrl.on() ? Ctrl.actionPadH() : 16), dp(Ctrl.on() ? Ctrl.actionPadV() : 12), dp(Ctrl.on() ? Ctrl.actionPadH() : 16), dp(Ctrl.on() ? Ctrl.actionPadV() : 12));
+        b.setBackground(Ctrl.on() ? Ctrl.action(sk().cyan) : Glass.accent(16, sk().cyan));
+        TextView plus = tv("+", UiKit.T_BODY, ink, true);
+        TextView word = tv(Loc.s(R.string.no_hosp_add), UiKit.T_BODY, ink, true);
+        android.widget.LinearLayout.LayoutParams wl = new android.widget.LinearLayout.LayoutParams(-2, -2);
+        wl.setMarginStart(dp(6));
+        b.addView(plus, new android.widget.LinearLayout.LayoutParams(-2, -2));
+        b.addView(word, wl);
+        b.setContentDescription(Loc.s(R.string.no_hosp_add));
+        b.setOnClickListener(v -> addHospital());
+        pressFx(b);
+        return b;
+    }
+
     // ---------- render ----------
     void render() {
         if (root == null) return;
+        // a fresh install has no hospital and nothing to count, so it opens on the start page: one headline, one
+        // action. The tab bar goes with it, because every tab behind it would be an empty screen.
+        // the first run is four full screens now, and it stays in front until he saves on the last one: step one
+        // makes the hospital, so from step two on the list is no longer empty and the step itself has to hold it
+        boolean setupRunning = sp.getBoolean(SetupScreen.K_RUNNING, false);
+        boolean startPage = !settingsOpen && (hids().isEmpty() || setupRunning);
+        if (tabBar != null) tabBar.setVisibility(startPage ? View.GONE : View.VISIBLE);
         syncBarSpace();          // every screen change settles how much room the bar below takes, open or hidden
         curAnim = animNext; animNext = false; cellN = 0;
         cellViews.clear();
@@ -853,7 +1002,21 @@ public class MainActivity extends DialogLayer {
         Calendar nf1 = (Calendar) td.clone(); nf1.add(Calendar.DAY_OF_MONTH, 45);
         prefetch(pre(), pf0, pf1);
         prefetch("d_", pf0.before(td) ? pf0 : td, pf1.after(nf1) ? pf1 : nf1);
-        if (settingsOpen) {
+        if (startPage) {
+            // two first-run pages live side by side until he picks one: the direct page and the three-step one.
+            // start_style switches them; nothing else in the app reads it.
+            String style = sp.getString("start_style", "setup");
+            if ("setup".equals(style)) {
+                if (setupPage == null) setupPage = new SetupScreen(this);
+                setupPage.build(root);
+            } else if ("steps".equals(style)) {
+                if (stepsPage == null) stepsPage = new StepsScreen(this);
+                stepsPage.build(root);
+            } else {
+                if (start == null) start = new StartScreen(this);
+                start.build(root);
+            }
+        } else if (settingsOpen) {
             if (settings == null) settings = new SettingsScreen(this);
             settings.build(root);
         } else {
@@ -871,7 +1034,7 @@ public class MainActivity extends DialogLayer {
     /** The switcher: the roster in front of him with ▾; nothing at all while there is only one roster. */
     View rosterSwitcher() {
         if (rosters().size() < 2) return null;
-        TextView t = tv(rosterName(activeRoster()) + "  \u25BE", 14, UiKit.ACC, true);
+        TextView t = tv(rosterName(activeRoster()) + "  \u25BE", 14, sk().acc, true);
         t.setPadding(dp(16), dp(10), dp(16), dp(4));
         t.setMinHeight(dp(44));
         t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
@@ -885,14 +1048,14 @@ public class MainActivity extends DialogLayer {
     void rosterMenu() {
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
-        box.addView(tv(Loc.s(R.string.roster_pick), 17, UiKit.TXT, true));
+        box.addView(tv(Loc.s(R.string.roster_pick), 17, sk().txt, true));
         final int cur = activeRoster();
         for (final int r : rosters()) {
             // the count is hospitals, not records: one hospital with two tracks read «٢ مستشفى»
             int n = 0;
-            for (int h : allHids()) if (!isTrack(h) && rosterOf(h) == r) n++;
+            for (int h : allHids()) if (!isTrack(h) && inRoster(h, r)) n++;
             TextView row = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + hospitalsWord(n),
-                    15, r == cur ? UiKit.ACC : UiKit.TXT, r == cur);
+                    15, r == cur ? sk().acc : sk().txt, r == cur);
             row.setPadding(dp(4), dp(12), dp(4), dp(12));
             row.setOnClickListener(v -> {
                 dlg.dismiss();
@@ -903,42 +1066,146 @@ public class MainActivity extends DialogLayer {
             });
             box.addView(row);
         }
-        TextView nw = tv("+ " + Loc.s(R.string.roster_new), 15, UiKit.ACC, true);
+        TextView nw = tv("+ " + Loc.s(R.string.roster_new), 15, sk().acc, true);
         nw.setPadding(dp(4), dp(12), dp(4), dp(12));
         nw.setOnClickListener(v -> { dlg.dismiss(); newRoster(); });
         box.addView(nw);
-        TextView rn = tv(Loc.s(R.string.roster_rename), 15, UiKit.TXT, false);
+        TextView rn = tv(Loc.s(R.string.roster_rename), 15, sk().txt, false);
         rn.setPadding(dp(4), dp(12), dp(4), dp(12));
         rn.setOnClickListener(v -> { dlg.dismiss(); renameRoster(cur); });
         box.addView(rn);
         dlg.show();
     }
 
-    /** A new roster starts with one empty hospital of its own and opens in Settings, so it is never empty. */
+    /**
+     * A new roster selects from the hospitals already on the phone (item 9). He ticks the ones he wants, each comes
+     * with its days, its unit and its target because the record itself does not move, and then he is asked whether
+     * they leave the roster they were in. A hospital defined once stays one hospital: nothing is copied, so a day
+     * painted in either roster is the same day.
+     */
     void newRoster() {
-        int nid = freeHid();
-        if (nid < 0) { android.widget.Toast.makeText(this, Loc.s(R.string.sb_hosp_records), android.widget.Toast.LENGTH_LONG).show(); return; }
+        final List<Integer> existing = new ArrayList<>();
+        for (int h : allHids()) if (!isTrack(h)) existing.add(h);
+        if (existing.isEmpty()) { makeRoster(new ArrayList<Integer>()); return; }
+        LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(R.string.roster_new), 17, sk().txt, true));
+        TextView sub = tv(Loc.s(R.string.roster_new_sub), 13, sk().muted, false);
+        sub.setPadding(0, dp(4), 0, dp(8));
+        box.addView(sub);
+        final int[] counts = db().shiftCounts();
+        final List<Integer> tick = new ArrayList<>();
+        for (final int h : existing) {
+            // the tick is the marker this app already uses for a choice, drawn as text: a CheckBox's own box came out
+            // blank in the render, and a row he cannot see is a row he cannot tick
+            final TextView row = tv("", 15, sk().txt, false);
+            row.setPadding(dp(4), dp(12), dp(4), dp(12));
+            final Runnable paint = () -> {
+                boolean on = tick.contains(Integer.valueOf(h));
+                TargetCount t = target(h);
+                StringBuilder line = new StringBuilder((on ? "\u25CF " : "\u25CB ") + hospName(h));
+                if (counts[h] > 0) line.append("  \u00B7  ").append(DataLayer.shiftsCount(counts[h]));
+                if (!TargetCount.NONE.equals(t)) line.append("  \u00B7  ").append(Loc.f(R.string.roster_target, targetText(t)));
+                row.setText(line.toString());
+                row.setTextColor(on ? sk().acc : sk().txt);
+            };
+            row.setOnClickListener(v -> {
+                if (tick.contains(Integer.valueOf(h))) tick.remove(Integer.valueOf(h));
+                else if (tick.size() >= DataLayer.MAX_PER_ROSTER)
+                    android.widget.Toast.makeText(this, Loc.s(R.string.roster_four), android.widget.Toast.LENGTH_SHORT).show();
+                else tick.add(Integer.valueOf(h));
+                paint.run();
+            });
+            paint.run();
+            box.addView(row);
+        }
+        TextView ok = tv(Loc.s(R.string.s23), 16, btnInk(sk().acc), true);
+        ok.setGravity(Gravity.CENTER); ok.setBackground(btn(sk().acc)); ok.setPadding(dp(8), dp(12), dp(8), dp(12));
+        ok.setOnClickListener(v -> { dlg.dismiss(); makeRoster(new ArrayList<>(tick)); });
+        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, -2); ol.topMargin = dp(12);
+        box.addView(ok, ol);
+        TextView empty = tv(Loc.s(R.string.roster_new_none), 15, sk().muted, false);
+        empty.setPadding(dp(4), dp(12), dp(4), dp(12));
+        empty.setOnClickListener(v -> { dlg.dismiss(); makeRoster(new ArrayList<Integer>()); });
+        box.addView(empty);
+        dlg.setCancelable(true);
+        dlg.show();
+    }
+
+    /** Creates the roster and puts the ticked hospitals in it; an empty pick still gets one blank hospital. */
+    void makeRoster(List<Integer> pick) {
         List<Integer> rs = rosters();
-        int r = rs.get(rs.size() - 1) + 1;
-        List<Integer> all = new ArrayList<>(allHids());
-        all.add(nid);
+        final int r = rs.get(rs.size() - 1) + 1;
         SharedPreferences.Editor e = sp.edit();
-        putHids(e, all);
-        e.putString("h" + nid, "").putString("he" + nid, "").putInt("hr" + nid, r)
-                .putInt("hc" + nid, PALETTE[nid % PALETTE.length]).putInt("roster", r).apply();
+        final List<Integer> from = new ArrayList<>();
+        if (pick.isEmpty()) {
+            int nid = freeHid();
+            if (nid < 0) { android.widget.Toast.makeText(this, Loc.s(R.string.sb_hosp_records), android.widget.Toast.LENGTH_LONG).show(); return; }
+            List<Integer> all = new ArrayList<>(allHids());
+            all.add(nid);
+            putHids(e, all);
+            e.putString("h" + nid, "").putString("he" + nid, "")
+                    .putInt("hc" + nid, PALETTE[nid % PALETTE.length]);
+            DataLayer.setRosters(e, nid, Arrays.asList(r));
+        } else {
+            for (int h : pick) {
+                List<Integer> m = new ArrayList<>(rostersOf(h));
+                for (int o : m) if (!from.contains(o)) from.add(o);
+                if (!m.contains(r)) m.add(r);
+                DataLayer.setRosters(e, h, m);
+                // a second track lives and dies with its hospital, so it joins the same rosters
+                for (int t : allHids()) if (isTrack(t) && parentOf(t) == h) {
+                    List<Integer> mt = new ArrayList<>(rostersOf(t));
+                    if (!mt.contains(r)) mt.add(r);
+                    DataLayer.setRosters(e, t, mt);
+                }
+            }
+        }
+        e.putInt("roster", r).apply();
         switchRoster(r);
-        openSettings();
+        if (pick.isEmpty() || from.isEmpty()) { openSettings(); return; }
+        askTakeOut(pick, from);
+    }
+
+    /** Takes these hospitals, and their second tracks, out of the rosters they came from; the record stays. */
+    void takeOut(List<Integer> pick, List<Integer> from) {
+        SharedPreferences.Editor e = sp.edit();
+        for (int h : pick) {
+            List<Integer> m = new ArrayList<>(rostersOf(h));
+            m.removeAll(from);
+            if (m.isEmpty()) m.add(activeRoster());
+            DataLayer.setRosters(e, h, m);
+            for (int t : allHids()) if (isTrack(t) && parentOf(t) == h) {
+                List<Integer> mt = new ArrayList<>(rostersOf(t));
+                mt.removeAll(from);
+                if (mt.isEmpty()) mt.add(activeRoster());
+                DataLayer.setRosters(e, t, mt);
+            }
+        }
+        e.apply();
+        dbChanged();
+        hidsC = null;
+        render();
+    }
+
+    /** The last question of item 9: the hospitals he took into the new roster, do they leave the old one? */
+    void askTakeOut(final List<Integer> pick, final List<Integer> from) {
+        new Dlg.Builder(this)
+                .setTitle(Loc.s(R.string.roster_off_prev))
+                .setPositiveButton(Loc.s(R.string.roster_off_yes), (d, w) -> { takeOut(pick, from); openSettings(); })
+                .setNegativeButton(Loc.s(R.string.roster_off_no), (d, w) -> openSettings())
+                .show();
     }
 
     void renameRoster(final int r) {
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
-        box.addView(tv(Loc.s(R.string.roster_rename), 17, UiKit.TXT, true));
+        box.addView(tv(Loc.s(R.string.roster_rename), 17, sk().txt, true));
         final EditText f = field(sp.getString("rn" + r, ""), false);
         f.setHint(rosterName(r));
         box.addView(f);
-        TextView ok = tv(Loc.s(R.string.s23), 16, btnInk(UiKit.ACC), true);
-        ok.setGravity(Gravity.CENTER); ok.setBackground(btn(UiKit.ACC)); ok.setPadding(dp(8), dp(12), dp(8), dp(12));
+        TextView ok = tv(Loc.s(R.string.s23), 16, btnInk(sk().acc), true);
+        ok.setGravity(Gravity.CENTER); ok.setBackground(btn(sk().acc)); ok.setPadding(dp(8), dp(12), dp(8), dp(12));
         ok.setOnClickListener(v -> {
             String n = f.getText().toString().trim();
             if (n.length() > 40) n = n.substring(0, 40);

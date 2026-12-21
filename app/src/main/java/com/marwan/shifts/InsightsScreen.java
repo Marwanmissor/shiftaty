@@ -9,20 +9,23 @@ import java.util.List;
 
 /** Tab 3: numbers for the period you are looking at (actual roster only). */
 class InsightsScreen extends Screen {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
     InsightsScreen(MainActivity a) { super(a); }
 
     /** A pale card with a small label, one big figure and a line under it: the sheet's unit for a single fact. */
     View figCard(String label, String figure, String sub, int figureInk) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(UiKit.M.flat ? a.box(MainActivity.DEEP, MainActivity.LINE, UiKit.M.radius)
-                                     : Glass.surface(UiKit.M.radius, MainActivity.CYAN, 0.45f));
+        c.setBackground(sk().m.flat ? a.box(sk().deep, sk().line, sk().m.radius)
+                                     : Glass.surface(sk().m.radius, sk().cyan, 0.45f));
         c.setPadding(dp(12), dp(11), dp(12), dp(12));
         c.addView(a.label(label));
         TextView f = a.tv(figure, UiKit.T_TITLE, figureInk, true);
         f.setPadding(0, dp(6), 0, 0);
         c.addView(f);
-        TextView s2 = a.tv(sub, UiKit.T_MICRO, MainActivity.MUTED, false);
+        TextView s2 = a.tv(sub, UiKit.T_MICRO, sk().muted, false);
         s2.setPadding(0, dp(3), 0, 0);
         c.addView(s2);
         return c;
@@ -41,6 +44,29 @@ class InsightsScreen extends Screen {
         return true;
     }
 
+    /**
+     * The written month: the same figures the screen prints, in a paragraph he can read or send. One line per hospital,
+     * then the leave, the absence and what he owes, each only when there is something to say.
+     */
+    void summarySheet() {
+        LinearLayout box = a.dialogBox();
+        for (String line : MonthSummary.lines(a)) {
+            TextView t = a.tv(line, UiKit.T_SMALL, sk().txt, false);
+            t.setPadding(0, dp(4), 0, dp(4));
+            Loc.direction(t);
+            box.addView(t);
+        }
+        TextView send = a.pill(Loc.s(R.string.s194), sk().cyan, false);
+        send.setText(Loc.s(R.string.k0));
+        send.setOnClickListener(v -> a.shareText(MonthSummary.text(a)));
+        LinearLayout bar = new LinearLayout(a);
+        bar.setGravity(Gravity.CENTER);
+        bar.setPadding(0, dp(12), 0, 0);
+        bar.addView(send, new LinearLayout.LayoutParams(-2, -2));
+        box.addView(bar);
+        a.styled(box);
+    }
+
     @Override void build(LinearLayout root) {
         Calendar td = a.today(), ps = a.periodStart(), pe = a.periodEnd();
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
@@ -52,19 +78,31 @@ class InsightsScreen extends Screen {
             LinearLayout e = a.card(0);
             e.setGravity(Gravity.CENTER);
             e.setPadding(dp(16), dp(30), dp(16), dp(30));
-            TextView em = a.tv("📭", 40, MainActivity.TXT, false); em.setGravity(Gravity.CENTER);
-            TextView et = a.tv(Loc.s(R.string.s200), 15, MainActivity.MUTED, true); et.setGravity(Gravity.CENTER); et.setPadding(0, dp(8), 0, 0);
-            e.addView(em); e.addView(et);
+            // no colour emoji outside the calendar: the empty month is drawn with the app's own calendar line, in
+            // the same stroke weight as every other icon in the app
+            View em = new Glyphs.Icon(a, Glyphs.CALENDAR, sk().muted);
+            TextView et = a.tv(Loc.s(R.string.s200), 15, sk().muted, true); et.setGravity(Gravity.CENTER); et.setPadding(0, dp(8), 0, 0);
+            e.addView(em, new LinearLayout.LayoutParams(dp(40), dp(40)));
+            e.addView(et);
             root.addView(e);
             return;
         }
+
+        // «ملخص الشهر»: the month written out, for reading once or sending to a colleague
+        TextView sum = a.pill(Loc.s(R.string.sum_btn), sk().cyan, false);
+        sum.setOnClickListener(v -> summarySheet());
+        LinearLayout sumRow = new LinearLayout(a);
+        sumRow.setGravity(Gravity.CENTER);
+        sumRow.setPadding(0, 0, 0, dp(10));
+        sumRow.addView(sum, new LinearLayout.LayoutParams(-2, -2));
+        root.addView(sumRow);
 
         // the sheet's four above the detail: the page's shape and order, carrying our own figures
         Extras.St pv = a.ex.stats(-1);
 
         LinearLayout tc = a.card(0);
         tc.addView(a.label(Loc.s(R.string.stat_targets)));
-        List<Integer> hsT = a.hids();
+        List<Integer> hsT = a.hospitals();
         for (int q = 0; q < hsT.size(); q++) {
             final int i = hsT.get(q);
             LinearLayout row = new LinearLayout(a);
@@ -75,11 +113,11 @@ class InsightsScreen extends Screen {
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(7), dp(7));
             dlp.setMarginEnd(dp(6));
             row.addView(dot, dlp);
-            row.addView(a.nameText(a.hospName(i), 13, MainActivity.TXT, true), new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(a.nameText(a.hospName(i), 13, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
             // attended over the roster in this hospital's own units, and under it the roster against the target
-            Attendance at = Attendance.of(g, i, a.target(i));
+            Attendance at = Attendance.of(a, g, i);
             // «٧ من ٢١», the wording the Calendar card and the brief use: a bare slash reads either way round in Arabic
-            TextView fg = a.tv(DataLayer.attendedOf(at), 13, MainActivity.TXT, true);
+            TextView fg = a.tv(DataLayer.attendedOf(at), 13, sk().txt, true);
             fg.setGravity(Gravity.END);
             fg.setMaxLines(1);
             row.addView(fg);
@@ -95,7 +133,7 @@ class InsightsScreen extends Screen {
             // as a total of his targets. A leave day sits inside its own hospital's scheduled hours, so the line says
             // that in plain words and counts only the days, which are not a sum of shifts or of targets.
             TextView tn = a.tv(Loc.f(R.string.stat_totals_note, DataLayer.daysWord(g.leaveCnt)),
-                    UiKit.T_MICRO, MainActivity.MUTED, false);
+                    UiKit.T_MICRO, sk().muted, false);
             tn.setPadding(0, dp(9), 0, 0);
             tc.addView(tn);
         }
@@ -108,25 +146,27 @@ class InsightsScreen extends Screen {
         // the roster at each hospital in its own shift units, beside last period's: hours across hospitals were
         // the only figure that used to fit here, and hours are no longer shown (decision 1)
         StringBuilder mom = new StringBuilder();
-        for (int h : a.hids()) {
+        // per place, not per record: unitsAt() already adds a hospital's tracks, so walking every record printed the
+        // hospital once and its track again with the same shifts counted twice
+        for (int h : a.hospitals()) {
             if (mom.length() > 0) mom.append('\n');
-            double now = g.hu[h], before = DataLayer.unitsOf(pv.hh[h], a.unitOf(h));
+            double now = a.unitsAt(g, h), before = DataLayer.unitsOf(a.ex.hoursAt(pv, h), a.unitOf(h));
             mom.append(a.hospNameShort(h)).append(' ').append(a.unitNum(now));
             if (pv.shifts > 0) mom.append(' ').append(ltr("(" + (now >= before ? "+" : "\u2212") + a.unitNum(Math.abs(now - before)) + ")"));
         }
         two.addView(figCard(Loc.s(R.string.stat_mom), mom.toString(),
-                Loc.s(pv.shifts > 0 ? R.string.stat_mom_sub : R.string.stat_roster_sub), MainActivity.TXT), a.weight());
+                Loc.s(pv.shifts > 0 ? R.string.stat_mom_sub : R.string.stat_roster_sub), sk().txt), a.weight());
         boolean ok = restIsFine(ps, pe);
         LinearLayout lc2 = new LinearLayout(a);
         lc2.setOrientation(LinearLayout.VERTICAL);
-        lc2.setBackground(UiKit.M.flat ? a.box(MainActivity.DEEP, MainActivity.LINE, UiKit.M.radius)
-                                       : Glass.surface(UiKit.M.radius, MainActivity.CYAN, 0.45f));
+        lc2.setBackground(sk().m.flat ? a.box(sk().deep, sk().line, sk().m.radius)
+                                       : Glass.surface(sk().m.radius, sk().cyan, 0.45f));
         lc2.setPadding(dp(12), dp(11), dp(12), dp(12));
         lc2.addView(a.label(Loc.s(R.string.stat_leave_sleep)));
-        TextView lf = a.tv(MainActivity.ar(g.leaveCnt), UiKit.T_TITLE, MainActivity.TXT, true);
+        TextView lf = a.tv(MainActivity.ar(g.leaveCnt), UiKit.T_TITLE, sk().txt, true);
         lf.setPadding(0, dp(6), 0, 0);
         lc2.addView(lf);
-        lc2.addView(a.tv(Loc.s(R.string.stat_in_target), UiKit.T_MICRO, MainActivity.MUTED, false));
+        lc2.addView(a.tv(Loc.s(R.string.stat_in_target), UiKit.T_MICRO, sk().muted, false));
         LinearLayout.LayoutParams figLp = new LinearLayout.LayoutParams(0, -2, 1);
         figLp.setMarginStart(dp(8));
         two.addView(lc2, figLp);
@@ -137,16 +177,17 @@ class InsightsScreen extends Screen {
         rh.setGravity(Gravity.CENTER_VERTICAL);
         rh.addView(a.label(Loc.s(R.string.stat_rest)), new LinearLayout.LayoutParams(0, -2, 1));
         // a warning with no figure: the chip and the line say whether the rest is fine, never how many hours
+        // the chip's tint stays the theme's colour; the label on it is ink, so it takes the text-safe one
         rh.addView(a.chip(Loc.s(ok ? R.string.stat_safe : R.string.stat_tight),
-                UiKit.al(0x1E, ok ? MainActivity.GREEN : MainActivity.AMBER),
-                ok ? MainActivity.GREEN : MainActivity.AMBER, true));
+                UiKit.al(0x1E, ok ? sk().green : sk().amber),
+                ok ? sk().greenTxt : sk().amberTxt, true));
         rc.addView(rh);
-        TextView rl = a.tv(Loc.s(ok ? R.string.stat_rest_ok : R.string.stat_rest_low), UiKit.T_SMALL, MainActivity.TXT, true);
+        TextView rl = a.tv(Loc.s(ok ? R.string.stat_rest_ok : R.string.stat_rest_low), UiKit.T_SMALL, sk().txt, true);
         rl.setPadding(0, dp(7), 0, 0);
         rc.addView(rl);
         root.addView(rc);
-        // rest, night-run and weekly-limit warnings: null when there is nothing to say. Nothing called this card
-        // since 4.4.14, so the limit he typed in Settings warned no one, himself included (R-44).
+        // rest and night-run warnings: null when there is nothing to say. The weekly limit that used to warn here is
+        // gone with its field and its model (reviewer item 1).
         View fat = a.ex.fatigueCard(ps, pe);
         if (fat != null) root.addView(fat, lp(-1, -2, 10));
 
@@ -155,21 +196,32 @@ class InsightsScreen extends Screen {
         wc.addView(a.label(Loc.s(R.string.s201)));
         double[] wv = new double[g.weeks];
         String[] wl = new String[g.weeks];
-        for (int i = 0; i < g.weeks; i++) { wv[i] = g.wkCntPast[i]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); }
-        Glass.Bars bars = new Glass.Bars(a, wv, wl, MainActivity.CYAN);
-        wc.addView(bars, lp(-1, dp(150), 8));
-        if (a.curAnim) bars.growIn(250);
+        double weekTotal = 0;
+        for (int i = 0; i < g.weeks; i++) { wv[i] = g.wkCntPast[i]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); weekTotal += wv[i]; }
+        // a cycle with no shift in it has nothing to draw: five week labels over an empty frame read as a broken
+        // chart rather than as a cycle he did not work, so the bars give way to one line that says so
+        if (weekTotal <= 0) {
+            TextView none = a.tv(Loc.s(R.string.week_none), UiKit.T_SMALL, sk().muted, false);
+            none.setPadding(0, dp(9), 0, dp(6));
+            wc.addView(none);
+        } else {
+            Glass.Bars bars = new Glass.Bars(a, wv, wl, sk().cyan);
+            wc.addView(bars, lp(-1, dp(150), 8));
+            if (a.curAnim) bars.growIn(250);
+        }
         root.addView(wc);
-
-        // shift types, weekend, streak ...
-        LinearLayout sc = a.card(0);
-        sc.addView(a.label(Loc.s(R.string.s205)));
-        a.ex.statsInto(sc, s);
-        root.addView(sc);
 
         // attendance log
         LinearLayout lc = a.card(0);
-        lc.addView(a.tv(Loc.s(R.string.s212), 13, MainActivity.MUTED, true));
+        lc.addView(a.tv(Loc.s(R.string.s212), 13, sk().muted, true));
+        // how many of each shift type he worked this period, one line per hospital: he counts per hospital and never
+        // summed, and the single line that stood here added every hospital into four numbers that had no room for A
+        // or B and counted them as D
+        for (int h : a.hids()) {
+            String kinds = a.ex.kindsLine(s, h);
+            if (kinds.length() == 0) continue;
+            lc.addView(a.tv(a.hospName(h) + ": " + kinds, 12, sk().muted, false));
+        }
         for (int rowI = 0; rowI < 2; rowI++) {
             LinearLayout lr = new LinearLayout(a);
             lr.setPadding(0, dp(rowI == 0 ? 10 : 6), 0, 0);
@@ -177,7 +229,7 @@ class InsightsScreen extends Screen {
                 LinearLayout b = new LinearLayout(a); b.setOrientation(LinearLayout.VERTICAL); b.setGravity(Gravity.CENTER);
                 b.setBackground(Glass.surface(UiKit.rr(16), MainActivity.ST_COL[q], 0.3f)); b.setPadding(dp(2), dp(9), dp(2), dp(9));
                 TextView n = a.tv(MainActivity.ar(g.stc[q]), 22, MainActivity.ST_COL[q], true); n.setGravity(Gravity.CENTER);
-                TextView l = a.tv(MainActivity.ST_NAME[q], 11, MainActivity.MUTED, false); l.setGravity(Gravity.CENTER);
+                TextView l = a.tv(MainActivity.ST_NAME[q], 11, sk().muted, false); l.setGravity(Gravity.CENTER);
                 b.addView(n); b.addView(l);
                 LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1); cl.setMargins(dp(3), 0, dp(3), 0);
                 lr.addView(b, cl);

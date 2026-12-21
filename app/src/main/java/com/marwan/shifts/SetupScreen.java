@@ -1,0 +1,430 @@
+package com.marwan.shifts;
+
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.List;
+
+/**
+ * The first run, as four full screens: the hospital, the roster, the reckoning, and the settings, then Save.
+ *
+ * Every step fills the phone and writes through the code the rest of the app uses - createHospital, setUnit,
+ * setTarget, the calendar's own day writer, and the same preference keys the settings switches write - so nothing
+ * here can disagree with the screens afterwards. Nothing is a dialog and nothing is a sheet: he said that twice.
+ */
+class SetupScreen extends Screen {
+
+    /** The look resolved when the theme was applied: read from the skin, never from a static field. */
+    UiKit.Skin sk() { return UiKit.skin(); }
+    static final int STEPS = 4;   // the steps page he picked, hospital, roster (reckoning under it), alerts
+    static final String K_RUNNING = "setupRunning", K_STEP = "setupStep", K_HID = "setupHid";
+
+    SetupScreen(MainActivity a) { super(a); }
+
+    /** The hospital the step is about: the one he made in step one, or a fresh record for it. */
+    int hid() {
+        List<Integer> hs = a.hospitals();
+        if (hs.isEmpty()) return -1;
+        int want = a.sp.getInt(K_HID, -1);
+        return hs.contains(want) ? want : hs.get(0);
+    }
+
+    @Override void build(LinearLayout root) {
+        final int step = Math.max(0, Math.min(STEPS - 1, a.sp.getInt(K_STEP, 0)));
+        // A full screen means one screen: the page takes the height of the glass and the body is what moves inside
+        // it. The activity's own column lives in a scroll view, where a weighted child has no height to share, so
+        // the page states its height instead of asking for the rest - without this the last step's button fell
+        // below the fold.
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(header(step));
+        // a returning man does not have to build his hospitals again: the same restore Settings offers is on the
+        // first screen, above the steps page, before anything is typed
+        if (step == 0) page.addView(restoreLink());
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(18), dp(6), dp(18), dp(6));
+        page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (step == 0) introStep(body);
+        else if (step == 1) hospitalStep(body);
+        else if (step == 2) rosterStep(body);
+        else settingsStep(body);
+        if (step > 0) page.addView(footer(step));   // the intro carries its own one button
+        int viewport = a.getResources().getDisplayMetrics().heightPixels - a.insetTop - dp(10) - a.barSpace();
+        root.addView(page, new LinearLayout.LayoutParams(-1, Math.max(dp(320), viewport)));
+    }
+
+    /** «خطوة ٢ من ٤» with four marks, so he knows how much is left without counting screens. */
+    LinearLayout header(int step) {
+        LinearLayout h = new LinearLayout(a);
+        h.setOrientation(LinearLayout.VERTICAL);
+        h.setPadding(dp(18), dp(10), dp(18), dp(2));
+        TextView count = a.tv(Loc.f(R.string.setup_step_of, MainActivity.ar(step + 1), MainActivity.ar(STEPS)),
+                UiKit.T_MICRO, sk().cyan, true);
+        h.addView(count);
+        LinearLayout marks = new LinearLayout(a);
+        marks.setOrientation(LinearLayout.HORIZONTAL);
+        marks.setPadding(0, dp(8), 0, dp(4));
+        for (int i = 0; i < STEPS; i++) {
+            View mark = new View(a);
+            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+            d.setCornerRadius(dp(2));
+            d.setColor(i <= step ? UiKit.solid(sk().cyan) : sk().line);
+            mark.setBackground(d);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(3), 1);
+            lp.setMarginEnd(dp(4));
+            marks.addView(mark, lp);
+        }
+        h.addView(marks);
+        return h;
+    }
+
+    /** «استرجع نسخة احتياطية», a quiet link on the first screen. */
+    TextView restoreLink() {
+        TextView restore = a.tv(Loc.s(R.string.setup_restore), UiKit.T_SMALL, sk().cyan, true);
+        restore.setGravity(Gravity.CENTER);
+        restore.setPadding(dp(10), dp(6), dp(10), dp(2));
+        restore.setOnClickListener(v -> a.pickBackup());
+        a.pressFx(restore);
+        return restore;
+    }
+
+    LinearLayout footer(final int step) {
+        LinearLayout f = new LinearLayout(a);
+        f.setGravity(Gravity.CENTER_VERTICAL);
+        f.setPadding(dp(18), dp(8), dp(18), dp(14));
+        if (step > 0) {
+            TextView back = a.tv(Loc.s(R.string.setup_back), UiKit.T_BODY, sk().muted, true);
+            back.setGravity(Gravity.CENTER);
+            back.setPadding(dp(10), dp(14), dp(10), dp(14));
+            back.setOnClickListener(v -> go(step - 1));
+            a.pressFx(back);
+            f.addView(back);
+        }
+        TextView next = a.tv(Loc.s(step == STEPS - 1 ? R.string.setup_save : R.string.setup_next),
+                UiKit.T_BODY, sk().onAcc, true);
+        next.setGravity(Gravity.CENTER);
+        next.setBackground(Glass.accent(14, UiKit.solid(sk().cyan)));
+        next.setPadding(dp(10), dp(14), dp(10), dp(14));
+        // an empty month does not stop the flow: it warns, and it puts the way past it beside the button. He is the
+        // one who decides to start with an empty month, and the warning is the part he must not miss
+        final boolean warns = step == 2 && daysSet()[0] == 0;
+        final TextView skip = a.tv(Loc.s(R.string.setup_skip), UiKit.T_BODY, sk().cyan, true);
+        skip.setGravity(Gravity.CENTER);
+        skip.setPadding(dp(10), dp(14), dp(10), dp(14));
+        // skipping the month goes on to the alerts step, not out of the flow: ending the first run here was the
+        // one place to set the alerts and the shift question, and it was never shown (Claude's finding 8)
+        skip.setOnClickListener(v -> go(step + 1));
+        a.pressFx(skip);
+        skip.setVisibility(warns ? View.VISIBLE : View.GONE);
+        if (warns) { f.addView(skip); showMonthNote(); }
+        next.setOnClickListener(v -> {
+            if (step == STEPS - 1) { finish(); return; }
+            if (step == 1 && !saveHospital()) return;
+            if (step == 2 && daysSet()[0] == 0) { showMonthNote(); return; }
+            go(step + 1);
+        });
+        a.pressFx(next);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMarginStart(dp(8));
+        f.addView(next, lp);
+        return f;
+    }
+
+    void go(int step) {
+        a.sp.edit().putInt(K_STEP, step).putBoolean(K_RUNNING, true).apply();
+        a.animNext = true;
+        a.render();
+    }
+
+    /** The last screen saves and hands him the app: hospital in, roster in, target counted, nothing left to do. */
+    void finish() {
+        a.sp.edit().putBoolean(K_RUNNING, false).putInt(K_STEP, 0).remove(K_HID).apply();
+        a.hidsC = null;
+        a.tab = 0;
+        a.animNext = true;
+        a.render();
+    }
+
+    /**
+     * Screen one: the steps page he approved, kept as it is, with its one button now opening the next screen instead
+     * of the add-hospital sheet.
+     */
+    void introStep(LinearLayout body) {
+        if (a.stepsPage == null) a.stepsPage = new StepsScreen(a);
+        a.stepsPage.onStart = () -> go(1);
+        LinearLayout inner = new LinearLayout(a);
+        inner.setOrientation(LinearLayout.VERTICAL);
+        a.stepsPage.build(inner);
+        body.addView(inner, new LinearLayout.LayoutParams(-1, 0, 1));
+
+    }
+
+    // ---------- 2. the hospital ----------
+    void hospitalStep(LinearLayout body) {
+        final int hid = hid();
+        body.addView(a.tv(Loc.s(R.string.setup_hosp_title), UiKit.T_DISPLAY, sk().txt, true));
+        TextView sub = a.tv(Loc.s(R.string.setup_hosp_sub), UiKit.T_BODY, sk().muted, false);
+        sub.setPadding(0, dp(6), 0, dp(12));
+        Loc.direction(sub);
+        body.addView(sub);
+
+        final EditText ar = a.field(hid >= 0 ? a.sp.getString("h" + hid, "") : "", false);
+        ar.setHint(Loc.s(R.string.sb_ar_hint));
+        body.addView(a.label(Loc.s(R.string.setup_name_ar)));
+        body.addView(ar, a.gap());
+        final EditText en = a.field(hid >= 0 ? a.sp.getString("he" + hid, "") : "", false);
+        en.setHint(Loc.s(R.string.sb_en_hint));
+        body.addView(a.label(Loc.s(R.string.setup_name_en)));
+        body.addView(en, a.gap());
+
+        body.addView(a.label(Loc.s(R.string.start_colour)));
+        final int[] colour = {hid >= 0 ? a.sp.getInt("hc" + hid, MainActivity.PALETTE[0]) : MainActivity.PALETTE[0]};
+        final View[] dots = new View[MainActivity.PALETTE.length];
+        LinearLayout cr = new LinearLayout(a);
+        cr.setPadding(0, dp(6), 0, dp(10));
+        for (int i = 0; i < MainActivity.PALETTE.length; i++) {
+            final int c = MainActivity.PALETTE[i];
+            final int index = i;
+            View dot = new View(a);
+            dot.setBackground(dotDrawable(c, colour[0] == c));
+            dot.setContentDescription(Loc.s(R.string.start_colour));
+            dot.setOnClickListener(v -> {
+                colour[0] = c;
+                for (int q = 0; q < dots.length; q++)
+                    dots[q].setBackground(dotDrawable(MainActivity.PALETTE[q], q == index));
+            });
+            dots[i] = dot;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(26), dp(26), 1);
+            lp.setMarginEnd(dp(6));
+            cr.addView(dot, lp);
+        }
+        body.addView(cr);
+
+        body.addView(a.label(Loc.s(R.string.start_unit)));
+        final int[] unit = {hid >= 0 ? a.unitOf(hid) : 12};
+        final TextView[] up = new TextView[DataLayer.UNITS.length];
+        LinearLayout ur = new LinearLayout(a);
+        ur.setPadding(0, dp(4), 0, dp(8));
+        for (int i = 0; i < up.length; i++) {
+            final int u = DataLayer.UNITS[i];
+            // the number and the word are separate runs: with the «س» stuck to the digits the whole label was shaped
+            // as one Arabic run and «١٢» came out «٢١». The accent is the app's own, the same one the button carries
+            up[i] = a.pill(MainActivity.ar(u) + " " + Loc.s(R.string.target_unit_h), sk().acc, unit[0] == u);
+            up[i].setOnClickListener(v -> {
+                unit[0] = u;
+                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], sk().acc, DataLayer.UNITS[q] == u);
+            });
+            ur.addView(up[i], a.weight());
+        }
+        body.addView(ur);
+
+        body.addView(a.label(Loc.s(R.string.start_target)));
+        TargetCount t0 = hid >= 0 ? a.target(hid) : TargetCount.NONE;
+        final EditText tgt = a.field(t0.isSet() ? DataLayer.numLoc(t0.value()) : "", true);
+        tgt.setHint(Loc.s(R.string.setup_target_hint));
+        tgt.setHintTextColor(sk().muted);
+        body.addView(tgt, a.gap());
+
+        TextView add = a.tv(Loc.s(R.string.setup_add_hosp), UiKit.T_SMALL, sk().cyan, true);
+        add.setGravity(Gravity.CENTER);
+        add.setPadding(dp(10), dp(14), dp(10), dp(6));
+        add.setOnClickListener(v -> addHospital());
+        a.pressFx(add);
+        body.addView(add);
+
+        pendingAr = ar; pendingEn = en; pendingTgt = tgt; pendingColour = colour; pendingUnit = unit;
+    }
+
+    /**
+     * «ضيف مستشفى تاني»: what is on the screen is saved first, then a fresh record opens in its place, so the second
+     * hospital is written by the same setters as the first and the step never loses a name he typed.
+     */
+    void addHospital() {
+        if (!saveHospital()) return;
+        int hid = a.createHospital();
+        // the cap speaks for itself: createHospital has already said why, and the step stays where it is rather than
+        // moving on to a record that was never made
+        if (hid < 0) return;
+        a.sp.edit().putInt(K_HID, hid).putInt(K_STEP, 1).apply();
+        a.hidsC = null;
+        a.animNext = true;
+        a.render();
+    }
+
+    // what step one is holding while the footer's Next is tapped
+    private EditText pendingAr, pendingEn, pendingTgt;
+    private int[] pendingColour, pendingUnit;
+
+    /** Writes the hospital through the app's own setters. False when the screen has to stay and say why. */
+    boolean saveHospital() {
+        String name = pendingAr.getText().toString().trim();
+        if (name.length() == 0) { a.refuse(pendingAr, Loc.s(R.string.name_needed)); return false; }
+        TargetCount typed = TargetCount.parse(pendingTgt.getText().toString());
+        if (typed == null) { a.refuse(pendingTgt, Loc.s(R.string.target_bad)); return false; }
+        int hid = hid();
+        if (hid < 0) {
+            hid = a.createHospital();
+            if (hid < 0) return false;      // at the cap: nothing is written against a record that does not exist
+        }
+        a.sp.edit().putString("h" + hid, name)
+                .putString("he" + hid, pendingEn.getText().toString().trim())
+                .putInt("hc" + hid, pendingColour[0]).apply();
+        a.setUnit(hid, pendingUnit[0]);
+        a.setTarget(hid, typed);
+        a.hidsC = null;
+        return true;
+    }
+
+    android.graphics.drawable.GradientDrawable dotDrawable(int colour, boolean chosen) {
+        // a rounded tile with the ring inside it, the same corner as every other control
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+        d.setCornerRadius(dp(6));
+        d.setColor(colour);
+        // the dot carries the hospital's colour and nothing else; the ring is the selection, so it takes the accent
+        if (chosen) d.setStroke(dp(2), sk().acc);
+        return d;
+    }
+
+    // ---------- 2. the roster ----------
+    void rosterStep(LinearLayout body) {
+        body.addView(a.tv(Loc.s(R.string.setup_roster_title), UiKit.T_DISPLAY, sk().txt, true));
+        TextView sub = a.tv(Loc.s(R.string.setup_roster_sub), UiKit.T_BODY, sk().muted, false);
+        sub.setPadding(0, dp(6), 0, dp(8));
+        Loc.direction(sub);
+        body.addView(sub);
+        // the calendar he paints in, the same screen: tapping a day there sets his shifts, so the roster he builds
+        // here is the roster the app will count
+        LinearLayout cal = new LinearLayout(a);
+        cal.setOrientation(LinearLayout.VERTICAL);
+        if (a.calendar == null) a.calendar = new CalendarScreen(a);
+        // the same calendar, without the copy-last-month line: on the first run there is no last month to copy, and
+        // that line lives on the calendar screen inside the app, where it was agreed to belong
+        boolean wasSetup = a.inSetup;
+        a.inSetup = true;
+        try { a.calendar.build(cal); } finally { a.inSetup = wasSetup; }
+
+        android.widget.ScrollView sc = new android.widget.ScrollView(a);
+        sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // the reckoning goes after the month inside the same scroll, never pinned over it: a bar across the grid
+        // hides the end of the month, which is the part he paints last
+        int hid = hid();
+        if (hid >= 0) {
+            Attendance at = Attendance.of(a, PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today()), hid);
+            TextView line = a.tv(DataLayer.coverageLine(at), UiKit.T_SMALL, DataLayer.coverageColor(at), true);
+            line.setPadding(dp(4), dp(10), dp(4), dp(6));
+            Loc.direction(line);
+            cal.addView(line);
+            int[] days = daysSet();
+            // «عندك الشهر ده ١٠ أيام شغل و ٢١ Off»: what the month holds, in work days and off days, not "logged of
+            // total". The off side is every day of the month with no shift on it, so the two figures always add up
+            // to the month, and the noun agrees with the count on the work side (٠ يوم، يوم واحد، يومين، ١٠ أيام).
+            int off = Math.max(0, days[1] - days[0]);
+            TextView set = a.tv(Loc.f(R.string.setup_month_mix, DataLayer.daysWord(days[0]), MainActivity.ar(off)),
+                    UiKit.T_MICRO, sk().muted, false);
+            set.setPadding(dp(4), 0, dp(4), dp(4));
+            Loc.direction(set);
+            cal.addView(set);
+            monthNote = a.tv(Loc.s(R.string.setup_month_needed), UiKit.T_SMALL, sk().amberTxt, true);
+            monthNote.setPadding(dp(4), dp(4), dp(4), dp(4));
+            monthNote.setVisibility(View.GONE);
+            Loc.direction(monthNote);
+            cal.addView(monthNote);
+            String pace = paceLine(at, days);
+            if (pace != null) {
+                TextView pv = a.tv(pace, UiKit.T_SMALL, sk().cyan, true);
+                pv.setPadding(dp(4), 0, dp(4), dp(8));
+                Loc.direction(pv);
+                cal.addView(pv);
+            }
+        }
+        sc.addView(cal);
+        body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    /** The month note, so the refusal lands where the month is, not as a toast that comes and goes. */
+    private TextView monthNote;
+
+    /** The warning on the month step: there is nothing in the month yet, and the app would open on an empty one. */
+    void showMonthNote() {
+        if (monthNote == null) return;
+        monthNote.setText(Loc.s(R.string.setup_month_needed));
+        monthNote.setVisibility(View.VISIBLE);
+    }
+
+    /** {days with a shift in this period, days in the period}: what he has painted out of what the month holds. */
+    int[] daysSet() {
+        Calendar c = (Calendar) a.periodStart().clone(), end = a.periodEnd();
+        int set = 0, total = 0;
+        while (!c.after(end)) {
+            if (!a.shiftsOn(MainActivity.key(c)).isEmpty()) set++;
+            total++;
+            c.add(Calendar.DAY_OF_MONTH, 1);
+        }
+        return new int[]{set, total};
+    }
+
+    /**
+     * «لو كملت كده هتوصل ١٥ من ١٧»: what the month holds so far against the target. Nothing is claimed before a
+     * few days are in, and nothing is said when no target is set.
+     */
+    String paceLine(Attendance at, int[] days) {
+        TargetCount t = at.target;
+        if (t == null || !t.isSet() || days[0] < 3 || days[1] <= days[0]) return null;
+        // what the month already holds, and nothing extrapolated: carrying the painted days' average over the
+        // remaining ones assumed every remaining day is a work day, which he never said, and capping it at the
+        // target made it print the target for any healthy month, which contradicts a target being a minimum
+        // (Claude's finding 7). Every number here is one the app already counts.
+        double projected = at.roster;
+        return Loc.f(R.string.setup_predict, DataLayer.numLoc(Math.round(projected)), DataLayer.numLoc(Math.round(t.value())));
+    }
+
+    // ---------- 3. the alerts ----------
+    void settingsStep(LinearLayout body) {
+        body.addView(a.tv(Loc.s(R.string.setup_settings_title), UiKit.T_DISPLAY, sk().txt, true));
+        TextView sub = a.tv(Loc.s(R.string.setup_settings_sub), UiKit.T_BODY, sk().muted, false);
+        sub.setPadding(0, dp(6), 0, dp(12));
+        Loc.direction(sub);
+        body.addView(sub);
+        android.widget.ScrollView sc = new android.widget.ScrollView(a);
+        sc.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout list = new LinearLayout(a);
+        list.setOrientation(LinearLayout.VERTICAL);
+        // the same keys the settings switches write, so a switch flipped here is the switch in Settings
+        list.addView(toggle(R.string.setup_prayers, "prayOn"));
+        list.addView(toggle(R.string.setup_shift_alerts, "remind"));
+        list.addView(toggle(R.string.setup_before_shift, "remind1h"));
+        list.addView(toggle(R.string.sb_prev12, "remindPre"));
+        list.addView(toggle(R.string.s63, "remindReq"));
+        // the question at the shift's start is a notification, so it has its own switch next to the others
+        list.addView(toggle(R.string.ask_title, "askShift"));
+        // the same notification the reminder posts, so he can hear it and see it before he trusts it with a shift
+        TextView tryIt = a.tv(Loc.s(R.string.setup_test_alert), UiKit.T_SMALL, sk().cyan, true);
+        tryIt.setGravity(Gravity.CENTER);
+        tryIt.setPadding(dp(10), dp(16), dp(10), dp(10));
+        tryIt.setOnClickListener(v -> {
+            boolean shown = Reminder.notifyMsg(a, "shift", Loc.s(R.string.setup_shift_alerts), 990,
+                    Loc.s(R.string.setup_test_title), Loc.s(R.string.setup_test_body), false);
+            android.widget.Toast.makeText(a, Loc.s(shown ? R.string.setup_alert_sent : R.string.setup_alert_refused),
+                    android.widget.Toast.LENGTH_SHORT).show();
+        });
+        a.pressFx(tryIt);
+        list.addView(tryIt);
+        sc.addView(list);
+        body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
+    }
+
+    LinearLayout toggle(int labelRes, final String key) {
+        final boolean[] on = {a.sp.getBoolean(key, key.equals("prayOn") || key.equals("askShift"))};
+        LinearLayout row = a.switchRow(Loc.s(labelRes), on, () -> {
+            a.sp.edit().putBoolean(key, on[0]).apply();
+            if (key.startsWith("remind")) a.rescheduleReminders();
+        });
+        return row;
+    }
+}

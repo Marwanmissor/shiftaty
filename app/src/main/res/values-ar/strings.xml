@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+<!--
+    The spaces in these strings are part of them. Several are joined in code with a number, a day name or a
+    marker, and the space lives here: s9 ends with a space because «أضف على » is followed by a count, s18 ends
+    with one because «مستشفى » is followed by a name. A pass that trims or collapses whitespace across this
+    file prints words run together. StringSpacingTest fails if one of those spaces goes.
+-->
+
   <string name="app_name">شيفتاتي</string>
   <string-array name="days">
     <item>السبت</item><item>الأحد</item><item>الاثنين</item><item>الثلاثاء</item>
@@ -45,7 +52,9 @@
   <item>حجر رملي ليلاً</item>
   <item>طباعة سويسرية</item>
   <item>طباعة سويسرية ليلاً</item>
-  </string-array>
+        <item>مونيت أسود</item>
+        <item>مونيت أسود</item>
+    </string-array>
   <string-array name="status_names">
     <item>حضر بدري</item><item>اتأخر</item><item>اتخصم لي</item><item>إجازة</item><item>غياب</item>
   </string-array>
@@ -57,10 +66,6 @@
   <string name="k5">"الذاكرة مش كفاية"</string>
   <string name="k12">"المستشفى"</string>
   <string name="k15">"من %1$s لـ %2$s"</string>
-  <string name="k16">"N"</string>
-  <string name="k17">"D"</string>
-  <string name="k18">"X"</string>
-  <string name="k19">"أيام شغل"</string>
   <string name="lang_label">"اللغة"</string>
   <string name="lang_ar">"العربية"</string>
   <string name="lang_en">"English"</string>
@@ -74,17 +79,10 @@
   <string name="auto_fail_hint">"افتح التطبيق واختار فولدر الباك أب تاني"</string>
   <string name="calc_title">"حاسبة الشيفتات"</string>
   <string name="calc_swap_hint">"التبديل مش بيغيّر عدد شيفتات الروستر، فالسطور دي مش بتتحرك"</string>
-  <string name="cmp_tap">"اضغط للحاسبة"</string>
   <string name="cmp_title">"مقارنة"</string>
-  <string name="cmp_avg">"متوسط شيفتات الدورة"</string>
   <string name="cmp_top">"أكتر مستشفى"</string>
   <string name="cmp_leave">"إجازات / غياب"</string>
-  <string name="k20s">"المجدول"</string>
   <string name="k20">"في الروستر"</string>
-  <string name="k21">"أيام أوف"</string>
-  <string name="k22">"أيام إجازة"</string>
-  <string name="k23">"أيام غياب"</string>
-  <string name="k24">"ويكند شغال"</string>
   <string name="k25">"اتوافق عليها"</string>
   <string name="k26">"ماتوافقش"</string>
   <string name="k27">"%s٪"</string>
@@ -109,7 +107,6 @@
   <string name="k53">"اليوم"</string>
   <string name="tod_leave">"إجازة"</string>
   <string name="tod_absent">"غياب"</string>
-  <string name="tod_coming">"جاي عليك"</string>
   <string name="tod_ends_in">"الشيفت بيخلص"</string>
   <string name="tod_starts_in">"الشيفت الجاي"</string>
   <string name="tc_tomorrow">"بكرة"</string>
@@ -117,7 +114,15 @@
   <string name="kw_d">"داي"</string>
   <string name="kw_n">"نايت"</string>
   <string name="tod_shift">"شيفت"</string>
-  <string name="st_early">"حضر بدري"</string>
+  <string name="ask_on">"قبل الشيفت بنص ساعة"</string>
+  <string name="ask_title">"إزاي الشيفت؟"</string>
+  <string name="ask_text">"ضغطة واحدة تسجل اللي حصل."</string>
+  <string name="ask_ontime">"في الميعاد"</string>
+    <string name="leave_in_target">"تتحسب في التارجت"</string>
+  <string name="leave_deduct_target">"تتخصم من التارجت"</string>
+  <string name="leave_counted_line">"محسوبة في التارجت، مش محتاج تعوّض حاجة."</string>
+  <string name="leave_deduct_line">"لو خصمتها: الهدف بيفضل %1$s، والشيفت مش هيتحسب، يعني ناقص %3$s."</string>
+<string name="st_early">"حضر بدري"</string>
   <string name="st_late">"اتأخر"</string>
   <string name="st_deduct">"اتخصم لي"</string>
   <string name="st_leave">"إجازة"</string>
@@ -151,7 +156,7 @@
   <string name="k85">"كرّر دورة شيفتات"</string>
   <string name="k86">"نسخ الجدول"</string>
   <string name="k87">"من أسبوع أو دورة"</string>
-  <string name="k88">"رغبات vs فعلي"</string>
+  <string name="k88">"رغبات مقابل الفعلي"</string>
   <string name="k89">"قارن اللي طلبته باللي اتحط"</string>
   <string name="k90">"سجل التبديل"</string>
   <string name="k91">"اللي بدّلته مع زمايلك"</string>
@@ -173,7 +178,6 @@
   <string name="k200">"الراحة قليلة بين الشيفتين في %1$s"</string>
   <string name="k201">"الراحة قليلة بين %1$s و%2$s"</string>
   <string name="k202">"%1$s ليالي ورا بعض من %2$s لـ %3$s"</string>
-  <string name="k203">"أسبوع %1$s: فوق حدّك في %2$s (%3$s في الأسبوع)"</string>
   <string name="k204">"اتنسخ %s يوم"</string>
   <string name="k205">"اتنسخ %s يوم من الدورة اللي فاتت"</string>
   <string name="s0">"إلغاء التحديد"</string>
@@ -217,18 +221,12 @@
   <string name="s41">"نوع الشيفت"</string>
   <string name="s42">"سبب الخصم"</string>
   <string name="day_time">"الوقت: "</string>
-  <string name="s43">"تكرار الشيفت"</string>
-  <string name="s44">"كرر كل"</string>
-  <string name="s45">"يوم لحد آخر الدورة"</string>
-  <string name="s46">"↻ كرر"</string>
-  <string name="s47">"اتكرر على "</string>
   <string name="s48">"شيفت لـ "</string>
   <string name="s49">"حفظ على "</string>
   <string name="s50">"اتضاف على "</string>
   <string name="s54">"تمسح المستشفى دي وكل شيفتاتها؟"</string>
   <string name="s55">"امسح"</string>
   <string name="s58s">"بداية الدورة (يوم الشهر)"</string>
-  <string name="s59s">"أقصى عدد شيفتات في الأسبوع"</string>
   <string name="s64s">"يوم تذكير المناسبات"</string>
   <string name="target_unit">"كل شيفت في التارجت بكام ساعة"</string>
   <string name="target_shifts">"عدد الشيفتات"</string>
@@ -239,10 +237,8 @@
   <string name="cov_exact">"الروستر مغطي التارجت بالظبط (%1$s)"</string>
   <string name="cov_none">"مفيش تارجت متحدد"</string>
   <string name="cov_tag">"جدول"</string>
-  <string name="tod_of_roster">"من الروستر"</string>
   <string name="att_empty">"لسه مفيش شيفتات في الروستر"</string>
   <string name="att_no_roster">"مفيش روستر"</string>
-  <string name="week_open">"مفتوح"</string>
   <string name="cycle_day_hint">"يوم الشهر"</string>
   <string name="target_unit_h">"س"</string>
   <string name="s61">"تنبيه الشيفت اللي بكرة الساعة ٨ مساءً"</string>
@@ -254,9 +250,9 @@
   <string name="s74">"روستر الدورة "</string>
   <string name="s80">"تصدير "</string>
   <string name="s81">"ورقة A4 عرضية بيضاء للطباعة: صف لكل مستشفى والأيام فوق"</string>
-  <string name="s82">"📄 ملف PDF"</string>
-  <string name="s83">"🖼 صورة PNG"</string>
-  <string name="s84">"💬 مشاركة كنص (واتساب)"</string>
+  <string name="s82">"ملف PDF"</string>
+  <string name="s83">"صورة PNG"</string>
+  <string name="s84">"مشاركة كنص (واتساب)"</string>
   <string name="s85">"تصدير الروستر"</string>
   <string name="s86">"رغباتي: "</string>
   <string name="s87">"جدول الشيفتات: "</string>
@@ -269,19 +265,14 @@
   <string name="s96">" عنصر). تكمل؟"</string>
   <string name="s97">"استرجع"</string>
   <string name="s99">"اتسترجعت البيانات ✓"</string>
-  <string name="s100">"لسه مفيش شيفتات في الروستر الفعلي للدورة دي."</string>
-  <string name="s105">"🗓 الويكند: جمعة "</string>
-  <string name="s106">" • سبت "</string>
-  <string name="s107">"🔥 أطول سلسلة شيفتات ورا بعض: "</string>
-  <string name="s108">" يومين"</string>
+  <string name="s300">"النسخة دي مفيهاش حاجة التطبيق يقدر يسترجعها. مفيش حاجة اتغيرت على تليفونك."</string>
+  <string name="s301">" صور"</string>
+  <string name="s302">"شيفتات الدورة دي"</string>
+  <string name="s303">"متوسط على مدى %s دورات"</string>
+  <string name="s304">"متوسط على مدى دورتين"</string>
   <string name="s109">" أيام"</string>
   <string name="s110">"حسب المستشفى"</string>
-  <string name="s112">"الحضور: بدري "</string>
-  <string name="s113">" • اتأخر "</string>
-  <string name="s114">" • اتخصم "</string>
-  <string name="s116">" • إجازة "</string>
-  <string name="s117">" • غياب "</string>
-  <string name="s120">"🔍 الرغبات مقابل الروستر الفعلي"</string>
+  <string name="s120">"الرغبات مقابل الروستر الفعلي"</string>
   <string name="s121">"مفيش شيفت"</string>
   <string name="s122">"مفيش رغبات متسجلة للدورة دي."</string>
   <string name="s123">"الروستر الفعلي للدورة دي لسه فاضي، ضيف الشيفتات في تاب \"الروستر الفعلي\" وبعدين قارن. (طلباتك: "</string>
@@ -289,7 +280,7 @@
   <string name="s125">" شيفت في الروستر مطلبتهوش."</string>
   <string name="s126">"طلبت: "</string>
   <string name="s127">"اتعين: "</string>
-  <string name="s128">"🔁 سجل التبديل مع الزمايل"</string>
+  <string name="s128">"سجل التبديل مع الزمايل"</string>
   <string name="s129">" مديونلك بـ "</string>
   <string name="s130">"● انت مديون لـ "</string>
   <string name="s131">" بـ "</string>
@@ -313,12 +304,12 @@
   <string name="s149">"الرصيد السنوي (عدد الأيام)"</string>
   <string name="s150">"حفظ الرصيد"</string>
   <string name="s151">"أيام الإجازة اللي اتسجلت"</string>
-  <string name="s152">"💰 المستحقات المتوقعة"</string>
+  <string name="s152">"المستحقات المتوقعة"</string>
   <string name="s153">"اختياري. لو سبته فاضي مش هيظهر حاجة. الحساب من الشيفتات اللي في الروستر الفعلي، من غير خصومات."</string>
   <string name="s157">"سعر مختلف لمستشفى (اختياري، فاضي = السعر العام)"</string>
   <string name="s158">"الدورة الحالية: "</string>
   <string name="s160">" ج"</string>
-  <string name="s161">"🎨 شكل الابلكيشن"</string>
+  <string name="s161">"شكل الابلكيشن"</string>
   <string name="s162">"اختار الثيم اللي يعجبك. ألوان المستشفيات بتفضل زي ما هي."</string>
   <string name="s163">"مونيت بياخد ألوان خلفية التليفون (أندرويد ١٢ وأحدث)، وتحت كده بيرجع لألوان ثابتة. أسود AMOLED أسود حقيقي: بيوفّر بطارية شاشات OLED وبيقفل الخلفية المتحركة."</string>
   <string name="s164">"شيفتاتي  •  صفحة "</string>
@@ -333,17 +324,17 @@
   <string name="s173">"كل الشيفتات في الدورة"</string>
   <string name="s174">"رغبات الأسبوع"</string>
   <string name="s175">"جدول الأسبوع"</string>
-  <string name="s176">"📱 صورة الستوري"</string>
+  <string name="s176">"صورة الستوري"</string>
   <string name="s177">"الرغبات"</string>
-  <string name="s178">"📤 مشاركة الصورة"</string>
+  <string name="s178">"مشاركة الصورة"</string>
   <string name="s179">"مشاركة الصورة"</string>
   <string name="s180">"مقدرتش أعمل الصورة: "</string>
-  <string name="s181">"💰 المستحقات المتوقعة للدورة"</string>
+  <string name="s181">"المستحقات المتوقعة للدورة"</string>
   <string name="s182">"لحد النهاردة "</string>
   <string name="s183">"▽ إجازات "</string>
   <string name="s184">": فاضل "</string>
   <string name="s185">" من "</string>
-  <string name="s186">"📋 نسخ الجدول"</string>
+  <string name="s186">"نسخ الجدول"</string>
   <string name="s187">"بينسخ على "</string>
   <string name="s188">" في الدورة اللي قدامك. الأيام اللي فيها شيفتات بتتبدل، والأيام الفاضية في المصدر مش بتتلمس، والأيام اللي عدّت في الروستر الفعلي كمان (عشان الحضور المسجل). حالة الحضور بتتصفّر."</string>
   <string name="s189">"١) الأسبوع من "</string>
@@ -354,11 +345,26 @@
   <string name="s194">"انسخ"</string>
   <string name="s195">"٢) الدورة اللي فاتت على الدورة دي (يوم بيوم)"</string>
   <string name="s196">"انسخ الدورة اللي فاتت"</string>
-  <string name="s197">"تنسخ شيفتات الدورة اللي فاتت على الدورة دي؟ تقدر تتراجع بعدها."</string>
+  <string name="copy_prev_title">"روستر الشهر ده من الشهر اللي فات"</string>
+  <string name="copy_prev_cancel">"إلغاء"</string>
+  <string name="copy_prev_from">"من روستر %1$s"</string>
+  <string name="sum_title">"ملخص الشهر من %1$s لـ %2$s"</string>
+  <string name="sum_leave">"إجازات: %1$s يوم"</string>
+  <string name="today_makeup">"عليك تعوّض %1$s في %2$s"</string>
+  <string name="sum_absent">"غياب: %1$s يوم"</string>
+  <string name="sum_btn">"ملخص الشهر"</string>
+  <string name="search_title">"دوّر في الروستر"</string>
+  <string name="search_hint">"اسم مستشفى، كود شيفت، أو ملاحظة"</string>
+  <string name="search_capped">"أول %1$s نتيجة. ضيّق البحث لو اليوم مش موجود."</string>
+  <string name="search_none">"مفيش حاجة بالاسم ده"</string>
+  <string name="copy_prev_pick">"اختار مستشفى الأول"</string>
+  <string name="copy_prev_none">"مفيش أيام مختارة"</string>
+  <string name="copy_prev_count">"هينزل %1$s"</string>
+  <string name="copy_prev_head">"ده اللي هينزل على الشهر ده، بنفس يوم الأسبوع. دوس على أي يوم تشيله قبل ما تحفظ."</string>
   <string name="s199">"الإحصائيات"</string>
   <string name="s200">"لسه مفيش شيفتات في الدورة دي"</string>
   <string name="s201">"الشيفتات اللي حضرتها كل أسبوع"</string>
-  <string name="s205">"تفاصيل الدورة"</string>
+  <string name="week_none">"مفيش شيفتات في الدورة دي"</string>
   <string name="s212">"سجل الحضور في الدورة"</string>
   <string name="s214">"قفل"</string>
   <string name="s213">"مقدرناش ننقل بياناتك للنظام الجديد. بياناتك القديمة لسه سليمة ومحدش لمس فيها. رجّع النسخة السابقة من التطبيق وابعت الخطأ ده:\n\n"</string>
@@ -366,7 +372,7 @@
   <string name="s216">"تبديل الوضع: شمس / قمر"</string>
   <string name="s217">"حضور اليوم: "</string>
   <string name="s230">"راحة"</string>
-  <string name="s231">"🔄 نمط متكرر"</string>
+  <string name="s231">"نمط متكرر"</string>
   <string name="s232">"حط دورة قصيرة (مثلاً داي، نايت، راحة، راحة) وهتتكرر على أيام الدورة اللي قدامك. دوسة على الخانة بتغيّر الشيفت، ودوسة طويلة بتغيّر المستشفى."</string>
   <string name="s233">"اليوم "</string>
   <string name="s234">" في النمط: "</string>
@@ -391,7 +397,8 @@
   <string name="s256">"م"</string>
   <string name="s257">"مقدرناش ننقل البيانات"</string>
   <string name="s280">"كل حاجة تحت إيدك"</string>
-  <string name="s281">"الجدول"</string>
+  <string name="s281">"الدورة والنسخ"</string>
+  <string name="tools_s2">"الرغبات والتبديل"</string>
   <string name="s282">"الفلوس والإجازات"</string>
   <string name="s283">"مشاركة"</string>
   <string name="s285">"٫"</string>
@@ -400,8 +407,6 @@
   <string name="ics_sub">"ابعت الشيفتات لتقويم تليفونك"</string>
   <string name="ics_share">"ضيف الروستر للتقويم"</string>
   <string name="ics_empty">"مفيش شيفتات تتبعت في الدورة دي والجاية"</string>
-  <string name="att_title">"الحضور"</string>
-  <string name="att_tap">"دوس عشان تسجّل النهاردة"</string>
   <string name="range_fmt">"%1$s ← %2$s"</string>
   <string name="smart_fill">"املأ الأيام الفاضية فقط"</string>
   <string name="smart_fill_none">"مفيش أيام فاضية قابلة للتعديل في الفترة دي"</string>
@@ -410,6 +415,7 @@
   <string name="sb_title">"الإعدادات"</string>
   <string name="sb_sub">"شيفتاتي · الإصدار %1$s · %2$s"</string>
   <string name="sb_back">"رجوع"</string>
+  <string name="adjust_hosp_cap">"الروستر بياخد ٤ مستشفيات، فمش هيدخل: %1$s"</string>
   <string name="sb_hosp_max">"الحد ٤ مستشفيات في الروستر الواحد. تقدر تعمل روستر تاني من فوق."</string>
   <string name="sb_no_hosp">"مفيش مستشفيات، اضغط إضافة"</string>
   <string name="sb_delete">"حذف المستشفى"</string>
@@ -447,6 +453,8 @@
   <string name="sb_unnamed_n">"مستشفى %1$s"</string>
   <string name="tc_today">"شيفتك النهاردة"</string>
   <string name="tc_off">"أجازة النهاردة"</string>
+  <string name="tc_clash">"شيفتين متداخلين في اليوم ده"</string>
+  <string name="next_day">"بينتهي تاني يوم"</string>
   <string name="unit_shift_1">"شيفت"</string>
   <string name="unit_shift_2">"شيفتين"</string>
   <string name="unit_shift_few">"شيفتات"</string>
@@ -463,7 +471,6 @@
   <string name="roster_combo_note">"%1$s وبعدها النايت"</string>
   <string name="roster_start_of">"ساعة بداية %1$s"</string>
   <string name="sb_exit">"اضغط تاني للخروج"</string>
-  <string name="pray_card_title">"مواقيت الصلاة"</string>
   <string name="pray_method_eg">"الطريقة المصرية"</string>
   <string name="pray_city_cairo">"القاهرة"</string>
   <string name="pray_updated">"محدّثة %1$s"</string>
@@ -496,6 +503,7 @@
   <string name="upd_new_title">"فيه تحديث جديد"</string>
   <string name="upd_new_line">"الإصدار %1$s جاهز على جيت هب"</string>
   <string name="upd_mb">"%1$s م.ب"</string>
+  <string name="mig_line">"الروستر اتنقل للتخزين الجديد: %1$s يوم، %2$s ملاحظة."</string>
   <string name="upd_never">"ولا مرة"</string>
   <string name="nap_card_title">"التشفت"</string>
   <string name="nap_none">"مقفول"</string>
@@ -512,7 +520,7 @@
   <string name="pat_label">"اقتراح النمط"</string>
   <string name="pat_preview">"معاينة وتطبيق"</string>
   <string name="pat_week_line">"آخر ٣ شهور: %1$s %2$s"</string>
-  <string name="stat_mom">"شهر لشهر"</string>
+  <string name="stat_mom">"مقارنة بالدورة اللي فاتت"</string>
   <string name="stat_rest">"الراحة والإجهاد"</string>
   <string name="stat_in_target">"محسوبة في المجدول"</string>
   <string name="stat_tight">"مشدود"</string>
@@ -525,7 +533,6 @@
     <string name="st_row_backup">النسخ الاحتياطي والخصوصية</string>
     <string name="st_backup_sub">بياناتك متخزنة على الموبايل</string>
     <string name="st_at_adhan">قبل الأذان وعنده</string>
-    <string name="st_rest">راحة</string>
   <string name="pat_week_span">"%1$s \u2013 %2$s"</string>
   <string name="pat_week_span_ar">"\u0645\u0646 %1$s \u0625\u0644\u0649 %2$s"</string>
   <string name="stat_targets">"الحضور مقابل الروستر"</string>
@@ -589,21 +596,15 @@
     <string name="chooser_delete_title">نمسح المستشفيات دي؟</string>
     <string name="chooser_delete_body">هيتمسح كل شيفت فيها، ومفيش رجوع.</string>
     <string name="chooser_moved">اتنقلوا لروستر تاني.</string>
-    <string name="track_assigned">أساسي</string>
-    <string name="track_special">خاص</string>
-    <string name="tools_s8">الفريق</string>
+    <string name="track_assigned">تكليف</string>
+    <string name="track_special">تعاقد</string>
     <string name="tools_s5">تصدير</string>
-    <string name="tools_team">روستر إشراف</string>
-    <string name="tools_team_sub">جدول فريقك وتوزيع الشيفتات</string>
-    <string name="tools_ten">أدوات زيادة</string>
-    <string name="tools_ten_sub">تسليم، أوراق، تليفونات، ومراجعة الشهر</string>
   <string name="stat_of">"%1$s من %2$s"</string>
   <string name="roster_hosp_1">"مستشفى واحد"</string>
   <string name="roster_hosp_2">"مستشفين"</string>
   <string name="roster_hosp_few">"%1$s مستشفيات"</string>
   <string name="roster_hosp_many">"%1$s مستشفى"</string>
   <string name="sb_hospitals">"المستشفيات"</string>
-  <string name="sb_add">"إضافة"</string>
   <string name="sb_palette">"لون المستشفى المحدد في الروستر"</string>
   <string name="tools_sec_app">"التطبيق"</string>
   <string name="tools_sec_backup">"النسخ والمظهر"</string>
@@ -614,8 +615,86 @@
   <string name="earn_line">"%1$s — تعاقد: %2$s × %3$s = %4$s%5$s"</string>
   <string name="earn_none_paid">"مفيش مستشفى على أجر بالشيفت، فمفيش مبلغ يتقدر."</string>
   <string name="earn_gov_out">"%1$s: تكليف، مرتب شهري، مش داخل في الحساب."</string>
-  <string name="earn_rule">"الحساب: شيفتات كل مستشفى تعاقد × سعر شيفته."</string>
-  <string name="htype_row">"طريقة الأجر"</string>
+  <string name="earn_rule">"الحساب: شيفتات كل مستشفى تعاقد × سعر شيفته. الإجازة والغياب مش بيضيفوا حاجة، والمستشفيات اللي بمرتب شهري برّه الحساب، والرقم قبل أي خصم."</string>
+  <string name="earn_scope">"شيفتات التعاقد بس، وقبل أي خصم. الإجازة والغياب مش بيضيفوا حاجة."</string>
+    <string name="htype_salary_note">"مرتّبه شهري، فمفيش سعر شيفت ليه ومش داخل في التقدير."</string>
+<string name="htype_row">"طريقة الأجر"</string>
   <string name="htype_gov">"تكليف (مرتب شهري)"</string>
   <string name="htype_priv">"تعاقد (سعر شيفت)"</string>
+    <string name="s287">قاعدة بيانات الروستر اتضررت ومقدرناش نقراها. الملف الأصلي اتحفظ زي ما هو في:</string>
+    <string name="s288">افتح النسخ الاحتياطي</string>
+    <string name="s289">تمام</string>
+    <string name="s290">الملف اتقفل مكانه ومقدرناش ننقله. التطبيق فتح على روستر فاضي.</string>
+    <string name="s291">ضبطت القيم دي من الملف لأنها كانت برة المدى المسموح:</string>
+    <string name="s292">رستر المستشفى %s</string>
+    <string name="s293">مستشفى التراكل %s</string>
+    <string name="s294">وحدة المستشفى %s</string>
+    <string name="s295">آخر مستشفى فتحته</string>
+    <string name="s296">%s، بقى %s</string>
+    <string name="s298">يوم واحد</string>
+    <string name="s299"> و</string>
+  <string name="no_hosp_title">مفيش مستشفى لسه</string>
+  <string name="no_hosp_sub">ضيف مستشفيك ونظام شيفتاته، وكل حاجة هتتحسب ليه لوحده.</string>
+  <string name="no_hosp_add">ضيف مستشفى</string>
+  <string name="start_headline">شغلك وشيفتاتك في مكان واحد.</string>
+  <string name="start_sub">سجّل شيفتاتك في مستشفياتك، وخلي جدولك وهدفك الشهري قدامك.</string>
+  <string name="start_places">أماكن العمل</string>
+  <string name="start_first">المستشفى الأول</string>
+  <string name="start_first_sub">أضف بيانات مكان عملك</string>
+  <string name="start_add_later">تقدر تضيف مستشفى تاني في أي وقت.</string>
+  <string name="start_foot">ابدأ بمستشفى واحد وكمّل الباقي بعدين.</string>
+  <string name="start_cta">إضافة أول مستشفى</string>
+  <string name="start_unit">الشيفت عندك كام ساعة؟</string>
+  <string name="start_colour">لونها</string>
+  <string name="start_target">المستهدف في الشهر، بالشيفتات</string>
+  <string name="steps_eyebrow">خطوتك الأولى</string>
+  <string name="steps_headline">شغلك جاهز في تلات خطوات.</string>
+  <string name="steps_sub">تلات حاجات صغيرة وتدخل على طول.</string>
+  <string name="steps_one">ضيف مستشفاك</string>
+  <string name="steps_one_sub">اسمه ولونه</string>
+  <string name="steps_two">حدّد الشيفت</string>
+  <string name="steps_two_sub">الشيفت كام ساعة</string>
+  <string name="steps_three">خطّط شهرك</string>
+  <string name="steps_three_sub">الهدف والجدول</string>
+  <string name="steps_cta">ابدأ الإعداد</string>
+  <string name="steps_foot">بياناتك محفوظة على جهازك.</string>
+  <string name="name_needed">"اكتب اسم المستشفى الأول"</string>
+  <string name="name_taken">"فيه مستشفى تاني في الروستر ده بنفس الاسم"</string>
+  <string name="day_bad">"اكتب يوم من ١ لـ ٢٨"</string>
+  <string name="len_bad">"اكتب عدد الشيفتات، من ١ لـ ٦"</string>
+  <string name="days_bad">"اكتب عدد أيام، من ٠ لـ ٣٦٥"</string>
+  <string name="hour_bad">"اكتب الساعة من ٠ لـ ٢٣"</string>
+  <string name="note_long">"الملاحظة طويلة أوي — ٢٠٠٠ حرف على الأكثر"</string>
+  <string name="adjust_hospital">"اسم مستشفى %1$s"</string>
+  <string name="adjust_name">"فيه مستشفى تاني بنفس الاسم، فبقى بيظهر برقمه"</string>
+  <string name="adjust_note">"ملاحظة أطول من ٢٠٠٠ حرف اتشالت"</string>
+  <string name="adjust_unit_default">"مش موجود في الملف، فبيتحسب ١٢ ساعة"</string>
+  <string name="setup_step_of">"خطوة %1$s من %2$s"</string>
+  <string name="setup_back">"رجوع"</string>
+  <string name="setup_next">"التالي"</string>
+  <string name="setup_save">"احفظ وابدأ"</string>
+  <string name="setup_hosp_title">"مستشفاك"</string>
+  <string name="setup_hosp_sub">"اسمه ولونه، والشيفت كام ساعة فيه، والتارجت اللي مستهدفه الشهر ده."</string>
+  <string name="setup_name_ar">"الاسم بالعربي"</string>
+  <string name="setup_name_en">"الاسم بالإنجليزي (اختياري)"</string>
+  <string name="setup_roster_title">"روسترك"</string>
+  <string name="setup_roster_sub">"دوس على الأيام اللي شغلت فيها وحدّد كل شيفت. ده نفس التقويم اللي هتشتغل عليه من دلوقتي."</string>
+  <string name="setup_restore">"استرجع نسخة احتياطية"</string>
+  <string name="setup_add_hosp">"ضيف مستشفى تاني"</string>
+  <string name="setup_month_mix">"عندك الشهر ده %1$s شغل و %2$s Off"</string>
+  <string name="setup_predict">"لو كملت كده هتوصل %1$s من %2$s"</string>
+  <string name="setup_test_alert">"جرّب تنبيه دلوقتي"</string>
+  <string name="setup_alert_sent">"التنبيه اتبعت"</string>
+  <string name="setup_alert_refused">"التنبيهات مقفولة من إعدادات الموبايل"</string>
+  <string name="setup_test_title">"تنبيه تجريبي"</string>
+  <string name="setup_test_body">"ده شكل تنبيه الشيفت. تقدر تظبطه من الإعدادات."</string>
+  <string name="cal_copy_prev">"انسخ روستر الشهر اللي فات"</string>
+  <string name="cal_no_prev">"مفيش روستر الشهر اللي فات"</string>
+  <string name="setup_settings_title">"التنبيهات"</string>
+  <string name="setup_settings_sub">"شغّل اللي عايز البرنامج يقولك عليه. أي حاجة تقدر تغيّرها بعدين من الإعدادات."</string>
+  <string name="setup_prayers">"مواقيت الصلاة"</string>
+  <string name="setup_shift_alerts">"تنبيهات الشيفتات"</string>
+  <string name="setup_before_shift">"تنبيه قبل الشيفت"</string>
+  <string name="cov_empty">"لسه مفيش شيفتات في الروستر"</string>
+  <string name="num_only">"أرقام بس: المسافة والحروف مش بتتحسب"</string>
 </resources>

@@ -19,7 +19,8 @@ public class BackupPrayerKeysTest {
             assertEquals("prayer " + i + " on", 'b', BackupKeys.type("prayOn" + i));
             assertEquals("prayer " + i + " pre", 'b', BackupKeys.type("prayPre" + i));
         }
-        assertEquals("the city the times are for", 's', BackupKeys.type("prayCity"));
+        // no city key: nothing in the app writes one, so a backup must not carry a value nothing reads
+        assertEquals("a city key is not part of a backup", 0, BackupKeys.type("prayCity"));
         assertTrue("and none of them is refused", BackupKeys.allowed("prayOn") && BackupKeys.allowed("prayPre3"));
     }
 

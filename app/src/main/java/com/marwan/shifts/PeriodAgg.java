@@ -32,6 +32,11 @@ final class PeriodAgg {
      */
     final double[] hu = new double[DataLayer.MAX_IDS], huPast = new double[DataLayer.MAX_IDS];
     /**
+     * Leave he has to make up, in that hospital's units: a leave day marked «تتخصم من التارجت» comes off what the
+     * target expects, while the day itself still sits in the roster. It is never attendance.
+     */
+    final double[] huDeducted = new double[DataLayer.MAX_IDS];
+    /**
      * How much of the period's calendar has gone, 0 to 1: the days up to and including today over all its days.
      * It lives here so the ring on Today and the stats tab cannot disagree about it.
      */
@@ -54,9 +59,11 @@ final class PeriodAgg {
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) {
         PeriodAgg g = new PeriodAgg();
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        Calendar c = (Calendar) ps.clone();
+        // noon: a DST night must not repeat or skip a day. The bound is the day, not the instant the period ends,
+        // or the last day of the period falls outside the loop
+        Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe), todayNoon = DataLayer.dayCursor(td);
         int di = 0, days = 0, daysPast = 0;
-        while (!c.after(pe)) {
+        while (!c.after(last)) {
             String k = MainActivity.key(c);
             int wk = Math.min(6, (di + lead) / 7);
             g.weeks = Math.max(g.weeks, wk + 1);
@@ -66,7 +73,7 @@ final class PeriodAgg {
                 // stats card said 29 for the same month. Leave on an off day still counts as leave below.
                 if (ShiftStore.off(s[0]) && !ShiftStore.isLeave(st)) continue;
                 int h = MainActivity.KIND_HOURS[s[0]];
-                boolean past = !c.after(td);
+                boolean past = !c.after(todayNoon);
                 if (ShiftStore.isLeave(st)) {
                     int lh = a.leaveHours(s[0], s[1]);
                     double lu = DataLayer.unitsOf(lh, a.unitOf(s[1]));
@@ -74,6 +81,8 @@ final class PeriodAgg {
                     // a shift taken as leave still counts toward that hospital, which is the only target left;
                     // a plain leave day belongs to no hospital, so it adds to the period only
                     if (!ShiftStore.off(s[0])) { g.hh[s[1]] += lh; g.hc[s[1]]++; g.hu[s[1]] += lu; }
+                    // a leave he has to make up lowers what the target expects; one he does not leaves it alone
+                    if (!ShiftStore.off(s[0]) && ShiftStore.leaveDeducted(s)) g.huDeducted[s[1]] += lu;
                     if (past) g.pastCnt++;
                     // the attendance log counts a shift taken as leave too: it was skipped here, so the log said
                     // no leave while the line above it said two
@@ -100,7 +109,7 @@ final class PeriodAgg {
                 }
             }
             days++;
-            if (!c.after(td)) daysPast++;
+            if (!c.after(todayNoon)) daysPast++;
             c.add(Calendar.DAY_OF_MONTH, 1); di++;
         }
         g.elapsed = days == 0 ? 0 : (double) daysPast / days;

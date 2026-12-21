@@ -31,6 +31,14 @@ android {
         buildConfigField 'String', 'UPDATE_REPO', '"Marwanmissor/shiftaty"'
     }
     buildFeatures { buildConfig true }
+    // Two builds of the same code that install side by side on one phone, each with its own id, its own data and
+    // its own name on the launcher. Same key, same versionName: they are separate packages, so neither can see or
+    // replace the other.
+    flavorDimensions 'edition'
+    productFlavors {
+        full { dimension 'edition' }
+        trial { dimension 'edition'; applicationIdSuffix '.trial' }
+    }
     signingConfigs {
         release {
             if (ksReady) {

@@ -1,0 +1,77 @@
+package com.marwan.shifts;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.Calendar;
+import java.util.List;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * The answers belong to a shift that has begun. Before its start the block shows the time and the hospital and
+ * nothing to tap; after it ends they stay a while, so a late mark is still possible.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
+public class TodayChipsTest {
+
+    private MainActivity a;
+    private TodayScreen t;
+
+    @Before public void fresh() {
+        RosterDb.reset();
+        a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.sp.edit().clear().putString("hids", "0").putString("h0", "النور").putInt("htu_0", 12).commit();
+        a.hidsC = null;
+        t = new TodayScreen(a);
+    }
+
+    private int[] paint(Calendar day, int kind) {
+        String k = a.key(day);
+        List<int[]> l = a.shiftsOn(k);
+        a.putShift(k, l, kind, 0);
+        a.saveShifts(k, l);
+        for (int[] x : a.shiftsOn(k)) if (x[0] == kind) return x;
+        return null;
+    }
+
+    @Test public void aShiftThatHasNotStartedHasNothingToAnswer() {
+        Calendar tm = (Calendar) a.today().clone();
+        tm.add(Calendar.DAY_OF_MONTH, 1);
+        assertFalse("tomorrow's shift is not open to answers", t.open(paint(tm, 1), tm));
+    }
+
+    @Test public void aShiftThatHasStartedIsOpenToAnswers() {
+        int[] s = paint(a.today(), 0);   // a day shift, 08:00 to 20:00
+        assertTrue("a shift that began this morning is open", t.open(s, a.today()));
+    }
+
+    @Test public void theCaptionAndTheChipsAgree() {
+        // a day shift that has started: the caption says when it ends, and the answers are there
+        int[] today = paint(a.today(), 0);
+        assertTrue("started: answers open", t.open(today, a.today()));
+        String cap = t.countdown(today, a.today());
+        assertTrue("started: the caption talks about the end, not a start: " + cap,
+                cap.startsWith(Loc.s(R.string.tod_ends_in)));
+        // tomorrow's: the caption says when it starts, and there is nothing to tap
+        Calendar tm = (Calendar) a.today().clone();
+        tm.add(Calendar.DAY_OF_MONTH, 1);
+        int[] nx = paint(tm, 1);
+        assertFalse("not started: nothing to tap", t.open(nx, tm));
+        String nc = t.countdown(nx, tm);
+        assertTrue("not started: the caption talks about the start: " + nc,
+                nc.startsWith(Loc.s(R.string.tod_starts_in)));
+    }
+
+    @Test public void aShiftLongPastIsClosedAgain() {
+        Calendar y = (Calendar) a.today().clone();
+        y.add(Calendar.DAY_OF_MONTH, -1);
+        assertFalse("a day shift yesterday is long past its window", t.open(paint(y, 0), y));
+    }
+}
