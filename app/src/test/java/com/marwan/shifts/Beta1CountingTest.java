@@ -194,7 +194,8 @@ public class Beta1CountingTest {
         assertEquals("١٧ من ١٧، مظبوط على التارجت", DataLayer.wishLine(wished(17, t17)));
         assertEquals("١٨ من ١٧، زيادة شيفت", DataLayer.wishLine(wished(18, t17)));
         assertEquals("٢١ من ١٧، زيادة ٤", DataLayer.wishLine(wished(21, t17)));
-        assertEquals("٦ من ٤٫٥، زيادة ١٫٥", DataLayer.wishLine(wished(6, TargetCount.of(9, 2))));
+        // a decimal figure is isolated as one left-to-right run so it cannot be reordered inside the Arabic line
+        assertEquals("٦ من \u2066٤٫٥\u2069، زيادة \u2066١٫٥\u2069", DataLayer.wishLine(wished(6, TargetCount.of(9, 2))));
         assertEquals("٩ شيفتات، مفيش تارجت متحدد", DataLayer.wishLine(wished(9, TargetCount.NONE)));
         assertEquals("a count past ten takes the singular, never a dual", "٦ من ١٧، ناقصك ١١ شيفت",
                 DataLayer.wishLine(wished(6, t17)));
