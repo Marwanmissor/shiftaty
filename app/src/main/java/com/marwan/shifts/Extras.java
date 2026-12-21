@@ -691,6 +691,9 @@ class Extras {
         sc.addView(rows);
         for (int i = 0; i < UiKit.PICK.length; i++) {
             final int fi = UiKit.PICK[i];
+            // only the looks the theme model can apply: the ten leftovers from the twenty-theme plan have no family,
+            // so tapping one discarded the look and quietly set his family to follow the system
+            if (Selection.familyOf(fi) < 0) continue;
             int[] t = UiKit.previewOf(fi);
             LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBackground(a.box(t[0], i == cur ? t[1] : MainActivity.al(0x55, t[1]), 14)); row.setPadding(a.dp(12), a.dp(10), a.dp(12), a.dp(10));
