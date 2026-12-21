@@ -154,29 +154,27 @@ abstract class DialogLayer extends ExportLayer {
         hd.addView(close);
         box.addView(hd, new LinearLayout.LayoutParams(-1, -2));
 
-        // the hospitals, as the full sheet's chips, in a row that scrolls inside the sheet: four hospitals cannot
-        // share the width without one of them running off the screen, and a chip cut at the sheet's own edge shows
-        // there is more without hiding the one he picked
+        // the hospitals exactly as the full day sheet draws them: two to a row, the type shrunk until the name fits,
+        // so three or four are all on screen, none cut and none hidden behind a swipe
         List<Integer> hs = hospitals();
         if (!hs.isEmpty()) {
-            android.widget.HorizontalScrollView sc = new android.widget.HorizontalScrollView(this);
-            sc.setHorizontalScrollBarEnabled(false);
-            LinearLayout hr = new LinearLayout(this);
-            hr.setPadding(0, dp(10), 0, 0);
-            final TextView[] chosen = new TextView[1];
-            for (int i = 0; i < hs.size(); i++) {
-                final int fi = hs.get(i);
-                TextView p = sheetChip("\u25cf " + hospName(fi), parentOf(state[1]) == fi, hospColor(fi));
-                p.setTextSize(T_MICRO);
-                p.setOnClickListener(v -> { state[1] = fi; buildQuick(box, d, k, dlg, state); });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-                lp.setMargins(dp(4), 0, dp(4), 0);
-                hr.addView(p, lp);
-                if (parentOf(state[1]) == fi) chosen[0] = p;
+            int half = (getResources().getDisplayMetrics().widthPixels - dp(36)) / 2 - dp(20);
+            for (int g = 0; g < hs.size(); g += 2) {
+                LinearLayout hr = new LinearLayout(this);
+                hr.setPadding(0, dp(10), 0, 0);
+                for (int q = g; q < g + 2; q++) {
+                    if (q >= hs.size()) { hr.addView(new View(this), weight()); continue; }
+                    final int fi = hs.get(q);
+                    TextView p = sheetChip("\u25cf " + hospName(fi), parentOf(state[1]) == fi, hospColor(fi));
+                    p.setEllipsize(null);
+                    p.setTextSize(Math.min(T_MICRO, fitSize(p.getText().toString(), half)));
+                    p.setOnClickListener(v -> { state[1] = fi; buildQuick(box, d, k, dlg, state); });
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+                    lp.setMargins(dp(4), 0, dp(4), 0);
+                    hr.addView(p, lp);
+                }
+                box.addView(hr);
             }
-            sc.addView(hr, new android.widget.FrameLayout.LayoutParams(-2, -2));
-            box.addView(sc, new LinearLayout.LayoutParams(-1, -2));
-            sc.post(() -> { if (chosen[0] != null) sc.smoothScrollTo(Math.max(0, chosen[0].getLeft() - dp(8)), 0); });
         }
 
         // the eight codes as large buttons in their own colours: one tap chooses, the second tap on it clears
@@ -511,6 +509,9 @@ abstract class DialogLayer extends ExportLayer {
                 tt = tv("● " + (off(s0[0]) ? KIND_NAME[s0[0]] : KIND_NAME[s0[0]] + " (" + ar(KIND_HOURS[s0[0]]) + Loc.s(R.string.s30) + hospName(s0[1])), si == 0 ? T_SMALL : 14, scText(s0), true);
             }
             tt.setMaxLines(1);
+            // item 7: the shift itself is the way into the status sheet
+            final int fsi = si;
+            tt.setOnClickListener(v -> { dlg.dismiss(); statusSheet(d, k, fsi); });
             tr.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
             TextView del = tv(Loc.s(R.string.s31), si == 0 ? T_MICRO : 13, 0xFFFF5470, true);
             del.setPadding(dp(10), dp(8), dp(4), dp(8));
@@ -706,6 +707,78 @@ abstract class DialogLayer extends ExportLayer {
             box.addView(kr);
         }
     }
+    /**
+     * Item 7: the status sheet. One shift, and the states this app counts as large one-tap pills: مبكر، متأخر، خصم،
+     * إجازة، غياب. A pill writes the state the moment it is tapped, so nothing is a form and nothing is asked for.
+     * The note is asked for only while خصم is on, because that is the only state this app keeps a reason for.
+     */
+    void statusSheet(final Calendar d, final String k, final int si) {
+        final LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        buildStatus(box, d, k, si, dlg);
+        dlg.show();
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
+    }
+
+    void buildStatus(final LinearLayout box, final Calendar d, final String k, final int si, final AlertDialog dlg) {
+        box.removeAllViews();
+        List<int[]> l = shiftsOn(k);
+        if (si < 0 || si >= l.size()) { dlg.dismiss(); return; }
+        int[] s0 = l.get(si);
+        final int cur = s0.length > 2 ? s0[2] : 0;
+        int dow = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        TextView title = tv(off(s0[0]) ? KIND_NAME[s0[0]] : KIND_NAME[s0[0]] + " · " + hospName(s0[1]), T_BODY, sk().txt, true);
+        box.addView(title);
+        TextView sub = tv(DAYS[dow] + " " + ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[d.get(Calendar.MONTH)], T_MICRO, sk().muted, false);
+        sub.setPadding(0, dp(2), 0, dp(10));
+        box.addView(sub);
+        // the five states this app counts, in its own colours, one tap each: a second tap takes the state off
+        for (int g = 0; g < 2; g++) {
+            LinearLayout row = new LinearLayout(this);
+            for (int q = g * 3; q < g * 3 + 3; q++) {
+                if (q >= ShiftStore.ST_BIT.length) { row.addView(new View(this), weight()); continue; }
+                final int fi = q, bit = ShiftStore.ST_BIT[q];
+                TextView p = pill(ST_NAME[q], ST_COL[q], ShiftStore.has(cur, bit));
+                p.setPadding(dp(4), dp(10), dp(4), dp(10));
+                p.setMinimumHeight(dp(52));
+                p.setGravity(Gravity.CENTER);
+                p.setOnClickListener(v -> {
+                    List<int[]> ll = shiftsOn(k);
+                    if (si >= ll.size()) { dlg.dismiss(); return; }
+                    int[] x = ll.get(si);
+                    int now = x.length > 2 ? x[2] : 0;
+                    int next = ShiftStore.toggle(now, bit);
+                    ll.set(si, ShiftStore.withLeaveFlag(new int[]{x[0], x[1], next, x.length > 3 ? x[3] : -1},
+                            ShiftStore.leaveFlagOf(x)));
+                    saveShifts(k, ll);
+                    render();
+                    buildStatus(box, d, k, si, dlg);
+                });
+                row.addView(p, weight());
+            }
+            box.addView(row);
+        }
+        // the reason, and only for خصم: this app keeps a note, not a separate amount, and nothing else is asked
+        if (ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) {
+            TextView nl = tv(Loc.s(R.string.s42), T_MICRO, sk().muted, true);
+            nl.setPadding(0, dp(14), 0, dp(6));
+            box.addView(nl);
+            final EditText e = field(note(k, s0), false);
+            box.addView(e, gap());
+            TextView save = tv(Loc.s(R.string.s27), 16, btnInk(sk().acc), true);
+            save.setGravity(Gravity.CENTER); save.setBackground(btn(sk().acc)); save.setPadding(dp(8), dp(12), dp(8), dp(12));
+            save.setOnClickListener(v -> {
+                String t = e.getText().toString().trim();
+                if (t.length() > NOTE_MAX) { refuse(e, Loc.s(R.string.note_long)); return; }
+                List<int[]> ll = shiftsOn(k);
+                if (si < ll.size()) setNote(k, ll.get(si), t);
+                dlg.dismiss();
+                render();
+            });
+            box.addView(save);
+        }
+    }
+
     /** A note is a line or two about a shift; this is far past that and still small enough to keep in a day entry. */
     static final int NOTE_MAX = 2000;
 
