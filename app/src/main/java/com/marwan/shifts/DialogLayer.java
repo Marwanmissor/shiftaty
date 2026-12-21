@@ -388,7 +388,7 @@ abstract class DialogLayer extends ExportLayer {
                 DataLayer.numLoc(Math.round(t.value())),
                 DataLayer.numLoc(Math.max(0, Math.round(t.value() - units))),
                 DataLayer.shiftsCount(units));
-        TextView lv = tv(line, 12, flag == ShiftStore.LEAVE_COUNTED ? sk().muted : 0xFFFF8A3D, false);
+        TextView lv = tv(line, 12, flag == ShiftStore.LEAVE_COUNTED ? sk().muted : UiKit.readable(0xFFFF8A3D, sk().card, sk().txt, 4.5), false);
         lv.setPadding(dp(4), dp(6), dp(4), dp(2));
         Loc.direction(lv);
         box.addView(lv);
@@ -419,7 +419,7 @@ abstract class DialogLayer extends ExportLayer {
         // the row itself must span the sheet, or the weighted date is squeezed to the close's leftovers
         box.addView(hd, new LinearLayout.LayoutParams(-1, -2));
         if (clashOn(k)) {
-            TextView cw = tv(Loc.warn(Loc.s(R.string.clash)), 13, 0xFFFF5470, true);
+            TextView cw = tv(Loc.warn(Loc.s(R.string.clash)), 13, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), true);
             cw.setPadding(0, dp(6), 0, dp(2));
             Loc.direction(cw);
             box.addView(cw);
@@ -514,7 +514,7 @@ abstract class DialogLayer extends ExportLayer {
             final int fsi = si;
             tt.setOnClickListener(v -> { dlg.dismiss(); statusSheet(d, k, fsi); });
             tr.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView del = tv(Loc.s(R.string.s31), si == 0 ? T_MICRO : 13, 0xFFFF5470, true);
+            TextView del = tv(Loc.s(R.string.s31), si == 0 ? T_MICRO : 13, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), true);
             del.setPadding(dp(10), dp(8), dp(4), dp(8));
             del.setOnClickListener(v -> {
                 undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
@@ -550,7 +550,7 @@ abstract class DialogLayer extends ExportLayer {
             if (ShiftStore.isLeave(cur)) leaveChoice(box, d, k, dlg, l, fi, s0);
             if (ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) {
                 String nt1 = note(k, s0);
-                TextView nv = tv(Loc.s(R.string.s32) + (nt1.length() > 0 ? nt1 : Loc.s(R.string.s33)), 12, 0xFFFF5470, false);
+                TextView nv = tv(Loc.s(R.string.s32) + (nt1.length() > 0 ? nt1 : Loc.s(R.string.s33)), 12, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), false);
                 box.addView(nv);
             }
             // the nap card: what the shift carries, the way the sheet draws it
@@ -787,7 +787,7 @@ abstract class DialogLayer extends ExportLayer {
     void noteDialog(final Calendar d, final String k, final int[] s) {
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
-        box.addView(tv(Loc.s(R.string.s42), 19, 0xFFFF5470, true));
+        box.addView(tv(Loc.s(R.string.s42), 19, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), true));
         final EditText e = field(note(k, s), false);
         box.addView(e, gap());
         TextView save = tv(Loc.s(R.string.s27), 17, btnInk(0xFFFF5470), true);

@@ -237,7 +237,7 @@ class InsightsScreen extends Screen {
             lc.addView(lr);
         }
         for (int q = 0; q < g.ded.size() && q < 6; q++) {
-            TextView dn = a.tv("✕ " + g.ded.get(q), 12, 0xFFFF5470, false);
+            TextView dn = a.tv("✕ " + g.ded.get(q), 12, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), false);
             dn.setPadding(0, dp(6), 0, 0);
             lc.addView(dn);
         }
