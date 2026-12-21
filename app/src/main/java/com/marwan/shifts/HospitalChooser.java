@@ -32,7 +32,7 @@ final class HospitalChooser {
     /** Hospitals of one roster; a track is never a place of its own, so it is not listed. */
     static List<Integer> hospitalsOf(DataLayer a, int roster) {
         List<Integer> r = new ArrayList<>();
-        for (int h : a.allHids()) if (!a.isTrack(h) && a.rosterOf(h) == roster) r.add(h);
+        for (int h : a.allHids()) if (!a.isTrack(h) && a.inRoster(h, roster)) r.add(h);
         return r;
     }
 
@@ -111,8 +111,8 @@ final class HospitalChooser {
         int inGroup = 0;
         for (int h : extras) {
             if (inGroup == DataLayer.MAX_PER_ROSTER) { next++; inGroup = 0; }
-            e.putInt("hr" + h, next);
-            for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) e.putInt("hr" + t, next);
+            moveOne(a, e, h, roster, next);
+            for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) moveOne(a, e, t, roster, next);
             inGroup++;
         }
         e.apply();
@@ -120,6 +120,14 @@ final class HospitalChooser {
         a.hidsC = null;
         a.render();
         Toast.makeText(a, Loc.s(R.string.chooser_moved), Toast.LENGTH_SHORT).show();
+    }
+
+    /** One record leaves this roster and joins the new one; every other roster it was in is left alone. */
+    static void moveOne(DataLayer a, SharedPreferences.Editor e, int h, int from, int to) {
+        List<Integer> rs = new ArrayList<>(a.rostersOf(h));
+        rs.remove(Integer.valueOf(from));
+        if (!rs.contains(to)) rs.add(to);
+        DataLayer.setRosters(e, h, rs);
     }
 
     static void confirmDelete(final MainActivity a, final int roster, final Set<Integer> keep, final int[] counts) {

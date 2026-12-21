@@ -17,6 +17,7 @@ import android.widget.EditText;
 import android.content.SharedPreferences;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Arrays;
 
 /**
  * Hosts the four screens (اليوم / التقويم / إحصائيات / أدوات), the floating glass tab bar and the aurora
@@ -928,8 +929,10 @@ public class MainActivity extends DialogLayer {
         all.add(nid);
         SharedPreferences.Editor e = sp.edit();
         putHids(e, all);
-        e.putString("h" + nid, "").putString("he" + nid, "").putInt("hr" + nid, activeRoster())
-                .putInt("hc" + nid, PALETTE[nid % PALETTE.length]).apply();
+        e.putString("h" + nid, "").putString("he" + nid, "")
+                .putInt("hc" + nid, PALETTE[nid % PALETTE.length]);
+        DataLayer.setRosters(e, nid, Arrays.asList(activeRoster()));
+        e.apply();
         hidsC = null;
         return nid;
     }
@@ -1044,7 +1047,7 @@ public class MainActivity extends DialogLayer {
         for (final int r : rosters()) {
             // the count is hospitals, not records: one hospital with two tracks read «٢ مستشفى»
             int n = 0;
-            for (int h : allHids()) if (!isTrack(h) && rosterOf(h) == r) n++;
+            for (int h : allHids()) if (!isTrack(h) && inRoster(h, r)) n++;
             TextView row = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + hospitalsWord(n),
                     15, r == cur ? sk().acc : sk().txt, r == cur);
             row.setPadding(dp(4), dp(12), dp(4), dp(12));
@@ -1068,20 +1071,124 @@ public class MainActivity extends DialogLayer {
         dlg.show();
     }
 
-    /** A new roster starts with one empty hospital of its own and opens in Settings, so it is never empty. */
+    /**
+     * A new roster selects from the hospitals already on the phone (item 9). He ticks the ones he wants, each comes
+     * with its days, its unit and its target because the record itself does not move, and then he is asked whether
+     * they leave the roster they were in. A hospital defined once stays one hospital: nothing is copied, so a day
+     * painted in either roster is the same day.
+     */
     void newRoster() {
-        int nid = freeHid();
-        if (nid < 0) { android.widget.Toast.makeText(this, Loc.s(R.string.sb_hosp_records), android.widget.Toast.LENGTH_LONG).show(); return; }
+        final List<Integer> existing = new ArrayList<>();
+        for (int h : allHids()) if (!isTrack(h)) existing.add(h);
+        if (existing.isEmpty()) { makeRoster(new ArrayList<Integer>()); return; }
+        LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(R.string.roster_new), 17, sk().txt, true));
+        TextView sub = tv(Loc.s(R.string.roster_new_sub), 13, sk().muted, false);
+        sub.setPadding(0, dp(4), 0, dp(8));
+        box.addView(sub);
+        final int[] counts = db().shiftCounts();
+        final List<Integer> tick = new ArrayList<>();
+        for (final int h : existing) {
+            // the tick is the marker this app already uses for a choice, drawn as text: a CheckBox's own box came out
+            // blank in the render, and a row he cannot see is a row he cannot tick
+            final TextView row = tv("", 15, sk().txt, false);
+            row.setPadding(dp(4), dp(12), dp(4), dp(12));
+            final Runnable paint = () -> {
+                boolean on = tick.contains(Integer.valueOf(h));
+                TargetCount t = target(h);
+                StringBuilder line = new StringBuilder((on ? "\u25CF " : "\u25CB ") + hospName(h));
+                if (counts[h] > 0) line.append("  \u00B7  ").append(DataLayer.shiftsCount(counts[h]));
+                if (!TargetCount.NONE.equals(t)) line.append("  \u00B7  ").append(Loc.f(R.string.roster_target, targetText(t)));
+                row.setText(line.toString());
+                row.setTextColor(on ? sk().acc : sk().txt);
+            };
+            row.setOnClickListener(v -> {
+                if (tick.contains(Integer.valueOf(h))) tick.remove(Integer.valueOf(h));
+                else if (tick.size() >= DataLayer.MAX_PER_ROSTER)
+                    android.widget.Toast.makeText(this, Loc.s(R.string.roster_four), android.widget.Toast.LENGTH_SHORT).show();
+                else tick.add(Integer.valueOf(h));
+                paint.run();
+            });
+            paint.run();
+            box.addView(row);
+        }
+        TextView ok = tv(Loc.s(R.string.s23), 16, btnInk(sk().acc), true);
+        ok.setGravity(Gravity.CENTER); ok.setBackground(btn(sk().acc)); ok.setPadding(dp(8), dp(12), dp(8), dp(12));
+        ok.setOnClickListener(v -> { dlg.dismiss(); makeRoster(new ArrayList<>(tick)); });
+        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, -2); ol.topMargin = dp(12);
+        box.addView(ok, ol);
+        TextView empty = tv(Loc.s(R.string.roster_new_none), 15, sk().muted, false);
+        empty.setPadding(dp(4), dp(12), dp(4), dp(12));
+        empty.setOnClickListener(v -> { dlg.dismiss(); makeRoster(new ArrayList<Integer>()); });
+        box.addView(empty);
+        dlg.setCancelable(true);
+        dlg.show();
+    }
+
+    /** Creates the roster and puts the ticked hospitals in it; an empty pick still gets one blank hospital. */
+    void makeRoster(List<Integer> pick) {
         List<Integer> rs = rosters();
-        int r = rs.get(rs.size() - 1) + 1;
-        List<Integer> all = new ArrayList<>(allHids());
-        all.add(nid);
+        final int r = rs.get(rs.size() - 1) + 1;
         SharedPreferences.Editor e = sp.edit();
-        putHids(e, all);
-        e.putString("h" + nid, "").putString("he" + nid, "").putInt("hr" + nid, r)
-                .putInt("hc" + nid, PALETTE[nid % PALETTE.length]).putInt("roster", r).apply();
+        final List<Integer> from = new ArrayList<>();
+        if (pick.isEmpty()) {
+            int nid = freeHid();
+            if (nid < 0) { android.widget.Toast.makeText(this, Loc.s(R.string.sb_hosp_records), android.widget.Toast.LENGTH_LONG).show(); return; }
+            List<Integer> all = new ArrayList<>(allHids());
+            all.add(nid);
+            putHids(e, all);
+            e.putString("h" + nid, "").putString("he" + nid, "")
+                    .putInt("hc" + nid, PALETTE[nid % PALETTE.length]);
+            DataLayer.setRosters(e, nid, Arrays.asList(r));
+        } else {
+            for (int h : pick) {
+                List<Integer> m = new ArrayList<>(rostersOf(h));
+                for (int o : m) if (!from.contains(o)) from.add(o);
+                if (!m.contains(r)) m.add(r);
+                DataLayer.setRosters(e, h, m);
+                // a second track lives and dies with its hospital, so it joins the same rosters
+                for (int t : allHids()) if (isTrack(t) && parentOf(t) == h) {
+                    List<Integer> mt = new ArrayList<>(rostersOf(t));
+                    if (!mt.contains(r)) mt.add(r);
+                    DataLayer.setRosters(e, t, mt);
+                }
+            }
+        }
+        e.putInt("roster", r).apply();
         switchRoster(r);
-        openSettings();
+        if (pick.isEmpty() || from.isEmpty()) { openSettings(); return; }
+        askTakeOut(pick, from);
+    }
+
+    /** Takes these hospitals, and their second tracks, out of the rosters they came from; the record stays. */
+    void takeOut(List<Integer> pick, List<Integer> from) {
+        SharedPreferences.Editor e = sp.edit();
+        for (int h : pick) {
+            List<Integer> m = new ArrayList<>(rostersOf(h));
+            m.removeAll(from);
+            if (m.isEmpty()) m.add(activeRoster());
+            DataLayer.setRosters(e, h, m);
+            for (int t : allHids()) if (isTrack(t) && parentOf(t) == h) {
+                List<Integer> mt = new ArrayList<>(rostersOf(t));
+                mt.removeAll(from);
+                if (mt.isEmpty()) mt.add(activeRoster());
+                DataLayer.setRosters(e, t, mt);
+            }
+        }
+        e.apply();
+        dbChanged();
+        hidsC = null;
+        render();
+    }
+
+    /** The last question of item 9: the hospitals he took into the new roster, do they leave the old one? */
+    void askTakeOut(final List<Integer> pick, final List<Integer> from) {
+        new Dlg.Builder(this)
+                .setTitle(Loc.s(R.string.roster_off_prev))
+                .setPositiveButton(Loc.s(R.string.roster_off_yes), (d, w) -> { takeOut(pick, from); openSettings(); })
+                .setNegativeButton(Loc.s(R.string.roster_off_no), (d, w) -> openSettings())
+                .show();
     }
 
     void renameRoster(final int r) {

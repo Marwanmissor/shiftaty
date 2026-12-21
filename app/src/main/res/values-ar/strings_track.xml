@@ -12,4 +12,11 @@
   <string name="track_work_basic">"أساسي / توزيع"</string>
   <string name="track_work_contract">"خاص / تعاقد"</string>
   <string name="track_new_roster">"روستر جديد"</string>
+  <string name="roster_new_sub">"دوس على المستشفيات اللي عايزها في الروستر الجديد. بتيجي بأيامها وتارجتها زي ما هي، ومش بتتكرر."</string>
+  <string name="roster_new_none">"أو ابدأ بروستر فاضي"</string>
+  <string name="roster_four">"الروستر بيقبل أربعة مستشفيات بس"</string>
+  <string name="roster_target">"تارجت %1$s"</string>
+  <string name="roster_off_prev">"أشيلهم من الروستر اللي كانوا فيه؟"</string>
+  <string name="roster_off_yes">"شيلهم"</string>
+  <string name="roster_off_no">"سيبهم"</string>
 </resources>
