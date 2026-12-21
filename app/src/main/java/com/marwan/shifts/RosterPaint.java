@@ -57,7 +57,13 @@ final class RosterPaint {
         String[][] legendLines = new String[0][];
     }
 
-    static Model of(MainActivity a) {
+    static Model of(MainActivity a) { return of(a, null); }
+
+    /**
+     * The same page, limited to the hospitals he ticked in the export sheet: only their shifts are painted and only
+     * their cards are printed, so the file is the selection and not the whole roster. Null means the whole roster.
+     */
+    static Model of(MainActivity a, java.util.Set<Integer> only) {
         Calendar ps = a.periodStart(), pe = a.periodEnd(), td = a.today();
         Model m = new Model();
         m.title = a.exportTitle();
@@ -80,6 +86,13 @@ final class RosterPaint {
             d.dom = c.get(Calendar.DAY_OF_MONTH);
             d.inPeriod = true;
             d.shifts = new ArrayList<>(a.shiftsOn(k));
+            if (only != null) {
+                for (int i = d.shifts.size() - 1; i >= 0; i--) {
+                    int[] x = d.shifts.get(i);
+                    // an off day belongs to no hospital and stays: it is the day, not a hospital's shift
+                    if (!UiKit.off(x[0]) && !only.contains(Integer.valueOf(x[1]))) d.shifts.remove(i);
+                }
+            }
             d.future = k.compareTo(todayKey) > 0;
             m.days.add(d);
             c.add(Calendar.DAY_OF_MONTH, 1);
@@ -89,6 +102,7 @@ final class RosterPaint {
         for (int h = 0; h < DataLayer.MAX_IDS; h++) { m.hospName[h] = a.hospName(h); m.hospColor[h] = a.hospColor(h); m.hospShort[h] = a.hospNameShort(h); }
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
         for (int h : a.hospitals()) {
+            if (only != null && !only.contains(Integer.valueOf(h))) continue;
             Card cd = new Card();
             cd.name = a.nameBesideTag(h);
             cd.type = a.typeTag(h);

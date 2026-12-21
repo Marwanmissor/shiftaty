@@ -73,7 +73,9 @@ abstract class ExportLayer extends DataLayer {
     void drawRoster(android.graphics.Canvas cv, float W, float H) { drawRoster(cv, W, H, true); }
 
     void drawRoster(android.graphics.Canvas cv, float W, float H, boolean cards) {
-        RosterPaint.page(cv, W, H, RosterPaint.of((MainActivity) this), cards);
+        // the file is the selection he made in the export sheet, never the whole app
+        java.util.Set<Integer> only = expRoster >= 0 && !expPick.isEmpty() ? expPick : null;
+        RosterPaint.page(cv, W, H, RosterPaint.of((MainActivity) this, only), cards);
     }
 
     /**
