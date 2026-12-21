@@ -151,7 +151,13 @@ class Extras {
      * an empty string, and the caller leaves its line out.
      */
     String kindsLine(St s, int h) {
-        int[] k = s.kc[h];
+        // the hospital and its tracks are one hospital to him: a track's shifts belong on the hospital's line, and
+        // without the fold a track holding shifts printed a line of its own and the hospital's line lost them
+        int[] k = s.kc[h].clone();
+        for (int t : a.tracksOf(h)) {
+            int[] tk = s.kc[t];
+            for (int i = 0; i < k.length && i < tk.length; i++) k[i] += tk[i];
+        }
         StringBuilder b = new StringBuilder();
         for (int i : new int[]{1, 0, 2, 5, 6, 8, 9}) {
             if (k[i] <= 0) continue;
@@ -836,7 +842,7 @@ class Extras {
             // one row per hospital, its own kinds only: the report printed one row summed over every hospital and
             // named it with the four kinds it happened to have slots for, so A and B were counted as D
             boolean anyKinds = false;
-            for (int h : a.hids()) {
+            for (int h : a.hospitals()) {
                 String kinds = kindsLine(s, h);
                 if (kinds.length() == 0) continue;
                 D.row(new String[]{a.hospName(h), kinds}, sw, 20, 0, 0xFF111827, false);

@@ -217,7 +217,8 @@ class InsightsScreen extends Screen {
         // how many of each shift type he worked this period, one line per hospital: he counts per hospital and never
         // summed, and the single line that stood here added every hospital into four numbers that had no room for A
         // or B and counted them as D
-        for (int h : a.hids()) {
+        // one line per hospital, not per record: a hospital with a second track was listed twice
+        for (int h : a.hospitals()) {
             String kinds = a.ex.kindsLine(s, h);
             if (kinds.length() == 0) continue;
             lc.addView(a.tv(a.hospName(h) + ": " + kinds, 12, sk().muted, false));
