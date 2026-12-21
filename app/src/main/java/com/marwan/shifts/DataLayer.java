@@ -482,6 +482,14 @@ abstract class DataLayer extends UiKit {
         if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
         return Loc.f(R.string.att_line, unitNum(at.attended), shiftsCount(at.roster));
     }
+    /**
+     * The attended line on a printed page. A page that is printing a roster is never "no roster yet": a hospital with
+     * no shifts on it is a count of zero, «حضرت ٠ من ٠ شيفتات في الروستر», which is the same line every other card
+     * carries with its own figures.
+     */
+    static String attendedLineOnPage(Attendance at) {
+        return Loc.f(R.string.att_line, unitNum(at.attended), shiftsCount(at.roster));
+    }
     /** The same comparison as a bare pair, «٤ من ١١»: what the Statistics row prints, and the card's short form. */
     static String attendedOf(Attendance at) {
         if (at.roster <= 0) return Loc.s(R.string.att_no_roster);

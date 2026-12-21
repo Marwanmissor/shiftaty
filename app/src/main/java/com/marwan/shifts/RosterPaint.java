@@ -413,7 +413,7 @@ final class RosterPaint {
         p.setStyle(Paint.Style.FILL);
         if (!wishes) {
             p.setFakeBoldText(true); p.setColor(0xFF111827);
-            text(cv, p, DataLayer.attendedLine(at), cx, y0 + 92 * u, cw, 10.5f * u);
+            text(cv, p, DataLayer.attendedLineOnPage(at), cx, y0 + 92 * u, cw, 10.5f * u);
         }
     }
 
