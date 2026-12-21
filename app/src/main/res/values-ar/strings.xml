@@ -696,4 +696,5 @@
   <string name="setup_shift_alerts">"تنبيهات الشيفتات"</string>
   <string name="setup_before_shift">"تنبيه قبل الشيفت"</string>
   <string name="cov_empty">"لسه مفيش شيفتات في الروستر"</string>
+  <string name="num_only">"أرقام بس: المسافة والحروف مش بتتحسب"</string>
 </resources>

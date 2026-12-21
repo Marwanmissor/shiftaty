@@ -1237,12 +1237,33 @@ abstract class UiKit extends Activity {
         e.setPadding(dp(14), dp(12), dp(14), dp(12));
         // a target can be a half shift (8.5), and TargetCount.parse already reads the Arabic decimal mark, a point
         // and a comma: the field refused every one of them because the decimal flag was never set
-        if (num) e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        if (num) { e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL); e.setFilters(new android.text.InputFilter[]{numberOnly(e)}); }
         // the keyboard comes up on the tap, not on a second one. A click listener, not a focus listener: several
         // screens set their own focus listener to validate the value, and this must not replace it
         e.setOnClickListener(v -> showIme(v));
         return e;
     }
+    /**
+     * A numeric field that refuses letters however they arrive. The input type alone only shapes the keyboard: a
+     * paste, a dictation or a hardware keyboard walks straight past it and the field ends up holding words. The
+     * offending characters are dropped, the value already typed stays, and the field says why.
+     */
+    android.text.InputFilter numberOnly(final EditText e) {
+        return (source, start, end, dest, dstart, dend) -> {
+            StringBuilder keep = new StringBuilder();
+            boolean refused = false;
+            for (int i = start; i < end; i++) {
+                char ch = source.charAt(i);
+                // the digits in what he pasted stay: "12abc" leaves 12, it does not empty the field
+                if (Character.isDigit(ch) || ch == '.' || ch == ',' || ch == '\u066B' || ch == '\u066C') keep.append(ch);
+                else refused = true;
+            }
+            if (!refused) return null;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> refuse(e, Loc.s(R.string.num_only)));
+            return keep.toString();
+        };
+    }
+
     /**
      * Refuses a value: marks the field with the reason, brings the keyboard back to it, and tells the caller not to
      * save. Every save path uses this so a wrong entry is never written silently.

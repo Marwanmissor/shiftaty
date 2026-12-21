@@ -641,7 +641,7 @@ final class TeamScreen {
         e.setSingleLine(true);
         e.setTextColor(sk().txt);
         e.setHintTextColor(sk().muted);
-        if (number) e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        if (number) { e.setInputType(InputType.TYPE_CLASS_NUMBER); e.setFilters(new android.text.InputFilter[]{a.numberOnly(e)}); }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = a.dp(8);
         e.setLayoutParams(lp);
