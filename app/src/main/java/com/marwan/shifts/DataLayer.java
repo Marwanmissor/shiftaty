@@ -659,6 +659,9 @@ abstract class DataLayer extends UiKit {
     void setUnit(int h0, int unit) {
         int h = parentOf(h0);
         freezeTargets(h);
+        // a track keeps its own hours target, and it is stored in hours like the parent's: freezing only the parent
+        // left a track target to be re-read through the new unit (204 hours at 12 became 8.5 at 24, not 17)
+        for (int id : allHids()) if (id != h && parentOf(id) == h) freezeTargets(id);
         int u = unit == 18 || unit == 24 ? unit : UNIT_H;
         SharedPreferences.Editor e = sp.edit();
         for (int id : allHids()) {
