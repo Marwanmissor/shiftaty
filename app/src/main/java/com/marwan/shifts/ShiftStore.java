@@ -229,8 +229,10 @@ final class ShiftStore {
 
     /** The nap as it is written on a day: the entry with its nap set, or a fresh entry when it has none yet. */
     static int[] withNap(int[] s, int nap) {
-        int[] out = new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, nap};
-        return out;
+        // the leave make-up flag lives in the fifth slot: rebuilding the entry without it turned a deducted leave
+        // into a plain one every time he tapped the nap on a night shift
+        if (s.length > 4) return new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, nap, s[4]};
+        return new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, nap};
     }
 
     /**
