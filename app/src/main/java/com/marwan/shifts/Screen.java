@@ -89,10 +89,12 @@ abstract class Screen {
         return row;
     }
 
-    /** A round glass button with a drawn line icon, so no screen has to lean on a text glyph. */
+    /** A glass button with a drawn line icon, so no screen has to lean on a text glyph. */
     View iconBtnGlyph(int glyph, String desc, View.OnClickListener c) {
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
-        box.setBackground(Glass.surface(20, sk().cyan, 0.5f));
+        // a 20dp corner on a 32dp button is a circle, and a circle is a capsule with the radius at half the height:
+        // in the squircle language the button takes the same corner as every other control
+        box.setBackground(Glass.surface(Ctrl.on() ? Ctrl.radius() : 20, sk().cyan, 0.5f));
         box.addView(new Glyphs.Icon(a, glyph, sk().txt),
                 new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
         box.setContentDescription(desc);
@@ -109,7 +111,7 @@ abstract class Screen {
      */
     View iconChip(View inner, String desc, View.OnClickListener c) {
         android.widget.FrameLayout f = new android.widget.FrameLayout(a);
-        f.setBackground(Glass.surface(23, sk().cyan, 0.5f));
+        f.setBackground(Glass.surface(Ctrl.on() ? Ctrl.radius() : 23, sk().cyan, 0.5f));
         f.setContentDescription(desc);
         f.setOnClickListener(c);
         a.pressFx(f);
