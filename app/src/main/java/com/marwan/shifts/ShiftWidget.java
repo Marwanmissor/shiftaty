@@ -116,7 +116,12 @@ public class ShiftWidget extends AppWidgetProvider {
     static int layoutFor(AppWidgetManager m, int id) {
         Bundle o = m.getAppWidgetOptions(id);
         int h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
-        return h >= 220 ? R.layout.widget_l : h >= 150 ? R.layout.widget_m : R.layout.widget;
+        return pick(h);
+    }
+
+    /** The layout for a cell {@code hDp} tall: four sizes, and the smallest still shows today and opens it. */
+    static int pick(int hDp) {
+        return hDp >= 220 ? R.layout.widget_l : hDp >= 150 ? R.layout.widget_m : hDp >= 110 ? R.layout.widget : R.layout.widget_xs;
     }
 
     /** What the three rows say, read once per build. {@code days} is null when the roster could not be opened. */
@@ -253,12 +258,15 @@ public class ShiftWidget extends AppWidgetProvider {
             }
             rv.setTextViewText(ids[0], i == 0 ? Loc.s(R.string.widget_today) : dayLabel(day.date));
             if (ws.isEmpty()) {
-                // a day with only off or leave reads as off
+                // a day with only off or leave reads as off, and still opens its own day
                 rv.setTextViewText(ids[4], Loc.s(R.string.widget_off));
                 rv.setViewVisibility(ids[1], View.GONE);
                 rv.setTextViewText(ids[5], "");
+                rv.setOnClickPendingIntent(ids[6], dayIntent(ctx, day.date, 200 + i));
                 continue;
             }
+            // the row opens that day, not just the app: the widget is a shortcut to the three days it shows
+            rv.setOnClickPendingIntent(ids[6], dayIntent(ctx, day.date, 200 + i));
             int[] first = ws.get(0);
             String code = first[0] < CODE.length ? CODE[first[0]] : null;
             if (code == null) {
@@ -275,8 +283,9 @@ public class ShiftWidget extends AppWidgetProvider {
             for (int[] x : ws) {
                 if (shifts.length() > 0) shifts.append(" + ");
                 if (x[0] < ShiftStore.START_MIN.length) {
-                    shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ")
-                            .append(ShiftWidget.span(ShiftStore.START_MIN[x[0]], ShiftStore.END_MIN[x[0]]));
+                    // the one-cell size has the code in the badge and no room to print it twice
+                    if (layout != R.layout.widget_xs) shifts.append(MainActivity.KIND_NAME[x[0]]).append(" ");
+                    shifts.append(ShiftWidget.span(ShiftStore.START_MIN[x[0]], ShiftStore.END_MIN[x[0]]));
                 }
                 hosps.add(Reminder.hname(ctx, sp, x[1]));
             }
@@ -293,6 +302,14 @@ public class ShiftWidget extends AppWidgetProvider {
     }
 
     /** Day name and date, as the roster prints them: "الاتنين 14". */
+    /** The intent that opens the app on one day: the calendar of its period, with that day's sheet open. */
+    static PendingIntent dayIntent(Context ctx, Calendar day, int req) {
+        android.content.Intent i = new android.content.Intent(ctx, MainActivity.class);
+        i.putExtra("day", MainActivity.key(day));
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(ctx, req, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     static String dayLabel(Calendar c) {
         int wd = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         return MainActivity.DAYS[wd] + " " + MainActivity.ar(c.get(Calendar.DAY_OF_MONTH));
