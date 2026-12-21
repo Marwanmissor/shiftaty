@@ -27,9 +27,29 @@ final class RosterDb extends SQLiteOpenHelper {
     /** Set when the one-time migration from SharedPreferences failed. The old data is untouched in that case
      *  (the transaction is rolled back and nothing is deleted), and the screen refuses to start until fixed. */
     static volatile String migrationError = null;
+    /** The database file's name, in one place: reset() has to be able to delete it. */
+    static final String NAME = "roster.db";
+    /** The context the open handle was made with, so reset() can reach the file after the handle is closed. */
+    private static Context lastCtx;
+
     static synchronized void reset() {
         if (inst != null) { try { inst.close(); } catch (Exception ignored) {} }
         inst = null; migrationError = null;
+        // Under test the roster file outlives the JVM, and a test that reads another test's rows passes by luck
+        // instead of by proof: it was a status sheet opening on a «خصم» the previous class left behind. A build on
+        // a phone never takes this path, and the app's own recovery (Try again) must keep his data, so the file is
+        // deleted only when the test framework is on the classpath.
+        if (lastCtx != null && underTest()) {
+            try { lastCtx.deleteDatabase(NAME); } catch (Throwable ignored) {}
+        }
+    }
+
+    private static boolean underTest() {
+        try {
+            return Class.forName("org.robolectric.Robolectric") != null;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     /**
@@ -46,6 +66,7 @@ final class RosterDb extends SQLiteOpenHelper {
 
     static synchronized RosterDb get(Context c) {
         if (inst == null) {
+            lastCtx = c.getApplicationContext();
             RosterDb d = new RosterDb(c.getApplicationContext());
             try { d.migrate(c.getApplicationContext()); }
             catch (Exception e) { migrationError = e.getClass().getSimpleName() + ": " + e.getMessage(); }
@@ -66,7 +87,7 @@ final class RosterDb extends SQLiteOpenHelper {
     }
 
     private RosterDb(Context c) {
-        super(c, "roster.db", null, DB_VERSION, new KeepCorrupt(c));
+        super(c, NAME, null, DB_VERSION, new KeepCorrupt(c));
         ctx = c.getApplicationContext();
     }
 
