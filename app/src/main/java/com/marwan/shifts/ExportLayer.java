@@ -473,6 +473,24 @@ abstract class ExportLayer extends DataLayer {
     /** The whole backup document as JSON text: settings plus the roster. */
     String backupJson() throws Exception { return backupJson(this); }
 
+    /**
+     * The rosters a hospital belongs to, read from the FILE rather than from the phone: a restore is deciding what
+     * to keep before anything is written. The same two keys the app uses, hrs{id} and the older single hr{id}.
+     */
+    static java.util.List<Integer> rostersInFile(java.util.Map<String, Object> prefs, int h) {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        Object rs = prefs.get("hrs" + h);
+        if (rs instanceof String) for (String t : ((String) rs).split(",")) {
+            if (t.trim().length() == 0) continue;
+            try { int r = Integer.parseInt(t.trim()); if (r >= 1 && !out.contains(r)) out.add(r); } catch (Exception ignored) {}
+        }
+        if (out.isEmpty()) {
+            Object one = prefs.get("hr" + h);
+            out.add(one instanceof Integer ? (Integer) one : 1);
+        }
+        return out;
+    }
+
     /** Same document, built from a bare Context so the weekly job can run outside the activity. */
     static String backupJson(android.content.Context ctx) throws Exception {
         android.content.SharedPreferences sp = ctx.getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE);
@@ -742,10 +760,48 @@ abstract class ExportLayer extends DataLayer {
             }
             // a roster holds four hospitals, and a file that carries a fifth is a file from another rule: the first
             // four in the order it lists them come in, and the rest are named in the report instead of disappearing
+            // The cap is four per ROSTER, not four in the whole file: the file's hospital list is the union of every
+            // roster's, so counting it as one list kept the first four ids and dropped hospitals that belonged to
+            // other rosters. A work track is not a hospital and never takes one of the four places.
             java.util.List<String> kept = new java.util.ArrayList<>();
+            java.util.List<Integer> droppedIds = new java.util.ArrayList<>();
+            java.util.Map<Integer, Integer> perRoster = new java.util.HashMap<>();
             for (String x : hidsFile.split(",")) {
-                if (x.isEmpty() || kept.size() >= DataLayer.MAX_PER_ROSTER) continue;
+                if (x.isEmpty()) continue;
+                int id = ShiftStore.idOf(x.charAt(0));
+                if (id < 0) continue;
+                if (prefs.containsKey("hp" + id)) { kept.add(x); continue; }   // a work track: it comes in, but it is not a hospital and takes no place among the four
+                boolean fits = true;
+                for (int r : rostersInFile(prefs, id)) {
+                    Integer n = perRoster.get(r);
+                    if (n != null && n >= DataLayer.MAX_PER_ROSTER) fits = false;
+                }
+                if (!fits) { droppedIds.add(id); continue; }
+                for (int r : rostersInFile(prefs, id)) {
+                    Integer n = perRoster.get(r);
+                    perRoster.put(r, n == null ? 1 : n + 1);
+                }
                 kept.add(x);
+            }
+            // the dropped hospitals' shift rows and notes go with them: a row whose hospital is no longer in the
+            // file would be counted by a screen that never names it
+            if (!droppedIds.isEmpty()) {
+                for (String k : new java.util.ArrayList<>(prefs.keySet())) {
+                    Object v = prefs.get(k);
+                    if (!(v instanceof String)) continue;
+                    if (k.startsWith("d_") || k.startsWith("r_")) {
+                        java.util.List<int[]> rows = ShiftStore.parseAll((String) v);
+                        java.util.List<int[]> stay = new java.util.ArrayList<>();
+                        for (int[] row : rows) if (!droppedIds.contains(row[1])) stay.add(row);
+                        if (stay.size() != rows.size()) prefs.put(k, ShiftStore.encode(stay));
+                    }
+                }
+                // the notes live in the roster map, not the settings map, and a note on a hospital the file no
+                // longer names would be shown on a day whose row it no longer has
+                for (String k : new java.util.ArrayList<>(roster.keySet())) {
+                    if (!k.startsWith("n_") || k.length() != 15) continue;
+                    if (droppedIds.contains(ShiftStore.idOf(k.charAt(14)))) roster.remove(k);
+                }
             }
             // only a file that carries a hospital list can have too many: an empty list used to fall through here
             // and write hids="" back, so restoring a settings-only file would have wiped the hospitals off the phone
