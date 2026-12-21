@@ -280,7 +280,7 @@ final class CopyPrev {
                 return;
             }
             self[0].dismiss();
-            a.ex.applyCopy(keepOut, Loc.f(R.string.k205, MainActivity.ar(keepOut.size())));
+            a.ex.applyCopy(keepOut, sel, Loc.f(R.string.k205, MainActivity.ar(keepOut.size())));
         });
         a.pressFx(copy);
         bar.addView(copy, new LinearLayout.LayoutParams(0, a.dp(48), 1));

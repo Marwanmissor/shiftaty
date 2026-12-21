@@ -1297,7 +1297,13 @@ class Extras {
         d[0].getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
     }
     // pairs of (source key, target key); applies and offers undo
-    void applyCopy(List<String[]> pairs, String msg) {
+    void applyCopy(List<String[]> pairs, String msg) { applyCopy(pairs, null, msg); }
+
+    /**
+     * The copy the preview showed: only the hospitals he ticked. The preview filtered them and the apply did not, so
+     * ticking one hospital and copying landed every hospital's shifts on the month.
+     */
+    void applyCopy(List<String[]> pairs, java.util.Set<Integer> hosp, String msg) {
         List<String> touched = new ArrayList<>();
         for (String[] p : pairs) touched.add(p[1]);
         if (touched.isEmpty()) { Toast.makeText(a,Loc.s(R.string.k63), Toast.LENGTH_SHORT).show(); return; }
@@ -1305,7 +1311,7 @@ class Extras {
         final List<String> days = touched;
         a.beginBatch();
         try { for (String[] p : pairs) {
-            List<int[]> l = a.shiftsOn(p[0]);
+            List<int[]> l = CopyPrev.keep(a.shiftsOn(p[0]), hosp);
             for (int[] x : a.shiftsOn(p[1])) a.delNote(p[1], x);
             for (int[] x : l) x[2] = 0;
             a.saveShifts(p[1], l, false);
