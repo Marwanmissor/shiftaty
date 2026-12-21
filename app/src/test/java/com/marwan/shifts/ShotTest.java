@@ -329,6 +329,13 @@ public class ShotTest {
         MainActivity d = open("ar-rEG", UiKit.THEME_INK);
         seed(d);
         seedPrev(d);
+        // the offer is no longer made at launch before a hospital exists, so this render asks for it directly. The
+        // dialog this used to catch was the launch's own notification prompt, not the offer: this test asserts above
+        // that the app is exempt, and an exempt app is never offered the battery setting. The exemption is lifted
+        // here for the render, which is what the offer's own condition is.
+        d.sp.edit().putBoolean("battAsked", false).apply();
+        android.os.PowerManager pm2 = (android.os.PowerManager) d.getSystemService(android.content.Context.POWER_SERVICE);
+        org.robolectric.Shadows.shadowOf(pm2).setIgnoringBatteryOptimizations(d.getPackageName(), false);
         d.offerAwake();
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
         android.app.AlertDialog latest = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
