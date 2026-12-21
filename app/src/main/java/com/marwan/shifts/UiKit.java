@@ -1303,8 +1303,10 @@ abstract class UiKit extends Activity {
         // a target can be a half shift (8.5), and TargetCount.parse already reads the Arabic decimal mark, a point
         // and a comma: the field refused every one of them because the decimal flag was never set
         if (num) {
-            e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-            e.setFilters(new android.text.InputFilter[]{numberOnly(e)});
+            // an integer field: no decimal key on the keyboard and no decimal mark past the filter, so a day or an
+            // hour cannot be typed as 8.5 and then refused. A field that takes a fraction says so (fieldFrac).
+            e.setInputType(InputType.TYPE_CLASS_NUMBER);
+            e.setFilters(new android.text.InputFilter[]{numberOnly(e, false)});
             // a numeric field lays its text out on a one-million-pixel line so it can scroll, and in an Arabic build
             // the start gravity then measures that line against the view and puts the value a million pixels to the
             // left: the field showed its box and nothing else. Numbers are short, so the line is the field's own width
@@ -1315,12 +1317,24 @@ abstract class UiKit extends Activity {
         e.setOnClickListener(v -> showIme(v));
         return e;
     }
+    /** A numeric field that takes a fraction, like a target in shifts: 8.5 is a real half shift. */
+    EditText fieldFrac(String val) {
+        EditText e = field(val, true);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        e.setFilters(new android.text.InputFilter[]{numberOnly(e, true)});
+        // the tag is what the sweep reads: a field that parses a fraction must offer the decimal key
+        e.setTag("fraction");
+        return e;
+    }
+
     /**
      * A numeric field that refuses letters however they arrive. The input type alone only shapes the keyboard: a
      * paste, a dictation or a hardware keyboard walks straight past it and the field ends up holding words. The
      * offending characters are dropped, the value already typed stays, and the field says why.
      */
-    android.text.InputFilter numberOnly(final EditText e) {
+    android.text.InputFilter numberOnly(final EditText e) { return numberOnly(e, true); }
+
+    android.text.InputFilter numberOnly(final EditText e, final boolean fraction) {
         // the last value the field really held: a replacement that leaves no digit at all puts it back, so typing a
         // word over 17 cannot empty the field and let Save write "no target" over his 17
         final String[] last = { e.getText() == null ? "" : e.getText().toString() };
@@ -1330,7 +1344,8 @@ abstract class UiKit extends Activity {
             for (int i = start; i < end; i++) {
                 char ch = source.charAt(i);
                 // the digits in what he pasted stay: "12abc" leaves 12, it does not empty the field
-                if (Character.isDigit(ch) || ch == '.' || ch == ',' || ch == '\u066B' || ch == '\u066C') keep.append(ch);
+                boolean mark = fraction && (ch == '.' || ch == ',' || ch == '\u066B' || ch == '\u066C');
+                if (Character.isDigit(ch) || mark) keep.append(ch);
                 else refused = true;
             }
             if (!refused) {
