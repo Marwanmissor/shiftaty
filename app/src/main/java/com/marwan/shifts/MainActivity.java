@@ -27,7 +27,6 @@ public class MainActivity extends DialogLayer {
 
     ScrollView sv;
     AppLock lock;
-    StartScreen start;
     StepsScreen stepsPage;
     SetupScreen setupPage;
     Screen[] screens;
@@ -1009,19 +1008,9 @@ public class MainActivity extends DialogLayer {
         prefetch(pre(), pf0, pf1);
         prefetch("d_", pf0.before(td) ? pf0 : td, pf1.after(nf1) ? pf1 : nf1);
         if (startPage) {
-            // two first-run pages live side by side until he picks one: the direct page and the three-step one.
-            // start_style switches them; nothing else in the app reads it.
-            String style = sp.getString("start_style", "setup");
-            if ("setup".equals(style)) {
-                if (setupPage == null) setupPage = new SetupScreen(this);
-                setupPage.build(root);
-            } else if ("steps".equals(style)) {
-                if (stepsPage == null) stepsPage = new StepsScreen(this);
-                stepsPage.build(root);
-            } else {
-                if (start == null) start = new StartScreen(this);
-                start.build(root);
-            }
+            // the first run is the four screens he approved, and its first screen is the steps page
+            if (setupPage == null) setupPage = new SetupScreen(this);
+            setupPage.build(root);
         } else if (settingsOpen) {
             if (settings == null) settings = new SettingsScreen(this);
             settings.build(root);

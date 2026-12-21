@@ -637,14 +637,6 @@
   <string name="no_hosp_title">مفيش مستشفى لسه</string>
   <string name="no_hosp_sub">ضيف مستشفيك ونظام شيفتاته، وكل حاجة هتتحسب ليه لوحده.</string>
   <string name="no_hosp_add">ضيف مستشفى</string>
-  <string name="start_headline">شغلك وشيفتاتك في مكان واحد.</string>
-  <string name="start_sub">سجّل شيفتاتك في مستشفياتك، وخلي جدولك وهدفك الشهري قدامك.</string>
-  <string name="start_places">أماكن العمل</string>
-  <string name="start_first">المستشفى الأول</string>
-  <string name="start_first_sub">أضف بيانات مكان عملك</string>
-  <string name="start_add_later">تقدر تضيف مستشفى تاني في أي وقت.</string>
-  <string name="start_foot">ابدأ بمستشفى واحد وكمّل الباقي بعدين.</string>
-  <string name="start_cta">إضافة أول مستشفى</string>
   <string name="start_unit">الشيفت عندك كام ساعة؟</string>
   <string name="start_colour">لونها</string>
   <string name="start_target">المستهدف في الشهر، بالشيفتات</string>
