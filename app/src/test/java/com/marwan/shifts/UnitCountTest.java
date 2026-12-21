@@ -80,7 +80,7 @@ public class UnitCountTest {
         assertEquals("a leave day is one shift at that hospital", 18, a.leaveHours(3, 0));
         assertEquals("a leave shift is the shift it replaced", 12, a.leaveHours(1, 0));
         assertEquals("an X is one and a third units at eighteen, printed as one decimal in his digits",
-                "\u0661\u066B\u0663", DataLayer.unitNum(DataLayer.unitsOf(24, 18)));
+                "\u2066\u0661\u066B\u0663\u2069", DataLayer.unitNum(DataLayer.unitsOf(24, 18)));
     }
 
     /** The hero reads the attended units the aggregate already holds: it must not divide them by the unit again. */
