@@ -38,7 +38,8 @@ class ToolsScreen extends Screen {
         }
         section(root, R.string.s283, 4, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), sk().acc, () -> a.ex.reportPdf()),
                   tile(Glyphs.PHONE,Loc.s(R.string.k98),Loc.s(R.string.k99), sk().acc, () -> a.ex.storyDialog()),
-                  tile(Glyphs.CHECK,Loc.s(R.string.review_title),Loc.s(R.string.review_tile_sub), sk().acc, () -> a.monthReview()));
+                  tile(Glyphs.CHECK,Loc.s(R.string.review_title),Loc.s(R.string.review_tile_sub), sk().acc, () -> a.monthReview()),
+                  tile(Glyphs.DATABASE,Loc.s(R.string.check_title),Loc.s(R.string.check_tile_sub), sk().acc, () -> a.dataCheck()));
         section(root, R.string.tools_s5, 5, tile(Glyphs.SHARE,Loc.s(R.string.k100),Loc.s(R.string.k101), sk().acc, () -> a.exportDialog()),
                   tile(Glyphs.CALENDAR,Loc.s(R.string.ics_title),Loc.s(R.string.ics_sub), sk().acc, () -> a.ex.icsExport()));
         // the QR and the settings gear are not a share section: this one is the app itself

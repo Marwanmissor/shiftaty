@@ -760,6 +760,58 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     /**
+     * The data check: it names what is wrong with the stored roster and fixes none of it. Every line is something he
+     * can act on himself, and nothing here writes anything - a screen that repaired quietly would be worse than the
+     * problem it repaired.
+     */
+    void dataCheck() {
+        final LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(R.string.check_title), 19, sk().cyan, true));
+        box.addView(tv(Loc.s(R.string.check_sub), 13, sk().muted, false));
+        java.util.List<String> problems = new java.util.ArrayList<>();
+        java.util.Map<String, String> all = db().exportAll();
+        java.util.List<Integer> live = hospitals();
+        int orphans = 0, dupes = 0, strayNotes = 0;
+        for (java.util.Map.Entry<String, String> e : all.entrySet()) {
+            String key = e.getKey();
+            if (key.startsWith("d_") || key.startsWith("r_")) {
+                java.util.List<int[]> rows = ShiftStore.parseAll(e.getValue());
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                for (int[] x : rows) {
+                    if (!live.contains(x[1])) orphans++;
+                    if (!seen.add(x[0] + ":" + x[1])) dupes++;
+                }
+            }
+        }
+        for (java.util.Map.Entry<String, String> e : all.entrySet()) {
+            String key = e.getKey();
+            if (!key.startsWith("n_")) continue;
+            // n_<date>_<kind><hosp> or n_r_<date>_<kind><hosp>
+            String rest = key.substring(2);
+            String day = rest.startsWith("r_") ? rest.substring(2) : rest;
+            int us = day.lastIndexOf('_');
+            if (us < 0 || us + 3 > day.length()) continue;
+            String rowKey = (rest.startsWith("r_") ? "r_" : "d_") + day.substring(0, us);
+            String rows = all.get(rowKey);
+            String tag = day.substring(us + 1);
+            boolean found = false;
+            if (rows != null) for (int[] x : ShiftStore.parseAll(rows))
+                if (("" + x[0] + ShiftStore.idChar(x[1])).equals(tag)) { found = true; break; }
+            if (!found) strayNotes++;
+        }
+        if (orphans > 0) problems.add(Loc.f(R.string.check_orphans, ar(orphans)));
+        if (dupes > 0) problems.add(Loc.f(R.string.check_dupes, ar(dupes)));
+        if (strayNotes > 0) problems.add(Loc.f(R.string.check_notes, ar(strayNotes)));
+        if (problems.isEmpty()) box.addView(tv(Loc.s(R.string.check_ok), 14, sk().green, false));
+        else for (String p : problems) box.addView(tv(p, 14, sk().txt, false));
+        box.addView(tv(Loc.s(R.string.check_no_fix), 12, sk().muted, false));
+        box.addView(ex.closeBtn(new AlertDialog[]{dlg}));
+        dlg.show();
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
+    }
+
+    /**
      * The end-of-month review: what is still open before the month closes, per hospital. It lists, it does not
      * decide - a shift nobody answered, a deduction with no reason beside it, and when the last backup was made.
      */

@@ -716,4 +716,12 @@
   <string name="review_backup">"Last backup: %1$s"</string>
   <string name="review_no_backup">"No backup has been made yet"</string>
   <string name="review_tile_sub">"What is still open in the month"</string>
+  <string name="check_title">"Data check"</string>
+  <string name="check_sub">"What is wrong in the stored roster"</string>
+  <string name="check_orphans">"%1$s shifts belong to a hospital that is no longer in the roster"</string>
+  <string name="check_dupes">"%1$s shifts are written twice on the same day"</string>
+  <string name="check_notes">"%1$s notes have no shift behind them"</string>
+  <string name="check_ok">"Nothing is wrong in what is stored"</string>
+  <string name="check_no_fix">"This screen only names them: nothing here is changed"</string>
+  <string name="check_tile_sub">"Names what is wrong, fixes nothing"</string>
 </resources>
