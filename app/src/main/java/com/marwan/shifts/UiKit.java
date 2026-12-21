@@ -1103,6 +1103,23 @@ abstract class UiKit extends Activity {
                 .withEndAction(() -> { try { super.dismiss(); } catch (Exception e) {} }).start();
         }
     }
+    /**
+     * A confirmation's window: the same skin surface, radius and type as the sheets, centred instead of docked, so a
+     * confirm follows the light and dark themes like everything else the app draws.
+     */
+    AlertDialog centred(View content) {
+        final SheetDialog dlg = new SheetDialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        dlg.setView(content);
+        dlg.content = content;
+        dlg.create();
+        Dlg.track(dlg);
+        Window w = dlg.getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(0x00000000));
+        w.setGravity(Gravity.CENTER);
+        w.setLayout(dialogWidth(0.92f), -2);
+        return dlg;
+    }
+
     AlertDialog styled(View content) {
         ScrollView dsv = new ScrollView(this);
         dsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
