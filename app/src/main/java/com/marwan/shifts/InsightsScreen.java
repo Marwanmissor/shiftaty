@@ -44,6 +44,29 @@ class InsightsScreen extends Screen {
         return true;
     }
 
+    /**
+     * The written month: the same figures the screen prints, in a paragraph he can read or send. One line per hospital,
+     * then the leave, the absence and what he owes, each only when there is something to say.
+     */
+    void summarySheet() {
+        LinearLayout box = a.dialogBox();
+        for (String line : MonthSummary.lines(a)) {
+            TextView t = a.tv(line, UiKit.T_SMALL, sk().txt, false);
+            t.setPadding(0, dp(4), 0, dp(4));
+            Loc.direction(t);
+            box.addView(t);
+        }
+        TextView send = a.pill(Loc.s(R.string.s194), sk().cyan, false);
+        send.setText(Loc.s(R.string.k0));
+        send.setOnClickListener(v -> a.shareText(MonthSummary.text(a)));
+        LinearLayout bar = new LinearLayout(a);
+        bar.setGravity(Gravity.CENTER);
+        bar.setPadding(0, dp(12), 0, 0);
+        bar.addView(send, new LinearLayout.LayoutParams(-2, -2));
+        box.addView(bar);
+        a.styled(box);
+    }
+
     @Override void build(LinearLayout root) {
         Calendar td = a.today(), ps = a.periodStart(), pe = a.periodEnd();
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
@@ -61,6 +84,15 @@ class InsightsScreen extends Screen {
             root.addView(e);
             return;
         }
+
+        // «ملخص الشهر»: the month written out, for reading once or sending to a colleague
+        TextView sum = a.pill(Loc.s(R.string.sum_btn), sk().cyan, false);
+        sum.setOnClickListener(v -> summarySheet());
+        LinearLayout sumRow = new LinearLayout(a);
+        sumRow.setGravity(Gravity.CENTER);
+        sumRow.setPadding(0, 0, 0, dp(10));
+        sumRow.addView(sum, new LinearLayout.LayoutParams(-2, -2));
+        root.addView(sumRow);
 
         // the sheet's four above the detail: the page's shape and order, carrying our own figures
         Extras.St pv = a.ex.stats(-1);

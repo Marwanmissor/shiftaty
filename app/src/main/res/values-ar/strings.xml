@@ -348,6 +348,11 @@
   <string name="copy_prev_title">"روستر الشهر ده من الشهر اللي فات"</string>
   <string name="copy_prev_cancel">"إلغاء"</string>
   <string name="copy_prev_from">"من روستر %1$s"</string>
+  <string name="sum_title">"ملخص الشهر من %1$s لـ %2$s"</string>
+  <string name="sum_leave">"إجازات: %1$s يوم"</string>
+  <string name="sum_absent">"غياب: %1$s يوم"</string>
+  <string name="sum_makeup">"عليك تشتغل %1$s بدل اللي اتاخدوا"</string>
+  <string name="sum_btn">"ملخص الشهر"</string>
   <string name="search_title">"دوّر في الروستر"</string>
   <string name="search_hint">"اسم مستشفى، كود شيفت، أو ملاحظة"</string>
   <string name="search_none">"مفيش حاجة بالاسم ده"</string>
