@@ -98,6 +98,21 @@ public class StatusSheetTest {
         return false;
     }
 
+    @Test public void changingTheCodeKeepsTheAttendance() {
+        List<int[]> l = a.shiftsOn(k);
+        l.set(0, new int[]{0, 0, ShiftStore.ST_LATE | ShiftStore.ST_DEDUCT, -1, ShiftStore.LEAVE_DEDUCTED});
+        a.saveShifts(k, l);
+        l = a.shiftsOn(k);
+        a.putShift(k, l, 1, 0);                 // D becomes N: an edit of the shift, not of its attendance
+        a.saveShifts(k, l);
+        List<int[]> after = a.shiftsOn(k);
+        assertEquals("one row, the new code", 1, after.size());
+        assertEquals("the night", 1, after.get(0)[0]);
+        assertEquals("the late mark is still there", ShiftStore.ST_LATE, after.get(0)[2] & ShiftStore.ST_LATE);
+        assertEquals("and the deduction", ShiftStore.ST_DEDUCT, after.get(0)[2] & ShiftStore.ST_DEDUCT);
+        assertEquals("and the leave flag", ShiftStore.LEAVE_DEDUCTED, ShiftStore.leaveFlagOf(after.get(0)));
+    }
+
     @Test public void theSixStatesAreTheOnesTheAppCounts() {
         // five shown states, and the retired sixth is not offered: no new state, and none of the counted ones lost
         assertEquals("the app counts five states", 5, ShiftStore.ST_BIT.length);

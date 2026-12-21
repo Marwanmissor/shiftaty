@@ -81,9 +81,13 @@ public class HospitalSheetRulesTest {
         AlertDialog d = open(0, f, save);
         EditText target = f[0][f[0].length - 1];
         target.setText("سبعة");
+        // since the numeric filter (item 8) a letter cannot sit in the target field at all: it is dropped as it
+        // arrives, the field says why, and Save is left with the old value rather than a zero
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        assertNotNull("the field says why the letters did not land", target.getError());
+        assertEquals("and the number he had is still in it", a.ar(17), target.getText().toString());
         save[0].performClick();
         assertTrue("the sheet stays open", d.isShowing());
-        assertNotNull("the field says why", target.getError());
         assertEquals("the saved target did not move", 17.0, a.target(0).value(), 0.0001);
     }
 

@@ -13,9 +13,9 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 
 /**
- * His two examples. A Tuesday night at Sednaoui taken as leave needs no make-up, so the target is untouched. A
- * 24-hour X at the Air Force taken as leave costs two shifts at a twelve-hour hospital, so the target drops by two.
- * In both cases the leave day stays in the roster and is never attendance.
+ * His two examples, on the rule he settled: a rostered shift taken as leave stays counted in the month total, stays
+ * marked leave, and the target does not drop - neither for the night at Sednaoui nor for the 24-hour X at the Air
+ * Force, which is two shifts of twelve and is still owed. The leave day stays in the roster and is never attendance.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
@@ -59,13 +59,14 @@ public class LeaveCountTest {
         assertEquals("and it is not attendance", 0.0, at.attended, 0.0001);
     }
 
-    @Test public void aLeaveHeMustMakeUpLowersWhatTheTargetExpects() {
+    @Test public void aLeaveHeMustMakeUpStaysCountedAndTheTargetStaysPut() {
         a.setTarget(1, TargetCount.parse("17"));
         leaveDay(1, 2, true);    // a 24-hour X at the Air Force, taken as leave
         Attendance at = at(1);
-        assertEquals("an X is two shifts of twelve, so the target expects fifteen", 15.0, at.expects(), 0.0001);
+        assertEquals("the target does not drop: the day is still owed", 17.0, at.expects(), 0.0001);
         assertEquals("the day is still in the roster", 2.0, at.roster, 0.0001);
         assertEquals("and it is not attendance", 0.0, at.attended, 0.0001);
+        assertEquals("the make-up is still recorded as owed", 2.0, at.deducted, 0.0001);
     }
 
     @Test public void withoutTheFlagNothingMoves() {

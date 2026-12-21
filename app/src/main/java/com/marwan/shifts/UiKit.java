@@ -1116,6 +1116,9 @@ abstract class UiKit extends Activity {
         Window w = dlg.getWindow();
         w.setBackgroundDrawable(new ColorDrawable(0x00000000));
         w.setGravity(Gravity.CENTER);
+        // a decision darkens what is behind it: without this the box reads as a card lying on the page
+        w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        w.setDimAmount(0.55f);
         w.setLayout(dialogWidth(0.92f), -2);
         return dlg;
     }
@@ -1266,6 +1269,9 @@ abstract class UiKit extends Activity {
      * offending characters are dropped, the value already typed stays, and the field says why.
      */
     android.text.InputFilter numberOnly(final EditText e) {
+        // the last value the field really held: a replacement that leaves no digit at all puts it back, so typing a
+        // word over 17 cannot empty the field and let Save write "no target" over his 17
+        final String[] last = { e.getText() == null ? "" : e.getText().toString() };
         return (source, start, end, dest, dstart, dend) -> {
             StringBuilder keep = new StringBuilder();
             boolean refused = false;
@@ -1275,8 +1281,13 @@ abstract class UiKit extends Activity {
                 if (Character.isDigit(ch) || ch == '.' || ch == ',' || ch == '\u066B' || ch == '\u066C') keep.append(ch);
                 else refused = true;
             }
-            if (!refused) return null;
+            if (!refused) {
+                if (keep.length() > 0) last[0] = keep.toString();
+                return null;
+            }
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> refuse(e, Loc.s(R.string.num_only)));
+            if (keep.length() == 0 && last[0].length() > 0) return last[0];
+            if (keep.length() > 0) last[0] = keep.toString();
             return keep.toString();
         };
     }
