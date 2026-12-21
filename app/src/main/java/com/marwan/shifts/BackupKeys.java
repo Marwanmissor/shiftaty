@@ -20,7 +20,9 @@ final class BackupKeys {
         // its price survives, and a new hospital reusing a deleted id is born on the wrong arrangement
         if (k.matches("htype_\\d{1,2}")) return 's';
         if (k.matches("prayOn|prayPre|prayOn\\d|prayPre\\d")) return 'b';
-        if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|ht_hours")) return 'b';
+        // askShift is the shift question's switch: without it a restore leaves the question on whatever the new
+        // phone held, which is not the answer he gave (his rule, 21 Dec)
+        if (k.matches("remind|remindPre|remind1h|remindReq|staticBg|ht_hours|askShift")) return 'b';
         // the small tools keep one string each under an x_ name: the tasbih counter, the last dhikr he was reading,
         // the last place in the Quran, and whatever a later tool adds. Only x_tasbih used to be carried, so a
         // restore on a new phone lost his reading places without a word; a key this file carries is a key the

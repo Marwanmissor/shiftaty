@@ -114,6 +114,7 @@
   <string name="kw_d">"داي"</string>
   <string name="kw_n">"نايت"</string>
   <string name="tod_shift">"شيفت"</string>
+  <string name="ask_on">"قبل الشيفت بنص ساعة"</string>
   <string name="ask_title">"إزاي الشيفت؟"</string>
   <string name="ask_text">"ضغطة واحدة تسجل اللي حصل."</string>
   <string name="ask_ontime">"في الميعاد"</string>
@@ -349,6 +350,7 @@
   <string name="copy_prev_from">"من روستر %1$s"</string>
   <string name="sum_title">"ملخص الشهر من %1$s لـ %2$s"</string>
   <string name="sum_leave">"إجازات: %1$s يوم"</string>
+  <string name="today_makeup">"عليك تعوّض %1$s في %2$s"</string>
   <string name="sum_absent">"غياب: %1$s يوم"</string>
   <string name="sum_btn">"ملخص الشهر"</string>
   <string name="search_title">"دوّر في الروستر"</string>

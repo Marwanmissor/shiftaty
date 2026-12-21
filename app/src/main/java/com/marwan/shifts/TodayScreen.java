@@ -706,6 +706,16 @@ class TodayScreen extends Screen {
             TextView split = f(splitLine(g), F_MICRO, sk().muted, false);
             split.setPadding(0, dp(4), 0, 0);
             panel.addView(split, new LinearLayout.LayoutParams(-1, -2));
+            // the make-up he owes, as a reminder while the month is running: one line per hospital that owes one,
+            // at the rule he chose (what was deducted, capped by what the target still needs), and only above zero
+            for (int h : a.hospitals()) {
+                double owed = attendanceAt(g, h).makeup();
+                if (owed <= 0) continue;
+                TextView mk = f(Loc.f(R.string.today_makeup, DataLayer.shiftsCount(owed), a.hospNameShort(h)),
+                        F_MICRO, sk().amberTxt, false);
+                mk.setPadding(0, dp(4), 0, 0);
+                panel.addView(mk, new LinearLayout.LayoutParams(-1, -2));
+            }
         }
 
         panel.addView(hair());
