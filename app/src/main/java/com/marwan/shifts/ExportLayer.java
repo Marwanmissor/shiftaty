@@ -76,8 +76,7 @@ abstract class ExportLayer extends DataLayer {
         // the file is the selection he made in the export sheet, never the whole app
         // once the sheet has been opened the selection decides, even when it is empty: an empty pick used to fall
         // back to the whole app, which would print hospitals from every roster he never ticked
-        java.util.Set<Integer> only = expRoster >= 0 ? expPick : null;
-        RosterPaint.page(cv, W, H, RosterPaint.of((MainActivity) this, only), cards);
+        RosterPaint.page(cv, W, H, exportModel(), cards);
     }
 
     /**
@@ -124,6 +123,22 @@ abstract class ExportLayer extends DataLayer {
     }
     /** The roster this export is about: the one he came from, and the switcher can change it from inside. */
     int expRoster = -1;
+    /** The one model of this selection. Built once and read by the preview, the PDF, the PNG and the shared text. */
+    private RosterPaint.Model expModel;
+    private String expModelKey;
+
+    /**
+     * The model every reader of the export draws from. It is built from the roster and the ticks alone, so the sheet,
+     * the file and the text cannot describe different pages, and it is kept until the selection changes.
+     */
+    RosterPaint.Model exportModel() {
+        String key = expRoster + ":" + new java.util.TreeSet<Integer>(expPick) + ":" + reqMode;
+        if (expModel == null || !key.equals(expModelKey)) {
+            expModel = RosterPaint.of((MainActivity) this, expRoster >= 0 ? expPick : null);
+            expModelKey = key;
+        }
+        return expModel;
+    }
     /** The hospitals of that roster that print. All of them until he takes one out. */
     final java.util.Set<Integer> expPick = new java.util.HashSet<>();
 
@@ -145,6 +160,7 @@ abstract class ExportLayer extends DataLayer {
     /** The export sheet, drawn again on every tap so the ticks and the roster are what he sees. */
     void buildExport(final LinearLayout box, final AlertDialog dlg) {
         box.removeAllViews();
+        expModel = null;
         box.addView(tv(Loc.s(com.marwan.shifts.R.string.s80) + exportTitle(), 17, sk().txt, true));
         box.addView(tv(Loc.s(com.marwan.shifts.R.string.s81), 12, sk().muted, false));
         // white on every one of the three: the green fill was light enough that the ink flipped to black, which put one
@@ -161,10 +177,16 @@ abstract class ExportLayer extends DataLayer {
         rv.setOnClickListener(v -> rosterPick(dlg));
         rr.addView(rv);
         box.addView(rr);
-        box.addView(tv(Loc.s(com.marwan.shifts.R.string.export_hospitals), T_MICRO, sk().muted, true));
+        // the header counts what is ticked: «المستشفيات اللي هتتصدر · ٣ من ٤», so the sheet says how many will print
+        final TextView hdr = tv("", T_MICRO, sk().muted, true);
+        box.addView(hdr);
+        // the tick rows are the input, one per hospital of this roster, and an unticked one steps back rather than
+        // disappearing: it stays where it was so it can be put back
+        final java.util.List<Runnable> paints = new java.util.ArrayList<>();
+        final Runnable[] refresh = new Runnable[1];
         for (final int h : allHids()) {
             if (isTrack(h) || !inRoster(h, expRoster)) continue;
-            LinearLayout row = new LinearLayout(this);
+            final LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(4), 0, dp(4));
             // the tick is its own control at the leading edge; the hospital's colour dot stays a colour, so the
@@ -172,6 +194,15 @@ abstract class ExportLayer extends DataLayer {
             final TextView tick = tv("", T_MICRO, sk().acc, true);
             tick.setGravity(Gravity.CENTER);
             tick.setWidth(dp(26)); tick.setHeight(dp(26));
+            tick.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(tick);
+            TextView dot = tv("\u25CF", T_MICRO, hospColor(h), false);
+            dot.setPadding(dp(8), 0, dp(4), 0);
+            dot.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(dot);
+            TextView name = tv(hospName(h), T_SMALL, sk().txt, false);
+            name.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
             final Runnable paint = () -> {
                 boolean on = expPick.contains(Integer.valueOf(h));
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
@@ -181,51 +212,80 @@ abstract class ExportLayer extends DataLayer {
                 tick.setBackground(g);
                 tick.setText(on ? "\u2713" : "");
                 tick.setTextColor(btnInk(sk().acc));
+                row.setAlpha(on ? 1f : 0.45f);
+                // one node for a screen reader, name and state together, instead of a bare name beside an empty box
+                row.setContentDescription(hospName(h) + ", " + Loc.s(on
+                        ? com.marwan.shifts.R.string.export_ticked : com.marwan.shifts.R.string.export_unticked));
             };
-            row.addView(tick);
-            TextView dot = tv("\u25CF", T_MICRO, hospColor(h), false);
-            dot.setPadding(dp(8), 0, dp(4), 0);
-            row.addView(dot);
-            TextView name = tv(hospName(h), T_SMALL, sk().txt, false);
-            row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-            row.setOnClickListener(v -> { if (!expPick.remove(Integer.valueOf(h))) expPick.add(Integer.valueOf(h)); paint.run(); });
-            paint.run();
+            row.setOnClickListener(v -> { if (!expPick.remove(Integer.valueOf(h))) expPick.add(Integer.valueOf(h)); refresh[0].run(); });
+            paints.add(paint);
             box.addView(row);
         }
         TextView hint = tv(Loc.s(com.marwan.shifts.R.string.export_pick_hint), T_MICRO, sk().muted, false);
         hint.setPadding(0, dp(2), 0, dp(2));
         box.addView(hint);
-        // the preview: the page drawn by the same code that makes the file, at its own A4 landscape size, scaled to
-        // the sheet. It follows the roster and the ticks because it is rebuilt with them, and there is no second
-        // drawing path that could disagree with what PDF and PNG produce
-        android.widget.ImageView pv = new android.widget.ImageView(this);
-        android.graphics.Bitmap page = android.graphics.Bitmap.createBitmap(842, 595, android.graphics.Bitmap.Config.ARGB_8888);
-        RosterPaint.page(new android.graphics.Canvas(page), 842, 595,
-                RosterPaint.of((MainActivity) this, expPick), true);
+        // the preview: below the ticks, because the ticks are the input and this is the output. It is the same model
+        // and the same drawing the file is made from, so there is no second path that could disagree with the file
+        final android.widget.ImageView pv = new android.widget.ImageView(this);
         int pw = (int) (getResources().getDisplayMetrics().widthPixels * 0.86f);
         int ph = Math.max(1, pw * 595 / 842);
-        pv.setImageBitmap(android.graphics.Bitmap.createScaledBitmap(page, pw, ph, true));
         pv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, ph);
         plp.topMargin = dp(10);
         box.addView(pv, plp);
 
         // one action family: PDF is the single primary in the app's accent, PNG and the text share are secondary
-        TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 16, btnInk(sk().acc), true);
+        final TextView a = tv(Loc.s(com.marwan.shifts.R.string.s82), 16, btnInk(sk().acc), true);
         a.setGravity(Gravity.CENTER); a.setBackground(btn(sk().acc)); a.setPadding(dp(8), dp(14), dp(8), dp(14));
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2); al.topMargin = dp(12);
-        a.setOnClickListener(v -> { if (expPick.isEmpty()) { Toast.makeText(this, Loc.s(com.marwan.shifts.R.string.export_none), Toast.LENGTH_LONG).show(); return; } dlg.dismiss(); doExport(true); });
+        a.setOnClickListener(v -> { if (expPick.isEmpty()) return; dlg.dismiss(); doExport(true); });
         box.addView(a, al);
-        TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 16, sk().txt, false);
+        final TextView b = tv(Loc.s(com.marwan.shifts.R.string.s83), 16, sk().txt, false);
         b.setGravity(Gravity.CENTER); b.setBackground(outline()); b.setPadding(dp(8), dp(12), dp(8), dp(12));
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2); bl.topMargin = dp(8);
-        b.setOnClickListener(v -> { if (expPick.isEmpty()) { Toast.makeText(this, Loc.s(com.marwan.shifts.R.string.export_none), Toast.LENGTH_LONG).show(); return; } dlg.dismiss(); doExport(false); });
+        b.setOnClickListener(v -> { if (expPick.isEmpty()) return; dlg.dismiss(); doExport(false); });
         box.addView(b, bl);
-        TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 16, sk().txt, false);
+        final TextView c = tv(Loc.s(com.marwan.shifts.R.string.s84), 16, sk().txt, false);
         c.setGravity(Gravity.CENTER); c.setBackground(outline()); c.setPadding(dp(8), dp(12), dp(8), dp(12));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2); cl.topMargin = dp(8);
-        c.setOnClickListener(v -> { dlg.dismiss(); shareRoster(); });
+        c.setOnClickListener(v -> { if (expPick.isEmpty()) return; dlg.dismiss(); shareRoster(); });
         box.addView(c, cl);
+        // why the three are dimmed, in words under them, instead of a toast that comes and goes on the tap
+        final TextView reason = tv(Loc.s(com.marwan.shifts.R.string.export_none), T_MICRO, UiKit.legible(sk().stCol[2]), false);
+        reason.setPadding(0, dp(8), 0, 0);
+        reason.setVisibility(android.view.View.GONE);
+        box.addView(reason);
+
+        refresh[0] = () -> {
+            for (Runnable r : paints) r.run();
+            int on = 0, total = 0;
+            for (int h : allHids()) {
+                if (isTrack(h) || !inRoster(h, expRoster)) continue;
+                total++;
+                if (expPick.contains(Integer.valueOf(h))) on++;
+            }
+            hdr.setText(Loc.s(com.marwan.shifts.R.string.export_hospitals) + "  \u00B7  "
+                    + Loc.f(com.marwan.shifts.R.string.export_pick_count, unitNum(on), unitNum(total)));
+            boolean any = on > 0;
+            a.setAlpha(any ? 1f : 0.45f);
+            b.setAlpha(any ? 1f : 0.45f);
+            c.setAlpha(any ? 1f : 0.45f);
+            reason.setVisibility(any ? android.view.View.GONE : android.view.View.VISIBLE);
+            // the ticks changed, so the model is stale and the preview is drawn again from the new one
+            expModel = null;
+            pv.setImageBitmap(previewPage(pw));
+        };
+        refresh[0].run();
+    }
+
+    /** The page the sheet shows: the same model and the same drawing the file is made from, scaled to the sheet. */
+    android.graphics.Bitmap previewPage(int pw) {
+        android.graphics.Bitmap page = android.graphics.Bitmap.createBitmap(842, 595, android.graphics.Bitmap.Config.ARGB_8888);
+        RosterPaint.page(new android.graphics.Canvas(page), 842, 595, exportModel(), true);
+        int ph = Math.max(1, pw * 595 / 842);
+        android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(page, pw, ph, true);
+        page.recycle();
+        return small;
     }
 
     /** The secondary action's surface: the sheet's own line colour, transparent inside. */
@@ -265,7 +325,9 @@ abstract class ExportLayer extends DataLayer {
     void doExport(final boolean pdf) {
         java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();
         Calendar ps = periodStart();
-        String base = (reqMode ? "raghabat-" : "roster-") + ps.get(Calendar.YEAR) + "-" + (ps.get(Calendar.MONTH) + 1);
+        // the name says which roster and which month: two files from two rosters used to arrive with the same name
+        int r = expRoster > 0 ? expRoster : activeRoster();
+        String base = (reqMode ? "raghabat-" : "roster-") + "r" + r + "-" + ps.get(Calendar.YEAR) + "-" + (ps.get(Calendar.MONTH) + 1);
         final java.io.File f = new java.io.File(dir, base + (pdf ? ".pdf" : ".png"));
         // drawn into a temporary file and moved into place only while the screen is still there, so an export that
         // finishes after the screen was destroyed leaves no half-shared file behind (item 5)
@@ -286,46 +348,75 @@ abstract class ExportLayer extends DataLayer {
                 bm.recycle();
             }
             return f;
-        }, r -> {
+        }, done -> {
             if (!tmp.renameTo(f)) { tmp.delete(); Toast.makeText(this, Loc.s(com.marwan.shifts.R.string.share_failed), Toast.LENGTH_LONG).show(); return; }
-            android.net.Uri u = android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName());
+            exportDone(f, pdf);
+        });
+    }
+
+    /**
+     * What happens when the file is written: it says the file is ready and offers the two things he does next, open it
+     * or send it. The share sheet used to open by itself, which gave him no chance to look at the page first.
+     */
+    void exportDone(final java.io.File f, final boolean pdf) {
+        final LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.s(com.marwan.shifts.R.string.export_ready), 17, sk().txt, true));
+        TextView name = tv(f.getName(), T_MICRO, sk().muted, false);
+        name.setPadding(0, dp(4), 0, dp(4));
+        box.addView(name);
+        final android.net.Uri u = android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName());
+        final String type = pdf ? "application/pdf" : "image/png";
+        TextView open = tv(Loc.s(com.marwan.shifts.R.string.export_open), 16, btnInk(sk().acc), true);
+        open.setGravity(Gravity.CENTER); open.setBackground(btn(sk().acc)); open.setPadding(dp(8), dp(14), dp(8), dp(14));
+        LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, -2); ol.topMargin = dp(12);
+        open.setOnClickListener(v -> {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW);
+            i.setDataAndType(u, type);
+            i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try { startActivity(i); } catch (Exception e) { Toast.makeText(this, Loc.s(com.marwan.shifts.R.string.share_failed), Toast.LENGTH_LONG).show(); }
+            dlg.dismiss();
+        });
+        box.addView(open, ol);
+        TextView share = tv(Loc.s(com.marwan.shifts.R.string.export_share), 16, sk().txt, false);
+        share.setGravity(Gravity.CENTER); share.setBackground(outline()); share.setPadding(dp(8), dp(12), dp(8), dp(12));
+        LinearLayout.LayoutParams sl2 = new LinearLayout.LayoutParams(-1, -2); sl2.topMargin = dp(8);
+        share.setOnClickListener(v -> {
+            dlg.dismiss();
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
-            i.setType(pdf ? "application/pdf" : "image/png");
+            i.setType(type);
             i.putExtra(android.content.Intent.EXTRA_STREAM, u);
             i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             chooser(i, com.marwan.shifts.R.string.s85);
         });
+        box.addView(share, sl2);
+        dlg.show();
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void shareRoster() {
-        Calendar ps = periodStart(), pe = periodEnd(), c = DataLayer.dayCursor(ps), peDay = DataLayer.dayCursor(pe);
+        // the text is the same page as the file: it walks the one model, so the ticks decide the days and the
+        // hospitals here exactly as they decide the picture
+        RosterPaint.Model m = exportModel();
+        Calendar ps = periodStart(), pe = periodEnd();
         StringBuilder sb = new StringBuilder((reqMode ? Loc.s(com.marwan.shifts.R.string.s86) : Loc.s(com.marwan.shifts.R.string.s87)) + ar(ps.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[ps.get(Calendar.MONTH)] + Loc.s(com.marwan.shifts.R.string.s88) + ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[pe.get(Calendar.MONTH)] + "\n\n");
-        while (!c.after(peDay)) {
-            List<int[]> l = shiftsOn(key(c));
-            if (!l.isEmpty()) {
-                int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-                sb.append(DAYS[dow]).append(" ").append(ar(c.get(Calendar.DAY_OF_MONTH))).append(": ");
-                for (int i = 0; i < l.size(); i++) {
-                    if (i > 0) sb.append(" + ");
-                    sb.append(exportLabel(l.get(i)).replace(" ● ", " - "));
-                }
-                sb.append("\n");
+        int di = 0;
+        for (RosterPaint.Day d : m.days) {
+            int col = di++ % 7;
+            if (!d.inPeriod || d.shifts.isEmpty()) continue;
+            sb.append(DAYS[col]).append(" ").append(ar(d.dom)).append(": ");
+            for (int i = 0; i < d.shifts.size(); i++) {
+                if (i > 0) sb.append(" + ");
+                sb.append(exportLabel(d.shifts.get(i)).replace(" \u25CF ", " - "));
             }
-            c.add(Calendar.DAY_OF_MONTH, 1);
+            sb.append("\n");
         }
-        // one line per hospital, each against its own target: there is no combined total. This text keeps its
-        // hours pair on purpose: the owner parked changing it (decision 11), so it prints what it always printed,
-        // the target as the hours its count is worth at that hospital's unit.
-        // the counts come from the period aggregate every other surface reads, so the text cannot disagree with
-        // the screen: a rostered shift marked leave or absence still counts on its hospital, and only attendance
-        // leaves it out. Walking the month here dropped those days and reported fewer shifts than the app showed.
+        // one line per ticked hospital, each against its own target: there is no combined total. The counts are the
+        // card's own figures, so the text cannot report a different number from the card beside it.
         StringBuilder sl = new StringBuilder();
-        PeriodAgg g = PeriodAgg.of((MainActivity) this, ps, pe, today());
-        for (int h : hospitals()) {
-            TargetCount t = placeTarget(h);
+        for (RosterPaint.Card c : m.cards) {
             if (sl.length() > 0) sl.append("\n");
-            // the shared text speaks in shifts, the way he counts them: «١٢ شيفت من ١٧», not a pair of hours.
-            // The hours pair was parked as decision 11; he has unparked it.
-            sl.append("● ").append(hospName(h)).append(": ").append(shareLine(unitsAt(g, h), t.value(), t.isSet()));
+            sl.append("\u25CF ").append(c.name).append(": ")
+              .append(shareLine(c.at.roster, c.at.target.value(), c.at.target.isSet()));
         }
         if (sl.length() > 0) sb.append("\n").append(sl);
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
