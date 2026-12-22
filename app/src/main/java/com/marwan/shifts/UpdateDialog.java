@@ -9,13 +9,24 @@ import android.widget.TextView;
 /**
  * «فيه تحديث جديد»: the one question the app asks when it opens and the release check has really found a newer
  * version. Two answers, «حدّث الآن» and «مش دلوقتي»; the second is remembered for that release, so it is asked once
- * and not every time he opens the app.
+ * and not every time he opens the app. «حدّث الآن» keeps the question on screen and turns it into the counter, so the
+ * file comes down while he watches it instead of behind a sheet that closed on the tap.
  */
 final class UpdateDialog {
     private UpdateDialog() {}
 
     /** The sheet it last built, for the frame test that renders it without a window. */
     static LinearLayout lastBox;
+
+    /** What the question is made of, so the counter can take the place of the two answers where they stand. */
+    static final class Sheet {
+        AlertDialog dlg;
+        LinearLayout box;
+        View now, later;
+        TextView busy;
+    }
+
+    static Sheet lastSheet;
 
     /** The release he put off. A newer one has a different tag, so it asks again. */
     static final String SKIP = "updSkip";
@@ -36,6 +47,10 @@ final class UpdateDialog {
         LinearLayout box = a.dialogBox();
         lastBox = box;
         final AlertDialog dlg = a.styled(box);
+        final Sheet sheet = new Sheet();
+        sheet.dlg = dlg;
+        sheet.box = box;
+        lastSheet = sheet;
 
         // the bell, the way the screenshot he sent has it: one mark, then the question
         Glyphs.Icon bell = new Glyphs.Icon(a, Glyphs.BELL, sk.acc);
@@ -72,9 +87,10 @@ final class UpdateDialog {
         now.setMinimumHeight(a.dp(Ctrl.on() ? Ctrl.actionHeight() : 48));
         now.setBackground(Ctrl.on() ? Ctrl.primary(sk.acc) : Glass.solidBox(16, UiKit.solid(sk.acc), 0, 0));
         now.addView(a.tv(Loc.s(R.string.upd_now), UiKit.T_BODY, ink, true));
-        now.setOnClickListener(v -> { dlg.dismiss(); Sync.downloadAndInstall(a, ok -> { }); });
+        now.setOnClickListener(v -> start(a, sheet));
         a.pressFx(now);
         box.addView(now, new LinearLayout.LayoutParams(-1, -2));
+        sheet.now = now;
 
         // the secondary: plain, no fill
         TextView later = a.tv(Loc.s(R.string.upd_later), UiKit.T_BODY, sk.muted, true);
@@ -85,8 +101,52 @@ final class UpdateDialog {
             dlg.dismiss();
         });
         box.addView(later);
+        sheet.later = later;
+
+        // a sheet he closed himself is not watched by the download any more
+        dlg.setOnDismissListener(d -> { if (Sync.UPD_TICK != null) Sync.UPD_TICK = null; });
 
         dlg.show();
         dlg.getWindow().setLayout(a.dialogWidth(0.9f), -2);
+    }
+
+    /** «حدّث الآن»: the two answers give their place to the counter and the file starts coming down here. */
+    static void start(final MainActivity a, final Sheet sheet) {
+        busyState(a, sheet);
+        Sync.UPD_TICK = () -> a.runOnUiThread(() -> busy(sheet, a, Sync.UPD_PCT));
+        Sync.downloadAndInstall(a, ok -> {
+            Sync.UPD_TICK = null;
+            sheet.dlg.dismiss();
+            if (!ok && !Sync.takeAskedInstall()) Sync.openPage(a);
+        });
+    }
+
+    /**
+     * The question as it reads while the file is coming down: the two answers hidden, one line in their place. Split
+     * out from the tap so the frame test can draw this state without a download.
+     */
+    static void busyState(final MainActivity a, final Sheet sheet) {
+        if (sheet == null) return;
+        sheet.now.setVisibility(View.GONE);
+        sheet.later.setVisibility(View.GONE);
+        busy(sheet, a, 0);
+    }
+
+    /**
+     * Draws the counter. A percentage when the file said how big it is, and the megabytes so far when it did not,
+     * because a counter that only ever says nothing is worse than no counter.
+     */
+    static void busy(Sheet sheet, MainActivity a, int pct) {
+        if (sheet == null) return;
+        if (sheet.busy == null) {
+            sheet.busy = a.tv("", UiKit.T_BODY, a.skin().muted, true);
+            sheet.busy.setGravity(Gravity.CENTER);
+            sheet.busy.setPadding(0, a.dp(10), 0, a.dp(6));
+            sheet.box.addView(sheet.busy);
+        }
+        String text;
+        if (pct >= 0) text = Loc.f(R.string.upd_dl_pct, a.numLoc(pct));
+        else text = Loc.f(R.string.upd_dl_mb, a.numLoc(Math.round(Sync.UPD_DONE / 10485.76) / 100.0));
+        sheet.busy.setText(text);
     }
 }

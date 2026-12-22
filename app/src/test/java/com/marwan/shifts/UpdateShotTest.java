@@ -67,4 +67,34 @@ public class UpdateShotTest {
         o.close();
         System.out.println("SHOT update-dialog-ar " + vw + "x" + vh + " colours=" + colours.size());
     }
+
+    /** The same question while the file is coming down: what he sees after he taps «حدّث الآن». */
+    @Test public void renderTheCounter() throws Exception {
+        Ctrl.LANG = Ctrl.SQUIRCLE;
+        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
+        a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v5.1.0").commit();
+        UpdateDialog.maybeShow(a);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        UpdateDialog.Sheet sheet = UpdateDialog.lastSheet;
+        assertNotNull("the question opened", sheet);
+        UpdateDialog.busyState(a, sheet);
+        UpdateDialog.busy(sheet, a, 42);
+        View v = sheet.dlg.getWindow().getDecorView();
+        int w = a.dialogWidth(0.9f);
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2200, View.MeasureSpec.AT_MOST));
+        v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+        int vw = Math.max(1, v.getMeasuredWidth()), vh = Math.max(1, v.getMeasuredHeight());
+        Bitmap b = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        Set<Integer> colours = new HashSet<>();
+        for (int y = 0; y < vh; y += 3) for (int x = 0; x < vw; x += 3) colours.add(b.getPixel(x, y));
+        org.junit.Assume.assumeTrue("this JVM draws nothing, so there is no frame to judge", rasterises());
+        org.junit.Assert.assertTrue("the frame is drawn, not blank: " + colours.size(), colours.size() > 20);
+        File out = new File(DlgShotsTest.outDir(), "update-dialog-dl-ar.png");
+        FileOutputStream o = new FileOutputStream(out);
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("SHOT update-dialog-dl-ar " + vw + "x" + vh + " colours=" + colours.size());
+    }
 }

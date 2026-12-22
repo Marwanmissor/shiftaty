@@ -60,7 +60,12 @@ final class Net {
      * Writes the body straight to a file, which is what a 0.8 MB APK needs. Returns the number of bytes written,
      * or -1 when it failed; a short file is deleted so a half download is never handed to the installer.
      */
-    static long download(String url, File out) {
+    static long download(String url, File out) { return download(url, out, null); }
+
+    /** How much of the file is down so far: the counter on the update question reads this. */
+    interface Progress { void on(long done, long len); }
+
+    static long download(String url, File out, Progress cb) {
         HttpURLConnection c = null;
         FileOutputStream o = null;
         try {
@@ -74,11 +79,16 @@ final class Net {
             InputStream in = c.getInputStream();
             o = new FileOutputStream(out);
             byte[] buf = new byte[8192];
-            long total = 0;
+            long len = c.getContentLength();
+            long done = 0;
             int n;
-            while ((n = in.read(buf)) > 0) { o.write(buf, 0, n); total += n; }
+            while ((n = in.read(buf)) > 0) {
+                o.write(buf, 0, n);
+                done += n;
+                if (cb != null) try { cb.on(done, len); } catch (Throwable ignored) {}
+            }
             o.flush();
-            return total;
+            return done;
         } catch (Throwable t) {
             try { if (out != null) out.delete(); } catch (Throwable ignored) {}
             return -1;
