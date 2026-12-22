@@ -263,14 +263,18 @@ class TodayScreen extends Screen {
 
     View focusChips(final int[] s, final Calendar day) {
         int stv = s.length > 2 ? s[2] : 0;
+        final boolean ans = ShiftStore.answered(s);
         final String key = MainActivity.key(day);
         LinearLayout chips = new LinearLayout(a);
         chips.setOrientation(LinearLayout.VERTICAL);
         chips.setPadding(0, dp(4), 0, 0);
+        // the shift has begun and nothing has been said about it: the row says that much instead of showing
+        // «في الميعاد» lit, which claimed an answer he had never given
+        if (unanswered(s, day)) chips.addView(f(Loc.s(R.string.st_unsure), F_MICRO, sk().muted, false));
         LinearLayout r1 = new LinearLayout(a);
         // «في الميعاد» comes first and is lit when nothing is marked, because on time is the absence of a mark: the
         // same five answers, reading the same, as the notification that asks him at the shift's start
-        chipBtn(r1, Loc.s(R.string.ask_ontime), stv == 0, sk().green, () -> a.qk.clearStatus(day, key, s[0], s[1]));
+        chipBtn(r1, Loc.s(R.string.ask_ontime), stv == 0 && ans, sk().green, () -> a.qk.clearStatus(day, key, s[0], s[1]));
         chipBtn(r1, Loc.s(R.string.st_early), stv, ShiftStore.ST_EARLY, sk().green, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_EARLY));
         chipBtn(r1, Loc.s(R.string.st_late), stv, ShiftStore.ST_LATE, sk().amber, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_LATE));
         chips.addView(r1);
@@ -673,6 +677,11 @@ class TodayScreen extends Screen {
         // still possible without going to the calendar.
         if (open(sh, day)) c.addView(focusChips(sh, day));
         return c;
+    }
+
+    /** A shift that has begun and that nobody has answered: it says «مش متأكد», and «في الميعاد» stays unlit. */
+    boolean unanswered(int[] s, Calendar day) {
+        return ShiftStore.unknown(s, System.currentTimeMillis(), at(day, ShiftStore.START_MIN[s[0]]));
     }
 
     /** True once the shift has started, and until six hours after it ends. */

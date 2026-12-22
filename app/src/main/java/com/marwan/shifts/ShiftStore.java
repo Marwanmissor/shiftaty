@@ -156,6 +156,9 @@ final class ShiftStore {
             int nap = parseNap(p);
             boolean deducted = parseLeaveDeducted(p);
             int k = normKind(raw), st = normStatus(raw, parseStatus(p));
+            // only the token itself is read here. A row that carries a status is answered too, and answered() is
+            // where that is decided: it is a read rule, so no saved row is rewritten to carry a flag it never had
+            boolean ans = parseAnswered(p);
             if (!off(k) && !active[h]) continue;
             // C became the night and leave became an off day, so this entry may now name a shift the day already
             // holds. The two were the same shift, so it folds into the one already there and keeps both sets of
@@ -165,8 +168,14 @@ final class ShiftStore {
                 int[] x = r.get(i);
                 if (x[0] == k && x[1] == h && (retired(raw) || remapped.get(i))) { same = i; break; }
             }
-            if (same >= 0) { r.get(same)[2] |= st; if (nap >= 0) r.get(same)[3] = nap; continue; }
-            r.add(deducted ? new int[]{k, h, st, nap, LEAVE_DEDUCTED} : new int[]{k, h, st, nap});
+            if (same >= 0) {
+                r.get(same)[2] |= st;
+                if (nap >= 0) r.get(same)[3] = nap;
+                if (ans) r.set(same, withAnswer(r.get(same), true));
+                continue;
+            }
+            int[] e = deducted ? new int[]{k, h, st, nap, LEAVE_DEDUCTED} : new int[]{k, h, st, nap};
+            r.add(ans ? withAnswer(e, true) : e);
             remapped.add(retired(raw));
         }
         return r;
@@ -185,6 +194,10 @@ final class ShiftStore {
             if (nap >= 0) sb.append('n').append(nap);
             // the leave flag rides on the end of the same entry, so it travels with the day into every backup
             if (s.length > 4 && s[4] == LEAVE_DEDUCTED) sb.append('x');
+            // the answer, on the end of the same entry: «في الميعاد» is an answer that leaves no mark, and this is
+            // the only thing that tells it apart from a shift nobody touched. Only an entry that actually carries
+            // the flag writes it, so a day saved by an older build keeps its exact spelling
+            if (s.length > 5 && s[5] == ANSWERED) sb.append('a');
         }
         return sb.toString();
     }
@@ -215,9 +228,40 @@ final class ShiftStore {
     static boolean leaveDeducted(int[] s) { return leaveFlagOf(s) == LEAVE_DEDUCTED; }
     /** The entry with its leave flag set, keeping everything else on it. */
     static int[] withLeaveFlag(int[] s, int flag) {
-        return new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, s.length > 3 ? s[3] : -1, flag};
+        int[] e = new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, s.length > 3 ? s[3] : -1, flag};
+        return answered(s) ? withAnswer(e, true) : e;
     }
     static boolean parseLeaveDeducted(String p) { return p != null && p.indexOf('x', 2) >= 0; }
+
+    // ---- the answer flag: whether he has answered this shift at all ----
+    /**
+     * «في الميعاد» leaves no mark of its own, so a shift answered that way looked exactly like a shift nobody had
+     * touched - and the end-of-month review listed it as unanswered. The flag is written as a trailing a on the same
+     * entry, so it travels with the day into every backup. A row that already carries a status was answered before
+     * the flag existed, so it reads back as answered without being rewritten.
+     */
+    static final int ANSWERED = 1;
+    /** The flag as it is written on the row itself, with no read-back: what the writer stores. */
+    static boolean answerFlag(int[] s) { return s != null && s.length > 5 && s[5] == ANSWERED; }
+    /** Whether he has answered the shift: the flag, or any status, which was an answer before the flag existed. */
+    static boolean answered(int[] s) {
+        if (s == null) return false;
+        return answerFlag(s) || (s.length > 2 && (s[2] & 63) != 0);
+    }
+    static boolean parseAnswered(String p) { return p != null && p.indexOf('a', 2) >= 0; }
+    /** The entry with its answer recorded, keeping the status, the nap and the leave flag it already had. */
+    static int[] withAnswer(int[] s, boolean on) {
+        int k = s[0], h = s[1], st = s.length > 2 ? s[2] : 0, nap = s.length > 3 ? s[3] : -1, flag = leaveFlagOf(s);
+        if (on) return new int[]{k, h, st, nap, flag, ANSWERED};
+        return flag == LEAVE_DEDUCTED ? new int[]{k, h, st, nap, flag} : new int[]{k, h, st, nap};
+    }
+    /**
+     * A work shift that has begun and that nobody has answered: the screens say «مش متأكد» rather than lighting
+     * «في الميعاد». A shift that has not started is never unknown - there is nothing to answer yet.
+     */
+    static boolean unknown(int[] s, long now, long startMs) {
+        return s != null && !off(s[0]) && now >= startMs && !answered(s);
+    }
 
     /** Only a shift that runs into the night has a nap: night, X, AC and BC. Day, A, B and off do not. */
     static boolean napAllowed(int kind) { return nightType(kind); }
@@ -231,8 +275,9 @@ final class ShiftStore {
     static int[] withNap(int[] s, int nap) {
         // the leave make-up flag lives in the fifth slot: rebuilding the entry without it turned a deducted leave
         // into a plain one every time he tapped the nap on a night shift
-        if (s.length > 4) return new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, nap, s[4]};
-        return new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, nap};
+        int[] e = s.length > 4 ? new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, nap, s[4]}
+                : new int[]{s[0], s[1], s.length > 2 ? s[2] : 0, nap};
+        return answered(s) ? withAnswer(e, true) : e;
     }
 
     /**

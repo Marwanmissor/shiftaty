@@ -647,7 +647,7 @@ abstract class DataLayer extends UiKit {
         // changing the code of a shift is an edit of the shift, never of its attendance: the marks on the row it
         // replaces come with it, so مبكر or خصم is still there after D becomes N (item 7's rule)
         int carry = 0, nap = -1, flag = ShiftStore.LEAVE_COUNTED;
-        boolean had = false;
+        boolean had = false, ans = false;
         for (int i = l.size() - 1; i >= 0; i--) {
             int[] x = l.get(i);
             if (off(kind) || off(x[0]) || x[1] == hosp) {
@@ -655,12 +655,14 @@ abstract class DataLayer extends UiKit {
                     carry = x.length > 2 ? x[2] : 0;
                     nap = x.length > 3 ? x[3] : -1;
                     flag = ShiftStore.leaveFlagOf(x);
+                    ans = ShiftStore.answered(x);
                     had = true;
                 }
                 delNote(k, x); l.remove(i);
             }
         }
-        l.add(had ? new int[]{kind, hosp, carry, nap, flag} : new int[]{kind, hosp, 0});
+        int[] e = had ? new int[]{kind, hosp, carry, nap, flag} : new int[]{kind, hosp, 0};
+        l.add(ans ? ShiftStore.withAnswer(e, true) : e);
     }
     java.util.Map<String, String> undoSnap; String undoDay = ""; long undoAt = 0;
     void noteRecent(int kind, int hosp) {

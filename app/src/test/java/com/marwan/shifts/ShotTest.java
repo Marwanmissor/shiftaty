@@ -1258,4 +1258,58 @@ public class ShotTest {
     @Test public void renderPanelDarkAr() throws Exception { panelShot(UiKit.THEME_DARK, "ar", "panel-dark-ar"); }
     @Test public void renderPanelDarkEn() throws Exception { panelShot(UiKit.THEME_DARK, "en", "panel-dark-en"); }
 
+    /** The shift that has actually begun at this hour: a day shift inside the working day, else the night. */
+    static int startedKind() {
+        Calendar now = Calendar.getInstance();
+        int m = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        if (m >= ShiftStore.START_MIN[0] && m < ShiftStore.END_MIN[0]) return 0;
+        return 1;
+    }
+
+    /** The day that shift belongs to: tonight's after eight, yesterday's night before the day starts. */
+    static Calendar startedDay(MainActivity a) {
+        Calendar now = Calendar.getInstance();
+        int m = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        Calendar d = (Calendar) a.today().clone();
+        if (startedKind() == 1 && m < ShiftStore.START_MIN[1]) d.add(Calendar.DAY_OF_MONTH, -1);
+        return d;
+    }
+
+    static void seedOne(MainActivity a, Calendar day, int kind) {
+        String k = a.key(day);
+        List<int[]> l = a.shiftsOnL("d_", k);
+        a.putShift(k, l, kind, 0);
+        a.saveShifts(k, l);
+    }
+
+    /**
+     * The answer flag, seen. A shift that has begun and that nobody has answered says «مش متأكد» and leaves
+     * «في الميعاد» unlit; the same shift answered «في الميعاد» drops the word and lights the chip. The day sheet says
+     * the same thing about a past shift, and says nothing about a day that has not happened.
+     */
+    @Test public void renderUnknownAnswer() throws Exception {
+        for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
+            String lang = loc.startsWith("ar") ? "ar" : "en";
+            MainActivity a = open(loc, UiKit.THEME_INK, true);
+            seed(a);
+            Calendar day = startedDay(a);
+            int kind = startedKind();
+            a.saveShifts(a.key(day), new java.util.ArrayList<int[]>());   // one shift on the day, the one that has begun
+            seedOne(a, day, kind);
+            shot(a, "unknown-" + lang);
+            a.qk.clearStatus(day, a.key(day), kind, 0);
+            shot(a, "answered-" + lang);
+            // the day sheet, on a day that has passed and holds a shift nobody answered
+            Calendar y = (Calendar) a.today().clone();
+            y.add(Calendar.DAY_OF_MONTH, -1);
+            a.saveShifts(a.key(y), new java.util.ArrayList<int[]>());
+            seedOne(a, y, 0);
+            a.dayDialog(y);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+            android.app.AlertDialog dlg = null;
+            for (android.app.Dialog d : org.robolectric.shadows.ShadowDialog.getShownDialogs())
+                if (d instanceof android.app.AlertDialog) dlg = (android.app.AlertDialog) d;
+            if (dlg != null) shotDialog(dlg, "unknown-day-" + lang);
+        }
+    }
 }
