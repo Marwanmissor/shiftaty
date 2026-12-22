@@ -28,6 +28,17 @@ import static org.junit.Assert.assertNotNull;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class UpdateShotTest {
 
+    /**
+     * True when this JVM actually rasterises what it is asked to draw. Some runners carry no native graphics, and
+     * there every draw is a no-op: the picture comes out empty however correct the screen is. A blank frame is only
+     * a fault where drawing works, so this is asked before the frame is judged.
+     */
+    private static boolean rasterises() {
+        Bitmap probe = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888);
+        new Canvas(probe).drawColor(0xFFFF0000);
+        return probe.getPixel(4, 4) != 0;
+    }
+
     @Test public void renderUpdateDialog() throws Exception {
         Ctrl.LANG = Ctrl.SQUIRCLE;
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
@@ -48,6 +59,7 @@ public class UpdateShotTest {
         v.draw(new Canvas(b));
         Set<Integer> colours = new HashSet<>();
         for (int y = 0; y < vh; y += 3) for (int x = 0; x < vw; x += 3) colours.add(b.getPixel(x, y));
+        org.junit.Assume.assumeTrue("this JVM draws nothing, so there is no frame to judge", rasterises());
         org.junit.Assert.assertTrue("the frame is drawn, not blank: " + colours.size(), colours.size() > 20);
         File out = new File(DlgShotsTest.outDir(), "update-dialog-ar.png");
         FileOutputStream o = new FileOutputStream(out);
