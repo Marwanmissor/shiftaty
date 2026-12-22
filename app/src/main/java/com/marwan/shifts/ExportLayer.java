@@ -809,8 +809,12 @@ abstract class ExportLayer extends DataLayer {
                 // the notes live in the roster map, not the settings map, and a note on a hospital the file no
                 // longer names would be shown on a day whose row it no longer has
                 for (String k : new java.util.ArrayList<>(roster.keySet())) {
-                    if (!k.startsWith("n_") || k.length() != 15) continue;
-                    if (droppedIds.contains(ShiftStore.idOf(k.charAt(14)))) roster.remove(k);
+                    // a note is n_<date>_<kind><hosp>, fifteen characters, and a wish note is the same with an r_
+                    // after the n_, seventeen. Only the roster note was read here, so a wish note on a hospital the
+                    // file no longer names came through on a day no screen would ever show it
+                    boolean dayNote = k.length() == 15, wishNote = k.startsWith("n_r_") && k.length() == 17;
+                    if (!k.startsWith("n_") || !(dayNote || wishNote)) continue;
+                    if (droppedIds.contains(ShiftStore.idOf(k.charAt(k.length() - 1)))) roster.remove(k);
                 }
             }
             // only a file that carries a hospital list can have too many: an empty list used to fall through here
