@@ -137,6 +137,13 @@ public class ControlLangShotTest {
         frame("approval-unanswered-ar", 0, 1, 0);                // D at the Air Force, begun, unanswered
     }
 
+    /** The same two frames in the language the tree carries today, so the two can be put side by side. */
+    @Test public void renderApprovalSquircle() throws Exception {
+        Ctrl.LANG = Ctrl.SQUIRCLE;   // his pick, and what Ctrl.java holds for the shipping tree
+        frame("approval-squircle-today-ar", 0, 0, ShiftStore.ST_EARLY);
+        frame("approval-squircle-unanswered-ar", 0, 1, 0);
+    }
+
     /**
      * One frame of the approval screen. The month is seeded in whole twelve-hour shifts only, so every count on it
      * reads as a whole number the way his own rosters do; today carries the one shift the frame is about.
