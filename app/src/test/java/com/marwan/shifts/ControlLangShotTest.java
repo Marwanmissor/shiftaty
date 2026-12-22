@@ -126,4 +126,52 @@ public class ControlLangShotTest {
     @Test public void tonal() throws Exception { run(Ctrl.TONAL); }
     @Test public void outline() throws Exception { run(Ctrl.OUTLINE); }
     @Test public void compact() throws Exception { run(Ctrl.COMPACT); }
+    /**
+     * The Today screen he approves the look on before a build: his two hospitals, a month behind the figures, and a
+     * shift that has begun. Two frames, because at one hour a begun shift is either answered or it is not: the first
+     * has the day shift answered «حضرت بدري», the second has a day shift begun and nobody has answered it.
+     */
+    @Test public void renderApprovalToday() throws Exception {
+        Ctrl.LANG = 1;   // solid
+        frame("approval-today-ar", 0, 0, ShiftStore.ST_EARLY);   // D at Sednaoui, answered
+        frame("approval-unanswered-ar", 0, 1, 0);                // D at the Air Force, begun, unanswered
+    }
+
+    /**
+     * One frame of the approval screen. The month is seeded in whole twelve-hour shifts only, so every count on it
+     * reads as a whole number the way his own rosters do; today carries the one shift the frame is about.
+     */
+    private void frame(String name, int kind, int hosp, int status) throws Exception {
+        MainActivity a = open("ar");
+        a.setUnit(1, 12);            // one unit for both hospitals, so a count reads as a whole number
+        ShotTest.seed(a);
+        // the seed mixes half shifts and twenty-four hour ones in; this screen counts whole shifts
+        Calendar c = (Calendar) a.periodStart().clone();
+        int i = 0;
+        while (!c.after(a.periodEnd())) {
+            String k = a.key(c);
+            java.util.List<int[]> l = a.shiftsOnL("d_", k);
+            boolean changed = false;
+            for (int j = 0; j < l.size(); j++) {
+                int[] x = l.get(j);
+                if (ShiftStore.off(x[0])) continue;
+                int kk = x[0] == 0 || x[0] == 1 ? x[0] : (i % 2 == 0 ? 0 : 1);
+                if (kk != x[0]) { l.set(j, new int[]{kk, x[1], x.length > 2 ? x[2] : 0, x.length > 3 ? x[3] : -1}); changed = true; }
+            }
+            if (changed) a.saveShifts(k, l);
+            c.add(Calendar.DAY_OF_MONTH, 1);
+            i++;
+        }
+        // today: the shift the frame is about, and tonight's night at the other hospital
+        java.util.List<int[]> tl = a.shiftsOnL("d_", a.key(a.today()));
+        tl.clear();
+        tl.add(new int[]{kind, hosp, status});
+        a.saveShifts(a.key(a.today()), tl);
+        a.setTarget(0, TargetCount.parse("17"));
+        a.setTarget(1, TargetCount.parse("15"));
+        a.tab = 0;
+        a.render();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
+        save(a.getWindow().getDecorView(), name);
+    }
 }
