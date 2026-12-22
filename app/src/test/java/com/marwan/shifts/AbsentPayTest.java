@@ -18,7 +18,10 @@ public class AbsentPayTest {
 
     static MainActivity app() {
         MainActivity a = Beta1CountingTest.install("0");
-        a.sp.edit().putInt("htu_0", 12).putString("rate", "400").commit();
+        // the day shift starts at midnight here: «earned so far» counts a shift that has begun, and with the real
+        // 08:00 start this test passed all afternoon and failed after midnight, in CI and here alike
+        a.sp.edit().putInt("htu_0", 12).putString("rate", "400").putInt("st_0", 0).commit();
+        MainActivity.applyTimes(a.sp);
         return a;
     }
 
