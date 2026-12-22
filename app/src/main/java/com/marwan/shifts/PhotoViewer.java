@@ -50,10 +50,10 @@ final class PhotoViewer {
             o.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(f.getPath(), o);
             if (o.outWidth <= 0 || o.outHeight <= 0) return null;
-            int longest = Math.max(o.outWidth, o.outHeight), sample = 1;
+            int longest = Math.max(o.outWidth, o.outHeight);
             // halve until the result fits the glass: the power-of-two sampling means the answer is at most twice
             // the side asked for, which is the smallest a sampled decode can be without a second scale pass
-            while (longest / sample > maxSide) sample *= 2;
+            int sample = RosterPhoto.sampleFor(longest, maxSide);
             BitmapFactory.Options d = new BitmapFactory.Options();
             d.inSampleSize = sample;
             return BitmapFactory.decodeFile(f.getPath(), d);

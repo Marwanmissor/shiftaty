@@ -139,6 +139,17 @@ final class RosterPhoto {
         a.work(() -> save(a, uri, fh, fm), r -> open(a, fh, fm));
     }
 
+    /**
+     * The power-of-two sampling that brings a photo down to {@code maxSide}. The loop halved only while the NEXT
+     * step still cleared the bound, so an 8000-wide phone photo cleared it at sample 1 and decoded whole: 8000 by
+     * 6000 at four bytes a pixel is about 192MB, which is an OutOfMemoryError on most phones.
+     */
+    static int sampleFor(int longest, int maxSide) {
+        int sample = 1;
+        while (longest / sample > maxSide) sample *= 2;
+        return sample;
+    }
+
     /** Decodes, scales to MAX_SIDE on the longest side, applies the EXIF rotation and writes a JPEG atomically. */
     static File save(Context c, Uri uri, int hospital, String month) throws IOException {
         ContentResolver cr = c.getContentResolver();
@@ -149,8 +160,7 @@ final class RosterPhoto {
             BitmapFactory.decodeStream(is, null, o);
         }
         if (o.outWidth <= 0 || o.outHeight <= 0) throw new IOException(Loc.s(R.string.photo_not_image));
-        int longest = Math.max(o.outWidth, o.outHeight), sample = 1;
-        while (longest / (sample * 2) >= MAX_SIDE) sample *= 2;
+        int longest = Math.max(o.outWidth, o.outHeight), sample = sampleFor(longest, MAX_SIDE);
         BitmapFactory.Options d = new BitmapFactory.Options();
         d.inSampleSize = sample;
         Bitmap src;
