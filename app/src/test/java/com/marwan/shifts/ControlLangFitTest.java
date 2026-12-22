@@ -97,6 +97,15 @@ public class ControlLangFitTest {
 
                 ShotTest.seed(a);
                 ShotTest.workToday(a);
+                // the chips are answers about a shift that has happened, and a shift that starts at 8 tomorrow morning
+                // has nothing to answer yet - the screen was right to draw none. A night that began at 20:00
+                // yesterday has started and is still running now, so the row it draws carries the five chips.
+                java.util.Calendar yd = (java.util.Calendar) a.today().clone();
+                yd.add(java.util.Calendar.DAY_OF_MONTH, -1);
+                String yk = a.key(yd);
+                java.util.List<int[]> yl = a.shiftsOn(yk);
+                a.putShift(yk, yl, 1, 0);
+                a.saveShifts(yk, yl);
                 a.settingsOpen = false;
                 a.tab = 0;
                 a.render();
