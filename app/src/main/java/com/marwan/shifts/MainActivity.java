@@ -241,9 +241,11 @@ public class MainActivity extends DialogLayer {
         render();
         // the lock, if he turned it on, goes over everything before he can see or touch anything
         lock = new AppLock(this);
+        // an old install or backup can hold more than four hospitals in one roster: let him choose (item 6). It is a
+        // dialog, and a dialog is its own window, so asking it here put it on top of the lock: it waits for the gate
+        // to lift instead
+        lock.afterUnlock(() -> HospitalChooser.maybeShow(this));
         lock.show();
-        // an old install or backup can hold more than four hospitals in one roster: let him choose (item 6)
-        HospitalChooser.maybeShow(this);
         if (undone) new android.app.AlertDialog.Builder(this).setMessage(Loc.s(R.string.restore_interrupted))
                 .setPositiveButton(Loc.s(R.string.s23), null).show();
         final Context appc = getApplicationContext();

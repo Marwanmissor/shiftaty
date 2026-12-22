@@ -70,8 +70,8 @@ class AppLock {
     /** Puts the lock over everything. Called from onCreate and from every return to the app. */
     void show() {
         if (overlay != null || asking) return;
-        if (!enabled(a.sp)) return;
-        if (!canAuthenticate()) { turnOff(); return; }   // never lock him out of his own roster
+        if (!enabled(a.sp)) { runAfter(); return; }
+        if (!canAuthenticate()) { turnOff(); runAfter(); return; }   // never lock him out of his own roster
         // the roster must not be in the recents thumbnail or in a screenshot while the lock is up: the cover is on
         // the screen, and the picture the system keeps of the screen has to agree with it (reviewer item 3)
         try {
@@ -207,6 +207,19 @@ class AppLock {
         if (resultCode == android.app.Activity.RESULT_OK) hide();
     }
 
+    /**
+     * Work that belongs after the gate, never above it. A dialog is its own window and a view cannot cover it, so
+     * anything that asks him something while the app opens has to wait for the lock to lift.
+     */
+    private final java.util.List<Runnable> after = new java.util.ArrayList<>();
+    void afterUnlock(Runnable r) { after.add(r); }
+    private void runAfter() {
+        if (after.isEmpty()) return;
+        java.util.List<Runnable> r = new java.util.ArrayList<>(after);
+        after.clear();
+        for (Runnable x : r) x.run();
+    }
+
     /** Lifts the gate. Nothing is written: the next return to the app asks again. */
     void hide() {
         // the flag that keeps the roster out of screenshots and the recents thumbnail belongs to the lock being up:
@@ -219,6 +232,7 @@ class AppLock {
         v.animate().alpha(0f).setDuration(160).withEndAction(() -> {
             try { a.fl.removeView(v); } catch (Exception ignored) {}
         }).start();
+        runAfter();
     }
 
     // ----- turning it on and off, from Settings -----
