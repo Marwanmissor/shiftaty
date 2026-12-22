@@ -14,6 +14,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
 
@@ -66,29 +67,36 @@ final class PhotoViewer {
         // a full-screen photo covers the tab bar, so hide it while open and restore it when the viewer closes
         if (a.tabBar != null) a.tabBar.setVisibility(View.GONE);
         d.setOnDismissListener(x -> { if (a.tabBar != null && !a.settingsOpen) a.tabBar.setVisibility(View.VISIBLE); });
-        FrameLayout root = new FrameLayout(a);
-        root.setBackgroundColor(Color.BLACK);
+        // a very dark grey rather than pure black: a roster is a white page, and pure black around it at four in
+        // the morning is a flashbulb (my call, 22 Dec)
+        final int surround = 0xFF141414;
+        LinearLayout root = new LinearLayout(a);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(surround);
         ImageView iv = new ImageView(a);
         iv.setScaleType(ImageView.ScaleType.MATRIX);
         iv.setImageBitmap(bm);
         new Zoom(iv, bm);
-        root.addView(iv, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        // the photo takes the space above the buttons, so it is centred in what he can see instead of sitting low
+        // behind them with a band of surround above it
+        root.addView(iv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         int pad = (int) (a.getResources().getDisplayMetrics().density * 8);
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER);
         bar.setPadding(pad, pad, pad, pad);
-        bar.addView(button(a, R.string.photo_change, () -> { d.dismiss(); RosterPhoto.pick(a, hospital, month); }));
-        bar.addView(button(a, R.string.photo_delete, () -> new Dlg.Builder(a)
+        bar.addView(pill(a, R.string.photo_change, true, () -> { d.dismiss(); RosterPhoto.pick(a, hospital, month); }));
+        bar.addView(pill(a, R.string.photo_delete, false, () -> new Dlg.Builder(a)
                 .setMessage(Loc.s(R.string.photo_delete_confirm))
                 .setPositiveButton(Loc.s(R.string.photo_delete), (x, w) -> { f.delete(); d.dismiss(); })
                 .setNegativeButton(Loc.s(R.string.photo_cancel), null)
                 .show()));
-        bar.addView(button(a, R.string.photo_close, d::dismiss));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        root.addView(bar, lp);
+        bar.addView(pill(a, R.string.photo_close, false, d::dismiss));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        blp.gravity = Gravity.CENTER_HORIZONTAL;
+        root.addView(bar, blp);
         // on a phone with gesture navigation the buttons must sit above the system bar, not under it
         root.setOnApplyWindowInsetsListener((v, ins) -> {
             int bottom = ins.getSystemWindowInsetBottom();
@@ -100,12 +108,18 @@ final class PhotoViewer {
         d.show();
     }
 
-    private static Button button(MainActivity a, int textId, Runnable onClick) {
-        Button b = new Button(a);
-        b.setText(Loc.s(textId));
-        b.setAllCaps(false);
-        b.setOnClickListener(v -> onClick.run());
-        return b;
+    /**
+     * One control in the app's own shape: the platform's grey buttons came from the full-screen theme the viewer
+     * needs, and they read as a different app bolted under the photo.
+     */
+    private static TextView pill(MainActivity a, int textId, boolean primary, Runnable onClick) {
+        TextView v = a.pill(Loc.s(textId), primary ? a.skin().acc : a.skin().muted, primary);
+        v.setOnClickListener(x -> onClick.run());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart((int) (a.getResources().getDisplayMetrics().density * 6));
+        v.setLayoutParams(lp);
+        return v;
     }
 
     /** Pinch and drag on one ImageView through its Matrix. The zoom is relative to the fitted picture, 1x to MAX_ZOOM. */
@@ -127,7 +141,10 @@ final class PhotoViewer {
                 }
             });
             v.setOnTouchListener(this);
-            v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> { if (!fitted) fit(); });
+            // fit again on every layout change while he has not zoomed: the buttons below the photo and the system
+            // bar both settle after the first layout, and a fit taken before them left the page low with a band of
+            // surround above it
+            v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> { if (zoom == 1f) fit(); });
         }
 
         private void fit() {
