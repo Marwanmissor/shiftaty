@@ -954,8 +954,10 @@ public class MainActivity extends DialogLayer {
         all.add(nid);
         SharedPreferences.Editor e = sp.edit();
         putHids(e, all);
-        e.putString("h" + nid, "").putString("he" + nid, "")
-                .putInt("hc" + nid, PALETTE[nid % PALETTE.length]);
+        e.putString("h" + nid, "").putString("he" + nid, "");
+        // the editor writes the colour the moment he picks it, and Save runs this after: writing the palette entry
+        // here threw his choice away and every new hospital came out the same colour as its id
+        if (!sp.contains("hc" + nid)) e.putInt("hc" + nid, PALETTE[nid % PALETTE.length]);
         DataLayer.setRosters(e, nid, Arrays.asList(activeRoster()));
         e.apply();
         hidsC = null;

@@ -728,6 +728,9 @@ abstract class DataLayer extends UiKit {
         for (int id : allHids()) if (id != h && parentOf(id) == h) freezeTargets(id);
         int u = unit == 18 || unit == 24 ? unit : UNIT_H;
         SharedPreferences.Editor e = sp.edit();
+        // the hospital itself first: a hospital the editor is still filling in has no record yet, so it is not in
+        // allHids() and the loop below never wrote its unit, and the unit he picked was dropped on Save
+        e.putInt("htu_" + h, u);
         for (int id : allHids()) {
             if (parentOf(id) != h) continue;
             e.putInt("htu_" + id, u);
