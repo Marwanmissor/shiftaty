@@ -1392,13 +1392,40 @@ class Extras {
         a.beginBatch();
         try { for (String[] p : pairs) {
             List<int[]> l = CopyPrev.keep(a.shiftsOn(p[0]), hosp);
-            for (int[] x : a.shiftsOn(p[1])) a.delNote(p[1], x);
-            for (int[] x : l) x[2] = 0;
-            a.saveShifts(p[1], l, false);
+            List<int[]> dest = a.shiftsOn(p[1]);
+            List<int[]> out = new ArrayList<>();
+            // the copy writes the shifts it brings and nothing else: a shift on that day at a hospital he did not
+            // tick is not part of the copy, so it stays, and so does its note. The whole day used to be replaced,
+            // which deleted another hospital's shift and every note on the day from a button he presses casually.
+            for (int[] x : dest) if (!copyBrings(l, x)) out.add(x);
+            for (int[] s : l) {
+                // a shift already answered on the destination is a record, not a plan: copying over it would zero
+                // the attendance he marked, and today is not locked, so that was one tap away
+                int[] had = copyFind(dest, s[0], s[1]);
+                if (had != null && copyRecorded(had)) { out.add(had); continue; }
+                int[] e = {s[0], s[1], 0, s.length > 3 ? s[3] : -1};
+                out.add(had != null && ShiftStore.answerFlag(had) ? ShiftStore.withAnswer(e, true) : e);
+            }
+            for (int[] x : dest) if (!copyBrings(out, x)) a.delNote(p[1], x);
+            a.saveShifts(p[1], out, false);
         } } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
         a.syncOut(); a.render();
         a.showUndo(msg, () -> a.restoreSnap(snap, days));
     }
+    /** True when a list already holds this shift: same kind at the same hospital. */
+    static boolean copyBrings(List<int[]> l, int[] x) {
+        for (int[] s : l) if (s[0] == x[0] && s[1] == x[1]) return true;
+        return false;
+    }
+    static int[] copyFind(List<int[]> l, int kind, int h) {
+        for (int[] s : l) if (s[0] == kind && s[1] == h) return s;
+        return null;
+    }
+    /** A shift he has already said something about: a status, or the answer that leaves no mark. */
+    static boolean copyRecorded(int[] s) {
+        return s != null && ((s.length > 2 && (s[2] & 63) != 0) || ShiftStore.answerFlag(s));
+    }
+
     // past days of the actual roster hold recorded attendance and deductions: copying never touches them
     boolean locked(Calendar t) { return !a.reqMode && t.before(a.today()); }
     void copyWeek(Calendar src, int n) {
