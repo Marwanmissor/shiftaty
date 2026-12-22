@@ -55,6 +55,30 @@ public class TravelGapBoundaryTest {
         return false;
     }
 
+    private String line(MainActivity a) {
+        Calendar tom = (Calendar) a.today().clone();
+        tom.add(Calendar.DAY_OF_MONTH, 1);
+        for (DataLayer.Clash c : a.clashesOn(a.key(tom))) if (!c.overlaps()) return a.ex.clashLine(c);
+        throw new AssertionError("no warning");
+    }
+
+    @Test public void zeroMinutesIsSaidAsNoTimeAtAll() {
+        // the night ends at 08:00 and the day starts at 08:00
+        String l = line(withGap(8 * 60, 40));
+        org.junit.Assert.assertTrue("no «٠ دقيقة»: " + l, !l.contains("٠ دقيقة"));
+        org.junit.Assert.assertTrue("it says there is no time between them: " + l, l.contains("مفيش وقت"));
+    }
+
+    @Test public void oneMinuteIsSaidAsOneMinute() {
+        String l = line(withGap(8 * 60 + 1, 40));
+        org.junit.Assert.assertTrue("a minute is named: " + l, l.contains("دقيقة") && !l.contains("مفيش وقت"));
+    }
+
+    @Test public void aMiddleNumberIsSaidAsThatNumber() {
+        String l = line(withGap(8 * 60 + 20, 40));
+        org.junit.Assert.assertTrue("twenty is named: " + l, l.contains("٢٠") && !l.contains("مفيش وقت"));
+    }
+
     @Test public void underTheTravelTimeItWarns() {
         // the night ends at 08:00, so a day starting 08:39 leaves 39 minutes against a setting of 40
         assertTrue("39 minutes is under 40, so it warns", warns(withGap(8 * 60 + 39, 40)));
