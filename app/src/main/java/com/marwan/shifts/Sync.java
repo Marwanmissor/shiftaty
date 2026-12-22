@@ -231,23 +231,18 @@ final class Sync {
         if (n <= 0 || !out.isFile() || out.length() == 0) { try { out.delete(); } catch (Throwable ignored) {} return false; }
         // the file must be this app, signed the same, and newer than what is running: never install something else
         try {
-            android.content.pm.PackageManager pm = a.getPackageManager();
-            android.content.pm.PackageInfo pi = pm.getPackageArchiveInfo(out.getAbsolutePath(), signerFlags());
-            if (pi == null || !a.getPackageName().equals(pi.packageName)) { out.delete(); return false; }
-            long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
-            if (code <= BuildConfig.VERSION_CODE) {
-                // the file is this app but not newer than the build running: say so instead of failing with no word
+            android.content.pm.PackageInfo pi = a.getPackageManager()
+                    .getPackageArchiveInfo(out.getAbsolutePath(), signerFlags());
+            String why = refusal(a, pi);
+            if (why != null) {
                 out.delete();
-                say(a, com.marwan.shifts.R.string.upd_latest);
-                return false;
-            }
-            // the signature is what decides whether Android will take the update at all, and a file signed with
-            // another key is not this app however it names itself: it is compared before anything is installed,
-            // and a file that does not carry our certificate is refused with a word to him, not installed
-            if (!sameSigner(a, pi)) {
-                out.delete();
-                sp.edit().putBoolean(A_ERR, true).apply();
-                say(a, com.marwan.shifts.R.string.upd_signer_refused);
+                if ("old".equals(why)) {
+                    // the file is this app but not newer than the build running: say so instead of failing with no word
+                    say(a, com.marwan.shifts.R.string.upd_latest);
+                } else if ("signer".equals(why)) {
+                    sp.edit().putBoolean(A_ERR, true).apply();
+                    say(a, com.marwan.shifts.R.string.upd_signer_refused);
+                }
                 return false;
             }
         } catch (Throwable t) { return false; }
@@ -303,14 +298,28 @@ final class Sync {
     static boolean sameSigner(MainActivity a, android.content.pm.PackageInfo archive) {
         try {
             android.content.pm.PackageManager pm = a.getPackageManager();
-            byte[][] mine = certs(pm.getPackageInfo(a.getPackageName(), signerFlags()));
-            byte[][] theirs = certs(archive);
-            if (mine == null || theirs == null) return false;
-            java.util.Set<String> known = new java.util.HashSet<>();
-            for (byte[] c : mine) known.add(fingerprint(c));
-            for (byte[] c : theirs) if (!known.contains(fingerprint(c))) return false;
-            return true;
+            return sameCerts(certs(pm.getPackageInfo(a.getPackageName(), signerFlags())), certs(archive));
         } catch (Throwable t) { return false; }
+    }
+
+    /**
+     * Why a downloaded file is not an update this app may install, or null when it is one. The order is the guard:
+     * the name of the app, then the version, then the key. Nothing reaches the installer until all three pass.
+     */
+    static String refusal(MainActivity a, android.content.pm.PackageInfo archive) {
+        if (archive == null || !a.getPackageName().equals(archive.packageName)) return "package";
+        long code = Build.VERSION.SDK_INT >= 28 ? archive.getLongVersionCode() : archive.versionCode;
+        if (code <= BuildConfig.VERSION_CODE) return "old";
+        return sameSigner(a, archive) ? null : "signer";
+    }
+
+    /** True when every certificate the file carries is one the running app already carries. */
+    static boolean sameCerts(byte[][] mine, byte[][] theirs) {
+        if (mine == null || theirs == null || mine.length == 0 || theirs.length == 0) return false;
+        java.util.Set<String> known = new java.util.HashSet<>();
+        for (byte[] c : mine) known.add(fingerprint(c));
+        for (byte[] c : theirs) if (!known.contains(fingerprint(c))) return false;
+        return true;
     }
 
     static String fingerprint(byte[] cert) {
