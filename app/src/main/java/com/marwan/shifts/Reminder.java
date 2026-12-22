@@ -387,7 +387,21 @@ public class Reminder extends BroadcastReceiver {
     // notification id and the same alarm code and one shift's question replaced the other's
     static int askCode(int dayIdx, int kind, int h) { return 600000 + (dayIdx % 1000) * 10000 + kind * 100 + (h % 100); }
 
-    static int askId(int kind, int h) { return 8100 + kind * 100 + (h % 100); }
+    /**
+     * The question's own slot, one per day. It carried no date, so the same shift asked tomorrow took today's slot
+     * and today's question disappeared unanswered. The day number repeats once a year, which is longer than a
+     * question outlives its shift.
+     */
+    static int askId(String day, int kind, int h) {
+        int d = 0;
+        if (day != null && day.length() == 10) {
+            try {
+                int m = Integer.parseInt(day.substring(5, 7)), dd = Integer.parseInt(day.substring(8, 10));
+                d = (m * 31 + dd) % 366;
+            } catch (NumberFormatException ignored) { }
+        }
+        return 2000000 + d * 1000 + kind * 100 + (h % 100);
+    }
 
     /** The day index of the local date, the same one the pre-shift alarms use. */
     static int dayIdx(Calendar c) {
@@ -483,7 +497,7 @@ public class Reminder extends BroadcastReceiver {
                     .setContentText(MainActivity.KIND_NAME[kind] + " - " + hname(ctx, sp, h) + " · " + Loc.s(R.string.ask_text))
                     .setStyle(new Notification.BigTextStyle().bigText(MainActivity.KIND_NAME[kind] + " - " + hname(ctx, sp, h) + " · " + Loc.s(R.string.ask_text)))
                     .setAutoCancel(true)
-                    .setContentIntent(PendingIntent.getActivity(ctx, askId(kind, h), open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
+                    .setContentIntent(PendingIntent.getActivity(ctx, askId(key, kind, h), open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
             for (int i = 0; i < ASK_BITS.length; i++) {
                 Intent mi = new Intent(ctx, Reminder.class).setAction(ACT_MARK)
                         .putExtra("k", key).putExtra("kind", kind).putExtra("h", h).putExtra("bit", ASK_BITS[i]);
@@ -495,7 +509,7 @@ public class Reminder extends BroadcastReceiver {
                                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
             }
             sp.edit().putBoolean(flag, true).apply();
-            nm.notify(askId(kind, h), b.build());
+            nm.notify(askId(key, kind, h), b.build());
         } catch (Throwable ignored) {}
     }
 
@@ -738,7 +752,7 @@ public class Reminder extends BroadcastReceiver {
             markShift(ctx, key, kind, h, bit);
             try {
                 NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) nm.cancel(askId(kind, h));
+                if (nm != null) nm.cancel(askId(key, kind, h));
             } catch (Throwable ignored) {}
             return;
         }
