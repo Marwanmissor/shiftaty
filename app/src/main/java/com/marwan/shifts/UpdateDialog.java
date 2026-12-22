@@ -82,10 +82,9 @@ final class UpdateDialog {
         TextView q = a.tv(Loc.s(R.string.upd_new_title), UiKit.T_TITLE, sk.txt, true);
         q.setGravity(Gravity.CENTER);
         box.addView(q);
-        TextView q2 = a.tv(Loc.s(R.string.upd_new_q), UiKit.T_TITLE, sk.txt, true);
-        q2.setGravity(Gravity.CENTER);
-        q2.setPadding(0, 0, 0, a.dp(8));
-        box.addView(q2);
+        // one title, and the body asks and answers: a second question line under it repeated the same word three
+        // times in one sheet (his note, 22 Dec)
+        q.setPadding(0, 0, 0, a.dp(8));
 
         // what it does, and what stays as it is
         TextView body = a.tv(Loc.s(R.string.upd_new_body), UiKit.T_BODY, sk.muted, false);
@@ -94,7 +93,8 @@ final class UpdateDialog {
         body.setPadding(0, 0, 0, a.dp(14));
         box.addView(body);
         if (version.length() > 0) {
-            TextView line = a.tv(Loc.f(R.string.upd_new_line, version), UiKit.T_MICRO, sk.muted, false);
+            // the real version, in the words the settings card already uses: no developer language about where it lives
+            TextView line = a.tv(Loc.f(R.string.upd_available, version), UiKit.T_MICRO, sk.muted, false);
             line.setGravity(Gravity.CENTER);
             line.setPadding(0, 0, 0, a.dp(10));
             box.addView(line);
