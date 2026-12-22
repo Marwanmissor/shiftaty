@@ -841,7 +841,12 @@ abstract class UiKit extends Activity {
      * each direction on the sheets has its own scale. Screens name a step and never a size, so a look that runs a
      * 26sp screen title and a 32sp display against a 10sp caption changes every screen by changing one row.
      */
-    static int T_MICRO = 11, T_SMALL = 13, T_BODY = 15, T_TITLE = 18, T_DISPLAY = 24, T_NUM = 18;
+    /**
+     * One type scale for the whole app, six steps and two weights. Every screen draws from it; nothing is set at a
+     * size that is not one of these, because a screen with its own sizes is the inconsistency he rejects.
+     * The whole scale came down one step when he said the type was too big on the day screen.
+     */
+    static int T_HERO = 26, T_DISPLAY = 22, T_TITLE = 17, T_BODY = 13, T_SMALL = 12, T_MICRO = 11, T_NUM = 16;
 
     /**
      * A numeral or a single glyph inside a fixed shape. A TextView centres its line box, and the line box keeps room
@@ -862,20 +867,35 @@ abstract class UiKit extends Activity {
         v.setTranslationY(box - ink);
     }
 
+    /**
+     * Every size the app asks for lands on a step of the one scale: a caller asking for 14 or 19 gets the step at or
+     * below it, never a size of its own. That is what keeps a screen from mixing sizes he did not choose, and it
+     * means a literal size written years ago cannot drift away from the scale again.
+     */
+    static int step(int sp) {
+        if (sp >= T_HERO) return T_HERO;
+        if (sp >= T_DISPLAY) return T_DISPLAY;
+        if (sp >= T_TITLE) return T_TITLE;
+        if (sp >= T_BODY) return T_BODY;
+        if (sp >= T_SMALL) return T_SMALL;
+        return T_MICRO;
+    }
+
     TextView tv(String t, int size, int color, boolean bold) {
         TextView v = new TextView(this);
-        v.setText(t); v.setTextSize(size); v.setTextColor(color);
+        v.setText(t); v.setTextSize(step(size)); v.setTextColor(color);
         v.setTypeface(Fonts.ui(bold));
         return v;
     }
     /** A hospital name, never truncated: it gives up a point of size before it gives up a letter. */
     TextView nameText(String t, float size, int color, boolean bold) {
-        TextView v = tv(t, Math.round(size), color, bold);
+        int step = step(Math.round(size));
+        TextView v = tv(t, step, color, bold);
         v.setMaxLines(1);
         if (android.os.Build.VERSION.SDK_INT >= 26) {
-            v.setAutoSizeTextTypeUniformWithConfiguration(9, Math.round(size), 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-            v.setTextSize(size);
-        } else v.setTextSize(size * 0.85f);
+            v.setAutoSizeTextTypeUniformWithConfiguration(9, step, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            v.setTextSize(step);
+        } else v.setTextSize(step * 0.85f);
         return v;
     }
     /**

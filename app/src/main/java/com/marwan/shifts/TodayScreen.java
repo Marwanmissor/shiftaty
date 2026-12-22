@@ -202,15 +202,15 @@ class TodayScreen extends Screen {
      * One type scale for the day screen: four steps, two weights. Nothing on this screen is set at a size that is
      * not one of these four, and nothing is set in a weight other than regular or semibold.
      *
-     *   F_HERO  40sp  semibold  the one number the screen is about (the ring draws its own figure inside itself)
-     *   F_TITLE 20sp  semibold  the screen title, a card's title, the basmala's step in its own face
-     *   F_BODY  15sp  both      every row: labels, values, chips, shift names, prayer names and times
-     *   F_MICRO 12sp  both      the dates under the title, week letters and codes, captions, the quiet lines
+     *   F_HERO  26sp  semibold  the one number the screen is about (the ring draws its own figure inside itself)
+     *   F_TITLE 17sp  semibold  the screen title, a card's title, the basmala's step in its own face
+     *   F_BODY  13sp  both      every row: labels, values, chips, shift names, prayer names and times
+     *   F_MICRO 11sp  both      the dates under the title, week letters and codes, captions, the quiet lines
      *
      * A line that only worked at some other size was fixed rather than given a size: the caption under the number
      * is one line at F_MICRO because it is a caption, not because 13sp happened to fit.
      */
-    static final int F_HERO = 40, F_TITLE = 20, F_BODY = 15, F_MICRO = 12;
+    static final int F_HERO = UiKit.T_HERO, F_TITLE = UiKit.T_TITLE, F_BODY = UiKit.T_BODY, F_MICRO = UiKit.T_MICRO;
 
     /** The scale's two weights: regular, and semibold. */
     TextView f(String t, int step, int colour, boolean semi) {
@@ -369,8 +369,9 @@ class TodayScreen extends Screen {
         Calendar now = Calendar.getInstance();
         long st = at(day, ShiftStore.START_MIN[s[0]]), en = endAt(day, s);
         long t = now.getTimeInMillis();
-        if (t < st) return Loc.s(R.string.tod_starts_in) + " " + when(now, st);
-        return Loc.s(R.string.tod_ends_in) + " " + when(now, en);
+        // what is happening to the shift, said as he would say it: running now and when it ends, or when it starts
+        if (t < st) return Loc.s(R.string.tod_starts_at) + " " + when(now, st);
+        return Loc.s(R.string.tod_running) + " \u00b7 " + Loc.s(R.string.tod_ends_at) + " " + when(now, en);
     }
 
     /** A moment as he would say it from now: today or tomorrow with the clock, further off as a number of days. */
@@ -664,8 +665,9 @@ class TodayScreen extends Screen {
         line.addView(dot, dlp);
         // one line, whatever the language: a wrapped hospital name took a second line the screen did not have, and
         // the second line landed under the floating bar. The name gives up a point of size before a letter.
-        line.addView(a.nameText(kindWord(sh[0]) + " \u00b7 " + a.hospName(sh[1]), today ? F_TITLE : F_BODY,
-                sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
+        // the row names the shift itself, not only its letter: «داي» on its own left him asking what shift it was
+        line.addView(a.nameText(Loc.s(R.string.kw_shift) + " " + kindWord(sh[0]) + " \u00b7 " + a.hospName(sh[1]),
+                today ? F_TITLE : F_BODY, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
         line.addView(clockRow(sh));
         c.addView(line);
         final TextView head = f("", F_MICRO, sk().muted, false);
