@@ -738,4 +738,15 @@
   <string name="lead_off">"No alert"</string>
   <string name="lead_hours_unit">"hours"</string>
   <string name="lead_minutes_unit">"minutes"</string>
+  <string name="scope_all_rosters">"All rosters"</string>
+  <string name="scope_one_roster">"Roster %1$s only"</string>
+  <string name="scope_shifts_only">"Shifts only"</string>
+  <string name="scope_title">"What the backup carries"</string>
+  <string name="scope_all">"Everything"</string>
+  <string name="scope_settings_too">"With settings"</string>
+  <string name="prev_days">"Replaces %1$s days"</string>
+  <string name="prev_keep_days">"%1$s days outside the file stay as they are"</string>
+  <string name="prev_hospitals">"Hospitals in the file: %1$s"</string>
+  <string name="prev_keep_hospitals">"%1$s hospitals outside the file stay as they are"</string>
+  <string name="prev_settings">"The settings in the file replace the ones here"</string>
 </resources>

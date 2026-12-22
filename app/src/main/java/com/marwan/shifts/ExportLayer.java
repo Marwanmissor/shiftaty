@@ -501,21 +501,108 @@ abstract class ExportLayer extends DataLayer {
     }
 
     /** Same document, built from a bare Context so the weekly job can run outside the activity. */
-    static String backupJson(android.content.Context ctx) throws Exception {
+    static String backupJson(android.content.Context ctx) throws Exception { return backupJson(ctx, BackupScope.all()); }
+
+    /**
+     * The same document, carrying what the scope says. A file that carries one roster holds that roster's shifts and
+     * its hospitals; a shifts-only file holds the hospitals too, because a shift without the hospital it was worked
+     * at is not a shift. Everything else - the alert lead, the theme, the targets, the prices - goes only when the
+     * scope carries the settings.
+     */
+    static String backupJson(android.content.Context ctx, BackupScope scope) throws Exception {
         android.content.SharedPreferences sp = ctx.getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE);
         org.json.JSONObject o = new org.json.JSONObject(), d = new org.json.JSONObject();
         for (java.util.Map.Entry<String, ?> e : sp.getAll().entrySet()) {
-            if (!allowedKey(e.getKey())) continue;
+            String k = e.getKey();
+            if (!allowedKey(k)) continue;
+            // what counts as one hospital's own setting is the same list the restore cleans up by (hospitalKeyId),
+            // not a guess from the last digits in the key: hc (colour), hs_ (a target as a count), hsl_, wlh_ and
+            // rate_ were missing here, so a file for one roster carried every hospital's colour and target and
+            // restoring it painted over the hospitals it had promised to leave alone. hs_0_2026-01-05 read its
+            // hospital from the DAY at the end of the key, which is a different hospital entirely.
+            int hidOfKey = hospitalKeyId(k);
+            boolean hospitalKey = k.equals("hids") || hidOfKey >= 0 || k.matches("tn\\d{1,2}");
+            // the hospital list itself names only what this file carries, or a restore would believe in hospitals it has no details for
+            if (!scope.allRosters && k.equals("hids") && e.getValue() instanceof String) {
+                java.util.List<String> kept = new java.util.ArrayList<>();
+                for (String x : ((String) e.getValue()).split(",")) {
+                    x = x.trim();
+                    if (x.length() == 0) continue;
+                    try { if (scope.takes(rosterOf(sp, Integer.parseInt(x)))) kept.add(x); }
+                    catch (Throwable t) { kept.add(x); }
+                }
+                d.put(k, new org.json.JSONObject().put("t", "s").put("v", android.text.TextUtils.join(",", kept)));
+                continue;
+            }
+            // a hospital of another roster is not in this file, and a shifts-only file carries no settings at all
+            if (hospitalKey && !scope.allRosters && hidOfKey >= 0 && !scope.takes(rosterOf(sp, hidOfKey))) continue;
+            if (!hospitalKey && !scope.settings) continue;
             Object v = e.getValue(); String t;
             if (v instanceof String) t = "s"; else if (v instanceof Integer) t = "i"; else if (v instanceof Boolean) t = "b"; else continue;
-            if (t.charAt(0) != keyType(e.getKey())) continue;
-            d.put(e.getKey(), new org.json.JSONObject().put("t", t).put("v", v));
+            if (t.charAt(0) != keyType(k)) continue;
+            d.put(k, new org.json.JSONObject().put("t", t).put("v", v));
         }
         for (java.util.Map.Entry<String, String> e : RosterDb.get(ctx).exportAll().entrySet()) {
-            if (allowedKey(e.getKey())) d.put(e.getKey(), new org.json.JSONObject().put("t", "s").put("v", e.getValue()));
+            String k = e.getKey();
+            if (!allowedKey(k)) continue;
+            String v = e.getValue();
+            if (!scope.allRosters && isDayKey(k)) {
+                v = onlyScope(sp, scope, v);
+                if (v.length() == 0) continue;                 // a day with nothing of this roster in it is not carried
+            } else if (!scope.allRosters && k.startsWith("n_")) {
+                int hid = hospitalOfNote(k);
+                if (hid >= 0 && !scope.takes(rosterOf(sp, hid))) continue;
+            }
+            d.put(k, new org.json.JSONObject().put("t", "s").put("v", v));
         }
-        o.put("app", "shifts-planner").put("v", 2).put("time", System.currentTimeMillis()).put("data", d);
+        if (scope.partial()) {
+            // the manifest lives inside the data, under a key the reader keeps: a restore reads only this object
+            d.put("_scope", new org.json.JSONObject().put("t", "s").put("v", scope.toJson().toString()));
+            o.put("v", BackupScope.FORMAT);
+        } else {
+            o.put("v", 2);
+        }
+        o.put("app", "shifts-planner").put("time", System.currentTimeMillis()).put("data", d);
         return o.toString();
+    }
+
+    /** The hospital a per-hospital setting names, or -1 when the key names none. */
+    static int hospitalOfKey(String k) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,2})").matcher(k);
+        int last = -1;
+        while (m.find()) last = Integer.parseInt(m.group(1));
+        return last >= 0 && last < ShiftStore.MAX_IDS ? last : -1;
+    }
+
+    /** The hospital a note belongs to: its key ends with the hospital's own character. */
+    static int hospitalOfNote(String k) {
+        if (k == null || k.length() < 4) return -1;
+        char c = k.charAt(k.length() - 1);
+        for (int h = 0; h < ShiftStore.MAX_IDS; h++) if (ShiftStore.idChar(h) == c) return h;
+        return -1;
+    }
+
+    /** The first roster a hospital sits in: the key a scoped file is cut by. */
+    static int rosterOf(android.content.SharedPreferences sp, int h) {
+        try {
+            // the key is written as an int by some paths and as a csv string by others, so neither may be assumed
+            Object v = sp.getAll().get("hr" + h);
+            if (v instanceof Integer) return (Integer) v;
+            if (v instanceof String) {
+                String first = ((String) v).split(",")[0].trim();
+                return first.length() == 0 ? 1 : Integer.parseInt(first);
+            }
+        } catch (Throwable t) { }
+        return 1;
+    }
+
+    /** One day string, keeping only the shifts at hospitals this scope carries. */
+    static String onlyScope(android.content.SharedPreferences sp, BackupScope scope, String day) {
+        try {
+            java.util.List<int[]> keep = new java.util.ArrayList<>();
+            for (int[] s : ShiftStore.parseAll(day)) if (s.length > 1 && scope.takes(rosterOf(sp, s[1]))) keep.add(s);
+            return keep.isEmpty() ? "" : ShiftStore.encode(keep);
+        } catch (Throwable t) { return day; }
     }
 
     /** True when a weekly backup is switched on, a folder is chosen and a week has passed. */
@@ -689,6 +776,15 @@ abstract class ExportLayer extends DataLayer {
                     ? Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96)
                     : ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
             if (photos > 0 && cnt > 0) msg = msg + " + " + ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
+            // a file that carries part of the app lands on what is here instead of over it, and the list of what it
+            // will replace and what it will leave alone is read from the file itself before he taps restore
+            BackupScope sc = BackupScope.fromFile(d);
+            if (sc != null && sc.partial()) {
+                try {
+                    java.util.List<String> prev = restorePreview(d);
+                    if (!prev.isEmpty()) msg = msg + "\n\n" + android.text.TextUtils.join("\n", prev);
+                } catch (Exception ignored) { }
+            }
             new Dlg.Builder(this).setMessage(msg)
                 .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d))
                 .setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
@@ -859,6 +955,90 @@ abstract class ExportLayer extends DataLayer {
             }
     }
 
+    /**
+     * Folds a file that carries part of the app into what this phone holds instead of replacing it.
+     *
+     * <p>Days are merged a shift at a time: a day string holds every hospital's shifts on that date, so replacing it
+     * with the file's version of the same day would erase the shifts of the roster the file never spoke about. The
+     * file's rows for its own roster replace the phone's rows for that roster; every other row on that day stays.
+     * The hospital list is the phone's own plus whatever the file brings, so a hospital outside the file is never
+     * unnamed, and no hospital outside the file loses a setting because the cleanup after a whole restore never runs.
+     */
+    private void mergePartial(java.util.LinkedHashMap<String, Object> prefs,
+                              java.util.LinkedHashMap<String, String> roster, BackupScope scope) {
+        java.util.Map<String, String> now = db().exportAll();
+        // the days the file carries: its own rows in, the rows of every other roster on that date kept
+        for (java.util.Map.Entry<String, String> e : new java.util.ArrayList<>(roster.entrySet())) {
+            String k = e.getKey();
+            if (!isDayKey(k)) continue;
+            java.util.List<int[]> rows = new java.util.ArrayList<>();
+            for (int[] row : ShiftStore.parseAll(now.containsKey(k) ? now.get(k) : ""))
+                if (!scope.takes(rosterOf(sp, row[1]))) rows.add(row);
+            rows.addAll(ShiftStore.parseAll(e.getValue()));
+            e.setValue(ShiftStore.encode(rows));
+        }
+        // every other day on the phone is written back exactly as it is, so replaceAll keeps the whole calendar
+        for (java.util.Map.Entry<String, String> e : now.entrySet())
+            if (!roster.containsKey(e.getKey())) roster.put(e.getKey(), e.getValue());
+        // a note the file does not carry is not a note to delete: the phone's own notes come along untouched
+        // the hospital list: the phone's first, in its order, and whatever the file adds after it
+        if (prefs.containsKey("hids")) {
+            java.util.LinkedHashSet<String> all = new java.util.LinkedHashSet<>();
+            for (String x : String.valueOf(sp.getString("hids", "")).split(",")) if (x.trim().length() > 0) all.add(x.trim());
+            for (String x : String.valueOf(prefs.get("hids")).split(",")) if (x.trim().length() > 0) all.add(x.trim());
+            prefs.put("hids", android.text.TextUtils.join(",", all));
+        }
+    }
+
+    /**
+     * What this file will do to this phone, read from the file and from what is here now: the days it replaces, the
+     * hospitals it names, and what it leaves alone. Built from the actual file rather than from its scope line, so the
+     * list he reads is the list that will happen. A file that carries part of the app is never applied without it.
+     */
+    java.util.List<String> restorePreview(org.json.JSONObject d) throws Exception {
+        java.util.LinkedHashMap<String, Object> prefs = new java.util.LinkedHashMap<>();
+        java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
+        readBackup(d, prefs, roster, null, null);
+        BackupScope scope = BackupScope.fromFile(d);
+        if (scope == null) scope = BackupScope.all();
+        java.util.List<String> out = new java.util.ArrayList<>();
+        out.add(scope.describe());
+        java.util.Map<String, String> now = db().exportAll();
+        int replaced = 0, kept = 0;
+        for (java.util.Map.Entry<String, String> e : roster.entrySet())
+            if (isDayKey(e.getKey()) && e.getValue() != null && e.getValue().length() > 0) replaced++;
+        for (java.util.Map.Entry<String, String> e : now.entrySet())
+            if (isDayKey(e.getKey()) && !roster.containsKey(e.getKey()) && e.getValue() != null && e.getValue().length() > 0) kept++;
+        if (replaced > 0) out.add(Loc.f(R.string.prev_days, UiKit.ar(replaced)));
+        if (kept > 0) out.add(Loc.f(R.string.prev_keep_days, UiKit.ar(kept)));
+        // the hospitals by name, as the file calls them, and how many of the phone's own it never mentions
+        java.util.List<String> names = new java.util.ArrayList<>();
+        java.util.Set<Integer> inFile = new java.util.HashSet<>();
+        Object hids = prefs.get("hids");
+        if (hids instanceof String) {
+            for (String part : ((String) hids).split(",")) {
+                String t = part.trim();
+                if (t.length() == 0) continue;
+                int id = ShiftStore.idOf(t.charAt(0));
+                if (id < 0 || inFile.contains(id)) continue;
+                inFile.add(id);
+                Object nm = prefs.get("h" + id);
+                names.add(nm instanceof String && ((String) nm).trim().length() > 0 ? ((String) nm).trim() : UiKit.ar(id));
+            }
+        }
+        if (!names.isEmpty()) out.add(Loc.f(R.string.prev_hospitals, android.text.TextUtils.join("، ", names)));
+        int own = 0;
+        for (String part : String.valueOf(sp.getString("hids", "")).split(",")) {
+            String t = part.trim();
+            if (t.length() == 0) continue;
+            int id = ShiftStore.idOf(t.charAt(0));
+            if (id >= 0 && !inFile.contains(id)) own++;
+        }
+        if (own > 0) out.add(Loc.f(R.string.prev_keep_hospitals, UiKit.ar(own)));
+        if (scope.settings) out.add(Loc.s(R.string.prev_settings));
+        return out;
+    }
+
     void applyBackup(org.json.JSONObject d) {
         // what is on the phone right now. The roster goes in first and the settings after it, so a failure between
         // the two used to leave him with the new roster and the old settings, and no way back.
@@ -869,11 +1049,22 @@ abstract class ExportLayer extends DataLayer {
         final java.util.Map<String, ?> prefsBefore;
         final java.util.List<String> adjusted = new java.util.ArrayList<>();
         final java.util.List<String> skipped = new java.util.ArrayList<>();
+        // read from the file before anything is decided: a whole file replaces the phone, a file that carries part
+        // of it is merged into it, and the rest of this method has to know which one it is holding
+        BackupScope scope = null;
+        boolean partial = false;
         try {
             readBackup(d, prefs, roster, adjusted, skipped);
             // a file that carries nothing usable must never empty the phone: readBackup skips every entry it cannot
             // read, so an empty result here means the file was junk, not that he has no data
             if (prefs.isEmpty() && roster.isEmpty()) throw new java.io.IOException("no usable data in the file");
+            // what the file says it carries decides how it lands. A whole file replaces the phone; a file that
+            // carries one roster is merged into it, because the rosters it never spoke about must come out of the
+            // restore exactly as they went in - every hospital outside its scope keeps its name, unit, price,
+            // target, colour and photo.
+            scope = BackupScope.fromFile(d);
+            partial = scope != null && scope.partial();
+            if (partial) mergePartial(prefs, roster, scope);
             // a file that would drop almost everything he has is refused, and the message carries both counts. A
             // backup holding one valid day restored over a full month, and the month became that one day: an empty
             // file was refused and an almost empty one was not.
@@ -882,7 +1073,7 @@ abstract class ExportLayer extends DataLayer {
                 if (isDayKey(e.getKey()) && e.getValue() != null && e.getValue().length() > 0) phoneDays++;
             for (java.util.Map.Entry<String, String> e : roster.entrySet())
                 if (isDayKey(e.getKey()) && e.getValue() != null && e.getValue().length() > 0) fileDays++;
-            if (phoneDays >= 7 && fileDays * 2 < phoneDays)
+            if (!partial && phoneDays >= 7 && fileDays * 2 < phoneDays)
                 throw new java.io.IOException(Loc.f(R.string.restore_too_little,
                         DataLayer.unitNum(fileDays), DataLayer.unitNum(phoneDays)));
             // the snapshot is the safety net. If it cannot be taken there is nothing to put back, so the file is not
@@ -923,7 +1114,7 @@ abstract class ExportLayer extends DataLayer {
             // names, units, prices and targets used to survive the restore, and the next hospital to take that id -
             // he adds one, he restores again - was born with a stranger's name and a price he never set. Only the
             // keys of hospitals the file does not name go; every setting of the hospitals it does name stays.
-            if (prefs.containsKey("hids")) {
+            if (prefs.containsKey("hids") && !partial) {
                 // the file names hospitals by their id CHARACTER ("a" is record 10), and hospitalKeyId answers in
                 // the decimal id, so both sides are read into the same form here: compared as strings, "a" never
                 // met "10" and every hospital from the eleventh on lost its name, colour, unit, price and targets
@@ -941,7 +1132,19 @@ abstract class ExportLayer extends DataLayer {
                 }
                 if (any && !gone.commit()) throw new java.io.IOException("a hospital's old settings were not cleared");
             }
-            // photos from a zip: the current set moves aside and the unpacked one takes its place (no-op for plain JSON)
+            // photos from a zip: the current set moves aside and the unpacked one takes its place (no-op for plain JSON).
+            // A scoped file speaks only for its own roster, so the photos of the hospitals outside it are carried
+            // into the new set instead of being left behind in the old one
+            if (partial) {
+                java.util.Set<Integer> keep = new java.util.HashSet<>();
+                for (String part : String.valueOf(sp.getString("hids", "")).split(",")) {
+                    String t = part.trim();
+                    if (t.length() == 0) continue;
+                    int id = ShiftStore.idOf(t.charAt(0));
+                    if (id >= 0 && !scope.takes(rosterOf(sp, id))) keep.add(id);
+                }
+                RosterPhoto.mergeIn(this, keep);
+            }
             RosterPhoto.swapIn(this);
             hidsC = null; migrate();
             // only a backup from before 4.4.3 carries targets in shifts. A current one says so with ht_hours,

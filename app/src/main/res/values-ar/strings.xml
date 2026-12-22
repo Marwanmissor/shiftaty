@@ -738,4 +738,15 @@
   <string name="lead_off">"مفيش تنبيه"</string>
   <string name="lead_hours_unit">"ساعة"</string>
   <string name="lead_minutes_unit">"دقيقة"</string>
+  <string name="scope_all_rosters">"كل الروسترات"</string>
+  <string name="scope_one_roster">"روستر %1$s بس"</string>
+  <string name="scope_shifts_only">"شيفتات بس"</string>
+  <string name="scope_title">"النسخ الاحتياطي بياخد إيه"</string>
+  <string name="scope_all">"كل حاجة"</string>
+  <string name="scope_settings_too">"مع الإعدادات"</string>
+  <string name="prev_days">"هيتم استبدال %1$s يوم"</string>
+  <string name="prev_keep_days">"و%1$s يوم برة الملف هيفضلوا زي ما هما"</string>
+  <string name="prev_hospitals">"المستشفيات اللي في الملف: %1$s"</string>
+  <string name="prev_keep_hospitals">"و%1$s مستشفى برة الملف هيفضل زي ما هو"</string>
+  <string name="prev_settings">"الإعدادات اللي في الملف هتتحط مكان اللي هنا"</string>
 </resources>
