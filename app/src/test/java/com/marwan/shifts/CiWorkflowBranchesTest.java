@@ -31,4 +31,19 @@ public class CiWorkflowBranchesTest {
         assertTrue("the working branch is built on push: " + list, list.contains("ctrl-lang-squircle"));
         assertFalse("a deleted branch is not what it watches: " + list, list.contains("beta1"));
     }
+
+    /**
+     * The test task has to be named in full. The app ships two editions, full and trial, so "testDebugUnitTest" is
+     * not a task Gradle can resolve: the step that ran it failed in seven seconds on the first run that reached it,
+     * after the branch list was fixed and the build itself had already passed.
+     */
+    @Test public void theUnitTestStepNamesATaskThatExists() throws Exception {
+        String y = workflow();
+        String step = null;
+        for (String line : y.split("\n")) if (line.contains("run:") && line.contains("UnitTest")) { step = line; break; }
+        assertTrue("the workflow has a unit-test step", step != null);
+        assertTrue("the task is named with its edition, not abbreviated: " + step,
+                step.contains("testFullDebugUnitTest"));
+        assertFalse("an ambiguous name is not a task: " + step, step.contains("testDebugUnitTest "));
+    }
 }
