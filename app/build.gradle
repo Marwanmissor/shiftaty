@@ -58,7 +58,18 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
-            all { maxHeapSize = '1280m'; forkEvery = 20 }   // the screenshot renders need room for full-size bitmaps
+            all {
+                maxHeapSize = '1280m'; forkEvery = 20   // the screenshot renders need room for full-size bitmaps
+                // Two kinds of test in one source set, split by what they do rather than by where they live: the
+                // calculation tests answer a question about a number, the render tests draw a screen for someone to
+                // look at. They fail for different reasons and need different heaps, so each can be run alone:
+                //   gradle testFullDebugUnitTest -PcalcOnly      the calculation half
+                //   gradle testFullDebugUnitTest -PrenderOnly    the render half
+                // With neither flag the task runs both, exactly as it always has.
+                def RENDER = ['*Shot*', '*Widget*', '*Paint*', '*Theme*', '*Matrix*', '*Golden*']
+                if (project.hasProperty('calcOnly')) filter { excludePatterns = RENDER }
+                if (project.hasProperty('renderOnly')) filter { includePatterns = RENDER }
+            }
         }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
