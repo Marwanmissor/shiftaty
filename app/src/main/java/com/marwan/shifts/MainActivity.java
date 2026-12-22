@@ -254,6 +254,9 @@ public class MainActivity extends DialogLayer {
         final Context appc = getApplicationContext();
         WORK.execute(() -> {
             try { Reminder.scheduleDaily(appc); Reminder.schedulePrayers(appc); Reminder.rescheduleAll(appc); Reminder.scheduleMidnight(appc); ShiftWidget.refresh(appc); } catch (Exception ignored) {}
+            // the twice-a-day release check was booked only after a reboot or an update, so a phone that had not
+            // restarted since install never ran it: it is booked on a plain open as well, and it books itself again
+            try { Reminder.scheduleSync(appc); } catch (Exception ignored) {}
         });
         // the twice a day trip to the network: the release check and the prayer month, off the main thread
         WORK.execute(() -> {

@@ -124,6 +124,27 @@ public class UpdatePathTest {
         backup.delete();
     }
 
+    /** Counts the booked alarms that carry the release check's action. */
+    private static int syncAlarms(Context c) {
+        android.app.AlarmManager am = (android.app.AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        int n = 0;
+        for (org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm s : Shadows.shadowOf(am).getScheduledAlarms()) {
+            if (s.operation == null) continue;
+            android.content.Intent in = Shadows.shadowOf(s.operation).getSavedIntent();
+            if (in != null && Reminder.ACT_SYNC.equals(in.getAction())) n++;
+        }
+        return n;
+    }
+
+    @Test public void aPlainOpenBooksTheTwiceADayReleaseCheck() throws Exception {
+        MainActivity a = open();
+        for (int i = 0; i < 60 && syncAlarms(a) == 0; i++) {
+            Thread.sleep(50);
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+        }
+        assertEquals("the check is booked from a plain open, not only after a reboot or an update", 2, syncAlarms(a));
+    }
+
     @Test public void theQuestionWaitsForAnotherSheetToClose() {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
         a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v5.1.0").commit();
