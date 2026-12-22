@@ -349,10 +349,59 @@ abstract class DataLayer extends UiKit {
         return sb.toString();
     }
 
+    /** True when the list is already at its cap: the caller that adds must ask this before it builds anything. */
+    static boolean atCap(int[] leads) { return leads != null && leads.length >= MAX_LEADS; }
+
+    /**
+     * The one way an alert enters the list. The guard is here, on the operation, and not in the screen and not on the
+     * way to the data: a fourth that is built in memory and then filtered on save is a fourth that one day reaches the
+     * data through some other path. At the cap nothing is built and nothing is written.
+     */
+    boolean addLead(int minutes) {
+        int[] now = leadList();
+        if (atCap(now) || minutes <= 0) return false;
+        int[] next = new int[now.length + 1];
+        System.arraycopy(now, 0, next, 0, now.length);
+        next[now.length] = Math.min(minutes, 24 * 60);
+        writeLeads(next);
+        return true;
+    }
+
     /** Writes the list, longest first, and keeps leadMin equal to the longest so every older reader still agrees. */
-    void setLeadList(int[] minutes) {
+    void setLeadList(int[] minutes) { writeLeads(minutes); }
+
+    /** How close two alerts may be before the picker says so. One number, in one place, so his answer changes it once. */
+    static final int LEAD_NEAR_MIN = 15;
+
+    /** True when this exact alert is already in the list. */
+    static boolean hasLead(int[] leads, int minutes) {
+        if (leads != null) for (int m : leads) if (m == minutes) return true;
+        return false;
+    }
+
+    /** True when an alert in the list is within LEAD_NEAR_MIN of this one, without being it. */
+    static boolean nearLead(int[] leads, int minutes) {
+        if (leads != null) for (int m : leads) {
+            int gap = Math.abs(m - minutes);
+            if (gap > 0 && gap <= LEAD_NEAR_MIN) return true;
+        }
+        return false;
+    }
+
+    private void writeLeads(int[] minutes) {
+        // nothing past the cap is ever written: the input is sorted first so the three kept are the three longest,
+        // then cut at the cap, so the string that reaches the prefs can never carry a fourth value
+        java.util.List<Integer> in = new java.util.ArrayList<>();
+        if (minutes != null) for (int m : minutes) {
+            int v = Math.max(1, Math.min(m, 24 * 60));
+            if (!in.contains(v)) in.add(v);
+        }
+        java.util.Collections.sort(in, java.util.Collections.reverseOrder());
         StringBuilder sb = new StringBuilder();
-        if (minutes != null) for (int m : minutes) { if (sb.length() > 0) sb.append(','); sb.append(Math.max(1, Math.min(m, 24 * 60))); }
+        for (int i = 0; i < in.size() && i < MAX_LEADS; i++) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(in.get(i));
+        }
         int[] list = parseLeads(sb.toString());
         sp.edit().putString("leadList", joinLeads(list)).putInt("leadMin", list.length == 0 ? -1 : list[0]).apply();
     }
