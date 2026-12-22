@@ -370,8 +370,11 @@ abstract class DataLayer extends UiKit {
     /** Writes the list, longest first, and keeps leadMin equal to the longest so every older reader still agrees. */
     void setLeadList(int[] minutes) { writeLeads(minutes); }
 
-    /** How close two alerts may be before the picker says so. One number, in one place, so his answer changes it once. */
-    static final int LEAD_NEAR_MIN = 15;
+    /**
+     * How close two alerts may be before the picker says so: an hour, in his words «فرق لحد ساعة... من ساعة وأقل».
+     * One number, in one place, so his next answer changes it once.
+     */
+    static final int LEAD_NEAR_MIN = 60;
 
     /** True when this exact alert is already in the list. */
     static boolean hasLead(int[] leads, int minutes) {
