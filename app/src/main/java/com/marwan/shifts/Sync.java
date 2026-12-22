@@ -157,6 +157,12 @@ final class Sync {
     private static final java.util.concurrent.atomic.AtomicBoolean INSTALLING =
             new java.util.concurrent.atomic.AtomicBoolean(false);
 
+    /** The file's progress, for the question that stays on screen while it comes down. */
+    static volatile int UPD_PCT = -1;
+    static volatile long UPD_DONE = 0, UPD_LEN = 0;
+    /** Redraws that question; null when nothing is watching. */
+    static volatile Runnable UPD_TICK;
+
     static void downloadAndInstall(final MainActivity a, final BoolCb done) {
         if (!INSTALLING.compareAndSet(false, true)) { finish(a, done, false); return; }
         // the download is a network call, so it runs on a thread of its own whichever thread the caller is on: a
@@ -213,7 +219,15 @@ final class Sync {
         dir.mkdirs();
         final File out = new File(dir, "shiftaty-update.apk");
         try { if (out.exists()) out.delete(); } catch (Throwable ignored) {}
-        long n = Net.download(url, out);
+        UPD_DONE = 0; UPD_LEN = 0; UPD_PCT = 0;
+        long n = Net.download(url, out, (done, len) -> {
+            UPD_DONE = done;
+            UPD_LEN = len;
+            UPD_PCT = len > 0 ? (int) Math.min(100, done * 100 / len) : -1;
+            Runnable r = UPD_TICK;
+            if (r != null) try { r.run(); } catch (Throwable ignored) {}
+        });
+        UPD_PCT = n > 0 ? 100 : -1;
         if (n <= 0 || !out.isFile() || out.length() == 0) { try { out.delete(); } catch (Throwable ignored) {} return false; }
         // the file must be this app, signed the same, and newer than what is running: never install something else
         try {

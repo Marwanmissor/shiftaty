@@ -514,6 +514,8 @@
   <string name="upd_new_title">"فيه تحديث جديد"</string>
   <string name="upd_new_line">"الإصدار %1$s جاهز على جيت هب"</string>
   <string name="upd_mb">"%1$s م.ب"</string>
+  <string name="upd_dl_pct">"بيحمّل التحديث… %1$s٪"</string>
+  <string name="upd_dl_mb">"بيحمّل التحديث… %1$s م.ب"</string>
   <string name="mig_line">"الروستر اتنقل للتخزين الجديد: %1$s يوم، %2$s ملاحظة."</string>
   <string name="upd_never">"ولا مرة"</string>
   <string name="nap_card_title">"التشفت"</string>
