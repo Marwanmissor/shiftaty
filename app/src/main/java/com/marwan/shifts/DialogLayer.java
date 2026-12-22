@@ -544,8 +544,10 @@ abstract class DialogLayer extends ExportLayer {
                 sb3.setContentDescription(ST_NAME[q]);
                 sb3.setOnClickListener(v -> {
                     int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
-                    // the leave flag rides on the same entry: a status change must not throw it away
-                    l.set(fi, ShiftStore.withLeaveFlag(new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)));
+                    // the leave flag rides on the same entry: a status change must not throw it away, and the tap
+                    // is itself the answer, so the entry carries that too
+                    l.set(fi, ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
+                            new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)), true));
                     saveShifts(k, l);
                     render();
                     if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
@@ -556,6 +558,9 @@ abstract class DialogLayer extends ExportLayer {
                 mr.addView(sb3, mlp);
             }
             box.addView(mr);
+            // a shift that has begun and that nobody has answered yet: the sheet says so in the same word Today uses
+            if (ShiftStore.unknown(s0, System.currentTimeMillis(), TodayScreen.at(d, ShiftStore.START_MIN[s0[0]])))
+                box.addView(tv(Loc.s(R.string.st_unsure), T_MICRO, sk().muted, false));
             // the two options a leave day carries, inline under the shift and on no other screen: does he have to
             // make the day up, or is it counted in the target
             if (ShiftStore.isLeave(cur)) leaveChoice(box, d, k, dlg, l, fi, s0);
@@ -829,7 +834,8 @@ abstract class DialogLayer extends ExportLayer {
             for (int[] s : shiftsOn(key)) {
                 if (s.length < 2 || off(s[0])) continue;
                 int st = s.length > 2 ? s[2] : 0;
-                if (!ShiftStore.any(st)) unanswered[s[1]]++;
+                // «في الميعاد» is an answer with no mark on it: the flag is what keeps that shift out of this list
+                if (!ShiftStore.any(st) && !ShiftStore.answered(s)) unanswered[s[1]]++;
                 else if (ShiftStore.has(st, ShiftStore.ST_DEDUCT) && note(key, s).trim().length() == 0) noReason[s[1]]++;
             }
             c.add(Calendar.DAY_OF_MONTH, 1);
@@ -919,8 +925,8 @@ abstract class DialogLayer extends ExportLayer {
                     int[] x = ll.get(si);
                     int now = x.length > 2 ? x[2] : 0;
                     int next = ShiftStore.toggle(now, bit);
-                    ll.set(si, ShiftStore.withLeaveFlag(new int[]{x[0], x[1], next, x.length > 3 ? x[3] : -1},
-                            ShiftStore.leaveFlagOf(x)));
+                    ll.set(si, ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
+                            new int[]{x[0], x[1], next, x.length > 3 ? x[3] : -1}, ShiftStore.leaveFlagOf(x)), true));
                     saveShifts(k, ll);
                     render();
                     buildStatus(box, d, k, si, dlg);

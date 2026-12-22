@@ -47,8 +47,11 @@ class Quick {
         for (int i = 0; i < l.size(); i++) {
             int[] x = l.get(i);
             if (x[0] != kind || x[1] != hosp) continue;
-            if ((x.length > 2 ? x[2] : 0) == 0) return;   // already on time: nothing to write
-            l.set(i, new int[]{kind, hosp, 0, x.length > 3 ? x[3] : -1});
+            // «في الميعاد» is an answer like the other four, but it leaves no mark: without the answer flag the row
+            // was indistinguishable from a shift nobody had touched, and the month review counted it as unanswered
+            if ((x.length > 2 ? x[2] : 0) == 0 && ShiftStore.answered(x)) return;   // already answered on time
+            int[] e = new int[]{kind, hosp, 0, x.length > 3 ? x[3] : -1, ShiftStore.leaveFlagOf(x)};
+            l.set(i, ShiftStore.withAnswer(e, true));
             a.saveShifts(k, l);
             a.render();
             return;
@@ -62,7 +65,10 @@ class Quick {
             if (x[0] != kind || x[1] != hosp) continue;
             int cur = x.length > 2 ? x[2] : 0;
             int next = ShiftStore.toggle(cur, bit);
-            l.set(i, new int[]{kind, hosp, next, x.length > 3 ? x[3] : -1});
+            // every tap on an answer records the answer itself, so «حضرت بدري» and then off again still reads as
+            // answered rather than as a shift nobody touched
+            int[] e = new int[]{kind, hosp, next, x.length > 3 ? x[3] : -1, ShiftStore.leaveFlagOf(x)};
+            l.set(i, ShiftStore.withAnswer(e, true));
             a.saveShifts(k, l);
             a.render();
             if (ShiftStore.has(next, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) a.noteDialog(d, k, new int[]{kind, hosp, next});

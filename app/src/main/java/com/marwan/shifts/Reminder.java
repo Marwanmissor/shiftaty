@@ -516,7 +516,9 @@ public class Reminder extends BroadcastReceiver {
                 for (int i = 0; i < l.size(); i++) {
                     int[] x = l.get(i);
                     if (x[0] != kind || x[1] != h) continue;
-                    l.set(i, new int[]{kind, h, status, x.length > 3 ? x[3] : -1});
+                    // the tap is the answer: «في الميعاد» writes no status, so the row carries the answer flag
+                    int[] e = new int[]{kind, h, status, x.length > 3 ? x[3] : -1, ShiftStore.leaveFlagOf(x)};
+                    l.set(i, ShiftStore.withAnswer(e, true));
                 }
                 return ShiftStore.encode(l);
             });
