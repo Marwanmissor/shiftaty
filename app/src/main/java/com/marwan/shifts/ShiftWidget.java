@@ -183,6 +183,22 @@ public class ShiftWidget extends AppWidgetProvider {
     }
 
     /** A roster entry is a shift he works: not off, not leave, not absence. */
+    /**
+     * The word for a day with no working shift. A blank day is a day he has not recorded, and «أوف» on the home
+     * screen is a statement about it that he never made; a leave day and an absence each say their own word.
+     */
+    static String emptyDayWord(java.util.List<int[]> shifts) {
+        String word = "";
+        if (shifts == null) return word;
+        for (int[] x : shifts) {
+            int stv = x.length > 2 ? x[2] : 0;
+            if (ShiftStore.isLeave(stv)) return Loc.s(R.string.word_leave);
+            if (ShiftStore.isAbsent(stv)) return Loc.s(R.string.word_absent);
+            if (ShiftStore.off(x[0])) word = Loc.s(R.string.widget_off);
+        }
+        return word;
+    }
+
     static boolean working(int[] x) {
         return !ShiftStore.off(x[0]) && !(x.length > 2 && ShiftStore.noWork(x[2]));
     }
@@ -273,8 +289,9 @@ public class ShiftWidget extends AppWidgetProvider {
             }
             rv.setTextViewText(ids[0], i == 0 ? Loc.s(R.string.widget_today) : dayLabel(day.date));
             if (ws.isEmpty()) {
-                // a day with only off or leave reads as off, and still opens its own day
-                rv.setTextViewText(ids[4], Loc.s(R.string.widget_off));
+                // a blank day, a leave day and an absence all read as «أوف» here, and a blank day is not recorded:
+                // the widget now says which of the three it is, and says nothing at all for a day with no entry
+                rv.setTextViewText(ids[4], emptyDayWord(day.shifts));
                 rv.setViewVisibility(ids[1], View.GONE);
                 rv.setTextViewText(ids[5], "");
                 rv.setOnClickPendingIntent(ids[6], dayIntent(ctx, day.date, 200 + i));
