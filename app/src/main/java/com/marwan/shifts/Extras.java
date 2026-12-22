@@ -1195,8 +1195,8 @@ class Extras {
             // other hospital on another is a travel warning, not two shifts on one day. The old line said
             // «بين صيدناوي والجوي ٤٥ دقيقة بس», which read as a same-day clash he did not have.
             return Loc.f(R.string.clash_gap_days,
-                    Loc.s(R.string.s249) + UiKit.KIND_NAME[c.kindA], a1, dayWord(c.dayA),
-                    Loc.s(R.string.s249) + UiKit.KIND_NAME[c.kindB], b1, dayWord(c.dayB), clashSpan(c.gap));
+                    UiKit.KIND_NAME[c.kindA], a1, dayWord(c.dayA),
+                    UiKit.KIND_NAME[c.kindB], b1, dayWord(c.dayB), clashSpan(c.gap));
         }
         // an overlap is the same day by definition, and it says so plainly
         return Loc.f(R.string.clash_overlap, a1, b1, clashSpan(c.overlap));
