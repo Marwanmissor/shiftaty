@@ -708,8 +708,11 @@ class CalendarScreen extends Screen {
                 // A rest day is the same state whether it is a recorded Off or an empty day, so it reads Off in both
                 // languages - it used to read «راحة» here and Off there, two words for one state on one screen.
                 boolean rest = MainActivity.off(x[0]) && x[0] == 3;
+                // an answered shift with nothing wrong with it is drawn in the green the day screen gives
+                // «في الميعاد»: on time has no glyph of its own, and without this the month could not tell it from a
+                // shift he had never touched. The five marks keep their own colours and the counts do not change.
                 c.addView(a.cellText(a.kindLbl(x), 13,
-                        sk().m.flat ? (rest ? a.readableOn(sk().muted) : a.scText(x)) : ink, true));
+                        sk().m.flat ? (rest ? a.readableOn(sk().muted) : a.answeredOnTime(x) ? a.readableOn(sk().green) : a.scText(x)) : ink, true));
                 // the third line is the hospital's number, which the code's own colour already carries: with the
                 // phone's text turned up it was the line that got cut to a sliver at the cell's edge, so it is the
                 // one that gives way — the day and its code stay whole at every scale
@@ -733,7 +736,7 @@ class CalendarScreen extends Screen {
             for (int q = 0; q < shown2; q++) {
                 int[] x = l.get(q);
                 TextView h2 = a.cellText(a.kindLbl(x), 10, a.inkOf(x), true);
-                h2.setBackground(Glass.accent(7, a.fillOf(x)));
+                h2.setBackground(Glass.accent(7, a.answeredOnTime(x) ? sk().green : a.fillOf(x)));
                 h2.setMaxLines(1);
                 h2.setGravity(Gravity.CENTER);
                 LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);

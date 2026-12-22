@@ -1147,6 +1147,16 @@ abstract class DataLayer extends UiKit {
     int inkOf(int[] s) { return off(s[0]) ? (s[0] == 3 ? sk().txt : Color.BLACK) : inkOnSolid(hospColor(s[1])); }
     String kindLbl(int[] s) { return KIND_NAME[s[0]] + (!reqMode && s.length > 2 ? stMarks(s[2]) : ""); }
 
+    /**
+     * A work shift he has answered with nothing wrong with it: on time, and no early, late, deduction, leave or
+     * absence beside it. «في الميعاد» is the absence of a mark by design, which left the month grid unable to tell a
+     * shift he had answered from one he had never touched - so the grid colours it the way the day screen already
+     * colours «في الميعاد» (the app's green) instead of adding a sixth glyph to a legend of five deviations.
+     */
+    boolean answeredOnTime(int[] s) {
+        return s != null && !off(s[0]) && ShiftStore.answered(s) && !(s.length > 2 && ShiftStore.any(s[2]));
+    }
+
     /** The record of a second track of this hospital, or -1 when it has only one. */
     int trackOf(int h) { return trackOf(sp, h); }
     static int trackOf(SharedPreferences sp, int h) {
