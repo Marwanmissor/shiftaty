@@ -53,8 +53,11 @@ final class UpdateDialog {
         if (Dlg.openCount() > 0) {
             if (queued || tries >= 8) return;
             queued = true;
+            // a handler on the main thread, not the decor view: a view that is not attached yet holds its posted
+            // runnables until it is, and the question is asked from the very start of the screen
             try {
-                a.getWindow().getDecorView().postDelayed(() -> { queued = false; ask(a, tries + 1); }, 1200);
+                new android.os.Handler(android.os.Looper.getMainLooper())
+                        .postDelayed(() -> { queued = false; ask(a, tries + 1); }, 1200);
             } catch (Throwable t) { queued = false; }
             return;
         }
