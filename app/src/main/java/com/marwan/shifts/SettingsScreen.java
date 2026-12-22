@@ -202,6 +202,10 @@ class SettingsScreen {
         final TextView value = a.tv(lead <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(lead), 13, sk().muted, true);
         value.setPadding(a.dp(10), 0, 0, 0);
         r.addView(value);
+        // the row opens a picker, so it carries the same chevron as the row above it: a bare value read as a label
+        TextView chev = a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false);
+        chev.setPadding(a.dp(6), 0, 0, 0);
+        r.addView(chev);
         r.setOnClickListener(v -> showLeadPicker(value, save));
         a.pressFx(r);
         return r;
@@ -213,12 +217,14 @@ class SettingsScreen {
             LinearLayout box = new LinearLayout(a);
             box.setOrientation(LinearLayout.VERTICAL);
             final int[] LEADS = {30, 60, 120, 180, 360, 720, 1440};
+            final EditText hh = a.field(MainActivity.ar(a.leadMin() > 0 ? a.leadMin() / 60 : 12), true);
+            final EditText mm = a.field(MainActivity.ar(a.leadMin() > 0 ? a.leadMin() % 60 : 0), true);
             LinearLayout grid = new LinearLayout(a);
             grid.setOrientation(LinearLayout.VERTICAL);
             for (int row2 = 0; row2 < 2; row2++) {
                 LinearLayout line = new LinearLayout(a);
                 for (int col = 0; col < 4; col++) {
-                    int idx = row2 * 3 + col;
+                    int idx = row2 * 4 + col;
                     if (idx >= LEADS.length) break;
                     final int m = LEADS[idx];
                     TextView p = a.pill(m <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(m), sk().acc, a.leadMin() == m);
@@ -227,6 +233,9 @@ class SettingsScreen {
                         a.setLeadMin(m);
                         save.run();
                         value.setText(m <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(m));
+                        // the fields are a readout of the lead, not a second opinion: they follow the pill
+                        hh.setText(MainActivity.ar(m > 0 ? m / 60 : 0));
+                        mm.setText(MainActivity.ar(m > 0 ? m % 60 : 0));
                         a.render();
                     });
                     line.addView(p, a.weight());
@@ -247,8 +256,6 @@ class SettingsScreen {
             // his own number, for a lead the pills do not carry
             LinearLayout custom = new LinearLayout(a);
             custom.setGravity(Gravity.CENTER_VERTICAL);
-            final EditText hh = a.field(MainActivity.ar(a.leadMin() > 0 ? a.leadMin() / 60 : 12), true);
-            final EditText mm = a.field(MainActivity.ar(a.leadMin() > 0 ? a.leadMin() % 60 : 0), true);
             custom.addView(a.tv(Loc.s(R.string.lead_hours_unit), 12, sk().muted, false));
             custom.addView(hh, a.weight());
             TextView gap = a.tv("", 12, sk().muted, false);
@@ -266,7 +273,7 @@ class SettingsScreen {
                         value.setText(a.leadMin() <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(a.leadMin()));
                         a.render();
                     })
-                    .setNegativeButton(Loc.s(R.string.s8), null)
+                    .setNegativeButton(Loc.s(R.string.copy_prev_cancel), null)
                     .show();
         }
     }
