@@ -297,7 +297,10 @@ class SettingsScreen {
                     final int m = LEADS[idx];
                     boolean have = false;
                     for (int o : leads) if (o == m) have = true;
-                    TextView p = a.pill(Reminder.leadWord(m), sk().acc, have);
+                    // a lead already in his list is marked as present with a check, never with the fill: two filled
+                    // pills read as "the one I picked" twice on one screen, which reads as broken. The fill means
+                    // the one control he is touching right now.
+                    TextView p = a.pill((have ? "\u2713 " : "") + Reminder.leadWord(m), sk().acc, false);
                     p.setTextSize(sp(UiKit.T_SMALL));
                     p.setOnClickListener(x -> addLead(m, leads, save, fill[0]));
                     line.addView(p, a.weight());
@@ -314,7 +317,7 @@ class SettingsScreen {
             TextView cst = a.pill(Loc.s(R.string.lead_custom), sk().acc, custom[0]);
             cst.setTextSize(sp(UiKit.T_SMALL));
             cst.setOnClickListener(v -> { custom[0] = true; fill[0].run(); hh.requestFocus(); });
-            TextView off = a.pill(Loc.s(R.string.lead_off), sk().acc, leads.length == 0);
+            TextView off = a.pill((leads.length == 0 ? "\u2713 " : "") + Loc.s(R.string.lead_off), sk().acc, false);
             off.setTextSize(sp(UiKit.T_SMALL));
             off.setOnClickListener(v -> { a.setLeadList(new int[0]); save.run(); fill[0].run(); a.render(); });
             two.addView(cst, a.weight());
@@ -338,12 +341,14 @@ class SettingsScreen {
             row.addView(a.tv(Loc.s(R.string.lead_minutes_unit), 12, sk().muted, false));
             row.addView(mm, a.weight());
             box.addView(row);
-            // adding: at four the screen says so, and the button that would make a fifth is not offered
+            // adding: at three the screen says so, and the button that would make a fourth is not offered. Under the
+            // fields there is one action and one only that takes what he typed - «إضافة تنبيه آخر» - and «تمام» just
+            // closes, so he is never looking at two buttons that could both take the number
             if (leads.length >= DataLayer.MAX_LEADS) {
                 TextView cap = a.tv(Loc.s(R.string.lead_cap), UiKit.T_SMALL, sk().muted, false);
                 cap.setPadding(0, a.dp(8), 0, 0);
                 box.addView(cap);
-            } else {
+            } else if (custom[0]) {
                 TextView add = a.pill(Loc.s(R.string.lead_add_another), sk().acc, false);
                 add.setTextSize(sp(UiKit.T_SMALL));
                 add.setOnClickListener(v -> {
@@ -360,9 +365,8 @@ class SettingsScreen {
         fill[0].run();
         new Dlg.Builder(a).setView(box)
                 .setPositiveButton(Loc.s(R.string.s23), (d, w) -> {
-                    // a number he typed and did not add is still an alert he asked for
-                    int total = num(hh, 0) * 60 + num(mm, 0);
-                    if (custom[0] && total > 0) addLead(total, a.leadList(), save, null);
+                    // «تمام» closes. It does not take the number as well: the row under the fields is the one
+                    // action that adds what he typed, and a second way in made the two ambiguous
                     save.run();
                     a.render();
                 })
