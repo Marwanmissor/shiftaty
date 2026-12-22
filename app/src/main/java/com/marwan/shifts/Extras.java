@@ -140,6 +140,11 @@ class Extras {
          * takes them back out before it prices anything.
          */
         double[] ha = new double[DataLayer.MAX_IDS];
+        /**
+         * The hours of shifts taken as leave, per record. They are on the roster and on the target, but nobody
+         * worked them, so the estimate takes them out beside the absences: leave was being paid.
+         */
+        double[] hl = new double[DataLayer.MAX_IDS];
         int[] hcnt = new int[DataLayer.MAX_IDS];
         /** Counts per status, in ShiftStore.ST_BIT order. */
         int[] stc = new int[6];
@@ -224,6 +229,7 @@ class Extras {
                     st.leave++; st.shifts++; st.planned += lh;
                     if (ShiftStore.any(stt) && !ShiftStore.off(kd)) {
                         st.hh[x[1]] += lh;
+                        st.hl[x[1]] += lh;
                         // PeriodAgg counts the shift as well as its hours, so the two agree on the shift count
                         st.hcnt[x[1]]++;
                     }
@@ -575,15 +581,15 @@ class Extras {
     /** A place's hours with the shifts marked absent taken out: what the estimate's lines may price. */
     double earnableAt(St s, int h) {
         double v = hoursAt(s, h);
-        v -= s.ha[h];
-        for (int t : a.tracksOf(h)) v -= s.ha[t];
+        v -= s.ha[h] + s.hl[h];
+        for (int t : a.tracksOf(h)) v -= s.ha[t] + s.hl[t];
         return v;
     }
     /**
      * One record's own hours with its absent shifts taken out. The total walks every record it prices, so it must not
      * fold the tracks in as well: a place's figure is earned by the place plus its tracks, not by each of them twice.
      */
-    double earnableRecord(St s, int h) { return s.hh[h] - s.ha[h]; }
+    double earnableRecord(St s, int h) { return s.hh[h] - s.ha[h] - s.hl[h]; }
     double[] earn(St s) {
         double plan = 0, done = 0;
         // a hospital on a monthly salary has no shift price, so its shifts stay out of the estimate
