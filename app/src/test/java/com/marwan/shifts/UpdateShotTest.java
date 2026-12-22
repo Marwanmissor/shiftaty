@@ -1,0 +1,58 @@
+package com.marwan.shifts;
+
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Looper;
+import android.view.View;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.HashSet;
+import java.util.Set;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowDialog;
+
+import static org.junit.Assert.assertNotNull;
+
+/** The frame he approves before any build: the update question as it opens, in the language the tree carries. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class UpdateShotTest {
+
+    @Test public void renderUpdateDialog() throws Exception {
+        Ctrl.LANG = Ctrl.SQUIRCLE;
+        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
+        a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v5.1.0").commit();
+        UpdateDialog.maybeShow(a);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        AlertDialog dlg = null;
+        for (Dialog d : ShadowDialog.getShownDialogs()) if (d instanceof AlertDialog) dlg = (AlertDialog) d;
+        assertNotNull("the question opened", dlg);
+        // the sheet is a wrap_content panel, so the window's own width is applied the way setLayout applies it
+        View v = dlg.getWindow().getDecorView();
+        int w = a.dialogWidth(0.9f);
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2200, View.MeasureSpec.AT_MOST));
+        v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
+        int vw = Math.max(1, v.getMeasuredWidth()), vh = Math.max(1, v.getMeasuredHeight());
+        Bitmap b = Bitmap.createBitmap(vw, vh, Bitmap.Config.ARGB_8888);
+        v.draw(new Canvas(b));
+        Set<Integer> colours = new HashSet<>();
+        for (int y = 0; y < vh; y += 3) for (int x = 0; x < vw; x += 3) colours.add(b.getPixel(x, y));
+        org.junit.Assert.assertTrue("the frame is drawn, not blank: " + colours.size(), colours.size() > 20);
+        File out = new File(DlgShotsTest.outDir(), "update-dialog-ar.png");
+        FileOutputStream o = new FileOutputStream(out);
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        o.close();
+        System.out.println("SHOT update-dialog-ar " + vw + "x" + vh + " colours=" + colours.size());
+    }
+}
