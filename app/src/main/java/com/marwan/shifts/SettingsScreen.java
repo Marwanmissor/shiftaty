@@ -763,7 +763,7 @@ class SettingsScreen {
         final TextView preview = a.tv("", UiKit.T_MICRO, sk().muted, false);
         preview.setPadding(dp(2), 0, dp(2), dp(8));
         box.addView(preview);
-        // the work type of this hospital, stored as hk<h>: 0 is assigned (تكليف), 1 is private (خاص)
+        // the work type of this hospital, stored as hk<h>: 0 is تكليف (the governmental assignment), 1 is تعاقد
         box.addView(a.tv(Loc.s(R.string.track_work_type), UiKit.T_MICRO, sk().muted, true));
         final int[] kind = {a.sp.getInt("hk" + hid, 0)};
         LinearLayout kr = new LinearLayout(a);
