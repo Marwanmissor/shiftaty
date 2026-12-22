@@ -18,7 +18,7 @@ public class AskCodeCollisionTest {
     @Test public void hospitalsTenApartDoNotShareAnIdOrACode() {
         for (int kind = 0; kind < 8; kind++) {
             assertNotEquals("kind " + kind + ": the notification ids differ",
-                    Reminder.askId(kind, 3), Reminder.askId(kind, 13));
+                    Reminder.askId("2026-12-22", kind, 3), Reminder.askId("2026-12-22", kind, 13));
             assertNotEquals("kind " + kind + ": the alarm codes differ",
                     Reminder.askCode(900, kind, 3), Reminder.askCode(900, kind, 13));
         }
@@ -26,6 +26,6 @@ public class AskCodeCollisionTest {
 
     @Test public void twoHospitalsInTheSameDayDoNotShareACodeEither() {
         assertNotEquals(Reminder.askCode(900, 1, 3), Reminder.askCode(900, 0, 13));
-        assertNotEquals(Reminder.askId(1, 3), Reminder.askId(0, 13));
+        assertNotEquals(Reminder.askId("2026-12-22", 1, 3), Reminder.askId("2026-12-22", 0, 13));
     }
 }
