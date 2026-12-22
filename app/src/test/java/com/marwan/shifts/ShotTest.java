@@ -126,6 +126,9 @@ public class ShotTest {
         RuntimeEnvironment.setQualifiers(qualifiers);
         Sync.OFF = true;                 // no render may reach the network
         Context app = RuntimeEnvironment.getApplication();
+        // the store goes with the prefs: a render starts from an empty roster the way it starts from empty settings,
+        // so nothing it draws can be a row another test left behind (the shape of bug that bit ControlLangFitTest)
+        RosterDb.wipeForTest(app);
         android.content.SharedPreferences.Editor ed = app.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
                 .clear()
                 .putInt("theme", theme).putBoolean("sbg", true).putBoolean("themeIds", true);
