@@ -647,17 +647,23 @@ class SettingsScreen {
         // camera that looks the same either way tells him nothing about whether he has one for this month
         final String photoMonth = Sync.monthKey(a.periodStart());
         final boolean hasPhoto = RosterPhoto.file(a, hid, photoMonth).exists();
-        android.widget.FrameLayout cam = new android.widget.FrameLayout(a);
+        LinearLayout cam = new LinearLayout(a);
+        cam.setGravity(Gravity.CENTER_VERTICAL);
         cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? sk().cyan : sk().muted),
-                new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
-        cam.setContentDescription(Loc.s(R.string.photo_change));
+                new LinearLayout.LayoutParams(dp(16), dp(16)));
+        TextView camLabel = a.tv(Loc.s(R.string.photo_short), 10, hasPhoto ? sk().cyan : sk().muted, true);
+        camLabel.setPadding(dp(3), 0, 0, 0);
+        cam.addView(camLabel);
+        LinearLayout.LayoutParams stateLp = new LinearLayout.LayoutParams(dp(12), dp(12));
+        stateLp.setMarginStart(dp(2));
+        cam.addView(new Glyphs.Icon(a, hasPhoto ? Glyphs.CHECK : Glyphs.PLUS, sk().cyan), stateLp);
         cam.setContentDescription(Loc.s(hasPhoto ? R.string.photo_change : R.string.photo_add));
         cam.setOnClickListener(v -> {
             // the month of the period on screen, not the month of today
             RosterPhoto.open(a, hid, photoMonth);
         });
         a.pressFx(cam);
-        row.addView(cam, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        row.addView(cam);
         if (deletable) {
             android.widget.FrameLayout del = new android.widget.FrameLayout(a);
             del.addView(new Glyphs.Icon(a, Glyphs.TRASH, sk().muted), new android.widget.FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER));
