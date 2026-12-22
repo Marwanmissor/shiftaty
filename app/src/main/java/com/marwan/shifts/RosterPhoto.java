@@ -334,6 +334,34 @@ final class RosterPhoto {
         if (!nw.renameTo(p)) throw new IOException(Loc.s(R.string.photo_save_failed));
     }
 
+    /**
+     * A file that carries one roster keeps the photos of the hospitals outside it: the caller names them, and they are
+     * moved into the staging folder before the swap, so the set that lands is the file's own plus every photo it never
+     * spoke about.
+     */
+    static void mergeIn(Context c, java.util.Set<Integer> keep) throws IOException {
+        File nw = staging(c);
+        if (!nw.isDirectory() || keep.isEmpty()) return;
+        File[] have = photos(c).listFiles();
+        if (have == null) return;
+        for (File f : have) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("([0-9]{1,2})_\\d{4}-\\d{2}\\.jpg").matcher(f.getName());
+            if (!m.matches()) continue;
+            int n = Integer.parseInt(m.group(1));
+            int id = ShiftStore.idOf(n < 10 ? (char) ('0' + n) : (char) ('a' + n - 10));
+            if (id < 0 || !keep.contains(id)) continue;
+            File to = new File(nw, f.getName());
+            if (!f.renameTo(to)) {
+                try (java.io.InputStream in = new java.io.FileInputStream(f);
+                     java.io.OutputStream out = new java.io.FileOutputStream(to)) {
+                    byte[] buf = new byte[8192];
+                    int r;
+                    while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+                }
+            }
+        }
+    }
+
     /** Puts the photos from before a restore back: photos.old becomes photos again, photos.new is removed. */
     static boolean putBack(Context c) {
         File p = photos(c), o = old(c);
