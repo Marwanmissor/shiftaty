@@ -5,25 +5,27 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 /**
- * A restored day must not hold two shifts at one hospital. The unique index is (layer, date, kind, hospital), so a
- * day string naming a day shift and a night at the same hospital stored both rows, and every count read 24 hours at
- * one place on one date. putShift has always written one shift per hospital per day; the restore now agrees.
+ * A day coming in from a backup file must not hold two shifts at one hospital: the rows are indexed by
+ * (layer, date, kind, hospital), so a file naming a day shift and a night at one place on one date landed 24 hours
+ * there. The fold is the restore's, not the reader's: a legacy day on the phone keeps whatever it holds.
  */
 public class RestoreOneShiftPerHospitalTest {
 
     @Test public void twoKindsAtOneHospitalFoldToOneShift() {
-        // kind 0 at hospital 0, then kind 1 at hospital 0
-        assertEquals("one row for the hospital", 1, RosterDb.mergeRows("0000,1000").size());
-        int[] only = RosterDb.mergeRows("0000,1000").values().iterator().next();
-        assertEquals("the later shift keeps the place", 1, only[0]);
-        assertEquals(0, only[1]);
+        // kind 0 at hospital 0, then kind 1 at hospital 0: the later shift keeps the place
+        assertEquals("10", RosterDb.oneShiftPerHospital("0000,1000"));
     }
 
     @Test public void twoHospitalsStillKeepTwoShifts() {
-        assertEquals("a day at two hospitals is two shifts, as it always was", 2, RosterDb.mergeRows("0000,0100").size());
+        assertEquals("00,01", RosterDb.oneShiftPerHospital("0000,0100"));
     }
 
     @Test public void anOffDayIsNotFoldedIntoAShift() {
-        assertEquals(2, RosterDb.mergeRows("0300,0000").size());
+        assertEquals("03,00", RosterDb.oneShiftPerHospital("0300,0000"));
+    }
+
+    @Test public void theMarksOfBothAreKept() {
+        // the night's early mark and the day shift's lateness both survive the fold
+        assertEquals("1003", RosterDb.oneShiftPerHospital("0001,1002"));
     }
 }

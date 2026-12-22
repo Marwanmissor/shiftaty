@@ -896,7 +896,13 @@ abstract class ExportLayer extends DataLayer {
         try {
             // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed. A file with
             // settings and no roster leaves his roster alone instead of replacing it with nothing
-            if (!roster.isEmpty()) { db().replaceAll(roster); dbChanged(); }
+            if (!roster.isEmpty()) {
+                // a file is folded to one shift per hospital on the way in: the rows are indexed by kind as well, so
+                // a file naming a day shift and a night at one place on one date would land 24 hours at that place
+                for (java.util.Map.Entry<String, String> e : roster.entrySet())
+                    if (isDayKey(e.getKey())) e.setValue(RosterDb.oneShiftPerHospital(e.getValue()));
+                db().replaceAll(roster); dbChanged();
+            }
             // 3. then the settings. Every setting a backup can carry is replaced; local ones (theme, backup folder, alarms) stay.
             SharedPreferences.Editor ed = sp.edit();
             // only the keys this file will actually write are cleared. It used to clear every key a backup may carry,
