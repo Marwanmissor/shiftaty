@@ -658,7 +658,11 @@ final class Glass {
                 p.setColor(0xFFFFFFFF); cv.drawCircle(hx, hy, sw * 0.32f, p);
             }
             t.setColor(sk().txt); t.setTypeface(Typeface.DEFAULT_BOLD);
-            t.setTextSize(w * 0.21f);
+            // the figure inside the ring is on the app's scale like every other figure: the numeral step, and never
+            // more than the ring's own width allows. A small ring keeps the micro step it already drew at; the big
+            // one-hospital ring used to draw its number a fifth of its own width, which came out larger than the
+            // numeral step beside it
+            t.setTextSize(dp(UiKit.T_NUM) <= w * 0.21f ? dp(UiKit.T_NUM) : dp(UiKit.T_MICRO));
             cv.drawText(label, w / 2f, h / 2f + w * (sub == null ? 0.07f : 0.03f), t);
             if (sub != null) { t.setTypeface(Typeface.DEFAULT); t.setColor(sk().muted); t.setTextSize(Math.max(dp(UiKit.T_MICRO), w * 0.095f)); cv.drawText(sub, w / 2f, h / 2f + w * 0.17f, t); }
         }
