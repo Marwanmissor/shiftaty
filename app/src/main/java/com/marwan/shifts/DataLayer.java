@@ -279,30 +279,16 @@ abstract class DataLayer extends UiKit {
         return v < 0 ? 0 : Math.min(v, 240);
     }
 
-    /** The hospital he marked as the governmental assignment, or -1 when none is marked. One, never two. */
-    int govHid() {
-        int v = sp.getInt("govhid", -1);
-        return v >= 0 && v < ShiftStore.MAX_IDS ? v : -1;
-    }
-
-    /** Marks one hospital as the assignment that wins a clash; marking another moves the mark, it does not add one. */
-    void setGovHid(int h) {
-        sp.edit().putInt("govhid", h >= 0 && h < ShiftStore.MAX_IDS ? h : -1).apply();
-    }
-
     /**
-     * The one hospital whose shift wins a clash, or -1 when none is marked. This is the only place that decides where
-     * that answer comes from: if he says the mark is the pay type after all, this function changes and nothing else.
+     * Which of two clashing hospitals he keeps: the one marked تكليف wins over one marked تعاقد, because that is his
+     * governmental assignment and it is the field the hospital box already carries. Two of the same kind settle
+     * nothing - the pair is reported and neither side is kept on the strength of it.
      */
-    int clashWinner() { return govHid(); }
-
-    /**
-     * True when the governmental mark already settles this pair: the marked hospital's shift is the one kept, so the
-     * pair is not a warning. The one place the rule is stated; clashesOn only asks it.
-     */
-    boolean settledByPriority(int hidA, int hidB) {
-        int gov = clashWinner();
-        return gov >= 0 && (hidA == gov || hidB == gov);
+    int clashWinner(int hidA, int hidB) {
+        int ta = workType(hidA), tb = workType(hidB);
+        if (ta == 0 && tb != 0) return hidA;
+        if (tb == 0 && ta != 0) return hidB;
+        return -1;
     }
 
     void setTravelGap(int minutes) {
@@ -328,9 +314,9 @@ abstract class DataLayer extends UiKit {
                 int[] x = recs.get(i), y = recs.get(j);
                 // yesterday's own business: two shifts that overlapped yesterday are not today's warning
                 if (x[2] == -1 && y[2] == -1) continue;
-                // the governmental assignment wins the clash he marked it for: the pair is still reported, and it
-                // carries which side is kept, so the warning can name the shift that gives way
-                final int win = settledByPriority(x[1], y[1]) ? clashWinner() : -1;
+                // the تكليف hospital wins the clash: the pair is still reported, and it carries which side is kept,
+                // so the warning can name the shift that gives way
+                final int win = clashWinner(x[1], y[1]);
                 int shared = 0, nearest = Integer.MAX_VALUE;
                 for (long[] p : ShiftTimes.spans(x[0], x[2]))
                     for (long[] q : ShiftTimes.spans(y[0], y[2])) {

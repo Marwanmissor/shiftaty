@@ -1119,26 +1119,6 @@ class SettingsScreen {
             tr.addView(p, a.weight());
         }
         tc.addView(tr);
-        // the governmental assignment: the one hospital whose shift is kept when two clash. The state is in words,
-        // not in a colour, and marking one moves the mark rather than adding a second (his rule, 22 Dec)
-        TextView gl = txt(Loc.s(R.string.gov_row), 10.5f, sk().muted, false);
-        gl.setPadding(dp(2), dp(6), dp(2), dp(4));
-        tc.addView(gl);
-        final TextView govPill = a.pill(Loc.s(a.govHid() == h ? R.string.gov_marked : R.string.gov_unmarked),
-                sk().acc, a.govHid() == h);
-        govPill.setTextSize(sp(UiKit.T_SMALL));
-        govPill.setOnClickListener(v -> {
-            final boolean now = !(a.govHid() == h);
-            a.setGovHid(now ? h : -1);
-            govPill.setText(Loc.s(now ? R.string.gov_marked : R.string.gov_unmarked));
-            a.setPillOn(govPill, sk().acc, now);
-            a.animNext = false;
-        });
-        tc.addView(govPill, new LinearLayout.LayoutParams(-1, -2));
-        TextView govNote = txt(Loc.s(R.string.gov_note), 11, sk().muted, false);
-        govNote.setPadding(dp(2), dp(4), dp(2), 0);
-        Loc.direction(govNote);
-        tc.addView(govNote);
         // the reason in words: a monthly salary means no shift price and no place in the estimate, which is the
         // question he asked when the exclusion was added
         if (!a.paidPerShift(h)) {
