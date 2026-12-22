@@ -835,6 +835,7 @@ abstract class ExportLayer extends DataLayer {
                     // it out, so a restore dropped every deducted-leave day as if the file were corrupt
                     if (k.matches("[dr]_.*") && !v.matches("[0-9][0-9a-z][0-9]*(n[0-9]+)?x?a?(,[0-9][0-9a-z][0-9]*(n[0-9]+)?x?a?)*")) continue;
                     if (k.equals("hids") && !v.matches("[0-9a-z](,[0-9a-z])*")) continue;
+                    if (k.equals("leadList") && !v.matches("[0-9]{1,4}(,[0-9]{1,4}){0,3}")) continue;
                     if (k.equals("lang") && !v.matches("device|ar|en")) continue;
                     if ((k.startsWith("hs_") || k.startsWith("hsl_")) && !TargetCount.validStore(v)) continue;
                     if (k.startsWith("d_") || k.startsWith("r_") || k.startsWith("n_")) roster.put(k, v); else prefs.put(k, v);
@@ -851,6 +852,16 @@ abstract class ExportLayer extends DataLayer {
                     try { b = x.getBoolean("v"); } catch (org.json.JSONException bad) { skip(skipped, k); continue; }
                     prefs.put(k, b);
                 }
+            }
+            // a file from before the list carries one lead under leadMin. Without this the phone's own list would win
+            // over the file's and a restore would leave an alert the file never had, or lose the one it did
+            if (prefs.get("leadMin") instanceof Integer) {
+                int m = (Integer) prefs.get("leadMin");
+                if (!prefs.containsKey("leadList"))
+                    prefs.put("leadList", m > 0 ? DataLayer.joinLeads(new int[]{Math.min(m, 24 * 60)}) : "");
+            } else if (prefs.get("leadList") instanceof String) {
+                int[] l = DataLayer.parseLeads((String) prefs.get("leadList"));
+                prefs.put("leadMin", l.length == 0 ? -1 : l[0]);
             }
             // The same rules the sheet enforces, applied to what comes back from a file: two hospitals in one roster
             // cannot carry one name, and a note cannot be longer than the box that types it. Both are repaired or

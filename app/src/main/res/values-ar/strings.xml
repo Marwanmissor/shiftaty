@@ -736,6 +736,11 @@
   <string name="lead_minutes">"%1$s دقيقة"</string>
   <string name="lead_row">"تنبيه قبل الشيفت"</string>
   <string name="lead_off">"مفيش تنبيه"</string>
+  <string name="lead_custom">"مخصص"</string>
+  <string name="lead_add_another">"إضافة تنبيه آخر"</string>
+  <string name="lead_cap">"تلات تنبيهات هو أقصى حاجة للشيفت الواحد"</string>
+  <string name="lead_remove">"حذف التنبيه ده"</string>
+  <string name="lead_list_count">"%1$s تنبيه"</string>
   <string name="lead_hours_unit">"ساعة"</string>
   <string name="lead_minutes_unit">"دقيقة"</string>
   <string name="scope_all_rosters">"كل الروسترات"</string>
