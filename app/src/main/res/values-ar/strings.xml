@@ -507,6 +507,10 @@
   <string name="upd_check">"تحقق من التحديث"</string>
   <string name="upd_download">"نزّل"</string>
   <string name="upd_whatsnew">"إيه الجديد"</string>
+  <string name="upd_new_q">"تحب تحدّث دلوقتي؟"</string>
+  <string name="upd_new_body">"التحديث بيجيب آخر إصلاحات الشاشة والتقويم. الروستر والملاحظات والإعدادات بتفضل زي ما هي."</string>
+  <string name="upd_now">"حدّث الآن"</string>
+  <string name="upd_later">"مش دلوقتي"</string>
   <string name="upd_new_title">"فيه تحديث جديد"</string>
   <string name="upd_new_line">"الإصدار %1$s جاهز على جيت هب"</string>
   <string name="upd_mb">"%1$s م.ب"</string>

@@ -507,6 +507,10 @@
   <string name="upd_check">"Check for updates"</string>
   <string name="upd_download">"Download"</string>
   <string name="upd_whatsnew">"What's new"</string>
+  <string name="upd_new_q">"Update now?"</string>
+  <string name="upd_new_body">"It brings the latest fixes to the screen and the calendar. Your roster, notes and settings stay exactly as they are."</string>
+  <string name="upd_now">"Update now"</string>
+  <string name="upd_later">"Not now"</string>
   <string name="upd_new_title">"A new version is available"</string>
   <string name="upd_new_line">"Version %1$s is on GitHub"</string>
   <string name="upd_mb">"%1$s MB"</string>

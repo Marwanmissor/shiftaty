@@ -244,7 +244,7 @@ public class MainActivity extends DialogLayer {
         // an old install or backup can hold more than four hospitals in one roster: let him choose (item 6). It is a
         // dialog, and a dialog is its own window, so asking it here put it on top of the lock: it waits for the gate
         // to lift instead
-        lock.afterUnlock(() -> HospitalChooser.maybeShow(this));
+        lock.afterUnlock(() -> { HospitalChooser.maybeShow(this); UpdateDialog.maybeShow(this); });
         lock.show();
         if (undone) new android.app.AlertDialog.Builder(this).setMessage(Loc.s(R.string.restore_interrupted))
                 .setPositiveButton(Loc.s(R.string.s23), null).show();
@@ -256,7 +256,9 @@ public class MainActivity extends DialogLayer {
         WORK.execute(() -> {
             if (!Sync.due(appc)) return;
             try { Sync.run(appc); } catch (Throwable ignored) {}
-            runOnUiThread(this::render);
+            // the check has just said whether there is a newer release: the question is asked as soon as it lands,
+            // not on the next open
+            runOnUiThread(() -> { render(); UpdateDialog.maybeShow(this); });
         });
         if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(this::openSettings);
         // Two answers the phone owes us before a reminder can be trusted to arrive: notifications, and exact
