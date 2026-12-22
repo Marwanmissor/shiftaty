@@ -184,6 +184,93 @@ class SettingsScreen {
         return v;
     }
 
+    /** A number he typed, in either set of digits, or the fallback when it is not one. */
+    private static int num(EditText e, int fallback) {
+        try { return Integer.parseInt(Extras.latinDigits(e.getText().toString()).trim()); }
+        catch (Exception bad) { return fallback; }
+    }
+
+    /** The lead he picks for the alert before a shift, with the words it will speak in the notification. */
+    LinearLayout leadRow(final Runnable save) {
+        final int lead = a.leadMin();
+        LinearLayout r = new LinearLayout(a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(a.dp(46));
+        TextView label = a.tv(Loc.s(R.string.lead_row), 14, sk().txt, false);
+        label.setGravity(Gravity.START);
+        r.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        final TextView value = a.tv(lead <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(lead), 13, sk().muted, true);
+        value.setPadding(a.dp(10), 0, 0, 0);
+        r.addView(value);
+        r.setOnClickListener(v -> showLeadPicker(value, save));
+        a.pressFx(r);
+        return r;
+    }
+
+    /** The picker behind the lead row: the leads most people pick, and his own number under them. */
+    void showLeadPicker(final TextView value, final Runnable save) {
+        {
+            LinearLayout box = new LinearLayout(a);
+            box.setOrientation(LinearLayout.VERTICAL);
+            final int[] LEADS = {30, 60, 120, 180, 360, 720, 1440};
+            LinearLayout grid = new LinearLayout(a);
+            grid.setOrientation(LinearLayout.VERTICAL);
+            for (int row2 = 0; row2 < 2; row2++) {
+                LinearLayout line = new LinearLayout(a);
+                for (int col = 0; col < 4; col++) {
+                    int idx = row2 * 3 + col;
+                    if (idx >= LEADS.length) break;
+                    final int m = LEADS[idx];
+                    TextView p = a.pill(m <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(m), sk().acc, a.leadMin() == m);
+                    p.setTextSize(sp(UiKit.T_SMALL));
+                    p.setOnClickListener(x -> {
+                        a.setLeadMin(m);
+                        save.run();
+                        value.setText(m <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(m));
+                        a.render();
+                    });
+                    line.addView(p, a.weight());
+                }
+                grid.addView(line);
+            }
+            box.addView(grid);
+            // "no alert" is its own full-width answer under the leads, not an eighth pill squeezed into a row
+            TextView off = a.pill(Loc.s(R.string.lead_off), sk().acc, a.leadMin() <= 0);
+            off.setTextSize(sp(UiKit.T_SMALL));
+            off.setOnClickListener(x -> {
+                a.setLeadMin(-1);
+                save.run();
+                value.setText(Loc.s(R.string.lead_off));
+                a.render();
+            });
+            box.addView(off);
+            // his own number, for a lead the pills do not carry
+            LinearLayout custom = new LinearLayout(a);
+            custom.setGravity(Gravity.CENTER_VERTICAL);
+            final EditText hh = a.field(MainActivity.ar(a.leadMin() > 0 ? a.leadMin() / 60 : 12), true);
+            final EditText mm = a.field(MainActivity.ar(a.leadMin() > 0 ? a.leadMin() % 60 : 0), true);
+            custom.addView(a.tv(Loc.s(R.string.lead_hours_unit), 12, sk().muted, false));
+            custom.addView(hh, a.weight());
+            TextView gap = a.tv("", 12, sk().muted, false);
+            gap.setPadding(a.dp(10), 0, 0, 0);
+            custom.addView(gap);
+            custom.addView(a.tv(Loc.s(R.string.lead_minutes_unit), 12, sk().muted, false));
+            custom.addView(mm, a.weight());
+            box.addView(custom);
+            new Dlg.Builder(a).setView(box)
+                    .setPositiveButton(Loc.s(R.string.s23), (d, w) -> {
+                        int h2 = num(hh, 0), m2 = num(mm, 0);
+                        int total = h2 * 60 + m2;
+                        a.setLeadMin(total);
+                        save.run();
+                        value.setText(a.leadMin() <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(a.leadMin()));
+                        a.render();
+                    })
+                    .setNegativeButton(Loc.s(R.string.s8), null)
+                    .show();
+        }
+    }
+
     LinearLayout kv(String k, String v) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -308,12 +395,12 @@ class SettingsScreen {
 
         c.addView(rowLine());
 
-        final boolean[] shifts = {a.sp.getBoolean("remind1h", true)};
+        final boolean[] shifts = {a.leadMin() > 0};
         c.addView(sheetRow(Loc.s(R.string.st_row_shifts),
-                shifts[0] ? Loc.s(R.string.sb_hour_before) : Loc.s(R.string.sb_off),
+                shifts[0] ? Reminder.leadWord(a.leadMin()) : Loc.s(R.string.sb_off),
                 toggle(shifts[0], on -> {
                     shifts[0] = on;
-                    a.sp.edit().putBoolean("remind1h", on).apply();
+                    a.setLeadMin(on ? 60 : -1);
                     a.rescheduleReminders();
                     a.animNext = false;
                     a.render();
@@ -1316,19 +1403,11 @@ class SettingsScreen {
             a.sp.edit().putBoolean("remind", pre[0]).apply();
             save.run();
         }));
-        final boolean[] one = {a.sp.getBoolean("remind1h", true)};
-        c.addView(a.switchRow(Loc.s(R.string.pre_1h_toggle), one, () -> {
-            a.sp.edit().putBoolean("remind1h", one[0]).apply();
-            save.run();
-        }));
+        // one alert, at the lead he picks, in hours or minutes: it replaced the two switches on 22 Dec
+        c.addView(leadRow(save));
         final boolean[] req = {a.sp.getBoolean("remindReq", false)};
         c.addView(a.switchRow(Loc.s(R.string.s63), req, () -> {
             a.sp.edit().putBoolean("remindReq", req[0]).apply();
-            save.run();
-        }));
-        final boolean[] twelve = {a.sp.getBoolean("remindPre", false)};
-        c.addView(a.switchRow(Loc.s(R.string.sb_prev12), twelve, () -> {
-            a.sp.edit().putBoolean("remindPre", twelve[0]).apply();
             save.run();
         }));
         // how little time between two hospitals he counts as a warning: his own travel time, not the app's guess

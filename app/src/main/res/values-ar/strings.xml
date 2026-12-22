@@ -154,8 +154,6 @@
   <string name="k75">"بكرة عندك شيفت"</string>
   <string name="k76">"الإعدادات"</string>
   <string name="unit_fmt">"%1$s %2$s"</string>
-  <string name="pre_1h">"شيفتك بعد ساعة"</string>
-  <string name="pre_1h_toggle">"فكّرني قبل الشيفت بساعة"</string>
   <string name="k83">"الأدوات"</string>
   <string name="k84">"نمط متكرر"</string>
   <string name="k85">"كرّر دورة شيفتات"</string>
@@ -395,7 +393,6 @@
   <string name="s246">"٢ الضهر"</string>
   <string name="s247">"٨ بالليل"</string>
   <string name="s249">"شيفت "</string>
-  <string name="s251">"شيفتك قرّب"</string>
   <string name="s253">"الفترة اللي فاتت"</string>
   <string name="s254">"الفترة الجاية"</string>
   <string name="s255">"ص"</string>
@@ -430,7 +427,6 @@
   <string name="sb_shows_as">"هيظهر كده: "</string>
   <string name="sb_roster">"الروستر والتارجت"</string>
   <string name="sb_alerts">"التنبيهات"</string>
-  <string name="sb_prev12">"قبل الشيفت ١٢ ساعة"</string>
   <string name="sb_off">"مقفول"</string>
   <string name="sb_look">"الشكل"</string>
   <string name="sb_backup">"نسخة احتياطية"</string>
@@ -454,7 +450,6 @@
   <string name="sh_message">"شيفتاتي، تطبيق رستر الشيفتات:"</string>
   <string name="sh_tile">"شارك التطبيق"</string>
   <string name="sh_tile_sub">"لينك وQR"</string>
-  <string name="sb_hour_before">"قبل الشيفت ساعة"</string>
   <string name="sb_unnamed_n">"مستشفى %1$s"</string>
   <string name="tc_today">"شيفتك النهاردة"</string>
   <string name="tc_off">"أجازة النهاردة"</string>
@@ -736,4 +731,11 @@
   <string name="check_no_fix">"الشاشة دي بتسمّي بس: مفيش حاجة بتتغير هنا"</string>
   <string name="check_tile_sub">"بيسمّي الغلط، ومبيصلحش حاجة"</string>
   <string name="clash_keeps">"— بيفضل شيفت %1$s."</string>
+  <string name="pre_lead_title">"الشيفت بعد %1$s"</string>
+  <string name="lead_hours">"%1$s ساعة"</string>
+  <string name="lead_minutes">"%1$s دقيقة"</string>
+  <string name="lead_row">"تنبيه قبل الشيفت"</string>
+  <string name="lead_off">"مفيش تنبيه"</string>
+  <string name="lead_hours_unit">"ساعة"</string>
+  <string name="lead_minutes_unit">"دقيقة"</string>
 </resources>

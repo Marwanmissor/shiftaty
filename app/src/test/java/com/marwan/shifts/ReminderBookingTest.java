@@ -146,14 +146,13 @@ public class ReminderBookingTest {
         int n = 0;
         for (int day = 0; day < 3; day++)
             for (int kind = 0; kind < 10; kind++)
-                for (int rec = 0; rec < ShiftStore.MAX_IDS; rec++)
-                    for (int off : new int[]{12, 1}) {
-                        assertTrue("a code used twice: day " + day + " kind " + kind + " record " + rec,
-                                seen.add(Reminder.preCode(day, kind, rec, off)));
-                        n++;
-                    }
-        assertEquals(3 * 10 * ShiftStore.MAX_IDS * 2, n);
+                for (int rec = 0; rec < ShiftStore.MAX_IDS; rec++) {
+                    assertTrue("a code used twice: day " + day + " kind " + kind + " record " + rec,
+                            seen.add(Reminder.preCode(day, kind, rec)));
+                    n++;
+                }
+        assertEquals(3 * 10 * ShiftStore.MAX_IDS, n);
         // the pair that collided under the old formula
-        assertNotEquals(Reminder.preCode(2, 1, 0, 12), Reminder.preCode(2, 0, 10, 12));
+        assertNotEquals(Reminder.preCode(2, 1, 0), Reminder.preCode(2, 0, 10));
     }
 }
