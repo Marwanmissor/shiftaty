@@ -59,9 +59,11 @@ public class GridShotTest {
         String k = a.key(a.today());
         List<int[]> l = a.shiftsOn(k);
         a.putShift(k, l, 1, 0);
-        l = a.shiftsOn(k);
-        for (int j = 0; j < l.size(); j++) if (l.get(j)[0] == 1) l.set(j, new int[]{1, 0, 0, -1, 0, ShiftStore.ANSWERED});
         a.saveShifts(k, l);
+        // «في الميعاد», through the same call the day screen's chip makes
+        a.qk.clearStatus(a.today(), k, 1, 0);
+        System.out.println("DIAGDB " + a.db().exportAll());
+        System.out.println("DIAGREAD " + a.shiftsOn(k).size() + " answered=" + ShiftStore.answered(a.shiftsOn(k).isEmpty() ? null : a.shiftsOn(k).get(0)));
         a.tab = 1;
         a.render();
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));

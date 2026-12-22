@@ -701,8 +701,9 @@
   <string name="num_only">"أرقام بس: المسافة والحروف مش بتتحسب"</string>
   <string name="travel_gap_row">"أقل مشوار بين مستشفيين (دقايق)"</string>
   <string name="clash_overlap">"%1$s و%2$s متداخلين %3$s"</string>
-  <string name="clash_gap">"%3$s بس بين %1$s و%2$s"</string>
-  <string name="clash_gap_days">"انت كنت %1$s في %2$s يوم %3$s، وبعدها %4$s في %5$s يوم %6$s — بينهم %7$s بس."</string>
+  <string name="clash_gap_days">"انت كنت %1$s في %2$s يوم %3$s، وبعدها %4$s في %5$s يوم %6$s."</string>
+  <string name="clash_gap_zero">"ومفيش وقت بينهم خالص."</string>
+  <string name="clash_gap_mins">"بينهم %1$s بس."</string>
   <string name="clash_h1">"ساعة"</string>
   <string name="clash_h2">"ساعتين"</string>
   <string name="clash_hn">"%s ساعات"</string>
@@ -751,9 +752,6 @@
   <string name="scope_all_rosters">"كل الروسترات"</string>
   <string name="scope_one_roster">"روستر %1$s بس"</string>
   <string name="scope_shifts_only">"شيفتات بس"</string>
-  <string name="scope_title">"النسخ الاحتياطي بياخد إيه"</string>
-  <string name="scope_all">"كل حاجة"</string>
-  <string name="scope_settings_too">"مع الإعدادات"</string>
   <string name="prev_days">"هيتم استبدال %1$s يوم"</string>
   <string name="prev_keep_days">"و%1$s يوم برة الملف هيفضلوا زي ما هما"</string>
   <string name="prev_hospitals">"المستشفيات اللي في الملف: %1$s"</string>

@@ -1194,9 +1194,13 @@ class Extras {
             // what happened, in the order it happened, with the days named: a night on one date and a shift at the
             // other hospital on another is a travel warning, not two shifts on one day. The old line said
             // «بين صيدناوي والجوي ٤٥ دقيقة بس», which read as a same-day clash he did not have.
-            return Loc.f(R.string.clash_gap_days,
+            String days = Loc.f(R.string.clash_gap_days,
                     UiKit.KIND_NAME[c.kindA], a1, dayWord(c.dayA),
-                    UiKit.KIND_NAME[c.kindB], b1, dayWord(c.dayB), clashSpan(c.gap));
+                    UiKit.KIND_NAME[c.kindB], b1, dayWord(c.dayB));
+            // zero is not «٠ دقيقة بس»: nobody says that, and it is the case he complained about - the night hands
+            // over at the minute the other shift starts, so there is no time between them at all
+            return days + " " + (c.gap <= 0 ? Loc.s(R.string.clash_gap_zero)
+                    : Loc.f(R.string.clash_gap_mins, clashSpan(c.gap)));
         }
         // an overlap is the same day by definition, and it says so plainly
         return Loc.f(R.string.clash_overlap, a1, b1, clashSpan(c.overlap));

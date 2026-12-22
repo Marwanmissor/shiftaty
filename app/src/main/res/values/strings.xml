@@ -701,8 +701,9 @@
   <string name="num_only">"Numbers only: letters and spaces are not counted"</string>
   <string name="travel_gap_row">"Shortest travel between hospitals (minutes)"</string>
   <string name="clash_overlap">"%1$s and %2$s overlap by %3$s"</string>
-  <string name="clash_gap">"Only %3$s between %1$s and %2$s"</string>
-  <string name="clash_gap_days">"You were %1$s at %2$s on %3$s, and then %4$s at %5$s on %6$s - only %7$s between them."</string>
+  <string name="clash_gap_days">"انت كنت %1$s في %2$s يوم %3$s، وبعدها %4$s في %5$s يوم %6$s."</string>
+  <string name="clash_gap_zero">"and there is no time between them at all."</string>
+  <string name="clash_gap_mins">"only %1$s between them."</string>
   <string name="clash_h1">"1 hour"</string>
   <string name="clash_h2">"2 hours"</string>
   <string name="clash_hn">"%s hours"</string>
@@ -751,9 +752,6 @@
   <string name="scope_all_rosters">"All rosters"</string>
   <string name="scope_one_roster">"Roster %1$s only"</string>
   <string name="scope_shifts_only">"Shifts only"</string>
-  <string name="scope_title">"What the backup carries"</string>
-  <string name="scope_all">"Everything"</string>
-  <string name="scope_settings_too">"With settings"</string>
   <string name="prev_days">"Replaces %1$s days"</string>
   <string name="prev_keep_days">"%1$s days outside the file stay as they are"</string>
   <string name="prev_hospitals">"Hospitals in the file: %1$s"</string>
