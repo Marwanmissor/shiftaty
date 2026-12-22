@@ -247,12 +247,21 @@ class CalendarScreen extends Screen {
             // when a photo exists, muted when it does not, so an empty one is not a surprise gallery
             final String photoMonth = Sync.monthKey(a.periodStart());
             final boolean hasPhoto = RosterPhoto.file(a, h, photoMonth).exists();
-            android.widget.FrameLayout cam = new android.widget.FrameLayout(a);
-            cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? sk().cyan : sk().muted),
-                    new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
-            cam.setContentDescription(Loc.s(R.string.photo_change));
-            cam.setOnClickListener(v -> RosterPhoto.open(a, h, photoMonth));
-            top.addView(cam, new LinearLayout.LayoutParams(dp(22), dp(22)));
+            // the way in says what it is and whether there is already a photo: a camera in one of two colours said
+            // nothing to him, and a colour is not a state (his note, 22 Dec)
+            LinearLayout photoBtn = new LinearLayout(a);
+            photoBtn.setGravity(Gravity.CENTER_VERTICAL);
+            photoBtn.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? sk().cyan : sk().muted),
+                    new LinearLayout.LayoutParams(dp(14), dp(14)));
+            TextView photoLabel = a.tv(Loc.s(R.string.photo_short), 10, hasPhoto ? sk().cyan : sk().muted, true);
+            photoLabel.setPadding(dp(3), 0, 0, 0);
+            photoBtn.addView(photoLabel);
+            LinearLayout.LayoutParams stateLp = new LinearLayout.LayoutParams(dp(11), dp(11));
+            stateLp.setMarginStart(dp(2));
+            photoBtn.addView(new Glyphs.Icon(a, hasPhoto ? Glyphs.CHECK : Glyphs.PLUS, sk().cyan), stateLp);
+            photoBtn.setContentDescription(Loc.s(hasPhoto ? R.string.photo_change : R.string.photo_add));
+            photoBtn.setOnClickListener(v -> RosterPhoto.open(a, h, photoMonth));
+            top.addView(photoBtn);
             // the hide-from-the-grid toggle the chips row used to carry: tap the name
             final boolean hiddenNow = a.sp.getString("hfilt", "").indexOf(ShiftStore.idChar(h)) >= 0;
             top.setContentDescription(hiddenNow ? Loc.s(R.string.cal_show_hosp) : Loc.s(R.string.cal_hide_hosp));
