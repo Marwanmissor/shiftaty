@@ -507,7 +507,6 @@
   <string name="upd_check">"Check for updates"</string>
   <string name="upd_download">"Download"</string>
   <string name="upd_whatsnew">"What's new"</string>
-  <string name="upd_new_q">"Download it now or later?"</string>
   <string name="upd_new_body">"Download it and your settings, hospitals and roster stay exactly as they are."</string>
   <string name="upd_now">"Download it now"</string>
   <string name="upd_later">"Later"</string>

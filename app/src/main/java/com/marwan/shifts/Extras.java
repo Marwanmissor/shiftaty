@@ -247,7 +247,10 @@ class Extras {
                     st.ha[x[1]] += h;
                 } else {
                     work = true;
-                    if (!c.after(todayNoon)) { st.done += h; st.hd[x[1]] += h; }
+                    // the same rule as PeriodAgg: a shift counts once it has begun, not once its day has come, or
+                    // the stats card and the rings would disagree for the whole of today
+                    if (!c.after(todayNoon) && (c.before(todayNoon) || PeriodAgg.begunBy(c, kd, System.currentTimeMillis())))
+                        { st.done += h; st.hd[x[1]] += h; }
                     // only a day that has come is a shift he worked: a rostered day still ahead was counted here, so
                     // the type counts included shifts he has not reached yet
                     if (!c.after(todayNoon)) {
