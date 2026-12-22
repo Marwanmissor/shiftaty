@@ -89,6 +89,10 @@ class TodayScreen extends Screen {
         ch.setPadding(dp(6), dp(Ctrl.on() ? 4 : 7), dp(6), dp(Ctrl.on() ? 4 : 7));
         ch.setBackground(Ctrl.on() ? Ctrl.pillBg(on, sel) : sel ? Glass.solidBox(14, on, 0, 0)
                 : Glass.solidBox(14, 0, UiKit.al(0x30, sk().muted), 1));
+        // one line, always: a label that wrapped would make one chip taller than its neighbours and the grid ragged,
+        // so at the largest font scale the word gives up a point of size instead of the grid giving up its shape
+        ch.setMaxLines(1);
+        ch.setAutoSizeTextTypeUniformWithConfiguration(8, UiKit.T_SMALL, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         ch.setContentDescription(t);
         ch.setOnClickListener(v -> tap.run());
         a.pressFx(ch);
