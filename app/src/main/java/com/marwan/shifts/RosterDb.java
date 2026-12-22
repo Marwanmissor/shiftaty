@@ -646,6 +646,21 @@ final class RosterDb extends SQLiteOpenHelper {
         return k.matches("[dr]_" + DAY_RE) || k.matches("n_" + DAY_RE + "_\\d[0-9a-z]") || k.matches("n_r_" + DAY_RE + "_\\d[0-9a-z]");
     }
 
+    /**
+     * What a note key names, as {layer, date, kind, hospital}: n_<date>_<kind><hosp> on the roster, and the wish form
+     * n_r_<date>_<kind><hosp>. Null for anything else, so a key this does not understand is never written and never
+     * counted as migrated.
+     */
+    static String[] noteKey(String k) {
+        if (k == null || !k.startsWith("n_")) return null;
+        boolean wish = k.startsWith("n_r_");
+        int at = wish ? 4 : 2;
+        if (k.length() != at + 13 || k.charAt(at + 10) != '_') return null;
+        int hosp = ShiftStore.idOf(k.charAt(at + 12));
+        if (hosp < 0) return null;
+        return new String[]{wish ? "r" : "d", k.substring(at, at + 10), "" + (k.charAt(at + 11) - '0'), "" + hosp};
+    }
+
     /** True when this note key carries a kind that a later version retired, so it normalises onto another kind. */
     private static boolean retiredNote(String k, SharedPreferences sp) {
         if (k == null || k.length() != 15 || k.charAt(0) != 'n') return false;
@@ -693,9 +708,12 @@ final class RosterDb extends SQLiteOpenHelper {
             for (String k : ordered) {
                 String v = sp.getString(k, "");
                 if (k.charAt(0) == 'd' || k.charAt(0) == 'r') putDayIn(db, k.substring(0, 1), k.substring(2), v);
-                else if (k.length() == 15 && v.length() > 0) {
+                else if (noteKey(k) != null && v.length() > 0) {
+                    // a wish note is the same key with an r_ after the n_, and it was never written here: the
+                    // migration collected it, skipped it in silence and then deleted it in the cleanup
+                    String[] nk = noteKey(k);
                     ContentValues cv = new ContentValues();
-                    cv.put("layer", "d"); cv.put("date", k.substring(2, 12)); cv.put("kind", ShiftStore.normKind(k.charAt(13) - '0')); cv.put("hosp", ShiftStore.idOf(k.charAt(14))); cv.put("note", v);
+                    cv.put("layer", nk[0]); cv.put("date", nk[1]); cv.put("kind", ShiftStore.normKind(Integer.parseInt(nk[2]))); cv.put("hosp", Integer.parseInt(nk[3])); cv.put("note", v);
                     if (db.insertWithOnConflict("notes", null, cv, SQLiteDatabase.CONFLICT_IGNORE) == -1) collided.add(k);
                 }
             }
@@ -708,9 +726,10 @@ final class RosterDb extends SQLiteOpenHelper {
                     // is against what the writer stores, not against the raw string it read: comparing the raw string
                     // made a real day ("0001,0002") look like a failed migration and stopped the app from starting
                     if (!uniq(storedDay(v)).equals(uniq(back))) throw new IllegalStateException("migration mismatch " + k);
-                } else if (k.length() == 15 && v.length() > 0) {
+                } else if (noteKey(k) != null && v.length() > 0) {
                     if (collided.contains(k)) continue;
-                    Cursor c = db.rawQuery("SELECT note FROM notes WHERE date=? AND kind=? AND hosp=?", new String[]{k.substring(2, 12), "" + ShiftStore.normKind(k.charAt(13) - '0'), "" + ShiftStore.idOf(k.charAt(14))});
+                    String[] nk = noteKey(k);
+                    Cursor c = db.rawQuery("SELECT note FROM notes WHERE layer=? AND date=? AND kind=? AND hosp=?", new String[]{nk[0], nk[1], "" + ShiftStore.normKind(Integer.parseInt(nk[2])), nk[3]});
                     try { if (!c.moveToFirst() || !v.equals(c.getString(0))) throw new IllegalStateException("migration mismatch " + k); } finally { c.close(); }
                 }
             }
