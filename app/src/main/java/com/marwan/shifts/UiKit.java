@@ -743,7 +743,10 @@ abstract class UiKit extends Activity {
         LIGHT = s.light;
         AMOLED = s.amoled;
         RTL = s.rtl;
-        T_MICRO = M.micro; T_SMALL = M.small; T_BODY = M.body; T_TITLE = M.title; T_DISPLAY = M.display; T_NUM = M.num;
+        // One scale for the whole app, the same in every look. The looks keep their own dimensions and colours, but
+        // a screen that mixes sizes is the thing he rejects, so the steps are named once here: after the first pass
+        // he said the type was still too big, so the ladder comes down another step and stops at a 10sp caption.
+        T_MICRO = 10; T_SMALL = 11; T_BODY = 12; T_TITLE = 15; T_DISPLAY = 20; T_NUM = 15;
         CUR = t;
         for (int i = 0; i < ST_COL.length; i++) ST_COL[i] = s.stCol[i];
     }
@@ -846,7 +849,7 @@ abstract class UiKit extends Activity {
      * size that is not one of these, because a screen with its own sizes is the inconsistency he rejects.
      * The whole scale came down one step when he said the type was too big on the day screen.
      */
-    static int T_HERO = 26, T_DISPLAY = 22, T_TITLE = 17, T_BODY = 13, T_SMALL = 12, T_MICRO = 11, T_NUM = 16;
+    static int T_HERO = 24, T_DISPLAY = 20, T_TITLE = 15, T_BODY = 12, T_SMALL = 11, T_MICRO = 10, T_NUM = 15;
 
     /**
      * A numeral or a single glyph inside a fixed shape. A TextView centres its line box, and the line box keeps room

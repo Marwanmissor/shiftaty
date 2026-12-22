@@ -114,6 +114,8 @@
   <string name="tod_after">"After that"</string>
   <string name="kw_d">"Day"</string>
   <string name="kw_n">"Night"</string>
+  <string name="badge_today">"Today's shift"</string>
+  <string name="badge_now">"I'm in it now"</string>
   <string name="kw_shift">"Shift"</string>
   <string name="tod_shift">"shifts"</string>
   <string name="ask_on">"30 minutes before the shift"</string>

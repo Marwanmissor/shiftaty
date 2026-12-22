@@ -114,6 +114,8 @@
   <string name="tod_after">"بعدها"</string>
   <string name="kw_d">"داي"</string>
   <string name="kw_n">"نايت"</string>
+  <string name="badge_today">"شيفت النهاردة"</string>
+  <string name="badge_now">"أنا فيه دلوقتي"</string>
   <string name="kw_shift">"شيفت"</string>
   <string name="tod_shift">"شيفت"</string>
   <string name="ask_on">"قبل الشيفت بنص ساعة"</string>

@@ -202,10 +202,10 @@ class TodayScreen extends Screen {
      * One type scale for the day screen: four steps, two weights. Nothing on this screen is set at a size that is
      * not one of these four, and nothing is set in a weight other than regular or semibold.
      *
-     *   F_HERO  26sp  semibold  the one number the screen is about (the ring draws its own figure inside itself)
-     *   F_TITLE 17sp  semibold  the screen title, a card's title, the basmala's step in its own face
-     *   F_BODY  13sp  both      every row: labels, values, chips, shift names, prayer names and times
-     *   F_MICRO 11sp  both      the dates under the title, week letters and codes, captions, the quiet lines
+     *   F_HERO  24sp  semibold  the one number the screen is about (the ring draws its own figure inside itself)
+     *   F_TITLE 15sp  semibold  the screen title, a card's title, the basmala's step in its own face
+     *   F_BODY  12sp  both      every row: labels, values, chips, shift names, prayer names and times
+     *   F_MICRO 10sp  both      the dates under the title, week letters and codes, captions, the quiet lines
      *
      * A line that only worked at some other size was fixed rather than given a size: the caption under the number
      * is one line at F_MICRO because it is a caption, not because 13sp happened to fit.
@@ -653,9 +653,28 @@ class TodayScreen extends Screen {
     View shiftBlock(int[] sh, Calendar day, Calendar td, boolean today) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
+        // the badge above the row is drawn in the gap the panel leaves there, so this block must not clip it away
+        c.setClipChildren(false);
         if (!MainActivity.key(day).equals(MainActivity.key(td))) c.addView(f(dayCap(day, td), F_MICRO, sk().muted, false));
+        // the mark he asked for: one word above the row, so he knows at a glance that this is today's shift or the
+        // one he is in right now. It costs the screen no height: the badge is drawn in the gap the panel already
+        // leaves above the row, so neither the row nor the chips below it moves by a pixel
         LinearLayout line = new LinearLayout(a);
         line.setGravity(Gravity.CENTER_VERTICAL);
+        // the mark he asked for: one word that says at a glance this is today's shift, the one he is in right now, or
+        // a day he took as leave or was absent from. It rides on the row's own line, so it costs the screen no height
+        // and neither the row nor the chips below it moves by a pixel; a line of its own would have pushed both down
+        if (today) {
+            long now = System.currentTimeMillis();
+            TextView badge = f(badgeWord(sh, day, now), F_MICRO, sk().bg, true);
+            badge.setBackground(a.box(badgeInk(sh, day, now), 0, sk().m.radiusPill));
+            badge.setPadding(dp(7), dp(1), dp(7), dp(1));
+            badge.setIncludeFontPadding(false);
+            badge.setMaxLines(1);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+            blp.setMarginEnd(dp(7));
+            line.addView(badge, blp);
+        }
         // the hospital's own colour, the same dot the calendar and the cards use: the shift he is about to walk into
         // is identified at a glance, not only by its name
         View dot = new View(a);
@@ -684,6 +703,31 @@ class TodayScreen extends Screen {
     /** A shift that has begun and that nobody has answered: it says «مش متأكد», and «في الميعاد» stays unlit. */
     boolean unanswered(int[] s, Calendar day) {
         return ShiftStore.unknown(s, System.currentTimeMillis(), at(day, ShiftStore.START_MIN[s[0]]));
+    }
+
+    /**
+     * The one word above today's shift row. The day's own state comes first: a day marked leave or absence says so,
+     * whatever the clock says, because a shift he took as leave is not a shift he is in. Otherwise the row says
+     * whether he is inside the shift right now or it is simply today's.
+     */
+    String badgeWord(int[] sh, Calendar day, long now) {
+        int st = sh.length > 2 ? sh[2] : 0;
+        if (ShiftStore.isLeave(st)) return Loc.s(R.string.word_leave);
+        if (ShiftStore.isAbsent(st)) return Loc.s(R.string.word_absent);
+        return isRunning(sh, day, now) ? Loc.s(R.string.badge_now) : Loc.s(R.string.badge_today);
+    }
+
+    /** The badge's own colour, by the same four states: running, today, leave, absence. */
+    int badgeInk(int[] sh, Calendar day, long now) {
+        int st = sh.length > 2 ? sh[2] : 0;
+        if (ShiftStore.isLeave(st)) return sk().amber;
+        if (ShiftStore.isAbsent(st)) return sk().mag;
+        return isRunning(sh, day, now) ? sk().cyan : sk().muted;
+    }
+
+    /** True while he is inside the shift: the badge says «أنا فيه دلوقتي» for exactly that window. */
+    boolean isRunning(int[] s, Calendar day, long now) {
+        return now >= at(day, ShiftStore.START_MIN[s[0]]) && now <= endAt(day, s);
     }
 
     /** True once the shift has started, and until six hours after it ends. */
