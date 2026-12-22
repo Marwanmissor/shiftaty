@@ -304,8 +304,69 @@ abstract class DataLayer extends UiKit {
         return sp.getInt("leadMin", -1);
     }
 
+    /** The most alerts one shift can carry. Three is what he settled on («تلاتة بس كويس»), and the screen says so. */
+    static final int MAX_LEADS = 3;
+
+    /**
+     * The alerts before a shift, in minutes, longest first. It is a list now, not one value (his words, 22 Dec): he
+     * wants twelve hours, then eight, then six, all for the same shift. An install that has never written a list
+     * keeps exactly what it had - the one lead if the picker had set one, or the two old switches read once, which is
+     * where a phone with both of them on gets its two alerts instead of a line telling him one was removed.
+     */
+    int[] leadList() {
+        String s = sp.getString("leadList", null);
+        if (s != null) return parseLeads(s);
+        if (sp.contains("leadMin")) {
+            int m = sp.getInt("leadMin", -1);
+            return m > 0 ? new int[]{Math.min(m, 24 * 60)} : new int[0];
+        }
+        int[] m = leadsFromSwitches(sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true));
+        sp.edit().putString("leadList", joinLeads(m)).putInt("leadMin", m.length == 0 ? -1 : m[0]).apply();
+        return m;
+    }
+
+    /** A list as it is stored: minutes, longest first, at most four, no duplicates, anything unreadable skipped. */
+    static int[] parseLeads(String s) {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        if (s != null) for (String p : s.split(",")) {
+            try {
+                int v = Integer.parseInt(p.trim());
+                if (v > 0 && v <= 24 * 60 && !out.contains(v)) out.add(v);
+            } catch (Exception ignored) { }
+        }
+        // the four longest are the four kept: capping before the sort kept whichever four happened to be written
+        // first, so a fifth short alert pushed out a long one
+        java.util.Collections.sort(out, java.util.Collections.reverseOrder());
+        while (out.size() > MAX_LEADS) out.remove(out.size() - 1);
+        int[] r = new int[out.size()];
+        for (int i = 0; i < r.length; i++) r[i] = out.get(i);
+        return r;
+    }
+
+    static String joinLeads(int[] list) {
+        StringBuilder sb = new StringBuilder();
+        if (list != null) for (int m : list) { if (sb.length() > 0) sb.append(','); sb.append(m); }
+        return sb.toString();
+    }
+
+    /** Writes the list, longest first, and keeps leadMin equal to the longest so every older reader still agrees. */
+    void setLeadList(int[] minutes) {
+        StringBuilder sb = new StringBuilder();
+        if (minutes != null) for (int m : minutes) { if (sb.length() > 0) sb.append(','); sb.append(Math.max(1, Math.min(m, 24 * 60))); }
+        int[] list = parseLeads(sb.toString());
+        sp.edit().putString("leadList", joinLeads(list)).putInt("leadMin", list.length == 0 ? -1 : list[0]).apply();
+    }
+
     void setLeadMin(int minutes) {
-        sp.edit().putInt("leadMin", minutes <= 0 ? -1 : Math.min(minutes, 24 * 60)).apply();
+        setLeadList(minutes <= 0 ? new int[0] : new int[]{minutes});
+    }
+
+    /** The two old switches as a list: both on is two alerts now, which is the case where nothing disappears. */
+    static int[] leadsFromSwitches(boolean twelve, boolean one) {
+        if (twelve && one) return new int[]{12 * 60, 60};
+        if (twelve) return new int[]{12 * 60};
+        if (one) return new int[]{60};
+        return new int[0];
     }
 
     /**
@@ -320,7 +381,7 @@ abstract class DataLayer extends UiKit {
     }
 
     /** True when this install still carries the two old switches and has not been read into the one lead yet. */
-    boolean leadNeedsMigration() { return !sp.contains("leadMin"); }
+    boolean leadNeedsMigration() { return !sp.contains("leadList") && !sp.contains("leadMin"); }
 
     void setTravelGap(int minutes) {
         sp.edit().putInt("travelgap", Math.max(0, Math.min(minutes, 240))).apply();

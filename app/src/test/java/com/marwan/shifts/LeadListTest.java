@@ -1,0 +1,72 @@
+package com.marwan.shifts;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.Config;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * A lead is a list now, not a value (his words, 22 Dec): twelve hours, then eight, then six, all for the same shift,
+ * one to four of them, longest first. The alarm's name carries the position in that list, never the lead, so adding a
+ * second alert does not rename the first one's alarm.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class LeadListTest {
+
+    private android.content.SharedPreferences sp() {
+        return RuntimeEnvironment.getApplication().getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE);
+    }
+
+    @Test public void aPhoneWithBothOldSwitchesGetsTwoAlerts() {
+        sp().edit().clear().putBoolean("remindPre", true).putBoolean("remind1h", true).commit();
+        assertArrayEquals("nothing disappears any more: twelve hours and the hour before",
+                new int[]{720, 60}, Reminder.a_leadList(sp()));
+    }
+
+    @Test public void aPhoneWithOneLeadKeepsExactlyOne() {
+        sp().edit().clear().putInt("leadMin", 720).commit();
+        assertArrayEquals(new int[]{720}, Reminder.a_leadList(sp()));
+    }
+
+    @Test public void noAlertIsAnEmptyList() {
+        sp().edit().clear().putInt("leadMin", -1).commit();
+        assertEquals("the receiver asks this before it speaks", 0, Reminder.a_leadList(sp()).length);
+    }
+
+    @Test public void theListIsLongestFirstAndNeverMoreThanThree() {
+        sp().edit().clear().commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.setLeadList(new int[]{60, 720, 480, 180});
+        assertArrayEquals("three at most, and the longest first", new int[]{720, 480, 180}, a.leadList());
+        a.setLeadList(new int[]{360, 360, 60});
+        assertArrayEquals("a repeated lead is one alert", new int[]{360, 60}, a.leadList());
+    }
+
+    @Test public void theOldestLeadIsWhatLeadMinHolds() {
+        sp().edit().clear().commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.setLeadList(new int[]{360, 720});
+        assertEquals("an older reader of leadMin still agrees with the list", 720, a.leadMin());
+        assertEquals(720, sp().getInt("leadMin", -1));
+    }
+
+    @Test public void thePositionIsPartOfTheAlarmsName() {
+        assertEquals(Reminder.preCode(3, 1, 2, 0), Reminder.preCode(3, 1, 2, 0));
+        assertNotEquals("the second alert of a shift is its own alarm", Reminder.preCode(3, 1, 2, 0), Reminder.preCode(3, 1, 2, 1));
+        assertNotEquals("and it never shares a code with another shift", Reminder.preCode(3, 1, 2, 1), Reminder.preCode(3, 2, 1, 1));
+    }
+
+    @Test public void theListTravelsInABackup() {
+        assertTrue("the key is part of a backup", BackupKeys.allowed("leadList"));
+        assertArrayEquals("and reads back in the same order", new int[]{720, 480, 360},
+                DataLayer.parseLeads("720,480,360"));
+    }
+}

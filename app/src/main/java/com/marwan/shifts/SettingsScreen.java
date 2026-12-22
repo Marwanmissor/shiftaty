@@ -190,35 +190,103 @@ class SettingsScreen {
         catch (Exception bad) { return fallback; }
     }
 
-    /** The lead he picks for the alert before a shift, with the words it will speak in the notification. */
-    LinearLayout leadRow(final Runnable save) {
-        final int lead = a.leadMin();
-        LinearLayout r = new LinearLayout(a);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(a.dp(46));
-        TextView label = a.tv(Loc.s(R.string.lead_row), 14, sk().txt, false);
-        label.setGravity(Gravity.START);
-        r.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
-        final TextView value = a.tv(lead <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(lead), 13, sk().muted, true);
-        value.setPadding(a.dp(10), 0, 0, 0);
-        r.addView(value);
-        // the row opens a picker, so it carries the same chevron as the row above it: a bare value read as a label
-        TextView chev = a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false);
-        chev.setPadding(a.dp(6), 0, 0, 0);
-        r.addView(chev);
-        r.setOnClickListener(v -> showLeadPicker(value, save));
-        a.pressFx(r);
-        return r;
+    /** The alerts in words, longest first: «١٢ ساعة، ٨ ساعات، ٦ ساعات». */
+    static String leadsWord(int[] leads) {
+        if (leads == null || leads.length == 0) return Loc.s(R.string.lead_off);
+        StringBuilder sb = new StringBuilder();
+        for (int m : leads) { if (sb.length() > 0) sb.append("، "); sb.append(Reminder.leadWord(m)); }
+        return sb.toString();
     }
 
-    /** The picker behind the lead row: the leads most people pick, and his own number under them. */
-    void showLeadPicker(final TextView value, final Runnable save) {
-        {
-            LinearLayout box = new LinearLayout(a);
-            box.setOrientation(LinearLayout.VERTICAL);
-            final int[] LEADS = {30, 60, 120, 180, 360, 720, 1440};
-            final EditText hh = a.field(MainActivity.ar(a.leadMin() > 0 ? a.leadMin() / 60 : 12), true);
-            final EditText mm = a.field(MainActivity.ar(a.leadMin() > 0 ? a.leadMin() % 60 : 0), true);
+    /**
+     * The alerts before a shift: a title row that opens the picker, and under it one row per alert, longest first,
+     * each with its own remove (his words, 22 Dec - twelve hours, then eight, then six, all for the same shift).
+     */
+    LinearLayout leadBlock(final Runnable save) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final int[] leads = a.leadList();
+        LinearLayout title = new LinearLayout(a);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.setMinimumHeight(a.dp(46));
+        TextView label = a.tv(Loc.s(R.string.lead_row), 14, sk().txt, false);
+        title.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView value = a.tv(leads.length == 0 ? Loc.s(R.string.lead_off) : leads.length + "", 13, sk().muted, true);
+        value.setText(leads.length == 0 ? Loc.s(R.string.lead_off) : Loc.f(R.string.lead_list_count, UiKit.ar(leads.length)));
+        value.setPadding(a.dp(10), 0, 0, 0);
+        title.addView(value);
+        TextView chev = a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false);
+        chev.setPadding(a.dp(6), 0, 0, 0);
+        title.addView(chev);
+        title.setOnClickListener(v -> showLeadPicker(save));
+        a.pressFx(title);
+        box.addView(title);
+        for (final int m : leads) {
+            LinearLayout r = new LinearLayout(a);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setMinimumHeight(a.dp(38));
+            r.addView(a.tv(Reminder.leadWord(m), UiKit.T_SMALL, sk().ink2, false), new LinearLayout.LayoutParams(0, -2, 1));
+            TextView x = a.tv("×", 18, sk().muted, false);
+            x.setPadding(a.dp(12), 0, a.dp(8), 0);
+            x.setContentDescription(Loc.s(R.string.lead_remove));
+            x.setOnClickListener(v -> {
+                java.util.List<Integer> keep = new java.util.ArrayList<>();
+                for (int o : a.leadList()) if (o != m) keep.add(o);
+                int[] k2 = new int[keep.size()];
+                for (int i = 0; i < k2.length; i++) k2[i] = keep.get(i);
+                a.setLeadList(k2);
+                save.run();
+                a.render();
+            });
+            r.addView(x);
+            box.addView(r);
+        }
+        return box;
+    }
+
+    /**
+     * The picker behind the row: the alerts he has, the leads most people pick, «مخصص» beside «مفيش تنبيه», the two
+     * fields that only open when he asks for «مخصص», and «إضافة تنبيه آخر» under «تمام». At four the screen says so
+     * instead of silently refusing the fifth.
+     */
+    void showLeadPicker(final Runnable save) {
+        final LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        final int[] LEADS = {30, 60, 120, 180, 360, 720, 1440};
+        final boolean[] custom = {false};
+        final EditText hh = a.field(MainActivity.ar(12), true);
+        final EditText mm = a.field(MainActivity.ar(0), true);
+        final Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+            box.removeAllViews();
+            // the two fields are kept across a redraw, so they have to leave the row they were in first
+            if (hh.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) hh.getParent()).removeView(hh);
+            if (mm.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) mm.getParent()).removeView(mm);
+            final int[] leads = a.leadList();
+            // what he has, longest first, each with its own remove
+            for (final int m : leads) {
+                LinearLayout r = new LinearLayout(a);
+                r.setGravity(Gravity.CENTER_VERTICAL);
+                r.setMinimumHeight(a.dp(36));
+                r.addView(a.tv(Reminder.leadWord(m), UiKit.T_SMALL, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
+                TextView x = a.tv("×", 18, sk().muted, false);
+                x.setPadding(a.dp(12), 0, a.dp(8), 0);
+                x.setContentDescription(Loc.s(R.string.lead_remove));
+                x.setOnClickListener(v -> {
+                    java.util.List<Integer> keep = new java.util.ArrayList<>();
+                    for (int o : a.leadList()) if (o != m) keep.add(o);
+                    int[] k2 = new int[keep.size()];
+                    for (int i = 0; i < k2.length; i++) k2[i] = keep.get(i);
+                    a.setLeadList(k2);
+                    save.run();
+                    fill[0].run();
+                    a.render();
+                });
+                r.addView(x);
+                box.addView(r);
+            }
+            if (leads.length == 0) box.addView(a.tv(Loc.s(R.string.lead_off), UiKit.T_SMALL, sk().muted, false));
+            // the leads most people pick: tapping one adds it
             LinearLayout grid = new LinearLayout(a);
             grid.setOrientation(LinearLayout.VERTICAL);
             for (int row2 = 0; row2 < 2; row2++) {
@@ -227,55 +295,91 @@ class SettingsScreen {
                     int idx = row2 * 4 + col;
                     if (idx >= LEADS.length) break;
                     final int m = LEADS[idx];
-                    TextView p = a.pill(m <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(m), sk().acc, a.leadMin() == m);
+                    boolean have = false;
+                    for (int o : leads) if (o == m) have = true;
+                    TextView p = a.pill(Reminder.leadWord(m), sk().acc, have);
                     p.setTextSize(sp(UiKit.T_SMALL));
-                    p.setOnClickListener(x -> {
-                        a.setLeadMin(m);
-                        save.run();
-                        value.setText(m <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(m));
-                        // the fields are a readout of the lead, not a second opinion: they follow the pill
-                        hh.setText(MainActivity.ar(m > 0 ? m / 60 : 0));
-                        mm.setText(MainActivity.ar(m > 0 ? m % 60 : 0));
-                        a.render();
-                    });
+                    p.setOnClickListener(x -> addLead(m, leads, save, fill[0]));
                     line.addView(p, a.weight());
                 }
                 grid.addView(line);
             }
-            box.addView(grid);
-            // "no alert" is its own full-width answer under the leads, not an eighth pill squeezed into a row
-            TextView off = a.pill(Loc.s(R.string.lead_off), sk().acc, a.leadMin() <= 0);
+            LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
+            glp.topMargin = a.dp(6);
+            box.addView(grid, glp);
+            // «مخصص» beside «مفيش تنبيه», each a button of its own
+            LinearLayout two = new LinearLayout(a);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+            tl.topMargin = a.dp(8);
+            TextView cst = a.pill(Loc.s(R.string.lead_custom), sk().acc, custom[0]);
+            cst.setTextSize(sp(UiKit.T_SMALL));
+            cst.setOnClickListener(v -> { custom[0] = true; fill[0].run(); hh.requestFocus(); });
+            TextView off = a.pill(Loc.s(R.string.lead_off), sk().acc, leads.length == 0);
             off.setTextSize(sp(UiKit.T_SMALL));
-            off.setOnClickListener(x -> {
-                a.setLeadMin(-1);
-                save.run();
-                value.setText(Loc.s(R.string.lead_off));
-                a.render();
-            });
-            box.addView(off);
-            // his own number, for a lead the pills do not carry
-            LinearLayout custom = new LinearLayout(a);
-            custom.setGravity(Gravity.CENTER_VERTICAL);
-            custom.addView(a.tv(Loc.s(R.string.lead_hours_unit), 12, sk().muted, false));
-            custom.addView(hh, a.weight());
+            off.setOnClickListener(v -> { a.setLeadList(new int[0]); save.run(); fill[0].run(); a.render(); });
+            two.addView(cst, a.weight());
+            two.addView(off, a.weight());
+            box.addView(two, tl);
+            // his own number: the fields only open when he asked for «مخصص», so there is no doubt which value counts
+            hh.setEnabled(custom[0]);
+            mm.setEnabled(custom[0]);
+            // a closed field that looks open invites a number that will never be read: it is drawn faded until he
+            // taps «مخصص», so which value counts is visible and not only told
+            hh.setAlpha(custom[0] ? 1f : 0.4f);
+            mm.setAlpha(custom[0] ? 1f : 0.4f);
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, a.dp(8), 0, 0);
+            row.addView(a.tv(Loc.s(R.string.lead_hours_unit), 12, sk().muted, false));
+            row.addView(hh, a.weight());
             TextView gap = a.tv("", 12, sk().muted, false);
             gap.setPadding(a.dp(10), 0, 0, 0);
-            custom.addView(gap);
-            custom.addView(a.tv(Loc.s(R.string.lead_minutes_unit), 12, sk().muted, false));
-            custom.addView(mm, a.weight());
-            box.addView(custom);
-            new Dlg.Builder(a).setView(box)
-                    .setPositiveButton(Loc.s(R.string.s23), (d, w) -> {
-                        int h2 = num(hh, 0), m2 = num(mm, 0);
-                        int total = h2 * 60 + m2;
-                        a.setLeadMin(total);
-                        save.run();
-                        value.setText(a.leadMin() <= 0 ? Loc.s(R.string.lead_off) : Reminder.leadWord(a.leadMin()));
-                        a.render();
-                    })
-                    .setNegativeButton(Loc.s(R.string.copy_prev_cancel), null)
-                    .show();
-        }
+            row.addView(gap);
+            row.addView(a.tv(Loc.s(R.string.lead_minutes_unit), 12, sk().muted, false));
+            row.addView(mm, a.weight());
+            box.addView(row);
+            // adding: at four the screen says so, and the button that would make a fifth is not offered
+            if (leads.length >= DataLayer.MAX_LEADS) {
+                TextView cap = a.tv(Loc.s(R.string.lead_cap), UiKit.T_SMALL, sk().muted, false);
+                cap.setPadding(0, a.dp(8), 0, 0);
+                box.addView(cap);
+            } else {
+                TextView add = a.pill(Loc.s(R.string.lead_add_another), sk().acc, false);
+                add.setTextSize(sp(UiKit.T_SMALL));
+                add.setOnClickListener(v -> {
+                    int total = num(hh, 0) * 60 + num(mm, 0);
+                    if (total <= 0) return;
+                    addLead(total, leads, save, fill[0]);
+                    hh.setText(MainActivity.ar(12)); mm.setText(MainActivity.ar(0));
+                });
+                LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2);
+                al.topMargin = a.dp(10);
+                box.addView(add, al);
+            }
+        };
+        fill[0].run();
+        new Dlg.Builder(a).setView(box)
+                .setPositiveButton(Loc.s(R.string.s23), (d, w) -> {
+                    // a number he typed and did not add is still an alert he asked for
+                    int total = num(hh, 0) * 60 + num(mm, 0);
+                    if (custom[0] && total > 0) addLead(total, a.leadList(), save, null);
+                    save.run();
+                    a.render();
+                })
+                .setNegativeButton(Loc.s(R.string.copy_prev_cancel), null)
+                .show();
+    }
+
+    /** Adds one alert to the list, and never a fifth: the cap is said on the screen instead. */
+    private void addLead(int minutes, int[] leads, Runnable save, final Runnable after) {
+        if (leads.length >= DataLayer.MAX_LEADS) return;
+        int[] nw = new int[leads.length + 1];
+        System.arraycopy(leads, 0, nw, 0, leads.length);
+        nw[leads.length] = minutes;
+        a.setLeadList(nw);
+        save.run();
+        if (after != null) after.run();
+        a.render();
     }
 
     LinearLayout kv(String k, String v) {
@@ -402,12 +506,12 @@ class SettingsScreen {
 
         c.addView(rowLine());
 
-        final boolean[] shifts = {a.leadMin() > 0};
+        final boolean[] shifts = {a.leadList().length > 0};
         c.addView(sheetRow(Loc.s(R.string.st_row_shifts),
-                shifts[0] ? Reminder.leadWord(a.leadMin()) : Loc.s(R.string.sb_off),
+                shifts[0] ? leadsWord(a.leadList()) : Loc.s(R.string.sb_off),
                 toggle(shifts[0], on -> {
                     shifts[0] = on;
-                    a.setLeadMin(on ? 60 : -1);
+                    a.setLeadList(on ? new int[]{60} : new int[0]);
                     a.rescheduleReminders();
                     a.animNext = false;
                     a.render();
@@ -1410,8 +1514,8 @@ class SettingsScreen {
             a.sp.edit().putBoolean("remind", pre[0]).apply();
             save.run();
         }));
-        // one alert, at the lead he picks, in hours or minutes: it replaced the two switches on 22 Dec
-        c.addView(leadRow(save));
+        // the alerts before a shift: a list now, longest first, each one its own row (his words, 22 Dec)
+        c.addView(leadBlock(save));
         final boolean[] req = {a.sp.getBoolean("remindReq", false)};
         c.addView(a.switchRow(Loc.s(R.string.s63), req, () -> {
             a.sp.edit().putBoolean("remindReq", req[0]).apply();

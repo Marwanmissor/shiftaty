@@ -736,6 +736,11 @@
   <string name="lead_minutes">"%1$s min"</string>
   <string name="lead_row">"Alert before the shift"</string>
   <string name="lead_off">"No alert"</string>
+  <string name="lead_custom">"Custom"</string>
+  <string name="lead_add_another">"Add another alert"</string>
+  <string name="lead_cap">"Three alerts is the most one shift can carry"</string>
+  <string name="lead_remove">"Remove this alert"</string>
+  <string name="lead_list_count">"%1$s alerts"</string>
   <string name="lead_hours_unit">"hours"</string>
   <string name="lead_minutes_unit">"minutes"</string>
   <string name="scope_all_rosters">"All rosters"</string>

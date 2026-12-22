@@ -51,11 +51,11 @@ public class LeadTest {
 
     @Test public void theLeadIsOnlyTheFireTimeNotTheAlarmsName() {
         // the same shift, three different leads: one alarm identity, so a change of lead moves the alarm
-        assertEquals(Reminder.preCode(3, 1, 2), Reminder.preCode(3, 1, 2));
-        assertNotEquals("two different shifts never share a code", Reminder.preCode(3, 1, 2), Reminder.preCode(3, 2, 1));
+        assertEquals(Reminder.preCode(3, 1, 2, 0), Reminder.preCode(3, 1, 2, 0));
+        assertNotEquals("two different shifts never share a code", Reminder.preCode(3, 1, 2, 0), Reminder.preCode(3, 2, 1, 0));
         // and the signature the re-booking compares carries the lead, so a new lead re-books instead of doing nothing
         java.util.Map<String, java.util.List<int[]>> map = new java.util.TreeMap<>();
-        assertNotEquals(Reminder.alarmSig(720, map), Reminder.alarmSig(60, map));
+        assertNotEquals(Reminder.alarmSig(new int[]{720}, map), Reminder.alarmSig(new int[]{60}, map));
     }
 
     @Test public void theBackupCarriesTheLeadAndItsOffValue() {
