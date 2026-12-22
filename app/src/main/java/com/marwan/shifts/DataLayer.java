@@ -291,6 +291,37 @@ abstract class DataLayer extends UiKit {
         return -1;
     }
 
+    /**
+     * How long before a shift his alert fires, in minutes, or -1 when he has no alert. The two switches of the first
+     * builds are gone: an upgrade reads them once, through leadFromSwitches, and from then on this is the setting.
+     */
+    int leadMin() {
+        if (!sp.contains("leadMin")) {
+            int m = leadFromSwitches(sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true));
+            sp.edit().putInt("leadMin", m).apply();
+            return m;
+        }
+        return sp.getInt("leadMin", -1);
+    }
+
+    void setLeadMin(int minutes) {
+        sp.edit().putInt("leadMin", minutes <= 0 ? -1 : Math.min(minutes, 24 * 60)).apply();
+    }
+
+    /**
+     * What the old pair of switches becomes. The default install had the hour-before on and the twelve-hour off, so
+     * an upgrade must not move his alert eleven hours earlier: 12h stays 12h, 1h stays 1h, both on keeps the earlier
+     * one he deliberately turned on, and both off means he had no alert and gets none.
+     */
+    static int leadFromSwitches(boolean twelve, boolean one) {
+        if (twelve) return 12 * 60;
+        if (one) return 60;
+        return -1;
+    }
+
+    /** True when this install still carries the two old switches and has not been read into the one lead yet. */
+    boolean leadNeedsMigration() { return !sp.contains("leadMin"); }
+
     void setTravelGap(int minutes) {
         sp.edit().putInt("travelgap", Math.max(0, Math.min(minutes, 240))).apply();
     }

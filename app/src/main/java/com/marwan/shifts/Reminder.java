@@ -62,14 +62,14 @@ public class Reminder extends BroadcastReceiver {
      * written out. map.toString() printed each int[] as its identity hash, so the signature never matched and every
      * save re-booked every alarm. Keys are walked in a fixed order so two equal maps always sign the same.
      */
-    static String alarmSig(boolean pre12, boolean pre1, java.util.Map<String, List<int[]>> map) {
+    static String alarmSig(int lead, java.util.Map<String, List<int[]>> map) {
         StringBuilder sb = new StringBuilder();
         for (java.util.Map.Entry<String, List<int[]>> en : new java.util.TreeMap<>(map).entrySet()) {
             sb.append(en.getKey()).append('=');
             for (int[] row : en.getValue()) sb.append(java.util.Arrays.toString(row)).append(',');
             sb.append(';');
         }
-        return pre12 + "/" + pre1 + "/" + java.util.Arrays.toString(ShiftStore.START_MIN) + "/" + sb;
+        return lead + "/" + java.util.Arrays.toString(ShiftStore.START_MIN) + "/" + sb;
     }
 
     static java.util.Map<String, List<int[]>> shiftsMap(Context ctx, SharedPreferences sp, Calendar from, int days) {
@@ -92,12 +92,29 @@ public class Reminder extends BroadcastReceiver {
     }
 
     /**
-     * The code of one pre-shift alarm: day, kind, hospital record and lead time each own a digit group, so no two
-     * bookings can share one. Written when there were ten records, the old formula gave the day shift at record 10
+     * The code of one pre-shift alarm: day, kind and hospital record each own a digit group, so no two bookings can
+     * share one. The lead is not part of it: it is only the fire time, and FLAG_UPDATE_CURRENT moves the alarm when
+     * the lead changes instead of leaving an orphan for the cancellation pass to hunt. Written when there were ten records, the old formula gave the day shift at record 10
      * the same code as the night shift at record 0, and FLAG_UPDATE_CURRENT let one reminder replace the other.
      */
-    static int preCode(int dayIdx, int kind, int rec, int off) {
-        return ((dayIdx * 10 + kind) * DataLayer.MAX_IDS + rec) * 2 + (off == 12 ? 0 : 1);
+    /** The lead from the prefs alone: a receiver has no Activity, and the setting must read the same everywhere. */
+    static int a_leadMin(android.content.SharedPreferences sp) {
+        if (!sp.contains("leadMin")) {
+            int m = DataLayer.leadFromSwitches(sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true));
+            sp.edit().putInt("leadMin", m).apply();
+            return m;
+        }
+        return sp.getInt("leadMin", -1);
+    }
+
+    /** «١٢ ساعة» or «٤٥ دقيقة»: how long before the shift, in the words the alert speaks. */
+    static String leadWord(int minutes) {
+        if (minutes > 0 && minutes % 60 == 0) return Loc.f(R.string.lead_hours, MainActivity.ar(minutes / 60));
+        return Loc.f(R.string.lead_minutes, MainActivity.ar(Math.max(1, minutes)));
+    }
+
+    static int preCode(int dayIdx, int kind, int rec) {
+        return (dayIdx * 10 + kind) * DataLayer.MAX_IDS + rec;
     }
 
     static PendingIntent pi(Context ctx, int code, Intent in, int flags) {
@@ -197,9 +214,8 @@ public class Reminder extends BroadcastReceiver {
             Set<Integer> booked = new HashSet<>();
             // each switch books its own reminder: the hour-before one used to sit inside the twelve-hour one, so a
             // switch he had turned on booked nothing at all unless the other one was on too
-            final boolean pre12 = sp.getBoolean("remindPre", false);
-            final boolean pre1 = sp.getBoolean("remind1h", true);
-            if (pre12 || pre1) {
+            final int lead = a_leadMin(sp);
+            if (lead > 0) {
                 long now = System.currentTimeMillis();
                 Calendar c = Calendar.getInstance();
                 c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
@@ -208,7 +224,7 @@ public class Reminder extends BroadcastReceiver {
                 // the same nine days and the same switches as last time means every alarm that should exist already
                 // does: re-booking them on every save woke the alarm manager for nothing
                 if (!force) {
-                    String sig = alarmSig(pre12, pre1, map);
+                    String sig = alarmSig(lead, map);
                     String last = sp.getString("alarmSig", "");
                     if (last.equals(sig)) return;
                     sp.edit().putString("alarmSig", sig).apply();
@@ -232,14 +248,12 @@ public class Reminder extends BroadcastReceiver {
                         st.set(Calendar.SECOND, 0);
                         st.set(Calendar.MILLISECOND, 0);
                         long start = st.getTimeInMillis();
-                        for (int off : new int[]{12, 1}) {
-                            if (off == 12 && !pre12) continue;
-                            if (off == 1 && !pre1) continue;
-                            long t = start - off * 3600000L;
+                        {
+                            long t = start - lead * 60000L;
                             if (t <= now) continue;
-                            int code = preCode(dayIdx, x[0], x[1], off);
+                            int code = preCode(dayIdx, x[0], x[1]);
                             Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRE)
-                                .putExtra("k", key).putExtra("kind", x[0]).putExtra("h", x[1]).putExtra("off", off).putExtra("start", start);
+                                .putExtra("k", key).putExtra("kind", x[0]).putExtra("h", x[1]).putExtra("lead", lead).putExtra("start", start);
                             // one booking that throws must not stop the rest of the nine days
                             try {
                                 setAt(ctx, t, pi(ctx, code, in, PendingIntent.FLAG_UPDATE_CURRENT));
@@ -758,17 +772,17 @@ public class Reminder extends BroadcastReceiver {
         }
         if (ACT_PRE.equals(a)) {
             String key = in.getStringExtra("k");
-            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), off = in.getIntExtra("off", 12);
+            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), lead = in.getIntExtra("lead", 0);
             if (key == null) return;
-            // the alarm carries which one it is: the twelve-hour reminder answers to its own switch, the hour-before
-            // to its own, so an alarm booked by one is never dropped by the other being off
-            if (!sp.getBoolean(off == 12 ? "remindPre" : "remind1h", off != 12)) return;
+            // the alarm carries the lead it was booked with, and it fires only while an alert is still set: the one
+            // setting replaced the two switches, so there is nothing else to answer to
+            if (a_leadMin(sp) <= 0) return;
             // re-read the day now: the shift may be gone, or marked إجازة / غياب since the alarm was set
             if (skipAlarm(shifts(ctx, sp, key), kind, h)) return;
             Calendar now = Calendar.getInstance();
             // the shift by its name; the line already carries its start on the clock, and no length is shown (C-7, rule 1)
             String shiftName = Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind];
-            String title = off == 12 ? Loc.s(R.string.s251) : Loc.s(R.string.pre_1h);
+            String title = Loc.f(R.string.pre_lead_title, leadWord(lead));
             String text = Loc.f(R.string.k69, shiftName, hname(ctx, sp, h), whenWord(now, key), hourWord(ShiftStore.START_MIN[kind]));
             notifyMsg(ctx, "pre", Loc.s(R.string.k70), (int) (in.getLongExtra("start", 0L) / 3600000L % 200000L) * 100 + h * 10 + 1, title, text, false);
             return;

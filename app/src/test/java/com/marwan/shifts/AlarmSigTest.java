@@ -29,14 +29,17 @@ public class AlarmSigTest {
 
     @Test public void theSameShiftsSignTheSame() {
         assertEquals("a second read of the same shifts must match the first, or every save re-books",
-                Reminder.alarmSig(true, true, map(1)), Reminder.alarmSig(true, true, map(1)));
+                Reminder.alarmSig(720, map(1)), Reminder.alarmSig(720, map(1)));
     }
 
     @Test public void aDifferentShiftSignsDifferently() {
-        assertNotEquals(Reminder.alarmSig(true, true, map(1)), Reminder.alarmSig(true, true, map(2)));
+        assertNotEquals(Reminder.alarmSig(720, map(1)), Reminder.alarmSig(720, map(2)));
     }
 
-    @Test public void aSwitchSignsDifferently() {
-        assertNotEquals(Reminder.alarmSig(true, true, map(1)), Reminder.alarmSig(false, true, map(1)));
+    @Test public void aDifferentLeadSignsDifferently() {
+        // the lead is part of the signature even though it is not part of the alarm's name: a new lead re-books,
+        // and the same lead does not
+        assertNotEquals(Reminder.alarmSig(720, map(1)), Reminder.alarmSig(60, map(1)));
+        assertEquals(Reminder.alarmSig(60, map(1)), Reminder.alarmSig(60, map(1)));
     }
 }

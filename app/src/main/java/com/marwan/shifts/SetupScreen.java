@@ -410,8 +410,12 @@ class SetupScreen extends Screen {
         // the same keys the settings switches write, so a switch flipped here is the switch in Settings
         list.addView(toggle(R.string.setup_prayers, "prayOn"));
         list.addView(toggle(R.string.setup_shift_alerts, "remind"));
-        list.addView(toggle(R.string.setup_before_shift, "remind1h"));
-        list.addView(toggle(R.string.sb_prev12, "remindPre"));
+        // one alert, not two: the lead itself is picked in Settings, and this switch is that same setting's on and off
+        final boolean[] leadOn = {a.leadMin() > 0};
+        list.addView(a.switchRow(Loc.s(R.string.setup_before_shift), leadOn, () -> {
+            a.setLeadMin(leadOn[0] ? 60 : -1);
+            a.rescheduleReminders();
+        }));
         list.addView(toggle(R.string.s63, "remindReq"));
         // the question at the shift's start is a notification, so it has its own switch next to the others
         list.addView(toggle(R.string.ask_title, "askShift"));
