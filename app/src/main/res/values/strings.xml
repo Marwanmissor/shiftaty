@@ -736,4 +736,8 @@
   <string name="check_ok">"Nothing is wrong in what is stored"</string>
   <string name="check_no_fix">"This screen only names them: nothing here is changed"</string>
   <string name="check_tile_sub">"Names what is wrong, fixes nothing"</string>
+  <string name="gov_row">"Priority when shifts overlap"</string>
+  <string name="gov_marked">"This hospital wins"</string>
+  <string name="gov_unmarked">"This hospital does not win"</string>
+  <string name="gov_note">"When two shifts overlap, this hospital's shift is the one kept. Nothing marked means no priority."</string>
 </resources>

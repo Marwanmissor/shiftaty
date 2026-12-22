@@ -736,4 +736,8 @@
   <string name="check_ok">"مفيش حاجة غلط في اللي محفوظ"</string>
   <string name="check_no_fix">"الشاشة دي بتسمّي بس: مفيش حاجة بتتغير هنا"</string>
   <string name="check_tile_sub">"بيسمّي الغلط، ومبيصلحش حاجة"</string>
+  <string name="gov_row">"الأولوية في التداخل"</string>
+  <string name="gov_marked">"المستشفى ده واخد الأولوية"</string>
+  <string name="gov_unmarked">"المستشفى ده مش واخد الأولوية"</string>
+  <string name="gov_note">"لو اتعارض شيفتين في نفس الوقت، شيفت المستشفى ده هو اللي يتحفظ. مفيش علامة = مفيش أولوية."</string>
 </resources>
