@@ -39,6 +39,7 @@ public class UpdatePromptTest {
     @Test public void theCounterTakesThePlaceOfTheTwoAnswers() {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
         a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v5.1.0").commit();
+        Dlg.dismissAll();   // a sheet the start of the app left open is not this question's business
         UpdateDialog.maybeShow(a);
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         UpdateDialog.Sheet sheet = UpdateDialog.lastSheet;
@@ -54,6 +55,7 @@ public class UpdatePromptTest {
     @Test public void withoutASizeTheCounterReadsTheMegabytesSoFar() {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
         a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v5.1.0").commit();
+        Dlg.dismissAll();   // a sheet the start of the app left open is not this question's business
         UpdateDialog.maybeShow(a);
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         UpdateDialog.Sheet sheet = UpdateDialog.lastSheet;
