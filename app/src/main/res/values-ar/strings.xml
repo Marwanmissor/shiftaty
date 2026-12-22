@@ -741,6 +741,8 @@
   <string name="lead_cap">"مينفعش تضيف أكتر من تلات تنبيهات"</string>
   <string name="lead_exists">"تنبيه %1$s موجود"</string>
   <string name="lead_near">"خلي بالك، عندك تنبيه قريب من ده"</string>
+  <string name="try_alert">"جرّب التنبيه"</string>
+  <string name="try_alert_note">"هيوصل بعد دقيقة. سيب التطبيق مفتوح ولا مقفول وسيبه في الخلفية، عشان تشوفه زي ما بيوصل بالظبط."</string>
   <string name="lead_remove">"حذف التنبيه ده"</string>
   <string name="lead_list_count">"%1$s تنبيه"</string>
   <string name="lead_hours_unit">"ساعة"</string>

@@ -96,6 +96,7 @@ public class LeadShotTest {
     }
 
     @Test public void thePageWithOneAlert() throws Exception { render("lead-page-one-ar", new int[]{720}); }
+    @Test public void thePageWithOneAlertAndTheTestButton() throws Exception { render("lead-page-one-ar", new int[]{720}); }
     @Test public void thePageWithThree() throws Exception { render("lead-page-three-ar", new int[]{720, 480, 360}); }
     @Test public void thePickerWithCustomOpen() throws Exception { picker("lead-picker-custom-ar", new int[]{720}, true); }
     @Test public void thePickerAtTheLimit() throws Exception { picker("lead-picker-limit-ar", new int[]{720, 480, 360}, false); }

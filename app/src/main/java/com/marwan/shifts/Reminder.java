@@ -156,6 +156,30 @@ public class Reminder extends BroadcastReceiver {
      * in his status bar, and the thing it would buy is a nine-minute slip between two alarms that are thirty
      * minutes apart and only when the app is already in Doze. Considered and refused, not overlooked.
      */
+    /** The code the test alert is booked under: far from anything preCode can produce, so it never meets a real one. */
+    static final int TEST_CODE = 987654321;
+
+    /**
+     * A real alert, one minute out, booked through the same path a shift alert takes: the same channel, the same
+     * sound, the same layout, and the same full-screen behaviour the ring will use when it is built. Nothing is
+     * written to the roster and nothing is recorded as a shift: the alarm carries the test flag and the receiver
+     * skips the checks that read his days.
+     */
+    static void scheduleTest(Context ctx) {
+        try {
+            SharedPreferences sp = sp(ctx);
+            int[] leads = a_leadList(sp);
+            // the alert he actually has switched on: its own lead when he has one, otherwise the default hour
+            int lead = leads.length > 0 ? leads[0] : 60;
+            long at = System.currentTimeMillis() + 60000L;
+            Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRE)
+                .putExtra("k", MainActivity.key(Calendar.getInstance()))
+                .putExtra("kind", 0).putExtra("h", 0).putExtra("lead", lead)
+                .putExtra("start", at).putExtra("test", true);
+            setAt(ctx, at, pi(ctx, TEST_CODE, in, PendingIntent.FLAG_UPDATE_CURRENT));
+        } catch (Throwable ignored) { }
+    }
+
     static void setAt(Context ctx, long at, PendingIntent p) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
@@ -791,12 +815,15 @@ public class Reminder extends BroadcastReceiver {
         if (ACT_PRE.equals(a)) {
             String key = in.getStringExtra("k");
             int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), lead = in.getIntExtra("lead", 0);
+            // the test alert is the real thing arriving: it skips the two checks that read his days, because there is
+            // no shift behind it, and it says nothing about the roster he keeps
+            boolean test = in.getBooleanExtra("test", false);
             if (key == null) return;
             // the alarm carries the lead it was booked with, and it fires only while an alert is still set: the one
             // setting replaced the two switches, so there is nothing else to answer to
-            if (a_leadList(sp).length == 0) return;
+            if (!test && a_leadList(sp).length == 0) return;
             // re-read the day now: the shift may be gone, or marked إجازة / غياب since the alarm was set
-            if (skipAlarm(shifts(ctx, sp, key), kind, h)) return;
+            if (!test && skipAlarm(shifts(ctx, sp, key), kind, h)) return;
             Calendar now = Calendar.getInstance();
             // the shift by its name; the line already carries its start on the clock, and no length is shown (C-7, rule 1)
             String shiftName = Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind];
@@ -804,6 +831,7 @@ public class Reminder extends BroadcastReceiver {
             String text = Loc.f(R.string.k69, shiftName, hname(ctx, sp, h), whenWord(now, key), hourWord(ShiftStore.START_MIN[kind]));
             // each alert in the list has its own notification id, or the second one replaces the first one's card
             int pos = Math.max(0, Math.min(in.getIntExtra("pos", 0), DataLayer.MAX_LEADS - 1));
+            if (test) pos = DataLayer.MAX_LEADS - 1;   // the test's own notification id, apart from any real alert's
             notifyMsg(ctx, "pre", Loc.s(R.string.k70), (((int) (in.getLongExtra("start", 0L) / 3600000L % 200000L) * 100 + h * 10 + 1) * DataLayer.MAX_LEADS) + pos, title, text, false);
             return;
         }

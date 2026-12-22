@@ -411,7 +411,7 @@ class SettingsScreen {
      * Adds one alert through the one operation that guards the cap, and says why when it does not.
      *
      * <p>An exact duplicate is closed, not accepted and ignored: it never reaches the list, and the picker says which
-     * alert is already there. One close to it - within DataLayer.LEAD_NEAR_MIN - is accepted, with the warning that he
+     * alert is already there. One close to it - within DataLayer.LEAD_NEAR_MIN (an hour) - is accepted, with the warning that he
      * already has something near it, which is what he asked for with his twelve-hour and twelve-hour-five example.
      */
     private void tryAdd(int minutes, Runnable save, final Runnable after, String[] note) {
@@ -1567,6 +1567,18 @@ class SettingsScreen {
         }));
         // the alerts before a shift: a list now, longest first, each one its own row (his words, 22 Dec)
         c.addView(leadBlock(save));
+        // a real alert one minute out, through the same path a shift alert takes, so he can hear and see it instead
+        // of reading a description of it. Nothing is written to the roster and nothing is recorded as a shift.
+        LinearLayout tryBox = new LinearLayout(a);
+        tryBox.setOrientation(LinearLayout.VERTICAL);
+        tryBox.addView(button(Loc.s(R.string.try_alert), false, () -> {
+            Reminder.scheduleTest(a);
+            android.widget.Toast.makeText(a, Loc.s(R.string.try_alert_note), android.widget.Toast.LENGTH_LONG).show();
+        }));
+        tryBox.addView(a.note(Loc.s(R.string.try_alert_note)));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+        tlp.topMargin = a.dp(10);
+        c.addView(tryBox, tlp);
         final boolean[] req = {a.sp.getBoolean("remindReq", false)};
         c.addView(a.switchRow(Loc.s(R.string.s63), req, () -> {
             a.sp.edit().putBoolean("remindReq", req[0]).apply();
