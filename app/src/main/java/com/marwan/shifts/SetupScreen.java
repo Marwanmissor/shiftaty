@@ -28,10 +28,10 @@ class SetupScreen extends Screen {
 
     /** The hospital the step is about: the one he made in step one, or a fresh record for it. */
     int hid() {
-        List<Integer> hs = a.hospitals();
-        if (hs.isEmpty()) return -1;
         int want = a.sp.getInt(K_HID, -1);
-        return hs.contains(want) ? want : hs.get(0);
+        List<Integer> hs = a.hospitals();
+        if (want >= 0) return want;   // a record, or the free id a step is about to make its record on
+        return hs.isEmpty() ? -1 : hs.get(0);
     }
 
     @Override void build(LinearLayout root) {
@@ -250,11 +250,16 @@ class SetupScreen extends Screen {
      */
     void addHospital() {
         if (!saveHospital()) return;
-        int hid = a.createHospital();
-        // the cap speaks for itself: createHospital has already said why, and the step stays where it is rather than
-        // moving on to a record that was never made
-        if (hid < 0) return;
-        a.sp.edit().putInt(K_HID, hid).putInt(K_STEP, 1).apply();
+        // the next hospital is not written here: a nameless record was left in the roster whenever he backed out of
+        // this step, and Setup has no way to delete it. Its own Save makes it, the way the editor's add button does.
+        int nid = SettingsScreen.canAddHospital(a);
+        // the cap speaks for itself: the step stays where it is rather than moving on to a record that cannot be made
+        if (nid < 0) {
+            android.widget.Toast.makeText(a, Loc.s(nid == -1 ? R.string.sb_hosp_max : R.string.sb_hosp_records),
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        a.sp.edit().putInt(K_HID, nid).putInt(K_STEP, 1).apply();
         a.hidsC = null;
         a.animNext = true;
         a.render();
@@ -274,6 +279,10 @@ class SetupScreen extends Screen {
         if (hid < 0) {
             hid = a.createHospital();
             if (hid < 0) return false;      // at the cap: nothing is written against a record that does not exist
+        } else if (!a.allHids().contains(hid)) {
+            // the free id a step was opened on: its own Save is what makes the record, so backing out of this step
+            // leaves no nameless hospital behind
+            a.persistHospital(hid);
         }
         a.sp.edit().putString("h" + hid, name)
                 .putString("he" + hid, pendingEn.getText().toString().trim())
