@@ -266,8 +266,11 @@ class SettingsScreen {
         final boolean[] custom = {false};
         // the last thing the picker had to say, in his words: the cap, an alert he already has, or one close to it
         final String[] note = {null};
-        final EditText hh = a.field(MainActivity.ar(12), true);
-        final EditText mm = a.field(MainActivity.ar(0), true);
+        // empty, not the value he already has: the fields are an input for a new alert, and the readout of what he
+        // has is the list above them. Filled with his current lead, the first thing he would do after opening
+        // «مخصص» is ask for the alert he already owns and be refused
+        final EditText hh = a.field("", true);
+        final EditText mm = a.field("", true);
         final Runnable[] fill = new Runnable[1];
         fill[0] = () -> {
             box.removeAllViews();
@@ -385,7 +388,7 @@ class SettingsScreen {
                     int total = num(hh, 0) * 60 + num(mm, 0);
                     if (total <= 0) return;
                     tryAdd(total, save, fill[0], note);
-                    hh.setText(MainActivity.ar(12)); mm.setText(MainActivity.ar(0));
+                    hh.setText(""); mm.setText("");
                 });
                 LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2);
                 al.topMargin = a.dp(10);
