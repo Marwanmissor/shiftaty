@@ -88,6 +88,12 @@ final class Net {
                 if (cb != null) try { cb.on(done, len); } catch (Throwable ignored) {}
             }
             o.flush();
+            // a body shorter than the length it announced is a broken file, not a small one: a half APK that reached
+            // the installer would fail there with a message that says nothing about the network
+            if (len > 0 && done != len) {
+                try { out.delete(); } catch (Throwable ignored) {}
+                return -1;
+            }
             return done;
         } catch (Throwable t) {
             try { if (out != null) out.delete(); } catch (Throwable ignored) {}
