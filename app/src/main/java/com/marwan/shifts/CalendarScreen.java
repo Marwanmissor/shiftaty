@@ -628,6 +628,12 @@ class CalendarScreen extends Screen {
             t.setPadding(dp(4), dp(8), dp(4), 0);
             row.addView(t);
         }
+        // on time is the one state with no mark of its own, and the grid draws it in green: a colour with no entry
+        // in this line is a colour the reader has to guess at. It goes last, in the same type, and the five that were
+        // here keep their order and their size.
+        TextView onTime = a.tv(Loc.s(R.string.lead_on_time), 10, sk().green, false);
+        onTime.setPadding(dp(4), dp(8), dp(4), 0);
+        row.addView(onTime);
         return row;
     }
 

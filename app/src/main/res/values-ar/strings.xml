@@ -702,6 +702,7 @@
   <string name="travel_gap_row">"أقل مشوار بين مستشفيين (دقايق)"</string>
   <string name="clash_overlap">"%1$s و%2$s متداخلين %3$s"</string>
   <string name="clash_gap">"%3$s بس بين %1$s و%2$s"</string>
+  <string name="clash_gap_days">"انت كنت %1$s في %2$s يوم %3$s، وبعدها %4$s في %5$s يوم %6$s — بينهم %7$s بس."</string>
   <string name="clash_h1">"ساعة"</string>
   <string name="clash_h2">"ساعتين"</string>
   <string name="clash_hn">"%s ساعات"</string>
@@ -730,7 +731,6 @@
   <string name="check_ok">"مفيش حاجة غلط في اللي محفوظ"</string>
   <string name="check_no_fix">"الشاشة دي بتسمّي بس: مفيش حاجة بتتغير هنا"</string>
   <string name="check_tile_sub">"بيسمّي الغلط، ومبيصلحش حاجة"</string>
-  <string name="clash_keeps">"— بيفضل شيفت %1$s."</string>
   <string name="pre_lead_title">"الشيفت بعد %1$s"</string>
   <string name="lead_hours">"%1$s ساعة"</string>
   <string name="lead_minutes">"%1$s دقيقة"</string>
@@ -740,6 +740,7 @@
   <string name="lead_add_another">"إضافة تنبيه آخر"</string>
   <string name="lead_cap">"مينفعش تضيف أكتر من تلات تنبيهات"</string>
   <string name="lead_exists">"تنبيه %1$s موجود"</string>
+  <string name="lead_on_time">"في الميعاد"</string>
   <string name="lead_near">"خلي بالك، عندك تنبيه قريب من ده"</string>
   <string name="try_alert">"جرّب التنبيه"</string>
   <string name="try_alert_note">"هيوصل بعد دقيقة. سيب التطبيق مفتوح ولا مقفول وسيبه في الخلفية، عشان تشوفه زي ما بيوصل بالظبط."</string>

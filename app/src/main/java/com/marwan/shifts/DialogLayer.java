@@ -425,11 +425,24 @@ abstract class DialogLayer extends ExportLayer {
         box.addView(hd, new LinearLayout.LayoutParams(-1, -2));
         // the warning names the two hospitals and the minutes: a bare "there is a clash" told him a day had a
         // problem and left him to find it
-        for (DataLayer.Clash cl : clashesOn(k)) {
-            TextView cw = tv(Loc.warn(ex.clashLine(cl)), 13, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), true);
-            cw.setPadding(0, dp(6), 0, dp(2));
-            Loc.direction(cw);
-            box.addView(cw);
+        // the travel warning sits in its own block, apart from the rows he edits: read inline it looked like one more
+        // line about today, and he read it as two shifts clashing on one day. It is a warning about two days.
+        java.util.List<DataLayer.Clash> cls = clashesOn(k);
+        if (!cls.isEmpty()) {
+            LinearLayout warnBox = new LinearLayout(this);
+            warnBox.setOrientation(LinearLayout.VERTICAL);
+            warnBox.setBackground(Glass.accent(12, 0xFFFF5470));
+            warnBox.setPadding(dp(10), dp(8), dp(10), dp(8));
+            for (DataLayer.Clash cl : cls) {
+                TextView cw = tv(Loc.warn(ex.clashLine(cl)), 13, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), true);
+                cw.setPadding(0, dp(2), 0, dp(2));
+                Loc.direction(cw);
+                warnBox.addView(cw);
+            }
+            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, -2);
+            wlp.topMargin = dp(10);
+            wlp.bottomMargin = dp(4);
+            box.addView(warnBox, wlp);
         }
         if (undoSnap != null && k.equals(undoDay) && android.os.SystemClock.uptimeMillis() - undoAt < 5000) {
             TextView ub = pill(Loc.s(R.string.s28), sk().cyan, true);

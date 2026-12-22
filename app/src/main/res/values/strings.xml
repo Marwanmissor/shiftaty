@@ -702,6 +702,7 @@
   <string name="travel_gap_row">"Shortest travel between hospitals (minutes)"</string>
   <string name="clash_overlap">"%1$s and %2$s overlap by %3$s"</string>
   <string name="clash_gap">"Only %3$s between %1$s and %2$s"</string>
+  <string name="clash_gap_days">"You were %1$s at %2$s on %3$s, and then %4$s at %5$s on %6$s - only %7$s between them."</string>
   <string name="clash_h1">"1 hour"</string>
   <string name="clash_h2">"2 hours"</string>
   <string name="clash_hn">"%s hours"</string>
@@ -730,7 +731,6 @@
   <string name="check_ok">"Nothing is wrong in what is stored"</string>
   <string name="check_no_fix">"This screen only names them: nothing here is changed"</string>
   <string name="check_tile_sub">"Names what is wrong, fixes nothing"</string>
-  <string name="clash_keeps">"— the shift at %1$s is the one kept."</string>
   <string name="pre_lead_title">"Shift in %1$s"</string>
   <string name="lead_hours">"%1$s h"</string>
   <string name="lead_minutes">"%1$s min"</string>
@@ -740,6 +740,7 @@
   <string name="lead_add_another">"Add another alert"</string>
   <string name="lead_cap">"You cannot add more than three alerts"</string>
   <string name="lead_exists">"An alert of %1$s is already there"</string>
+  <string name="lead_on_time">"On time"</string>
   <string name="lead_near">"Careful: you already have an alert close to this one"</string>
   <string name="try_alert">"Try the alert"</string>
   <string name="try_alert_note">"It arrives in a minute. Leave the app so you see it the way it really arrives."</string>
