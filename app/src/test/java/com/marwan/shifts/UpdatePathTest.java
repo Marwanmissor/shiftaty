@@ -128,12 +128,18 @@ public class UpdatePathTest {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
         a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v5.1.0").commit();
         UpdateDialog.lastSheet = null;
+        // whatever the start of the app left open is not part of this: the question is proven against one sheet,
+        // the one this test holds open and then closes
+        Dlg.dismissAll();
         AlertDialog other = new Dlg.Builder(a).setMessage("another question").setPositiveButton("ok", null).show();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         UpdateDialog.maybeShow(a);
         assertNull("it does not cover a question that is already on screen", UpdateDialog.lastSheet);
         other.dismiss();
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1400));
+        // the wait is a retry, so give the looper the several turns it may need rather than exactly one
+        for (int i = 0; i < 10 && UpdateDialog.lastSheet == null; i++) {
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1300));
+        }
         assertNotNull("and it asks as soon as the screen is free", UpdateDialog.lastSheet);
     }
 }

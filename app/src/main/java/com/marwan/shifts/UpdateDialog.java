@@ -51,7 +51,7 @@ final class UpdateDialog {
     private static void ask(final MainActivity a, final int tries) {
         if (!wanted(a)) { queued = false; return; }
         if (Dlg.openCount() > 0) {
-            if (queued || tries >= 8) return;
+            if (queued || tries >= 12) return;
             queued = true;
             // a handler on the main thread, not the decor view: a view that is not attached yet holds its posted
             // runnables until it is, and the question is asked from the very start of the screen
