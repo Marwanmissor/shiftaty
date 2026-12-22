@@ -107,12 +107,14 @@
   <string name="k53">"Day"</string>
   <string name="tod_leave">"Leave"</string>
   <string name="tod_absent">"Absent"</string>
-  <string name="tod_ends_in">"Shift ends"</string>
-  <string name="tod_starts_in">"Next shift"</string>
+  <string name="tod_running">"Running now"</string>
+  <string name="tod_ends_at">"ends"</string>
+  <string name="tod_starts_at">"starts"</string>
   <string name="tc_tomorrow">"Tomorrow"</string>
   <string name="tod_after">"After that"</string>
   <string name="kw_d">"Day"</string>
   <string name="kw_n">"Night"</string>
+  <string name="kw_shift">"Shift"</string>
   <string name="tod_shift">"shifts"</string>
   <string name="ask_on">"30 minutes before the shift"</string>
   <string name="ask_title">"How did the shift go?"</string>

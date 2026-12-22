@@ -107,12 +107,14 @@
   <string name="k53">"اليوم"</string>
   <string name="tod_leave">"إجازة"</string>
   <string name="tod_absent">"غياب"</string>
-  <string name="tod_ends_in">"الشيفت بيخلص"</string>
-  <string name="tod_starts_in">"الشيفت الجاي"</string>
+  <string name="tod_running">"شغال دلوقتي"</string>
+  <string name="tod_ends_at">"بيخلص"</string>
+  <string name="tod_starts_at">"بيبدأ"</string>
   <string name="tc_tomorrow">"بكرة"</string>
   <string name="tod_after">"بعدها"</string>
   <string name="kw_d">"داي"</string>
   <string name="kw_n">"نايت"</string>
+  <string name="kw_shift">"شيفت"</string>
   <string name="tod_shift">"شيفت"</string>
   <string name="ask_on">"قبل الشيفت بنص ساعة"</string>
   <string name="ask_title">"إزاي الشيفت؟"</string>

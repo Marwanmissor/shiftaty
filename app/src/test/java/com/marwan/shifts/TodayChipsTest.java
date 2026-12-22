@@ -76,16 +76,16 @@ public class TodayChipsTest {
         int[] today = started();
         assertTrue("started: answers open", t.open(today, startedDay));
         String cap = t.countdown(today, startedDay);
-        assertTrue("started: the caption talks about the end, not a start: " + cap,
-                cap.startsWith(Loc.s(R.string.tod_ends_in)));
+        assertTrue("started: the caption says the shift is running, and when it ends: " + cap,
+                cap.startsWith(Loc.s(R.string.tod_running) + " \u00b7 " + Loc.s(R.string.tod_ends_at)));
         // tomorrow's: the caption says when it starts, and there is nothing to tap
         Calendar tm = (Calendar) a.today().clone();
         tm.add(Calendar.DAY_OF_MONTH, 1);
         int[] nx = paint(tm, 1);
         assertFalse("not started: nothing to tap", t.open(nx, tm));
         String nc = t.countdown(nx, tm);
-        assertTrue("not started: the caption talks about the start: " + nc,
-                nc.startsWith(Loc.s(R.string.tod_starts_in)));
+        assertTrue("not started: the caption says when it starts: " + nc,
+                nc.startsWith(Loc.s(R.string.tod_starts_at)));
     }
 
     @Test public void aShiftLongPastIsClosedAgain() {
