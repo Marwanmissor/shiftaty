@@ -83,8 +83,10 @@ class TodayScreen extends Screen {
         ch.setGravity(Gravity.CENTER);
         // the chip is the height of every other control in the language: a 14dp corner on a 30dp chip is half its
         // height and reads as the capsule the language rules out, which is exactly what the render showed
-        ch.setMinHeight(dp(Ctrl.on() ? Ctrl.pillHeight() : 0));
-        ch.setPadding(dp(6), dp(Ctrl.on() ? Ctrl.pillPadV() - 1 : 7), dp(6), dp(Ctrl.on() ? Ctrl.pillPadV() - 1 : 7));
+        // the state grid runs a little smaller than the language's own control height, and wraps its own text: a
+        // stated height clipped the word at a large font scale, and this is the one row that must never do that
+        ch.setMinHeight(dp(Ctrl.on() ? Math.round(Ctrl.pillHeight() * 0.82f) : 0));
+        ch.setPadding(dp(6), dp(Ctrl.on() ? 4 : 7), dp(6), dp(Ctrl.on() ? 4 : 7));
         ch.setBackground(Ctrl.on() ? Ctrl.pillBg(on, sel) : sel ? Glass.solidBox(14, on, 0, 0)
                 : Glass.solidBox(14, 0, UiKit.al(0x30, sk().muted), 1));
         ch.setContentDescription(t);
@@ -92,7 +94,7 @@ class TodayScreen extends Screen {
         a.pressFx(ch);
         // the height is stated, not left to the text: a 14dp corner on a 30dp chip is half the height and reads as
         // the capsule this language rules out, which is exactly what the render showed
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ctrl.on() ? dp(Ctrl.pillHeight()) : -2, 1);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
         lp.setMarginEnd(dp(6));
         row.addView(ch, lp);
     }
@@ -277,17 +279,32 @@ class TodayScreen extends Screen {
         chipBtn(r1, Loc.s(R.string.ask_ontime), stv == 0 && ans, sk().green, () -> a.qk.clearStatus(day, key, s[0], s[1]));
         chipBtn(r1, Loc.s(R.string.st_early), stv, ShiftStore.ST_EARLY, sk().green, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_EARLY));
         chipBtn(r1, Loc.s(R.string.st_late), stv, ShiftStore.ST_LATE, sk().amber, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_LATE));
+        squareGrid(r1);
         chips.addView(r1);
         LinearLayout r2 = new LinearLayout(a);
         chipBtn(r2, Loc.s(R.string.st_deduct), stv, ShiftStore.ST_DEDUCT, sk().muted, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_DEDUCT));
         chipBtn(r2, Loc.s(R.string.st_leave), stv, ShiftStore.ST_LEAVE, sk().muted, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_LEAVE));
         chipBtn(r2, Loc.s(R.string.st_absent), stv, ShiftStore.ST_ABSENT, sk().muted, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_ABSENT));
+        squareGrid(r2);
         chips.addView(r2);
         // the status chips are about 30dp tall, which is a small target for a thumb: each row answers a wider area
         // around the same chips, and the area is cut off at the row's own edges so the row above keeps its own
         Hit.fatFinger(a, r1, 48);
         Hit.fatFinger(a, r2, 48);
         return chips;
+    }
+
+    /**
+     * The grid's own edge: every chip carries the gap that separates it from the next one, so the last chip carried
+     * a gap on its outer edge too and the row stopped 6dp inside the card's margin. The row now ends where the text
+     * above it ends, and both rows are the same width because both are three equal shares of it.
+     */
+    void squareGrid(LinearLayout row) {
+        if (row.getChildCount() == 0) return;
+        View last = row.getChildAt(row.getChildCount() - 1);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) last.getLayoutParams();
+        lp.setMarginEnd(0);
+        last.setLayoutParams(lp);
     }
 
     /** The next shift in hand: the one running now, else the next to start, else the next inside the period. */
