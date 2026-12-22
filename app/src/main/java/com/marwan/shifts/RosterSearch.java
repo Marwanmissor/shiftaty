@@ -35,7 +35,7 @@ final class RosterSearch {
      */
     List<Hit> find(String query) {
         List<Hit> out = new ArrayList<>();
-        String q = query == null ? "" : query.trim().toLowerCase();
+        String q = digits(query == null ? "" : query.trim().toLowerCase());
         if (q.length() == 0) return out;
         for (int back = 0; back < 24 && out.size() < LIMIT; back++) {
             Calendar ps = PeriodCalc.start(a.today(), a.startDay(), -back);
@@ -63,7 +63,23 @@ final class RosterSearch {
             if (full.contains(q) || shortName.contains(q)) return true;
         }
         String note = a.note(key, s);
-        return note != null && note.toLowerCase().contains(q);
+        return note != null && digits(note.toLowerCase()).contains(q);
+    }
+
+    /**
+     * A query in the digits he actually types. The day is compared against "15", and he writes ١٥, so a search in
+     * Arabic-Indic digits found nothing at all. Both Arabic-Indic and the Persian forms fold onto ASCII.
+     */
+    static String digits(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= '\u0660' && c <= '\u0669') b.append((char) ('0' + (c - '\u0660')));
+            else if (c >= '\u06F0' && c <= '\u06F9') b.append((char) ('0' + (c - '\u06F0')));
+            else b.append(c);
+        }
+        return b.toString();
     }
 
     /** The line under a result: the day, then what is on it. */
