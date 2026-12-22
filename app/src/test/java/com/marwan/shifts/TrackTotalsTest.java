@@ -77,4 +77,18 @@ public class TrackTotalsTest {
         assertEquals("one place, however many records it holds", 1, a.hospitals().size());
         assertEquals("and its figure holds both records", 2.0, a.unitsAt(g, 0), 0.0001);
     }
+
+    /**
+     * The document's total prices a track once. It walks the places, and a place's figure already holds its track:
+     * walking every record priced the track on its own row and again inside its hospital.
+     */
+    @Test public void theDocumentPricesATrackOnce() {
+        MainActivity a = withTrack();
+        Extras ex = a.ex;
+        Extras.St s = ex.stats();
+        double document = 0;
+        // the document's own loop: one row per place
+        for (int h : a.hospitals()) document += ex.pay(ex.earnableAt(s, h), h);
+        assertEquals("the document's total is the estimate's total", ex.earn(s)[0], document, 0.001);
+    }
 }
