@@ -259,10 +259,17 @@ abstract class DataLayer extends UiKit {
         final int hidA, hidB, kindA, kindB;
         final int overlap;   // minutes the two shifts share; 0 when they do not
         final int gap;       // minutes between one ending and the other starting; 0 when they overlap
+        /** The hospital whose shift is kept because he marked it as the governmental assignment, or -1 for neither. */
+        final int winner;
         Clash(int hidA, int hidB, int kindA, int kindB, int overlap, int gap) {
-            this.hidA = hidA; this.hidB = hidB; this.kindA = kindA; this.kindB = kindB;
-            this.overlap = overlap; this.gap = gap;
+            this(hidA, hidB, kindA, kindB, overlap, gap, -1);
         }
+        Clash(int hidA, int hidB, int kindA, int kindB, int overlap, int gap, int winner) {
+            this.hidA = hidA; this.hidB = hidB; this.kindA = kindA; this.kindB = kindB;
+            this.overlap = overlap; this.gap = gap; this.winner = winner;
+        }
+        /** The hospital that gives way when the mark settled this pair, or -1 when the mark settled nothing. */
+        int loser() { return winner < 0 ? -1 : (winner == hidA ? hidB : hidA); }
         boolean overlaps() { return overlap > 0; }
     }
 
@@ -321,8 +328,9 @@ abstract class DataLayer extends UiKit {
                 int[] x = recs.get(i), y = recs.get(j);
                 // yesterday's own business: two shifts that overlapped yesterday are not today's warning
                 if (x[2] == -1 && y[2] == -1) continue;
-                // the governmental assignment wins the clash he marked it for: the pair is settled, not a warning
-                if (settledByPriority(x[1], y[1])) continue;
+                // the governmental assignment wins the clash he marked it for: the pair is still reported, and it
+                // carries which side is kept, so the warning can name the shift that gives way
+                final int win = settledByPriority(x[1], y[1]) ? clashWinner() : -1;
                 int shared = 0, nearest = Integer.MAX_VALUE;
                 for (long[] p : ShiftTimes.spans(x[0], x[2]))
                     for (long[] q : ShiftTimes.spans(y[0], y[2])) {
@@ -335,9 +343,9 @@ abstract class DataLayer extends UiKit {
                             if (g >= 0 && g < nearest) nearest = (int) g;
                         }
                     }
-                if (shared > 0) out.add(new Clash(x[1], y[1], x[0], y[0], shared, 0));
+                if (shared > 0) out.add(new Clash(x[1], y[1], x[0], y[0], shared, 0, win));
                 else if (x[1] != y[1] && nearest != Integer.MAX_VALUE && nearest < gapLimit)
-                    out.add(new Clash(x[1], y[1], x[0], y[0], 0, nearest));
+                    out.add(new Clash(x[1], y[1], x[0], y[0], 0, nearest, win));
             }
         return out;
     }

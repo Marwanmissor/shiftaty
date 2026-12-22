@@ -740,4 +740,5 @@
   <string name="gov_marked">"This hospital wins"</string>
   <string name="gov_unmarked">"This hospital does not win"</string>
   <string name="gov_note">"When two shifts overlap, this hospital's shift is the one kept. Nothing marked means no priority."</string>
+  <string name="clash_keeps">"— the shift at %1$s is the one kept."</string>
 </resources>
