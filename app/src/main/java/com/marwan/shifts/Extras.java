@@ -1187,8 +1187,11 @@ class Extras {
     /** One warning in words: who, and how much they overlap or how little is between them. */
     String clashLine(DataLayer.Clash c) {
         String a1 = a.hospName(c.hidA), b1 = a.hospName(c.hidB);
-        return c.overlaps() ? Loc.f(R.string.clash_overlap, a1, b1, clashSpan(c.overlap))
+        String line = c.overlaps() ? Loc.f(R.string.clash_overlap, a1, b1, clashSpan(c.overlap))
                 : Loc.f(R.string.clash_gap, a1, b1, clashSpan(c.gap));
+        // the mark settles which shift he keeps: say which one, so the warning is a decision and not a worry
+        if (c.winner >= 0) line = line + " " + Loc.f(R.string.clash_keeps, a.hospName(c.winner));
+        return line;
     }
 
     /** A place's figure from a per-record array: the hospital's own plus every track under it. */

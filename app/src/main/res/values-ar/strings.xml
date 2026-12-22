@@ -740,4 +740,5 @@
   <string name="gov_marked">"المستشفى ده واخد الأولوية"</string>
   <string name="gov_unmarked">"المستشفى ده مش واخد الأولوية"</string>
   <string name="gov_note">"لو اتعارض شيفتين في نفس الوقت، شيفت المستشفى ده هو اللي يتحفظ. مفيش علامة = مفيش أولوية."</string>
+  <string name="clash_keeps">"— بيفضل شيفت %1$s."</string>
 </resources>

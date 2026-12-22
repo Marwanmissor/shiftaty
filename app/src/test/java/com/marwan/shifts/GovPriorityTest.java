@@ -41,9 +41,32 @@ public class GovPriorityTest {
         String k = a.key(a.today());
         java.util.List<int[]> l = a.shiftsOn(k);
         a.putShift(k, l, 0, 0);
+        a.saveShifts(k, l);
         l = a.shiftsOn(k);
         a.putShift(k, l, 0, 1);
         a.saveShifts(k, l);
+    }
+
+    @Test public void theSameShiftAtTwoHospitalsIsAWarningThatNamesBoth() {
+        a.setGovHid(-1);
+        twoHospitalsSameDay();
+        List<DataLayer.Clash> c = a.clashesOn(a.key(a.today()));
+        assertEquals("one clash on the day", 1, c.size());
+        assertEquals("and it names both hospitals", -1, c.get(0).winner);
+        assertTrue("with no side kept", c.get(0).loser() == -1);
+    }
+
+    @Test public void theMarkedShiftIsKeptAndTheOtherIsNamed() {
+        twoHospitalsSameDay();
+        a.setGovHid(0);
+        List<DataLayer.Clash> c = a.clashesOn(a.key(a.today()));
+        assertEquals("the pair is still reported", 1, c.size());
+        assertEquals("the marked hospital is the one kept", 0, c.get(0).winner);
+        assertEquals("and the warning names the one that gives way", 1, c.get(0).loser());
+        a.setGovHid(1);
+        c = a.clashesOn(a.key(a.today()));
+        assertEquals("moving the mark moves the winner", 1, c.get(0).winner);
+        assertEquals("and the loser with it", 0, c.get(0).loser());
     }
 
     @Test public void nothingMarkedSettlesNothing() {
