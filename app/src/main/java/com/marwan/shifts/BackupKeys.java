@@ -11,7 +11,7 @@ final class BackupKeys {
     static char type(String k) {
         if (k == null) return 0;
         if (k.matches("[dr]_\\d{4}-\\d{2}-\\d{2}|n_(r_)?\\d{4}-\\d{2}-\\d{2}_\\d[0-9a-z]|h\\d{1,2}|he\\d{1,2}|hids|hfilt|swaps|recent|pattern|rate|rate_\\d{1,2}|lang|rn\\d+|tn\\d{1,2}|hrs\\d{1,2}")) return 's';
-        if (k.matches("hc\\d{1,2}|ht_\\d{1,2}_\\d{4}-\\d{2}-\\d{2}|htl_\\d{1,2}|htu_\\d{1,2}|target|tgtUnit|startday|reqDay|travelgap|lasthosp|theme|leaveTotal|rateMode|weekLimit|wlh_\\d{1,2}|st_\\d|sh_\\d|hr\\d{1,2}|roster|hk\\d{1,2}|hp\\d{1,2}")) return 'i';
+        if (k.matches("hc\\d{1,2}|ht_\\d{1,2}_\\d{4}-\\d{2}-\\d{2}|htl_\\d{1,2}|htu_\\d{1,2}|target|tgtUnit|startday|reqDay|travelgap|govhid|lasthosp|theme|leaveTotal|rateMode|weekLimit|wlh_\\d{1,2}|st_\\d|sh_\\d|hr\\d{1,2}|roster|hk\\d{1,2}|hp\\d{1,2}")) return 'i';
         // ht_hours is the marker that says the targets in this file are hours, not shifts: a restore needs it, or
         // it cannot tell a real 24-hour target from an old 24-shift one
         // the prayer preferences are settings like any other: without them a restore on a new phone turns the
@@ -51,6 +51,8 @@ final class BackupKeys {
         if (k.equals("leaveTotal")) return Math.max(0, Math.min(365, v));
         if (k.equals("rateMode")) return v == 1 ? 1 : 0;
         if (k.equals("lasthosp")) return Math.max(0, Math.min(ShiftStore.MAX_IDS - 1, v));
+        // the governmental assignment: -1 is a real value, "nothing is marked"
+        if (k.equals("govhid")) return v >= 0 && v < ShiftStore.MAX_IDS ? v : -1;
         if (k.startsWith("ht_") || k.startsWith("htl_")) return Math.max(0, Math.min(1000, v));
         return v;
     }
