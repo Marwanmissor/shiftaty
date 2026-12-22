@@ -107,4 +107,26 @@ public class ExportRosterSwitchTest {
         a.expPick.add(1);
         assertEquals("four ticked", 4, RosterPaint.of(a, a.expPick).cards.size());
     }
+
+    /**
+     * A roster this phone is not on still prints its shifts. The grid was read through the active roster, so a day
+     * held only by the other roster came out blank while its cards printed.
+     */
+    @Test public void aRosterThisPhoneIsNotOnStillPrintsItsDays() {
+        MainActivity a = twoRosters();
+        a.expRoster = 2;
+        a.resetPick();
+        RosterPaint.Model m = RosterPaint.of(a, a.expPick);
+        java.util.Calendar c = (java.util.Calendar) a.periodStart().clone();
+        c.add(java.util.Calendar.DAY_OF_MONTH, 3);
+        RosterPaint.Day day = null;
+        for (RosterPaint.Day d : m.days) if (d.inPeriod && d.dom == c.get(java.util.Calendar.DAY_OF_MONTH)) day = d;
+        assertTrue("the day is on the page", day != null);
+        // the day holds a shift of hospital 0, which is in both rosters, and one of hospital 2, which is only in
+        // this one: before the fix the second was dropped and the day printed one shift
+        assertEquals("both shifts of the day are painted", 2, day.shifts.size());
+        boolean other = false;
+        for (int[] s : day.shifts) if (s[1] == 2) other = true;
+        assertTrue("and the other roster's hospital is one of them", other);
+    }
 }

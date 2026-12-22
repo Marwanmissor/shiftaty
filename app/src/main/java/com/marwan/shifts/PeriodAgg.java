@@ -56,7 +56,14 @@ final class PeriodAgg {
         for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(st, ShiftStore.ST_BIT[q])) g.stc[q]++;
     }
 
-    static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) {
+    static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) { return of(a, ps, pe, td, false); }
+
+    /**
+     * As above, reading every record whatever roster it is on. The screen must not: it draws one roster, and a
+     * hospital of another one is not on it. The export sheet must, because it draws a roster the phone is not on,
+     * and a day read through the active roster left the other roster's shifts out of its cards as well as its grid.
+     */
+    static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td, boolean allHospitals) {
         PeriodAgg g = new PeriodAgg();
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         // noon: a DST night must not repeat or skip a day. The bound is the day, not the instant the period ends,
@@ -67,7 +74,7 @@ final class PeriodAgg {
             String k = MainActivity.key(c);
             int wk = Math.min(6, (di + lead) / 7);
             g.weeks = Math.max(g.weeks, wk + 1);
-            for (int[] s : a.shiftsOn(k)) {
+            for (int[] s : allHospitals ? a.allShiftsOn(k) : a.shiftsOn(k)) {
                 int st = s.length > 2 ? s[2] : 0;
                 // an off day is not a shift: it used to add one to cnt, so this card said 31 shifts while the
                 // stats card said 29 for the same month. Leave on an off day still counts as leave below.

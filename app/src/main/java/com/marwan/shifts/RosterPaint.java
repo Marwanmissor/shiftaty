@@ -85,12 +85,15 @@ final class RosterPaint {
             Day d = new Day();
             d.dom = c.get(Calendar.DAY_OF_MONTH);
             d.inPeriod = true;
-            d.shifts = new ArrayList<>(a.shiftsOn(k));
+            // the grid follows the ticks, not the roster on screen: reading the day through the active roster
+            // dropped every shift at a hospital that roster does not hold, so exporting another one painted blank
+            d.shifts = new ArrayList<>(only != null ? a.allShiftsOn(k) : a.shiftsOn(k));
             if (only != null) {
                 for (int i = d.shifts.size() - 1; i >= 0; i--) {
                     int[] x = d.shifts.get(i);
                     // an off day belongs to no hospital and stays: it is the day, not a hospital's shift
-                    if (!UiKit.off(x[0]) && !only.contains(Integer.valueOf(x[1]))) d.shifts.remove(i);
+                    if (!UiKit.off(x[0]) && !only.contains(Integer.valueOf(x[1]))
+                            && !only.contains(Integer.valueOf(a.parentOf(x[1])))) d.shifts.remove(i);
                 }
             }
             d.future = k.compareTo(todayKey) > 0;
@@ -100,7 +103,8 @@ final class RosterPaint {
         // whole weeks, at least five rows, so the grid never changes its height between months
         while (m.days.size() < 35 || m.days.size() % 7 != 0) m.days.add(new Day());
         for (int h = 0; h < DataLayer.MAX_IDS; h++) { m.hospName[h] = a.hospName(h); m.hospColor[h] = a.hospColor(h); m.hospShort[h] = a.hospNameShort(h); }
-        PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
+        // the cards follow the ticks like the grid does, so they are read the same way
+        PeriodAgg g = PeriodAgg.of(a, ps, pe, td, only != null);
         // the cards are the ticked hospitals, in hospital order: taking them from the roster on screen printed the
         // active roster's cards even when the export was for another roster
         java.util.List<Integer> cardHospitals = new java.util.ArrayList<>();

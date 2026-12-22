@@ -832,6 +832,15 @@ abstract class DataLayer extends UiKit {
         for (int[] x : c) r.add(x.clone());
         return r;
     }
+    /**
+     * One day's shifts whatever hospital they name. The screen reads a day through the roster it is on, which is
+     * right for the screen and wrong for an export: a file of another roster painted an empty grid because the
+     * hospitals in it are not in this one.
+     */
+    List<int[]> allShiftsOn(String k) {
+        String s = db().getDay(pre(), k);
+        return s.length() == 0 ? new ArrayList<>() : ShiftStore.parseAll(s);
+    }
     // undo support: snapshot raw values of days (both layers + notes), restore later
     java.util.LinkedHashMap<String, String> snapDays(java.util.Collection<String> days) {
         java.util.LinkedHashMap<String, String> m = new java.util.LinkedHashMap<>();
