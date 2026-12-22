@@ -70,8 +70,9 @@ public class LeadListTest {
         a.setLeadList(new int[]{720});
         assertTrue("the same lead is already there", DataLayer.hasLead(a.leadList(), 720));
         assertTrue("and a lead five minutes away is close to it", DataLayer.nearLead(a.leadList(), 725));
-        assertTrue("fifteen is still close", DataLayer.nearLead(a.leadList(), 735));
-        org.junit.Assert.assertFalse("sixteen is not", DataLayer.nearLead(a.leadList(), 736));
+        assertTrue("an hour is still close", DataLayer.nearLead(a.leadList(), 780));
+        assertTrue("and so is an hour the other way", DataLayer.nearLead(a.leadList(), 660));
+        org.junit.Assert.assertFalse("an hour and a minute is not", DataLayer.nearLead(a.leadList(), 781));
         org.junit.Assert.assertFalse("and the lead itself is not 'near', it is the same", DataLayer.nearLead(a.leadList(), 720));
         assertTrue("a close one is accepted", a.addLead(725));
         assertArrayEquals("and lands in its place, longest first", new int[]{725, 720}, a.leadList());
