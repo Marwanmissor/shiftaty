@@ -210,11 +210,22 @@ class Quick {
         try {
             for (int i = 0; i < keys.size(); i++) {
                 String k = keys.get(i);
-                for (int[] x : a.shiftsOn(k)) a.delNote(k, x);
                 int slot = slots.get(i);
-                List<int[]> l = new ArrayList<>();
-                if (kinds[slot] != PatternStore.SKIP) l.add(new int[]{kinds[slot], ShiftStore.off(kinds[slot]) ? 0 : hosps[slot], 0});
-                a.saveShifts(k, l, false);
+                if (kinds[slot] == PatternStore.SKIP) continue;
+                int kind = kinds[slot], hosp = ShiftStore.off(kind) ? 0 : hosps[slot];
+                List<int[]> dest = a.shiftsOn(k);
+                List<int[]> out = new ArrayList<>();
+                // the pattern writes its own hospital and nothing else. It used to write the whole day, so a day
+                // already holding another hospital's shift lost it, lost its note with it, and lost the attendance
+                // marked on the copied shift - from a button he presses to lay out a month. A rest day still clears
+                // the day, because a rest day is the day.
+                if (!ShiftStore.off(kind)) for (int[] x : dest) if (x[1] != hosp) out.add(x);
+                // a shift he has already answered at that hospital is a record, not a plan, and today is not locked
+                int[] had = Extras.copyFind(dest, kind, hosp);
+                if (had != null && Extras.copyRecorded(had)) out.add(had);
+                else out.add(new int[]{kind, hosp, 0});
+                for (int[] x : dest) if (!Extras.copyBrings(out, x)) a.delNote(k, x);
+                a.saveShifts(k, out, false);
             }
         } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
         a.syncOut(); a.render();
