@@ -113,7 +113,23 @@ final class PhotoViewer {
      * needs, and they read as a different app bolted under the photo.
      */
     private static TextView pill(MainActivity a, int textId, boolean primary, Runnable onClick) {
-        TextView v = a.pill(Loc.s(textId), primary ? a.skin().acc : a.skin().muted, primary);
+        TextView v;
+        if (primary) {
+            v = a.pill(Loc.s(textId), a.skin().acc, true);
+        } else {
+            // quiet on the dark: an outline and the label, no fill. Two filled white pills under a white page made
+            // them the brightest thing in the frame, which is the glare the dark surround was chosen to avoid
+            v = a.tv(Loc.s(textId), UiKit.T_BODY, 0xFFE9EDEF, true);
+            v.setGravity(Gravity.CENTER);
+            v.setPadding(a.dp(16), a.dp(10), a.dp(16), a.dp(10));
+            v.setMinimumHeight(a.dp(Ctrl.on() ? Ctrl.pillHeight() : 48));
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setColor(0x00000000);
+            g.setCornerRadius(a.dp(Ctrl.on() ? Ctrl.pillHeight() / 2 : 16));
+            g.setStroke(Math.max(1, a.dp(1)), 0xFF6C7478);
+            v.setBackground(g);
+            a.pressFx(v);
+        }
         v.setOnClickListener(x -> onClick.run());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
