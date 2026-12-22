@@ -190,6 +190,16 @@ class SettingsScreen {
         catch (Exception bad) { return fallback; }
     }
 
+    /**
+     * Every warning the picker shows - the cap, an alert he already has, one close to it - drawn by this one method,
+     * so the three of them cannot drift apart in the next change.
+     */
+    private TextView pickerWarn(String text) {
+        TextView t = a.tv(Loc.warn(text), UiKit.T_SMALL, sk().amberTxt, true);
+        t.setPadding(0, 0, 0, a.dp(8));
+        return t;
+    }
+
     /** The alerts in words, longest first: «١٢ ساعة، ٨ ساعات، ٦ ساعات». */
     static String leadsWord(int[] leads) {
         if (leads == null || leads.length == 0) return Loc.s(R.string.lead_off);
@@ -254,6 +264,8 @@ class SettingsScreen {
         box.setOrientation(LinearLayout.VERTICAL);
         final int[] LEADS = {30, 60, 120, 180, 360, 720, 1440};
         final boolean[] custom = {false};
+        // the last thing the picker had to say, in his words: the cap, an alert he already has, or one close to it
+        final String[] note = {null};
         final EditText hh = a.field(MainActivity.ar(12), true);
         final EditText mm = a.field(MainActivity.ar(0), true);
         final Runnable[] fill = new Runnable[1];
@@ -263,6 +275,22 @@ class SettingsScreen {
             if (hh.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) hh.getParent()).removeView(hh);
             if (mm.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) mm.getParent()).removeView(mm);
             final int[] leads = a.leadList();
+            final boolean full = DataLayer.atCap(leads);
+            // at the cap the reason comes first: the line is above the alerts, in the colour a warning is drawn in,
+            // and everything that could add is closed below it, so nothing looks like it works and does nothing
+            if (full) box.addView(pickerWarn(Loc.s(R.string.lead_cap)));
+            if (note[0] != null) box.addView(pickerWarn(note[0]));
+            // a pill he already has is closed, and the line says which one it is: a control that does nothing when
+            // he taps it carries its reason above it rather than leaving him to guess
+            if (!full) {
+                StringBuilder present = new StringBuilder();
+                for (int m : LEADS) {
+                    if (!DataLayer.hasLead(leads, m)) continue;
+                    if (present.length() > 0) present.append("، ");
+                    present.append(Loc.f(R.string.lead_exists, Reminder.leadWord(m)));
+                }
+                if (present.length() > 0) box.addView(pickerWarn(present.toString()));
+            }
             // what he has, longest first, each with its own remove
             for (final int m : leads) {
                 LinearLayout r = new LinearLayout(a);
@@ -302,7 +330,10 @@ class SettingsScreen {
                     // the one control he is touching right now.
                     TextView p = a.pill((have ? "\u2713 " : "") + Reminder.leadWord(m), sk().acc, false);
                     p.setTextSize(sp(UiKit.T_SMALL));
-                    p.setOnClickListener(x -> addLead(m, leads, save, fill[0]));
+                    // a closed control says so before he taps it: at the cap, or when this alert is already in his
+                    // list, no pill offers to add - and the line at the top says which alert is already there
+                    p.setAlpha(full || have ? 0.4f : 1f);
+                    if (!full && !have) p.setOnClickListener(x -> tryAdd(m, save, fill[0], note));
                     line.addView(p, a.weight());
                 }
                 grid.addView(line);
@@ -314,9 +345,10 @@ class SettingsScreen {
             LinearLayout two = new LinearLayout(a);
             LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
             tl.topMargin = a.dp(8);
-            TextView cst = a.pill(Loc.s(R.string.lead_custom), sk().acc, custom[0]);
+            TextView cst = a.pill(Loc.s(R.string.lead_custom), sk().acc, custom[0] && !full);
             cst.setTextSize(sp(UiKit.T_SMALL));
-            cst.setOnClickListener(v -> { custom[0] = true; fill[0].run(); hh.requestFocus(); });
+            cst.setAlpha(full ? 0.4f : 1f);
+            if (!full) cst.setOnClickListener(v -> { custom[0] = true; fill[0].run(); hh.requestFocus(); });
             TextView off = a.pill((leads.length == 0 ? "\u2713 " : "") + Loc.s(R.string.lead_off), sk().acc, false);
             off.setTextSize(sp(UiKit.T_SMALL));
             off.setOnClickListener(v -> { a.setLeadList(new int[0]); save.run(); fill[0].run(); a.render(); });
@@ -344,17 +376,15 @@ class SettingsScreen {
             // adding: at three the screen says so, and the button that would make a fourth is not offered. Under the
             // fields there is one action and one only that takes what he typed - «إضافة تنبيه آخر» - and «تمام» just
             // closes, so he is never looking at two buttons that could both take the number
-            if (leads.length >= DataLayer.MAX_LEADS) {
-                TextView cap = a.tv(Loc.s(R.string.lead_cap), UiKit.T_SMALL, sk().muted, false);
-                cap.setPadding(0, a.dp(8), 0, 0);
-                box.addView(cap);
+            if (full) {
+                // nothing to add and nothing to say twice: the line at the top already said why
             } else if (custom[0]) {
                 TextView add = a.pill(Loc.s(R.string.lead_add_another), sk().acc, false);
                 add.setTextSize(sp(UiKit.T_SMALL));
                 add.setOnClickListener(v -> {
                     int total = num(hh, 0) * 60 + num(mm, 0);
                     if (total <= 0) return;
-                    addLead(total, leads, save, fill[0]);
+                    tryAdd(total, save, fill[0], note);
                     hh.setText(MainActivity.ar(12)); mm.setText(MainActivity.ar(0));
                 });
                 LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2);
@@ -374,13 +404,27 @@ class SettingsScreen {
                 .show();
     }
 
-    /** Adds one alert to the list, and never a fifth: the cap is said on the screen instead. */
-    private void addLead(int minutes, int[] leads, Runnable save, final Runnable after) {
-        if (leads.length >= DataLayer.MAX_LEADS) return;
-        int[] nw = new int[leads.length + 1];
-        System.arraycopy(leads, 0, nw, 0, leads.length);
-        nw[leads.length] = minutes;
-        a.setLeadList(nw);
+    /**
+     * Adds one alert through the one operation that guards the cap, and says why when it does not.
+     *
+     * <p>An exact duplicate is closed, not accepted and ignored: it never reaches the list, and the picker says which
+     * alert is already there. One close to it - within DataLayer.LEAD_NEAR_MIN - is accepted, with the warning that he
+     * already has something near it, which is what he asked for with his twelve-hour and twelve-hour-five example.
+     */
+    private void tryAdd(int minutes, Runnable save, final Runnable after, String[] note) {
+        int[] have = a.leadList();
+        if (DataLayer.atCap(have)) {
+            note[0] = Loc.s(R.string.lead_cap);
+            if (after != null) after.run();
+            return;
+        }
+        if (DataLayer.hasLead(have, minutes)) {
+            note[0] = Loc.f(R.string.lead_exists, Reminder.leadWord(minutes));
+            if (after != null) after.run();
+            return;
+        }
+        note[0] = DataLayer.nearLead(have, minutes) ? Loc.s(R.string.lead_near) : null;
+        if (!a.addLead(minutes)) return;
         save.run();
         if (after != null) after.run();
         a.render();

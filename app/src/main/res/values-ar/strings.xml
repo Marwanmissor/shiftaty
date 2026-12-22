@@ -738,7 +738,9 @@
   <string name="lead_off">"مفيش تنبيه"</string>
   <string name="lead_custom">"مخصص"</string>
   <string name="lead_add_another">"إضافة تنبيه آخر"</string>
-  <string name="lead_cap">"تلات تنبيهات هو أقصى حاجة للشيفت الواحد"</string>
+  <string name="lead_cap">"مينفعش تضيف أكتر من تلات تنبيهات"</string>
+  <string name="lead_exists">"تنبيه %1$s موجود"</string>
+  <string name="lead_near">"خلي بالك، عندك تنبيه قريب من ده"</string>
   <string name="lead_remove">"حذف التنبيه ده"</string>
   <string name="lead_list_count">"%1$s تنبيه"</string>
   <string name="lead_hours_unit">"ساعة"</string>

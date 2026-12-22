@@ -45,7 +45,7 @@ public class LeadListTest {
         sp().edit().clear().commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.setLeadList(new int[]{60, 720, 480, 180});
-        assertArrayEquals("three at most, and the longest first", new int[]{720, 480, 180}, a.leadList());
+        assertArrayEquals("three at most, and the three kept are the longest", new int[]{720, 480, 180}, a.leadList());
         a.setLeadList(new int[]{360, 360, 60});
         assertArrayEquals("a repeated lead is one alert", new int[]{360, 60}, a.leadList());
     }
@@ -62,6 +62,31 @@ public class LeadListTest {
         assertEquals(Reminder.preCode(3, 1, 2, 0), Reminder.preCode(3, 1, 2, 0));
         assertNotEquals("the second alert of a shift is its own alarm", Reminder.preCode(3, 1, 2, 0), Reminder.preCode(3, 1, 2, 1));
         assertNotEquals("and it never shares a code with another shift", Reminder.preCode(3, 1, 2, 1), Reminder.preCode(3, 2, 1, 1));
+    }
+
+    @Test public void anExactDuplicateIsNotAnAlert() {
+        sp().edit().clear().commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.setLeadList(new int[]{720});
+        assertTrue("the same lead is already there", DataLayer.hasLead(a.leadList(), 720));
+        assertTrue("and a lead five minutes away is close to it", DataLayer.nearLead(a.leadList(), 725));
+        assertTrue("fifteen is still close", DataLayer.nearLead(a.leadList(), 735));
+        org.junit.Assert.assertFalse("sixteen is not", DataLayer.nearLead(a.leadList(), 736));
+        org.junit.Assert.assertFalse("and the lead itself is not 'near', it is the same", DataLayer.nearLead(a.leadList(), 720));
+        assertTrue("a close one is accepted", a.addLead(725));
+        assertArrayEquals("and lands in its place, longest first", new int[]{725, 720}, a.leadList());
+    }
+
+    @Test public void aFourthIsNeverConstructed() {
+        sp().edit().clear().commit();
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.setLeadList(new int[]{720, 480, 360});
+        assertEquals("the add refuses at the cap, and says so", false, a.addLead(180));
+        assertArrayEquals("nothing was added", new int[]{720, 480, 360}, a.leadList());
+        assertEquals("and nothing reached the stored value either", "720,480,360", sp().getString("leadList", ""));
+        // and a list handed in longer than the cap is cut as it is collected, never written and then trimmed
+        a.setLeadList(new int[]{720, 480, 360, 180});
+        assertEquals("720,480,360", sp().getString("leadList", ""));
     }
 
     @Test public void theListTravelsInABackup() {
