@@ -259,17 +259,16 @@ abstract class DataLayer extends UiKit {
         final int hidA, hidB, kindA, kindB;
         final int overlap;   // minutes the two shifts share; 0 when they do not
         final int gap;       // minutes between one ending and the other starting; 0 when they overlap
-        /** The hospital whose shift is kept because he marked it as the governmental assignment, or -1 for neither. */
-        final int winner;
+        /** The day each of the two shifts belongs to: a night that started yesterday is yesterday's, not today's. */
+        final String dayA, dayB;
         Clash(int hidA, int hidB, int kindA, int kindB, int overlap, int gap) {
-            this(hidA, hidB, kindA, kindB, overlap, gap, -1);
+            this(hidA, hidB, kindA, kindB, overlap, gap, null, null);
         }
-        Clash(int hidA, int hidB, int kindA, int kindB, int overlap, int gap, int winner) {
+        Clash(int hidA, int hidB, int kindA, int kindB, int overlap, int gap, String dayA, String dayB) {
             this.hidA = hidA; this.hidB = hidB; this.kindA = kindA; this.kindB = kindB;
-            this.overlap = overlap; this.gap = gap; this.winner = winner;
+            this.overlap = overlap; this.gap = gap;
+            this.dayA = dayA; this.dayB = dayB;
         }
-        /** The hospital that gives way when the mark settled this pair, or -1 when the mark settled nothing. */
-        int loser() { return winner < 0 ? -1 : (winner == hidA ? hidB : hidA); }
         boolean overlaps() { return overlap > 0; }
     }
 
@@ -277,18 +276,6 @@ abstract class DataLayer extends UiKit {
     int travelGap() {
         int v = sp.getInt("travelgap", 45);
         return v < 0 ? 0 : Math.min(v, 240);
-    }
-
-    /**
-     * Which of two clashing hospitals he keeps: the one marked تكليف wins over one marked تعاقد, because that is his
-     * governmental assignment and it is the field the hospital box already carries. Two of the same kind settle
-     * nothing - the pair is reported and neither side is kept on the strength of it.
-     */
-    int clashWinner(int hidA, int hidB) {
-        int ta = workType(hidA), tb = workType(hidB);
-        if (ta == 0 && tb != 0) return hidA;
-        if (tb == 0 && ta != 0) return hidB;
-        return -1;
     }
 
     /**
@@ -458,9 +445,6 @@ abstract class DataLayer extends UiKit {
                 int[] x = recs.get(i), y = recs.get(j);
                 // yesterday's own business: two shifts that overlapped yesterday are not today's warning
                 if (x[2] == -1 && y[2] == -1) continue;
-                // the تكليف hospital wins the clash: the pair is still reported, and it carries which side is kept,
-                // so the warning can name the shift that gives way
-                final int win = clashWinner(x[1], y[1]);
                 int shared = 0, nearest = Integer.MAX_VALUE;
                 for (long[] p : ShiftTimes.spans(x[0], x[2]))
                     for (long[] q : ShiftTimes.spans(y[0], y[2])) {
@@ -473,9 +457,10 @@ abstract class DataLayer extends UiKit {
                             if (g >= 0 && g < nearest) nearest = (int) g;
                         }
                     }
-                if (shared > 0) out.add(new Clash(x[1], y[1], x[0], y[0], shared, 0, win));
+                String dayX = x[2] == -1 ? dayShift(k, -1) : k, dayY = y[2] == -1 ? dayShift(k, -1) : k;
+                if (shared > 0) out.add(new Clash(x[1], y[1], x[0], y[0], shared, 0, dayX, dayY));
                 else if (x[1] != y[1] && nearest != Integer.MAX_VALUE && nearest < gapLimit)
-                    out.add(new Clash(x[1], y[1], x[0], y[0], 0, nearest, win));
+                    out.add(new Clash(x[1], y[1], x[0], y[0], 0, nearest, dayX, dayY));
             }
         return out;
     }

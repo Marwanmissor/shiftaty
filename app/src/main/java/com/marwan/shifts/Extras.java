@@ -1190,11 +1190,25 @@ class Extras {
     /** One warning in words: who, and how much they overlap or how little is between them. */
     String clashLine(DataLayer.Clash c) {
         String a1 = a.hospName(c.hidA), b1 = a.hospName(c.hidB);
-        String line = c.overlaps() ? Loc.f(R.string.clash_overlap, a1, b1, clashSpan(c.overlap))
-                : Loc.f(R.string.clash_gap, a1, b1, clashSpan(c.gap));
-        // the mark settles which shift he keeps: say which one, so the warning is a decision and not a worry
-        if (c.winner >= 0) line = line + " " + Loc.f(R.string.clash_keeps, a.hospName(c.winner));
-        return line;
+        if (!c.overlaps()) {
+            // what happened, in the order it happened, with the days named: a night on one date and a shift at the
+            // other hospital on another is a travel warning, not two shifts on one day. The old line said
+            // «بين صيدناوي والجوي ٤٥ دقيقة بس», which read as a same-day clash he did not have.
+            return Loc.f(R.string.clash_gap_days,
+                    Loc.s(R.string.s249) + UiKit.KIND_NAME[c.kindA], a1, dayWord(c.dayA),
+                    Loc.s(R.string.s249) + UiKit.KIND_NAME[c.kindB], b1, dayWord(c.dayB), clashSpan(c.gap));
+        }
+        // an overlap is the same day by definition, and it says so plainly
+        return Loc.f(R.string.clash_overlap, a1, b1, clashSpan(c.overlap));
+    }
+
+    /** «٢١ يناير» from a day key, for a sentence that names the day it means. */
+    String dayWord(String key) {
+        try {
+            String[] p = key.split("-");
+            int m = Integer.parseInt(p[1]);
+            return MainActivity.ar(Integer.parseInt(p[2])) + " " + MainActivity.MONTHS[m - 1];
+        } catch (Throwable t) { return ""; }
     }
 
     /** A place's figure from a per-record array: the hospital's own plus every track under it. */
