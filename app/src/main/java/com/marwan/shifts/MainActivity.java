@@ -237,6 +237,9 @@ public class MainActivity extends DialogLayer {
         java.io.File[] oldF = exd.listFiles();
         if (oldF != null) for (java.io.File f0 : oldF)
             if (f0.getName().endsWith(".tmp") || System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
+        // the update file is spent the moment the build it carries is running: the process that downloaded it is gone
+        // by then, so the clean-up is here, on the first launch of the new version, and not after the install
+        new java.io.File(exd, "shiftaty-update.apk").delete();
         listenForBack();
         render();
         // the lock, if he turned it on, goes over everything before he can see or touch anything
