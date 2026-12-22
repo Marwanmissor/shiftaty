@@ -25,8 +25,14 @@ import static org.junit.Assert.assertNotNull;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class GovBoxShotTest {
 
-    @Test public void renderTheHospitalBox() throws Exception {
+    @Test public void renderTheHospitalBox() throws Exception { render("تكليف", 0, "gov-box-assigned-ar"); }
+
+    /** The same box with the other work type selected, so the difference is visible before he sees it. */
+    @Test public void renderTheHospitalBoxContract() throws Exception { render("تعاقد", 1, "gov-box-contract-ar"); }
+
+    private void render(String label, int workType, String name) throws Exception {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, true);
+        a.sp.edit().putInt("hk0", workType).commit();
         a.settings = new SettingsScreen(a);
         AlertDialog d = a.settings.editHospital(0);
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
@@ -43,10 +49,10 @@ public class GovBoxShotTest {
         if (System.getenv("CI") == null) {
             org.junit.Assert.assertTrue("the frame is drawn, not blank: " + colours.size(), colours.size() > 20);
         }
-        File out = new File(DlgShotsTest.outDir(), "gov-box-ar.png");
+        File out = new File(DlgShotsTest.outDir(), name + ".png");
         FileOutputStream o = new FileOutputStream(out);
         b.compress(Bitmap.CompressFormat.PNG, 100, o);
         o.close();
-        System.out.println("SHOT gov-box-ar " + vw + "x" + vh);
+        System.out.println("SHOT " + name + " " + vw + "x" + vh);
     }
 }
