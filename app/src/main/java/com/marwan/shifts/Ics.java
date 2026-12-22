@@ -86,8 +86,17 @@ final class Ics {
 
         /** A timed event; start and end are minutes after midnight of `date` (end may pass 1440). */
         Builder timed(String date, int startMin, int endMin, String summary, String desc) {
+            return timed(date, startMin, endMin, summary, desc, null);
+        }
+
+        /**
+         * The same, with the event's own identity in its UID. The UID was built from the slot and from how many
+         * events the export had already put in that slot, so adding one shift renumbered the events after it: the
+         * calendar kept the old ones and added the new ones, and every later event was duplicated.
+         */
+        Builder timed(String date, int startMin, int endMin, String summary, String desc, String id) {
             fold(sb, "BEGIN:VEVENT");
-            fold(sb, uid(date + "-" + startMin));
+            fold(sb, uid(date + "-" + startMin + (id == null || id.length() == 0 ? "" : "-" + id)));
             fold(sb, "DTSTAMP:" + stampNow);
             fold(sb, "DTSTART:" + stamp(date, startMin));
             fold(sb, "DTEND:" + stamp(date, endMin));

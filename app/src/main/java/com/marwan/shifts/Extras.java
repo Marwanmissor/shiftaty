@@ -697,7 +697,10 @@ class Extras {
                     if (x[0] == 3 || ShiftStore.isAbsent(st)) continue;
                     String summary = MainActivity.KIND_NAME[x[0]] + " • " + a.hospName(x[1]);
                     String note = a.note(k, x);
-                    for (long[] sp : ShiftTimes.spans(x[0], 0)) b.timed(k, (int) sp[0], (int) sp[1], summary, note);
+                    // the event's own identity travels with it: the shift kind and the hospital, so a re-export
+                    // updates the calendar instead of renumbering every later event
+                    String id = x[0] + "-" + x[1];
+                    for (long[] sp : ShiftTimes.spans(x[0], 0)) b.timed(k, (int) sp[0], (int) sp[1], summary, note, id);
                 }
                 c.add(Calendar.DAY_OF_MONTH, 1);
             }
