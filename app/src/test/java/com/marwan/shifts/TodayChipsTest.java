@@ -89,8 +89,11 @@ public class TodayChipsTest {
     }
 
     @Test public void aShiftLongPastIsClosedAgain() {
+        // two days back, not one: yesterday's day shift ends at eight in the evening and its window stays open
+        // until two in the morning, so "long past" was only true from two o'clock onward and the test failed
+        // between midnight and then
         Calendar y = (Calendar) a.today().clone();
-        y.add(Calendar.DAY_OF_MONTH, -1);
-        assertFalse("a day shift yesterday is long past its window", t.open(paint(y, 0), y));
+        y.add(Calendar.DAY_OF_MONTH, -2);
+        assertFalse("a day shift two days ago is long past its window", t.open(paint(y, 0), y));
     }
 }
