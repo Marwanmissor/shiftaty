@@ -393,13 +393,17 @@ final class RosterDb extends SQLiteOpenHelper {
         LinkedHashMap<String, int[]> one = new LinkedHashMap<>();
         if (raw == null) return one;
         for (int[] s : ShiftStore.parseAll(raw)) {
-            String key = s[0] + "|" + s[1];
+            // one shift per hospital per day, the rule putShift writes by: a restored day that names a day shift and
+            // a night at the same hospital is two entries for one place on one date, which is 24 hours that cannot
+            // both be worked. The later entry keeps the hospital and carries the marks of both.
+            String key = ShiftStore.off(s[0]) ? s[0] + "|" + s[1] : String.valueOf(s[1]);
             int[] seen = one.get(key);
             int st = s.length > 2 ? s[2] : 0, nap = ShiftStore.napOf(s);
             int makeUp = ShiftStore.leaveDeducted(s) ? 1 : 0;
             int ans = ShiftStore.answerFlag(s) ? 1 : 0;   // the token only: an old row keeps its exact spelling
             if (seen == null) one.put(key, new int[]{s[0], s[1], st, nap, makeUp, ans});
             else {
+                if (!ShiftStore.off(s[0])) seen[0] = s[0];   // the later shift is the one he would have written
                 if ((st & ShiftStore.ST_ABSENT) != 0) seen[2] = (seen[2] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
                 else if ((seen[2] & ShiftStore.ST_ABSENT) == 0) seen[2] |= st;
                 seen[3] = nap;
