@@ -725,10 +725,28 @@ class SettingsScreen {
         return g;
     }
 
+    /**
+     * The editor's colour and unit, held here and written on Save. They used to be written the moment he tapped
+     * them, so backing out left a record half saved: colour and unit applied, name and target not. The name and the
+     * target already worked this way.
+     */
+    int editColour = 0, editUnit = -1;
+
+    /** Writes the two choices the editor was holding. Called by Save and by nothing else. */
+    void writeColourAndUnit(int hid) {
+        // a colour is an opaque ARGB value, so it is negative as an int: zero is the "nothing chosen" sentinel
+        if (editColour != 0) a.sp.edit().putInt("hc" + hid, editColour).apply();
+        if (editUnit > 0) a.setUnit(hid, editUnit);
+        a.hidsC = null;
+    }
+
     android.app.AlertDialog editHospital(final int hid) {
         sel = hid;                       // the card stays on the hospital that was just made or tapped
         LinearLayout box = a.dialogBox();
         final android.app.AlertDialog dlg = a.styled(box);
+        // what the editor starts from; the Save handler is the only place that writes them back
+        editColour = a.hospColorRaw(hid);
+        editUnit = a.unitOf(hid);
         box.addView(a.tv(Loc.s(R.string.sb_hosp_name), UiKit.T_TITLE, sk().txt, true));
         final EditText ar = a.field(a.sp.getString("h" + hid, ""), false);
         ar.setHint(Loc.s(R.string.sb_ar_hint));
@@ -764,10 +782,11 @@ class SettingsScreen {
             final int u = DataLayer.UNITS[i];
             // the number and the word are separate runs: with the «س» stuck to the digits the label was shaped as
             // one Arabic run and «١٢» came out «٢١». One accent for every selected state on the sheet
-            up[i] = a.pill(MainActivity.ar(u) + " " + Loc.s(R.string.target_unit_h), sk().acc, a.unitOf(hid) == u);
+            up[i] = a.pill(MainActivity.ar(u) + " " + Loc.s(R.string.target_unit_h), sk().acc, editUnit == u);
             up[i].setTextSize(sp(UiKit.T_SMALL));
             up[i].setOnClickListener(v -> {
-                a.setUnit(hid, u);
+                // held, not written: the editor is not saved yet, and Back must leave nothing behind
+                editUnit = u;
                 for (int q = 0; q < up.length; q++) a.setPillOn(up[q], sk().acc, DataLayer.UNITS[q] == u);
                 a.animNext = false;
             });
@@ -794,8 +813,8 @@ class SettingsScreen {
             }
             dot.setContentDescription(Loc.s(R.string.start_colour));
             dot.setOnClickListener(v -> {
-                a.sp.edit().putInt("hc" + hid, colour).apply();
-                a.hidsC = null;
+                // held, not written, like the unit above
+                editColour = colour;
                 for (int q = 0; q < dots.length; q++) {
                     if (Ctrl.on()) {
                         dots[q].setBackground(Ctrl.swatch(MainActivity.PALETTE[q],
@@ -950,6 +969,8 @@ class SettingsScreen {
             if (tn[0] != null) e.putString("tn" + hid, tn[0].getText().toString().trim());
             if (tn[1] != null && track >= 0) e.putString("tn" + track, tn[1].getText().toString().trim());
             e.apply();
+            // the two choices the editor was holding, written here and only here
+            writeColourAndUnit(hid);
             a.setTarget(hid, typedTarget);
             a.hidsC = null;
             dlg.dismiss();
