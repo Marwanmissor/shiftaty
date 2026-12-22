@@ -64,10 +64,13 @@ public class OvernightTest {
         // the night is carried onto today only while it is still running: nothing is invented on a day it never
         // reached. Which of the two this run sees depends on the hour the test is run at, so the hour decides the
         // expectation instead of the test assuming it is after eight in the morning.
-        Calendar now = Calendar.getInstance();
-        int nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
-        boolean stillRunning = nowMin < ShiftStore.END_MIN[1];
-        int[] carried = new TodayScreen(a).carriedOver(a.today());
+        // the end of the night is the app's own end for that shift on that day, not a minute count read off a table:
+        // END_MIN[1] is the length of the night, so comparing it with the minute of the day said the shift was still
+        // running until noon, and this test failed every morning between eight and twelve
+        TodayScreen ts = new TodayScreen(a);
+        long endMs = ts.endAt(y, new int[]{1, 0, 0, -1});
+        boolean stillRunning = System.currentTimeMillis() < endMs;
+        int[] carried = ts.carriedOver(a.today());
         if (stillRunning) assertTrue("a night still running is carried onto today", carried != null);
         else assertTrue("an ended night is not carried onto today", carried == null);
         assertTrue("today's own roster holds nothing of it", a.shiftsOn(kt).isEmpty());
