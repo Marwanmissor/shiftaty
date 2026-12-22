@@ -38,9 +38,26 @@ final class UpdateDialog {
         return tag.length() > 0 && !tag.equals(a.sp.getString(SKIP, ""));
     }
 
+    /** Set while the question is waiting for whatever else is on screen to finish asking. */
+    private static boolean queued;
+
     /** Shows the question when it applies. Nothing else that is already asking him is covered by it. */
-    static void maybeShow(final MainActivity a) {
-        if (!wanted(a) || Dlg.openCount() > 0) return;
+    static void maybeShow(final MainActivity a) { ask(a, 0); }
+
+    /**
+     * The question waits its turn instead of being dropped: a screen that opened with another dialog on it used to
+     * lose the question for that whole open, and he only heard about the release the next time he came back.
+     */
+    private static void ask(final MainActivity a, final int tries) {
+        if (!wanted(a)) { queued = false; return; }
+        if (Dlg.openCount() > 0) {
+            if (queued || tries >= 8) return;
+            queued = true;
+            try {
+                a.getWindow().getDecorView().postDelayed(() -> { queued = false; ask(a, tries + 1); }, 1200);
+            } catch (Throwable t) { queued = false; }
+            return;
+        }
         final String tag = a.sp.getString(Sync.A_TAG, "");
         final String version = Version.plain(tag);
         UiKit.Skin sk = a.skin();
