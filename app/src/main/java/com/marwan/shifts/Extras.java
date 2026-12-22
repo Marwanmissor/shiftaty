@@ -866,7 +866,9 @@ class Extras {
             float[] hw = money ? new float[]{0.34f, 0.22f, 0.22f, 0.22f} : new float[]{0.40f, 0.30f, 0.30f};
             D.row(hh, hw, 22, 0xFFF3F4F6, 0xFF374151, true);
             double totPlan = 0;
-            for (int h : a.hids()) {
+            // one row per place: hids() also holds the tracks, and earnableAt already folds a track into its
+            // hospital, so walking hids() priced every track twice
+            for (int h : a.hospitals()) {
                 // the document prices what the card prices: the hours marked absent are not earnable, and the PDF
                 // was paying for them while the screen did not, so a month with an absence printed two different
                 // money figures for the same month (DeepSeek's finding 1)
