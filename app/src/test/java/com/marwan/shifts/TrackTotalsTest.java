@@ -31,8 +31,14 @@ public class TrackTotalsTest {
         assertTrue("the fixture needs a track", t > 0);
         Calendar c = (Calendar) a.periodStart().clone();
         while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new ArrayList<int[]>()); c.add(Calendar.DAY_OF_MONTH, 1); }
-        day(a, "2026-12-10", new int[]{0, 0, 0, 0});
-        day(a, "2026-12-11", new int[]{0, t, 0, 0});
+        // the days are worked out from the period on the phone, never written into the test: a fixture pinned to
+        // December passed for a month and then failed on the day the period rolled into January
+        Calendar d0 = (Calendar) a.periodStart().clone();
+        String k0 = a.key(d0);
+        d0.add(Calendar.DAY_OF_MONTH, 1);
+        String k1 = a.key(d0);
+        day(a, k0, new int[]{0, 0, 0, 0});
+        day(a, k1, new int[]{0, t, 0, 0});
         return a;
     }
 
