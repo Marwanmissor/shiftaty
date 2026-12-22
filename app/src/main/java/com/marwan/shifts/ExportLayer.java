@@ -456,6 +456,11 @@ abstract class ExportLayer extends DataLayer {
     }
 
     // ---------- backup / restore ----------
+    /** A roster day, as opposed to a note or a setting: the days the restore floor counts. */
+    static boolean isDayKey(String k) {
+        return k != null && (k.startsWith("d_") || k.startsWith("r_")) && k.length() == 12;
+    }
+
     static char keyType(String k) { return BackupKeys.type(k); }
     static boolean allowedKey(String k) { return BackupKeys.allowed(k); }
 
@@ -869,6 +874,17 @@ abstract class ExportLayer extends DataLayer {
             // a file that carries nothing usable must never empty the phone: readBackup skips every entry it cannot
             // read, so an empty result here means the file was junk, not that he has no data
             if (prefs.isEmpty() && roster.isEmpty()) throw new java.io.IOException("no usable data in the file");
+            // a file that would drop almost everything he has is refused, and the message carries both counts. A
+            // backup holding one valid day restored over a full month, and the month became that one day: an empty
+            // file was refused and an almost empty one was not.
+            int phoneDays = 0, fileDays = 0;
+            for (java.util.Map.Entry<String, String> e : db().exportAll().entrySet())
+                if (isDayKey(e.getKey()) && e.getValue() != null && e.getValue().length() > 0) phoneDays++;
+            for (java.util.Map.Entry<String, String> e : roster.entrySet())
+                if (isDayKey(e.getKey()) && e.getValue() != null && e.getValue().length() > 0) fileDays++;
+            if (phoneDays >= 7 && fileDays * 2 < phoneDays)
+                throw new java.io.IOException(Loc.f(R.string.restore_too_little,
+                        DataLayer.unitNum(fileDays), DataLayer.unitNum(phoneDays)));
             // the snapshot is the safety net. If it cannot be taken there is nothing to put back, so the file is not
             // applied at all - a restore that runs unprotected is worse than one that refuses and says so.
             rosterBefore = db().exportAll();
