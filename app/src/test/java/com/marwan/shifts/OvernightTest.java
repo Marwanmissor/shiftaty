@@ -24,7 +24,9 @@ public class OvernightTest {
     private MainActivity a;
 
     @Before public void fresh() {
-        RosterDb.reset();
+        // the file as well as the connection: reset() keeps it, so a day another class wrote in the same JVM was still
+        // here and these cases counted two shifts where they wrote one
+        RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
         a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.sp.edit().clear().putString("hids", "0").putString("h0", "النور").putInt("htu_0", 12).commit();
         a.hidsC = null;
@@ -59,9 +61,15 @@ public class OvernightTest {
         List<int[]> l = a.shiftsOn(ky);
         a.putShift(ky, l, 1, 0);
         a.saveShifts(ky, l);
-        // once the night has ended it is no longer carried onto today: nothing is invented on a day it never reached
+        // the night is carried onto today only while it is still running: nothing is invented on a day it never
+        // reached. Which of the two this run sees depends on the hour the test is run at, so the hour decides the
+        // expectation instead of the test assuming it is after eight in the morning.
+        Calendar now = Calendar.getInstance();
+        int nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        boolean stillRunning = nowMin < ShiftStore.END_MIN[1];
         int[] carried = new TodayScreen(a).carriedOver(a.today());
-        assertTrue("an ended night is not carried onto today", carried == null);
+        if (stillRunning) assertTrue("a night still running is carried onto today", carried != null);
+        else assertTrue("an ended night is not carried onto today", carried == null);
         assertTrue("today's own roster holds nothing of it", a.shiftsOn(kt).isEmpty());
         assertEquals("and it is one shift, not two", 1.0,
                 Attendance.of(a, PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today()), 0).roster, 0.0001);
