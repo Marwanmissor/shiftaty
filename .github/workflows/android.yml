@@ -22,12 +22,15 @@ jobs:
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null || true
       - name: Build the debug APK
         run: gradle --no-daemon assembleDebug
+      # the task by its full name: the app ships two editions, so "testDebugUnitTest" names nothing and Gradle
+      # refuses it as ambiguous, which is how this step failed on the first run that reached it. The trial edition
+      # runs the same tests against the same sources, so the full one is the run worth keeping.
       - name: Unit tests
-        run: gradle --no-daemon testDebugUnitTest --continue
+        run: gradle --no-daemon testFullDebugUnitTest --continue
       - name: Keep the test report
         if: always()
         uses: actions/upload-artifact@v4
-        with: { name: test-report, path: app/build/test-results/testDebugUnitTest, retention-days: 7 }
+        with: { name: test-report, path: app/build/test-results/testFullDebugUnitTest, retention-days: 7 }
       # Off by default: an artifact on a public repository can be downloaded by any signed-in GitHub user.
       # The owner turns it on with a repository variable UPLOAD_APK = true (Settings > Variables > Actions).
       - name: Keep the APK
