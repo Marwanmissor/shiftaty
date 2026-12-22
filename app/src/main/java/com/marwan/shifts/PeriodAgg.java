@@ -58,12 +58,27 @@ final class PeriodAgg {
 
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) { return of(a, ps, pe, td, false); }
 
+    static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td, boolean allHospitals) {
+        return of(a, ps, pe, td, allHospitals, System.currentTimeMillis());
+    }
+
+    /** True once the clock has reached this kind's own start time on that day. */
+    static boolean begunBy(Calendar day, int kind, long now) {
+        Calendar s = (Calendar) day.clone();
+        int sm = ShiftStore.START_MIN[Math.max(0, Math.min(ShiftStore.START_MIN.length - 1, kind))];
+        s.set(Calendar.HOUR_OF_DAY, sm / 60);
+        s.set(Calendar.MINUTE, sm % 60);
+        s.set(Calendar.SECOND, 0);
+        s.set(Calendar.MILLISECOND, 0);
+        return s.getTimeInMillis() <= now;
+    }
+
     /**
      * As above, reading every record whatever roster it is on. The screen must not: it draws one roster, and a
      * hospital of another one is not on it. The export sheet must, because it draws a roster the phone is not on,
      * and a day read through the active roster left the other roster's shifts out of its cards as well as its grid.
      */
-    static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td, boolean allHospitals) {
+    static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td, boolean allHospitals, long now) {
         PeriodAgg g = new PeriodAgg();
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         // noon: a DST night must not repeat or skip a day. The bound is the day, not the instant the period ends,
@@ -81,6 +96,9 @@ final class PeriodAgg {
                 if (ShiftStore.off(s[0]) && !ShiftStore.isLeave(st)) continue;
                 int h = MainActivity.KIND_HOURS[s[0]];
                 boolean past = !c.after(todayNoon);
+                // attended means the shift has begun, not that its day has come: today's evening shift used to be
+                // counted as attended all morning (his rule, 22 Dec). Earlier days are begun by definition.
+                boolean begun = past && (c.before(todayNoon) || begunBy(c, s[0], now));
                 if (ShiftStore.isLeave(st)) {
                     int lh = a.leaveHours(s[0], s[1]);
                     double lu = DataLayer.unitsOf(lh, a.unitOf(s[1]));
@@ -104,8 +122,9 @@ final class PeriodAgg {
                     g.absentCnt++;
                 } else {
                     g.workedCnt++;
-                    if (past) { g.workedPast++; g.huPast[s[1]] += u; }
-                    if (past) { g.wkCntPast[wk]++; g.done += h; g.hd[s[1]] += h; }
+                    if (begun) { g.workedPast++; g.huPast[s[1]] += u; }
+                    if (past) g.wkCntPast[wk]++;
+                    if (begun) { g.done += h; g.hd[s[1]] += h; }
                 }
                 countStatus(g, a, st);
                 if (!a.reqMode && ShiftStore.any(st)) {
