@@ -970,7 +970,9 @@ class TodayScreen extends Screen {
         b.setPadding(dp(2), dp(6), dp(2), dp(6));
         b.addView(new Glyphs.Icon(a, glyph, sk().cyan), new LinearLayout.LayoutParams(dp(16), dp(16)));
         TextView label = f(word, F_MICRO, sk().cyan, true);
-        label.setSingleLine(true);
+        // setMaxLines rather than setSingleLine: a horizontally-scrolling label draws no text in the render harness,
+        // so the three words came out as empty space in every Today frame
+        label.setMaxLines(1);
         // the word gives up a point of size before it ever wraps: one line is the whole point of the row
         if (android.os.Build.VERSION.SDK_INT >= 26)
             label.setAutoSizeTextTypeUniformWithConfiguration(7, F_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
