@@ -44,7 +44,12 @@ public class MainActivity extends DialogLayer {
     long backAt = 0;
     Object backCb;
 
-    @Override protected void onPause() { super.onPause(); if (aurora != null) aurora.stop(); }
+    @Override protected void onPause() {
+        super.onPause();
+        if (aurora != null) aurora.stop();
+        // an unlock belongs to the visit it happened in: leaving ends it, so coming back asks again
+        if (lock != null) lock.onPause();
+    }
     @Override protected void onResume() {
         super.onResume();
         // every return to the app, not only a cold start: that is what a lock is for

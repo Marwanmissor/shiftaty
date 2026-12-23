@@ -12,6 +12,7 @@ import org.robolectric.annotation.Config;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -95,5 +96,39 @@ public class AppLockApiTest {
         assertNotNull("the gate stays up: no prompt, no unlock", gate(a));
         assertTrue("and the gate says why instead of waiting for a prompt that never comes",
                 saysItCannotAsk(gate(a)));
+    }
+
+    /**
+     * Android 9 and older unlock through the phone's own screen, which is a separate activity: the answer comes back
+     * to onActivityResult, and onResume then asked for the lock again and put the gate straight back up. Unlocking
+     * once must open the app, and the next real return to the app must ask again.
+     */
+    @Test public void unlockingOnceOnAndroid9OpensTheAppAndDoesNotAskAgain() {
+        MainActivity a = lockedApp();
+        TestLock lock = new TestLock(a, false);
+        a.lock = lock;
+        lock.show();
+        assertNotNull("the gate is up before he unlocks", gate(a));
+
+        // the phone's confirmation screen comes back OK, then the activity resumes, as it does on these versions
+        lock.onCredentialResult(android.app.Activity.RESULT_OK);
+        lock.show();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+        assertNull("one unlock opens the app: the resume after it must not ask again", gate(a));
+
+        // he leaves the app and comes back: that is a new visit, and it asks
+        lock.onPause();
+        lock.show();
+        assertNotNull("a real return to the app is locked again", gate(a));
+    }
+
+    @Test public void aCancelledConfirmationLeavesTheGateUp() {
+        MainActivity a = lockedApp();
+        TestLock lock = new TestLock(a, false);
+        a.lock = lock;
+        lock.show();
+        lock.onCredentialResult(android.app.Activity.RESULT_CANCELED);
+        lock.show();
+        assertNotNull("no unlock, no way past the gate", gate(a));
     }
 }

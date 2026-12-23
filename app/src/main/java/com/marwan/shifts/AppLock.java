@@ -42,6 +42,13 @@ class AppLock {
     private boolean asking;
     /** The line the gate shows when the phone would not open its prompt: a lock that cannot ask says so. */
     private TextView notice;
+    /**
+     * True for the one resume that follows the phone's own confirmation screen. Below Android 10 that screen is a
+     * separate activity, so unlocking comes back through onActivityResult and then onResume - and onResume asks for
+     * the lock again, which put the gate straight back up and asked a second time. The resume right after an unlock
+     * is the same visit, not a new one; a real return to the app is preceded by a pause, and onPause clears this.
+     */
+    private boolean justUnlocked;
 
     AppLock(MainActivity a) { this.a = a; }
 
@@ -69,6 +76,7 @@ class AppLock {
 
     /** Puts the lock over everything. Called from onCreate and from every return to the app. */
     void show() {
+        if (justUnlocked) { justUnlocked = false; runAfter(); return; }
         if (overlay != null || asking) return;
         if (!enabled(a.sp)) { runAfter(); return; }
         if (!canAuthenticate()) { turnOff(); runAfter(); return; }   // never lock him out of his own roster
@@ -181,6 +189,7 @@ class AppLock {
         b.build().authenticate(new CancellationSignal(), a.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
             @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                 asking = false;
+                justUnlocked = true;   // a phone that pauses for its own prompt must not be asked twice either
                 hide();
             }
             @Override public void onAuthenticationError(int code, CharSequence msg) {
@@ -204,7 +213,7 @@ class AppLock {
     /** The phone's answer on Android 8 and older. Only its own OK lifts the gate. */
     void onCredentialResult(int resultCode) {
         asking = false;
-        if (resultCode == android.app.Activity.RESULT_OK) hide();
+        if (resultCode == android.app.Activity.RESULT_OK) { justUnlocked = true; hide(); }
     }
 
     /**
@@ -219,6 +228,9 @@ class AppLock {
         after.clear();
         for (Runnable x : r) x.run();
     }
+
+    /** Leaving the app: whatever unlock just happened belongs to the visit that is ending. */
+    void onPause() { justUnlocked = false; }
 
     /** Lifts the gate. Nothing is written: the next return to the app asks again. */
     void hide() {
