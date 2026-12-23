@@ -48,14 +48,12 @@ class TodayScreen extends Screen {
     /** The first letter is not enough in English either: Saturday and Sunday, Tuesday and Thursday share one. */
     static final String[] DAY_LETTER_EN = {"Sa", "Su", "M", "Tu", "W", "Th", "F"};
 
-    /** The short code the roster uses for a kind: د and ن for day and night, the shift's own letter otherwise. */
-    static String kindCode(int k) {
-        String n = MainActivity.KIND_NAME[k];
-        if (Loc.en) return n;
-        if ("D".equals(n)) return "د";
-        if ("N".equals(n)) return "ن";
-        return n;
-    }
+    /**
+     * The short code the roster uses for a kind. D and N stay D and N in both languages: they are the shift's own
+     * symbols, the same letters the roster and the hospital's own sheet print, and translating them to د and ن made
+     * the same shift read as two different things on two screens (his decision, 23 Dec).
+     */
+    static String kindCode(int k) { return MainActivity.KIND_NAME[k]; }
 
     void pill(LinearLayout row, String cap, String v) {
         LinearLayout p = new LinearLayout(a);
