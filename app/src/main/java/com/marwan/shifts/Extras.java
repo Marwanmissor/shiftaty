@@ -575,22 +575,12 @@ class Extras {
         return false;
     }
     /**
-     * A hospital's hours with its tracks folded in. The estimate's total sums every record it prices, tracks included,
-     * so a line that printed only the hospital's own hours left the lines short of the total by whatever he filed
-     * under a second track.
+     * One record's hours: the hospital's own, or a track's own. A hospital and its second track count apart (his
+     * decision, 23 Dec), so nothing is folded in here; the surfaces print one row per record instead.
      */
-    double hoursAt(St s, int h) {
-        double v = s.hh[h];
-        for (int t : a.tracksOf(h)) v += s.hh[t];
-        return v;
-    }
-    /** A place's hours with the shifts marked absent taken out: what the estimate's lines may price. */
-    double earnableAt(St s, int h) {
-        double v = hoursAt(s, h);
-        v -= s.ha[h] + s.hl[h];
-        for (int t : a.tracksOf(h)) v -= s.ha[t] + s.hl[t];
-        return v;
-    }
+    double hoursAt(St s, int h) { return s.hh[h]; }
+    /** One record's hours with the shifts marked absent taken out: what the estimate's lines may price. */
+    double earnableAt(St s, int h) { return earnableRecord(s, h); }
     /**
      * One record's own hours with its absent shifts taken out. The total walks every record it prices, so it must not
      * fold the tracks in as well: a place's figure is earned by the place plus its tracks, not by each of them twice.
@@ -632,9 +622,9 @@ class Extras {
         box.addView(line(Loc.s(R.string.s157), 12, sk().muted, false, 4));
         final EditText[] he = new EditText[DataLayer.MAX_IDS];
         java.util.List<Integer> paid = new java.util.ArrayList<>(), gov = new java.util.ArrayList<>();
-        // the fields belong to the hospital, not to a track: a track is paid like its hospital, and listing it
-        // again would name one salary hospital twice
-        for (int h : a.hospitals()) {
+        // the price field belongs to the hospital, not to a track: a track is paid like its hospital, and listing it
+        // again would name one salary hospital twice. The estimate's line is per record, so a track gets its own
+        for (int h : a.records()) {
             // a hospital on a monthly salary gets no price field and no line in the estimate, and it is named
             // below rather than dropped without a word
             if (!a.paidPerShift(h)) { gov.add(h); continue; }
@@ -857,7 +847,7 @@ class Extras {
             // one row per hospital, its own kinds only: the report printed one row summed over every hospital and
             // named it with the four kinds it happened to have slots for, so A and B were counted as D
             boolean anyKinds = false;
-            for (int h : a.hospitals()) {
+            for (int h : a.records()) {
                 String kinds = kindsLine(s, h);
                 if (kinds.length() == 0) continue;
                 D.row(new String[]{a.hospName(h), kinds}, sw, 20, 0, 0xFF111827, false);
@@ -875,9 +865,8 @@ class Extras {
             float[] hw = money ? new float[]{0.34f, 0.22f, 0.22f, 0.22f} : new float[]{0.40f, 0.30f, 0.30f};
             D.row(hh, hw, 22, 0xFFF3F4F6, 0xFF374151, true);
             double totPlan = 0;
-            // one row per place: hids() also holds the tracks, and earnableAt already folds a track into its
-            // hospital, so walking hids() priced every track twice
-            for (int h : a.hospitals()) {
+            // one row per record: a hospital and its second track count apart, each priced on its own line
+            for (int h : a.records()) {
                 // the document prices what the card prices: the hours marked absent are not earnable, and the PDF
                 // was paying for them while the screen did not, so a month with an absence printed two different
                 // money figures for the same month (DeepSeek's finding 1)
@@ -1025,7 +1014,7 @@ class Extras {
         // The plan counts the roster it holds; the actual week prints the card's own attended line.
         PeriodAgg wg = PeriodAgg.of(a, ws, we, td);
         StringBuilder wk = new StringBuilder();
-        for (int h : a.hospitals()) {
+        for (int h : a.records()) {
             Attendance at = Attendance.of(a, wg, h);
             if (!at.hasRoster()) continue;
             if (wk.length() > 0) wk.append(" \u00B7 ");

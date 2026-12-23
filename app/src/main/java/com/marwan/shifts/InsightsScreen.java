@@ -102,7 +102,7 @@ class InsightsScreen extends Screen {
 
         LinearLayout tc = a.card(0);
         tc.addView(a.label(Loc.s(R.string.stat_targets)));
-        List<Integer> hsT = a.hospitals();
+        List<Integer> hsT = a.records();
         for (int q = 0; q < hsT.size(); q++) {
             final int i = hsT.get(q);
             LinearLayout row = new LinearLayout(a);
@@ -146,9 +146,8 @@ class InsightsScreen extends Screen {
         // the roster at each hospital in its own shift units, beside last period's: hours across hospitals were
         // the only figure that used to fit here, and hours are no longer shown (decision 1)
         StringBuilder mom = new StringBuilder();
-        // per place, not per record: unitsAt() already adds a hospital's tracks, so walking every record printed the
-        // hospital once and its track again with the same shifts counted twice
-        for (int h : a.hospitals()) {
+        // one line per record: a hospital and its second track count apart (his decision, 23 Dec)
+        for (int h : a.records()) {
             if (mom.length() > 0) mom.append('\n');
             double now = a.unitsAt(g, h), before = DataLayer.unitsOf(a.ex.hoursAt(pv, h), a.unitOf(h));
             mom.append(a.hospNameShort(h)).append(' ').append(a.unitNum(now));
@@ -217,8 +216,8 @@ class InsightsScreen extends Screen {
         // how many of each shift type he worked this period, one line per hospital: he counts per hospital and never
         // summed, and the single line that stood here added every hospital into four numbers that had no room for A
         // or B and counted them as D
-        // one line per hospital, not per record: a hospital with a second track was listed twice
-        for (int h : a.hospitals()) {
+        // one line per record: a hospital and its second track count apart (his decision, 23 Dec)
+        for (int h : a.records()) {
             String kinds = a.ex.kindsLine(s, h);
             if (kinds.length() == 0) continue;
             lc.addView(a.tv(a.hospName(h) + ": " + kinds, 12, sk().muted, false));
