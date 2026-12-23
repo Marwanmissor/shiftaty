@@ -46,9 +46,16 @@ public class LeadTest {
     }
 
     @Test public void aFreshInstallStartsAtTwelveHours() {
-        // his number, 23 Dec: an install that has answered neither old switch gets twelve hours, not the app's old
-        // guess of one
-        assertEquals("nothing set at all is a fresh install", 720, Reminder.a_leadMin(sp));
+        // his number, 23 Dec: a clean install gets twelve hours, not the app's old guess of one. The default is
+        // written where a fresh install is known - the no-hids branch of migrate - so a bare set of prefs is still
+        // the old-switch answer and only a real clean start is twelve.
+        assertEquals("a bare set of prefs is not an install", 60, Reminder.a_leadMin(sp));
+        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
+        a.sp.edit().clear().commit();
+        RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
+        MainActivity fresh = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+        assertEquals("a clean install arrives at twelve hours", 720, Reminder.a_leadMin(fresh.sp));
+        assertEquals("and both readers agree", 720, fresh.leadList()[0]);
     }
 
     @Test public void theLeadIsOnlyTheFireTimeNotTheAlarmsName() {

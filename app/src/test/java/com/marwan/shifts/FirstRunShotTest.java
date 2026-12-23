@@ -46,6 +46,9 @@ public class FirstRunShotTest {
                 .putString("lang", "ar").putInt("theme", MainActivity.THEME_LIGHT).putBoolean("themeIds", true)
                 .putBoolean(SetupScreen.K_RUNNING, true).putInt(SetupScreen.K_STEP, step)
                 .commit();
+        // the clean-install branch of the migration, which is what a phone that has just installed the app has run:
+        // without it the frame shows the upgrade answer (an hour) rather than the one he would really see
+        a.migrate();
         if (step > 1) {
             // step one makes this hospital; the later steps read it
             a.sp.edit().putString("hids", "0").putString("h0", "مستشفى النور")
