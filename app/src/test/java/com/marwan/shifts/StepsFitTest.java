@@ -52,7 +52,9 @@ public class StepsFitTest {
 
         ViewGroup column = (ViewGroup) find(v, "steps");
         assertTrue(lang + " " + scale + ": the steps column was not found", column != null);
-        assertEquals(lang + " " + scale + ": the page should hold three steps", 3, column.getChildCount());
+        // the flow's own count, not a number written here: the page lists the steps the first run really has
+        assertEquals(lang + " " + scale + ": the page lists every step the flow has", SetupScreen.STEPS,
+                column.getChildCount());
 
         int prevBottom = Integer.MIN_VALUE;
         int discLeft = -1;

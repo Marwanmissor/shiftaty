@@ -88,7 +88,7 @@ public class SetupRosterLinesTest {
      * two figures always add up to it.
      */
     @Test public void theMonthReadsInWorkDaysAndOffDays() throws Exception {
-        String[][] cases = {{"0", "٠ يوم"}, {"1", "يوم واحد"}, {"2", "يومين"}, {"8", "٨ أيام"}, {"10", "١٠ أيام"}};
+        String[][] cases = {{"1", "يوم واحد"}, {"2", "يومين"}, {"8", "٨ أيام"}, {"10", "١٠ أيام"}};
         for (String[] c : cases) {
             int n = Integer.parseInt(c[0]);
             MainActivity a = setup(n);
@@ -99,6 +99,16 @@ public class SetupRosterLinesTest {
             // the wording he asked to drop is gone from the screen, not only from one line
             for (String s : t) assertFalse("«متسجل من» is gone: " + s, s.contains("متسجل من"));
         }
+    }
+
+    /**
+     * An empty month draws no line at all: he does not want to be told the roster is empty, and «٠ يوم شغل» draws a dot
+     * where the count should be. The count arrives with the first day he paints.
+     */
+    @Test public void anEmptyMonthHasNoMonthLine() throws Exception {
+        MainActivity a = setup(0);
+        for (String s : screen(a))
+            assertFalse("no month line while the month is empty: " + s, s.startsWith("عندك الشهر ده"));
     }
 
     /** The English side of the same line, so a language change cannot leave the first run with a sentence about "set". */
@@ -156,7 +166,8 @@ public class SetupRosterLinesTest {
     @Test public void tappingADayMovesTheLine() throws Exception {
         MainActivity a = setup(0);
         int total = periodDays(a);
-        assertTrue("nothing painted yet", screen(a).contains("عندك الشهر ده ٠ يوم شغل و " + Loc.num(total) + " Off"));
+        for (String s : screen(a))
+            assertFalse("nothing painted yet, so no count", s.startsWith("عندك الشهر ده"));
         Calendar first = (Calendar) a.periodStart().clone();
         String k = a.key(first);
         List<int[]> l = a.shiftsOn(k);
