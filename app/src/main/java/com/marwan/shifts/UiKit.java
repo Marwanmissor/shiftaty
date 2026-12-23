@@ -665,6 +665,17 @@ abstract class UiKit extends Activity {
      * The static fields above are its first reader; they exist so a screen that has not been moved over yet still
      * draws the same colours, not a second copy of them.
      */
+    // ---------- the neutrals a control keeps in every theme ----------
+    /**
+     * The greys of a control that is off, and the white a thumb carries. They are the same in all twenty themes by
+     * design - an off switch is not the theme's accent, and a thumb is a thumb - so they are named here once instead
+     * of being written as hexes in the control code, where a second copy could drift from this one.
+     */
+    static final int OFF_FILL_LIGHT = 0xFFE4E8EE, OFF_FILL_DARK = 0xFF1B2534;
+    static final int TRACK_GREY_LIGHT = 0xFFC7CEDA, TRACK_GREY_DARK = 0xFF2B3748;
+    static final int THUMB = 0xFFFFFFFF;
+    static final int PANEL_LIGHT = 0xFFFFFFFF, PANEL_DARK = 0xFF141518, PANEL_DEEP_DARK = 0xFF101114;
+
     static final class Skin {
         final int theme, bg, card, cyan, mag, aur3, txt, muted, line, frost, deep, hdr, green, amber;
         final int amberTxt, greenTxt, accTxt, acc, accSoft, accInk, onAcc, s2, ink2;
