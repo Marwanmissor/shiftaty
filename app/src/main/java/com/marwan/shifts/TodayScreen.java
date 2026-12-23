@@ -159,9 +159,9 @@ class TodayScreen extends Screen {
             if (rings && at.hasRoster()) {
                 Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%",
                         hs.size() == 1 ? ringHint : "");
-                // the arc is the app's, not the hospital's, so it takes the app's accent in the squircle language;
-                // the hardcoded blue was a third hue beside a teal sheet
-                ring.arcColor = Ctrl.LANG == Ctrl.SQUIRCLE ? sk().acc : 0xFF3B6FD4;
+                // the arc is the app's, not the hospital's, so it takes the app's accent in every language: the
+                // hardcoded blue was a third hue beside a teal sheet
+                ring.arcColor = sk().acc;
                 // a roster of two or more gets a ring that leaves the summary its own height: 72dp per hospital
                 // pushed the last line of the day under the floating bar in both languages
                 int d = hs.size() == 1 ? ringDp : 52;

@@ -245,14 +245,16 @@ public class ShiftWidget extends AppWidgetProvider {
             rv.setTextViewText(ROWS[0][4], Loc.s(R.string.widget_locked));
             return rv;
         }
+        int themeId = UiKit.resolve(ctx, Selection.of(ctx).id(ctx));
+        int[] pal = UiKit.palette(ctx, themeId);
         if (d.dbError) {
             for (int[] ids : ROWS) { rv.setViewVisibility(ids[1], View.GONE); rv.setTextViewText(ids[4], ""); rv.setTextViewText(ids[0], ""); }
             rv.setTextViewText(ROWS[0][4], Loc.s(R.string.s257));
-            rv.setTextColor(ROWS[0][4], 0xFFFF5470);
+            // the warning colour is the app's, made legible on this widget's own card: a fixed red on a dark card
+            // was a hue nothing else in the app has
+            rv.setTextColor(ROWS[0][4], UiKit.readable(Extras.RED, pal[1], pal[5], 4.5));
             return rv;
         }
-        int themeId = UiKit.resolve(ctx, Selection.of(ctx).id(ctx));
-        int[] pal = UiKit.palette(ctx, themeId);
         int bg = pal[0], card = pal[1], accent = pal[2], txt = pal[5], muted = pal[6];
         // the widget resolves its own skin from this context and this phone's stored theme. It used to read the
         // skin the activity had applied, which is null in a fresh process: the widget was the one screen that could
