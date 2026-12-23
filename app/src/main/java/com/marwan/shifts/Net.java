@@ -65,26 +65,70 @@ final class Net {
     /** How much of the file is down so far: the counter on the update question reads this. */
     interface Progress { void on(long done, long len); }
 
-    static long download(String url, File out, Progress cb) {
+    /** The most a download may be: the APK is under a megabyte, and nothing here has any business being bigger. */
+    static final long MAX_BYTES = 60L * 1024 * 1024;
+    /** How many redirects one download may follow before it is treated as a failure. */
+    static final int MAX_HOPS = 5;
+
+    /** Says whether an address may be downloaded from. Every hop of a redirect is asked, not only the first. */
+    interface Allowed { boolean ok(String url); }
+
+    static long download(String url, File out, Progress cb) { return download(url, out, cb, null); }
+
+    /** The address a Location header points at, resolved against the hop it came from, or null when it names none. */
+    static String resolve(String current, String location) {
+        if (location == null || location.length() == 0) return null;
+        try { return new URL(new URL(current), location).toString(); } catch (Throwable t) { return null; }
+    }
+
+    /** True when this hop may be followed: every redirect passes the same rule the first address did. */
+    static boolean hopAllowed(Allowed allowed, String url) {
+        if (url == null) return false;
+        return allowed == null || allowed.ok(url);
+    }
+
+    static long download(String url, File out, Progress cb, Allowed allowed) {
         HttpURLConnection c = null;
         FileOutputStream o = null;
         try {
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(TIMEOUT_MS);
-            c.setReadTimeout(TIMEOUT_MS);
-            c.setInstanceFollowRedirects(true);
-            c.setRequestProperty("User-Agent", "Shiftaty/" + BuildConfig.VERSION_NAME);
-            int code = c.getResponseCode();
+            // the redirects are followed by hand: setInstanceFollowRedirects(true) follows a Location wherever it
+            // points, so a github.com address could end up downloading and installing from a host nobody allowed
+            String at = url;
+            int code = 0;
+            for (int hop = 0; hop <= MAX_HOPS; hop++) {
+                c = (HttpURLConnection) new URL(at).openConnection();
+                c.setConnectTimeout(TIMEOUT_MS);
+                c.setReadTimeout(TIMEOUT_MS);
+                c.setInstanceFollowRedirects(false);
+                c.setRequestProperty("User-Agent", "Shiftaty/" + BuildConfig.VERSION_NAME);
+                code = c.getResponseCode();
+                if (code >= 300 && code <= 399) {
+                    String to = c.getHeaderField("Location");
+                    try { c.disconnect(); } catch (Throwable ignored) {}
+                    c = null;
+                    at = resolve(at, to);
+                    if (at == null || !hopAllowed(allowed, at)) return -1;
+                    continue;
+                }
+                break;
+            }
             if (code < 200 || code > 299) return -1;
             InputStream in = c.getInputStream();
             o = new FileOutputStream(out);
             byte[] buf = new byte[8192];
             long len = c.getContentLength();
+            // an announced length over the cap is refused before a byte is written, and a body that grows past it
+            // stops there: nothing here is allowed to fill his phone
+            if (len > MAX_BYTES) { try { out.delete(); } catch (Throwable ignored) {} return -1; }
             long done = 0;
             int n;
             while ((n = in.read(buf)) > 0) {
-                o.write(buf, 0, n);
                 done += n;
+                if (done > MAX_BYTES) {
+                    try { out.delete(); } catch (Throwable ignored) {}
+                    return -1;
+                }
+                o.write(buf, 0, n);
                 if (cb != null) try { cb.on(done, len); } catch (Throwable ignored) {}
             }
             o.flush();

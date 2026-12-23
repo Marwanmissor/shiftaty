@@ -226,7 +226,7 @@ final class Sync {
             UPD_PCT = len > 0 ? (int) Math.min(100, done * 100 / len) : -1;
             Runnable r = UPD_TICK;
             if (r != null) try { r.run(); } catch (Throwable ignored) {}
-        });
+        }, Sync::updateUrlAllowed);
         UPD_PCT = n > 0 ? 100 : -1;
         if (n <= 0 || !out.isFile() || out.length() == 0) { try { out.delete(); } catch (Throwable ignored) {} return false; }
         // the file must be this app, signed the same, and newer than what is running: never install something else
