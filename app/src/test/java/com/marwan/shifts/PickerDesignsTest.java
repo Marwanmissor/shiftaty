@@ -68,12 +68,15 @@ public class PickerDesignsTest {
         dg.setColor(c[2]);
         dot.setBackground(dg);
         row.addView(dot, new LinearLayout.LayoutParams(a.dp(9), a.dp(9)));
-        TextView t = label(a, Reminder.leadWord(720), 11, UiKit.readable(c[3], c[1], c[3], 4.5), true);
-        t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, -2);
+        View bar = new View(a);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(c[4]);
+        bg.setCornerRadius(a.dp(3));
+        bar.setBackground(bg);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, a.dp(6), 3);
         tl.setMarginStart(a.dp(7));
-        row.addView(t, tl);
+        row.addView(bar, tl);
+        row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 2));
         // the row has to fill the card, or the weighted text inside it is measured to nothing and draws invisible
         card.addView(row, new LinearLayout.LayoutParams(-1, -2));
         TextView sub = label(a, UiKit.KIND_NAME[0] + " · " + UiKit.KIND_NAME[1], 9, UiKit.readable(c[4], c[1], c[3], 4.5), false);
@@ -222,8 +225,9 @@ public class PickerDesignsTest {
         root.setPadding(a.dp(14), a.dp(10), a.dp(14), a.dp(14));
         root.setBackgroundColor(UiKit.skin().bg);
         root.addView(switchRow(a));
-        root.addView(row(a, -1, night));
-        for (int i = 0; i < UiKit.FAMILIES.length; i++) root.addView(row(a, i, night));
+        root.addView(row(a, -1, night), new LinearLayout.LayoutParams(-1, -2));
+        for (int i = 0; i < UiKit.FAMILIES.length; i++)
+            root.addView(row(a, i, night), new LinearLayout.LayoutParams(-1, -2));
         return root;
     }
 
@@ -239,7 +243,9 @@ public class PickerDesignsTest {
         TextView t = label(a, name, UiKit.T_SMALL, on ? UiKit.skin().accInk : UiKit.skin().txt, on);
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        // the name takes its own width and a spacer takes the rest: a weighted label was measured to nothing here
+        r.addView(t, new LinearLayout.LayoutParams(-2, -2));
+        r.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1));
         if (!follow) {
             int[] c = colours(fam, night);
             LinearLayout band = new LinearLayout(a);
@@ -256,12 +262,14 @@ public class PickerDesignsTest {
             dg.setColor(c[2]);
             dot.setBackground(dg);
             inner.addView(dot, new LinearLayout.LayoutParams(a.dp(8), a.dp(8)));
-            TextView sample = label(a, Reminder.leadWord(720), 9, c[3], true);
-            sample.setSingleLine(true);
-            sample.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
+            View bar = new View(a);
+            GradientDrawable bgd = new GradientDrawable();
+            bgd.setColor(c[4]);
+            bgd.setCornerRadius(a.dp(2));
+            bar.setBackground(bgd);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, a.dp(5), 1);
             sl.setMarginStart(a.dp(5));
-            inner.addView(sample, sl);
+            inner.addView(bar, sl);
             band.addView(inner, new LinearLayout.LayoutParams(0, -2, 1));
             TextView chip = label(a, UiKit.KIND_NAME[0], 8, c[1], true);
             chip.setPadding(a.dp(6), a.dp(2), a.dp(6), a.dp(2));
