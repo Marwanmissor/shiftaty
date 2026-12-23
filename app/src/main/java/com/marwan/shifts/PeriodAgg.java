@@ -62,6 +62,17 @@ final class PeriodAgg {
         return of(a, ps, pe, td, allHospitals, System.currentTimeMillis());
     }
 
+    /**
+     * True once this day's shift of that kind has begun: an earlier day is begun by definition, today only once the
+     * clock has reached the shift's own start. One rule, used by the rings, the weekly bars and the streak, so a
+     * shift still ahead of him today is not counted anywhere as work he has done.
+     */
+    static boolean dayBegun(Calendar day, int kind, Calendar todayNoon, long now) {
+        if (day.after(todayNoon)) return false;
+        if (day.before(todayNoon)) return true;
+        return begunBy(day, kind, now);
+    }
+
     /** True once the clock has reached this kind's own start time on that day. */
     static boolean begunBy(Calendar day, int kind, long now) {
         Calendar s = (Calendar) day.clone();
@@ -98,7 +109,7 @@ final class PeriodAgg {
                 boolean past = !c.after(todayNoon);
                 // attended means the shift has begun, not that its day has come: today's evening shift used to be
                 // counted as attended all morning (his rule, 22 Dec). Earlier days are begun by definition.
-                boolean begun = past && (c.before(todayNoon) || begunBy(c, s[0], now));
+                boolean begun = dayBegun(c, s[0], todayNoon, now);
                 if (ShiftStore.isLeave(st)) {
                     int lh = a.leaveHours(s[0], s[1]);
                     double lu = DataLayer.unitsOf(lh, a.unitOf(s[1]));
@@ -123,7 +134,8 @@ final class PeriodAgg {
                 } else {
                     g.workedCnt++;
                     if (begun) { g.workedPast++; g.huPast[s[1]] += u; }
-                    if (past) g.wkCntPast[wk]++;
+                    // the weekly bars count work he has done: today's shift joins them when it begins, not at midnight
+                    if (begun) g.wkCntPast[wk]++;
                     if (begun) { g.done += h; g.hd[s[1]] += h; }
                 }
                 countStatus(g, a, st);

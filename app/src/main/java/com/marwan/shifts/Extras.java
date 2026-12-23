@@ -209,9 +209,12 @@ class Extras {
             String k = MainActivity.key(c);
             List<int[]> l = a.shiftsOnL("d_", k);
             boolean work = false;
+            // a shift still ahead today is not work he has done: the streak below counts days begun, not days rostered
+            boolean begunDay = false;
             if (l.isEmpty()) st.off++;
             for (int[] x : l) {
                 int kd = x[0];
+                if (PeriodAgg.dayBegun(c, kd, todayNoon, System.currentTimeMillis())) begunDay = true;
                 int stt = x.length > 2 ? x[2] : 0;
                 boolean leave = ShiftStore.isLeave(stt);   // leave is a mark on an off day now, not a type
                 if (kd == 3 && !leave) { st.off++; continue; }
@@ -263,7 +266,7 @@ class Extras {
             }
             // a day still ahead is not a day he worked: counting it put days he has not reached into the weekend
             // tally and into the streak, which is the one figure on that card he checks against the calendar
-            if (work && !c.after(todayNoon)) {
+            if (work && begunDay) {
                 st.workDays++;
                 int dw = c.get(Calendar.DAY_OF_WEEK);
                 if (dw == Calendar.FRIDAY) st.fri++;
