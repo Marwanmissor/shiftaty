@@ -1,7 +1,7 @@
 package com.marwan.shifts;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -32,6 +32,15 @@ public class StatsCacheBegunTest {
         return a;
     }
 
+    /** The mask field of a stats key: the key is delta:offset:startDay:dataVer:date:mask. */
+    static int maskIn(String key) { return Integer.parseInt(key.substring(key.lastIndexOf(':') + 1)); }
+
+    /** The clock this case runs at: an hour of today, so the rule is checked on both sides of a start, not at
+     *  whatever hour the suite happens to reach it. */
+    static long at(MainActivity a, int hour) { return InsightsCardTest.at(a, hour); }
+
+    @org.junit.After public void realClock() { PeriodAgg.NOW = 0; }
+
     @Test public void theMaskNamesTheShiftsThatHaveBegun() {
         MainActivity a = app();
         String k = a.key(a.today());
@@ -40,9 +49,10 @@ public class StatsCacheBegunTest {
         a.db().putRaw("d_" + k, ShiftStore.encode(l));
         a.render();
         int night = 1 << 1;
-        int now = Extras.begunMask(a);
-        boolean started = PeriodAgg.begunBy(a.today(), 1, System.currentTimeMillis());
-        assertEquals("the mask follows the clock, not the day", started ? night : 0, now & night);
+        PeriodAgg.NOW = at(a, 12);
+        assertEquals("before its start the night is not in the mask", 0, Extras.begunMask(a) & night);
+        PeriodAgg.NOW = at(a, 21);
+        assertEquals("after its start it is", night, Extras.begunMask(a) & night);
     }
 
     @Test public void theKeyChangesWhenAShiftBegins() {
@@ -53,18 +63,18 @@ public class StatsCacheBegunTest {
         l.add(new int[]{0, 0});
         a.db().putRaw("d_" + k, ShiftStore.encode(l));
         a.render();
+        PeriodAgg.NOW = at(a, 12);
         String before = Extras.stKey(a, 0);
         l.add(new int[]{1, 0});
         a.db().putRaw("d_" + k, ShiftStore.encode(l));
         a.render();
         String after = Extras.stKey(a, 0);
-        // before 20:00 the night shift is not begun and the mask is unchanged; after it, the key moves. Either way
-        // the key must name the started state rather than only the day.
-        assertEquals("the key carries the started mask", after.endsWith(":" + Extras.begunMask(a)), true);
-        if (!PeriodAgg.begunBy(a.today(), 1, System.currentTimeMillis())) {
-            assertEquals("a shift that has not begun does not change the key", before, after);
-        } else {
-            assertNotEquals("a shift that has begun does", before, after);
-        }
+        // the whole key cannot be compared: writing the shift bumps the data version, so the two keys differ
+        // whatever the mask does. What the case is about is the mask field, and that is what is read here.
+        assertEquals("the key carries the started mask", Extras.begunMask(a), maskIn(after));
+        assertEquals("a shift that has not begun does not change the mask", maskIn(before), maskIn(after));
+        assertTrue("and the night is not in it yet", (maskIn(before) & (1 << 1)) == 0);
+        PeriodAgg.NOW = at(a, 21);
+        assertEquals("a shift that has begun does change it", 1 << 1, maskIn(Extras.stKey(a, 0)) & (1 << 1));
     }
 }
