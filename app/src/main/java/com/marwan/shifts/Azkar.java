@@ -91,23 +91,27 @@ final class Azkar {
     /** The number stated in one piece of the book's own text, or 0. */
     static int repeatsIn(String s) {
         if (s == null || s.length() == 0) return 0;
-        // the forms the book uses, longest first so «عشر مرات» is not read as «عشراً»
+        // the book prints its counts with the harakat, so «ثلاثَ مرَّاتٍ» is read as «ثلاث مرات»: the marks are
+        // taken off before the words are looked for, and the words themselves stay exactly as the book wrote them
+        String plain = s.replaceAll("[\\u064B-\\u0652\\u0670\\u0640\\u06D6-\\u06ED]", "");
+        // the forms the book uses, longest first so «عشر مرات» is not read as «عشرا»
         String[][] words = {
-                {"مائة مرة", "100"}, {"مئة مرة", "100"}, {"مائة مرّة", "100"}, {"مئة مرّة", "100"},
-                {"أربعين مرة", "40"}, {"أربعين مرّة", "40"}, {"ثلاثين مرة", "30"}, {"ثلاثين مرّة", "30"},
-                {"عشرين مرة", "20"}, {"عشرين مرّة", "20"}, {"خمس عشرة مرة", "15"}, {"خمس عشرة مرّة", "15"},
-                {"اثنتي عشرة مرة", "12"}, {"اثنتي عشرة مرّة", "12"}, {"إحدى عشرة مرة", "11"}, {"إحدى عشرة مرّة", "11"},
-                {"عشر مرات", "10"}, {"عشر مرّات", "10"}, {"عشراً", "10"}, {"عشرا", "10"},
-                {"تسع مرات", "9"}, {"ثماني مرات", "8"}, {"سبع مرات", "7"}, {"سبعاً", "7"}, {"سبعا", "7"},
+                {"مائة مرة", "100"}, {"مئة مرة", "100"},
+                {"أربعين مرة", "40"}, {"ثلاثين مرة", "30"}, {"عشرين مرة", "20"},
+                {"خمس عشرة مرة", "15"}, {"اثنتي عشرة مرة", "12"}, {"إحدى عشرة مرة", "11"},
+                // «ثلاثاً وثلاثين» is thirty-three; the bare «ثلاثاً» inside it is not a count of three
+                {"ثلاثا وثلاثين", "33"}, {"أربعا وثلاثين", "34"}, {"سبعا وثلاثين", "37"},
+                {"عشر مرات", "10"},
+                {"تسع مرات", "9"}, {"ثماني مرات", "8"}, {"سبع مرات", "7"},
                 {"ست مرات", "6"}, {"خمس مرات", "5"}, {"أربع مرات", "4"}, {"ثلاث مرات", "3"},
-                {"ثلاثاً", "3"}, {"ثلاثا", "3"}, {"مرتين", "2"}, {"مرّتين", "2"},
+                {"ثلاثا", "3"}, {"مرتين", "2"},
                 {"مرة واحدة", "1"},
         };
-        for (String[] w : words) if (s.contains(w[0])) return Integer.parseInt(w[1]);
+        for (String[] w : words) if (plain.contains(w[0])) return Integer.parseInt(w[1]);
         // a number the book prints as a digit: «(٣ مرات)», «٣ مرّات», «(30 مرة)»
         java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("([0-9\u0660-\u0669]{1,3})\\s*مر(ة|ات|ّات|ّتين)")
-                .matcher(s);
+                .compile("([0-9\u0660-\u0669]{1,3})\\s*مر(ة|ات)")
+                .matcher(plain);
         if (m.find()) {
             StringBuilder d = new StringBuilder();
             for (char ch : m.group(1).toCharArray())

@@ -30,7 +30,9 @@ public class AzkarRepeatTest {
         assertEquals("سبع مرات", 7, Azkar.repeatsIn("يقال سبع مرات"));
         assertEquals("مائة مرة", 100, Azkar.repeatsIn("يقرأها مائة مرة"));
         assertEquals("مرتين", 2, Azkar.repeatsIn("يقولها مرتين"));
-        assertEquals("عشراً", 10, Azkar.repeatsIn("يكررها عشراً"));
+        // «عشراً» on its own is left alone: the one place the book prints it bare is the reward in the hadith «من
+        // صلى علي صلاة صلى الله عليه بها عشراً», which is what he is given, not how many times he says it
+        assertEquals("عشر مرات", 10, Azkar.repeatsIn("((اللهم صل وسلم على نبينا محمد)) (عشرَ مرَّاتٍ)"));
         assertEquals("مرة واحدة", 1, Azkar.repeatsIn("تقال مرة واحدة"));
         assertEquals("أربعين", 40, Azkar.repeatsIn("أربعين مرة"));
     }
@@ -99,5 +101,21 @@ public class AzkarRepeatTest {
         }
         assertTrue("the book states a number for some", withNumber > 0);
         assertFalse("and not for all of them", withNumber == total);
+    }
+
+    @Test public void theHarakatDoNotHideTheNumber() {
+        // the book prints its counts with the marks on: «ثلاثَ مرَّاتٍ» is three, and «(ثلاثاً وثلاثين)» is
+        // thirty-three, not three
+        assertEquals(3, Azkar.repeatsIn("((سبحان ربي العظيم)). ثلاثَ مرَّاتٍ"));
+        assertEquals(3, Azkar.repeatsIn("((أستغفر الله)) (ثلاثاً)"));
+        assertEquals(33, Azkar.repeatsIn("((سبحان الله (ثلاثاً وثلاثين) والحمد لله (ثلاثاً وثلاثين))"));
+        assertEquals(7, Azkar.repeatsIn("((حسبي الله لا إله إلا هو)) (سبعَ مرَّاتٍ)"));
+        assertEquals(100, Azkar.repeatsIn("((سبحان الله وبحمده)) (مائةَ مرَّةٍ)"));
+    }
+
+    @Test public void aRewardIsNotACount() {
+        // «صلى الله عليه بها عشرا» is what the reward is, not how many times the dhikr is said: the dhikr states no
+        // number, and the screen has to say so
+        assertEquals(0, Azkar.repeatsIn("قَالَ النَّبِيُّ - صلى الله عليه وسلم -: ((مَنْ صَلَّى عَلَيَّ صَلَاةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْراً))"));
     }
 }
