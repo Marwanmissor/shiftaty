@@ -45,13 +45,13 @@ public class DayBoxTest {
 
     @Test public void aWordIsRefusedToo() {
         MainActivity a = app();
-        a.sp.edit().putInt("reqDay", 15).apply();
+        a.sp.edit().putInt("travelgap", 15).apply();
         a.settings = null;
         a.openSettings();
         EditText e = a.field("", true);
         e.setText("يوم");
         a.settings.saveDay(e, false);
-        assertEquals(15, a.sp.getInt("reqDay", 0));
+        assertEquals(15, a.sp.getInt("travelgap", 0));
         assertNotNull(e.getError());
     }
 
@@ -62,7 +62,7 @@ public class DayBoxTest {
         EditText e = a.field("", true);
         e.setText("٢٨");
         a.settings.saveDay(e, false);
-        assertEquals("Arabic-Indic digits are read as the number", 28, a.sp.getInt("reqDay", 0));
+        assertEquals("Arabic-Indic digits are read as the number", 28, a.sp.getInt("travelgap", 0));
         assertNull(e.getError());
     }
 }

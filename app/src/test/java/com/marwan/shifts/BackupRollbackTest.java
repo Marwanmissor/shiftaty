@@ -32,12 +32,12 @@ public class BackupRollbackTest {
         MainActivity a = open();
         SharedPreferences sp = a.getSharedPreferences("shifts", Context.MODE_PRIVATE);
         sp.edit().clear().commit();
-        sp.edit().putInt("reqDay", 15).putBoolean("remind", true).putString("lang", "ar").commit();
+        sp.edit().putInt("travelgap", 15).putBoolean("remind", true).putString("lang", "ar").commit();
         Map<String, ?> before = new HashMap<>(sp.getAll());
         // the restore overwrites them, and then fails
-        sp.edit().putInt("reqDay", 3).putBoolean("remind", false).putString("lang", "en").putInt("junk", 1).commit();
+        sp.edit().putInt("travelgap", 3).putBoolean("remind", false).putString("lang", "en").putInt("junk", 1).commit();
         a.restorePrefs(before);
-        assertEquals(15, sp.getInt("reqDay", 0));
+        assertEquals(15, sp.getInt("travelgap", 0));
         assertTrue(sp.getBoolean("remind", false));
         assertEquals("ar", sp.getString("lang", ""));
         assertFalse("a key the restore added is gone again", sp.contains("junk"));
