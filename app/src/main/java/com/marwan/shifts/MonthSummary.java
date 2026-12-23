@@ -23,7 +23,7 @@ final class MonthSummary {
         String to = MainActivity.ar(pe.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[pe.get(Calendar.MONTH)];
         out.add(Loc.f(R.string.sum_title, from, to));
         PeriodAgg g = PeriodAgg.of(a, ps, pe, a.today());
-        for (int h : a.hospitals()) {
+        for (int h : a.records()) {
             Attendance at = Attendance.of(a, g, h);
             if (!at.hasRoster()) continue;
             String line = a.hospNameShort(h) + ": " + DataLayer.attendedLine(at);

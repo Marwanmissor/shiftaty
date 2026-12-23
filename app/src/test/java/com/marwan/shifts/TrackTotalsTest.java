@@ -42,59 +42,70 @@ public class TrackTotalsTest {
         return a;
     }
 
-    @Test public void theSharedHospitalLineCountsItsTracksShifts() {
+    @Test public void theSharedLineGivesEachRecordItsOwnFigure() {
         MainActivity a = withTrack();
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
+        int t = a.tracksOf(0).get(0);
         assertEquals("the hospital's own record holds one shift", 1.0, g.hu[0], 0.0001);
-        assertEquals("the line stands for the hospital and its track", 2.0, a.unitsAt(g, 0), 0.0001);
+        assertEquals("and answers for it alone", 1.0, a.unitsAt(g, 0), 0.0001);
+        assertEquals("the track answers for its own shift", 1.0, a.unitsAt(g, t), 0.0001);
+        assertTrue("both are records the line can print", a.records().contains(0) && a.records().contains(t));
     }
 
     @Test public void theEarningsLinesAddUpToTheTotal() {
         MainActivity a = withTrack();
         Extras.St s = a.ex.stats();
-        assertEquals("the hospital's own hours are one shift", 12.0, s.hh[0], 0.0001);
-        assertEquals("the line's hours include the track", 24.0, a.ex.hoursAt(s, 0), 0.0001);
+        int t = a.tracksOf(0).get(0);
+        assertEquals("the hospital's own hours are one shift", 12.0, a.ex.hoursAt(s, 0), 0.0001);
+        assertEquals("and the track's own hours are its own", 12.0, a.ex.hoursAt(s, t), 0.0001);
         double[] e = a.ex.earn(s);
-        assertEquals("the total is what the one line prices", a.ex.pay(a.ex.hoursAt(s, 0), 0), e[0], 0.001);
+        double lines = a.ex.pay(a.ex.earnableAt(s, 0), 0) + a.ex.pay(a.ex.earnableAt(s, t), t);
+        assertEquals("the total is what the lines price, each record once", e[0], lines, 0.001);
     }
 
     /**
-     * The screens read one helper: Today, Insights, the calendar and the PDF all take a place's attendance from
-     * Attendance.of, which now adds the hospital's tracks and the targets they carry.
+     * The screens read one helper: Today, Insights, the calendar and the PDF all take a record's attendance from
+     * Attendance.of, and since his decision of 23 Dec that is the record's own figure against its own target - the
+     * hospital 10 of 10 and its track 6 of 6, never 16 of 16.
      */
-    @Test public void everyScreenSeesTheTracksInThePlace() {
+    @Test public void everyScreenGivesEachRecordItsOwnFigure() {
         MainActivity a = withTrack();
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
         int t = a.tracksOf(0).get(0);
         a.sp.edit().putString("hs_0_" + a.key(a.periodStart()), "17/1")
                 .putString("hs_" + t + "_" + a.key(a.periodStart()), "3/1").commit();
-        Attendance at = Attendance.of(a, g, 0);
-        assertEquals("both records count toward the place", 2.0, at.roster, 0.0001);
-        assertEquals("and the place's target is the hospital's plus the track's", 20.0, at.target.value(), 0.0001);
+        Attendance own = Attendance.of(a, g, 0);
+        assertEquals("the hospital answers for its own record", 1.0, own.roster, 0.0001);
+        assertEquals("against its own target", 17.0, own.target.value(), 0.0001);
+        Attendance track = Attendance.of(a, g, t);
+        assertEquals("the track answers for its own record", 1.0, track.roster, 0.0001);
+        assertEquals("against its own target", 3.0, track.target.value(), 0.0001);
     }
 
     /**
-     * The month-over-month card walks a.hospitals() and reads a.unitsAt(), which already folds the tracks in. Walking
-     * every record printed the hospital and then its track with the same shifts counted twice.
+     * The month-over-month card walks a.records(), which is every hospital and then the tracks it holds: two rows
+     * for a hospital that keeps a second track, each with its own figure.
      */
-    @Test public void aTwoTrackHospitalIsOneRowInTheMonthCard() {
+    @Test public void aTwoTrackHospitalIsTwoRowsInTheMonthCard() {
         MainActivity a = withTrack();
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
-        assertEquals("one place, however many records it holds", 1, a.hospitals().size());
-        assertEquals("and its figure holds both records", 2.0, a.unitsAt(g, 0), 0.0001);
+        int t = a.tracksOf(0).get(0);
+        assertEquals("one place, two records", 2, a.records().size());
+        assertEquals("the hospital's row holds its own shift", 1.0, a.unitsAt(g, 0), 0.0001);
+        assertEquals("and the track's row its own", 1.0, a.unitsAt(g, t), 0.0001);
     }
 
     /**
-     * The document's total prices a track once. It walks the places, and a place's figure already holds its track:
-     * walking every record priced the track on its own row and again inside its hospital.
+     * The document prices each record on its own row, so a track is priced once - on its own line - and the rows add
+     * up to the estimate's total.
      */
-    @Test public void theDocumentPricesATrackOnce() {
+    @Test public void theDocumentPricesEachRecordOnce() {
         MainActivity a = withTrack();
         Extras ex = a.ex;
         Extras.St s = ex.stats();
         double document = 0;
-        // the document's own loop: one row per place
-        for (int h : a.hospitals()) document += ex.pay(ex.earnableAt(s, h), h);
+        // the document's own loop: one row per record
+        for (int h : a.records()) document += ex.pay(ex.earnableAt(s, h), h);
         assertEquals("the document's total is the estimate's total", ex.earn(s)[0], document, 0.001);
     }
 }

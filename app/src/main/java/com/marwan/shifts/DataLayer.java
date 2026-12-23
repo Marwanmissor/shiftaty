@@ -884,14 +884,10 @@ abstract class DataLayer extends UiKit {
         return TargetCount.ofHours(sp.getInt("htl_" + h, 0), unitOf(h));
     }
     /**
-     * A place's target: the hospital's own plus the one on each of its tracks. A track can carry a target of its own,
-     * and a count that stopped at the hospital record is why a track showed a target of zero beside shifts it held.
+     * One record's target: its own, never the sum with its tracks. A hospital and its second track count apart (his
+     * decision, 23 Dec), so the hospital answers for its own target and the track for its own.
      */
-    TargetCount placeTarget(int h) {
-        TargetCount t = target(h);
-        for (int x : tracksOf(h)) t = t.plus(target(x));
-        return t;
-    }
+    TargetCount placeTarget(int h) { return target(h); }
 
     /** Saves this period's target, and the one later periods start from. Both target editors save through here. */
     void setTarget(int h, TargetCount t) {
@@ -1254,7 +1250,18 @@ abstract class DataLayer extends UiKit {
         return r;
     }
 
-    /** The hospitals that own a place of their own: tracks are counted with their hospital, not as places. */
+    /**
+     * Every record a figure can be printed for, in roster order: each hospital, then the tracks it holds. A hospital
+     * and its second track count apart (his decision, 23 Dec), so a surface that prints one figure per place walks
+     * this list and prints one row per record.
+     */
+    List<Integer> records() {
+        List<Integer> r = new ArrayList<>();
+        for (int h : hospitals()) { r.add(h); r.addAll(tracksOf(h)); }
+        return r;
+    }
+
+    /** The hospitals that own a place of their own: a track is not a place, it is a record under one. */
     List<Integer> hospitals() {
         List<Integer> r = new ArrayList<>();
         for (int h : hids()) if (!isTrack(h)) r.add(h);

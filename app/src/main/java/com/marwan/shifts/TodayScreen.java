@@ -118,8 +118,9 @@ class TodayScreen extends Screen {
     LinearLayout perHospital(PeriodAgg g, int step, int ringDp, String ringHint) {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        List<Integer> hs = a.hospitals();
-        // a ring per hospital up to the four a roster holds; an older install past four reads rows only
+        // one row per record: a hospital and its second track count apart (his decision, 23 Dec)
+        List<Integer> hs = a.records();
+        // a ring per record up to the four a roster holds; an older install past four reads rows only
         boolean rings = hs.size() <= 4;
         for (int i = 0; i < hs.size(); i++) {
             int h = hs.get(i);
@@ -791,7 +792,7 @@ class TodayScreen extends Screen {
             panel.addView(split, new LinearLayout.LayoutParams(-1, -2));
             // the make-up he owes, as a reminder while the month is running: one line per hospital that owes one,
             // at the rule he chose (what was deducted, capped by what the target still needs), and only above zero
-            for (int h : a.hospitals()) {
+            for (int h : a.records()) {
                 double owed = attendanceAt(g, h).makeup();
                 if (owed <= 0) continue;
                 TextView mk = f(Loc.f(R.string.today_makeup, DataLayer.shiftsCount(owed), a.hospNameShort(h)),

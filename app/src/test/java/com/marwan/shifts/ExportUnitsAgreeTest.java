@@ -47,6 +47,12 @@ public class ExportUnitsAgreeTest {
         double export = a.unitsAt(g, 0);
         double screens = Attendance.of(a, g, 0).roster;
         assertEquals("the export counts what the screens count", screens, export, 0.0001);
-        assertTrue("and it is the hospital plus its track, not the hospital alone", export > g.hu[0]);
+        // his decision of 23 Dec: the hospital answers for its own record, and its track for its own, never the two
+        // added together
+        assertEquals("the hospital's own record, not the hospital plus its track", g.hu[0], export, 0.0001);
+        int t = a.tracksOf(0).get(0);
+        assertEquals("and the track's figure is the same on the export and on the screen",
+                Attendance.of(a, g, t).roster, a.unitsAt(g, t), 0.0001);
+        assertTrue("the track holds shifts of its own", g.hu[t] > 0);
     }
 }

@@ -201,7 +201,7 @@ class CalendarScreen extends Screen {
         String hf = a.sp.getString("hfilt", "");
         LinearLayout c = a.card(0);
         c.setPadding(dp(14), dp(10), dp(14), dp(12));
-        for (int h : a.hospitals()) {
+        for (int h : a.records()) {
             if (hf.indexOf(ShiftStore.idChar(h)) >= 0) continue;
             Attendance at = Attendance.of(a, g, h);
             TextView t = a.tv(a.hospName(h) + ": " + DataLayer.wishLine(at), UiKit.T_SMALL, DataLayer.coverageColor(at), true);
@@ -226,7 +226,7 @@ class CalendarScreen extends Screen {
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
         rlp.topMargin = dp(10);
         outer.setLayoutParams(rlp);
-        List<Integer> hs = a.hospitals();
+        List<Integer> hs = a.records();
         LinearLayout row = null;
         for (int i = 0; i < hs.size(); i++) {
             int h = hs.get(i);

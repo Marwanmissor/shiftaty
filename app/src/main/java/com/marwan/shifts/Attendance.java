@@ -33,14 +33,15 @@ final class Attendance {
 
     /** One hospital's figures out of a period's totals. */
     /**
-     * One place's attendance: the hospital record and every track under it, against the place's own target. Every
-     * screen that shows a hospital's count reads this, so Today, Insights, the calendar and the PDF cannot disagree
-     * with the shared text about a hospital that keeps a second track.
+     * One record's attendance: that record alone, against that record's own target.
+     *
+     * A hospital that keeps a second track used to be summed with it - the hospital's shifts plus the track's, against
+     * the two targets added together, so ten on the hospital and six on the track read 16 of 16. His decision of
+     * 23 Dec is that the two count apart: the hospital answers 10 of 10 and the track 6 of 6. Every screen that shows
+     * a count reads this, so Today, Insights, the calendar and the PDF cannot disagree about it.
      */
     static Attendance of(DataLayer d, PeriodAgg g, int h) {
-        double roster = g.hu[h], attended = g.huPast[h], deducted = g.huDeducted[h];
-        for (int t : d.tracksOf(h)) { roster += g.hu[t]; attended += g.huPast[t]; deducted += g.huDeducted[t]; }
-        return new Attendance(attended, roster, d.placeTarget(h), deducted);
+        return new Attendance(g.huPast[h], g.hu[h], d.target(h), g.huDeducted[h]);
     }
 
     /**

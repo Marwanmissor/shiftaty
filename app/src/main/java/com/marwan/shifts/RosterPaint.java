@@ -109,7 +109,7 @@ final class RosterPaint {
         // active roster's cards even when the export was for another roster
         java.util.List<Integer> cardHospitals = new java.util.ArrayList<>();
         if (only != null) { for (int h : only) cardHospitals.add(h); java.util.Collections.sort(cardHospitals); }
-        else cardHospitals.addAll(a.hospitals());
+        else cardHospitals.addAll(a.records());
         for (int h : cardHospitals) {
             Card cd = new Card();
             cd.name = a.nameBesideTag(h);
