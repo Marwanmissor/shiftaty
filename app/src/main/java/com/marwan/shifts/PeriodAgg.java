@@ -65,10 +65,18 @@ final class PeriodAgg {
         for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(st, ShiftStore.ST_BIT[q])) g.stc[q]++;
     }
 
+    /**
+     * The clock the begun rule reads. It is a seam for the tests and nothing else: a card that counts only begun
+     * shifts can then be checked on either side of a shift's start at any hour, instead of passing between 08:00 and
+     * midnight and failing every nightly run. The app never sets it, and zero means the real clock.
+     */
+    static long NOW = 0;
+    static long now() { return NOW != 0 ? NOW : System.currentTimeMillis(); }
+
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td) { return of(a, ps, pe, td, false); }
 
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td, boolean allHospitals) {
-        return of(a, ps, pe, td, allHospitals, System.currentTimeMillis());
+        return of(a, ps, pe, td, allHospitals, now());
     }
 
     /**
