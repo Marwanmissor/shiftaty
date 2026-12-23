@@ -614,31 +614,45 @@ abstract class ExportLayer extends DataLayer {
     }
 
     /**
+     * The ids to delete, given the folder's own listing: a name of ours that is stale, and the id the provider gave
+     * for that same name. A stale name whose id is missing is skipped rather than guessed at.
+     */
+    static java.util.List<String> idsToDelete(java.util.Map<String, String> byName) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        if (byName == null) return out;
+        for (String n : BackupRotation.stale(new java.util.ArrayList<String>(byName.keySet()), BackupRotation.KEEP)) {
+            String id = byName.get(n);
+            if (id != null) out.add(id);
+        }
+        return out;
+    }
+
+    /**
      * Keeps the last three backups in the folder he picked and deletes the older ones this app wrote there.
-     * Only names the app itself produces are candidates, so nothing else in his folder is at risk; a deletion that
-     * fails is left for the next weekly run rather than failing the backup that just succeeded.
+     *
+     * The folder is listed once, and every id comes from that same listing, next to the name the provider itself
+     * reported for it. It used to look each stale name up again with a display-name selection, and a provider is not
+     * obliged to honour a selection: one that ignores it hands back the folder's first child instead, and the delete
+     * then fell on whatever file that was - his own file, not a backup. One listing cannot name a document it did not
+     * list. A deletion that fails is left for the next weekly run rather than failing the backup that just succeeded.
      */
     static void rotate(android.content.Context ctx, android.net.Uri parent) {
         try {
-            java.util.List<String> names = new java.util.ArrayList<String>();
             android.net.Uri kids = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(parent,
                     android.provider.DocumentsContract.getDocumentId(parent));
             String[] cols = {android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                     android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID};
+            java.util.LinkedHashMap<String, String> byName = new java.util.LinkedHashMap<String, String>();
             android.database.Cursor c = ctx.getContentResolver().query(kids, cols, null, null, null);
             if (c == null) return;
             try {
-                while (c.moveToNext()) names.add(c.getString(0));
+                while (c.moveToNext()) {
+                    String n = c.getString(0), id = c.getString(1);
+                    if (n == null || id == null) continue;
+                    if (!byName.containsKey(n)) byName.put(n, id);
+                }
             } finally { c.close(); }
-            java.util.List<String> stale = BackupRotation.stale(names, BackupRotation.KEEP);
-            for (String n : stale) {
-                // the id of a stale name is looked up again here: the cursor above is already closed by the time we delete
-                android.database.Cursor d = ctx.getContentResolver().query(kids, cols,
-                        android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME + "=?", new String[] {n}, null);
-                if (d == null) continue;
-                String id;
-                try { id = d.moveToFirst() ? d.getString(1) : null; } finally { d.close(); }
-                if (id == null) continue;
+            for (String id : idsToDelete(byName)) {
                 try {
                     android.provider.DocumentsContract.deleteDocument(ctx.getContentResolver(),
                             android.provider.DocumentsContract.buildDocumentUriUsingTree(parent, id));
