@@ -268,6 +268,10 @@ public class ScenarioTest {
 
     @Test public void aMonthInProgressCountsOnlyTheDaysThatHaveCome() {
         MainActivity a = ShotTest.open("ar", 1, true);
+        // the day shift starts at midnight here: «worked» counts a shift that has begun, so with the real 08:00
+        // start this test passed every afternoon and failed after midnight, in CI and here alike
+        a.sp.edit().putInt("st_0", 0).commit();
+        MainActivity.applyTimes(a.sp);
         a.periodOffset = 0;                  // the month he is in now
         target(a, 0, 372, 12);
         everyDay(a, 0, 0, 0, 31);            // a day shift on every day the month has
@@ -303,6 +307,8 @@ public class ScenarioTest {
 
     @Test public void theTargetIsMetExactlyOnTheLastElapsedDay() {
         MainActivity a = ShotTest.open("ar", 1, true);
+        a.sp.edit().putInt("st_0", 0).commit();   // the same midnight start, for the same reason
+        MainActivity.applyTimes(a.sp);
         a.periodOffset = 0;                    // the month he is in now
         Calendar ps = a.periodStart(), pe = a.periodEnd();
         clearMonth(a, ps, pe);
