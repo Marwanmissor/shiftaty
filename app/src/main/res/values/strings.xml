@@ -196,7 +196,6 @@
   <string name="s7">"Delete all"</string>
   <string name="s8">"No"</string>
   <string name="s9">"Add to "</string>
-  <string name="s10">" days"</string>
   <string name="s11">"Delete selected"</string>
   <string name="s12">"Deleted "</string>
   <string name="s13">"Off"</string>
@@ -213,7 +212,6 @@
   <string name="s26">"Type the target as a number of shifts. The unit says how long one shift is; changing it never changes the number you typed."</string>
   <string name="s27">"Save"</string>
   <string name="s28">"↩ Undo last change"</string>
-  <string name="s30">" h) - "</string>
   <string name="s31">"Delete"</string>
   <string name="s32">"✕ Deduction reason: "</string>
   <string name="s33">"(tap Deducted and add a reason)"</string>
