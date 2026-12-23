@@ -1105,7 +1105,11 @@ abstract class DataLayer extends UiKit {
             @Override public String apply(String raw) {
                 List<int[]> keep = new ArrayList<>(ours);
                 for (int[] x : ShiftStore.parseAll(raw))
-                    if (!mine.contains(x[1]) && allHids().contains(x[1])) keep.add(x);
+                    // an off day names no hospital, so it is never another roster's to keep: it is the day's own
+                    // state, and the list being saved has already said what the day is. Keeping it put an off day
+                    // back after he removed it in a roster that does not hold hospital 0, and added another copy of
+                    // it on every save
+                    if (!ShiftStore.off(x[0]) && !mine.contains(x[1]) && allHids().contains(x[1])) keep.add(x);
                 return ShiftStore.encode(keep);
             }
         });
