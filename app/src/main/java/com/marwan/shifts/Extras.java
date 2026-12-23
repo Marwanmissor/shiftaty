@@ -181,8 +181,27 @@ class Extras {
     /** The day the cache was filled for: a new day is a new set of keys, and the old set is of no use to anyone. */
     static String stCacheDay = "";
     static String stKey(MainActivity a, int delta) {
-        // the day is part of the key: without it, a screen opened after midnight served yesterday's numbers
-        return delta + ":" + a.periodOffset + ":" + a.startDay() + ":" + DataLayer.dataVer + ":" + MainActivity.key(a.today());
+        // the day is part of the key: without it, a screen opened after midnight served yesterday's numbers. The
+        // started mask is part of it too: a shift that has begun since the last read changes the figures (the ring,
+        // the streak, the type counts), and without it stats opened at 07:50 kept an 08:00 shift as not done until
+        // midnight
+        return delta + ":" + a.periodOffset + ":" + a.startDay() + ":" + DataLayer.dataVer + ":"
+                + MainActivity.key(a.today()) + ":" + begunMask(a);
+    }
+
+    /** Which of today's shifts have begun, as a mask: one bit per shift kind, so a shift starting mid-session counts. */
+    static int begunMask(MainActivity a) {
+        int mask = 0;
+        try {
+            long now = System.currentTimeMillis();
+            Calendar todayNoon = DataLayer.dayCursor(a.today());
+            for (int[] x : a.shiftsOnL("d_", MainActivity.key(a.today()))) {
+                int kd = x[0];
+                if (kd < 0 || kd > 30) continue;
+                if (PeriodAgg.dayBegun(todayNoon, kd, todayNoon, now)) mask |= 1 << kd;
+            }
+        } catch (Throwable ignored) { }
+        return mask;
     }
     /** Stats of the period that is `delta` periods away from the one on screen (actual roster). */
     St stats(int delta) {
