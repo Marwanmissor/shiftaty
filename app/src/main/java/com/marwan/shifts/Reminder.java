@@ -360,12 +360,10 @@ public class Reminder extends BroadcastReceiver {
                     if (!prayOn(sp, i)) continue;
                     int m = Prayer.min(t[i]);
                     if (m < 0) continue;
-                    // the clock minute of that day, as TodayScreen.at reads it: elapsed minutes put the alarm an hour
-                    // off on the days the clocks change
-                    Calendar when = (Calendar) day.clone();
-                    when.set(Calendar.HOUR_OF_DAY, 0); when.set(Calendar.SECOND, 0); when.set(Calendar.MILLISECOND, 0);
-                    when.set(Calendar.MINUTE, m);
-                    long at = when.getTimeInMillis();
+                    // the clock minute of that day, hour and minute set directly: setting the hour to 0 and the
+                    // minute to the elapsed count rolled the day forward by whole hours and put the alarm an hour
+                    // out on the two days a year Egypt moves its clocks
+                    long at = prayerAt(day, m).getTimeInMillis();
                     Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRAYER).putExtra("idx", i).putExtra("day", key);
                     if (at > now) {
                         int code = 3000 + d * 20 + i * 2;
@@ -583,6 +581,20 @@ public class Reminder extends BroadcastReceiver {
             base.set(2000, 0, 1);
             return (int) ((c.getTimeInMillis() - base.getTimeInMillis()) / 86400000L);
         } catch (Exception bad) { return 0; }
+    }
+
+    /**
+     * That day at that clock minute, hour and minute set as the clock reads them. The minute count is not added to
+     * midnight: on the day the clocks go forward, midnight plus 1145 minutes is 20:05 on the wall, not 19:05, and the
+     * prayer alarm rang an hour late.
+     */
+    static Calendar prayerAt(Calendar day, int minutes) {
+        Calendar when = (Calendar) day.clone();
+        when.set(Calendar.HOUR_OF_DAY, Math.max(0, minutes) / 60);
+        when.set(Calendar.MINUTE, Math.max(0, minutes) % 60);
+        when.set(Calendar.SECOND, 0);
+        when.set(Calendar.MILLISECOND, 0);
+        return when;
     }
 
     /** The status one row carries now, or -1 when that row is not on the day. */
