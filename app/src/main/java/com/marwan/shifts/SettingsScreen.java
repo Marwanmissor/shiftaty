@@ -1400,7 +1400,7 @@ class SettingsScreen {
         cc.addView(a.valueRow(Loc.s(R.string.s58s), sd));
         // saved when he is done with the box, and a day that is not 1..28 is refused with the reason: clamping it
         // silently wrote 1 for a day he never chose, and saving on every keystroke wrote 1 while he was typing 15
-        sd.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveDay(sd, true); });
+        sd.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveDay(sd); });
         sd.setOnEditorActionListener((tv, actionId, ev) -> { sd.clearFocus(); return true; });
         root.addView(cc, fullLp());
 
@@ -1509,19 +1509,19 @@ class SettingsScreen {
      * Saves a day of the month typed in a box: 1..28, or nothing. A value outside that range, or one that is not a
      * number, is refused on the field with the reason and the saved day does not move.
      */
-    void saveDay(EditText e, boolean cycle) {
+    void saveDay(EditText e) {
         String txt = e.getText().toString().trim();
-        if (txt.equals(shownDay(cycle))) return;
+        if (txt.equals(shownDay())) return;
         int v;
         try { v = Integer.parseInt(plainDigits(txt).trim()); } catch (Exception bad) { a.refuse(e, Loc.s(R.string.day_bad)); return; }
         if (v < 1 || v > 28) { a.refuse(e, Loc.s(R.string.day_bad)); return; }
         e.setError(null);
         a.sp.edit().putInt("startday", v).apply();
-        if (cycle) a.periodOffset = a.reqMode ? 1 : 0; else a.rescheduleReminders();
+        a.periodOffset = a.reqMode ? 1 : 0;
     }
 
     /** What the box showed when it was built, so leaving it untouched writes nothing. */
-    String shownDay(boolean cycle) {
+    String shownDay() {
         return MainActivity.ar(a.startDay());
     }
 

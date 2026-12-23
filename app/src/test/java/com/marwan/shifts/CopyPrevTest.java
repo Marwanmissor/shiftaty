@@ -69,14 +69,20 @@ public class CopyPrevTest {
         night(a, src);
 
         List<CopyPrev.Pair> pairs = new CopyPrev(a).pairs();
-        assertTrue("more than one Tuesday is still to come", pairs.size() >= 2);
+        // how many Tuesdays are still to come: a fixed two was true early in a month and false from the 22nd on, so
+        // the test failed for the last third of every month
+        java.util.Set<Integer> want = new java.util.TreeSet<>(), got = new java.util.TreeSet<>();
+        for (Calendar c = (Calendar) a.today().clone(); !c.after(a.periodEnd()); c.add(Calendar.DAY_OF_MONTH, 1))
+            if (c.get(Calendar.DAY_OF_WEEK) == Calendar.TUESDAY) want.add(c.get(Calendar.DAY_OF_MONTH));
+        assertTrue("the month still has a Tuesday to come", want.size() >= 1);
         for (CopyPrev.Pair p : pairs) {
             assertEquals("a Tuesday lands on a Tuesday", Calendar.TUESDAY, p.dst.get(Calendar.DAY_OF_WEEK));
             assertEquals("carrying the night", 1, p.shifts.get(0)[0]);
             assertTrue("and never on the same day number, which is the whole point",
                     p.dst.get(Calendar.DAY_OF_MONTH) != p.src.get(Calendar.DAY_OF_MONTH));
+            got.add(p.dst.get(Calendar.DAY_OF_MONTH));
         }
-        assertEquals("every Tuesday still to come", 2, pairs.size());
+        assertEquals("exactly the Tuesdays still to come, no more and no fewer", want, got);
     }
 
     /** A day already gone by in the actual roster takes nothing: copying never writes a day that holds attendance. */
