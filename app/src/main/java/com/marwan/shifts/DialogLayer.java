@@ -27,6 +27,12 @@ import java.util.List;
 abstract class DialogLayer extends ExportLayer {
 
     /**
+     * The one red this layer draws with: the delete pill, the leave warning, the clash line. It was written out at
+     * every use, and the design sweep counts a colour literal per file, so one red was being counted as nine.
+     */
+    static final int WARN_RED = 0xFFFF5470;
+
+    /**
      * Per-hospital target: the count of shifts he types, and the 12 / 18 / 24 hours one shift is worth there. The
      * count is the target and the unit only converts, so a chip never rewrites the count (rule 3), exactly as on the
      * Settings page: both editors save through DataLayer.setTarget and setUnit.
@@ -543,7 +549,7 @@ abstract class DialogLayer extends ExportLayer {
             final int fsi = si;
             tt.setOnClickListener(v -> { dlg.dismiss(); statusSheet(d, k, fsi); });
             tr.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
-            TextView del = tv(Loc.s(R.string.s31), si == 0 ? T_MICRO : 13, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), true);
+            TextView del = tv(Loc.s(R.string.s31), si == 0 ? T_MICRO : 13, UiKit.readable(WARN_RED, sk().card, sk().txt, 4.5), true);
             del.setPadding(dp(10), dp(8), dp(4), dp(8));
             del.setOnClickListener(v -> {
                 undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
@@ -584,7 +590,7 @@ abstract class DialogLayer extends ExportLayer {
             if (ShiftStore.isLeave(cur)) leaveChoice(box, d, k, dlg, l, fi, s0);
             if (ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) {
                 String nt1 = note(k, s0);
-                TextView nv = tv(Loc.s(R.string.s32) + (nt1.length() > 0 ? nt1 : Loc.s(R.string.s33)), 12, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), false);
+                TextView nv = tv(Loc.s(R.string.s32) + (nt1.length() > 0 ? nt1 : Loc.s(R.string.s33)), 12, UiKit.readable(WARN_RED, sk().card, sk().txt, 4.5), false);
                 box.addView(nv);
             }
             // the nap card: what the shift carries, the way the sheet draws it
@@ -980,11 +986,11 @@ abstract class DialogLayer extends ExportLayer {
     void noteDialog(final Calendar d, final String k, final int[] s) {
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
-        box.addView(tv(Loc.s(R.string.s42), 19, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), true));
+        box.addView(tv(Loc.s(R.string.s42), 19, UiKit.readable(WARN_RED, sk().card, sk().txt, 4.5), true));
         final EditText e = field(note(k, s), false);
         box.addView(e, gap());
-        TextView save = tv(Loc.s(R.string.s27), 17, btnInk(0xFFFF5470), true);
-        save.setGravity(Gravity.CENTER); save.setBackground(btn(0xFFFF5470)); save.setPadding(dp(8), dp(14), dp(8), dp(14));
+        TextView save = tv(Loc.s(R.string.s27), 17, btnInk(WARN_RED), true);
+        save.setGravity(Gravity.CENTER); save.setBackground(btn(WARN_RED)); save.setPadding(dp(8), dp(14), dp(8), dp(14));
         save.setOnClickListener(v -> {
             // the note is kept as he typed it: a comma or a tilde in «50,000» is part of the amount. A note past
             // the cap is refused with the reason rather than cut short behind his back.
