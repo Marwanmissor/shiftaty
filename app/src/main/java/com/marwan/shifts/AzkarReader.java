@@ -53,10 +53,20 @@ final class AzkarReader {
 
     AzkarReader(MainActivity a) { this.a = a; }
 
+    private AlertDialog dlg;
+    AlertDialog dialogForTest() { return dlg; }
+
+    /** The book as the reader holds it, for a test that checks what the screen can say about it. */
+    List<Azkar.Chapter> chaptersForTest() {
+        try { if (chapters == null || chapters.isEmpty()) chapters = Azkar.chapters(asset()); } catch (Exception ignored) {}
+        return chapters;
+    }
+
     void open() {
         LinearLayout box = build();
         if (box == null) return;
-        a.styled(box).show();
+        dlg = a.styled(box);
+        dlg.show();
     }
 
     /** The whole reader as one view, so the render test can draw it without a window. */
@@ -216,6 +226,54 @@ final class AzkarReader {
         ref.setPadding(0, a.dp(6), 0, 0);
         ref.setLineSpacing(a.dp(2), 1f);
         r.addView(ref);
+
+        // the counter the book's own number gives, or a line saying the book states none: a number we made up would
+        // be worse than no number at all
+        final int full = Azkar.repeats(e);
+        if (full <= 0) {
+            TextView none = a.tv(Loc.s(R.string.azkar_repeat_not_stated), 11, sk().muted, false);
+            none.setPadding(0, a.dp(8), 0, 0);
+            r.addView(none);
+            return r;
+        }
+        final String key = Azkar.repeatKey(open, e);
+        final TextView pill = a.tv("", 14, sk().onAcc, true);
+        pill.setGravity(Gravity.CENTER);
+        pill.setPadding(a.dp(14), a.dp(6), a.dp(14), a.dp(6));
+        final Runnable draw = () -> {
+            int left = a.sp.getInt(key, full);
+            boolean done = left <= 0;
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setCornerRadius(a.dp(14));
+            g.setColor(done ? sk().accSoft : sk().acc);
+            pill.setBackground(g);
+            pill.setTextColor(done ? sk().accInk : sk().onAcc);
+            pill.setText(done ? "\u2713 " + Loc.s(R.string.azkar_repeat_done)
+                    : (full == 1 ? Loc.s(R.string.azkar_repeat_once) : Loc.num(left)));
+            pill.setContentDescription(done ? Loc.s(R.string.azkar_repeat_done)
+                    : Loc.f(R.string.azkar_repeat_left, Loc.num(left)));
+        };
+        draw.run();
+        pill.setOnClickListener(v -> {
+            int left = a.sp.getInt(key, full);
+            if (left > 0) a.sp.edit().putInt(key, left - 1).apply();
+            draw.run();
+            a.pressFx(pill);
+        });
+        // a finished counter goes back to the book's number on a long press, so a mis-tap is not the end of it
+        pill.setOnLongClickListener(v -> {
+            a.sp.edit().remove(key).apply();
+            draw.run();
+            return true;
+        });
+        LinearLayout counter = new LinearLayout(a);
+        counter.setGravity(Gravity.CENTER_VERTICAL);
+        counter.setPadding(0, a.dp(8), 0, 0);
+        counter.addView(pill);
+        TextView hint = a.tv(Loc.s(R.string.azkar_repeat_tap), 10, sk().muted, false);
+        hint.setPadding(a.dp(10), 0, 0, 0);
+        counter.addView(hint, new LinearLayout.LayoutParams(0, -2, 1));
+        r.addView(counter);
         return r;
     }
 

@@ -14,4 +14,9 @@
   <string name="tools_azkar">"الأذكار"</string>
   <string name="tools_azkar_sub">"حصن المسلم، بتخريج الحديث"</string>
   <string name="about_azkar">"الأذكار: حصن المسلم للشيخ سعيد بن علي بن وهف القحطاني، النص زي ما هو، والمصدر موقع دار الإسلام (islamhouse.com). التطبيق مجاني، بلا إعلانات وبلا شراء؛ ولو اتقرر بيعه يوم، النص ده بيتشال لحد ما يتسوّى مع صاحب الحق."</string>
+  <string name="azkar_repeat_not_stated">"العدد مش محدد في الكتاب"</string>
+  <string name="azkar_repeat_done">"خلص"</string>
+  <string name="azkar_repeat_left">"%1$s مرة فاضلة"</string>
+  <string name="azkar_repeat_tap">"دوس على العداد وكل دوسة تنقص واحدة. دوس مطوّل ترجّعه من الأول"</string>
+  <string name="azkar_repeat_once">"مرة واحدة"</string>
 </resources>

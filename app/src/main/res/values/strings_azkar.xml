@@ -14,4 +14,9 @@
   <string name="tools_azkar">"Azkar"</string>
   <string name="tools_azkar_sub">"Hisn al-Muslim, with its references"</string>
   <string name="about_azkar">"Azkar: Hisn al-Muslim by Sheikh Saeed bin Ali bin Wahf al-Qahtani, text unchanged, source IslamHouse (islamhouse.com). The app is free, with no ads and no purchases; if that ever changes, this text comes out until it is settled with the rights holder."</string>
+  <string name="azkar_repeat_not_stated">"The book states no number for this one"</string>
+  <string name="azkar_repeat_done">"Done"</string>
+  <string name="azkar_repeat_left">"%1$s left"</string>
+  <string name="azkar_repeat_tap">"Tap the counter and each tap counts one down. Press and hold to start it again"</string>
+  <string name="azkar_repeat_once">"once"</string>
 </resources>

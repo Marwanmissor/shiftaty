@@ -40,6 +40,7 @@ final class QuranReader {
 
     private final MainActivity a;
     private AlertDialog dlg;
+    private android.widget.FrameLayout page;
     private LinearLayout root;
     private TextView title, sub, back;
     private ListView list;
@@ -49,6 +50,13 @@ final class QuranReader {
     private int open;
     /** True while a restored position is being applied, so the scroll it causes is not written back as a move. */
     private boolean restoring;
+    /** The page view: one page of the open surah at a time, filling the screen, with the pages beside it. */
+    private android.widget.FrameLayout holder;
+    private LinearLayout pageBody;
+    private TextView pageLabel, prevPage, nextPage;
+    private List<List<Quran.Ayah>> pages = new ArrayList<>();
+    private int pageIndex;
+    private LinearLayout turnBar;
 
     private final BaseAdapter adapter = new BaseAdapter() {
         @Override public int getCount() { return open == 0 ? surahs.size() : shown().size(); }
@@ -66,6 +74,17 @@ final class QuranReader {
         if (box == null) return;
         dlg = a.styled(box);
         dlg.show();
+        // a page of the Quran is the screen, not a card floating over the calendar: the window takes the display,
+        // with no dim behind it and no inset of its own
+        android.view.Window w = dlg.getWindow();
+        if (w != null) {
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(sk().bg));
+            w.setDimAmount(0f);
+            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            View dv = w.getDecorView();
+            if (dv != null) dv.setPadding(0, 0, 0, 0);
+        }
     }
 
     /**
@@ -86,6 +105,8 @@ final class QuranReader {
         }
 
         root = a.dialogBox();
+        // a page fills the screen: the sheet's rounded card behind it would draw a window frame around the Quran
+        root.setBackgroundColor(sk().bg);
         root.setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(10));
         // the sheet follows the app's language, not whatever direction the dialog window happens to resolve:
         // in Arabic the surah number sits on the reading edge and the credit starts from the right
@@ -120,7 +141,18 @@ final class QuranReader {
             }
             @Override public void onScroll(AbsListView v, int first, int visible, int total) {}
         });
-        root.addView(list, new LinearLayout.LayoutParams(-1, a.dp(LIST_H)));
+        pageBody = new LinearLayout(a);
+        pageBody.setOrientation(LinearLayout.VERTICAL);
+        pageBody.setPadding(a.dp(12), a.dp(6), a.dp(12), a.dp(6));
+        pageBody.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        page = new android.widget.FrameLayout(a);
+        page.addView(pageBody, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        page.setVisibility(View.GONE);
+        holder = new android.widget.FrameLayout(a);
+        holder.addView(list, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        holder.addView(page, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        // the reader fills what is left of the screen: the surah list and the page share the same box
+        root.addView(holder, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         // Tanzil's terms, on every screen of the reader: the source named, and a link that opens tanzil.net
         LinearLayout foot = new LinearLayout(a);
@@ -136,6 +168,23 @@ final class QuranReader {
         link.setOnClickListener(v -> openLink());
         foot.addView(link);
         root.addView(foot);
+
+        // turning the page: the arrows sit in their own row under the credit, and only while a surah is open
+        LinearLayout turn = new LinearLayout(a);
+        turn.setGravity(Gravity.CENTER_VERTICAL);
+        turn.setPadding(0, a.dp(6), 0, 0);
+        prevPage = a.pill(Loc.rtl ? "\u203a" : "\u2039", sk().acc, false);
+        nextPage = a.pill(Loc.rtl ? "\u2039" : "\u203a", sk().acc, false);
+        pageLabel = a.tv("", 11, sk().muted, false);
+        pageLabel.setGravity(Gravity.CENTER);
+        prevPage.setOnClickListener(v -> turnPage(-1));
+        nextPage.setOnClickListener(v -> turnPage(1));
+        turn.addView(prevPage, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+        turn.addView(pageLabel, new LinearLayout.LayoutParams(0, -2, 1));
+        turn.addView(nextPage, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+        turn.setVisibility(View.GONE);
+        root.addView(turn);
+        this.turnBar = turn;
 
         restoreOrList();
         return root;
@@ -155,6 +204,10 @@ final class QuranReader {
     /** The surah list, in Tanzil's order, with the number and the ayah count of each. */
     private void showSurahs() {
         open = 0;
+        pages = new ArrayList<>();
+        if (page != null) page.setVisibility(View.GONE);
+        if (list != null) list.setVisibility(View.VISIBLE);
+        if (turnBar != null) turnBar.setVisibility(View.GONE);
         title.setText(Loc.s(R.string.quran_title));
         sub.setText(Loc.s(R.string.quran_sub));
         back.setVisibility(View.GONE);
@@ -162,31 +215,100 @@ final class QuranReader {
         if (list != null) list.setSelection(0);
     }
 
-    /** One surah's ayahs, scrolled to the ayah he was at. */
+    /** One surah, opened on the page that holds the ayah he was at. */
     private void showSurah(int surah, int ayah) {
         List<Quran.Ayah> as = ayahs.get(surah);
         if (as == null || as.isEmpty()) { showSurahs(); return; }
         open = surah;
         title.setText(Quran.name(surahs, surah));
-        sub.setText(Loc.f(R.string.quran_surah, Loc.num(surah)) + " \u00b7 " + count(as.size()));
         back.setVisibility(View.VISIBLE);
         adapter.notifyDataSetChanged();
-        int at = Math.max(0, Math.min(as.size() - 1, ayah - 1));
-        restoring = true;
-        list.setSelection(at);
-        list.post(() -> restoring = false);
-        a.sp.edit().putString(Quran.POS_KEY, Quran.store(surah, at + 1)).apply();
+        if (page != null) { page.setVisibility(View.VISIBLE); }
+        if (list != null) list.setVisibility(View.GONE);
+        if (turnBar != null) turnBar.setVisibility(View.VISIBLE);
+        final int at = Math.max(0, Math.min(as.size() - 1, ayah - 1));
+        // the pages need the height they will be drawn in, so they are cut once the body has been laid out
+        if (pageBody != null) {
+            // cut it now with the fallback height so a view drawn without a window still has its page, then cut it
+            // again once the real height is known
+            layOutPages(at);
+            pageBody.post(() -> layOutPages(at));
+        }
+    }
+
+    /**
+     * Cuts the open surah into pages that fit the body, then shows the page holding the ayah he was at. A page is
+     * what the screen holds, not a mushaf page: the app has no page data from Tanzil, and claiming a page number
+     * the mushaf does not agree with would be worse than saying what it is.
+     */
+    private void layOutPages(int at) {
+        List<Quran.Ayah> as = shown();
+        pages = new ArrayList<>();
+        int h = pageBody.getHeight() > 0 ? pageBody.getHeight() : a.dp(520);
+        int w = pageBody.getWidth() > 0 ? pageBody.getWidth() : a.dp(360);
+        List<Quran.Ayah> cur = new ArrayList<>();
+        LinearLayout probe = new LinearLayout(a);
+        probe.setOrientation(LinearLayout.VERTICAL);
+        probe.setPadding(pageBody.getPaddingLeft(), pageBody.getPaddingTop(), pageBody.getPaddingRight(), pageBody.getPaddingBottom());
+        for (Quran.Ayah ay : as) {
+            View v = ayahView(ay);
+            probe.addView(v);
+            probe.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            if (probe.getMeasuredHeight() > h && !cur.isEmpty()) {
+                probe.removeView(v);
+                pages.add(cur);
+                cur = new ArrayList<>();
+                probe.removeAllViews();
+                probe.addView(v);
+                probe.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            }
+            cur.add(ay);
+        }
+        if (!cur.isEmpty()) pages.add(cur);
+        if (pages.isEmpty()) pages.add(as);
+        pageIndex = 0;
+        for (int i = 0; i < pages.size(); i++)
+            for (Quran.Ayah ay : pages.get(i)) if (ay.number == at + 1) { pageIndex = i; break; }
+        showPage(pageIndex);
+    }
+
+    /** One page, filling the body, and the line that says which page of how many. */
+    private void showPage(int i) {
+        if (pages.isEmpty()) return;
+        pageIndex = Math.max(0, Math.min(pages.size() - 1, i));
+        pageBody.removeAllViews();
+        for (Quran.Ayah ay : pages.get(pageIndex)) pageBody.addView(ayahView(ay));
+        if (pageLabel != null) pageLabel.setText(Loc.f(R.string.quran_page, Loc.num(pageIndex + 1), Loc.num(pages.size())));
+        if (prevPage != null) prevPage.setAlpha(pageIndex > 0 ? 1f : 0.35f);
+        if (nextPage != null) nextPage.setAlpha(pageIndex < pages.size() - 1 ? 1f : 0.35f);
+        // the ayah at the head of the page is the place he is reading
+        a.sp.edit().putString(Quran.POS_KEY, Quran.store(open, pages.get(pageIndex).get(0).number)).apply();
+        if (sub != null) sub.setText(Loc.f(R.string.quran_surah, Loc.num(open)) + " \u00b7 " + count(shown().size()));
+    }
+
+    /** What the pages came out as, and which one is on screen, for the test that checks the turning. */
+    List<List<Quran.Ayah>> pagesForTest() { return pages; }
+    int pageForTest() { return pageIndex; }
+    List<Quran.Ayah> pageForTest_ayahs() {
+        return pages.isEmpty() ? Collections.<Quran.Ayah>emptyList() : pages.get(pageIndex);
+    }
+    AlertDialog dialogForTest() { return dlg; }
+
+    /** Turns one page, if there is one that way. */
+    void turnPage(int by) {
+        if (pages.isEmpty()) return;
+        int to = pageIndex + by;
+        if (to < 0 || to >= pages.size()) return;
+        showPage(to);
+        a.pressFx(pageBody);
     }
 
     /** Writes the surah and the ayah at the top of the list. Only ever called with a surah open. */
     private void save() {
-        if (open <= 0 || list == null) return;
-        int first = list.getFirstVisiblePosition();
-        if (first < 0) return;
-        List<Quran.Ayah> as = shown();
-        if (as.isEmpty()) return;
-        int ayah = as.get(Math.min(first, as.size() - 1)).number;
-        a.sp.edit().putString(Quran.POS_KEY, Quran.store(open, ayah)).apply();
+        if (open <= 0 || pages.isEmpty()) return;
+        a.sp.edit().putString(Quran.POS_KEY, Quran.store(open, pages.get(pageIndex).get(0).number)).apply();
     }
 
     private List<Quran.Ayah> shown() {
@@ -219,7 +341,10 @@ final class QuranReader {
 
     /** One ayah in Scheherazade New, which carries the full tashkeel, with its number in the app's accent. */
     private View ayahRow(int p) {
-        Quran.Ayah ay = shown().get(p);
+        return ayahView(shown().get(p));
+    }
+
+    private View ayahView(Quran.Ayah ay) {
         LinearLayout r = new LinearLayout(a);
         r.setOrientation(LinearLayout.VERTICAL);
         r.setPadding(a.dp(6), a.dp(10), a.dp(6), a.dp(10));

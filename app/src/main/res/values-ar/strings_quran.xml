@@ -20,4 +20,5 @@
   <string name="about_row_sub">"مصدر نص القرآن، واللي بيستخدم النت"</string>
   <string name="about_offline">"الروستر والشيفتات محفوظين على الموبايل وبيشتغلوا من غير نت. مواقيت الصلاة وفحص التحديث هما الحاجتين الوحيدتين اللي بيستخدموا النت."</string>
   <string name="about_quran">"نص القرآن من مشروع تنزيل (Tanzil)، منقول زي ما هو، وله لينك على tanzil.net"</string>
+  <string name="quran_page">"صفحة %1$s من %2$s"</string>
 </resources>
