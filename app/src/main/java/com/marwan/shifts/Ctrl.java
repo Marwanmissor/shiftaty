@@ -75,8 +75,8 @@ final class Ctrl {
         return g;
     }
     /** The grey a control takes when it is off: the same matte the app already uses, so an off state never moves. */
-    private static int offFill() { return UiKit.LIGHT ? 0xFFE4E8EE : 0xFF1B2534; }
-    private static int trackGrey() { return UiKit.LIGHT ? 0xFFC7CEDA : 0xFF2B3748; }
+    private static int offFill() { return UiKit.LIGHT ? UiKit.OFF_FILL_LIGHT : UiKit.OFF_FILL_DARK; }
+    private static int trackGrey() { return UiKit.LIGHT ? UiKit.TRACK_GREY_LIGHT : UiKit.TRACK_GREY_DARK; }
 
     // ---------- the committing action ----------
     /** The button that saves, confirms or commits: one per screen at most. */
@@ -136,7 +136,7 @@ final class Ctrl {
                 // Proposal 2: no capsule anywhere. The chosen chip is the accent fill, the rest are a surface fill
                 // behind a hairline, and both take the same 14dp corner as the committing action and the cards
                 return selected ? box(fill, radius())
-                        : box(UiKit.LIGHT ? 0xFFFFFFFF : 0xFF141518, radius(), 1, UiKit.skin().line);
+                        : box(UiKit.LIGHT ? UiKit.PANEL_LIGHT : UiKit.PANEL_DARK, radius(), 1, UiKit.skin().line);
             case COMPACT: {
                 // no pill, and the chosen one is marked by the bar under its label rather than by a fill; the cell
                 // itself stays a cell, faintly, so a row of six still reads as six controls
@@ -168,7 +168,7 @@ final class Ctrl {
             case SOLID: return box(UiKit.skin().card, 14, 1, UiKit.skin().line);
             case TONAL: return box(UiKit.al(0x10, 0x000000), 14);
             case OUTLINE: return box(0, 14, 1.5f, UiKit.skin().line);
-            case SQUIRCLE: return box(UiKit.LIGHT ? 0xFFFFFFFF : 0xFF101114, radius(), 1, UiKit.skin().line);
+            case SQUIRCLE: return box(UiKit.LIGHT ? UiKit.PANEL_LIGHT : UiKit.PANEL_DEEP_DARK, radius(), 1, UiKit.skin().line);
             case COMPACT: return box(UiKit.skin().card, 8, 1, UiKit.skin().line);
             default: return null;
         }
@@ -198,7 +198,7 @@ final class Ctrl {
             case SOLID: return box(tint, 14, 1, UiKit.skin().line);
             case TONAL: return box(UiKit.al(UiKit.LIGHT ? 0x0C : 0x2C, 0x000000), 14);
             case OUTLINE: return box(0, 14, 1.5f, UiKit.skin().line);
-            case SQUIRCLE: return box(UiKit.LIGHT ? 0xFFFFFFFF : 0xFF101114, radius(), 1, UiKit.skin().line);
+            case SQUIRCLE: return box(UiKit.LIGHT ? UiKit.PANEL_LIGHT : UiKit.PANEL_DEEP_DARK, radius(), 1, UiKit.skin().line);
             case COMPACT: return box(tint, 8);
             default: return null;
         }
@@ -219,8 +219,8 @@ final class Ctrl {
         }
     }
     static int knobInk(int colour, boolean on) {
-        if (!on) return 0xFFFFFFFF;
-        return LANG == OUTLINE ? UiKit.solid(colour) : 0xFFFFFFFF;
+        if (!on) return UiKit.THUMB;
+        return LANG == OUTLINE ? UiKit.solid(colour) : UiKit.THUMB;
     }
 
     // ---------- the colour swatch ----------
