@@ -241,7 +241,9 @@ public class PickerDesignsTest {
         if (on) r.setBackground(box(UiKit.skin().accSoft, 0, 12, a));
         String name = follow ? UiKit.THEME_NAME[UiKit.FOLLOW_SYSTEM] : UiKit.THEME_NAME[UiKit.FAMILIES[fam].day];
         TextView t = label(a, name, UiKit.T_SMALL, on ? UiKit.skin().accInk : UiKit.skin().txt, on);
-        t.setSingleLine(true);
+        // setMaxLines, not setSingleLine: a horizontally-scrolling label draws no text in the render harness, which
+        // is why this design's names came out as empty boxes
+        t.setMaxLines(1);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         // the name takes its own width and a spacer takes the rest: a weighted label was measured to nothing here
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
