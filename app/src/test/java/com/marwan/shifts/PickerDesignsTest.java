@@ -244,7 +244,9 @@ public class PickerDesignsTest {
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         // the name takes its own width and a spacer takes the rest: a weighted label was measured to nothing here
-        r.addView(t, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, -2);
+        nl.setMarginEnd(a.dp(10));
+        r.addView(t, nl);
         r.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1));
         if (!follow) {
             int[] c = colours(fam, night);
@@ -278,7 +280,8 @@ public class PickerDesignsTest {
             cl.setMarginStart(a.dp(6));
             band.addView(chip, cl);
             band.setMinimumWidth(a.dp(150));
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(a.dp(150), -2);
+            // the band takes what is left after the name; a fixed width left the name squeezed to nothing
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, -2, 1);
             r.addView(band, bl);
         }
         final int f = fam;
