@@ -951,7 +951,7 @@ abstract class ExportLayer extends DataLayer {
                     if (x.isEmpty() || kept.contains(x)) continue;
                     int id = ShiftStore.idOf(x.charAt(0));
                     Object nm = id < 0 ? null : prefs.get("h" + id);
-                    if (dropped.length() > 0) dropped.append("، ");
+                    if (dropped.length() > 0) dropped.append(Loc.listSep());
                     dropped.append(nm instanceof String && ((String) nm).trim().length() > 0 ? ((String) nm).trim()
                             : String.valueOf(x));
                 }
@@ -1051,7 +1051,7 @@ abstract class ExportLayer extends DataLayer {
                 names.add(nm instanceof String && ((String) nm).trim().length() > 0 ? ((String) nm).trim() : UiKit.ar(id));
             }
         }
-        if (!names.isEmpty()) out.add(Loc.f(R.string.prev_hospitals, android.text.TextUtils.join("، ", names)));
+        if (!names.isEmpty()) out.add(Loc.f(R.string.prev_hospitals, android.text.TextUtils.join(Loc.listSep(), names)));
         int own = 0;
         for (String part : String.valueOf(sp.getString("hids", "")).split(",")) {
             String t = part.trim();
