@@ -144,6 +144,10 @@ public class AskNotifyTest {
      * must hold the new status and the attendance must read it, not the answer that came first.
      */
     @Test public void aStatusChangeAfterTheAnswerSticksAndTheCountsUseIt() {
+        // the day shift starts at midnight here: «attended» counts a shift that has begun, and with the real 08:00
+        // start this passed every afternoon and failed after midnight, in CI and here alike
+        a.sp.edit().putInt("st_0", 0).apply();
+        MainActivity.applyTimes(a.sp);
         String k = paintToday(0);
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
         Reminder.markShift(a, k, 0, 0, ShiftStore.ST_EARLY);
