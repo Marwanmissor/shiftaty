@@ -58,7 +58,7 @@ public class TokenSweepTest {
      * only come down. A number that has to go up is a design decision, not a sweep.
      */
     static final String[][] CEILING = {
-            {"TodayScreen.java", "1"}, {"CalendarScreen.java", "1"}, {"SettingsScreen.java", "0"},
+            {"TodayScreen.java", "0"}, {"CalendarScreen.java", "1"}, {"SettingsScreen.java", "0"},
             {"SetupScreen.java", "0"}, {"ToolsScreen.java", "0"},
             {"DataLayer.java", "10"}, {"RosterPaint.java", "20"}, {"TeamScreen.java", "5"},
             {"InsightsScreen.java", "1"}, {"ShiftWidget.java", "1"}, {"DialogLayer.java", "8"},
@@ -67,10 +67,10 @@ public class TokenSweepTest {
 
     @Test public void theScreensOnTheSkinOwnNoColours() throws Exception {
         assertEquals("SettingsScreen names no colour of its own", 0, coloursIn(new File(sourceDir(), "SettingsScreen.java")));
-        // two left, and each one is a colour of its own that would change the look if it became a token: the ring on
-        // Today and the delete pill on the calendar. Changing either is a design decision, not a sweep, so they stay
-        // counted here until he decides
-        assertEquals("Today keeps one", 1, coloursIn(new File(sourceDir(), "TodayScreen.java")));
+        // the ring on Today took the theme's own accent in 5bde17d (the reviewer's item 10), so Today is at zero and
+        // stays there. The calendar keeps one: the delete pill is a colour of its own that would change the look if it
+        // became a token, and changing it is a design decision, not a sweep
+        assertEquals("Today names no colour of its own", 0, coloursIn(new File(sourceDir(), "TodayScreen.java")));
         assertEquals("the calendar keeps one", 1, coloursIn(new File(sourceDir(), "CalendarScreen.java")));
     }
 
