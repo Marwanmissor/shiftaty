@@ -11,7 +11,7 @@ final class BackupKeys {
     static char type(String k) {
         if (k == null) return 0;
         if (k.matches("[dr]_\\d{4}-\\d{2}-\\d{2}|n_(r_)?\\d{4}-\\d{2}-\\d{2}_\\d[0-9a-z]|h\\d{1,2}|he\\d{1,2}|hids|hfilt|swaps|recent|pattern|rate|rate_\\d{1,2}|lang|leadList|rn\\d+|tn\\d{1,2}|hrs\\d{1,2}")) return 's';
-        if (k.matches("hc\\d{1,2}|ht_\\d{1,2}_\\d{4}-\\d{2}-\\d{2}|htl_\\d{1,2}|htu_\\d{1,2}|target|tgtUnit|startday|travelgap|lasthosp|leadMin|theme|leaveTotal|rateMode|weekLimit|wlh_\\d{1,2}|st_\\d|sh_\\d|hr\\d{1,2}|roster|hk\\d{1,2}|hp\\d{1,2}")) return 'i';
+        if (k.matches("hc\\d{1,2}|ht_\\d{1,2}_\\d{4}-\\d{2}-\\d{2}|htl_\\d{1,2}|htu_\\d{1,2}|target|tgtUnit|startday|travelgap|lasthosp|leadMin|theme|leaveTotal|rateMode|weekLimit|wlh_\\d{1,2}|st_\\d|sh_\\d|hr\\d{1,2}|roster|hk\\d{1,2}|hp\\d{1,2}|themeFam|themeMode")) return 'i';
         // ht_hours is the marker that says the targets in this file are hours, not shifts: a restore needs it, or
         // it cannot tell a real 24-hour target from an old 24-shift one
         // the prayer preferences are settings like any other: without them a restore on a new phone turns the
@@ -22,7 +22,7 @@ final class BackupKeys {
         if (k.matches("prayOn|prayPre|prayOn\\d|prayPre\\d")) return 'b';
         // askShift is the shift question's switch: without it a restore leaves the question on whatever the new
         // phone held, which is not the answer he gave (his rule, 21 Dec)
-        if (k.matches("remind|remindPre|remind1h|staticBg|ht_hours|askShift")) return 'b';
+        if (k.matches("remind|remindPre|remind1h|staticBg|ht_hours|askShift|themeSel")) return 'b';
         // the small tools keep one string each under an x_ name: the tasbih counter, the last dhikr he was reading,
         // the last place in the Quran, and whatever a later tool adds. Only x_tasbih used to be carried, so a
         // restore on a new phone lost his reading places without a word; a key this file carries is a key the
@@ -50,6 +50,9 @@ final class BackupKeys {
         if (k.startsWith("hp")) return Math.max(0, Math.min(DataLayer.MAX_IDS - 1, v));
         if (k.equals("leaveTotal")) return Math.max(0, Math.min(365, v));
         if (k.equals("rateMode")) return v == 1 ? 1 : 0;
+        // the look he picked: a family the app still has, and one of its three modes
+        if (k.equals("themeFam")) return Math.max(0, Math.min(UiKit.FAMILIES.length - 1, v));
+        if (k.equals("themeMode")) return Math.max(Selection.FOLLOW, Math.min(Selection.NIGHT, v));
         if (k.equals("lasthosp")) return Math.max(0, Math.min(ShiftStore.MAX_IDS - 1, v));
         // the alert lead: -1 is a real value, "no alert", and a day is the most it can be
         if (k.equals("leadMin")) return v <= 0 ? -1 : Math.min(v, 24 * 60);
