@@ -701,6 +701,7 @@
   <string name="setup_prayers">"مواقيت الصلاة"</string>
   <string name="setup_shift_alerts">"تنبيهات الشيفتات"</string>
   <string name="setup_before_shift">"تنبيه قبل الشيفت"</string>
+  <string name="setup_lead_when">"وقت التنبيه"</string>
   <string name="cov_empty">"لسه مفيش شيفتات في الروستر"</string>
   <string name="num_only">"أرقام بس: المسافة والحروف مش بتتحسب"</string>
   <string name="travel_gap_row">"أقل مشوار بين مستشفيين (دقايق)"</string>

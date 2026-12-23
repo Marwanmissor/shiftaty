@@ -701,6 +701,7 @@
   <string name="setup_prayers">"Prayer times"</string>
   <string name="setup_shift_alerts">"Shift alerts"</string>
   <string name="setup_before_shift">"A reminder before the shift"</string>
+  <string name="setup_lead_when">"When it alerts"</string>
   <string name="cov_empty">"No shifts in the roster yet"</string>
   <string name="num_only">"Numbers only: letters and spaces are not counted"</string>
   <string name="travel_gap_row">"Shortest travel between hospitals (minutes)"</string>

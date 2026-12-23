@@ -300,14 +300,26 @@ abstract class DataLayer extends UiKit {
      * keeps exactly what it had - the one lead if the picker had set one, or the two old switches read once, which is
      * where a phone with both of them on gets its two alerts instead of a line telling him one was removed.
      */
-    int[] leadList() {
+    int[] leadList() { return leadsOf(sp); }
+
+    /**
+     * The leads from the prefs alone, for the activity and for a receiver that has no Activity: one reader, so the two
+     * can never answer differently. An install that has never written a list keeps what it had - the one lead the
+     * picker set, or the two old switches read once - and a fresh install starts at twelve hours (his number, 23 Dec):
+     * a phone carrying neither old switch has not answered the question, and the hour it used to get was the app's
+     * guess rather than his.
+     */
+    static int[] leadsOf(SharedPreferences sp) {
         String s = sp.getString("leadList", null);
         if (s != null) return parseLeads(s);
         if (sp.contains("leadMin")) {
             int m = sp.getInt("leadMin", -1);
             return m > 0 ? new int[]{Math.min(m, 24 * 60)} : new int[0];
         }
-        int[] m = leadsFromSwitches(sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true));
+        boolean oldSwitches = sp.contains("remindPre") || sp.contains("remind1h");
+        int[] m = oldSwitches
+                ? leadsFromSwitches(sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true))
+                : new int[]{12 * 60};
         sp.edit().putString("leadList", joinLeads(m)).putInt("leadMin", m.length == 0 ? -1 : m[0]).apply();
         return m;
     }

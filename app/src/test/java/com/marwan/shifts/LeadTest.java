@@ -45,8 +45,10 @@ public class LeadTest {
         assertEquals(720, sp.getInt("leadMin", -1));
     }
 
-    @Test public void theDefaultInstallKeepsItsOneHourAlert() {
-        assertEquals("nothing set at all is the default install", 60, Reminder.a_leadMin(sp));
+    @Test public void aFreshInstallStartsAtTwelveHours() {
+        // his number, 23 Dec: an install that has answered neither old switch gets twelve hours, not the app's old
+        // guess of one
+        assertEquals("nothing set at all is a fresh install", 720, Reminder.a_leadMin(sp));
     }
 
     @Test public void theLeadIsOnlyTheFireTimeNotTheAlarmsName() {

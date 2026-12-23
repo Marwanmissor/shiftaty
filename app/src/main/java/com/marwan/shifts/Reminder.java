@@ -99,17 +99,7 @@ public class Reminder extends BroadcastReceiver {
      */
     /** The alerts from the prefs alone, longest first: a receiver has no Activity, and the setting must read the
      *  same everywhere. The first entry is what leadMin holds, so an older reader of that key still agrees. */
-    static int[] a_leadList(android.content.SharedPreferences sp) {
-        String s = sp.getString("leadList", null);
-        if (s != null) return DataLayer.parseLeads(s);
-        if (sp.contains("leadMin")) {
-            int m = sp.getInt("leadMin", -1);
-            return m > 0 ? new int[]{Math.min(m, 24 * 60)} : new int[0];
-        }
-        int[] m = DataLayer.leadsFromSwitches(sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true));
-        sp.edit().putString("leadList", DataLayer.joinLeads(m)).putInt("leadMin", m.length == 0 ? -1 : m[0]).apply();
-        return m;
-    }
+    static int[] a_leadList(android.content.SharedPreferences sp) { return DataLayer.leadsOf(sp); }
 
     /** The longest alert, or -1 when he has none: kept for the screens that show one line. */
     static int a_leadMin(android.content.SharedPreferences sp) {

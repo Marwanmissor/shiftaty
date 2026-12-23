@@ -100,4 +100,6 @@ public class LeadShotTest {
     @Test public void thePageWithThree() throws Exception { render("lead-page-three-ar", new int[]{720, 480, 360}); }
     @Test public void thePickerWithCustomOpen() throws Exception { picker("lead-picker-custom-ar", new int[]{720}, true); }
     @Test public void thePickerAtTheLimit() throws Exception { picker("lead-picker-limit-ar", new int[]{720, 480, 360}, false); }
+    /** The picker as he opens it with twelve hours already set: the alert he has is the one that stands out. */
+    @Test public void thePickerWithTheAlertHeHas() throws Exception { picker("lead-picker-ar", new int[]{720}, false); }
 }
