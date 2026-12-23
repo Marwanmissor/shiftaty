@@ -190,13 +190,32 @@ class InsightsScreen extends Screen {
         View fat = a.ex.fatigueCard(ps, pe);
         if (fat != null) root.addView(fat, lp(-1, -2, 10));
 
-        // shifts attended per week, bars grow in: a week still ahead adds nothing until its days come
+        // shifts attended per week, bars grow in: a week still ahead adds nothing until its days come. The bars are
+        // one record's own units - a hospital and its track count apart (his decision, 23 Dec) - so the card carries
+        // a chip per record and follows the one chosen rather than adding two records' units into a number that
+        // means nothing
         LinearLayout wc = a.card(0);
-        wc.addView(a.label(Loc.s(R.string.s201)));
+        List<Integer> wkRecs = a.records();
+        int wkSel = a.sp.getInt("wkSel", wkRecs.isEmpty() ? 0 : wkRecs.get(0));
+        if (!wkRecs.contains(wkSel)) wkSel = wkRecs.isEmpty() ? 0 : wkRecs.get(0);
+        wc.addView(a.label(Loc.s(R.string.s201) + (wkRecs.isEmpty() ? "" : " \u00b7 " + a.hospNameShort(wkSel))));
+        if (wkRecs.size() > 1) {
+            LinearLayout pick = new LinearLayout(a);
+            pick.setPadding(0, dp(6), 0, 0);
+            for (final int h : wkRecs) {
+                TextView chip = a.pill(a.hospNameShort(h), h == wkSel ? sk().cyan : sk().muted, h == wkSel);
+                chip.setPadding(dp(8), dp(3), dp(8), dp(3));
+                chip.setOnClickListener(v -> { a.sp.edit().putInt("wkSel", h).apply(); a.render(); });
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+                clp.setMarginEnd(dp(6));
+                pick.addView(chip, clp);
+            }
+            wc.addView(pick);
+        }
         double[] wv = new double[g.weeks];
         String[] wl = new String[g.weeks];
         double weekTotal = 0;
-        for (int i = 0; i < g.weeks; i++) { wv[i] = g.wkCntPast[i]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); weekTotal += wv[i]; }
+        for (int i = 0; i < g.weeks; i++) { wv[i] = g.wkPast[i][wkSel]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); weekTotal += wv[i]; }
         // a cycle with no shift in it has nothing to draw: five week labels over an empty frame read as a broken
         // chart rather than as a cycle he did not work, so the bars give way to one line that says so
         if (weekTotal <= 0) {
