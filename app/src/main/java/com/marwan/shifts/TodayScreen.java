@@ -234,14 +234,6 @@ class TodayScreen extends Screen {
      * ones here - the words every hospital shares are dropped - so the line holds a single row in both languages.
      * If shortening ever made two hospitals look alike, both go back to their full names rather than confuse them.
      */
-    String splitLine(PeriodAgg g) {
-        // the hospitals' own counts are the block above's job now; what is left here is the two things that are
-        // neither attended nor scheduled, so nothing on the line is a sum across hospitals
-        if (g.leaveCnt == 0 && g.absentCnt == 0) return "";
-        return Loc.s(R.string.tod_leave) + " " + a.numLoc(g.leaveCnt) + "  ·  "
-                + Loc.s(R.string.tod_absent) + " " + a.numLoc(g.absentCnt);
-    }
-
     /** A figure in tabular form, so a column of numbers scans down instead of wandering. */
     TextView figure(String t, int size, int colour) {
         TextView v = a.tv(t, size, colour, true);
@@ -446,7 +438,11 @@ class TodayScreen extends Screen {
         hr.setPadding(0, dp(2), 0, 0);
         // the header names the screen: k53 is the reports' column header and reads «Day» in English, so the day
         // screen takes the tab's own word, which is «اليوم» and «Today»
-        hr.addView(f(Loc.s(R.string.nav_today), F_TITLE, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
+        // the title and the moon block are two views, so the gap between them is a margin: «سهران؟» ends in a letter
+        // that carries its own side bearing and English "Still up?" does not, which printed "Still up?Today"
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1);
+        tlp.setMarginEnd(dp(6));
+        hr.addView(f(Loc.s(R.string.nav_today), F_TITLE, sk().txt, true), tlp);
         hr.addView(moonBlock());
         head.addView(hr);
         int wd = (td.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
@@ -787,9 +783,9 @@ class TodayScreen extends Screen {
             panel.addView(noHospitalBlock());
         } else {
             panel.addView(heroRow(g, 58, ""));
-            TextView split = f(splitLine(g), F_MICRO, sk().muted, false);
-            split.setPadding(0, dp(4), 0, 0);
-            panel.addView(split, new LinearLayout.LayoutParams(-1, -2));
+            // the leave and absence used to be summarised here for the whole panel. Each record's own figure names
+            // them now, so this line repeated it and printed a zero for the case that had none (his instruction,
+            // 24 Dec: drop it).
             // the make-up he owes, as a reminder while the month is running: one line per hospital that owes one,
             // at the rule he chose (what was deducted, capped by what the target still needs), and only above zero
             for (int h : a.records()) {
