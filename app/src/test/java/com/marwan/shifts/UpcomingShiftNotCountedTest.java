@@ -59,7 +59,7 @@ public class UpcomingShiftNotCountedTest {
     private static double weekCount(MainActivity a, long now) {
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today(), false, now);
         double n = 0;
-        for (double v : g.wkCntPast) n += v;
+        for (double[] week : g.wkPast) for (double v : week) n += v;
         return n;
     }
 

@@ -44,10 +44,13 @@ final class PeriodAgg {
     /** Hours per week of the period, first week = the week that holds the first day. */
     final double[] week = new double[7];
     /**
-     * Shifts attended per week, on days that have come: the count the weekly chart draws. A week still ahead is not
-     * work he has done, so it adds nothing until its days come; leave and absence add nothing either.
+     * What he has worked per week, in each record's own units, on shifts that have begun: the figure the weekly chart
+     * draws. It used to add one per shift entry, so a six-hour X and a twelve-hour A both counted one and the chart
+     * was not in units at all. Leave and absence add nothing, and a shift still ahead today adds nothing until it
+     * begins. Indexed by week, then by the hospital or track the shift belongs to, because two records' units are
+     * never added together (his decision, 23 Dec).
      */
-    final double[] wkCntPast = new double[7];
+    final double[][] wkPast = new double[7][DataLayer.MAX_IDS];
     int weeks;
 
     /** The statuses a day carries, counted the same way wherever the entry is handled. */
@@ -134,8 +137,9 @@ final class PeriodAgg {
                 } else {
                     g.workedCnt++;
                     if (begun) { g.workedPast++; g.huPast[s[1]] += u; }
-                    // the weekly bars count work he has done: today's shift joins them when it begins, not at midnight
-                    if (begun) g.wkCntPast[wk]++;
+                    // the weekly bars count the units he has worked, in that record's own unit: a six-hour X is half a
+                    // twelve-hour unit, not one, and today's shift joins them when it begins, not at midnight
+                    if (begun) g.wkPast[wk][s[1]] += u;
                     if (begun) { g.done += h; g.hd[s[1]] += h; }
                 }
                 countStatus(g, a, st);
