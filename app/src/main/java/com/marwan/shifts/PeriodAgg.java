@@ -37,6 +37,12 @@ final class PeriodAgg {
      */
     final double[] huDeducted = new double[DataLayer.MAX_IDS];
     /**
+     * Leave and absence in that record's own units, per hospital, so the Today card can spell the roster out as
+     * attended, leave, absence and what is left. Leave is a rostered shift marked إجازة - a leave day that sits on an
+     * Off day belongs to no hospital and is in neither array. Both are part of hu already; these are the split.
+     */
+    final double[] huLeave = new double[DataLayer.MAX_IDS], huAbsent = new double[DataLayer.MAX_IDS];
+    /**
      * How much of the period's calendar has gone, 0 to 1: the days up to and including today over all its days.
      * It lives here so the ring on Today and the stats tab cannot disagree about it.
      */
@@ -119,7 +125,7 @@ final class PeriodAgg {
                     g.planned += lh; g.week[wk] += lh; g.cnt++; g.leaveCnt++;
                     // a shift taken as leave still counts toward that hospital, which is the only target left;
                     // a plain leave day belongs to no hospital, so it adds to the period only
-                    if (!ShiftStore.off(s[0])) { g.hh[s[1]] += lh; g.hc[s[1]]++; g.hu[s[1]] += lu; }
+                    if (!ShiftStore.off(s[0])) { g.hh[s[1]] += lh; g.hc[s[1]]++; g.hu[s[1]] += lu; g.huLeave[s[1]] += lu; }
                     // a leave he has to make up lowers what the target expects; one he does not leaves it alone
                     if (!ShiftStore.off(s[0]) && ShiftStore.leaveDeducted(s)) g.huDeducted[s[1]] += lu;
                     if (past) g.pastCnt++;
@@ -133,7 +139,7 @@ final class PeriodAgg {
                 g.hu[s[1]] += u;
                 if (past) g.pastCnt++;
                 if (ShiftStore.isAbsent(st)) {
-                    g.absentCnt++;
+                    g.absentCnt++; g.huAbsent[s[1]] += u;
                 } else {
                     g.workedCnt++;
                     if (begun) { g.workedPast++; g.huPast[s[1]] += u; }

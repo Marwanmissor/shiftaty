@@ -240,6 +240,7 @@
   <string name="cov_exact">"The roster covers the target exactly (%1$s)"</string>
   <string name="cov_none">"No target set"</string>
   <string name="cov_tag">"schedule"</string>
+  <string name="att_rest">"%1$s left of %2$s"</string>
   <string name="att_empty">"No shifts in the roster yet"</string>
   <string name="att_no_roster">"No roster yet"</string>
   <string name="cycle_day_hint">"Day of month"</string>
