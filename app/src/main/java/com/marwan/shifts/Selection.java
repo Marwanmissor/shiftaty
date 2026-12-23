@@ -103,6 +103,16 @@ final class Selection {
         return new Selection(fam, UiKit.FAMILIES[fam].day == t ? DAY : NIGHT);
     }
 
+    /**
+     * Choosing a family keeps the side he is on. The family and the day/night variant are two decisions, and the
+     * picker asks for them separately: picking a family while on night must leave him on that family's night, not
+     * drop him back to day - which is what tapping a family's day row did, and what he reported from his phone.
+     */
+    static Selection fromFamily(int fam, Selection was) {
+        int f = fam < 0 || fam >= UiKit.FAMILIES.length ? (was == null ? 0 : was.family) : fam;
+        return new Selection(f, was == null ? FOLLOW : was.mode);
+    }
+
     void save(SharedPreferences sp) {
         sp.edit().putInt(K_FAMILY, family).putInt(K_MODE, mode).putBoolean(K_MIGRATED, true).apply();
     }

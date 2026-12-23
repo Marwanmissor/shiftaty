@@ -27,16 +27,23 @@ class CalendarScreen extends Screen {
         // «دوّر في الروستر»: the roster he has written, not the month on screen
         if (!a.reqMode) actions.add(iconBtn("\u2315", Loc.s(R.string.search_title), v -> searchSheet()));
         if (a.reqMode) actions.add(iconChip(trashGlyph(),Loc.s(R.string.k1), v -> clearWishes()));
-        root.addView(header(a.reqMode ? Loc.s(R.string.s2) : Loc.s(R.string.s3),Loc.s(R.string.k2), actions.toArray(new View[0])));
+        // the first run draws this calendar as a step, not as the calendar screen: there the flow carries the title
+        // and the one line under it, and the tabs, the icon row and the hospital balance are the calendar's own
+        // furniture, which he called a copy-paste of the screen inside a setup step
+        if (!a.inSetup) {
+            root.addView(header(a.reqMode ? Loc.s(R.string.s2) : Loc.s(R.string.s3),Loc.s(R.string.k2), actions.toArray(new View[0])));
 
-        Glass.Segment seg = new Glass.Segment(a, new String[]{Loc.s(R.string.k3),Loc.s(R.string.k4)}, new int[]{sk().cyan, sk().mag}, a.reqMode ? 1 : 0, i -> {
-            a.animNext = true; a.reqMode = i == 1; a.periodOffset = i == 1 ? 1 : 0; a.selected.clear(); a.render();
-        });
-        root.addView(seg, lp(-1, dp(48), 10));
+            Glass.Segment seg = new Glass.Segment(a, new String[]{Loc.s(R.string.k3),Loc.s(R.string.k4)}, new int[]{sk().cyan, sk().mag}, a.reqMode ? 1 : 0, i -> {
+                a.animNext = true; a.reqMode = i == 1; a.periodOffset = i == 1 ? 1 : 0; a.selected.clear(); a.render();
+            });
+            root.addView(seg, lp(-1, dp(48), 10));
+        }
         root.addView(periodNav(ps, pe), lp(-1, -2, 10));
         // the sheet's order: the tabs and the month strip, then the pattern suggestion, then the two hospitals'
         // balance, and only then the grid
-        if (!a.reqMode) {
+        if (a.inSetup) {
+            // nothing above the grid in the setup step: the month and its days are the whole of it
+        } else if (!a.reqMode) {
             View pat = patternCard(td, ps);
             if (pat != null) root.addView(pat);
             // with no hospital there is no balance to draw: the month says what is missing and offers the add

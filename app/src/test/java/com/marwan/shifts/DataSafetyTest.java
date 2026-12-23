@@ -33,7 +33,7 @@ public class DataSafetyTest {
     @Test public void aRestoreCutOffHalfWayIsUndoneOnTheNextStart() throws Exception {
         MainActivity a = BackupRollbackTest.open();
         SharedPreferences sp = a.getSharedPreferences("shifts", Context.MODE_PRIVATE);
-        sp.edit().putInt("reqDay", 15).putString("h0", "مستشفى أ").commit();
+        sp.edit().putInt("travelgap", 15).putString("h0", "مستشفى أ").commit();
         a.db().putDay("d", "2026-12-03", "00");
         Map<String, String> rosterBefore = a.db().exportAll();
         Map<String, ?> prefsBefore = new HashMap<>(sp.getAll());
@@ -41,12 +41,12 @@ public class DataSafetyTest {
         // the restore wrote the new roster and some of the settings, then the process was killed
         a.db().putDay("d", "2026-12-03", "20");
         a.db().putDay("d", "2026-12-04", "10");
-        sp.edit().putInt("reqDay", 3).putString("h0", "مستشفى ج").putInt("junk", 1).commit();
+        sp.edit().putInt("travelgap", 3).putString("h0", "مستشفى ج").putInt("junk", 1).commit();
         assertTrue(ExportLayer.journal(a).exists());
 
         MainActivity next = BackupRollbackTest.open();
         assertEquals("the roster is back", rosterBefore, next.db().exportAll());
-        assertEquals(15, sp.getInt("reqDay", 0));
+        assertEquals(15, sp.getInt("travelgap", 0));
         assertEquals("مستشفى أ", sp.getString("h0", ""));
         assertFalse("a key the cut-off restore added is gone", sp.contains("junk"));
         assertFalse("the journal is gone once used", ExportLayer.journal(next).exists());

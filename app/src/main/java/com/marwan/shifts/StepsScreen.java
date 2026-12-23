@@ -59,6 +59,9 @@ class StepsScreen extends Screen {
         steps.addView(step(1, R.string.steps_one, R.string.steps_one_sub, true, steps.discs));
         steps.addView(step(2, R.string.steps_two, R.string.steps_two_sub, false, steps.discs));
         steps.addView(step(3, R.string.steps_three, R.string.steps_three_sub, false, steps.discs));
+        // the fourth step is the alerts screen, and it is not optional: a flow that lists three and then shows four
+        // told him the count was wrong before he had typed anything
+        steps.addView(step(4, R.string.steps_four, R.string.steps_four_sub, false, steps.discs));
         body.addView(steps, top(dp(22)));
 
         TextView foot = a.tv(Loc.s(R.string.steps_foot), UiKit.T_MICRO, sk().muted, false);
@@ -74,9 +77,8 @@ class StepsScreen extends Screen {
         row.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout mark = new LinearLayout(a);
         mark.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView logo = new ImageView(a);
-        logo.setImageResource(R.mipmap.ic_launcher);
-        mark.addView(logo, new LinearLayout.LayoutParams(dp(28), dp(28)));
+        // no mark beside the name: the wordmark alone is cleaner than an icon that is not right, and the icon he
+        // sees on his home screen is a different question from the one at the top of a page
         TextView name = a.tv(Loc.s(R.string.app_name), UiKit.T_TITLE, sk().txt, true);
         name.setPadding(dp(8), 0, 0, 0);
         mark.addView(name);

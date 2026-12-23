@@ -1516,13 +1516,13 @@ class SettingsScreen {
         try { v = Integer.parseInt(plainDigits(txt).trim()); } catch (Exception bad) { a.refuse(e, Loc.s(R.string.day_bad)); return; }
         if (v < 1 || v > 28) { a.refuse(e, Loc.s(R.string.day_bad)); return; }
         e.setError(null);
-        a.sp.edit().putInt(cycle ? "startday" : "reqDay", v).apply();
+        a.sp.edit().putInt("startday", v).apply();
         if (cycle) a.periodOffset = a.reqMode ? 1 : 0; else a.rescheduleReminders();
     }
 
     /** What the box showed when it was built, so leaving it untouched writes nothing. */
     String shownDay(boolean cycle) {
-        return MainActivity.ar(cycle ? a.startDay() : a.sp.getInt("reqDay", 15));
+        return MainActivity.ar(a.startDay());
     }
 
     static int intOf(String s, int dflt) {
@@ -1579,20 +1579,11 @@ class SettingsScreen {
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
         tlp.topMargin = a.dp(10);
         c.addView(tryBox, tlp);
-        final boolean[] req = {a.sp.getBoolean("remindReq", false)};
-        c.addView(a.switchRow(Loc.s(R.string.s63), req, () -> {
-            a.sp.edit().putBoolean("remindReq", req[0]).apply();
-            save.run();
-        }));
         // how little time between two hospitals he counts as a warning: his own travel time, not the app's guess
         final EditText tg = a.field(MainActivity.ar(a.travelGap()), true);
         c.addView(a.valueRow(Loc.s(R.string.travel_gap_row), tg));
         tg.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveTravelGap(tg); });
         tg.setOnEditorActionListener((tv, actionId, ev) -> { tg.clearFocus(); return true; });
-        final EditText rd = a.field(MainActivity.ar(a.sp.getInt("reqDay", 15)), true);
-        c.addView(a.valueRow(Loc.s(R.string.s64s), rd));
-        rd.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) saveDay(rd, false); });
-        rd.setOnEditorActionListener((tv, actionId, ev) -> { rd.clearFocus(); return true; });
         // The phone's own battery saving is what actually kills alarms, and no app can lift it without a tap.
         // The offer is only there while there is something to do: once the app is exempt it goes, and on a phone
         // that keeps its own autostart switch the row becomes that step instead of repeating the first one.
@@ -1642,6 +1633,36 @@ class SettingsScreen {
     }
 
     /** One row of the picker: its dot, its name and a check when it is the look on the phone. */
+    /** One family: its name, its day colour as the dot, and a check while it is the one in use. */
+    LinearLayout familyRow(final int fam, Selection cur) {
+        final boolean on = cur.family == fam;
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(48));
+        row.setPadding(dp(6), dp(4), dp(6), dp(4));
+        if (on) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(sk().accSoft);
+            bg.setCornerRadius(dp(10));
+            row.setBackground(bg);
+        }
+        int[] prev = UiKit.previewOf(UiKit.FAMILIES[fam].day);
+        View dot = new View(a);
+        GradientDrawable dg = new GradientDrawable();
+        dg.setShape(GradientDrawable.OVAL);
+        dg.setColor(prev[0]);
+        dg.setStroke(dp(1), sk().line);
+        dot.setBackground(dg);
+        row.addView(dot, new LinearLayout.LayoutParams(dp(16), dp(16)));
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
+        tl.setMarginStart(dp(9));
+        row.addView(txt(UiKit.THEME_NAME[UiKit.FAMILIES[fam].day], UiKit.T_SMALL, on ? sk().accInk : sk().txt, on), tl);
+        if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, sk().acc), new LinearLayout.LayoutParams(dp(16), dp(16)));
+        row.setOnClickListener(v -> a.pickFamily(fam));
+        a.pressFx(row);
+        return row;
+    }
+
     LinearLayout lookRow(final int t, Selection cur) {
         // following the phone is a mode, not a side: its row is ticked when the app follows, whatever the phone shows
         final boolean on = t == UiKit.FOLLOW_SYSTEM
@@ -1682,9 +1703,11 @@ class SettingsScreen {
         c.addView(a.switchRow(Loc.s(R.string.look_daynight), dark, () -> a.switchTheme(!UiKit.LIGHT)));
         // the eight designs, a day and a night each, and the phone's own answer beside them: the picker draws what
         // the family table holds, so cutting a look later is deleting a row
+        // one row per family, not one per side: a family is the design and the day/night switch above it is the
+        // variant, so a row that meant «this family, by day» changed the variant behind his back
         final Selection cur = Selection.of(a);
         c.addView(lookRow(UiKit.FOLLOW_SYSTEM, cur));
-        for (int t : UiKit.CHOICES) c.addView(lookRow(t, cur));
+        for (int i = 0; i < UiKit.FAMILIES.length; i++) c.addView(familyRow(i, cur));
         root.addView(c, fullLp());
 
         LinearLayout more = card();

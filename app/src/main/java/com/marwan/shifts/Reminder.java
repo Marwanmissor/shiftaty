@@ -844,11 +844,8 @@ public class Reminder extends BroadcastReceiver {
                         notifyMsg(ctx, "pre", Loc.s(R.string.k70), 91, Loc.s(R.string.auto_fail), Loc.s(R.string.auto_fail_hint), false);
                 } catch (Throwable ignored) {}
                 try { ShiftWidget.refresh(ctx); } catch (Throwable ignored) {}
-                try {
-                    Calendar c = Calendar.getInstance();
-                    if (sp.getBoolean("remindReq", false) && c.get(Calendar.DAY_OF_MONTH) == sp.getInt("reqDay", 15))
-                        notifyMsg(ctx, "req", Loc.s(R.string.k71), 55, Loc.s(R.string.k72), Loc.s(R.string.k73), true);
-                } catch (Throwable ignored) {}
+                // the wishes-submission reminder is gone (his words, 23 Dec): the app no longer posts it on the day
+                // he used to pick. The wishes roster itself is untouched - only this notification went
                 // the daily pass tops the prayer alarms up as well: a night the midnight alarm missed is not a day
                 // without a Fajr
                 try { schedulePrayers(ctx); } catch (Throwable ignored) {}

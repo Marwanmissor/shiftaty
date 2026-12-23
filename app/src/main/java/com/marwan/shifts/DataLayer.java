@@ -494,6 +494,10 @@ abstract class DataLayer extends UiKit {
             e.putInt("hc0", PALETTE[0]).putInt("hc1", PALETTE[1]);
         } else {
             e.putString("hids", "");
+            // a fresh install starts with the shift alerts ON: this app exists to tell him about a shift, and an
+            // install that arrives with them off is the failure he reads as «التنبيهات مش شغالة». A phone that
+            // already carries his choice is not touched - only the branch with no hids at all comes through here.
+            if (!sp.contains("remind")) e.putBoolean("remind", true);
         }
         e.apply();
     }

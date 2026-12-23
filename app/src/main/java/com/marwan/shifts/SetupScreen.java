@@ -207,6 +207,12 @@ class SetupScreen extends Screen {
         body.addView(cr);
 
         body.addView(a.label(Loc.s(R.string.start_unit)));
+        // the field is the divisor that turns hours into a shift count, and nothing on the screen said so: «الشيفت
+        // عندك كام ساعة» read as the length of his own shift, which is a different question with the same numbers
+        TextView unitHint = a.tv(Loc.s(R.string.start_unit_hint), UiKit.T_MICRO, sk().muted, false);
+        unitHint.setPadding(0, 0, 0, dp(4));
+        Loc.direction(unitHint);
+        body.addView(unitHint);
         final int[] unit = {hid >= 0 ? a.unitOf(hid) : 12};
         final TextView[] up = new TextView[DataLayer.UNITS.length];
         LinearLayout ur = new LinearLayout(a);
@@ -416,7 +422,6 @@ class SetupScreen extends Screen {
             a.setLeadMin(leadOn[0] ? 60 : -1);
             a.rescheduleReminders();
         }));
-        list.addView(toggle(R.string.s63, "remindReq"));
         // the question at the shift's start is a notification, so it has its own switch next to the others
         list.addView(toggle(R.string.ask_title, "askShift"));
         // the same notification the reminder posts, so he can hear it and see it before he trusts it with a shift

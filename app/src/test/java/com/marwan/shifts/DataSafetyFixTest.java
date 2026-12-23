@@ -49,12 +49,12 @@ public class DataSafetyFixTest {
         a.db().putDay("d", "2026-12-03", "10");
         Map<String, String> before = a.db().exportAll();
         JSONObject d = new JSONObject();
-        d.put("reqDay", new JSONObject().put("t", "i").put("v", 21));
+        d.put("travelgap", new JSONObject().put("t", "i").put("v", 21));
         a.applyBackup(d);
         idle();
         assertEquals(before, a.db().exportAll());
         SharedPreferences sp = a.getSharedPreferences("shifts", Context.MODE_PRIVATE);
-        assertEquals(21, sp.getInt("reqDay", 0));
+        assertEquals(21, sp.getInt("travelgap", 0));
     }
 
     /** A note keyed on a retired kind comes back on the kind the shift is actually stored under. */

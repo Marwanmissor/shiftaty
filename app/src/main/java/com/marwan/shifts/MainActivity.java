@@ -429,6 +429,12 @@ public class MainActivity extends DialogLayer {
      */
     void pickTheme(int t) { themeLive(t); }
 
+    /** Choosing a family: the side stays his, so night stays night and following the phone keeps following it. */
+    void pickFamily(int fam) {
+        Selection.fromFamily(fam, Selection.of(this)).save(sp);
+        applySelection();
+    }
+
     /** Switch dark/light in place: the old screen fades out over the new one. */
     void switchTheme(boolean toLight) {
         if (fl == null || fl.getWidth() == 0) return;
@@ -461,6 +467,11 @@ public class MainActivity extends DialogLayer {
     void themeLive(int t) {
         // one writer: a cell of the picker is a family and a side, and following the phone is a mode of its own
         Selection.fromTheme(t, Selection.of(this)).save(sp);
+        applySelection();
+    }
+
+    /** Draws whatever the selection now says, without deciding it: the two writers above have already saved it. */
+    void applySelection() {
         applyTheme(this, Selection.of(this).id(this));
         Window w = getWindow();
         bars(w);
@@ -735,7 +746,7 @@ public class MainActivity extends DialogLayer {
     /** The four reminder switches, in the order the board lists them. */
     boolean[] alertStates() {
         return new boolean[]{sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true),
-                sp.getBoolean("remindReq", false), sp.getBoolean("remind", false)};
+                sp.getBoolean("remind", false)};
     }
 
     /** Where and when the last backup went. */
@@ -767,8 +778,7 @@ public class MainActivity extends DialogLayer {
             // a switch turned on books its alarms now, not at the next launch: the shift reminders and the prayers
             Reminder.rescheduleAll(this);
             Reminder.schedulePrayers(this);
-            if ((sp.getBoolean("remind", false) || sp.getBoolean("remindPre", false) || sp.getBoolean("remind1h", true)
-                    || sp.getBoolean("remindReq", false)) && android.os.Build.VERSION.SDK_INT >= 33)
+            if ((sp.getBoolean("remind", false) || sp.getBoolean("remindPre", false) || sp.getBoolean("remind1h", true)) && android.os.Build.VERSION.SDK_INT >= 33)
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         } catch (Exception ignored) {}
         animNext = false;
