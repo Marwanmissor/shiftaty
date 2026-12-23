@@ -204,7 +204,7 @@ class SettingsScreen {
     static String leadsWord(int[] leads) {
         if (leads == null || leads.length == 0) return Loc.s(R.string.lead_off);
         StringBuilder sb = new StringBuilder();
-        for (int m : leads) { if (sb.length() > 0) sb.append("، "); sb.append(Reminder.leadWord(m)); }
+        for (int m : leads) { if (sb.length() > 0) sb.append(Loc.listSep()); sb.append(Reminder.leadWord(m)); }
         return sb.toString();
     }
 
@@ -289,7 +289,7 @@ class SettingsScreen {
                 StringBuilder present = new StringBuilder();
                 for (int m : LEADS) {
                     if (!DataLayer.hasLead(leads, m)) continue;
-                    if (present.length() > 0) present.append("، ");
+                    if (present.length() > 0) present.append(Loc.listSep());
                     present.append(Loc.f(R.string.lead_exists, Reminder.leadWord(m)));
                 }
                 if (present.length() > 0) box.addView(pickerWarn(present.toString()));

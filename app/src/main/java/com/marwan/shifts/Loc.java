@@ -101,6 +101,9 @@ final class Loc {
         return s(many);
     }
 
+    /** The comma between the items of a list, in the language's own shape: «،» in Arabic, "," in English. */
+    static String listSep() { return en ? ", " : "\u060c "; }
+
     /** Numbers: Arabic-Indic digits in Arabic, plain digits in English. */
     static String num(int n) { return en ? String.valueOf(n) : arabicDigits(String.valueOf(n)); }
 

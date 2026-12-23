@@ -1057,13 +1057,12 @@ abstract class UiKit extends Activity {
     }
     static String ar(int n) { return Loc.num(n); }
 
-    /** The Arabic word for days after a count: one, two, three to ten, then the singular again. */
+    /**
+     * The word for days after a count, in the language's own plural form. The Arabic forms live in the strings files
+     * with the rest of the Arabic, not spelled out in Java: one, two, three to ten, then the singular again.
+     */
     static String dayWord(int n) {
-        if (!Loc.rtl) return Loc.s(R.string.s10);
-        if (n == 1) return " يوم";
-        if (n == 2) return " يومين";
-        if (n >= 3 && n <= 10) return " أيام";
-        return " يوم";
+        return " " + Loc.plural(n, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many);
     }
     /** Between the two ends of a date range: the arrow points the way the language reads. */
     static String arrow() { return RTL ? " ← " : " → "; }
