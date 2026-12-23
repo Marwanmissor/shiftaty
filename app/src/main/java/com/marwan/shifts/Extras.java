@@ -193,7 +193,7 @@ class Extras {
     static int begunMask(MainActivity a) {
         int mask = 0;
         try {
-            long now = System.currentTimeMillis();
+            long now = PeriodAgg.now();
             Calendar todayNoon = DataLayer.dayCursor(a.today());
             for (int[] x : a.shiftsOnL("d_", MainActivity.key(a.today()))) {
                 int kd = x[0];
@@ -230,7 +230,7 @@ class Extras {
             boolean work = false;
             // a shift still ahead today is not work he has done: the streak below counts days that hold a begun work
             // shift, and an Off, a leave or an absence on the day is not one of them
-            boolean begunDay = workedDay(l, c, todayNoon, System.currentTimeMillis());
+            boolean begunDay = workedDay(l, c, todayNoon, PeriodAgg.now());
             if (l.isEmpty()) st.off++;
             for (int[] x : l) {
                 int kd = x[0];
@@ -271,7 +271,7 @@ class Extras {
                     work = true;
                     // the same rule as PeriodAgg: a shift counts once it has begun, not once its day has come, or
                     // the stats card and the rings would disagree for the whole of today
-                    boolean begun = PeriodAgg.dayBegun(c, kd, todayNoon, System.currentTimeMillis());
+                    boolean begun = PeriodAgg.dayBegun(c, kd, todayNoon, PeriodAgg.now());
                     if (begun) { st.done += h; st.hd[x[1]] += h; }
                     // only a shift that has begun is one he worked: a day still ahead, and today's shift before its
                     // start, were counted here, so the type counts included shifts he has not reached yet

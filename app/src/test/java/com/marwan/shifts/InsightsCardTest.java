@@ -71,7 +71,20 @@ public class InsightsCardTest {
      * A rostered day still ahead is not a shift he worked. The type counts took every rostered shift in the period,
      * so a month he had only partly lived through already showed the whole month's types.
      */
-    @Test public void aDayStillAheadIsNotCountedAsWorked() {
+    /** The clock this test runs at: an hour of today, so the card is checked at a fixed instant, not at whatever
+     *  hour the suite happens to reach it. The rule it checks is the shift's start, and before this it was the wall
+     *  clock: the case passed between 08:00 and midnight and failed on every run made in the small hours. */
+    static long at(MainActivity a, int hour) {
+        java.util.Calendar c = (java.util.Calendar) a.today().clone();
+        c.set(java.util.Calendar.HOUR_OF_DAY, hour);
+        c.set(java.util.Calendar.MINUTE, 0);
+        c.set(java.util.Calendar.SECOND, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        return c.getTimeInMillis();
+    }
+
+    /** Today carrying a day shift, and tomorrow carrying a night: the two sides of the begun rule. */
+    static MainActivity begunFixture() {
         MainActivity a = Beta1CountingTest.install("0");
         a.sp.edit().putInt("htu_0", 12).commit();
         java.util.Calendar c = (java.util.Calendar) a.periodStart().clone();
@@ -88,8 +101,26 @@ public class InsightsCardTest {
         a.db().putRaw("d_" + a.key(later), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{1, 0, 0, 0}})));
         assertTrue("the fixture put a night on a day that has not come: " + a.key(later),
                 later.after(a.today()));
+        return a;
+    }
+
+    @org.junit.After public void realClock() { PeriodAgg.NOW = 0; }
+
+    @Test public void aDayStillAheadIsNotCountedAsWorked() {
+        MainActivity a = begunFixture();
+        // noon: today's 08:00 day shift has begun, tomorrow's night has not
+        PeriodAgg.NOW = at(a, 12);
         Extras.St s = a.ex.stats();
         assertEquals("today's day shift is counted", 1, s.dayC);
         assertEquals("the night still ahead is not", 0, s.nightC);
+    }
+
+    @Test public void todaysShiftBeforeItsStartIsNotCounted() {
+        MainActivity a = begunFixture();
+        // an hour before the day shift starts: the same roster, the other side of the rule
+        PeriodAgg.NOW = at(a, 7);
+        Extras.St s = a.ex.stats();
+        assertEquals("a day shift that has not begun is not work he has done", 0, s.dayC);
+        assertEquals("and the night still ahead is not either", 0, s.nightC);
     }
 }
