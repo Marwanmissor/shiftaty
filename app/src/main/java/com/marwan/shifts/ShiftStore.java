@@ -292,13 +292,18 @@ final class ShiftStore {
         return false;
     }
 
-    /** Smallest gap (minutes) between two work shifts on the same day, or -1 when fewer than two. */
+    /**
+     * Smallest gap (minutes) between two work shifts on the same day, or -1 when fewer than two. A shift he did not
+     * work is not a shift: leave and absence are skipped the same way an off day is (the rule restGapMin already
+     * keeps), or a day holding a leave plus a shift warned about short rest between a shift and a shift that never
+     * happened.
+     */
     static int sameDayRestMin(List<int[]> l) {
         int best = -1;
         for (int i = 0; i < l.size(); i++) {
-            if (off(l.get(i)[0])) continue;
+            if (off(l.get(i)[0]) || noWork(l.get(i).length > 2 ? l.get(i)[2] : 0)) continue;
             for (int j = i + 1; j < l.size(); j++) {
-                if (off(l.get(j)[0])) continue;
+                if (off(l.get(j)[0]) || noWork(l.get(j).length > 2 ? l.get(j)[2] : 0)) continue;
                 int[] a = l.get(i), b = l.get(j);
                 int[] first = START_MIN[a[0]] <= START_MIN[b[0]] ? a : b, second = first == a ? b : a;
                 int gap = Math.max(0, START_MIN[second[0]] - END_MIN[first[0]]);
