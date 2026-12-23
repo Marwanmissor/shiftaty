@@ -818,7 +818,7 @@ class Extras {
             ensure(size * 1.4f);
             // the page reads in the app's own direction: every heading used to be right-aligned, so an English
             // report came out right to left with its columns mirrored
-            Paint.Align dir = !Loc.rtl && al == Paint.Align.RIGHT ? Paint.Align.LEFT : !Loc.rtl && al == Paint.Align.LEFT ? Paint.Align.RIGHT : al;
+            Paint.Align dir = Extras.pageAlign(al);
             p.setStyle(Paint.Style.FILL); p.setFakeBoldText(bold); p.setColor(color); p.setTextAlign(dir);
             float x = dir == Paint.Align.CENTER ? W / 2 : dir == Paint.Align.RIGHT ? W - m : m;
             float s = size; p.setTextSize(s);
@@ -854,6 +854,16 @@ class Extras {
     void reportPdf() {
         a.work(() -> reportPdfBuild(), r -> share((java.io.File) r, "application/pdf", Loc.s(R.string.s165)));
     }
+    /**
+     * The alignment a heading is drawn with: the page reads in the app's own direction, so a heading asked for on the
+     * right is drawn on the right in Arabic and on the left in English. One rule for every heading on the report, so
+     * no section can be the one that stayed right-aligned in an English page.
+     */
+    static Paint.Align pageAlign(Paint.Align al) {
+        if (Loc.rtl || al == Paint.Align.CENTER) return al;
+        return al == Paint.Align.RIGHT ? Paint.Align.LEFT : Paint.Align.RIGHT;
+    }
+
     java.io.File reportPdfBuild() throws Exception {
         {
             St s = stats();
