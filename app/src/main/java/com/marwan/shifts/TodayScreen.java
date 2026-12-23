@@ -92,7 +92,10 @@ class TodayScreen extends Screen {
         // one line, always: a label that wrapped would make one chip taller than its neighbours and the grid ragged,
         // so at the largest font scale the word gives up a point of size instead of the grid giving up its shape
         ch.setMaxLines(1);
-        ch.setAutoSizeTextTypeUniformWithConfiguration(8, UiKit.T_SMALL, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        // autosize is API 26: these chips are added once the shift has started, so on Android 5 to 7 this line was a
+        // NoSuchMethodError the moment a shift began, and the whole Today screen went with it
+        if (android.os.Build.VERSION.SDK_INT >= 26)
+            ch.setAutoSizeTextTypeUniformWithConfiguration(8, UiKit.T_SMALL, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         ch.setContentDescription(t);
         ch.setOnClickListener(v -> tap.run());
         a.pressFx(ch);
