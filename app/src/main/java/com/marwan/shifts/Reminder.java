@@ -548,15 +548,41 @@ public class Reminder extends BroadcastReceiver {
                 Intent mi = new Intent(ctx, Reminder.class).setAction(ACT_MARK)
                         .putExtra("k", key).putExtra("kind", kind).putExtra("h", h).putExtra("bit", ASK_BITS[i]);
                 b.addAction(0, Loc.s(ASK_LABELS[i]),
-                        // kind and hospital were both multiplied by ten, so D at hospital 1 and N at hospital 0
-                        // produced the same three codes and FLAG_UPDATE_CURRENT made one answer stand for two
-                        // shifts: a tap could record on the wrong row (Claude's finding 4)
-                        PendingIntent.getBroadcast(ctx, 30000 + kind * 1000 + (h % 100) * 10 + i, mi,
+                        // the day is in the code as well: without it last night's notification and tonight's carry
+                        // the same code, FLAG_UPDATE_CURRENT reuses the older intent, and a tap marks the wrong day
+                        PendingIntent.getBroadcast(ctx, actionCode(key, kind, h, i), mi,
                                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
             }
             sp.edit().putBoolean(flag, true).apply();
             nm.notify(askId(key, kind, h), b.build());
         } catch (Throwable ignored) {}
+    }
+
+    /**
+     * The request code one answer button carries: the day, the kind, the hospital and the bit, all in one number.
+     * Kind and hospital alone were not enough - D at hospital 1 and N at hospital 0 collided - and leaving the day
+     * out meant last night's buttons and tonight's were the same code, so FLAG_UPDATE_CURRENT handed a tap the older
+     * intent and the answer landed on yesterday.
+     */
+    static int actionCode(String key, int kind, int h, int bit) {
+        return dayCode(key) * 10000 + Math.max(0, Math.min(9, kind)) * 1000 + (Math.max(0, h) % 100) * 10
+                + Math.max(0, Math.min(9, bit));
+    }
+
+    /** The day key as a number: whole days since 2000-01-01, so the code can carry it and stay an int. */
+    static int dayCode(String key) {
+        try {
+            int y = Integer.parseInt(key.substring(0, 4));
+            int m = Integer.parseInt(key.substring(5, 7));
+            int d = Integer.parseInt(key.substring(8, 10));
+            java.util.Calendar c = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"), java.util.Locale.US);
+            c.clear();
+            c.set(y, m - 1, d);
+            java.util.Calendar base = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"), java.util.Locale.US);
+            base.clear();
+            base.set(2000, 0, 1);
+            return (int) ((c.getTimeInMillis() - base.getTimeInMillis()) / 86400000L);
+        } catch (Exception bad) { return 0; }
     }
 
     /** The status one row carries now, or -1 when that row is not on the day. */
