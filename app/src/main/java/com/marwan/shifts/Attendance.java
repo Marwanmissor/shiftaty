@@ -15,6 +15,8 @@ final class Attendance {
     private static final double EPS = 1e-6;
 
     final double attended, roster;
+    /** Leave and absence inside that roster, in the same units: they are part of the roster, not of the attended. */
+    final double leave, absent;
     final TargetCount target;
     /**
      * Leave he has to make up, in units. It is not attendance and it does not leave the roster: it comes off what
@@ -22,14 +24,25 @@ final class Attendance {
      */
     final double deducted;
 
-    Attendance(double attended, double roster, TargetCount target) { this(attended, roster, target, 0); }
+    Attendance(double attended, double roster, TargetCount target) { this(attended, roster, target, 0, 0, 0); }
 
-    Attendance(double attended, double roster, TargetCount target, double deducted) {
+    Attendance(double attended, double roster, TargetCount target, double deducted) { this(attended, roster, target, deducted, 0, 0); }
+
+    Attendance(double attended, double roster, TargetCount target, double deducted, double leave, double absent) {
         this.attended = Math.max(0, attended);
         this.roster = Math.max(0, roster);
         this.target = target == null ? TargetCount.NONE : target;
         this.deducted = Math.max(0, deducted);
+        this.leave = Math.max(0, leave);
+        this.absent = Math.max(0, absent);
     }
+
+    /**
+     * What is left of the roster that is neither attended, nor leave, nor absence. It is the same four figures read
+     * as a sum, not a fifth count: the card spells the roster out so a leave day does not look like a shift he is
+     * short, and this is the remainder that does the spelling.
+     */
+    double rest() { return Math.max(0, roster - attended - leave - absent); }
 
     /** One hospital's figures out of a period's totals. */
     /**
@@ -41,7 +54,7 @@ final class Attendance {
      * a count reads this, so Today, Insights, the calendar and the PDF cannot disagree about it.
      */
     static Attendance of(DataLayer d, PeriodAgg g, int h) {
-        return new Attendance(g.huPast[h], g.hu[h], d.target(h), g.huDeducted[h]);
+        return new Attendance(g.huPast[h], g.hu[h], d.target(h), g.huDeducted[h], g.huLeave[h], g.huAbsent[h]);
     }
 
     /**

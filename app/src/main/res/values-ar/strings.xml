@@ -240,6 +240,7 @@
   <string name="cov_exact">"الروستر مغطي التارجت بالظبط (%1$s)"</string>
   <string name="cov_none">"مفيش تارجت متحدد"</string>
   <string name="cov_tag">"جدول"</string>
+  <string name="att_rest">"باقي %1$s من %2$s"</string>
   <string name="att_empty">"لسه مفيش شيفتات في الروستر"</string>
   <string name="att_no_roster">"مفيش روستر"</string>
   <string name="cycle_day_hint">"يوم الشهر"</string>

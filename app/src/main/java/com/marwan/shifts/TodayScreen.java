@@ -141,8 +141,10 @@ class TodayScreen extends Screen {
                 nl.addView(a.tagView(typeTag), tp);
                 text.addView(nl);
             }
-            TextView big = f(at.hasRoster() ? DataLayer.attendedLine(at) : Loc.s(R.string.att_empty),
-                    at.hasRoster() ? step : F_BODY, sk().txt, true);
+            // the line now carries up to four figures, so it takes the step below the headline size: at the headline
+            // size it broke inside its own tail and left «١٥» alone on a line under «باقي ٦ من»
+            TextView big = f(at.hasRoster() ? DataLayer.attendedSplitLine(at) : Loc.s(R.string.att_empty),
+                    at.hasRoster() ? Math.min(step, F_TITLE) : F_BODY, sk().txt, true);
             big.setTypeface(Fonts.title());
             big.setIncludeFontPadding(false);
             // the figure opens the sheet that names the days behind it: a number he cannot trace is one he has to

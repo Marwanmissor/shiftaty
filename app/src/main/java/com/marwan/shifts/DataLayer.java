@@ -727,6 +727,25 @@ abstract class DataLayer extends UiKit {
         return Loc.f(R.string.att_line, unitNum(at.attended), shiftsCount(at.roster));
     }
     /**
+     * The Today card's figure, spelled out: «حضرت ٩ · إجازة ١ · باقي ٥ من ١٥». The same figures as the attended line,
+     * said out loud, because a leave day inside the roster made «حضرت ٩ من ١٥» read as a shift he was short. Leave
+     * and absence appear only when there is one: a zero on the card is a fact he has to read past.
+     */
+    static String attendedSplitLine(Attendance at) {
+        if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
+        // each word and its figure are one unbreakable run, so a card too narrow for the whole line breaks between
+        // the segments and never leaves «١٥» alone on a line under «باقي ٦ من»
+        StringBuilder b = new StringBuilder();
+        b.append(nb(Loc.s(R.string.k44), unitNum(at.attended)));
+        if (at.leave > 0) b.append("  ·  ").append(nb(Loc.s(R.string.tod_leave), unitNum(at.leave)));
+        if (at.absent > 0) b.append("  ·  ").append(nb(Loc.s(R.string.tod_absent), unitNum(at.absent)));
+        b.append("  ·  ").append(Loc.f(R.string.att_rest, unitNum(at.rest()), unitNum(at.roster)).replace(' ', '\u00A0'));
+        return b.toString();
+    }
+
+    /** A word and its figure kept on one line: the space between them is the non-breaking one. */
+    private static String nb(String word, String figure) { return word + '\u00A0' + figure; }
+    /**
      * The attended line on a printed page. A page that is printing a roster is never "no roster yet": a hospital with
      * no shifts on it is a count of zero, «حضرت ٠ من ٠ شيفتات في الروستر», which is the same line every other card
      * carries with its own figures.
