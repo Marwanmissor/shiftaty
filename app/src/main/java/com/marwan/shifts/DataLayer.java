@@ -316,10 +316,7 @@ abstract class DataLayer extends UiKit {
             int m = sp.getInt("leadMin", -1);
             return m > 0 ? new int[]{Math.min(m, 24 * 60)} : new int[0];
         }
-        boolean oldSwitches = sp.contains("remindPre") || sp.contains("remind1h");
-        int[] m = oldSwitches
-                ? leadsFromSwitches(sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true))
-                : new int[]{12 * 60};
+        int[] m = leadsFromSwitches(sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true));
         sp.edit().putString("leadList", joinLeads(m)).putInt("leadMin", m.length == 0 ? -1 : m[0]).apply();
         return m;
     }
@@ -510,6 +507,11 @@ abstract class DataLayer extends UiKit {
             // install that arrives with them off is the failure he reads as «التنبيهات مش شغالة». A phone that
             // already carries his choice is not touched - only the branch with no hids at all comes through here.
             if (!sp.contains("remind")) e.putBoolean("remind", true);
+            // and with twelve hours before the shift (his number, 23 Dec): the lead is written here, on the one path
+            // that knows this is a new install, so an upgrade keeps whatever it had and the default lives in one place
+            if (!sp.contains("leadList") && !sp.contains("leadMin")) {
+                e.putString("leadList", "720").putInt("leadMin", 720);
+            }
         }
         e.apply();
     }
