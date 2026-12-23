@@ -296,6 +296,28 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     /**
+     * A shift's own clock span, in the one format the app shows a length in. X and the combos end on the clock at
+     * their own start, so the span carries the same plus-one the Today screen and the Settings roster row carry.
+     */
+    static String span(int kind) {
+        String plus = TodayScreen.crossesMidnight(kind)
+                ? " " + (Loc.rtl ? "+" + MainActivity.ar(1) : "+1") : "";
+        return "‪" + TodayScreen.hhmm(ShiftStore.START_MIN[kind]) + " – "
+                + TodayScreen.hhmm(ShiftStore.END_MIN[kind]) + plus + "‬";
+    }
+
+    /**
+     * One row of the day sheet: an Off day by its name, a work shift by its code, its clock span and its hospital.
+     * The second and third shifts of a day printed the length in hours while the first printed the clock range, so
+     * the sheet broke the no-hours rule on any day with more than one shift (reviewer item 4).
+     */
+    String shiftLine(int[] s) {
+        int kind = s[0];
+        if (off(kind)) return "\u25cf " + KIND_NAME[kind];
+        return "\u25cf " + KIND_NAME[kind] + " " + span(kind) + " \u00b7 " + hospName(s[1]);
+    }
+
+    /**
      * The day sheet's body and dialog, built by the fragment that hosts it: the framework re-creates the fragment
      * after a rotation, and it asks for the sheet again here. Nothing of the sheet lives in the activity any more,
      * so the rotation cannot leave half of it behind.
@@ -535,14 +557,9 @@ abstract class DialogLayer extends ExportLayer {
             tr.setPadding(0, dp(si == 0 ? 14 : 8), 0, 0);
             TextView tt;
             if (si == 0 && !off(s0[0])) {
-                // X and the combos end on the clock at their own start, so the row read "08:00 – 08:00": the
-                // same plus-one the Today screen and the Settings roster row carry says it runs into tomorrow
-                String plus = TodayScreen.crossesMidnight(s0[0])
-                        ? " " + (Loc.rtl ? "+" + MainActivity.ar(1) : "+1") : "";
-                String times = "‪" + TodayScreen.hhmm(ShiftStore.START_MIN[s0[0]]) + " – " + TodayScreen.hhmm(ShiftStore.END_MIN[s0[0]]) + plus + "‬";
-                tt = tv(Loc.s(R.string.day_time) + times, T_SMALL, sk().txt, true);
+                tt = tv(Loc.s(R.string.day_time) + span(s0[0]), T_SMALL, sk().txt, true);
             } else {
-                tt = tv("● " + (off(s0[0]) ? KIND_NAME[s0[0]] : KIND_NAME[s0[0]] + " (" + ar(KIND_HOURS[s0[0]]) + Loc.s(R.string.s30) + hospName(s0[1])), si == 0 ? T_SMALL : 14, scText(s0), true);
+                tt = tv(shiftLine(s0), si == 0 ? T_SMALL : 14, scText(s0), true);
             }
             tt.setMaxLines(1);
             // item 7: the shift itself is the way into the status sheet
