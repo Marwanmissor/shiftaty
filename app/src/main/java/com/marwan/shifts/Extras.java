@@ -209,12 +209,12 @@ class Extras {
             String k = MainActivity.key(c);
             List<int[]> l = a.shiftsOnL("d_", k);
             boolean work = false;
-            // a shift still ahead today is not work he has done: the streak below counts days begun, not days rostered
-            boolean begunDay = false;
+            // a shift still ahead today is not work he has done: the streak below counts days that hold a begun work
+            // shift, and an Off, a leave or an absence on the day is not one of them
+            boolean begunDay = workedDay(l, c, todayNoon, System.currentTimeMillis());
             if (l.isEmpty()) st.off++;
             for (int[] x : l) {
                 int kd = x[0];
-                if (PeriodAgg.dayBegun(c, kd, todayNoon, System.currentTimeMillis())) begunDay = true;
                 int stt = x.length > 2 ? x[2] : 0;
                 boolean leave = ShiftStore.isLeave(stt);   // leave is a mark on an off day now, not a type
                 if (kd == 3 && !leave) { st.off++; continue; }
@@ -252,11 +252,11 @@ class Extras {
                     work = true;
                     // the same rule as PeriodAgg: a shift counts once it has begun, not once its day has come, or
                     // the stats card and the rings would disagree for the whole of today
-                    if (!c.after(todayNoon) && (c.before(todayNoon) || PeriodAgg.begunBy(c, kd, System.currentTimeMillis())))
-                        { st.done += h; st.hd[x[1]] += h; }
-                    // only a day that has come is a shift he worked: a rostered day still ahead was counted here, so
-                    // the type counts included shifts he has not reached yet
-                    if (!c.after(todayNoon)) {
+                    boolean begun = PeriodAgg.dayBegun(c, kd, todayNoon, System.currentTimeMillis());
+                    if (begun) { st.done += h; st.hd[x[1]] += h; }
+                    // only a shift that has begun is one he worked: a day still ahead, and today's shift before its
+                    // start, were counted here, so the type counts included shifts he has not reached yet
+                    if (begun) {
                         if (kd >= 0 && kd < 10) st.kc[x[1]][kd]++;
                         if (kd == 0 || kd == 5 || kd == 6) st.dayC++; else if (kd == 1) st.nightC++; else if (kd == 2) st.xC++; else st.mixC++;
                     }
@@ -291,6 +291,21 @@ class Extras {
         for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(stt, ShiftStore.ST_BIT[q])) st.stc[q]++;
         if (ShiftStore.has(stt, ShiftStore.ST_LATE)) st.lates.add(rec);
         if (ShiftStore.has(stt, ShiftStore.ST_DEDUCT)) st.deds.add(rec);
+    }
+
+    /**
+     * True when a day holds a work shift that has begun: the one thing that makes it a day he worked, for the streak
+     * and the weekend tally. An Off day, a leave and an absence are not work, and a shift still ahead today has not
+     * begun - the Off entry that used to set this before it was skipped is why a leave day held a streak open.
+     */
+    static boolean workedDay(List<int[]> day, Calendar c, Calendar todayNoon, long now) {
+        if (day == null) return false;
+        for (int[] x : day) {
+            int kd = x[0], stt = x.length > 2 ? x[2] : 0;
+            if (kd == 3 || ShiftStore.off(kd) || ShiftStore.isLeave(stt) || ShiftStore.isAbsent(stt)) continue;
+            if (PeriodAgg.dayBegun(c, kd, todayNoon, now)) return true;
+        }
+        return false;
     }
 
     /** The numbers of one period (shift types, weekend, streak, hospitals, attendance, change vs last period). */

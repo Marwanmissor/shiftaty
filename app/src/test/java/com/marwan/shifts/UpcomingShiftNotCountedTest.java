@@ -96,4 +96,27 @@ public class UpcomingShiftNotCountedTest {
         assertTrue("today's night shift, after 20:00", PeriodAgg.dayBegun(todayNoon, 1, todayNoon, at(a, 20, 0)));
         assertTrue("today's day shift has begun by 9am", PeriodAgg.dayBegun(todayNoon, 0, todayNoon, at(a, 9, 0)));
     }
+
+    /**
+     * A day counts for the streak only when a work shift of it has begun. An Off entry sits on the same day as the
+     * shift and starts at midnight, so it used to set the day begun before it was skipped, and a leave day or an
+     * evening shift he had not started held the streak open.
+     */
+    @Test public void anOffOrLeaveEntryDoesNotMakeTheDayWorked() {
+        MainActivity a = oneHospital();
+        Calendar todayNoon = DataLayer.dayCursor(a.today());
+        List<int[]> offPlusNight = new ArrayList<int[]>();
+        offPlusNight.add(new int[]{3, 0});
+        offPlusNight.add(new int[]{1, 0});
+        assertFalse("an Off entry on the day does not begin it for him", Extras.workedDay(offPlusNight, todayNoon, todayNoon, at(a, 19, 0)));
+        assertTrue("his night shift does, once 20:00 has come", Extras.workedDay(offPlusNight, todayNoon, todayNoon, at(a, 20, 30)));
+
+        List<int[]> leave = new ArrayList<int[]>();
+        leave.add(new int[]{3, 0, ShiftStore.ST_LEAVE, -1});
+        assertFalse("a leave day is not a day he worked", Extras.workedDay(leave, todayNoon, todayNoon, at(a, 23, 0)));
+
+        List<int[]> absent = new ArrayList<int[]>();
+        absent.add(new int[]{0, 0, ShiftStore.ST_ABSENT});
+        assertFalse("and neither is an absence", Extras.workedDay(absent, todayNoon, todayNoon, at(a, 23, 0)));
+    }
 }
