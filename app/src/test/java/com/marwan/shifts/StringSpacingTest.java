@@ -26,7 +26,7 @@ public class StringSpacingTest {
     @Test public void theStringsThatAreJoinedKeepTheirEdgeSpaces() {
         Context c = RuntimeEnvironment.getApplication();
         assertTrue("s9 «أضف على » keeps its trailing space", s(c, "s9").endsWith(" "));
-        assertTrue("s10 « يوم» keeps its leading space", s(c, "s10").startsWith(" "));
+        assertTrue("s109 « أيام» keeps its leading space", s(c, "s109").startsWith(" "));
         assertTrue("s12 «اتمسح » keeps its trailing space", s(c, "s12").endsWith(" "));
         assertTrue("s17 «، » keeps its trailing space", s(c, "s17").endsWith(" "));
         assertTrue("s18 «مستشفى » keeps its trailing space", s(c, "s18").endsWith(" "));
@@ -38,9 +38,9 @@ public class StringSpacingTest {
 
     @Test public void aLabelBuiltFromTwoStringsHasNoWordsPressedTogether() {
         Context c = RuntimeEnvironment.getApplication();
-        // «أضف على » + 3 + « يوم» is the label the calendar builds, in both digit styles
+        // «أضف على » + 3 + « أيام» is the count the quick sheet builds, in both digit styles
         for (String n : new String[]{"3", "\u0663"}) {
-            String joined = s(c, "s9") + n + s(c, "s10");
+            String joined = s(c, "s9") + n + s(c, "s109");
             assertFalse("no letter touches a digit: " + joined, joined.matches(".*" + LETTER + DIGIT + ".*"));
             assertFalse("no digit touches a letter: " + joined, joined.matches(".*" + DIGIT + LETTER + ".*"));
         }
