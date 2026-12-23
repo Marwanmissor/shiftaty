@@ -328,14 +328,14 @@ class SettingsScreen {
                     final int m = LEADS[idx];
                     boolean have = false;
                     for (int o : leads) if (o == m) have = true;
-                    // a lead already in his list is marked as present with a check, never with the fill: two filled
-                    // pills read as "the one I picked" twice on one screen, which reads as broken. The fill means
-                    // the one control he is touching right now.
-                    TextView p = a.pill((have ? "\u2713 " : "") + Reminder.leadWord(m), sk().acc, false);
+                    // the alert he already has is the one that stands out: filled, with a tick of its own, and the
+                    // ones he can add stay plain. It read backwards before - the chosen pill was faded to 0.4 and
+                    // the ones he had not chosen were bright, so the sheet showed him the opposite of his list.
+                    // The tick carries its own space: hard against the number, «✓ ١٢ ساعة» read as «٧ ١٢ ساعة».
+                    TextView p = a.pill((have ? "\u2713\u2002" : "") + Reminder.leadWord(m), sk().acc, have);
                     p.setTextSize(sp(UiKit.T_SMALL));
-                    // a closed control says so before he taps it: at the cap, or when this alert is already in his
-                    // list, no pill offers to add - and the line at the top says which alert is already there
-                    p.setAlpha(full || have ? 0.4f : 1f);
+                    // at the cap nothing can be added, so the ones he does not have recede instead
+                    p.setAlpha(!have && full ? 0.4f : 1f);
                     if (!full && !have) p.setOnClickListener(x -> tryAdd(m, save, fill[0], note));
                     line.addView(p, a.weight());
                 }
@@ -352,7 +352,9 @@ class SettingsScreen {
             cst.setTextSize(sp(UiKit.T_SMALL));
             cst.setAlpha(full ? 0.4f : 1f);
             if (!full) cst.setOnClickListener(v -> { custom[0] = true; fill[0].run(); hh.requestFocus(); });
-            TextView off = a.pill((leads.length == 0 ? "\u2713 " : "") + Loc.s(R.string.lead_off), sk().acc, false);
+            // «مفيش تنبيه» is the answer when there is no alert at all, and it stands out the same way
+            boolean offOn = leads.length == 0;
+            TextView off = a.pill((offOn ? "\u2713\u2002" : "") + Loc.s(R.string.lead_off), sk().acc, offOn);
             off.setTextSize(sp(UiKit.T_SMALL));
             off.setOnClickListener(v -> { a.setLeadList(new int[0]); save.run(); fill[0].run(); a.render(); });
             two.addView(cst, a.weight());

@@ -778,6 +778,15 @@ public class MainActivity extends DialogLayer {
         return ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[c.get(Calendar.MONTH)];
     }
 
+    /**
+     * The lead picker the settings row opens, for the first run's alerts step: one value, one picker, two places it
+     * can be set. Nothing here writes a lead of its own.
+     */
+    void leadPicker() {
+        if (settings == null) settings = new SettingsScreen(this);
+        settings.showLeadPicker(this::rescheduleReminders);
+    }
+
     void rescheduleReminders() {
         try {
             Reminder.schedule(this, sp.getBoolean("remind", false));

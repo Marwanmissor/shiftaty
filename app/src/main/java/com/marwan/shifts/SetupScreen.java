@@ -413,6 +413,22 @@ class SetupScreen extends Screen {
             a.setLeadMin(leadOn[0] ? 60 : -1);
             a.rescheduleReminders();
         }));
+        // the lead itself, under the switch it belongs to and above the question: the same picker the settings row
+        // opens, reading and writing the same stored list, so there is one value and two places to set it
+        int[] leadNow = a.leadList();
+        LinearLayout leadRow = new LinearLayout(a);
+        leadRow.setGravity(Gravity.CENTER_VERTICAL);
+        leadRow.setMinimumHeight(dp(46));
+        leadRow.addView(a.tv(Loc.s(R.string.setup_lead_when), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView leadVal = a.tv(SettingsScreen.leadsWord(leadNow), 13, sk().muted, true);
+        leadVal.setPadding(dp(10), 0, 0, 0);
+        leadRow.addView(leadVal);
+        TextView leadChev = a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false);
+        leadChev.setPadding(dp(6), 0, 0, 0);
+        leadRow.addView(leadChev);
+        leadRow.setOnClickListener(v -> a.leadPicker());
+        a.pressFx(leadRow);
+        list.addView(leadRow);
         // the question at the shift's start is a notification, so it has its own switch next to the others
         list.addView(toggle(R.string.ask_title, "askShift"));
         // the same notification the reminder posts, so he can hear it and see it before he trusts it with a shift
