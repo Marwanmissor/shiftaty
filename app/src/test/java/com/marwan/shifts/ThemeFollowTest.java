@@ -52,10 +52,11 @@ public class ThemeFollowTest {
     /** Following the phone keeps the family: a man on Ink gets Ink after dark, not the app's own look. */
     @Test public void followingThePhoneKeepsTheFamilyHeChose() {
         MainActivity a = open();
+        // a row tap takes the family and leaves the side: on a following phone it stays following, on Ink
         a.pickTheme(UiKit.THEME_INK);
         Selection s = Selection.of(a);
-        assertEquals("he picked Ink's day side", Selection.familyOf(UiKit.THEME_INK), s.family);
-        assertEquals(Selection.DAY, s.mode);
+        assertEquals("he picked Ink", Selection.familyOf(UiKit.THEME_INK), s.family);
+        assertEquals("and the row did not pin a side of its own", Selection.FOLLOW, s.mode);
         // now he asks to follow the phone from inside Ink
         a.themeLive(UiKit.FOLLOW_SYSTEM);
         assertEquals("still Ink", Selection.familyOf(UiKit.THEME_INK), Selection.of(a).family);
@@ -70,12 +71,14 @@ public class ThemeFollowTest {
     /** A side he chose by hand is his: the phone flipping afterwards must not move it. */
     @Test public void aChosenSideSurvivesThePhoneFlipping() {
         MainActivity a = open();
-        a.pickTheme(UiKit.THEME_INK);          // the day side of Ink, chosen by hand
+        a.familyTheme(true);                   // the switch pins the day side
+        a.pickTheme(UiKit.THEME_INK);          // and the row takes the family, not the side
         phoneNight(a, true);
         assertEquals("a chosen day side does not follow the phone into the dark", UiKit.THEME_INK,
                 Selection.of(a).id(a));
         assertEquals("and the selection still says day", Selection.DAY, Selection.of(a).mode);
-        a.pickTheme(UiKit.THEME_INK_NIGHT);    // the night side of the same family, also by hand
+        a.familyTheme(false);                  // the switch pins the night side
+        a.pickTheme(UiKit.THEME_INK_NIGHT);    // the same family again, from its night row
         phoneNight(a, false);
         assertEquals("a chosen night side does not follow the phone into the light", UiKit.THEME_INK_NIGHT,
                 Selection.of(a).id(a));
@@ -105,6 +108,7 @@ public class ThemeFollowTest {
     /** The theme id is what gets drawn, and the picker marks the row the selection names. */
     @Test public void thePickerMarksTheSelection() {
         MainActivity a = open();
+        a.familyTheme(false);                  // the night side, pinned by the switch
         a.pickTheme(UiKit.THEME_SANDSTONE_NIGHT);
         Selection s = Selection.of(a);
         assertEquals(Selection.familyOf(UiKit.THEME_SANDSTONE), s.family);

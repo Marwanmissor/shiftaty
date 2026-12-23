@@ -24,37 +24,43 @@
     <item>A</item><item>B</item><item></item><item>AC</item><item>BC</item>
   </string-array>
   <string-array name="theme_names">
-    <item>داكن هادي</item><item>فاتح هادي</item><item>حسب النظام</item><item>مونيت داكن</item><item>مونيت فاتح</item><item>أسود AMOLED</item><item>زجاج هادئ</item>
-  <item>ورق تحريري</item>
-  <item>لوحة بيانات</item>
-  <item>لوحة بيانات ليلاً</item>
-  <item>هدوء سريري</item>
-  <item>هدوء سريري ليلاً</item>
-  <item>ليلي أولاً</item>
-  <item>ليلي أولاً نهاراً</item>
-  <item>زجاج هادئ ليلاً</item>
-  <item>ورق تحريري ليلاً</item>
-  <item>توقيت</item>
-  <item>توقيت ليلاً</item>
-  <item>كرتون</item>
-  <item>كرتون ليلاً</item>
-  <item>غروب</item>
-  <item>غروب نهاراً</item>
-  <item>أزرق سريري غامق</item>
-  <item>أزرق سريري غامق، ليلاً</item>
-  <item>تباين عالٍ</item>
-  <item>تباين عالٍ، ليلاً</item>
-  <item>حبر</item>
-  <item>حبر ليلاً</item>
-  <item>زمردي</item>
-  <item>زمردي ليلاً</item>
-  <item>حجر رملي</item>
-  <item>حجر رملي ليلاً</item>
-  <item>طباعة سويسرية</item>
-  <item>طباعة سويسرية ليلاً</item>
-        <item>مونيت أسود</item>
-        <item>مونيت أسود</item>
-    </string-array>
+    <item>داكن هادي</item>
+    <item>فاتح هادي</item>
+    <item>حسب النظام</item>
+    <item>مونيت داكن</item>
+    <item>مونيت فاتح</item>
+    <item>أسود AMOLED</item>
+    <item>زجاج هادئ</item>
+    <item>ورق تحريري</item>
+    <item>لوحة بيانات</item>
+    <item>لوحة بيانات ليلاً</item>
+    <item>هدوء سريري</item>
+    <item>هدوء سريري ليلاً</item>
+    <item>ليلي أولاً</item>
+    <item>ليلي أولاً نهاراً</item>
+    <item>زجاج هادئ ليلاً</item>
+    <item>ورق تحريري ليلاً</item>
+    <item>توقيت</item>
+    <item>توقيت ليلاً</item>
+    <item>كرتون</item>
+    <item>كرتون ليلاً</item>
+    <item>غروب</item>
+    <item>غروب نهاراً</item>
+    <item>أزرق سريري غامق</item>
+    <item>أزرق سريري غامق، ليلاً</item>
+    <item>تباين عالٍ</item>
+    <item>تباين عالٍ، ليلاً</item>
+    <item>حبر</item>
+    <item>حبر ليلاً</item>
+    <item>زمردي</item>
+    <item>زمردي ليلاً</item>
+    <item>حجر رملي</item>
+    <item>حجر رملي ليلاً</item>
+    <item>طباعة سويسرية</item>
+    <item>طباعة سويسرية ليلاً</item>
+    <item>مونيت أسود</item>
+    <item>مونيت أسود ليلاً</item>
+  </string-array>
   <string-array name="status_names">
     <item>حضرت بدري</item><item>اتأخرت</item><item>اتخصم لي</item><item>إجازة</item><item>غياب</item>
   </string-array>
@@ -674,7 +680,7 @@
   <string name="setup_next">"التالي"</string>
   <string name="setup_save">"احفظ وابدأ"</string>
   <string name="setup_hosp_title">"مستشفاك"</string>
-  <string name="setup_hosp_sub">"اسمه ولونه، والشيفت كام ساعة فيه، والتارجت اللي مستهدفه الشهر ده."</string>
+  <string name="setup_hosp_sub">"اسمه ولونه، والمستشفى بيحسب الشيفت كام ساعة، والتارجت اللي مستهدفه الشهر ده."</string>
   <string name="setup_name_ar">"الاسم بالعربي"</string>
   <string name="setup_name_en">"الاسم بالإنجليزي (اختياري)"</string>
   <string name="setup_roster_title">"روسترك"</string>

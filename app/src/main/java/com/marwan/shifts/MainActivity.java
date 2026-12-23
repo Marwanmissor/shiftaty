@@ -423,22 +423,28 @@ public class MainActivity extends DialogLayer {
         return next.id(this);
     }
     /**
-     * Picking a direction in the picker. Picking the direction is not picking a side, so a side he had pinned inside
-     * it goes and the look follows the phone again. This lives here and not in themeLive, because the day/night
-     * switch writes the side and then calls themeLive: clearing it there erased the choice the switch had just made.
+     * A row in the picker. The row says which family, and the side he is on says which of that family's two looks:
+     * tapping a day row on a night phone used to put him back on day, which is the reset he reported from his phone.
      */
-    void pickTheme(int t) { themeLive(t); }
-
-    /** Choosing a family: the side stays his, so night stays night and following the phone keeps following it. */
-    void pickFamily(int fam) {
-        Selection.fromFamily(fam, Selection.of(this)).save(sp);
+    void pickTheme(int t) {
+        // the family comes from the row he tapped; the side stays the one he is on, so a night phone does not fall
+        // back to day because the row he touched happened to be a day row. Following the phone is a mode of its own
+        // and survives a row tap too.
+        Selection was = Selection.of(this);
+        if (UiKit.norm(t) == UiKit.FOLLOW_SYSTEM) new Selection(was.family, Selection.FOLLOW).save(sp);
+        else {
+            int fam = Selection.familyOf(t);
+            new Selection(fam < 0 ? was.family : fam, was.mode).save(sp);
+        }
         applySelection();
     }
 
     /** Switch dark/light in place: the old screen fades out over the new one. */
     void switchTheme(boolean toLight) {
         if (fl == null || fl.getWidth() == 0) return;
-        int t = familyTheme(toLight);
+        // the switch records the side it was asked for before the screen is captured, so a phone put down inside the
+        // fade still opens on the side he tapped
+        familyTheme(toLight);
         // the fading snapshot is a nicety, not the theme: a phone that cannot spare ten megabytes gets the switch
         // without the crossfade instead of a crash, and the bitmap is handed back as soon as it has faded
         android.graphics.Bitmap bmp = null;
@@ -449,7 +455,7 @@ public class MainActivity extends DialogLayer {
             if (bmp != null) bmp.recycle();
             bmp = null;
         }
-        themeLive(t);
+        applySelection();
         if (bmp == null) return;
         final android.graphics.Bitmap shot = bmp;
         final android.widget.ImageView ov = new android.widget.ImageView(this);

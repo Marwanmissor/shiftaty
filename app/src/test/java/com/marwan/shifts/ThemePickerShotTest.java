@@ -27,7 +27,7 @@ public class ThemePickerShotTest {
         root.setOrientation(LinearLayout.VERTICAL);
         a.settings.lookPage(root);
         root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(2600, View.MeasureSpec.AT_MOST));
+                View.MeasureSpec.makeMeasureSpec(4200, View.MeasureSpec.AT_MOST));
         root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
         Bitmap b = Bitmap.createBitmap(Math.max(1, root.getMeasuredWidth()), Math.max(1, root.getMeasuredHeight()),
                 Bitmap.Config.ARGB_8888);

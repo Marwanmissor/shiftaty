@@ -59,7 +59,9 @@ class CalendarScreen extends Screen {
         if (a.hospitals().isEmpty()) return;
 
         root.addView(monthCard(ps, pe, td));
-        root.addView(marksKey());
+        // on the first run's roster step there is no roster yet, so a key to the shift states explains marks he has
+        // not made: the legend is the calendar's furniture, not the step's
+        if (!a.inSetup) root.addView(marksKey());
         // «انسخ روستر الشهر اللي فات» sits on the calendar itself, where the roster is, not only behind the tools tile
         // - but not on the first run's roster step, which draws this same calendar and has no last month to copy
         if (!a.reqMode && !a.inSetup) {
@@ -81,9 +83,12 @@ class CalendarScreen extends Screen {
         // the hospital chips row is gone: the three cards above it already carry the same names with the same
         // colour dots, so it repeated them, and it pushed the grid's last row past the fold. Hiding a hospital from
         // the grid is still stored (hfilt) and still read here; its toggle moved to the card's own name.
-        TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, sk().muted, false);
-        hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
-        root.addView(hint);
+        // the swipe hint points at the months either side; on the setup step there is nowhere else to go
+        if (!a.inSetup) {
+            TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, sk().muted, false);
+            hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
+            root.addView(hint);
+        }
         if (a.selMode) {
             // the bar floats from 98 dp to about 158 dp above the edge and the page ends at 90 dp: leave it room (B-7)
             root.addView(new View(a), new LinearLayout.LayoutParams(-1, dp(76)));
