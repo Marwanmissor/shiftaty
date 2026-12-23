@@ -333,33 +333,24 @@ class SetupScreen extends Screen {
         // hides the end of the month, which is the part he paints last
         int hid = hid();
         if (hid >= 0) {
-            Attendance at = Attendance.of(a, PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today()), hid);
-            TextView line = a.tv(DataLayer.coverageLine(at), UiKit.T_SMALL, DataLayer.coverageColor(at), true);
-            line.setPadding(dp(4), dp(10), dp(4), dp(6));
-            Loc.direction(line);
-            cal.addView(line);
             int[] days = daysSet();
-            // «عندك الشهر ده ١٠ أيام شغل و ٢١ Off»: what the month holds, in work days and off days, not "logged of
-            // total". The off side is every day of the month with no shift on it, so the two figures always add up
-            // to the month, and the noun agrees with the count on the work side (٠ يوم، يوم واحد، يومين، ١٠ أيام).
+            // nothing below the grid while the month is empty: he does not want to be told the roster is empty. Once
+            // he paints a day the count appears on its own, and there is no third state. The comparison with the
+            // target and the pace line stay on the calendar screen inside the app; on this step they would be two
+            // more sentences over a grid he is still filling.
             int off = Math.max(0, days[1] - days[0]);
-            TextView set = a.tv(Loc.f(R.string.setup_month_mix, DataLayer.daysWord(days[0]), MainActivity.ar(off)),
-                    UiKit.T_MICRO, sk().muted, false);
-            set.setPadding(dp(4), 0, dp(4), dp(4));
-            Loc.direction(set);
-            cal.addView(set);
+            String mix = DataLayer.monthMixLine(days[0], off);
+            if (mix != null) {
+                TextView set = a.tv(mix, UiKit.T_MICRO, sk().muted, false);
+                set.setPadding(dp(4), dp(10), dp(4), dp(4));
+                Loc.direction(set);
+                cal.addView(set);
+            }
             monthNote = a.tv(Loc.s(R.string.setup_month_needed), UiKit.T_SMALL, sk().amberTxt, true);
             monthNote.setPadding(dp(4), dp(4), dp(4), dp(4));
             monthNote.setVisibility(View.GONE);
             Loc.direction(monthNote);
             cal.addView(monthNote);
-            String pace = paceLine(at, days);
-            if (pace != null) {
-                TextView pv = a.tv(pace, UiKit.T_SMALL, sk().cyan, true);
-                pv.setPadding(dp(4), 0, dp(4), dp(8));
-                Loc.direction(pv);
-                cal.addView(pv);
-            }
         }
         sc.addView(cal);
         body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));

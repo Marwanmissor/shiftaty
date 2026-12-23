@@ -24,37 +24,43 @@
     <item>A</item><item>B</item><item></item><item>AC</item><item>BC</item>
   </string-array>
   <string-array name="theme_names">
-    <item>Matte dark</item><item>Matte light</item><item>Follow system</item><item>Monet dark</item><item>Monet light</item><item>AMOLED black</item><item>Calm Glass</item>
-  <item>Paper Editorial</item>
-  <item>Data Dashboard</item>
-  <item>Data Dashboard, night</item>
-  <item>Clinical Calm</item>
-  <item>Clinical Calm, night</item>
-  <item>Night-First Dark</item>
-  <item>Night-First, day</item>
-  <item>Calm Glass, night</item>
-  <item>Paper Editorial, night</item>
-  <item>Timetable</item>
-  <item>Timetable, night</item>
-  <item>Cardboard</item>
-  <item>Cardboard, night</item>
-  <item>Dusk</item>
-  <item>Dusk, day</item>
-  <item>Deep Clinical Blue</item>
-  <item>Deep Clinical Blue, night</item>
-  <item>High Contrast</item>
-  <item>High Contrast, night</item>
-  <item>Ink</item>
-  <item>Ink, night</item>
-  <item>Emerald</item>
-  <item>Emerald, night</item>
-  <item>Sandstone</item>
-  <item>Sandstone, night</item>
-  <item>Swiss Print</item>
-  <item>Swiss Print, night</item>
-        <item>Monet Black</item>
-        <item>Monet Black</item>
-    </string-array>
+    <item>Matte dark</item>
+    <item>Matte light</item>
+    <item>Follow system</item>
+    <item>Monet dark</item>
+    <item>Monet light</item>
+    <item>AMOLED black</item>
+    <item>Calm Glass</item>
+    <item>Paper Editorial</item>
+    <item>Data Dashboard</item>
+    <item>Data Dashboard, night</item>
+    <item>Clinical Calm</item>
+    <item>Clinical Calm, night</item>
+    <item>Night-First Dark</item>
+    <item>Night-First, day</item>
+    <item>Calm Glass, night</item>
+    <item>Paper Editorial, night</item>
+    <item>Timetable</item>
+    <item>Timetable, night</item>
+    <item>Cardboard</item>
+    <item>Cardboard, night</item>
+    <item>Dusk</item>
+    <item>Dusk, day</item>
+    <item>Deep Clinical Blue</item>
+    <item>Deep Clinical Blue, night</item>
+    <item>High Contrast</item>
+    <item>High Contrast, night</item>
+    <item>Ink</item>
+    <item>Ink, night</item>
+    <item>Emerald</item>
+    <item>Emerald, night</item>
+    <item>Sandstone</item>
+    <item>Sandstone, night</item>
+    <item>Swiss Print</item>
+    <item>Swiss Print, night</item>
+    <item>Monet Black</item>
+    <item>Monet Black at night</item>
+  </string-array>
   <string-array name="status_names">
     <item>Early</item><item>Late</item><item>Deduct</item><item>Leave</item><item>Absent</item>
   </string-array>
@@ -674,7 +680,7 @@
   <string name="setup_next">"Next"</string>
   <string name="setup_save">"Save and start"</string>
   <string name="setup_hosp_title">"Your hospital"</string>
-  <string name="setup_hosp_sub">"Its name, its colour, how long one shift is there, and the target you are aiming at this month."</string>
+  <string name="setup_hosp_sub">"Its name, its colour, how many hours one shift is at the hospital, and the target you are aiming at this month."</string>
   <string name="setup_name_ar">"Arabic name"</string>
   <string name="setup_name_en">"English name (optional)"</string>
   <string name="setup_roster_title">"Your roster"</string>

@@ -1633,36 +1633,6 @@ class SettingsScreen {
     }
 
     /** One row of the picker: its dot, its name and a check when it is the look on the phone. */
-    /** One family: its name, its day colour as the dot, and a check while it is the one in use. */
-    LinearLayout familyRow(final int fam, Selection cur) {
-        final boolean on = cur.family == fam;
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(48));
-        row.setPadding(dp(6), dp(4), dp(6), dp(4));
-        if (on) {
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(sk().accSoft);
-            bg.setCornerRadius(dp(10));
-            row.setBackground(bg);
-        }
-        int[] prev = UiKit.previewOf(UiKit.FAMILIES[fam].day);
-        View dot = new View(a);
-        GradientDrawable dg = new GradientDrawable();
-        dg.setShape(GradientDrawable.OVAL);
-        dg.setColor(prev[0]);
-        dg.setStroke(dp(1), sk().line);
-        dot.setBackground(dg);
-        row.addView(dot, new LinearLayout.LayoutParams(dp(16), dp(16)));
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
-        tl.setMarginStart(dp(9));
-        row.addView(txt(UiKit.THEME_NAME[UiKit.FAMILIES[fam].day], UiKit.T_SMALL, on ? sk().accInk : sk().txt, on), tl);
-        if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, sk().acc), new LinearLayout.LayoutParams(dp(16), dp(16)));
-        row.setOnClickListener(v -> a.pickFamily(fam));
-        a.pressFx(row);
-        return row;
-    }
-
     LinearLayout lookRow(final int t, Selection cur) {
         // following the phone is a mode, not a side: its row is ticked when the app follows, whatever the phone shows
         final boolean on = t == UiKit.FOLLOW_SYSTEM
@@ -1703,11 +1673,12 @@ class SettingsScreen {
         c.addView(a.switchRow(Loc.s(R.string.look_daynight), dark, () -> a.switchTheme(!UiKit.LIGHT)));
         // the eight designs, a day and a night each, and the phone's own answer beside them: the picker draws what
         // the family table holds, so cutting a look later is deleting a row
-        // one row per family, not one per side: a family is the design and the day/night switch above it is the
-        // variant, so a row that meant «this family, by day» changed the variant behind his back
+        // a row per side, as the picker has always been: the sixteen designs and the phone's own answer. What a tap
+        // does is what changed - it takes the family from the row and leaves the side where he had it, so the list
+        // still reads the way it did and the switch above stays the only thing that turns night into day
         final Selection cur = Selection.of(a);
         c.addView(lookRow(UiKit.FOLLOW_SYSTEM, cur));
-        for (int i = 0; i < UiKit.FAMILIES.length; i++) c.addView(familyRow(i, cur));
+        for (int t : UiKit.CHOICES) c.addView(lookRow(t, cur));
         root.addView(c, fullLp());
 
         LinearLayout more = card();

@@ -688,6 +688,16 @@ abstract class DataLayer extends UiKit {
         return MainActivity.ar(n) + " " + Loc.s(m >= 3 && m <= 10 ? R.string.day_few : R.string.day_many);
     }
 
+    /**
+     * The month's mix under the setup grid, or null while the month is empty: «٠ يوم شغل» draws a dot where the
+     * count should be, and he wants no message at all before he paints a day. Once there are shifts the noun agrees
+     * with the work count (يوم واحد، يومين، ١١ يوم، ٣١ يوم) and the two figures still add up to the month.
+     */
+    static String monthMixLine(int worked, int off) {
+        if (worked <= 0) return null;
+        return Loc.f(R.string.setup_month_mix, daysWord(worked), MainActivity.ar(off));
+    }
+
     static String shiftsCount(double units) {
         int n = unitWord(units);
         // the count itself decides, not its last two digits: 102 shifts are «١٠٢ شيفت», never a dual

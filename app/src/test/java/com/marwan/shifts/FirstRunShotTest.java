@@ -63,6 +63,15 @@ public class FirstRunShotTest {
         shot(clean(1), "firstrun-2-hospital-ar");
         // an empty month: the warning and «تخطي» appear together, and skipping lands on the alerts step
         shot(clean(2), "firstrun-3-roster-empty-ar");
+        // and the same step with a month he has painted: the count appears on its own, with no message either way
+        MainActivity filled = clean(2);
+        java.util.Calendar c = (java.util.Calendar) filled.periodStart().clone();
+        for (int i = 0; i < 10; i++) {
+            filled.saveShifts(filled.key(c), new java.util.ArrayList<>(
+                    java.util.Arrays.asList(new int[]{0, 0, 0, -1})), false);
+            c.add(java.util.Calendar.DAY_OF_MONTH, 1);
+        }
+        shot(filled, "firstrun-3-roster-filled-ar");
         shot(clean(3), "firstrun-4-alerts-ar");
     }
 }
