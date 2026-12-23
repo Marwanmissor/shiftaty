@@ -196,7 +196,6 @@
   <string name="s7">"امسح الكل"</string>
   <string name="s8">"لا"</string>
   <string name="s9">"أضف على "</string>
-  <string name="s10">" يوم"</string>
   <string name="s11">"امسح المحدد"</string>
   <string name="s12">"اتمسح "</string>
   <string name="s13">"Off"</string>
@@ -213,7 +212,6 @@
   <string name="s26">"اكتب التارجت بعدد الشيفتات. الوحدة بتقول الشيفت بكام ساعة، وتغييرها مش بيغيّر الرقم اللي كتبته."</string>
   <string name="s27">"حفظ"</string>
   <string name="s28">"↩ تراجع عن آخر تغيير"</string>
-  <string name="s30">" س) — "</string>
   <string name="s31">"حذف"</string>
   <string name="s32">"✕ سبب الخصم: "</string>
   <string name="s33">"(دوس اتخصم لي وضيف سبب)"</string>

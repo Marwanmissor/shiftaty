@@ -19,12 +19,17 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class DaySheetShiftLineTest {
 
+    /** The two shapes a length in hours used to take: the word, and the old «(٦ س)» abbreviation. */
+    private static final String[] HOURS = {"ساعة", " س)"};
+
     @Test public void aSecondShiftPrintsItsClockRangeAndNoHours() {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
         String line = ((DialogLayer) a).shiftLine(new int[]{5, 0});
         assertTrue("the row carries the clock: " + line, line.contains(DialogLayer.span(5)));
         assertTrue("and the shift's own start on it", line.contains(TodayScreen.hhmm(ShiftStore.START_MIN[5])));
-        assertFalse("never a length in hours: " + line, line.contains(Loc.s(R.string.s30)));
+        for (String hours : HOURS) {
+            assertFalse("never a length in hours, not «" + hours + "»: " + line, line.contains(hours));
+        }
     }
 
     @Test public void theSpanIsTheShiftsOwnStartAndEnd() {
