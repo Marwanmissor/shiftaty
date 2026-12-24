@@ -281,6 +281,10 @@ class SetupScreen extends Screen {
         if (name.length() == 0) { a.refuse(pendingAr, Loc.s(R.string.name_needed)); return false; }
         TargetCount typed = TargetCount.parse(pendingTgt.getText().toString());
         if (typed == null) { a.refuse(pendingTgt, Loc.s(R.string.target_bad)); return false; }
+        // a name already used in this roster is refused here too, not only in the hospital editor: the first run is a
+        // way in like any other, and two hospitals with one name in one roster cannot be told apart (the fifth
+        // review, item 4)
+        if (a.nameTakenInRoster(hid(), name)) { a.refuse(pendingAr, Loc.s(R.string.name_taken)); return false; }
         int hid = hid();
         if (hid < 0) {
             hid = a.createHospital();

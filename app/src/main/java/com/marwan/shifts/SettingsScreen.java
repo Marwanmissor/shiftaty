@@ -1248,10 +1248,7 @@ class SettingsScreen {
             // a hospital with no name is not saved, and a name already used in this roster is refused: both used to
             // go in silently, and a blank card is a hospital he cannot tell from another
             if (!a.isTrack(hid) && arName.length() == 0) { a.refuse(ar, Loc.s(R.string.name_needed)); return; }
-            for (int o : a.allHids()) {
-                if (o == hid || a.isTrack(o) || !a.sharesRoster(o, hid)) continue;
-                if (a.sp.getString("h" + o, "").trim().equals(arName)) { a.refuse(ar, Loc.s(R.string.name_taken)); return; }
-            }
+            if (a.nameTakenInRoster(hid, arName)) { a.refuse(ar, Loc.s(R.string.name_taken)); return; }
             // both targets are read and checked before anything is written: a stray letter used to be dropped and
             // the old value kept without a word, and the track's figure was parsed at the end of the handler, after
             // the hospital had been persisted and the prefs written (the third review, item 4)
