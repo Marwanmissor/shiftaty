@@ -648,11 +648,15 @@ public class Reminder extends BroadcastReceiver {
         try {
             SharedPreferences sp = sp(ctx);
             if (!sp.getBoolean("askShift", true)) return;
+            // the clock the rest of the app reads (PeriodAgg.now), so the question can be checked at a fixed hour
             Calendar now = Calendar.getInstance();
+            now.setTimeInMillis(PeriodAgg.now());
             String key = MainActivity.key(now);
             boolean[] act = ShiftStore.activeOf(sp.getString("hids", "0"));
             for (int[] x : ShiftStore.parse(RosterDb.get(ctx).getDay("d", key), act)) {
-                if (MainActivity.off(x[0]) || (x.length > 2 && x[2] != 0)) continue;
+                // «في الميعاد» leaves no status, only the answer flag (reviewer M11): checking the status alone asked
+                // again about a shift he had already answered
+                if (MainActivity.off(x[0]) || (x.length > 2 && x[2] != 0) || ShiftStore.answered(x)) continue;
                 if (startOf(now, x[0]).getTimeInMillis() - ASK_LEAD_MS > now.getTimeInMillis()) continue;   // not yet due
                 notifyAsk(ctx, key, x[0], x[1]);
             }
@@ -829,8 +833,13 @@ public class Reminder extends BroadcastReceiver {
             int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0);
             // re-read the day: the shift may be gone, or already answered since the alarm was booked
             int mark = -1;
-            for (int[] x : shifts(ctx, sp, key)) if (x[0] == kind && x[1] == h) mark = x.length > 2 ? x[2] : 0;
-            if (mark != 0) return;
+            boolean answered = false;
+            for (int[] x : shifts(ctx, sp, key)) if (x[0] == kind && x[1] == h) {
+                mark = x.length > 2 ? x[2] : 0;
+                answered = ShiftStore.answered(x);
+            }
+            // an answer with no mark on it is still an answer (reviewer M11)
+            if (mark != 0 || answered) return;
             notifyAsk(ctx, key, kind, h);
             return;
         }
