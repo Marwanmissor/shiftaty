@@ -60,6 +60,25 @@ class CalendarScreen extends Screen {
         // one control that ends the state.
         if (a.hospitals().isEmpty()) return;
 
+        // one line while he is still planning the month (his list of 24 December, item 2): the days that clash, said
+        // before the month starts instead of as a surprise on the day. It counts the month on screen only.
+        if (!a.reqMode && !a.inSetup) {
+            int clashDays = 0;
+            String firstClash = null;
+            for (Calendar c2 = (Calendar) ps.clone(); !c2.after(pe); c2.add(Calendar.DAY_OF_MONTH, 1)) {
+                String k2 = a.key(c2);
+                if (a.clashesOn(k2).isEmpty()) continue;
+                clashDays++;
+                if (firstClash == null) firstClash = MainActivity.ar(c2.get(Calendar.DAY_OF_MONTH));
+            }
+            if (clashDays > 0) {
+                TextView sum = a.tv(Loc.warn(Loc.f(R.string.clash_summary, MainActivity.ar(clashDays), firstClash)),
+                        UiKit.T_MICRO, sk().amberTxt, false);
+                sum.setPadding(a.dp(4), a.dp(6), a.dp(4), a.dp(2));
+                Loc.direction(sum);
+                root.addView(sum);
+            }
+        }
         root.addView(monthCard(ps, pe, td));
         // on the first run's roster step there is no roster yet, so a key to the shift states explains marks he has
         // not made: the legend is the calendar's furniture, not the step's
@@ -677,8 +696,9 @@ class CalendarScreen extends Screen {
         boolean isToday = k.equals(MainActivity.key(td));
         List<DataLayer.Clash> dayClashes = a.clashesOn(k);
         boolean clash = !dayClashes.isEmpty();
-        String dn = clash ? Loc.warn(MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)))
-                : MainActivity.ar(d.get(Calendar.DAY_OF_MONTH));
+        // the day number stays a number: the clash is a quiet dot on the cell now, not a sign inside the date
+        // (his list of 24 December, item 2), because a sign beside the number made every other day look wrong too
+        String dn = MainActivity.ar(d.get(Calendar.DAY_OF_MONTH));
         boolean sel = a.selected.contains(k);
         boolean past = d.before(td) && !isToday;
         int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
@@ -824,6 +844,26 @@ class CalendarScreen extends Screen {
             else if (a.shiftsOn(k).isEmpty()) a.quickEntry(dd);
             else a.dayDialog(dd);
         });
+        // the quiet dot: one small mark in the cell's own corner, the same amber the rest of the app warns with, and
+        // the day itself untouched. The long explanation stays in the content description and in the sheet.
+        View cellRoot = c;
+        if (clash) {
+            android.widget.FrameLayout wrap = new android.widget.FrameLayout(a);
+            wrap.addView(c, new android.widget.FrameLayout.LayoutParams(-1, -1));
+            View dot = new View(a);
+            android.graphics.drawable.GradientDrawable dg = new android.graphics.drawable.GradientDrawable();
+            dg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            dg.setColor(sk().amber);
+            dot.setBackground(dg);
+            android.widget.FrameLayout.LayoutParams dl = new android.widget.FrameLayout.LayoutParams(dp(5), dp(5),
+                    Gravity.TOP | Gravity.START);
+            dl.setMargins(dp(5), dp(5), 0, 0);
+            wrap.addView(dot, dl);
+            wrap.setContentDescription(c.getContentDescription());
+            wrap.setOnClickListener(v -> c.performClick());
+            wrap.setOnLongClickListener(v -> c.performLongClick());
+            cellRoot = wrap;
+        }
         c.setOnLongClickListener(v -> {
             if (pv != null) return false;
             if (a.selMode) return false;
@@ -832,7 +872,7 @@ class CalendarScreen extends Screen {
             a.render();
             return true;
         });
-        return c;
+        return cellRoot;
     }
 
     /**
