@@ -597,7 +597,7 @@ class TodayScreen extends Screen {
             a.sp.edit().putBoolean("prayPre" + i, pre[0]).apply();
             a.rescheduleReminders();
         }));
-        new android.app.AlertDialog.Builder(a)
+        new Dlg.Builder(a)
             .setTitle(Loc.f(R.string.pray_alert_title, Loc.s(Reminder.prayerName(i))))
             .setView(box)
             .setPositiveButton(Loc.s(R.string.s38), null)

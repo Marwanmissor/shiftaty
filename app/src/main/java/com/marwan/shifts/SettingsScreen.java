@@ -960,7 +960,7 @@ class SettingsScreen {
     void addHospital() { a.addHospital(); }
 
     void confirmDelete(final int hid) {
-        new android.app.AlertDialog.Builder(a)
+        new Dlg.Builder(a)
                 .setMessage(Loc.s(R.string.s54))
                 .setPositiveButton(Loc.s(R.string.s55), (d, w) -> removeHospital(hid))
                 .setNegativeButton(Loc.s(R.string.s8), null).show();
@@ -1195,7 +1195,7 @@ class SettingsScreen {
                 } else wantTwo[0] = true;
                 refresh[0].run();
             } else {
-                new android.app.AlertDialog.Builder(a)
+                new Dlg.Builder(a)
                         .setMessage(Loc.s(R.string.track_remove_q))
                         .setPositiveButton(Loc.s(R.string.s55), (d, w) -> {
                             // nothing is moved here (reviewer M4): turning the switch off used to move every shift
