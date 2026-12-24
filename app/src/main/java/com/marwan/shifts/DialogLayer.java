@@ -236,10 +236,24 @@ abstract class DialogLayer extends ExportLayer {
         rep.setAlpha(ready ? 1f : 0.4f);
         rep.setOnClickListener(v -> {
             if (!ready) return;
+            // the day he started from is saved before the sheet closes: the repeat used to dismiss the sheet and
+            // open the list, and the day he had just set was never written at all (the third review, item 3)
+            saveOriginalDay(k, state[0], off(state[0]) ? 0 : state[1]);
             dlg.dismiss();
             repeatDialog(d, k, state[0], off(state[0]) ? 0 : state[1]);
         });
         box.addView(rep);
+    }
+
+    /**
+     * The day the repeat starts from, written before the list opens. Its own method so the rule can be read and
+     * tested on its own: whatever he set on the day he is repeating from is a day he set, and the repeat may not
+     * be the thing that loses it.
+     */
+    void saveOriginalDay(String key, int kind, int hosp) {
+        List<int[]> here = shiftsOn(key);
+        putShift(key, here, kind, hosp);
+        saveShifts(key, here, false);
     }
 
     /**
@@ -279,12 +293,18 @@ abstract class DialogLayer extends ExportLayer {
         TextView ok = tv(Loc.s(R.string.s23), 16, btnInk(sk().acc), true);
         ok.setGravity(Gravity.CENTER); ok.setBackground(btn(sk().acc)); ok.setPadding(dp(8), dp(12), dp(8), dp(12));
         ok.setOnClickListener(v -> {
-            for (String k : tick) {
-                List<int[]> l = shiftsOn(k);
-                putShift(k, l, kind, hosp);
-                saveShifts(k, l, false);
-            }
+            // one change, one write: the days are written in a batch, so a tick list of ten days is one save and
+            // one sync rather than ten of each (the third review, item 3)
+            beginBatch();
+            try {
+                for (String k : tick) {
+                    List<int[]> l = shiftsOn(k);
+                    putShift(k, l, kind, hosp);
+                    saveShifts(k, l, false);
+                }
+            } catch (RuntimeException bx) { batchFail(); throw bx; } finally { endBatch(); }
             if (!tick.isEmpty() && !off(kind)) sp.edit().putInt("lasthosp", hosp).apply();
+            syncOut();
             dlg.dismiss();
             render();
         });
