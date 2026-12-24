@@ -155,7 +155,7 @@ abstract class DialogLayer extends ExportLayer {
         TextView date = tv(DAYS[dow] + " " + ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MONTHS[d.get(Calendar.MONTH)], T_BODY, sk().txt, true);
         hd.addView(date, new LinearLayout.LayoutParams(0, -2, 1));
         TextView close = tv("\u2715", T_BODY, sk().muted, true);
-        close.setPadding(dp(14), dp(10), dp(6), dp(10));
+        close.setPaddingRelative(dp(14), dp(10), dp(6), dp(10));
         close.setContentDescription(Loc.s(R.string.s8));
         close.setOnClickListener(v -> dlg.dismiss());
         hd.addView(close);
@@ -445,7 +445,7 @@ abstract class DialogLayer extends ExportLayer {
         hd.addView(date, new LinearLayout.LayoutParams(0, -2, 1));
         // the mark alone: the date needs the width more than the word does
         TextView close = tv("\u2715", T_BODY, sk().muted, true);
-        close.setPadding(dp(14), dp(10), dp(6), dp(10));
+        close.setPaddingRelative(dp(14), dp(10), dp(6), dp(10));
         close.setContentDescription(Loc.s(R.string.s8));
         close.setOnClickListener(v -> dlg.dismiss());
         hd.addView(close);
@@ -567,7 +567,7 @@ abstract class DialogLayer extends ExportLayer {
             tt.setOnClickListener(v -> { dlg.dismiss(); statusSheet(d, k, fsi); });
             tr.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
             TextView del = tv(Loc.s(R.string.s31), si == 0 ? T_MICRO : 13, UiKit.readable(WARN_RED, sk().card, sk().txt, 4.5), true);
-            del.setPadding(dp(10), dp(8), dp(4), dp(8));
+            del.setPaddingRelative(dp(10), dp(8), dp(4), dp(8));
             del.setOnClickListener(v -> {
                 undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
                 delNote(k, s0); l.remove(fi); saveShifts(k, l); render(); buildDay(box, d, k, dlg);

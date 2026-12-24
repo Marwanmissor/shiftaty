@@ -265,7 +265,7 @@ class CalendarScreen extends Screen {
             photoBtn.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? sk().cyan : sk().muted),
                     new LinearLayout.LayoutParams(dp(14), dp(14)));
             TextView photoLabel = a.tv(Loc.s(R.string.photo_short), 10, hasPhoto ? sk().cyan : sk().muted, true);
-            photoLabel.setPadding(dp(3), 0, 0, 0);
+            photoLabel.setPaddingRelative(dp(3), 0, 0, 0);
             photoBtn.addView(photoLabel);
             LinearLayout.LayoutParams stateLp = new LinearLayout.LayoutParams(dp(11), dp(11));
             stateLp.setMarginStart(dp(2));
