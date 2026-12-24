@@ -782,4 +782,6 @@
   <string name="roster_del_last">"ده آخر روستر. لازم يفضل روستر واحد على الأقل."</string>
   <string name="today_no_shifts">"لسه مفيش شفتات"</string>
   <string name="today_add_shifts">"يلا نضيف شفتات"</string>
+  <string name="colour_taken_by">"مقفول — بتاع %1$s"</string>
+  <string name="colour_locked_line">"مقفول، متاخد في الروستر ده: %1$s"</string>
 </resources>

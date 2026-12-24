@@ -1224,6 +1224,22 @@ public class MainActivity extends DialogLayer {
     }
 
     /**
+     * The hospital in this roster that already wears this colour, or -1 when the colour is free there. Colours are
+     * unique inside a roster and only inside one: the same mauve for a hospital in roster 1 and another in roster 2 is
+     * fine, because the two are never on the same screen (his voice note, 24 December). A hospital's own colour is
+     * never a clash with itself.
+     */
+    int colourOwner(int colour, int roster, int selfHid) {
+        int matte = MainActivity.matte(colour);
+        for (int h : allHids()) {
+            if (h == selfHid || isTrack(h)) continue;
+            if (!inRoster(h, roster)) continue;
+            if (hospColor(h) == matte) return h;
+        }
+        return -1;
+    }
+
+    /**
      * Whether the roster on screen has nothing written on it yet: hospitals exist and not one shift is recorded on any
      * of them, in this roster. That is the difference between «a day off» and «a roster he has not started», and the
      * Today screen says the second instead of the first (his voice note, 24 December).

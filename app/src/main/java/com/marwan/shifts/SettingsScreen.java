@@ -1127,8 +1127,19 @@ class SettingsScreen {
                 if (a.hospColor(hid) == MainActivity.matte(colour)) dg.setStroke(dp(2), sk().acc);
                 dot.setBackground(dg);
             }
-            dot.setContentDescription(Loc.s(R.string.start_colour));
+            // a colour another hospital of this roster already wears is locked here too: the same rule wherever the
+            // palette is offered, so a colour cannot be taken in one screen and refused in the other
+            final int owner = a.colourOwner(colour, a.rosterOf(hid), hid);
+            dot.setContentDescription(owner >= 0
+                    ? Loc.f(R.string.colour_taken_by, a.hospName(owner))
+                    : Loc.s(R.string.start_colour));
+            if (owner >= 0) dot.setAlpha(0.32f);
             dot.setOnClickListener(v -> {
+                if (owner >= 0) {
+                    android.widget.Toast.makeText(a, Loc.f(R.string.colour_taken_by, a.hospName(owner)),
+                            android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 // held, not written, like the unit above
                 editColour = colour;
                 for (int q = 0; q < dots.length; q++) {
