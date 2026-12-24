@@ -1426,9 +1426,11 @@ abstract class UiKit extends Activity {
         // a field is a well, not a line of text: with the outline gone a faint fill and a hairline read as nothing at
         // all, and «ساعة» beside «دقيقة» in the custom alert looked like two words in a sentence (his voice note of
         // 24 December). The fill is deeper where the outline is off, so the box is still a box
+        // on a dark card a black wash is invisible: the well has to be a tint of the opposite, or the field reads as
+        // a label sitting on the page (his screen recording of the first run, 24 December)
         e.setBackground(Ctrl.on() ? Ctrl.fieldBg()
                 : OUTLINES ? box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, skin().frost), 14)
-                : box(al(LIGHT ? 0x1F : 0x66, 0x000000), 0, 14));
+                : box(al(LIGHT ? 0x1F : 0x2A, LIGHT ? 0x000000 : 0xFFFFFF), 0, 14));
         e.setHintTextColor(skin().muted);
         e.setPadding(dp(14), dp(12), dp(14), dp(12));
         // a target can be a half shift (8.5), and TargetCount.parse already reads the Arabic decimal mark, a point
