@@ -308,17 +308,9 @@ class SettingsScreen {
             // and everything that could add is closed below it, so nothing looks like it works and does nothing
             if (full) box.addView(pickerWarn(Loc.s(R.string.lead_cap)));
             if (note[0] != null) box.addView(pickerWarn(note[0]));
-            // a pill he already has is closed, and the line says which one it is: a control that does nothing when
-            // he taps it carries its reason above it rather than leaving him to guess
-            if (!full) {
-                StringBuilder present = new StringBuilder();
-                for (int m : LEADS) {
-                    if (!DataLayer.hasLead(leads, m)) continue;
-                    if (present.length() > 0) present.append(Loc.listSep());
-                    present.append(Loc.f(R.string.lead_exists, Reminder.leadWord(m)));
-                }
-                if (present.length() > 0) box.addView(pickerWarn(present.toString()));
-            }
+            // the line that named the alerts he already has is gone (his voice note, 24 December, twice): the chips
+            // already carry a tick for what he has, and telling him that the alert he just added is "already there"
+            // reads as a complaint about a correct action
             // what he has, longest first, each with its own remove
             for (final int m : leads) {
                 LinearLayout r = new LinearLayout(a);
@@ -373,12 +365,24 @@ class SettingsScreen {
             TextView cst = a.pill(Loc.s(R.string.lead_custom), sk().acc, custom[0] && !full);
             cst.setTextSize(sp(UiKit.T_SMALL));
             cst.setAlpha(full ? 0.4f : 1f);
-            if (!full) cst.setOnClickListener(v -> { custom[0] = true; fill[0].run(); hh.requestFocus(); });
+            // every chip in this sheet is a switch: tap to choose, tap again to clear. «مخصص» only ever turned on,
+            // so it stayed lit beside «مفيش تنبيه» and the sheet showed two answers at once (his voice note, 24 Dec)
+            if (!full) cst.setOnClickListener(v -> {
+                custom[0] = !custom[0];
+                fill[0].run();
+                if (custom[0]) hh.requestFocus();
+            });
             // «مفيش تنبيه» is the answer when there is no alert at all, and it stands out the same way
             boolean offOn = leads.length == 0;
             TextView off = a.pill((offOn ? "\u2713\u2002" : "") + Loc.s(R.string.lead_off), sk().acc, offOn);
             off.setTextSize(sp(UiKit.T_SMALL));
-            off.setOnClickListener(v -> { a.setLeadList(new int[0]); save.run(); fill[0].run(); a.render(); });
+            off.setOnClickListener(v -> {
+                // tapping the answer that is already on leaves it on: it is the state with no alert, and the sheet
+                // says so in words rather than falling back to some other chip
+                a.setLeadList(new int[0]);
+                custom[0] = false;
+                save.run(); fill[0].run(); a.render();
+            });
             two.addView(cst, a.weight());
             two.addView(off, a.weight());
             box.addView(two, tl);
@@ -389,16 +393,24 @@ class SettingsScreen {
             // taps «مخصص», so which value counts is visible and not only told
             hh.setAlpha(custom[0] ? 1f : 0.4f);
             mm.setAlpha(custom[0] ? 1f : 0.4f);
+            // each unit sits in its own pair with its own field: laid out as four loose children, the labels drifted
+            // away from the boxes they belong to and «ساعة» read as a caption for the wrong one (his voice note)
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, a.dp(8), 0, 0);
-            row.addView(a.tv(Loc.s(R.string.lead_hours_unit), 12, sk().muted, false));
-            row.addView(hh, a.weight());
+            LinearLayout hoursPair = new LinearLayout(a);
+            hoursPair.setGravity(Gravity.CENTER_VERTICAL);
+            hoursPair.addView(a.tv(Loc.s(R.string.lead_hours_unit), 12, sk().muted, false));
+            hoursPair.addView(hh, a.weight());
+            LinearLayout minsPair = new LinearLayout(a);
+            minsPair.setGravity(Gravity.CENTER_VERTICAL);
+            minsPair.addView(a.tv(Loc.s(R.string.lead_minutes_unit), 12, sk().muted, false));
+            minsPair.addView(mm, a.weight());
+            row.addView(hoursPair, a.weight());
             TextView gap = a.tv("", 12, sk().muted, false);
             gap.setPaddingRelative(a.dp(10), 0, 0, 0);
             row.addView(gap);
-            row.addView(a.tv(Loc.s(R.string.lead_minutes_unit), 12, sk().muted, false));
-            row.addView(mm, a.weight());
+            row.addView(minsPair, a.weight());
             box.addView(row);
             // adding: at three the screen says so, and the button that would make a fourth is not offered. Under the
             // fields there is one action and one only that takes what he typed - «إضافة تنبيه آخر» - and «تمام» just

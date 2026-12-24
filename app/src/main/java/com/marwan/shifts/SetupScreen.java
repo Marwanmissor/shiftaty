@@ -198,10 +198,14 @@ class SetupScreen extends Screen {
             a.pressFx(back);
             f.addView(back);
         }
+        // the ink is the one that fill needs, the pairing every other filled button in the app uses: on the dark
+        // directions solid(cyan) is a deep green, and the theme's on-accent grey on it read as a disabled button
+        // (his screen recording, 24 December)
+        int nextFill = UiKit.solid(sk().cyan);
         TextView next = a.tv(Loc.s(step == STEPS - 1 ? R.string.setup_save : R.string.setup_next),
-                UiKit.T_BODY, sk().onAcc, true);
+                UiKit.T_BODY, a.btnInk(nextFill), true);
         next.setGravity(Gravity.CENTER);
-        next.setBackground(Glass.accent(14, UiKit.solid(sk().cyan)));
+        next.setBackground(a.btn(nextFill));
         next.setPadding(dp(10), dp(14), dp(10), dp(14));
         // an empty month does not stop the flow: it warns, and it puts the way past it beside the button. He is the
         // one who decides to start with an empty month, and the warning is the part he must not miss
