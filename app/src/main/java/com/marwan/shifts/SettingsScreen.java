@@ -408,7 +408,12 @@ class SettingsScreen {
             // action left, so there is nothing to guess about which one counts
         };
         fill[0].run();
-        new Dlg.Builder(a).setView(box)
+        // the picker scrolls: at a small screen or at fontScale 1.3 the buttons under the fields were cut off, and a
+        // button he cannot reach is a setting he cannot make (the fourth review, item 4)
+        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
+        scroll.addView(box, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        new Dlg.Builder(a).setView(scroll)
                 .setPositiveButton(Loc.s(R.string.s23), (d, w) -> {
                     // with the add button gone, «تمام» is the one action left: a number typed in «مخصص» is taken
                     // here, and an empty one simply closes
