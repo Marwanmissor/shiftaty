@@ -71,22 +71,36 @@ public class FamilyKeepsVariantTest {
         assertEquals(UiKit.FAMILIES[0].day, Selection.of(a).id(a));
     }
 
-    @Test public void thePickerDrawsARowPerSide() {
+    @Test public void thePickerDrawsOneCardPerFamily() {
         MainActivity a = open();
         android.widget.LinearLayout root = new android.widget.LinearLayout(a);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
         a.settings = new SettingsScreen(a);
         a.settings.lookPage(root);
         android.widget.LinearLayout card = (android.widget.LinearLayout) root.getChildAt(0);
-        // the day/night switch, then following the phone, then sixteen rows: eight families, a day and a night each
-        assertEquals("sixteen rows and the phone's own answer", 2 + UiKit.CHOICES.length, card.getChildCount());
-        assertEquals("and that is eight families twice over", 16, UiKit.CHOICES.length);
+        // the grid of cards and the side: sixteen rows became six cards and one control (phase 3), and the page's
+        // name lives in the top bar rather than a second time inside the card
+        assertEquals("the grid and the side", 2, card.getChildCount());
+        android.widget.LinearLayout grid = (android.widget.LinearLayout) card.getChildAt(0);
+        assertEquals("two to a row", 3, grid.getChildCount());
+        int cards = 0;
+        for (int i = 0; i < grid.getChildCount(); i++)
+            cards += ((android.widget.LinearLayout) grid.getChildAt(i)).getChildCount();
+        assertEquals("one card per family and no more", UiKit.FAMILIES.length, cards);
+        assertEquals("six families", 6, UiKit.FAMILIES.length);
+        assertEquals("and the side is one control, not a row per side", 3, ((android.widget.LinearLayout) card.getChildAt(1)).getChildCount());
     }
 
-    @Test public void noTwoRowsCarryTheSameName() {
+    /**
+     * Six cards, six names. The check used to run over the sixteen side ids, and AMOLED now carries one id on both
+     * sides - a surface that is one colour by nature - so the same name twice there is the same look twice, not two
+     * looks that read alike. What he picks from is the family, so that is what has to be distinguishable.
+     */
+    @Test public void noTwoFamiliesCarryTheSameName() {
         MainActivity a = open();
         java.util.Set<String> names = new java.util.HashSet<>();
-        for (int t : UiKit.CHOICES)
-            assertEquals("two rows read the same: " + UiKit.THEME_NAME[t], true, names.add(UiKit.THEME_NAME[t]));
+        for (UiKit.Family f : UiKit.FAMILIES)
+            assertEquals("two families read the same: " + UiKit.THEME_NAME[f.day], true, names.add(UiKit.THEME_NAME[f.day]));
+        assertEquals("six cards, six names", UiKit.FAMILIES.length, names.size());
     }
 }

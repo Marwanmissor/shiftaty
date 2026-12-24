@@ -46,7 +46,7 @@ class ToolsScreen extends Screen {
         section(root, R.string.tools_sec_app, 6, tile(Glyphs.QR,Loc.s(R.string.sh_tile),Loc.s(R.string.sh_tile_sub), sk().acc, () -> new ShareApp(a).open()),
                   tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), sk().acc, () -> a.openSettings()));
         section(root, R.string.tools_sec_backup, 7, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), sk().acc, () -> a.backup()),
-                  tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), sk().acc, () -> a.ex.themeDialog()));
+                  tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), sk().acc, () -> a.openPage(SettingsScreen.PAGE_LOOK)));
         section(root, R.string.tools_sec_quran, 9, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), sk().acc, () -> new QuranReader(a).open()),
                   tile(Glyphs.DOC,Loc.s(R.string.tools_azkar),Loc.s(R.string.tools_azkar_sub), sk().acc, () -> new AzkarReader(a).open()),
                   tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), sk().acc, () -> new Tasbih(a).open()));
