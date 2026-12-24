@@ -1,6 +1,7 @@
 package com.marwan.shifts;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.view.View;
@@ -60,8 +61,10 @@ public class RosterBarTest {
             a.render();
             List<String> l = new ArrayList<>();
             texts(a.getWindow().getDecorView(), l);
-            assertTrue("tab " + tab + " carries the word that says this is the roster: " + l,
-                    has(l, Loc.s(R.string.roster_label)));
+            // one name, and the word «الروستر» is not in front of it: the bar said the same word twice, and beside
+            // the calendar's own header it said it three times (his screenshot, 24 December)
+            assertFalse("tab " + tab + " does not carry the word on its own: " + l,
+                    has(l, Loc.en ? "Roster" : "الروستر"));
             assertTrue("tab " + tab + " carries the roster's name: " + l,
                     startsWithAny(l, a.rosterName(a.activeRoster())));
         }

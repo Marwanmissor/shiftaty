@@ -189,7 +189,6 @@
   <string name="k205">"اتنسخ %s يوم من الدورة اللي فاتت"</string>
   <string name="s0">"إلغاء التحديد"</string>
   <string name="s1">"تحديد أيام"</string>
-  <string name="s2">"رغبات للشهر الجاي (مش نهائية)"</string>
   <string name="s3">"الروستر الفعلي"</string>
   <string name="s4">"دوس على الأيام اللي عايز تحددها"</string>
   <string name="s5">"دوس على أي يوم عشان تضيف شيفت. دوسة طويلة للتحديد. اسحب يمين وشمال للتنقل"</string>
@@ -590,7 +589,6 @@
   <string name="roster_end_of">"ساعة نهاية %1$s"</string>
   <string name="restore_too_little">"الملف ده فيه %1$s يوم، والموبايل فيه %2$s يوم. الاستعادة دي هتمسح معظم اللي عندك. نكمّل؟"</string>
   <string name="restore_interrupted">"الاسترجاع اتقطع قبل ما يخلص، فرجّعنا الروستر والإعدادات زي ما كانوا قبله بالظبط."</string>
-  <string name="roster_label">"الروستر"</string>
   <string name="roster_add_more">"إضافة روستر كمان"</string>
   <string name="roster_cap">"أقصى عدد الروسترز اللي تقدر تضيفه هو %1$s"</string>
   <string name="clash_summary">"%1$s يوم فيهم تعارض · أولهم %2$s"</string>
@@ -601,7 +599,6 @@
   <string name="roster_pick">"الروسترات"</string>
   <string name="roster_now">"دلوقتي إنت في %1$s"</string>
   <string name="roster_new">"روستر جديد"</string>
-  <string name="roster_new_sub2">"اكتب المستشفيات اللي بتشتغل فيها في الروستر الجديد، وكل واحد بتارجته ولونه. الشفتات بعدها على التقويم."</string>
   <string name="roster_start_shifts">"يلا بينا نحط الشفتات"</string>
   <string name="roster_rename">"غيّر اسم الروستر"</string>
   <string name="roster_switch_cd">"%1$s، دوس عشان تغيّر الروستر"</string>

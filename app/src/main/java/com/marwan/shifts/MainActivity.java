@@ -1193,12 +1193,10 @@ public class MainActivity extends DialogLayer {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackground(Glass.faint(12));
         bar.setPadding(dp(12), dp(6), dp(12), dp(6));
-        TextView cap = tv(Loc.s(R.string.roster_label), UiKit.T_MICRO, sk().muted, false);
+        // one name and nothing before it: «الروستر» in front of «روستر ١» said the same word twice, and beside the
+        // calendar's own header it made three (his screenshot, 24 December)
         TextView name = tv(rosterName(activeRoster()) + "  \u25BE", UiKit.T_SMALL, sk().acc, true);
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
-        nlp.setMarginStart(dp(6));
-        bar.addView(cap, new LinearLayout.LayoutParams(-2, -2));
-        bar.addView(name, nlp);
+        bar.addView(name, new LinearLayout.LayoutParams(-2, -2));
         bar.setMinimumHeight(dp(36));
         bar.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
         bar.setOnClickListener(v -> rosterMenu());

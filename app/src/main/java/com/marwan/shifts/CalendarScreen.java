@@ -44,7 +44,11 @@ class CalendarScreen extends Screen {
         // and the one line under it, and the tabs, the icon row and the hospital balance are the calendar's own
         // furniture, which he called a copy-paste of the screen inside a setup step
         if (!a.inSetup) {
-            root.addView(header(a.reqMode ? Loc.s(R.string.s2) : Loc.s(R.string.s3),Loc.s(R.string.k2), actions.toArray(new View[0])));
+            // the small line is the roster he is in, and the title is the screen's own name: it used to read «الروستر
+            // الفعلي» here and again on the tab under it, with the bar below saying the roster a third time (his
+            // screenshot, 24 December)
+            root.addView(header(a.reqMode ? Loc.s(R.string.k4) : a.rosterName(a.activeRoster()),
+                    Loc.s(R.string.k2), actions.toArray(new View[0])));
 
             Glass.Segment seg = new Glass.Segment(a, new String[]{Loc.s(R.string.k3),Loc.s(R.string.k4)}, new int[]{sk().cyan, sk().mag}, a.reqMode ? 1 : 0, i -> {
                 a.animNext = true; a.reqMode = i == 1; a.periodOffset = i == 1 ? 1 : 0; a.selected.clear(); a.render();
