@@ -702,7 +702,8 @@ class SettingsScreen {
         TextView v = txt(t, UiKit.T_MICRO, sk().accInk, true);
         GradientDrawable g = new GradientDrawable();
         g.setColor(sk().accSoft);
-        g.setCornerRadius(dp(9));
+        // a chip is a pill like the tags elsewhere, not a nine-dp corner (his voice note, 24 December)
+        g.setCornerRadius(dp(UiKit.corner(9)));
         v.setBackground(g);
         v.setPadding(dp(9), dp(5), dp(9), dp(5));
         if (tap != null) { v.setOnClickListener(x -> tap.run()); a.pressFx(v); }
@@ -1249,7 +1250,7 @@ class SettingsScreen {
             // the merged theme's accent comes from the wallpaper and can be pale: a fill takes the value its ink
             // needs, which is the rule every other button in the app already follows
             g.setColor(UiKit.merged(UiKit.CUR) ? UiKit.solid(sk().acc) : sk().acc);
-            g.setCornerRadius(dp(12));
+            g.setCornerRadius(dp(UiKit.corner(12)));
             save.setBackground(g);
             save.setPadding(dp(8), dp(12), dp(8), dp(12));
         }
