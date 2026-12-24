@@ -561,6 +561,16 @@
   <string name="mushaf_fail_page">"Page %1$s did not arrive: %2$s"</string>
   <string name="mushaf_fail_short">"%1$s pages are missing on the phone. Try again and it will carry on from there."</string>
   <string name="mushaf_fail_marker">"Every page is here, but the set could not be sealed. Try again."</string>
+  <string name="mushaf_title">"The mushaf's pages"</string>
+  <string name="mushaf_what">"The Madinah mushaf as the King Fahd Complex printed it, 604 pages, exactly as they are."</string>
+  <string name="mushaf_size_once">"They come onto the phone once, and after that the reader works without a connection."</string>
+  <string name="mushaf_start">"Download the pages"</string>
+  <string name="mushaf_cancel">"Cancel"</string>
+  <string name="mushaf_mb">"MB"</string>
+  <string name="mushaf_kb">"KB"</string>
+  <string name="mushaf_progress">"%1$s of %2$s pages · %3$s left"</string>
+  <string name="mushaf_cancelled">"Stopped. What arrived is kept, and it carries on from there next time."</string>
+  <string name="mushaf_done">"Every page is ready."</string>
   <string name="batt_row">"Keep the app awake so Android does not hold the alerts back"</string>
   <string name="batt_hint">"Android does not let an app take this exemption by itself, so the tap is yours: tap Allow, and Shiftaty keeps running in the background. If the phone has not granted the exact-alarm permission, a prayer alert can still be a few minutes late."</string>
   <string name="batt_allow">"Allow"</string>
