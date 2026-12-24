@@ -18,7 +18,8 @@ public class PatternStoreTest {
         assertNull(PatternStore.decode("a:b"));
         assertNull(PatternStore.decode("0"));
         assertNull(PatternStore.decode("12:0"));      // unknown kind
-        assertNull(PatternStore.decode("0:10"));      // hospital out of range
+        // a record id runs to the roster's own bound, so the first id it has no character for is the out-of-range one
+        assertNull(PatternStore.decode("0:" + ShiftStore.MAX_IDS));
         assertNull(PatternStore.decode("0:0,0:0,0:0,0:0,0:0,0:0,0:0,0:0,0:0")); // longer than MAX
     }
     @Test public void nextWalksWholeCycle() {
