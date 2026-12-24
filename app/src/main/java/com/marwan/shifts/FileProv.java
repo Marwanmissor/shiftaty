@@ -16,10 +16,24 @@ public class FileProv extends ContentProvider {
     @Override public ParcelFileDescriptor openFile(Uri u, String m) throws FileNotFoundException {
         return ParcelFileDescriptor.open(f(u), ParcelFileDescriptor.MODE_READ_ONLY);
     }
+    /**
+     * The columns the caller asked for, in the order it asked for them: a caller that projects SIZE alone reads the
+     * first column as a number, and this answered with the name first, so it read the name as a size and failed (the
+     * fourth review, item 7). No projection is the two columns the contract names.
+     */
     @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
         File x = f(u);
-        MatrixCursor c = new MatrixCursor(new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE});
-        c.addRow(new Object[]{x.getName(), x.length()});
+        String[] cols = p == null || p.length == 0
+                ? new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE} : p;
+        MatrixCursor c = new MatrixCursor(cols);
+        Object[] row = new Object[cols.length];
+        for (int i = 0; i < cols.length; i++) {
+            String col = cols[i];
+            if (OpenableColumns.SIZE.equals(col)) row[i] = x.length();
+            else if (OpenableColumns.DISPLAY_NAME.equals(col)) row[i] = x.getName();
+            else row[i] = null;
+        }
+        c.addRow(row);
         return c;
     }
     @Override public String getType(Uri u) { String n = u.getLastPathSegment(); if (n == null) n = ""; return n.endsWith(".apk") ? "application/vnd.android.package-archive" : n.endsWith(".pdf") ? "application/pdf" : n.endsWith(".json") ? "application/json" : n.endsWith(".ics") ? "text/calendar" : n.endsWith(".zip") ? "application/zip" : "image/png"; }
