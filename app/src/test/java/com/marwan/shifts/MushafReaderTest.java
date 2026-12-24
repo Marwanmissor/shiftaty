@@ -132,4 +132,27 @@ public class MushafReaderTest {
         drag(box, w * 0.9f, w * 0.1f);
         assertEquals("and nothing after the last", Mushaf.PAGES, r.pageForTest());
     }
+
+    @Test public void eachControlGoesTheWayItPoints() throws Exception {
+        MainActivity a = app();
+        MushafReader r = reader(a);
+        View root = r.build();
+        layOut(a, root);
+        r.show(42);
+        View prev = r.prevForTest(), next = r.nextForTest();
+        assertNotNull(prev);
+        assertNotNull(next);
+        // in an Arabic mushaf the page he is going to is the one on the left: the control at the left edge moves him
+        // forward, and its arrow points that way. The right-hand control takes him back.
+        assertTrue("the forward control is the left-hand one: next " + next.getLeft() + " prev " + prev.getLeft(),
+                next.getLeft() < prev.getLeft());
+        assertEquals("and it points left", "\u2039", ((android.widget.TextView) next).getText().toString());
+        assertEquals("while the one that goes back points right", "\u203a",
+                ((android.widget.TextView) prev).getText().toString());
+        next.performClick();
+        assertEquals("the left-hand control moves forward", 43, r.pageForTest());
+        prev.performClick();
+        prev.performClick();
+        assertEquals("and the right-hand one moves back", 41, r.pageForTest());
+    }
 }

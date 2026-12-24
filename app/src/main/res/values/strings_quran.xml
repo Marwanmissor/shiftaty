@@ -38,4 +38,5 @@
   <string name="mushaf_no_page">"This page is not on the phone yet"</string>
   <string name="mushaf_credit">"The pages are the King Fahd Complex's Madinah mushaf, from motakafi-mushaf. The text is Tanzil Project, unchanged."</string>
   <string name="mushaf_no_marks">"No bookmarks yet: tap the bookmark in the reader to keep a page"</string>
+  <string name="mushaf_reading">"Reading"</string>
 </resources>
