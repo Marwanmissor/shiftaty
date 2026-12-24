@@ -210,8 +210,10 @@ abstract class ExportLayer extends DataLayer {
                 boolean on = expPick.contains(Integer.valueOf(h));
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
                 g.setCornerRadius(dp(6));
-                g.setColor(on ? sk().acc : 0x00000000);
-                g.setStroke(dp(1), on ? sk().acc : sk().line);
+                // the box reads as a box from its surface: with the flag off a ring of its own would be the only
+                // thing there, and a tick box with nothing in it is not a tick box
+                g.setColor(on ? sk().acc : sk().s2);
+                edge(g, 1, on ? sk().acc : sk().line);
                 tick.setBackground(g);
                 tick.setText(on ? "\u2713" : "");
                 tick.setTextColor(btnInk(sk().acc));
@@ -294,9 +296,9 @@ abstract class ExportLayer extends DataLayer {
     /** The secondary action's surface: the sheet's own line colour, transparent inside. */
     android.graphics.drawable.Drawable outline() {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(0x00000000);
+        g.setColor(sk().s2);
         g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), sk().line);
+        edge(g, 1, sk().line);
         return g;
     }
 

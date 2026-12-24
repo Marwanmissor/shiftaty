@@ -53,7 +53,7 @@ class SettingsScreen {
         GradientDrawable g = new GradientDrawable();
         g.setColor(sk().card);
         g.setCornerRadius(dp(18));
-        g.setStroke(dp(1), sk().line);
+        a.edge(g, 1, sk().line);
         return g;
     }
 
@@ -476,9 +476,10 @@ class SettingsScreen {
             b.setBackground(g);
         } else {
             GradientDrawable g = new GradientDrawable();
-            g.setColor(Color.TRANSPARENT);
+            // with the hairline gone the second action is told apart by its surface, not by a line round nothing
+            g.setColor(sk().s2);
             g.setCornerRadius(dp(11));
-            g.setStroke(dp(1), sk().line);
+            a.edge(g, 1, sk().line);
             b.setBackground(g);
         }
         if (run != null) { b.setOnClickListener(v -> run.run()); a.pressFx(b); }
@@ -509,9 +510,9 @@ class SettingsScreen {
     View backButton() {
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.TRANSPARENT);
+        g.setColor(sk().s2);
         g.setCornerRadius(dp(11));
-        g.setStroke(dp(1), sk().line);
+        a.edge(g, 1, sk().line);
         box.setBackground(g);
         Glyphs.Icon ic = new Glyphs.Icon(a, Glyphs.BACK, sk().ink2);
         box.addView(ic, new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
@@ -876,7 +877,7 @@ class SettingsScreen {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(selected ? sk().card : UiKit.blend(sk().bg, sk().card, 0.55f));
         bg.setCornerRadius(dp(12));
-        bg.setStroke(dp(1), selected ? sk().acc : MainActivity.al(0x33, sk().line));
+        a.edge(bg, 1, selected ? sk().acc : MainActivity.al(0x33, sk().line));
         row.setBackground(bg);
         View rail = new View(a);
         GradientDrawable rg = new GradientDrawable();
@@ -1325,7 +1326,7 @@ class SettingsScreen {
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(sk().s2);
         bg.setCornerRadius(dp(10));
-        bg.setStroke(dp(1), sk().line);
+        a.edge(bg, 1, sk().line);
         seg.setBackground(bg);
         seg.setPadding(dp(3), dp(3), dp(3), dp(3));
         final String[] modes = {"ar", "en", "device"};
@@ -1342,7 +1343,7 @@ class SettingsScreen {
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(sk().card);
                 g.setCornerRadius(dp(8));
-                g.setStroke(dp(1), sk().line);
+                a.edge(g, 1, sk().line);
                 t.setBackground(g);
             }
             t.setOnClickListener(v -> a.switchLang(mode));
@@ -1738,7 +1739,7 @@ class SettingsScreen {
         GradientDrawable dg = new GradientDrawable();
         dg.setShape(GradientDrawable.OVAL);
         dg.setColor(prev[0]);
-        dg.setStroke(dp(1), sk().line);
+        a.edge(dg, 1, sk().line);
         dot.setBackground(dg);
         row.addView(dot, new LinearLayout.LayoutParams(dp(16), dp(16)));
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);

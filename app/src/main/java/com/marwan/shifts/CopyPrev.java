@@ -148,7 +148,7 @@ final class CopyPrev {
         android.graphics.drawable.GradientDrawable ground = new android.graphics.drawable.GradientDrawable();
         ground.setColor(sk().card);
         ground.setCornerRadii(new float[]{a.dp(26), a.dp(26), a.dp(26), a.dp(26), 0, 0, 0, 0});
-        ground.setStroke(a.dp(1), sk().line);
+        a.edge(ground, 1, sk().line);
         box.setBackground(ground);
         box.setPadding(a.dp(18), a.dp(10), a.dp(18), a.dp(18) + a.insetBottom);
 
