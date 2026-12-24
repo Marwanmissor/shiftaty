@@ -60,6 +60,8 @@
     <item>طباعة سويسرية ليلاً</item>
     <item>مونيت أسود</item>
     <item>مونيت أسود ليلاً</item>
+      <item>زجاج سائل</item>
+    <item>زجاج سائل ليلاً</item>
   </string-array>
   <string-array name="status_names">
     <item>حضرت بدري</item><item>اتأخرت</item><item>اتخصم لي</item><item>إجازة</item><item>غياب</item>

@@ -23,6 +23,8 @@ final class Selection {
     /** The marker that says the theme settings have been read into this model once. */
     private static final String K_MIGRATED = "themeSel";
     private static final String K_FAMILY = "themeFam", K_MODE = "themeMode";
+    /** The marker that says the saved family index has been moved onto the six families once. */
+    private static final String K_SIX = "themeFam6";
 
     final int family, mode;
 
@@ -40,7 +42,21 @@ final class Selection {
 
     static Selection read(SharedPreferences sp) {
         migrate(sp);
+        migrateSix(sp);
         return new Selection(sp.getInt(K_FAMILY, 0), sp.getInt(K_MODE, FOLLOW));
+    }
+
+    /**
+     * The eight families became six. A saved family index means a different look now, so it is moved once: the four
+     * that were kept keep their place, and the four that went - Swiss print, Timetable, and the two Monet rows - land
+     * on Liquid Glass, which is the app's own look and carries the wallpaper's colours the way the Monet rows did.
+     */
+    static void migrateSix(SharedPreferences sp) {
+        if (sp.getBoolean(K_SIX, false)) return;
+        int[] onto = {0, 1, 2, 3, 0, 0, 5, 0};
+        int was = sp.getInt(K_FAMILY, 0);
+        int now = was >= 0 && was < onto.length ? onto[was] : 0;
+        sp.edit().putInt(K_FAMILY, now).putBoolean(K_SIX, true).apply();
     }
 
     /**
