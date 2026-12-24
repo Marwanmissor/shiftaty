@@ -1192,6 +1192,37 @@ abstract class UiKit extends Activity {
         }
     }
     /**
+     * A whole screen of its own: the window takes the display, no dim, no rounded card and no wrapper scroll.
+     *
+     * The readers were shown through {@link #styled}, which puts the content inside a ScrollView for the sheet's
+     * spring. A page of the Quran and a chapter of adhkar scroll in their own lists, so that wrapper gave them a
+     * second scroll to fight (the fifth review, item 8).
+     */
+    AlertDialog fullScreen(View content) {
+        final SheetDialog dlg = new SheetDialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        dlg.setView(content, 0, 0, 0, 0);
+        content.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        dlg.content = content;
+        dlg.create();
+        Dlg.track(dlg);
+        Window w = dlg.getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(0xFF000000));
+        w.setGravity(Gravity.TOP);
+        w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        w.setDimAmount(0f);
+        w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        WindowManager.LayoutParams lp = w.getAttributes();
+        // the same IME flags the sheets clear: a page has no field, but the theme would keep the window from
+        // resizing when the keyboard is up elsewhere and the layout is settled by then
+        lp.flags &= ~(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED;
+        w.setAttributes(lp);
+        return dlg;
+    }
+
+    /**
      * A confirmation's window: the same skin surface, radius and type as the sheets, centred instead of docked, so a
      * confirm follows the light and dark themes like everything else the app draws.
      */

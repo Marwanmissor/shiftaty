@@ -5,6 +5,7 @@
   <string name="azkar_credit">"حصن المسلم — الشيخ سعيد بن علي بن وهف القحطاني. المصدر: موقع دار الإسلام"</string>
   <string name="azkar_link">"islamhouse.com"</string>
   <string name="azkar_back">"كل الفصول"</string>
+  <string name="azkar_loading">"بيتحمّل الكتاب…"</string>
   <string name="azkar_missing">"نص الأذكار مش موجود في النسخة دي من التطبيق. ثبّته تاني."</string>
   <string name="azkar_chapter">"فصل %1$s"</string>
   <string name="azkar_count_one">"ذكر واحد"</string>

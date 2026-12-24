@@ -142,6 +142,10 @@ public class ShotTest {
         ed.commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));
+        // the readers' text is read on a background thread now and kept (fifth review, item 8), so a test that
+        // draws a reader asks for it first: a cold build shows the loading line, which is not what these draw
+        QuranReader.loadNow(app.getAssets());
+        AzkarReader.loadNow(app.getAssets());
         return a;
     }
 

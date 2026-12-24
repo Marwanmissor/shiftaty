@@ -5,6 +5,7 @@
   <string name="quran_credit">"النص من مشروع تنزيل (Tanzil)، من غير تعديل"</string>
   <string name="quran_link">"tanzil.net"</string>
   <string name="quran_back">"كل السور"</string>
+  <string name="quran_loading">"بيتحمّل النص…"</string>
   <string name="quran_missing">"نص القرآن مش موجود في النسخة دي من التطبيق. ثبّته تاني."</string>
   <string name="quran_surah">"سورة %1$s"</string>
   <string name="quran_count_one">"آية واحدة"</string>
