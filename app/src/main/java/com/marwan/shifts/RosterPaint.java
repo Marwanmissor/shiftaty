@@ -164,6 +164,9 @@ final class RosterPaint {
      * The legend drawn one segment at a time, so each code keeps its own run: laying the whole line down at once
      * let bidi reorder the codes against the words between them, which read as nonsense on the page.
      */
+    /** Whether a bullet follows the part drawn at position {@code drawn}: never after the last one drawn. */
+    static boolean separatorAfter(int drawn, int count) { return drawn < count - 1; }
+
     private static void legendRow(Canvas cv, Paint p, String[] parts, float cx, float y, float maxW, float size, int ink) {
         if (parts == null || parts.length == 0) return;
         float sep = 9f, total = 0;
@@ -180,7 +183,10 @@ final class RosterPaint {
             int idx = Loc.rtl ? parts.length - 1 - i : i;
             cv.drawText(parts[idx], x, y, p);
             x += p.measureText(parts[idx]) + sep;
-            if (idx > 0 || i < parts.length - 1) { cv.drawText("•", x, y, p); x += sep; }
+            // a bullet sits between two parts and never after the last one: the condition read the part's own index
+            // in the row, so in English - where the row runs in the same order it is drawn - the last part got one
+            // too (the fourth review, item 2)
+            if (separatorAfter(i, parts.length)) { cv.drawText("•", x, y, p); x += sep; }
         }
         p.setTextAlign(Paint.Align.CENTER);
     }
