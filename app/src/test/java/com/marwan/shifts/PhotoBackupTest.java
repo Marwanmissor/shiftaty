@@ -116,6 +116,9 @@ public class PhotoBackupTest {
 
     /** A plain JSON backup, the kind 4.4.14 wrote, restores and leaves the photos on the phone alone. */
     @Test public void aPlainJsonBackupStillRestoresAndKeepsThePhotos() throws Exception {
+        // the day is read back and has to be the file's own: a class that ran before this one in the same JVM left
+        // a shift on it, and the test read two shifts where it expected one. The store starts empty here.
+        RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
         MainActivity a = BackupRollbackTest.open();
         write(RosterPhoto.file(a, 3, "2026-12"), "KEEP");
         Object d = RosterPhoto.readStream(a, new ByteArrayInputStream(SHIFTS.getBytes(StandardCharsets.UTF_8)));
