@@ -13,11 +13,16 @@ import android.widget.TextView;
 final class Loc {
     private Loc() {}
 
-    static Resources res;
+    /**
+     * The resources of the chosen language. Volatile because the reminder and the widget attach from a background
+     * thread while a screen reads it on the main one (the fifth review, item 9): without it a screen could read a
+     * half-published value, or keep reading the old one after the language changed.
+     */
+    static volatile Resources res;
     /** True when the app is running in English (any non-Arabic phone language falls back to English). */
-    static boolean en = false;
+    static volatile boolean en = false;
     /** True when the layout is right to left (Arabic). */
-    static boolean rtl = true;
+    static volatile boolean rtl = true;
 
     /**
      * A figure as it is written for him: the app's own digits, and a decimal isolated as one left-to-right run.
@@ -37,7 +42,7 @@ final class Loc {
         return decimal ? "\u2066" + o + "\u2069" : o.toString();
     }
 
-    static void attach(Context c) {
+    static synchronized void attach(Context c) {
         if (c == null) return;
         // The app-wide language choice lives in the "shifts" prefs, and a background worker (the reminder, the
         // widget) hands us the bare application context, whose resources follow the phone. Wrapping it first is
@@ -115,7 +120,7 @@ final class Loc {
     }
 
     /** The shift-name, weekday, month and theme tables, filled from resources for the current language. */
-    static void loadArrays() {
+    static synchronized void loadArrays() {
         copy(R.array.days, UiKit.DAYS);
         copy(R.array.days_short, UiKit.DAYS_SHORT);
         copy(R.array.months, UiKit.MONTHS);

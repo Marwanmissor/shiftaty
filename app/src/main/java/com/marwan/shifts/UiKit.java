@@ -703,8 +703,12 @@ abstract class UiKit extends Activity {
         }
     }
 
-    /** The theme on the phone, resolved. Never null after the first apply. */
-    static Skin SKIN;
+    /**
+     * The theme on the phone, resolved. Never null after the first apply. Volatile because the widget and the
+     * reminder resolve a theme from a background thread while the activity draws with the one it applied (the
+     * fifth review, item 9).
+     */
+    static volatile Skin SKIN;
 
     static Skin skin() { return SKIN; }
 
@@ -744,7 +748,7 @@ abstract class UiKit extends Activity {
      * which is the point. The type steps and the status colours are still mirrored here for the screens that read
      * them by name.
      */
-    static void applyTheme(Context ctx, int t) {
+    static synchronized void applyTheme(Context ctx, int t) {
         t = resolve(ctx, t);
         Skin s = skinFor(ctx, t);
         SKIN = s;
