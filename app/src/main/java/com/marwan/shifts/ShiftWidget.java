@@ -232,6 +232,12 @@ public class ShiftWidget extends AppWidgetProvider {
         PendingIntent pi = PendingIntent.getActivity(ctx, 1, new Intent(ctx, MainActivity.class),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         rv.setOnClickPendingIntent(R.id.w_root, pi);
+        // the card is painted before anything can return early: the lock and the read error used to return above the
+        // colouring, and widget_bg is white, so a locked or broken widget was a white block on an AMOLED screen
+        // (the third review, item 7)
+        int themeId = UiKit.resolve(ctx, Selection.of(ctx).id(ctx));
+        int[] pal = UiKit.palette(ctx, themeId);
+        rv.setInt(R.id.w_bg, "setColorFilter", pal[0]);
         if (AppLock.up(ctx)) {
             // the app is behind its lock, so the widget says so instead of printing the shifts beside it
             for (int[] ids : ROWS) {
@@ -243,10 +249,10 @@ public class ShiftWidget extends AppWidgetProvider {
             rv.setViewVisibility(R.id.w_prayer, View.GONE);
             rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
             rv.setTextViewText(ROWS[0][4], Loc.s(R.string.widget_locked));
+            rv.setTextColor(R.id.w_title, pal[5]);
+            rv.setTextColor(ROWS[0][4], pal[6]);
             return rv;
         }
-        int themeId = UiKit.resolve(ctx, Selection.of(ctx).id(ctx));
-        int[] pal = UiKit.palette(ctx, themeId);
         if (d.dbError) {
             for (int[] ids : ROWS) { rv.setViewVisibility(ids[1], View.GONE); rv.setTextViewText(ids[4], ""); rv.setTextViewText(ids[0], ""); }
             rv.setTextViewText(ROWS[0][4], Loc.s(R.string.s257));
