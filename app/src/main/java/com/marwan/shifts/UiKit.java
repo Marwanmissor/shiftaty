@@ -950,7 +950,9 @@ abstract class UiKit extends Activity {
         v.setPadding(dp(5), dp(1), dp(5), dp(2));
         GradientDrawable g = new GradientDrawable();
         g.setColor(skin().accSoft);
-        g.setCornerRadius(dp(4));
+        // a tag is a pill like every other small surface: at four dp it kept the sharp corner the whole app was
+        // asked to lose (his voice note, 24 December), and it is the shape the shift chips already use
+        g.setCornerRadius(dp(corner(4)));
         v.setBackground(g);
         return v;
     }

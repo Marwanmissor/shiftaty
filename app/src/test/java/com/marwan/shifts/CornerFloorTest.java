@@ -29,4 +29,18 @@ public class CornerFloorTest {
             assertTrue("the box helper has a floor too", UiKit.soft(2) >= UiKit.RADIUS_FLOOR);
         }
     }
+
+    @Test public void aWorkTypeTagIsAPillToo() {
+        ShotTest.open("ar", UiKit.THEME_LIGHT, false);
+        MainActivity a = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+        for (int t = 0; t < 14; t++) {
+            UiKit.applyTheme(RuntimeEnvironment.getApplication(), t);
+            android.widget.TextView tag = a.tagView("تعاقد");
+            android.graphics.drawable.Drawable bg = tag.getBackground();
+            assertTrue("the tag carries its own surface", bg instanceof android.graphics.drawable.GradientDrawable);
+            float r = ((android.graphics.drawable.GradientDrawable) bg).getCornerRadius();
+            assertTrue("theme " + t + " rounds the tag to the floor, got " + r,
+                    r >= RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density * UiKit.RADIUS_FLOOR - 1f);
+        }
+    }
 }
