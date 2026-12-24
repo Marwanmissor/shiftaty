@@ -37,8 +37,11 @@ final class RosterSearch {
         List<Hit> out = new ArrayList<>();
         String q = digits(query == null ? "" : query.trim().toLowerCase());
         if (q.length() == 0) return out;
-        for (int back = 0; back < 24 && out.size() < LIMIT; back++) {
-            Calendar ps = PeriodCalc.start(a.today(), a.startDay(), -back);
+        // the months on both sides of this one, this one first: the search walked backwards only, so a shift he had
+        // already written for next month could not be found at all (the fourth review, item 1)
+        for (int step = 0; step < 24 && out.size() < LIMIT; step++) {
+            int off = step == 0 ? 0 : (step % 2 == 1 ? -(step + 1) / 2 : step / 2);
+            Calendar ps = PeriodCalc.start(a.today(), a.startDay(), off);
             Calendar pe = PeriodCalc.end(ps);
             Calendar d = (Calendar) pe.clone();
             while (!d.before(ps) && out.size() < LIMIT) {
