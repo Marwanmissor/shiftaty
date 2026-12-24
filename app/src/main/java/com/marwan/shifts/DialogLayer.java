@@ -312,6 +312,10 @@ abstract class DialogLayer extends ExportLayer {
         ol.topMargin = dp(12);
         box.addView(ok, ol);
         dlg.setCancelable(true);
+        // the day this was opened on is already written by the time the sheet appears, so leaving without ticking
+        // anything still has to refresh the calendar and the widget: the sheet was the only screen that knew
+        // (the beta4 work order, item 8)
+        dlg.setOnCancelListener(x -> { syncOut(); render(); });
         dlg.show();
     }
 

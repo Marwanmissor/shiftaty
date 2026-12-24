@@ -317,7 +317,9 @@ class CalendarScreen extends Screen {
                 a.sp.edit().putString("hfilt", f).apply();
                 a.render();
             });
-            Hit.fatFinger(a, photoBtn, 48);
+            // the touch area belongs to the row: the photo button has no clickable children, so asking for a fat
+            // finger on it did nothing at all (the beta4 work order, item 8)
+            Hit.fatFinger(a, top, 48);
             if (hiddenNow) c.setAlpha(0.55f);
             c.addView(top);
             // «من» says which number is which: a bare «٧ / ٢١» reads either way round in Arabic
@@ -734,14 +736,6 @@ class CalendarScreen extends Screen {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        if (clash) {
-            StringBuilder cd = new StringBuilder();
-            for (DataLayer.Clash cl : dayClashes) {
-                if (cd.length() > 0) cd.append(" \u00b7 ");
-                cd.append(a.ex.clashLine(cl));
-            }
-            c.setContentDescription(cd.toString());
-        }
         if (l.size() <= 1) {
             int ink = l.isEmpty() ? (isToday ? MainActivity.txtOn(sk().cyan) : (past ? sk().muted : sk().txt)) : a.inkOf(l.get(0));
             android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(16, sk().amber, 0f) : Glass.faint(16)) : Glass.accent(16, a.fillOf(l.get(0)));
@@ -841,6 +835,12 @@ class CalendarScreen extends Screen {
                 o.setStartDelay(1400); o.setDuration(1300); o.setRepeatCount(1); o.setRepeatMode(android.animation.ValueAnimator.REVERSE);
                 o.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
             }
+            // the breath ends on its own, and the layer it borrowed goes with it: a cell kept on a hardware layer for
+            // the life of the screen holds a texture for nothing (the beta4 work order, item 8)
+            final android.animation.Animator.AnimatorListener done = new android.animation.AnimatorListenerAdapter() {
+                @Override public void onAnimationEnd(android.animation.Animator an) { c.setLayerType(View.LAYER_TYPE_NONE, null); }
+            };
+            px.addListener(done); py.addListener(done);
             c.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View x) {
                     android.os.PowerManager pm = (android.os.PowerManager) x.getContext().getSystemService(android.content.Context.POWER_SERVICE);
@@ -852,6 +852,9 @@ class CalendarScreen extends Screen {
             });
         }
         StringBuilder desc = new StringBuilder(MainActivity.DAYS[wd] + " " + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[d.get(Calendar.MONTH)]);
+        // the clash is part of the one description the cell carries: it used to be set here and then written over by
+        // the line below, so a day that clashed said nothing about it (the beta4 work order, item 8)
+        for (DataLayer.Clash cl : dayClashes) desc.append(" \u00b7 ").append(a.ex.clashLine(cl));
         if (isToday) desc.append(Loc.s(R.string.s14));
         if (l.isEmpty()) desc.append(a.reqMode ? Loc.s(R.string.s15) : Loc.s(R.string.s16));
         for (int[] x : l) {
