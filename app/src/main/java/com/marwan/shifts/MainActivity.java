@@ -679,6 +679,13 @@ public class MainActivity extends DialogLayer {
      */
     boolean handleBack() {
         if (root == null) return false;
+        // a roster being built from inside the app: back leaves the page, and because the roster is only made by
+        // its first Save, leaving it makes nothing
+        if (sp.getInt(SetupScreen.K_NEW_ROSTER, 0) > 0) {
+            if (setupPage == null) setupPage = new SetupScreen(this);
+            setupPage.cancelRoster();
+            return true;
+        }
         // a field is validated when it loses focus, and a page torn down with the focus still in it never runs that:
         // the refusal was set on a view removed in the same pass, so a half-typed target stayed unsaid and the old
         // number survived. The focus is dropped here, while the field is still on the screen, so the refusal lands
@@ -1267,7 +1274,7 @@ public class MainActivity extends DialogLayer {
         }
         final List<Integer> existing = new ArrayList<>();
         for (int h : allHids()) if (!isTrack(h)) existing.add(h);
-        if (existing.isEmpty()) { makeRoster(new ArrayList<Integer>()); return; }
+        if (existing.isEmpty()) { startEmptyRoster(); return; }
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.s(R.string.roster_new), 17, sk().txt, true));
@@ -1307,10 +1314,36 @@ public class MainActivity extends DialogLayer {
         box.addView(ok, ol);
         TextView empty = tv(Loc.s(R.string.roster_new_none), 15, sk().muted, false);
         empty.setPadding(dp(4), dp(12), dp(4), dp(12));
-        empty.setOnClickListener(v -> { dlg.dismiss(); makeRoster(new ArrayList<Integer>()); });
+        empty.setOnClickListener(v -> { dlg.dismiss(); startEmptyRoster(); });
         box.addView(empty);
         dlg.setCancelable(true);
         dlg.show();
+    }
+
+    /**
+     * «أو ابدأ بروستر فاضي»: the first run's hospital step, for a roster he is about to fill (his voice note, 24
+     * December). He types the hospitals he works in, each with its colour, its unit and its target, «ضيف مستشفى
+     * تاني» adds the next one, and «يلا بينا نحط الشفتات» lands him on that roster's calendar.
+     *
+     * Nothing is written here: the roster and its first hospital are made by the Save on that page, so leaving it
+     * leaves nothing behind - no roster he did not finish and no nameless hospital record.
+     */
+    void startEmptyRoster() {
+        if (rosters().size() >= MAX_ROSTERS) {
+            android.widget.Toast.makeText(this, Loc.f(R.string.roster_cap, MainActivity.ar(MAX_ROSTERS)),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // the number is taken now and only used on the first Save: numbering from every roster that ever existed
+        // keeps a name he gave a roster from landing on the next one
+        int r = maxRosterUsed() + 1;
+        sp.edit().putInt(SetupScreen.K_NEW_ROSTER, r)
+                .putBoolean(SetupScreen.K_RUNNING, true)
+                .putInt(SetupScreen.K_STEP, 1)
+                .remove(SetupScreen.K_HID).apply();
+        hidsC = null;
+        animNext = true;
+        render();
     }
 
     /** Creates the roster and puts the ticked hospitals in it; an empty pick still gets one blank hospital. */

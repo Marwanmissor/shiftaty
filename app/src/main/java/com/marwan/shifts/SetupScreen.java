@@ -1,5 +1,6 @@
 package com.marwan.shifts;
 
+import android.content.SharedPreferences;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
@@ -7,6 +8,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 
@@ -23,18 +25,34 @@ class SetupScreen extends Screen {
     UiKit.Skin sk() { return UiKit.skin(); }
     static final int STEPS = 4;   // the steps page he picked, hospital, roster (reckoning under it), alerts
     static final String K_RUNNING = "setupRunning", K_STEP = "setupStep", K_HID = "setupHid";
+    /**
+     * The roster being built from inside the app, and 0 when this is the first run (his voice note, 24 December).
+     *
+     * The same hospital step serves both, because they ask the same question: name, colour, unit, target, and a
+     * button that adds another. What differs is the header (there is no «خطوة ٢ من ٤» outside the first run), the
+     * one button at the bottom, and where the roster is written: a new roster is made by its first Save, so backing
+     * out of this page leaves no roster and no nameless hospital behind.
+     */
+    static final String K_NEW_ROSTER = "setupNewRoster";
 
     SetupScreen(MainActivity a) { super(a); }
 
     /** The hospital the step is about: the one he made in step one, or a fresh record for it. */
     int hid() {
         int want = a.sp.getInt(K_HID, -1);
+        // a roster being built has no hospital until its own Save makes one: falling back to the roster that is
+        // still open would open this page on another roster's first hospital and write over it
+        if (rosterMode()) return want;
         List<Integer> hs = a.hospitals();
         if (want >= 0) return want;   // a record, or the free id a step is about to make its record on
         return hs.isEmpty() ? -1 : hs.get(0);
     }
 
+    /** True while a roster is being built from inside the app rather than during the first run. */
+    boolean rosterMode() { return a.sp.getInt(K_NEW_ROSTER, 0) > 0; }
+
     @Override void build(LinearLayout root) {
+        if (rosterMode()) { buildRosterPage(root); return; }
         final int step = Math.max(0, Math.min(STEPS - 1, a.sp.getInt(K_STEP, 0)));
         // A full screen means one screen: the page takes the height of the glass and the body is what moves inside
         // it. The activity's own column lives in a scroll view, where a weighted child has no height to share, so
@@ -57,6 +75,80 @@ class SetupScreen extends Screen {
         if (step > 0) page.addView(footer(step));   // the intro carries its own one button
         int viewport = a.getResources().getDisplayMetrics().heightPixels - a.insetTop - dp(10) - a.barSpace();
         root.addView(page, new LinearLayout.LayoutParams(-1, Math.max(dp(320), viewport)));
+    }
+
+    /**
+     * A new roster from inside the app: the first run's hospital step, with its own head and one button.
+     *
+     * Nothing is written until he saves: the roster is made by its first hospital, and the button at the bottom
+     * takes him to the calendar of that roster to paint the shifts.
+     */
+    private void buildRosterPage(LinearLayout root) {
+        LinearLayout page = new LinearLayout(a);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(rosterHeader());
+        LinearLayout body = new LinearLayout(a);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(18), dp(6), dp(18), dp(6));
+        page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        hospitalStep(body);
+        page.addView(rosterFooter());
+        int viewport = a.getResources().getDisplayMetrics().heightPixels - a.insetTop - dp(10) - a.barSpace();
+        root.addView(page, new LinearLayout.LayoutParams(-1, Math.max(dp(320), viewport)));
+    }
+
+    /** «روستر جديد» and the way out of it: no step counter, because this is not a first run. */
+    private LinearLayout rosterHeader() {
+        LinearLayout h = new LinearLayout(a);
+        h.setGravity(Gravity.CENTER_VERTICAL);
+        h.setPadding(dp(18), dp(10), dp(18), dp(2));
+        TextView title = a.tv(Loc.s(R.string.roster_new), UiKit.T_TITLE, sk().txt, true);
+        h.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView cancel = a.tv(Loc.s(R.string.copy_prev_cancel), UiKit.T_SMALL, sk().muted, true);
+        cancel.setPadding(dp(10), dp(8), dp(10), dp(8));
+        cancel.setOnClickListener(v -> cancelRoster());
+        a.pressFx(cancel);
+        h.addView(cancel);
+        return h;
+    }
+
+    /** The one button: it saves what is on the page and lands him on the calendar of the roster it made. */
+    private LinearLayout rosterFooter() {
+        LinearLayout f = new LinearLayout(a);
+        f.setPadding(dp(18), dp(8), dp(18), dp(14));
+        TextView go = a.tv(Loc.s(R.string.roster_start_shifts), UiKit.T_BODY, sk().onAcc, true);
+        go.setGravity(Gravity.CENTER);
+        go.setBackground(Glass.accent(14, UiKit.solid(sk().cyan)));
+        go.setPadding(dp(10), dp(14), dp(10), dp(14));
+        go.setOnClickListener(v -> finishRoster());
+        a.pressFx(go);
+        f.addView(go, new LinearLayout.LayoutParams(-1, -2));
+        return f;
+    }
+
+    /**
+     * The roster's first Save is what makes the roster, then he is on its calendar.
+     *
+     * The step is the calendar, not اليوم: he came here to put shifts in, and the month is the screen that takes
+     * them. The number is the calendar tab's own, read from the activity rather than written here.
+     */
+    void finishRoster() {
+        final int r = a.sp.getInt(K_NEW_ROSTER, 0);
+        if (!saveHospital()) return;
+        a.sp.edit().putBoolean(K_RUNNING, false).putInt(K_STEP, 0).remove(K_HID).remove(K_NEW_ROSTER).apply();
+        if (r > 0) a.switchRoster(r);
+        a.hidsC = null;
+        a.tab = MainActivity.TAB_CAL;
+        a.animNext = true;
+        a.render();
+    }
+
+    /** Out of the page without saving: no roster was made, so there is nothing to undo and nothing left behind. */
+    void cancelRoster() {
+        a.sp.edit().putBoolean(K_RUNNING, false).putInt(K_STEP, 0).remove(K_HID).remove(K_NEW_ROSTER).apply();
+        a.hidsC = null;
+        a.animNext = true;
+        a.render();
     }
 
     /** «خطوة ٢ من ٤» with four marks, so he knows how much is left without counting screens. */
@@ -299,6 +391,16 @@ class SetupScreen extends Screen {
                 .putInt("hc" + hid, pendingColour[0]).apply();
         a.setUnit(hid, pendingUnit[0]);
         a.setTarget(hid, typed);
+        // the roster being built takes the hospital on its own Save: before this the hospital would sit in whichever
+        // roster was open, and the new roster would have nothing in it
+        int building = a.sp.getInt(K_NEW_ROSTER, 0);
+        if (building > 0) {
+            SharedPreferences.Editor e = a.sp.edit();
+            DataLayer.setRosters(e, hid, Arrays.asList(building));
+            e.putInt("roster", building);
+            e.apply();
+            a.switchRoster(building);
+        }
         a.hidsC = null;
         return true;
     }

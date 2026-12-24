@@ -601,6 +601,8 @@
   <string name="roster_pick">"الروسترات"</string>
   <string name="roster_now">"دلوقتي إنت في %1$s"</string>
   <string name="roster_new">"روستر جديد"</string>
+  <string name="roster_new_sub2">"اكتب المستشفيات اللي بتشتغل فيها في الروستر الجديد، وكل واحد بتارجته ولونه. الشفتات بعدها على التقويم."</string>
+  <string name="roster_start_shifts">"يلا بينا نحط الشفتات"</string>
   <string name="roster_rename">"غيّر اسم الروستر"</string>
   <string name="roster_switch_cd">"%1$s، دوس عشان تغيّر الروستر"</string>
     <string name="chooser_title">فيه روستر فيه أكتر من أربعة مستشفيات</string>
