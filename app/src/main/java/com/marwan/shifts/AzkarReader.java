@@ -30,7 +30,6 @@ final class AzkarReader {
 
     /** The look resolved when the theme was applied: read from the skin, never from a static field. */
     UiKit.Skin sk() { return UiKit.skin(); }
-    private static final int LIST_H = 400;   // dp: the height the list gets inside the sheet
     private static final String LINK = "https://islamhouse.com/ar/books/2522";
 
     private final MainActivity a;
@@ -118,7 +117,9 @@ final class AzkarReader {
             // happens once, on one background thread, behind a line that says so
             showLoading();
             loadInBackground(new Runnable() { @Override public void run() {
-                if (host == null) return;
+                // the activity may be gone by the time the book is read: building a page into a finished one is a
+                // leak and a crash (the beta4 work order, item 7)
+                if (host == null || a.isFinishing() || a.isDestroyed()) return;
                 if (!loaded()) { sayMissing(); return; }
                 chapters = CACHED_CHAPTERS;
                 buildReader();
@@ -159,7 +160,9 @@ final class AzkarReader {
             }
             @Override public void onScroll(AbsListView v, int first, int visible, int total) {}
         });
-        host.addView(list, new LinearLayout.LayoutParams(-1, a.dp(LIST_H)));
+        // the list takes what is left of the screen, the way the Quran's page does: a fixed height left the book in a
+        // band with empty space under it on a tall phone (the beta4 work order, item 7)
+        host.addView(list, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         LinearLayout foot = new LinearLayout(a);
         foot.setGravity(Gravity.CENTER_VERTICAL);

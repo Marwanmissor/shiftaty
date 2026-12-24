@@ -1223,6 +1223,26 @@ abstract class UiKit extends Activity {
         lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED;
         w.setAttributes(lp);
+        // the page fills the glass, so its first line and its last row sit under the status bar and the gesture bar
+        // on Android 15 and 16: the window's own insets are applied to the content instead (item 7)
+        final View page = content;
+        // the page's own padding is kept and the bars are added to it: the reader sets its padding, and this must not
+        // be a second set of numbers that only one screen agrees with
+        final int padL = page.getPaddingLeft(), padT = page.getPaddingTop();
+        final int padR = page.getPaddingRight(), padB = page.getPaddingBottom();
+        page.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top, bottom;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets in = insets.getInsets(
+                        android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                top = in.top; bottom = in.bottom;
+            } else {
+                top = insets.getSystemWindowInsetTop(); bottom = insets.getSystemWindowInsetBottom();
+            }
+            v.setPadding(padL, padT + top, padR, padB + bottom);
+            return insets;
+        });
+        page.requestApplyInsets();
         return dlg;
     }
 
