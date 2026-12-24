@@ -941,7 +941,10 @@ public class MainActivity extends DialogLayer {
             // current month's grid with that day's sheet on top of a month that does not contain it
             int off = 0;
             while (off > -24 && d.before(PeriodCalc.start(today(), startDay(), off))) off--;
-            while (off < 24 && !d.before(PeriodCalc.end(PeriodCalc.start(today(), startDay(), off)))) off++;
+            // the comparison is against the instant after the period, not the last day's midnight: at noon on the
+            // last day of the month the day was "not before" its own midnight, so the last day opened the month
+            // after it (the third review, item 8)
+            while (off < 24 && !d.before(PeriodCalc.afterEnd(PeriodCalc.start(today(), startDay(), off)))) off++;
             tab = TAB_CAL;
             reqMode = false;
             periodOffset = off;
