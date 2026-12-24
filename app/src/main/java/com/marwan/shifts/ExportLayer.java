@@ -670,41 +670,128 @@ abstract class ExportLayer extends DataLayer {
         for (String n : BackupRotation.stale(names, BackupRotation.KEEP)) new java.io.File(dir, n).delete();
     }
 
+    /**
+     * The folder a backup is written into, as four operations and nothing else. It is an interface so the rule below -
+     * write, read back, keep only a copy that came back whole - can be driven by a test without a real provider: a
+     * Drive folder is reached through the system picker and cannot be stood up in a unit test.
+     */
+    interface Folder {
+        android.net.Uri create(String mime, String name) throws Exception;
+        java.io.OutputStream write(android.net.Uri doc) throws Exception;
+        java.io.InputStream read(android.net.Uri doc) throws Exception;
+        void delete(android.net.Uri doc);
+        /** Keeps the last three copies and drops the older ones this app wrote there. */
+        void rotate();
+    }
+
+    /** The folder he picked: a tree uri, reached through the content resolver. */
+    static final class PickerFolder implements Folder {
+        private final android.content.Context ctx;
+        private final android.net.Uri parent;
+
+        PickerFolder(android.content.Context ctx, String treeUri) {
+            this.ctx = ctx;
+            // what he picked is a tree uri, and createDocument wants a document uri under that tree: handing it
+            // the tree threw IllegalArgumentException and the catch in writeAutoBackup turned the weekly backup into
+            // a quiet no
+            android.net.Uri tree = android.net.Uri.parse(treeUri);
+            String treeId = android.provider.DocumentsContract.getTreeDocumentId(tree);
+            this.parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, treeId);
+        }
+
+        @Override public android.net.Uri create(String mime, String name) throws Exception {
+            return android.provider.DocumentsContract.createDocument(ctx.getContentResolver(), parent, mime, name);
+        }
+        @Override public java.io.OutputStream write(android.net.Uri doc) throws Exception {
+            return ctx.getContentResolver().openOutputStream(doc);
+        }
+        @Override public java.io.InputStream read(android.net.Uri doc) throws Exception {
+            return ctx.getContentResolver().openInputStream(doc);
+        }
+        @Override public void delete(android.net.Uri doc) {
+            if (doc == null) return;
+            try {
+                android.provider.DocumentsContract.deleteDocument(ctx.getContentResolver(), doc);
+            } catch (Exception ignored) { }
+        }
+        @Override public void rotate() { ExportLayer.rotate(ctx, parent); }
+    }
+
     /** Writes the backup into the folder he picked (a Drive folder works through the system picker). */
     static boolean writeAutoBackup(android.content.Context ctx, android.content.SharedPreferences sp) {
+        final Folder folder;
+        try {
+            // reading the tree is part of the work: a folder that is not a tree (or nothing picked at all) is a run
+            // that cannot happen, and it answers false like any other failure rather than throwing out of here
+            folder = new PickerFolder(ctx, sp.getString("backupTree", ""));
+        } catch (Exception e) {
+            try { android.util.Log.w("shiftaty", "automatic backup could not be written", e); } catch (Throwable ignored) {}
+            return false;
+        }
+        return writeAutoBackup(ctx, sp, folder);
+    }
+
+    /**
+     * Writes one backup and proves it is there before it counts. The folder keeps the last three copies by name, so a
+     * document that was created and then failed part way through kept its place as if it were a good backup: three bad
+     * weeks and every good copy had been rotated out. A copy that does not read back the length that went into it is
+     * deleted here, and the run counts as failed.
+     */
+    static boolean writeAutoBackup(android.content.Context ctx, android.content.SharedPreferences sp, Folder folder) {
+        android.net.Uri doc = null;
         try {
             String json = backupJson(ctx);
             boolean zip = RosterPhoto.hasPhotos(ctx);
             String name = "shifts-backup-" + MainActivity.key(Calendar.getInstance()) + (zip ? ".zip" : ".json");
-            // what he picked is a tree uri, and createDocument wants a document uri under that tree: handing it
-            // the tree threw IllegalArgumentException and the catch below turned the weekly backup into a quiet no
-            android.net.Uri tree = android.net.Uri.parse(sp.getString("backupTree", ""));
-            String treeId = android.provider.DocumentsContract.getTreeDocumentId(tree);
-            android.net.Uri parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, treeId);
-            android.net.Uri doc = android.provider.DocumentsContract.createDocument(ctx.getContentResolver(), parent, zip ? "application/zip" : "application/json", name);
+            doc = folder.create(zip ? "application/zip" : "application/json", name);
             // closed on every path: a write that threw used to leave the stream open and the file half written
-            try (java.io.OutputStream os = ctx.getContentResolver().openOutputStream(doc)) {
-                if (os == null) return false;
+            final long[] wrote = {0};
+            try (java.io.OutputStream raw = folder.write(doc)) {
+                if (raw == null) { folder.delete(doc); return false; }
+                java.io.OutputStream os = new java.io.FilterOutputStream(raw) {
+                    @Override public void write(int b) throws java.io.IOException { out.write(b); wrote[0]++; }
+                    @Override public void write(byte[] b, int off, int len) throws java.io.IOException {
+                        out.write(b, off, len); wrote[0] += len;
+                    }
+                };
                 if (zip) RosterPhoto.writeZip(ctx, os, json);
                 else os.write(json.getBytes("UTF-8"));
+                os.flush();
             }
+            long back = count(folder.read(doc));
+            if (back < 0 || back != wrote[0]) { folder.delete(doc); return false; }
             sp.edit().putLong("lastAuto", System.currentTimeMillis()).apply();
-            rotate(ctx, parent);
+            folder.rotate();
             return true;
         } catch (Exception e) {
+            // a document that was created and then failed is removed, so nothing half written is left to be rotated
+            if (doc != null) folder.delete(doc);
             // a weekly backup that fails is worth a line somewhere: it used to return false and leave nothing behind
             try { android.util.Log.w("shiftaty", "automatic backup could not be written", e); } catch (Throwable ignored) {}
             return false;
         }
     }
 
+    /** How many bytes a written document actually holds, or -1 when it cannot be read at all. */
+    static long count(java.io.InputStream in) {
+        if (in == null) return -1;
+        try (java.io.InputStream s = in) {
+            byte[] buf = new byte[8192];
+            long n = 0;
+            int k;
+            while ((k = s.read(buf)) > 0) n += k;
+            return n;
+        } catch (Exception e) { return -1; }
+    }
+
     void backup() {
+        java.io.File made = null;
         try {
             org.json.JSONObject o = new org.json.JSONObject(backupJson());
             java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();
             Calendar c = Calendar.getInstance();
             boolean zip = RosterPhoto.hasPhotos(this);
-            java.io.File f = new java.io.File(dir, "shifts-backup-" + key(c) + (zip ? ".zip" : ".json"));
+            java.io.File f = made = new java.io.File(dir, "shifts-backup-" + key(c) + (zip ? ".zip" : ".json"));
             try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
                 if (zip) RosterPhoto.writeZip(this, os, o.toString());
                 else os.write(o.toString().getBytes("UTF-8"));
@@ -717,6 +804,9 @@ abstract class ExportLayer extends DataLayer {
             rotateDir(dir);
             sp.edit().putLong("lastBackup", System.currentTimeMillis()).apply();
         } catch (Exception e) {
+            // a copy that failed part way is deleted here too (reviewer M8): rotation counts the files in this
+            // folder by name, and a half written one used to keep a place as if it were a good backup
+            if (made != null) made.delete();
             new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         }
     }
