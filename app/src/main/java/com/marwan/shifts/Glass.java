@@ -148,8 +148,12 @@ final class Glass {
             c.drawRoundRect(rf, r, r, pf);
             c.drawRoundRect(rf, r, r, pc);
             c.drawRoundRect(rf, r, r, pgf);
-            c.drawRoundRect(rf, r, r, pr);
-            c.drawRoundRect(rf, r, r, pg);
+            // the rim and the top highlight are this drawable's own strokes, and they were drawn without asking the
+            // switch: the calendar's day cells, its date bar and its chips kept their border after the shape pass
+            if (UiKit.OUTLINES) {
+                c.drawRoundRect(rf, r, r, pr);
+                c.drawRoundRect(rf, r, r, pg);
+            }
         }
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(ColorFilter f) {}
@@ -188,8 +192,12 @@ final class Glass {
             rf.set(b.left + sw / 2, b.top + sw / 2, b.right - sw / 2, b.bottom - sw / 2);
             c.drawRoundRect(rf, r, r, pf);
             if (!flatFill) c.drawRoundRect(rf, r, r, pgl);
-            c.drawRoundRect(rf, r, r, ps);
-            c.drawRoundRect(rf, r, r, pr);
+            // the rim and the bottom shadow are strokes of this drawable's own: they ask the switch too, or a
+            // selected chip keeps the border the shape pass was meant to take off
+            if (UiKit.OUTLINES) {
+                c.drawRoundRect(rf, r, r, ps);
+                c.drawRoundRect(rf, r, r, pr);
+            }
         }
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(ColorFilter f) {}
