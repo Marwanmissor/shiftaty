@@ -231,8 +231,10 @@ class CalendarScreen extends Screen {
             if (sk().m.flat) {
                 // a bordered direction frames these cards at its own rule weight, so a 3px page does not carry
                 // two 1px cards; the shared box helper stays as it is
-                android.graphics.drawable.GradientDrawable hb = a.box(sk().deep, sk().line, sk().m.radius);
-                hb.setStroke(Math.max(1, dp(sk().m.rule)), sk().line);
+                // the card draws its own rule here, so it asks the switch too: the shape pass cleared the border in
+                // the shared helpers, and this card was drawing one of its own
+                android.graphics.drawable.GradientDrawable hb = a.box(sk().deep, UiKit.OUTLINES ? sk().line : 0, sk().m.radius);
+                if (UiKit.OUTLINES) hb.setStroke(Math.max(1, dp(sk().m.rule)), sk().line);
                 c.setBackground(hb);
             } else c.setBackground(Glass.surface(sk().m.radius, a.hospColor(h), 0.5f));
             c.setPadding(dp(12), dp(10), dp(12), dp(12));
@@ -482,7 +484,7 @@ class CalendarScreen extends Screen {
         android.graphics.drawable.GradientDrawable sheet = new android.graphics.drawable.GradientDrawable();
         sheet.setColor(sk().card);
         sheet.setCornerRadius(dp(26));
-        sheet.setStroke(Math.max(1, dp(1)), sk().cyan);
+        if (UiKit.OUTLINES) sheet.setStroke(Math.max(1, dp(1)), sk().cyan);
         box.setBackground(sheet);
         box.setPadding(dp(16), dp(14), dp(16), dp(14));
         box.addView(a.tv(Loc.f(R.string.pat_title, MainActivity.MONTHS[ps.get(Calendar.MONTH)]), UiKit.T_TITLE, sk().cyan, true));
