@@ -1086,8 +1086,8 @@ public class MainActivity extends DialogLayer {
             if (settings == null) settings = new SettingsScreen(this);
             settings.build(root);
         } else {
-            // the roster's name sits above Today and the calendar, only when there is more than one (item 8)
-            if (tab <= 1) { View sw = rosterSwitcher(); if (sw != null) root.addView(sw); }
+            // Today and the calendar draw the roster bar themselves, under the date and under the month: the
+            // toolbar chip that used to sit here said the same thing a second time on the same screen
             screens[tab].build(root);
         }
         // the bar lights the section the screen belongs to, so a settings page lights أدوات rather than the tab
@@ -1097,6 +1097,34 @@ public class MainActivity extends DialogLayer {
     }
 
     // ---------- rosters (item 8) ----------
+    /**
+     * The roster bar (his voice note, 24 December): a small word saying this is the roster, then its name, then the
+     * mark that says it opens. It sits under the date on Today and under the month on the calendar, always, because
+     * the name of the roster in front of him is the one thing that has to be readable without a tap - with a single
+     * roster it still says which one, and it is still the way in to the list.
+     */
+    View rosterBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackground(Glass.faint(12));
+        bar.setPadding(dp(12), dp(6), dp(12), dp(6));
+        TextView cap = tv(Loc.s(R.string.roster_label), UiKit.T_MICRO, sk().muted, false);
+        TextView name = tv(rosterName(activeRoster()) + "  \u25BE", UiKit.T_SMALL, sk().acc, true);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
+        nlp.setMarginStart(dp(6));
+        bar.addView(cap, new LinearLayout.LayoutParams(-2, -2));
+        bar.addView(name, nlp);
+        bar.setMinimumHeight(dp(36));
+        bar.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
+        bar.setOnClickListener(v -> rosterMenu());
+        pressFx(bar);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
+        blp.topMargin = dp(6);
+        bar.setLayoutParams(blp);
+        return bar;
+    }
+
     /** The switcher: the roster in front of him with ▾; nothing at all while there is only one roster. */
     View rosterSwitcher() {
         if (rosters().size() < 2) return null;
@@ -1132,10 +1160,18 @@ public class MainActivity extends DialogLayer {
             });
             box.addView(row);
         }
-        TextView nw = tv("+ " + Loc.s(R.string.roster_new), 15, sk().acc, true);
-        nw.setPadding(dp(4), dp(12), dp(4), dp(12));
-        nw.setOnClickListener(v -> { dlg.dismiss(); newRoster(); });
-        box.addView(nw);
+        // the add row is the last row of the list, and at the cap it stops being a row and becomes the sentence
+        // that says why (his voice note, 24 December)
+        if (rosters().size() >= MAX_ROSTERS) {
+            TextView at = tv(Loc.f(R.string.roster_cap, MainActivity.ar(MAX_ROSTERS)), 13, sk().muted, false);
+            at.setPadding(dp(4), dp(12), dp(4), dp(12));
+            box.addView(at);
+        } else {
+            TextView nw = tv("+ " + Loc.s(R.string.roster_add_more), 15, sk().acc, true);
+            nw.setPadding(dp(4), dp(12), dp(4), dp(12));
+            nw.setOnClickListener(v -> { dlg.dismiss(); newRoster(); });
+            box.addView(nw);
+        }
         TextView rn = tv(Loc.s(R.string.roster_rename), 15, sk().txt, false);
         rn.setPadding(dp(4), dp(12), dp(4), dp(12));
         rn.setOnClickListener(v -> { dlg.dismiss(); renameRoster(cur); });
@@ -1150,6 +1186,12 @@ public class MainActivity extends DialogLayer {
      * painted in either roster is the same day.
      */
     void newRoster() {
+        // every door to a new roster comes through here, so the cap is checked once, here
+        if (rosters().size() >= MAX_ROSTERS) {
+            android.widget.Toast.makeText(this, Loc.f(R.string.roster_cap, MainActivity.ar(MAX_ROSTERS)),
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
         final List<Integer> existing = new ArrayList<>();
         for (int h : allHids()) if (!isTrack(h)) existing.add(h);
         if (existing.isEmpty()) { makeRoster(new ArrayList<Integer>()); return; }

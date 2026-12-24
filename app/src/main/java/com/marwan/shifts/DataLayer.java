@@ -76,6 +76,11 @@ abstract class DataLayer extends UiKit {
     /** Hospital records the storage can name, across every roster: one id character per shift entry. */
     static final int MAX_IDS = ShiftStore.MAX_IDS;
     /**
+     * How many rosters he may keep (his voice note, 24 December: pick three and keep it in one place). The cap is a
+     * constant here so the bar, the list and the add row can never disagree about where the end is.
+     */
+    static final int MAX_ROSTERS = 3;
+    /**
      * The rosters a hospital is in, in order. A hospital is defined once and a roster selects it, so the same hospital
      * can be in more than one roster: the record, its name, its colour, its unit and its days stay one thing.
      * Installs from before this carry a single number in hr{h}; that is read as a membership of one.
