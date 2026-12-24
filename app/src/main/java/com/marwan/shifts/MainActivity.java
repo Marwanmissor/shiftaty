@@ -191,6 +191,13 @@ public class MainActivity extends DialogLayer {
         loadTabState();
 
         fl = new android.widget.FrameLayout(this);
+        // the app's language decides the direction of the whole window, once, here (his note of 24 December). The
+        // language he picks in settings is a configuration override, and the phone's own language can still be the
+        // one the window resolves its direction from; forcing it on the root makes every view built under it follow
+        // the app's language and never the phone's
+        int dir = Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR;
+        fl.setLayoutDirection(dir);
+        getWindow().getDecorView().setLayoutDirection(dir);
         fl.setBackgroundColor(sk().bg);
         aurora = new AuroraView(this);
         fl.addView(aurora, new android.widget.FrameLayout.LayoutParams(-1, -1));
