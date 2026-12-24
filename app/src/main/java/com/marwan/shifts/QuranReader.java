@@ -165,7 +165,8 @@ final class QuranReader {
             // on the main thread inside the tap that opens the reader. It happens once, behind a line that says so
             showLoading();
             loadInBackground(new Runnable() { @Override public void run() {
-                if (host == null) return;
+                // the activity may be gone by the time the text is read (the beta4 work order, item 7)
+                if (host == null || a.isFinishing() || a.isDestroyed()) return;
                 if (!loaded()) { sayMissing(); return; }
                 take();
                 buildReader();
@@ -352,24 +353,22 @@ final class QuranReader {
         }
         pages = new ArrayList<>();
         List<Quran.Ayah> cur = new ArrayList<>();
-        LinearLayout probe = new LinearLayout(a);
-        probe.setOrientation(LinearLayout.VERTICAL);
-        probe.setPadding(pageBody.getPaddingLeft(), pageBody.getPaddingTop(), pageBody.getPaddingRight(), pageBody.getPaddingBottom());
+        // each ayah is measured on its own and its height added up: the probe that held every ayah before it was
+        // measured again for every ayah after it, which is Al-Baqarah squared (the beta4 work order, item 7)
+        final int room = Math.max(1, h - pageBody.getPaddingTop() - pageBody.getPaddingBottom());
+        int used = 0;
         for (Quran.Ayah ay : as) {
             View v = ayahView(ay);
-            probe.addView(v);
-            probe.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-            if (probe.getMeasuredHeight() > h && !cur.isEmpty()) {
-                probe.removeView(v);
+            int tall = v.getMeasuredHeight();
+            if (used + tall > room && !cur.isEmpty()) {
                 pages.add(cur);
                 cur = new ArrayList<>();
-                probe.removeAllViews();
-                probe.addView(v);
-                probe.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                used = 0;
             }
             cur.add(ay);
+            used += tall;
         }
         if (!cur.isEmpty()) pages.add(cur);
         if (pages.isEmpty()) pages.add(as);
