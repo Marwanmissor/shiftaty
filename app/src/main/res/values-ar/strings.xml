@@ -595,6 +595,8 @@
   <string name="roster_add_more">"إضافة روستر كمان"</string>
   <string name="roster_cap">"أقصى عدد الروسترز اللي تقدر تضيفه هو %1$s"</string>
   <string name="clash_summary">"%1$s يوم فيهم تعارض · أولهم %2$s"</string>
+  <string name="streak_line">"%1$s أيام ورا بعض اتقفلت بدون تأخير"</string>
+  <string name="streak_one">"يوم واحد اتقفل بدون تأخير"</string>
   <string name="roster_n">"روستر %1$s"</string>
   <string name="sb_hosp_records">"مفيش مكان لمستشفى جديدة على الموبايل. امسح مستشفى مش محتاجها الأول."</string>
   <string name="roster_pick">"الروسترات"</string>

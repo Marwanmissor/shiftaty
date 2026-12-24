@@ -230,6 +230,16 @@ class InsightsScreen extends Screen {
             if (kinds.length() == 0) continue;
             lc.addView(a.tv(a.hospName(h) + ": " + kinds, 12, sk().muted, false));
         }
+        // the run of days that closed without lateness: the number is already counted, this is the line that says it
+        // (his list of 24 December, item 3)
+        int streak = a.lateFreeStreak();
+        if (streak > 0) {
+            TextView sl = a.tv(streak == 1 ? Loc.s(R.string.streak_one)
+                            : Loc.f(R.string.streak_line, MainActivity.ar(streak)),
+                    12, sk().green, true);
+            sl.setPadding(0, dp(8), 0, 0);
+            lc.addView(sl);
+        }
         for (int rowI = 0; rowI < 2; rowI++) {
             LinearLayout lr = new LinearLayout(a);
             lr.setPadding(0, dp(rowI == 0 ? 10 : 6), 0, 0);
