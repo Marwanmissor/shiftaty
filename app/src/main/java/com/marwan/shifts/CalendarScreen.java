@@ -744,24 +744,32 @@ class CalendarScreen extends Screen {
             if (clash) Loc.direction(num);
             c.addView(num, new LinearLayout.LayoutParams(-1, -2));
             int shown2 = Math.min(2, l.size()), more = l.size() - shown2;
-            // the codes sit side by side rather than stacked: two stacked lines of type do not fit a cell that is
-            // the same height as every other day's, and the second one was cut off at the cell's edge
+            // two shifts share one line, and each carries its own hospital's colour and its own letter (his voice
+            // note of 24 December): the mark glyph is what made each chip wider than the cell could give it, so the
+            // two ran over one another. In a cell with more than one shift the letter and the colour say which
+            // shift and whose it is, and a third or fourth is a count beside them rather than a fourth thing here
             LinearLayout codes = new LinearLayout(a);
             codes.setGravity(Gravity.CENTER_HORIZONTAL);
             for (int q = 0; q < shown2; q++) {
                 int[] x = l.get(q);
-                TextView h2 = a.cellText(a.kindLbl(x), 10, a.inkOf(x), true);
-                h2.setBackground(Glass.accent(7, a.answeredOnTime(x) ? sk().green : a.fillOf(x)));
+                TextView h2 = a.cellText(MainActivity.KIND_NAME[x[0]], 9, a.inkOf(x), true);
+                h2.setBackground(Glass.accent(6, a.answeredOnTime(x) ? sk().green : a.fillOf(x)));
                 h2.setMaxLines(1);
                 h2.setGravity(Gravity.CENTER);
-                LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
-                hp.setMarginStart(dp(q == 0 ? 0 : 1));
+                if (android.os.Build.VERSION.SDK_INT >= 26)
+                    h2.setAutoSizeTextTypeUniformWithConfiguration(7, 9, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+                // a chip is as wide as its own letter and no wider: with weight 1 the two of them took the whole
+                // row and the count beside them was pushed into the cell's edge
+                LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-2, -2);
+                hp.setMarginStart(dp(q == 0 ? 0 : 2));
                 codes.addView(h2, hp);
             }
             if (more > 0) {
-                TextView pm = a.cellText("+" + MainActivity.ar(more), 10, sk().txt, true);
+                TextView pm = a.cellText("+" + MainActivity.ar(more), 9, sk().txt, true);
                 pm.setGravity(Gravity.CENTER);
-                codes.addView(pm, new LinearLayout.LayoutParams(-2, -2));
+                LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(-2, -2);
+                pl.setMarginStart(dp(2));
+                codes.addView(pm, pl);
             }
             LinearLayout.LayoutParams cp2 = new LinearLayout.LayoutParams(-1, -2);
             cp2.topMargin = dp(1);
