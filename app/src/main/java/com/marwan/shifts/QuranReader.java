@@ -57,6 +57,11 @@ final class QuranReader {
     private TextView pageLabel, prevPage, nextPage;
     private List<List<Quran.Ayah>> pages = new ArrayList<>();
     private int pageIndex;
+    /** The pages already cut, and the size they were cut for, so one surah is measured once and not twice. */
+    private int cachedSurah = -1, cachedH = -1, cachedW = -1;
+    private List<List<Quran.Ayah>> cachedPages;
+    /** How many ayah views this reader has built: the measure's own cost, read by its test (reviewer M15). */
+    int ayahBuilds;
     private LinearLayout turnBar;
 
     private final BaseAdapter adapter = new BaseAdapter() {
@@ -234,12 +239,22 @@ final class QuranReader {
         if (list != null) list.setVisibility(View.GONE);
         if (turnBar != null) turnBar.setVisibility(View.VISIBLE);
         final int at = Math.max(0, Math.min(as.size() - 1, ayah - 1));
-        // the pages need the height they will be drawn in, so they are cut once the body has been laid out
+        // the pages need the height they will be drawn in. A body already on screen knows it, so the surah is cut in
+        // the post below with the real numbers; a body drawn without a window - a frame in a test, a preview - is cut
+        // now with the fallback height, and the post then finds the same size and does nothing (reviewer M15: every
+        // ayah used to be built and measured twice on the main thread, which is Al-Baqarah twice over)
         if (pageBody != null) {
-            // cut it now with the fallback height so a view drawn without a window still has its page, then cut it
-            // again once the real height is known
-            layOutPages(at);
-            pageBody.post(() -> layOutPages(at));
+            if (!pageBody.isAttachedToWindow()) layOutPages(at);
+            pageBody.post(new Runnable() {
+                int tries = 0;
+                @Override public void run() {
+                    // a body that has not been laid out yet has no height to cut for, so the post waits for it - but
+                    // only a few frames: a body that never gets a height is cut with the fallback rather than never
+                    boolean sized = (pageScroll != null && pageScroll.getHeight() > 0) || pageBody.getHeight() > 0;
+                    if (!sized && tries++ < 3 && pageBody.isAttachedToWindow()) { pageBody.post(this); return; }
+                    layOutPages(at);
+                }
+            });
         }
     }
 
@@ -250,10 +265,20 @@ final class QuranReader {
      */
     private void layOutPages(int at) {
         List<Quran.Ayah> as = shown();
-        pages = new ArrayList<>();
         int h = pageScroll != null && pageScroll.getHeight() > 0 ? pageScroll.getHeight()
                 : pageBody.getHeight() > 0 ? pageBody.getHeight() : a.dp(520);
         int w = pageBody.getWidth() > 0 ? pageBody.getWidth() : a.dp(360);
+        // the same surah at the same size is not measured again: the post that follows a page cut without a window
+        // lands on the same numbers and takes what is already cut (reviewer M15)
+        if (open == cachedSurah && h == cachedH && w == cachedW && cachedPages != null) {
+            pages = cachedPages;
+            pageIndex = 0;
+            for (int i = 0; i < pages.size(); i++)
+                for (Quran.Ayah ay : pages.get(i)) if (ay.number == at + 1) { pageIndex = i; break; }
+            showPage(pageIndex);
+            return;
+        }
+        pages = new ArrayList<>();
         List<Quran.Ayah> cur = new ArrayList<>();
         LinearLayout probe = new LinearLayout(a);
         probe.setOrientation(LinearLayout.VERTICAL);
@@ -279,6 +304,10 @@ final class QuranReader {
         pageIndex = 0;
         for (int i = 0; i < pages.size(); i++)
             for (Quran.Ayah ay : pages.get(i)) if (ay.number == at + 1) { pageIndex = i; break; }
+        cachedSurah = open;
+        cachedH = h;
+        cachedW = w;
+        cachedPages = pages;
         showPage(pageIndex);
     }
 
@@ -305,6 +334,12 @@ final class QuranReader {
     /** What the pages came out as, and which one is on screen, for the test that checks the turning. */
     List<List<Quran.Ayah>> pagesForTest() { return pages; }
     int pageForTest() { return pageIndex; }
+    /** How many ayat the open surah holds, for the measure's own test. */
+    int surahAyahsForTest() { return shown().size(); }
+
+    /** How many pages this surah was cut into, for the measure's own test. */
+    int pageCountForTest() { return pages.size(); }
+
     List<Quran.Ayah> pageForTest_ayahs() {
         return pages.isEmpty() ? Collections.<Quran.Ayah>emptyList() : pages.get(pageIndex);
     }
@@ -359,6 +394,7 @@ final class QuranReader {
     }
 
     private View ayahView(Quran.Ayah ay) {
+        ayahBuilds++;
         LinearLayout r = new LinearLayout(a);
         r.setOrientation(LinearLayout.VERTICAL);
         r.setPadding(a.dp(6), a.dp(10), a.dp(6), a.dp(10));
