@@ -849,6 +849,20 @@ class Extras {
         }
     }
 
+    /**
+     * One record's line in the report's hospital table: the roster and the attended out of Attendance, the same two
+     * figures the Today card prints, then the base the money is priced on and the money itself.
+     */
+    String[] pdfHospitalRow(PeriodAgg g, St s, int h, boolean money) {
+        Attendance at = Attendance.of(a, g, h);
+        double earnable = earnableAt(s, h);
+        String roster = a.duNumAt(at.roster, h), attended = a.duNumAt(at.attended, h);
+        boolean paid = a.paidPerShift(h);
+        return money
+                ? new String[]{a.hospName(h), roster, attended, a.duNumAt(earnable, h), paid ? money2(pay(earnable, h)) : "—"}
+                : new String[]{a.hospName(h), roster, attended};
+    }
+
     void reportPdf() {
         a.work(() -> reportPdfBuild(), r -> share((java.io.File) r, "application/pdf", Loc.s(R.string.s165)));
     }
@@ -903,26 +917,28 @@ class Extras {
             boolean money = hasRates();
             D.text(Loc.s(R.string.s110), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
             // each hospital in its own shift units, roster then attended: no hours (decision 1)
-            String[] hh = money ? new String[]{Loc.s(R.string.k12),Loc.s(R.string.k20),Loc.s(R.string.k44),Loc.s(R.string.k45)} : new String[]{Loc.s(R.string.k12),Loc.s(R.string.k20),Loc.s(R.string.k44)};
-            float[] hw = money ? new float[]{0.34f, 0.22f, 0.22f, 0.22f} : new float[]{0.40f, 0.30f, 0.30f};
+            // «في الروستر» is the roster and «حضرت» is the attended, both from Attendance (reviewer H5): the roster
+            // column used to print the money's base, which takes leave and absence out, so a month with one leave
+            // printed 12 where Today said 15 for the same roster. The base the money is priced on keeps its own
+            // column and its own title.
+            String[] hh = money
+                    ? new String[]{Loc.s(R.string.k12), Loc.s(R.string.k20), Loc.s(R.string.k44), Loc.s(R.string.k_earnbase), Loc.s(R.string.k45)}
+                    : new String[]{Loc.s(R.string.k12), Loc.s(R.string.k20), Loc.s(R.string.k44)};
+            float[] hw = money ? new float[]{0.26f, 0.18f, 0.18f, 0.19f, 0.19f} : new float[]{0.40f, 0.30f, 0.30f};
             D.row(hh, hw, 22, 0xFFF3F4F6, 0xFF374151, true);
             double totPlan = 0;
+            PeriodAgg gp = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
             // one row per record: a hospital and its second track count apart, each priced on its own line
             for (int h : a.records()) {
+                String[] r = pdfHospitalRow(gp, s, h, money);
+                D.row(r, hw, 22, a.mix(a.hospColor(h), 0.85f), 0xFF111827, false);
                 // the document prices what the card prices: the hours marked absent are not earnable, and the PDF
                 // was paying for them while the screen did not, so a month with an absence printed two different
                 // money figures for the same month (DeepSeek's finding 1)
-                double earnable = earnableAt(s, h);
-                String plan = a.duNumAt(earnable, h), done = a.duNumAt(s.hd[h], h);
-                // a hospital on a salary has no price, so its money cell is a dash and it adds nothing to the total
-                boolean paid = a.paidPerShift(h);
-                String[] r = money ? new String[]{a.hospName(h), plan, done, paid ? money2(pay(earnable, h)) : "—"}
-                    : new String[]{a.hospName(h), plan, done};
-                D.row(r, hw, 22, a.mix(a.hospColor(h), 0.85f), 0xFF111827, false);
-                if (paid) totPlan += pay(earnable, h);
+                if (a.paidPerShift(h)) totPlan += pay(earnableAt(s, h), h);
             }
             // two hospitals' shifts do not add up into one count, so only the money has a total
-            if (money) D.row(new String[]{Loc.s(R.string.k46), "—", "—", money2(totPlan)}, hw, 22, 0xFFF3F4F6, 0xFF111827, true);
+            if (money) D.row(new String[]{Loc.s(R.string.k46), "—", "—", "—", money2(totPlan)}, hw, 22, 0xFFF3F4F6, 0xFF111827, true);
             D.y += 10;
             D.text(Loc.s(R.string.s168), 13, 0xFF101828, true, Paint.Align.RIGHT, 2);
             float[] q3 = {1f / 3f, 1f / 3f, 1f / 3f};
