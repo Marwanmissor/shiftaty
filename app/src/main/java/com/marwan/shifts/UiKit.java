@@ -857,7 +857,18 @@ abstract class UiKit extends Activity {
 
     /** The softest corner anything takes: a card, a sheet, a field or a control is never sharper than this. */
     static final int SOFT_RADIUS = 20;
+    /**
+     * The smallest corner anything in the app is drawn with, in every theme (his voice note, 24 December: «عدل الحواف
+     * الحاده في كل الثيمات»).
+     *
+     * The flat directions were drawn square by design - squared() clamped every radius to the theme's own 0 or 2 - and
+     * the month grid's cells went through that clamp, so the biggest surface on the screen was the sharpest. One floor
+     * for all of them: a card keeps the radius its direction asks for, and nothing is drawn sharper than this.
+     */
+    static final int RADIUS_FLOOR = 14;
     static int soft(int radiusDp) { return Math.max(radiusDp, SOFT_RADIUS); }
+    /** The radius a surface is actually drawn with: what was asked for, or the floor, whichever is larger. */
+    static int corner(int radiusDp) { return Math.max(radiusDp, RADIUS_FLOOR); }
 
     // ---------- ui helpers ----------
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
@@ -1061,9 +1072,10 @@ abstract class UiKit extends Activity {
     }
     /** A radius a glass surface would use: a direction whose own corner radius is 0 draws it square instead. */
     /** A flat direction drawn at a hairline radius reads as square: its cells, chips and bars follow the corner. */
-    static boolean squared() { return M.flat && M.radius <= 2; }
+    /** No theme is drawn square any more: the floor is the same in all of them. */
+    static boolean squared() { return false; }
 
-    static int rr(int glassRadius) { return squared() ? Math.min(glassRadius, M.radius) : glassRadius; }
+    static int rr(int glassRadius) { return corner(glassRadius); }
     /** A chip: a pill at the theme's own radius, filled flat on the sheet themes and glassy on the old six. */
     TextView chip(String t, int fill, int ink, boolean bold) {
         TextView v = tv(t, T_MICRO, ink, bold);
