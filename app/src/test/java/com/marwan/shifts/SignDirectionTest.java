@@ -33,7 +33,7 @@ public class SignDirectionTest {
     /** With the line's own direction, an Arabic warning line leads with the sign. */
     @Test public void anArabicWarningLineLeadsWithTheSign() {
         MainActivity a = PerHospitalShotTest.seeded("ar");
-        Layout l = layout(a, Loc.warn(Loc.s(R.string.tc_clash)), true);
+        Layout l = layout(a, Loc.warn(Loc.s(R.string.quran_missing)), true);
         assertEquals("the paragraph reads right to left", Layout.DIR_RIGHT_TO_LEFT, l.getParagraphDirection(0));
         assertTrue("and the sign is its first character, at the right end",
                 l.getPrimaryHorizontal(0) > l.getPrimaryHorizontal(l.getText().length()));

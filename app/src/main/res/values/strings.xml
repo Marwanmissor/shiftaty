@@ -454,7 +454,6 @@
   <string name="sb_unnamed_n">"Hospital %1$s"</string>
   <string name="tc_today">"Your shift today"</string>
   <string name="tc_off">"Off today"</string>
-  <string name="tc_clash">"Two shifts overlap on this day"</string>
   <string name="next_day">"ends the next day"</string>
   <string name="unit_shift_1">"shift"</string>
   <string name="unit_shift_2">"shifts"</string>
@@ -754,7 +753,6 @@
   <string name="lead_row">"Alert before the shift"</string>
   <string name="lead_off">"No alert"</string>
   <string name="lead_custom">"Custom"</string>
-  <string name="lead_add_another">"Add another alert"</string>
   <string name="lead_cap">"You cannot add more than three alerts"</string>
   <string name="lead_hint">"Pick one reminder or more, up to three."</string>
   <string name="lead_exists">"An alert of %1$s is already there"</string>
