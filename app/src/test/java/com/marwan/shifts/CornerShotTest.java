@@ -19,6 +19,18 @@ public class CornerShotTest {
         // the roster has to be seeded before anything is drawn: an empty harness opens on the first-run steps page and
         // the first attempt at these frames came out on "step 1 of 4" instead of the calendar
         MainActivity a = PerHospitalShotTest.seeded(lang);
+        // the frame has to show the month's own furniture: a day with two hospitals on it (the clash pill), and a
+        // roster in the month before (the copy button). Without them the calendar renders as an empty month and the
+        // two things his picture asked for are simply not on it
+        java.util.Calendar cd = (java.util.Calendar) a.periodStart().clone();
+        cd.add(java.util.Calendar.DAY_OF_MONTH, 12);
+        a.db().putRaw("d_" + a.key(cd), ShiftStore.encode(java.util.Arrays.asList(
+                new int[][]{{1, 0, 0, 0}, {2, 1, 0, 0}})));
+        java.util.Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
+        java.util.Calendar pe = PeriodCalc.end(ps);
+        for (java.util.Calendar c = (java.util.Calendar) ps.clone(); !c.after(pe); c.add(java.util.Calendar.DAY_OF_MONTH, 1)) {
+            a.db().putRaw("d_" + a.key(c), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{1, 0, 0, 0}})));
+        }
         UiKit.applyTheme(a, theme);
         a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(UiKit.skin().bg));
         if (a.fl != null) a.fl.setBackgroundColor(UiKit.skin().bg);
