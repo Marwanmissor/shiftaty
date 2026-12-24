@@ -620,6 +620,11 @@ public class Reminder extends BroadcastReceiver {
                 }
                 return ShiftStore.encode(l);
             });
+            // the screen that is open behind the notification keeps the day it read in memory (reviewer H8): the
+            // tap wrote the database and left that copy alone, so the next edit of the same day saved the old state
+            // back over the answer. Clearing the caches bumps the data version and drops the parsed days, so the
+            // screen reads the day again instead of overwriting it.
+            DataLayer.clearCaches();
             try { ShiftWidget.refresh(ctx); } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
