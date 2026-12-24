@@ -169,7 +169,12 @@ final class Ctrl {
             case SOLID: return box(UiKit.skin().card, 14, 1, UiKit.skin().line);
             case TONAL: return box(UiKit.al(0x10, 0x000000), 14);
             case OUTLINE: return box(0, 14, 1.5f, UiKit.skin().line);
-            case SQUIRCLE: return box(UiKit.LIGHT ? UiKit.PANEL_LIGHT : UiKit.PANEL_DEEP_DARK, radius(), 1, UiKit.skin().line);
+            // a field is a well, not a white panel on a white card: with the outline off the panel colour was the
+            // card's own, so the hour and minute fields in «مخصص» read as two words in the sentence (his voice note
+            // of 24 December). The fill is deeper than the card, so the box is a box without a line
+            case SQUIRCLE: return UiKit.OUTLINES
+                    ? box(UiKit.LIGHT ? UiKit.PANEL_LIGHT : UiKit.PANEL_DEEP_DARK, radius(), 1, UiKit.skin().line)
+                    : box(UiKit.al(UiKit.LIGHT ? 0x1F : 0x66, 0x000000), radius());
             case COMPACT: return box(UiKit.skin().card, 8, 1, UiKit.skin().line);
             default: return null;
         }
@@ -199,7 +204,12 @@ final class Ctrl {
             case SOLID: return box(tint, 14, 1, UiKit.skin().line);
             case TONAL: return box(UiKit.al(UiKit.LIGHT ? 0x0C : 0x2C, 0x000000), 14);
             case OUTLINE: return box(0, 14, 1.5f, UiKit.skin().line);
-            case SQUIRCLE: return box(UiKit.LIGHT ? UiKit.PANEL_LIGHT : UiKit.PANEL_DEEP_DARK, radius(), 1, UiKit.skin().line);
+            // a field is a well, not a white panel on a white card: with the outline off the panel colour was the
+            // card's own, so the hour and minute fields in «مخصص» read as two words in the sentence (his voice note
+            // of 24 December). The fill is deeper than the card, so the box is a box without a line
+            case SQUIRCLE: return UiKit.OUTLINES
+                    ? box(UiKit.LIGHT ? UiKit.PANEL_LIGHT : UiKit.PANEL_DEEP_DARK, radius(), 1, UiKit.skin().line)
+                    : box(UiKit.al(UiKit.LIGHT ? 0x1F : 0x66, 0x000000), radius());
             case COMPACT: return box(tint, 8);
             default: return null;
         }
