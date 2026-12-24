@@ -1239,6 +1239,11 @@ class SettingsScreen {
             // kept without a word, which reads as the app ignoring him
             final TargetCount typedTarget = TargetCount.parse(tgt.getText().toString());
             if (typedTarget == null) { a.refuse(tgt, Loc.s(R.string.target_bad)); return; }
+            // the second track's target is read here, with the hospital's, before anything is written: it used to be
+            // parsed at the end of the handler, after the hospital was persisted, the track moved and the prefs
+            // written, so a bad figure there left a half-saved hospital behind (the third review, item 4)
+            final TargetCount typedTrackTarget = tt[0] == null ? null : TargetCount.parse(tt[0].getText().toString());
+            if (tt[0] != null && typedTrackTarget == null) { a.refuse(tt[0], Loc.s(R.string.target_bad)); return; }
             // the same Arabic name in another roster is allowed, but he is told: it is saved either way
             if (arName.length() > 0) {
                 for (int o : a.allHids()) {
@@ -1276,11 +1281,7 @@ class SettingsScreen {
             writeColourAndUnit(hid);
             a.setTarget(hid, typedTarget);
             // the track's target is written with the hospital's, on the same Save
-            if (track >= 0 && tt[0] != null) {
-                TargetCount typed2 = TargetCount.parse(tt[0].getText().toString());
-                if (typed2 == null) { a.refuse(tt[0], Loc.s(R.string.target_bad)); return; }
-                a.setTarget(track, typed2);
-            }
+            if (track >= 0 && typedTrackTarget != null) a.setTarget(track, typedTrackTarget);
             a.hidsC = null;
             dlg.dismiss();
             a.render();
