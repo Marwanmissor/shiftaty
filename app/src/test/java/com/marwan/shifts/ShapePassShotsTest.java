@@ -1,0 +1,52 @@
+package com.marwan.shifts;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.util.Calendar;
+
+/**
+ * The shape pass as pictures (his voice note, 24 December): softer corners and no outline anywhere, seen on Today, the
+ * calendar and the settings board, in a light theme, a dark one, the AMOLED one and one with an accent, in both
+ * languages. He sees these before any build.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class ShapePassShotsTest {
+
+    /** A roster with something on it, so the screens are not empty. */
+    static void seed(MainActivity a) {
+        Calendar d = (Calendar) a.periodStart().clone();
+        for (int k = 0; k < 9; k++) {
+            a.db().putRaw("d_" + a.key(d), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{k % 3, k % 2, 0, 0}})));
+            d.add(Calendar.DAY_OF_MONTH, 1);
+        }
+    }
+
+    static void frames(String tag, int theme, boolean night) throws Exception {
+        for (String lang : new String[]{"ar", "en"}) {
+            for (int tab : new int[]{0, 1, 3}) {
+                // a dark theme is dark because the phone is in night mode: without the qualifier it resolves to the
+                // day theme and the frame is a copy of the light one
+                MainActivity a = ShotTest.openQ(night
+                        ? lang + "-w411dp-h891dp-night-xxhdpi"
+                        : lang + "-w411dp-h891dp-xxhdpi", theme, true);
+                seed(a);
+                a.sp.edit().putInt("tab", tab).commit();
+                UiKit.RTL = !"en".equals(lang);
+                a.tab = tab;
+                a.render();
+                ThemeShotsTest.shot(a, "shape-" + tag + "-" + lang + "-t" + tab);
+            }
+        }
+    }
+
+    @Test public void light() throws Exception { frames("light", UiKit.THEME_LIGHT, false); }
+    @Test public void dark() throws Exception { frames("dark", UiKit.THEME_DARK, true); }
+    @Test public void amoled() throws Exception { frames("amoled", UiKit.THEME_AMOLED, true); }
+    @Test public void accent() throws Exception { frames("accent", UiKit.THEME_MONET_LIGHT, false); }
+}

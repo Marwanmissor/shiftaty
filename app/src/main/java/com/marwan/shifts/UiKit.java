@@ -842,12 +842,25 @@ abstract class UiKit extends Activity {
     static int txtOn(int c) { return LIGHT ? Color.rgb((int) (Color.red(c) * 0.55), (int) (Color.green(c) * 0.55), (int) (Color.blue(c) * 0.55)) : c; }
     static boolean lum(int c) { return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 140; }
     void pressFx(final View v) { Glass.press(v); }
+    /**
+     * Outlines: whether a control, a card or a sheet draws its hairline (his decision, 24 Dec, by voice note).
+     *
+     * «مش عايزها متحددة، بيبقى في كده حوالين الأزرار وحوالين الحاجة عايز ألغيه»: a border around the buttons and around
+     * everything else, in every theme. It is one switch because it was one fault: the line came from the theme's own
+     * hairline in three shared places, so taking it out here takes it out everywhere instead of theme by theme.
+     */
+    static final boolean OUTLINES = false;
+
+    /** The softest corner anything takes: a card, a sheet, a field or a control is never sharper than this. */
+    static final int SOFT_RADIUS = 20;
+    static int soft(int radiusDp) { return Math.max(radiusDp, SOFT_RADIUS); }
+
     // ---------- ui helpers ----------
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
     GradientDrawable box(int fill, int stroke, int radiusDp) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(fill); g.setCornerRadius(dp(radiusDp));
-        if (stroke != 0) g.setStroke(dp(1), stroke);
+        g.setColor(fill); g.setCornerRadius(dp(soft(radiusDp)));
+        if (stroke != 0 && OUTLINES) g.setStroke(dp(1), stroke);
         return g;
     }
     /**
@@ -931,8 +944,9 @@ abstract class UiKit extends Activity {
         l.setOrientation(LinearLayout.VERTICAL);
         // the argument was ignored: the week-limit card asked for an amber edge and got the theme's own. A card that
         // asks for a colour now gets it, and a card that asks for none keeps exactly what it had before.
-        int edge = stroke != 0 ? stroke : (M.bordered ? skin().line : 0);
-        l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
+        // a card keeps an edge only where a caller asked for one by colour, and only while outlines are on
+        int edge = OUTLINES ? (stroke != 0 ? stroke : (M.bordered ? skin().line : 0)) : 0;
+        l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(soft(M.radius), skin().cyan, 0.55f));
         l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(M.cardGap);
@@ -1252,8 +1266,8 @@ abstract class UiKit extends Activity {
     android.graphics.drawable.Drawable sheet(int radiusDp) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(skin().card);
-        g.setCornerRadius(dp(radiusDp));
-        g.setStroke(dp(1), skin().line);
+        g.setCornerRadius(dp(soft(radiusDp)));
+        if (OUTLINES) g.setStroke(dp(1), skin().line);
         return g;
     }
 
@@ -1298,7 +1312,7 @@ abstract class UiKit extends Activity {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(LIGHT ? 0xFFE4E8EE : 0xFF1B2534);
         g.setCornerRadius(dp(16));
-        g.setStroke(dp(1), skin().line);
+        if (OUTLINES) g.setStroke(dp(1), skin().line);
         return g;
     }
 

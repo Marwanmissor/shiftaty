@@ -51,7 +51,8 @@ final class Ctrl {
 
     // ---------- the measurements a language owns ----------
     /** The corner every control in this language uses. */
-    static int radius() { return LANG == COMPACT ? 8 : 14; }
+    // his voice note of 24 Dec: the shapes feel too hard, so the one corner every control takes moves up a step
+    static int radius() { return LANG == COMPACT ? 8 : 20; }
     static int pillHeight() { return LANG == COMPACT ? 40 : LANG == SQUIRCLE ? 44 : 48; }
     static int pillPadH() { return LANG == COMPACT ? 9 : 11; }
     static int pillPadV() { return LANG == COMPACT ? 5 : 6; }
@@ -71,7 +72,7 @@ final class Ctrl {
     }
     private static GradientDrawable box(int fill, int radiusDp, float strokeDp, int stroke) {
         GradientDrawable g = box(fill, radiusDp);
-        if (stroke != 0 && strokeDp > 0) g.setStroke(Math.max(1, Math.round(Glass.dp(strokeDp))), stroke);
+        if (stroke != 0 && strokeDp > 0 && UiKit.OUTLINES) g.setStroke(Math.max(1, Math.round(Glass.dp(strokeDp))), stroke);
         return g;
     }
     /** The grey a control takes when it is off: the same matte the app already uses, so an off state never moves. */
