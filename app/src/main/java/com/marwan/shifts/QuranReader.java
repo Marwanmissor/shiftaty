@@ -53,6 +53,7 @@ final class QuranReader {
     /** The page view: one page of the open surah at a time, filling the screen, with the pages beside it. */
     private android.widget.FrameLayout holder;
     private LinearLayout pageBody;
+    private android.widget.ScrollView pageScroll;
     private TextView pageLabel, prevPage, nextPage;
     private List<List<Quran.Ayah>> pages = new ArrayList<>();
     private int pageIndex;
@@ -146,7 +147,13 @@ final class QuranReader {
         pageBody.setPadding(a.dp(12), a.dp(6), a.dp(12), a.dp(6));
         pageBody.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         page = new android.widget.FrameLayout(a);
-        page.addView(pageBody, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        // the body scrolls: an ayah taller than the screen (2:282 on a small phone at a large font) is taller than
+        // any page can be, and before this its end was cut off with nothing to say so. A page that fits does not
+        // move; a page that does not can be read to its end.
+        pageScroll = new android.widget.ScrollView(a);
+        pageScroll.setFillViewport(true);
+        pageScroll.addView(pageBody, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        page.addView(pageScroll, new android.widget.FrameLayout.LayoutParams(-1, -1));
         page.setVisibility(View.GONE);
         holder = new android.widget.FrameLayout(a);
         holder.addView(list, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -244,7 +251,8 @@ final class QuranReader {
     private void layOutPages(int at) {
         List<Quran.Ayah> as = shown();
         pages = new ArrayList<>();
-        int h = pageBody.getHeight() > 0 ? pageBody.getHeight() : a.dp(520);
+        int h = pageScroll != null && pageScroll.getHeight() > 0 ? pageScroll.getHeight()
+                : pageBody.getHeight() > 0 ? pageBody.getHeight() : a.dp(520);
         int w = pageBody.getWidth() > 0 ? pageBody.getWidth() : a.dp(360);
         List<Quran.Ayah> cur = new ArrayList<>();
         LinearLayout probe = new LinearLayout(a);
@@ -280,6 +288,8 @@ final class QuranReader {
         pageIndex = Math.max(0, Math.min(pages.size() - 1, i));
         pageBody.removeAllViews();
         for (Quran.Ayah ay : pages.get(pageIndex)) pageBody.addView(ayahView(ay));
+        // a page opens at its first ayah: without this the next page inherited the last one's scroll offset
+        if (pageScroll != null) pageScroll.scrollTo(0, 0);
         if (pageLabel != null) pageLabel.setText(Loc.f(R.string.quran_page, Loc.num(pageIndex + 1), Loc.num(pages.size())));
         if (prevPage != null) prevPage.setAlpha(pageIndex > 0 ? 1f : 0.35f);
         if (nextPage != null) nextPage.setAlpha(pageIndex < pages.size() - 1 ? 1f : 0.35f);
@@ -287,6 +297,10 @@ final class QuranReader {
         a.sp.edit().putString(Quran.POS_KEY, Quran.store(open, pages.get(pageIndex).get(0).number)).apply();
         if (sub != null) sub.setText(Loc.f(R.string.quran_surah, Loc.num(open)) + " \u00b7 " + count(shown().size()));
     }
+
+    /** The window the page is drawn in and the body inside it, for the test that checks a long ayah can be read. */
+    View pageWindowForTest() { return pageScroll; }
+    View pageBodyForTest() { return pageBody; }
 
     /** What the pages came out as, and which one is on screen, for the test that checks the turning. */
     List<List<Quran.Ayah>> pagesForTest() { return pages; }
