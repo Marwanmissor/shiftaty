@@ -39,6 +39,8 @@ class CalendarScreen extends Screen {
             root.addView(seg, lp(-1, dp(48), 10));
         }
         root.addView(periodNav(ps, pe), lp(-1, -2, 10));
+        // the same bar as Today, under the month: the calendar draws one roster and says which
+        root.addView(a.rosterBar());
         // the sheet's order: the tabs and the month strip, then the pattern suggestion, then the two hospitals'
         // balance, and only then the grid
         if (a.inSetup) {

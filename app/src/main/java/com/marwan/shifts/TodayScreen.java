@@ -791,6 +791,9 @@ class TodayScreen extends Screen {
 
         root.addView(headBlock(td, false));
 
+        // the roster bar: under the date and above the summary card, exactly where he put it
+        root.addView(a.rosterBar());
+
         LinearLayout panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setBackground(Glass.solidBox(14, UiKit.al(0x0C, sk().txt), 0, 0));
