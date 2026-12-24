@@ -25,6 +25,16 @@ final class PeriodCalc {
         return c;
     }
 
+    /**
+     * The first instant after the period: the last day's own midnight is the start of that day, not its end, so a
+     * time on the last day is not "before" it (the third review, item 8).
+     */
+    static Calendar afterEnd(Calendar start) {
+        Calendar e = end(start);
+        e.add(Calendar.DAY_OF_MONTH, 1);
+        return e;
+    }
+
     static Calendar end(Calendar start) {
         Calendar e = (Calendar) start.clone();
         e.add(Calendar.MONTH, 1);
