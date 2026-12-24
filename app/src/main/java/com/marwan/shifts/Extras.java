@@ -156,13 +156,11 @@ class Extras {
      * an empty string, and the caller leaves its line out.
      */
     String kindsLine(St s, int h) {
-        // the hospital and its tracks are one hospital to him: a track's shifts belong on the hospital's line, and
-        // without the fold a track holding shifts printed a line of its own and the hospital's line lost them
+        // one record's own shifts, and nothing else (reviewer H1): a hospital's line used to add its track's shifts,
+        // and since the track has a line of its own the two lines counted the same shifts twice - month 10 added up
+        // to 22 where the roster holds 16. His decision of 23 Dec is that a track counts apart, so it is apart here
+        // too, and every record answers with its own figures.
         int[] k = s.kc[h].clone();
-        for (int t : a.tracksOf(h)) {
-            int[] tk = s.kc[t];
-            for (int i = 0; i < k.length && i < tk.length; i++) k[i] += tk[i];
-        }
         StringBuilder b = new StringBuilder();
         for (int i : new int[]{1, 0, 2, 5, 6, 8, 9}) {
             if (k[i] <= 0) continue;
