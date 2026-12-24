@@ -253,7 +253,7 @@
   <string name="s73">"رغبات الدورة "</string>
   <string name="s74">"روستر الدورة "</string>
   <string name="s80">"تصدير "</string>
-  <string name="s81">"ورقة A4 عرضية بيضاء للطباعة: صف لكل مستشفى والأيام فوق"</string>
+  <string name="s81">"PDF للطباعة، صورة للمشاركة، أو ملف تقويم تستورده"</string>
   <string name="s82">"ملف PDF"</string>
   <string name="s83">"صورة PNG"</string>
   <string name="s84">"مشاركة كنص (واتساب)"</string>
@@ -646,7 +646,7 @@
     <string name="s307">الشيت مفتحش، جرّب تاني.</string>
     <string name="s306">تجاهلت السطور دي من الملف لأنها مش مقروءة:</string>
     <string name="s292">رستر المستشفى %s</string>
-    <string name="s293">مستشفى التراكل %s</string>
+    <string name="s293">مسار المستشفى %s</string>
     <string name="s294">وحدة المستشفى %s</string>
     <string name="s295">آخر مستشفى فتحته</string>
     <string name="s296">%s، بقى %s</string>
@@ -748,6 +748,8 @@
   <string name="check_tile_sub">"بيسمّي الغلط، ومبيصلحش حاجة"</string>
   <string name="pre_lead_title">"الشيفت بعد %1$s"</string>
   <string name="lead_hours">"%1$s ساعة"</string>
+  <string name="lead_hours_2">"ساعتين"</string>
+  <string name="lead_hours_many">"%1$s ساعات"</string>
   <string name="lead_minutes">"%1$s دقيقة"</string>
   <string name="lead_row">"تنبيه قبل الشيفت"</string>
   <string name="lead_off">"مفيش تنبيه"</string>
