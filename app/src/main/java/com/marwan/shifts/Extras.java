@@ -654,13 +654,18 @@ class Extras {
         box.addView(line(Loc.s(R.string.s157), 12, sk().muted, false, 4));
         final EditText[] he = new EditText[DataLayer.MAX_IDS];
         java.util.List<Integer> paid = new java.util.ArrayList<>(), gov = new java.util.ArrayList<>();
-        // the price field belongs to the hospital, not to a track: a track is paid like its hospital, and listing it
-        // again would name one salary hospital twice. The estimate's line is per record, so a track gets its own
+        java.util.List<Integer> priced = new java.util.ArrayList<>();
+        // the price field belongs to the hospital, not to a track (reviewer H3, his decision 24 Dec: hide it). A
+        // track is paid like its hospital, and perShift already walks to the parent, so a field under a track took a
+        // number nothing ever read. The estimate's line stays per record: a track's own shifts are priced, at its
+        // hospital's rate, and the lines still add up to the figure above them.
         for (int h : a.records()) {
             // a hospital on a monthly salary gets no price field and no line in the estimate, and it is named
             // below rather than dropped without a word
             if (!a.paidPerShift(h)) { gov.add(h); continue; }
             paid.add(h);
+            if (a.isTrack(h)) continue;
+            priced.add(h);
             box.addView(line(Loc.f(R.string.earn_hosp_price, a.hospName(h), Loc.num(a.unitOf(h))), 12, a.hospText(h), true, 4));
             he[h] = decField(a.sp.getString("rate_" + h, "")); box.addView(he[h], a.gap());
         }
@@ -677,7 +682,7 @@ class Extras {
             String gv = cleanNum(g.getText().toString());
             boolean cleared = gv.length() == 0;
             if (cleared) ed.remove("rate"); else ed.putString("rate", gv);
-            for (int h : paid) {
+            for (int h : priced) {
                 String hv = cleanNum(he[h].getText().toString());
                 if (hv.length() == 0) { ed.remove("rate_" + h); cleared = true; }
                 else ed.putString("rate_" + h, hv);
