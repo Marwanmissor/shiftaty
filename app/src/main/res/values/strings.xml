@@ -594,6 +594,7 @@
   <string name="roster_label">"Roster"</string>
   <string name="roster_add_more">"Add another roster"</string>
   <string name="roster_cap">"The most rosters you can add is %1$s"</string>
+  <string name="clash_summary">"%1$s days clash this month · the first is %2$s"</string>
   <string name="roster_n">"Roster %1$s"</string>
   <string name="sb_hosp_records">"No room for another hospital on this phone. Delete one you no longer need first."</string>
   <string name="roster_pick">"Rosters"</string>
