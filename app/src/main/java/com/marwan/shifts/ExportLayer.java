@@ -472,7 +472,7 @@ abstract class ExportLayer extends DataLayer {
     static int hospitalKeyId(String k) {
         if (k == null) return -1;
         java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("^(?:h|he|hc|hr|hk|hp|htu_|htl_|wlh_|rate_|htype_|hsl_)(\\d{1,2})$").matcher(k);
+                .compile("^(?:h|he|hc|hr|hrs|hk|hp|htu_|htl_|wlh_|rate_|htype_|hsl_|tn)(\\d{1,2})$").matcher(k);
         if (m.matches()) return Integer.parseInt(m.group(1));
         m = java.util.regex.Pattern.compile("^(?:ht_|hs_)(\\d{1,2})_\\d{4}-\\d{2}-\\d{2}$").matcher(k);
         if (m.matches()) return Integer.parseInt(m.group(1));
@@ -528,14 +528,19 @@ abstract class ExportLayer extends DataLayer {
                 for (String x : ((String) e.getValue()).split(",")) {
                     x = x.trim();
                     if (x.length() == 0) continue;
-                    try { if (scope.takes(rosterOf(sp, Integer.parseInt(x)))) kept.add(x); }
-                    catch (Throwable t) { kept.add(x); }
+                    // the id is one character, and a record from the tenth up is a letter: parseInt threw on it and
+                    // the catch kept every such hospital whatever roster it was in (the third review, item 2a)
+                    int hid = x.length() == 1 ? ShiftStore.idOf(x.charAt(0)) : -1;
+                    if (hid >= 0 && !DataLayer.inRoster(sp, hid, scope.roster)) continue;
+                    kept.add(x);
                 }
                 d.put(k, new org.json.JSONObject().put("t", "s").put("v", android.text.TextUtils.join(",", kept)));
                 continue;
             }
             // a hospital of another roster is not in this file, and a shifts-only file carries no settings at all
-            if (hospitalKey && !scope.allRosters && hidOfKey >= 0 && !scope.takes(rosterOf(sp, hidOfKey))) continue;
+            // a hospital can sit in more than one roster, and hr holds only the first of them: asking hr dropped a
+            // shared hospital from the file of the roster it is also in (the third review, item 2b)
+            if (hospitalKey && !scope.allRosters && hidOfKey >= 0 && !DataLayer.inRoster(sp, hidOfKey, scope.roster)) continue;
             if (!hospitalKey && !scope.settings) continue;
             Object v = e.getValue(); String t;
             if (v instanceof String) t = "s"; else if (v instanceof Integer) t = "i"; else if (v instanceof Boolean) t = "b"; else continue;
