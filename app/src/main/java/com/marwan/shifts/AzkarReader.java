@@ -83,6 +83,8 @@ final class AzkarReader {
 
     private AlertDialog dlg;
     AlertDialog dialogForTest() { return dlg; }
+    /** The chapter list, for the test that checks it takes the height of the phone. */
+    View listForTest() { return list; }
 
     /** The book as the reader holds it, for a test that checks what the screen can say about it. */
     List<Azkar.Chapter> chaptersForTest() {
