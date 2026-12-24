@@ -24,8 +24,8 @@ android {
         applicationId 'com.marwan.shifts.v31'
         minSdk 21
         targetSdk 36
-        versionCode 80
-        versionName '5.0.0-beta2'
+        versionCode 81
+        versionName '5.0.0-beta3'
         buildConfigField 'String', 'GIT_HASH', '"' + gitShortHash + '"'
         buildConfigField 'String', 'BUILD_DATE', '"' + buildStamp + '"'
         buildConfigField 'String', 'UPDATE_REPO', '"Marwanmissor/shiftaty"'
@@ -54,7 +54,13 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
+            // The app is one package with no libraries, so R8 only has its own code to shrink, and the rules file
+            // lists what must survive: the four entry points the manifest names and the one class the code asks
+            // for by name (the test probe). This is the fifth review's last item, and it is measured by building
+            // the release, not by a flag in a file.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (ksReady) signingConfig signingConfigs.release
         }
     }
