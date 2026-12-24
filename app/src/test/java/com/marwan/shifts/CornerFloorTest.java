@@ -43,4 +43,14 @@ public class CornerFloorTest {
                     r >= RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density * UiKit.RADIUS_FLOOR - 1f);
         }
     }
+
+    @Test public void aSettingsChipIsAPillAsWell() {
+        ShotTest.open("ar", UiKit.THEME_LIGHT, false);
+        MainActivity a = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+        SettingsScreen s = new SettingsScreen(a);
+        float density = RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().density;
+        android.widget.TextView chip = (android.widget.TextView) s.chip("تعاقد", null);
+        float r = ((android.graphics.drawable.GradientDrawable) chip.getBackground()).getCornerRadius();
+        assertTrue("the chip is rounded to the floor, got " + r, r >= density * UiKit.RADIUS_FLOOR - 1f);
+    }
 }
