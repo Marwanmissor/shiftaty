@@ -204,8 +204,10 @@ final class Glass {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    static Drawable surface(int radiusDp, int accent, float strength) { return new Surface(dp(radiusDp), accent, strength); }
-    static Drawable accent(int radiusDp, int color) { return new Accent(dp(radiusDp), color); }
+    static Drawable surface(int radiusDp, int accent, float strength) {
+        return new Surface(dp(UiKit.corner(radiusDp)), accent, strength);
+    }
+    static Drawable accent(int radiusDp, int color) { return new Accent(dp(UiKit.corner(radiusDp)), color); }
 
     /** A plain panel: one fill, one rule, no gradient and no rim. A flat direction draws every surface this way. */
     static Drawable solidBox(int radiusDp, int fill, int stroke, int strokeDp) {
@@ -216,7 +218,7 @@ final class Glass {
         return d;
     }
     /** Very faint glass for empty calendar cells and list rows. */
-    static Drawable faint(int radiusDp) { return new Surface(dp(radiusDp), sk().frost, 0f); }
+    static Drawable faint(int radiusDp) { return new Surface(dp(UiKit.corner(radiusDp)), sk().frost, 0f); }
 
     // ---------- tab bar with a lens you can drag ----------
     /**
