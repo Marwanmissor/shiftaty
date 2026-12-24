@@ -1188,10 +1188,11 @@ class Extras {
                     : Loc.s(R.string.cmp_cycle_prev2);
             c.addView(a.tv(cap, 12, sk().muted, false));
         }
-        for (int h : a.hospitals()) {
-            // a place counts its tracks: the loop above fills a record's own count, and a hospital's figure is that
-            // plus every track under it, or a hospital with a second track showed only part of its shifts
-            double count = placeCount(tot, h);
+        for (int h : a.records()) {
+            // one line per record, its own figure (reviewer H2): a hospital's line used to add its track's total,
+            // which contradicted his decision of 23 Dec that a track counts apart, and printed the track's shifts
+            // twice once the track had a line of its own
+            double count = tot[h];
             if (count <= 0) continue;
             // the same name the attendance log above uses: a bare letter under a block that spells the hospital out
             // reads like a different hospital
@@ -1201,7 +1202,7 @@ class Extras {
         }
         // the same figure the workload tiles show: shifts of 12 hours for that hospital, halves included
         int best = -1; double bc = 0;
-        for (int h : a.hospitals()) { double at = placeCount(tot, h); if (at > bc) { bc = at; best = h; } }
+        for (int h : a.records()) { double at = tot[h]; if (at > bc) { bc = at; best = h; } }
         if (best >= 0) c.addView(cmpRow(Loc.s(R.string.cmp_top), Loc.f(R.string.cmp_top_val, a.hospName(best), a.unitNum(bc)), a.hospText(best)));
         // each count says what it is: a bare "2 / 0" flips its meaning in a right-to-left line
         String la = Loc.f(R.string.cmp_leave_val, MainActivity.ar(s.leave), MainActivity.ar(s.absent));
@@ -1247,13 +1248,6 @@ class Extras {
             int m = Integer.parseInt(p[1]);
             return MainActivity.ar(Integer.parseInt(p[2])) + " " + MainActivity.MONTHS[m - 1];
         } catch (Throwable t) { return ""; }
-    }
-
-    /** A place's figure from a per-record array: the hospital's own plus every track under it. */
-    double placeCount(double[] perRecord, int h) {
-        double v = perRecord[h];
-        for (int t : a.tracksOf(h)) v += perRecord[t];
-        return v;
     }
 
     /**
