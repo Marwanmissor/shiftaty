@@ -1131,7 +1131,9 @@ class SettingsScreen {
             tn[0] = null;
             tn[1] = null;
             tt[0] = null;
-            if (t >= 0 || wantTwo[0]) {
+            // the track's fields follow the switch, not the stored record: a track switched off is still there
+            // until Save, so its name and target stay hidden from the moment he turns it off (reviewer M4)
+            if (wantTwo[0]) {
                 tn[0] = a.field(typed[0] != null ? typed[0] : a.sp.getString("tn" + hid, ""), false);
                 tn[0].setHint(Loc.s(R.string.track_name_1));
                 tn[1] = a.field(typed[1] != null ? typed[1] : a.sp.getString("tn" + t, ""), false);
@@ -1165,13 +1167,9 @@ class SettingsScreen {
                 new android.app.AlertDialog.Builder(a)
                         .setMessage(Loc.s(R.string.track_remove_q))
                         .setPositiveButton(Loc.s(R.string.s55), (d, w) -> {
-                            int t = a.trackOf(hid);
-                            if (t >= 0) {
-                                String clash = a.db().moveHospital(t, hid);
-                                if (clash != null) android.widget.Toast.makeText(a, Loc.f(R.string.track_clash, clash), android.widget.Toast.LENGTH_LONG).show();
-                                else a.deleteHospital(t);
-                            }
-                            a.hidsC = null;
+                            // nothing is moved here (reviewer M4): turning the switch off used to move every shift
+                            // and delete the record at once, so backing out of the page left the roster changed with
+                            // no Save behind it. The switch only records the choice; Save does the move.
                             wantTwo[0] = false;
                             refresh[0].run();
                         })
@@ -1233,10 +1231,21 @@ class SettingsScreen {
             }
             // the second record is created here, with his Save, so backing out of the dialog changes nothing
             int track = a.trackOf(hid);
+            // a track switched off is moved and removed here too, on the same Save: the switch alone used to move
+            // every shift and delete the record before anything was saved (reviewer M4)
+            final boolean dropTrack = track >= 0 && !wantTwo[0];
             if (wantTwo[0] && track < 0) { track = a.addTrack(hid); wantTwo[0] = track >= 0; }
             if (!wantTwo[0] && track < 0) track = -1;
             // a hospital the add button opened the editor for does not exist yet: Save is what makes it
             a.persistHospital(hid);
+            if (dropTrack) {
+                // a shift on the same day and kind stops the whole move: the page stays open and nothing is written
+                String clash = a.db().moveHospital(track, hid);
+                if (clash != null) { android.widget.Toast.makeText(a, Loc.f(R.string.track_clash, clash), android.widget.Toast.LENGTH_LONG).show(); return; }
+                a.deleteHospital(track);
+                track = -1;
+                a.hidsC = null;
+            }
             android.content.SharedPreferences.Editor e = a.sp.edit()
                     .putString("h" + hid, arName)
                     .putString("he" + hid, en.getText().toString().trim())
