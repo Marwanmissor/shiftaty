@@ -241,6 +241,7 @@ public class Reminder extends BroadcastReceiver {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             StringBuilder codes = new StringBuilder();
             Set<Integer> booked = new HashSet<>();
+            String sig = null;   // the signature of this pass, written only once the pass has booked everything
             // each switch books its own reminder: the hour-before one used to sit inside the twelve-hour one, so a
             // switch he had turned on booked nothing at all unless the other one was on too
             final int[] leads = a_leadList(sp);
@@ -252,12 +253,14 @@ public class Reminder extends BroadcastReceiver {
                 java.util.Map<String, List<int[]>> map = shiftsMap(ctx, sp, c, 9);
                 // the same nine days and the same switches as last time means every alarm that should exist already
                 // does: re-booking them on every save woke the alarm manager for nothing
+                // the signature is written after the booking loop, not before it: written here, one booking that
+                // threw left the signature of a pass that never finished, and the next save read it as "already
+                // booked" and skipped the nine days until the window rolled over (the security review, 24 Dec)
                 if (!force) {
-                    String sig = alarmSig(leads, map);
-                    String last = sp.getString("alarmSig", "");
-                    if (last.equals(sig)) return;
-                    sp.edit().putString("alarmSig", sig).apply();
+                    sig = alarmSig(leads, map);
+                    if (sp.getString("alarmSig", "").equals(sig)) return;
                 } else {
+                    sig = null;
                     sp.edit().remove("alarmSig").apply();
                 }
                 for (int day = 0; day < 9 && count < 360; day++, c.add(Calendar.DAY_OF_MONTH, 1)) {
@@ -310,6 +313,8 @@ public class Reminder extends BroadcastReceiver {
                 } catch (Throwable ignored) {}
             }
             sp.edit().putString("pre_codes", codes.toString()).apply();
+            // the pass finished: only now does its signature stand for the alarms that are actually booked
+            if (sig != null) sp.edit().putString("alarmSig", sig).apply();
         } catch (Throwable ignored) {}
     }
 
