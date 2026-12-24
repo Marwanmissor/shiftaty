@@ -104,7 +104,7 @@ class ToolsScreen extends Screen {
         a.pressFx(go);
         top.addView(go);
         c.addView(top);
-        long last = Math.max(a.sp.getLong("lastAuto", 0L), a.sp.getLong("lastBackup", 0L));
+        long last = a.lastBackupAt();
         TextView w = a.tv(last > 0 ? whenMs(last) : Loc.s(R.string.upd_never), UiKit.T_MICRO, sk().muted, false);
         w.setPadding(0, dp(6), 0, 0);
         c.addView(w);
