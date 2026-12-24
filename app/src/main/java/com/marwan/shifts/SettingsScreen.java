@@ -270,6 +270,15 @@ class SettingsScreen {
      * fields that only open when he asks for «مخصص», and «إضافة تنبيه آخر» under «تمام». At four the screen says so
      * instead of silently refusing the fifth.
      */
+    /** An alert tapped on the picker: on comes off, off goes on, and both the chip and the × read the same rule. */
+    void toggleLead(int minutes, Runnable save, Runnable refill) {
+        int[] next = DataLayer.leadsToggled(a.leadList(), minutes);
+        a.setLeadList(next);
+        save.run();
+        refill.run();
+        a.render();
+    }
+
     void showLeadPicker(final Runnable save) {
         final LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -314,16 +323,7 @@ class SettingsScreen {
                 TextView x = a.tv("×", 18, sk().muted, false);
                 x.setPadding(a.dp(12), 0, a.dp(8), 0);
                 x.setContentDescription(Loc.s(R.string.lead_remove));
-                x.setOnClickListener(v -> {
-                    java.util.List<Integer> keep = new java.util.ArrayList<>();
-                    for (int o : a.leadList()) if (o != m) keep.add(o);
-                    int[] k2 = new int[keep.size()];
-                    for (int i = 0; i < k2.length; i++) k2[i] = keep.get(i);
-                    a.setLeadList(k2);
-                    save.run();
-                    fill[0].run();
-                    a.render();
-                });
+                x.setOnClickListener(v -> toggleLead(m, save, fill[0]));
                 r.addView(x);
                 box.addView(r);
             }
@@ -347,7 +347,13 @@ class SettingsScreen {
                     p.setTextSize(sp(UiKit.T_SMALL));
                     // at the cap nothing can be added, so the ones he does not have recede instead
                     p.setAlpha(!have && full ? 0.4f : 1f);
-                    if (!full && !have) p.setOnClickListener(x -> tryAdd(m, save, fill[0], note));
+                    // a chosen chip is a switch, not a label: tapping it takes that alert away. His voice note of
+                    // 24 December: it did nothing, which read as broken rather than as "you already have it"
+                    final boolean hasIt = have;
+                    p.setOnClickListener(x -> {
+                        if (hasIt) toggleLead(m, save, fill[0]);
+                        else if (!full) tryAdd(m, save, fill[0], note);
+                    });
                     line.addView(p, a.weight());
                 }
                 grid.addView(line);
