@@ -22,4 +22,20 @@
   <string name="about_offline">"الروستر والشيفتات محفوظين على الموبايل وبيشتغلوا من غير نت. مواقيت الصلاة وفحص التحديث هما الحاجتين الوحيدتين اللي بيستخدموا النت."</string>
   <string name="about_quran">"نص القرآن من مشروع تنزيل (Tanzil)، منقول زي ما هو، وله لينك على tanzil.net"</string>
   <string name="quran_page">"صفحة %1$s من %2$s"</string>
+  <string name="mushaf_index">"الفهرس"</string>
+  <string name="mushaf_continue">"كمّل القراءة"</string>
+  <string name="mushaf_surahs">"السور"</string>
+  <string name="mushaf_juzs">"الأجزاء"</string>
+  <string name="mushaf_marks">"العلامات"</string>
+  <string name="mushaf_search">"اسم السورة أو رقم الصفحة"</string>
+  <string name="mushaf_page">"ص %1$s"</string>
+  <string name="mushaf_juz">"الجزء %1$s"</string>
+  <string name="mushaf_bookmark">"علامة"</string>
+  <string name="mushaf_unbookmark">"شيل العلامة"</string>
+  <string name="mushaf_paper">"الورق"</string>
+  <string name="mushaf_meccan">"مكية"</string>
+  <string name="mushaf_medinan">"مدنية"</string>
+  <string name="mushaf_no_page">"الصفحة دي لسه مش على الموبايل"</string>
+  <string name="mushaf_credit">"الصفحات مصحف المدينة من مجمع الملك فهد لطباعة المصحف الشريف، من motakafi-mushaf. والنص من مشروع تنزيل زي ما هو."</string>
+  <string name="mushaf_no_marks">"مفيش علامات لسه: دوس علامة في القارئ تحفظ الصفحة"</string>
 </resources>

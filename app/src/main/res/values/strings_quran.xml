@@ -22,4 +22,20 @@
   <string name="about_offline">"Your roster and your shifts are stored on this phone and work with no internet. Prayer times and the update check are the two things that use the internet."</string>
   <string name="about_quran">"Quran text: Tanzil Project, copied unchanged, with a link to tanzil.net"</string>
   <string name="quran_page">"Page %1$s of %2$s"</string>
+  <string name="mushaf_index">"Index"</string>
+  <string name="mushaf_continue">"Continue reading"</string>
+  <string name="mushaf_surahs">"Surahs"</string>
+  <string name="mushaf_juzs">"Juzs"</string>
+  <string name="mushaf_marks">"Bookmarks"</string>
+  <string name="mushaf_search">"Surah name or page number"</string>
+  <string name="mushaf_page">"Page %1$s"</string>
+  <string name="mushaf_juz">"Juz %1$s"</string>
+  <string name="mushaf_bookmark">"Bookmark"</string>
+  <string name="mushaf_unbookmark">"Remove bookmark"</string>
+  <string name="mushaf_paper">"Paper"</string>
+  <string name="mushaf_meccan">"Meccan"</string>
+  <string name="mushaf_medinan">"Medinan"</string>
+  <string name="mushaf_no_page">"This page is not on the phone yet"</string>
+  <string name="mushaf_credit">"The pages are the King Fahd Complex's Madinah mushaf, from motakafi-mushaf. The text is Tanzil Project, unchanged."</string>
+  <string name="mushaf_no_marks">"No bookmarks yet: tap the bookmark in the reader to keep a page"</string>
 </resources>
