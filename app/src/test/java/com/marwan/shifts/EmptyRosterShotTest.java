@@ -65,7 +65,7 @@ public class EmptyRosterShotTest {
         System.out.println("SHOT " + name);
     }
 
-    @Test public void arabicWhole() throws Exception { drawWhole("ar", "empty-flow-ar"); }
+    @Test public void arabicWhole() throws Exception { draw("ar", MainActivity.THEME_LIGHT, "empty-flow-ar"); }
 
-    @Test public void englishWhole() throws Exception { drawWhole("en", "empty-flow-en"); }
+    @Test public void englishWhole() throws Exception { draw("en", MainActivity.THEME_LIGHT, "empty-flow-en"); }
 }
