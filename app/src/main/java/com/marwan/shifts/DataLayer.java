@@ -1281,6 +1281,12 @@ abstract class DataLayer extends UiKit {
     }
 
     /** The hospitals that own a place of their own: a track is not a place, it is a record under one. */
+    /**
+     * When the roster was last backed up, whichever way it was done: the automatic weekly copy or a manual one. The
+     * month review read only the manual stamp, so a phone backed up every week said it never had been.
+     */
+    long lastBackupAt() { return Math.max(sp.getLong("lastAuto", 0L), sp.getLong("lastBackup", 0L)); }
+
     List<Integer> hospitals() {
         List<Integer> r = new ArrayList<>();
         for (int h : hids()) if (!isTrack(h)) r.add(h);

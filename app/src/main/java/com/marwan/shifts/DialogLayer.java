@@ -829,7 +829,9 @@ abstract class DialogLayer extends ExportLayer {
         box.addView(tv(Loc.s(R.string.check_sub), 13, sk().muted, false));
         java.util.List<String> problems = new java.util.ArrayList<>();
         java.util.Map<String, String> all = db().exportAll();
-        java.util.List<Integer> live = hospitals();
+        // every record on the phone, not the roster on screen (reviewer H7): a shift belonging to another roster, or
+        // to a track, was called a shift with no hospital - the check reported valid work as missing
+        java.util.List<Integer> live = allHids();
         int orphans = 0, dupes = 0, strayNotes = 0;
         for (java.util.Map.Entry<String, String> e : all.entrySet()) {
             String key = e.getKey();
@@ -894,7 +896,9 @@ abstract class DialogLayer extends ExportLayer {
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
         boolean any = false;
-        for (int h : hospitals()) {
+        // one line per record, tracks included (reviewer H7): the counts were filled for every entry and printed for
+        // the hospitals only, so a track's unanswered shifts were counted and then never shown
+        for (int h : records()) {
             if (unanswered[h] == 0 && noReason[h] == 0) continue;
             any = true;
             if (unanswered[h] > 0)
@@ -903,7 +907,9 @@ abstract class DialogLayer extends ExportLayer {
                 box.addView(tv(Loc.f(R.string.review_no_reason, hospName(h), ar(noReason[h])), 14, sk().txt, false));
         }
         if (!any) box.addView(tv(Loc.s(R.string.review_ok), 14, sk().green, false));
-        long last = sp.getLong("lastBackup", 0L);
+        // the later of the two stamps (reviewer H7): the weekly copy was invisible here while the Tools screen and
+        // the reminder both read both of them
+        long last = lastBackupAt();
         box.addView(tv(last == 0 ? Loc.s(R.string.review_no_backup)
                 : Loc.f(R.string.review_backup, whenText(last)), 13, sk().muted, false));
         box.addView(ex.closeBtn(new AlertDialog[]{dlg}));
