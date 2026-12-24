@@ -16,7 +16,9 @@ import org.robolectric.annotation.GraphicsMode;
 public class CornerShotTest {
 
     private static void draw(int theme, String lang, String name) throws Exception {
-        MainActivity a = ThemeShotsTest.open(theme, lang, MainActivity.TAB_CAL);
+        // the roster has to be seeded before anything is drawn: an empty harness opens on the first-run steps page and
+        // the first attempt at these frames came out on "step 1 of 4" instead of the calendar
+        MainActivity a = PerHospitalShotTest.seeded(lang);
         UiKit.applyTheme(a, theme);
         a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(UiKit.skin().bg));
         if (a.fl != null) a.fl.setBackgroundColor(UiKit.skin().bg);

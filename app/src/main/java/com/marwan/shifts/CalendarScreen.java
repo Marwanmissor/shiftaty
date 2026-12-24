@@ -89,11 +89,20 @@ class CalendarScreen extends Screen {
                 if (firstClash == null) firstClash = MainActivity.ar(c2.get(Calendar.DAY_OF_MONTH));
             }
             if (clashDays > 0) {
+                // the line is a filled pill, not a bare sentence (his picture of 24 December): it is a warning about the
+                // month, and on its own it read as another line of the header. Same words, same amber, same place.
                 TextView sum = a.tv(Loc.warn(Loc.f(R.string.clash_summary, MainActivity.ar(clashDays), firstClash)),
                         UiKit.T_MICRO, sk().amberTxt, false);
-                sum.setPadding(a.dp(4), a.dp(6), a.dp(4), a.dp(2));
+                sum.setGravity(Gravity.CENTER);
+                int ph = a.dp(12), pv = a.dp(6);
+                sum.setPadding(ph, pv, ph, pv);
+                sum.setBackground(a.box(a.al(0x24, sk().amber), a.al(0x55, sk().amber), sk().m.radiusPill));
                 Loc.direction(sum);
-                root.addView(sum);
+                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
+                sp.gravity = Gravity.START;
+                sp.topMargin = a.dp(6);
+                sp.bottomMargin = a.dp(2);
+                root.addView(sum, sp);
             }
         }
         root.addView(monthCard(ps, pe, td));
@@ -109,13 +118,25 @@ class CalendarScreen extends Screen {
             TextView prev = a.tv(Loc.s(canCopy ? R.string.cal_copy_prev : R.string.cal_no_prev),
                     UiKit.T_SMALL, canCopy ? sk().cyan : sk().muted, true);
             prev.setGravity(android.view.Gravity.CENTER);
-            prev.setPadding(0, dp(12), 0, dp(2));
             if (canCopy) {
+                // a button, and it looks like one (his picture of 24 December): a bare coloured line under the legend
+                // read as a caption, and the one control on the page that writes a whole month was the least visible.
+                // With nothing to copy it stays a plain line: a pill that cannot be pressed would be worse.
+                int ph = dp(18), pv2 = dp(9);
+                prev.setPadding(ph, pv2, ph, pv2);
+                prev.setBackground(a.box(android.graphics.Color.TRANSPARENT, a.al(0x66, sk().cyan), sk().m.radiusPill));
                 // a preview he can edit before it is written, not an instant copy: the popup is the month itself
                 prev.setOnClickListener(v -> new CopyPrev(a).show());
                 a.pressFx(prev);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+                lp.gravity = Gravity.CENTER_HORIZONTAL;
+                lp.topMargin = dp(12);
+                lp.bottomMargin = dp(2);
+                root.addView(prev, lp);
+            } else {
+                prev.setPadding(0, dp(12), 0, dp(2));
+                root.addView(prev);
             }
-            root.addView(prev);
         }
 
         // the hospital chips row is gone: the three cards above it already carry the same names with the same
