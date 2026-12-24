@@ -64,7 +64,9 @@ class InsightsScreen extends Screen {
         bar.setPadding(0, dp(12), 0, 0);
         bar.addView(send, new LinearLayout.LayoutParams(-2, -2));
         box.addView(bar);
-        a.styled(box);
+        // the sheet was built and never shown: «ملخص الشهر» was a button that did nothing at all (the third
+        // review, item 6)
+        a.styled(box).show();
     }
 
     @Override void build(LinearLayout root) {
