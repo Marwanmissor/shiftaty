@@ -14,8 +14,12 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 /**
- * The comparison card's figure for a place, when the place has a second track carrying more shifts than the hospital
- * itself. The line is one per place and folds the tracks in, so the array it reads has to hold every record.
+ * The comparison card prints one line per record, and a hospital and its second track count apart (reviewer H2, and
+ * his decision of 23 December).
+ *
+ * This test was written for the older rule, where the card folded a track's shifts into its hospital's line: it asked
+ * for one line reading three, and the card prints the hospital's own one and the track's own two. It was left behind
+ * when H2 changed the card, which is my miss and not a defect in the card.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
@@ -28,7 +32,7 @@ public class CompareTrackTest {
         return out;
     }
 
-    @Test public void thePlaceLineCountsItsTracksShifts() {
+    @Test public void thePlaceAndItsTrackAreCountedApart() {
         MainActivity a = Beta1CountingTest.install("0");
         a.sp.edit().putInt("htu_0", 12).putString("rate_0", "500").commit();
         a.setPayType(0, DataLayer.PAY_SHIFT);
@@ -45,11 +49,18 @@ public class CompareTrackTest {
         a.db().putRaw("d_" + a.key(d3), ShiftStore.encode(Arrays.asList(new int[][]{{1, t, 0, 0}})));
         View card = new Extras(a).compareCard();
         assertNotNull(card);
-        String name = a.hospName(0);
-        String line = null;
-        for (String s : texts(card)) if (s.startsWith(name)) { line = s; break; }
-        assertNotNull("the place has a line", line);
-        assertTrue("one shift at the hospital and two on its track make three, printed: " + line,
-                line.trim().endsWith(" 3") || line.trim().endsWith(" ٣"));
+        String hospital = a.hospName(0), track = a.hospName(t);
+        assertNotEquals("the two records read as two names", hospital, track);
+        String hLine = null, tLine = null;
+        for (String s : texts(card)) {
+            if (s.startsWith(hospital)) hLine = s;
+            else if (s.startsWith(track)) tLine = s;
+        }
+        assertNotNull("the hospital has its own line", hLine);
+        assertNotNull("and the track has its own", tLine);
+        assertTrue("one shift at the hospital is printed as one: " + hLine, hLine.contains("١") || hLine.contains("1"));
+        assertTrue("and the track's two as two: " + tLine, tLine.contains("٢") || tLine.contains("2"));
+        for (String s : texts(card))
+            assertFalse("no line adds the two together: " + s, s.contains("٣") || s.contains(" 3"));
     }
 }
