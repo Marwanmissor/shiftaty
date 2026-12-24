@@ -587,7 +587,7 @@
   <string name="wish_none">"%1$s, no target set"</string>
   <string name="roster_end">"Ends"</string>
   <string name="roster_end_of">"End hour of %1$s"</string>
-  <string name="restore_too_little">"This file holds %1$s days and the phone holds %2$s. Restoring it would drop most of what you have, so it was not applied. Pick a newer file."</string>
+  <string name="restore_too_little">"This file holds %1$s days and the phone holds %2$s. Restoring it will drop most of what you have. Restore it anyway?"</string>
   <string name="restore_interrupted">"The restore was cut off before it finished, so your roster and settings are back exactly as they were before it."</string>
   <string name="roster_n">"Roster %1$s"</string>
   <string name="sb_hosp_records">"No room for another hospital on this phone. Delete one you no longer need first."</string>

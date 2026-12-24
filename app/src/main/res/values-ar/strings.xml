@@ -587,7 +587,7 @@
   <string name="wish_none">"%1$s، مفيش تارجت متحدد"</string>
   <string name="roster_end">"بتخلص"</string>
   <string name="roster_end_of">"ساعة نهاية %1$s"</string>
-  <string name="restore_too_little">"الملف ده فيه %1$s يوم، والموبايل فيه %2$s يوم. الاستعادة دي هتمسح معظم اللي عندك، فمش هتتنفذ. اختار ملف أحدث."</string>
+  <string name="restore_too_little">"الملف ده فيه %1$s يوم، والموبايل فيه %2$s يوم. الاستعادة دي هتمسح معظم اللي عندك. نكمّل؟"</string>
   <string name="restore_interrupted">"الاسترجاع اتقطع قبل ما يخلص، فرجّعنا الروستر والإعدادات زي ما كانوا قبله بالظبط."</string>
   <string name="roster_n">"روستر %1$s"</string>
   <string name="sb_hosp_records">"مفيش مكان لمستشفى جديدة على الموبايل. امسح مستشفى مش محتاجها الأول."</string>
