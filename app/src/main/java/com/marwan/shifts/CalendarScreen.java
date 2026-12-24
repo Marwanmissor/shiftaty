@@ -859,7 +859,10 @@ class CalendarScreen extends Screen {
                     Gravity.TOP | Gravity.START);
             // inside the cell, clear of the selection ring and of the cell's own rounded edge (his note, 24 Dec):
             // at five dp the dot sat on the border and the ring that marks the selected day painted over it
-            dl.setMargins(dp(9), dp(9), 0, 0);
+            // the margin is a start margin, not a left one: an absolute left margin is ignored by a cell that lays
+            // out from the right, so the dot sat on the cell's edge with the selection ring running through it
+            dl.setMarginStart(dp(9));
+            dl.topMargin = dp(9);
             wrap.addView(dot, dl);
             wrap.bringChildToFront(dot);
             wrap.setContentDescription(c.getContentDescription());
