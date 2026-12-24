@@ -93,6 +93,9 @@ final class Sync {
 
     /** The release check. Returns true when the newest release is newer than the one running. */
     private static boolean check0(Context c, SharedPreferences sp, boolean notify) {
+        // a build with its own package id never asks: the release is another app, and the install guard would
+        // refuse its file after the card had promised an update
+        if (!Update.selfUpdates()) return false;
         Update.Info i = Update.parse(Net.get(Update.api()));
         if (i == null) {
             // nothing came back, so nothing was checked: writing A_AT here made the app wait four hours after a

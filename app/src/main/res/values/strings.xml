@@ -513,6 +513,8 @@
   <string name="upd_dl_mb">"Downloading the update… %1$s MB"</string>
   <string name="mig_line">"Roster moved to the new storage: %1$s days, %2$s notes."</string>
   <string name="upd_never">"never"</string>
+  <string name="upd_fresh">"Test build: it does not update itself"</string>
+  <string name="upd_fresh_hint">"Updates go to the main app. This one stays as it is until you remove it."</string>
   <string name="nap_card_title">"The nap"</string>
   <string name="nap_none">"Off"</string>
   <string name="nap_window_1">"12 – 3 am"</string>
