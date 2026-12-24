@@ -33,7 +33,10 @@ jobs:
         with: { name: test-report, path: app/build/test-results/testFullDebugUnitTest, retention-days: 7 }
       # Off by default: an artifact on a public repository can be downloaded by any signed-in GitHub user.
       # The owner turns it on with a repository variable UPLOAD_APK = true (Settings > Variables > Actions).
+      # The app ships two editions, full and trial, and each build writes its own folder: the path that predated them
+      # pointed at app/build/outputs/apk/debug, which no build has written since the editions were added, so this
+      # artifact would have uploaded nothing (reviewer low list).
       - name: Keep the APK
         if: ${{ vars.UPLOAD_APK == 'true' }}
         uses: actions/upload-artifact@v4
-        with: { name: shiftaty-beta-debug, path: app/build/outputs/apk/debug/*.apk, retention-days: 7 }
+        with: { name: shiftaty-beta-debug, path: app/build/outputs/apk/full/debug/*.apk, retention-days: 7 }
