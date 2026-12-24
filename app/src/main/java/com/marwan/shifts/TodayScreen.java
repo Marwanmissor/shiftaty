@@ -501,6 +501,20 @@ class TodayScreen extends Screen {
         return strip;
     }
 
+    /**
+     * Whether the seven days from today hold a single shift. The strip draws one cell per day whatever the roster
+     * says, so with nothing written it was seven em dashes under seven letters: a week with no shift in it is not a
+     * week of blank days, and the screen says nothing about it instead of drawing empty marks.
+     */
+    boolean weekHasWork(Calendar td) {
+        for (int i = 0; i < 7; i++) {
+            Calendar d = (Calendar) td.clone();
+            d.add(Calendar.DAY_OF_MONTH, i);
+            if (!work(d).isEmpty()) return true;
+        }
+        return false;
+    }
+
     /** The week under a rule: the letter over the code in every cell, the strip a fixed row of its own. */
     // ---- direction B: the printed roster ----
 
@@ -899,15 +913,21 @@ class TodayScreen extends Screen {
         }
         root.addView(panel);
 
-        LinearLayout week = new LinearLayout(a);
-        week.setOrientation(LinearLayout.VERTICAL);
-        week.setPadding(dp(4), dp(8), dp(4), 0);
-        week.addView(weekLine(td));
-        // what changed over the last seven days: the shifts he worked and the leave he took. It is the line he asked
-        // for so the week behind him is not a blank he has to reconstruct
+        // the week ahead, and what changed over the week behind: a strip of seven empty marks says nothing, so a
+        // week with no shift written in it is not drawn at all rather than drawn as seven dashes (his note on the
+        // Liquid Glass frames, 24 December: the strip read as broken where the roster was empty)
+        boolean weekWork = weekHasWork(td);
         TextView changed = changedLine(td);
-        if (changed != null) week.addView(changed);
-        root.addView(week);
+        if (weekWork || changed != null) {
+            LinearLayout week = new LinearLayout(a);
+            week.setOrientation(LinearLayout.VERTICAL);
+            week.setPadding(dp(4), dp(8), dp(4), 0);
+            if (weekWork) week.addView(weekLine(td));
+            // what changed over the last seven days: the shifts he worked and the leave he took. It is the line he
+            // asked for so the week behind him is not a blank he has to reconstruct
+            if (changed != null) week.addView(changed);
+            root.addView(week);
+        }
 
         List<int[]> tm1 = work(tomorrow(td));
         if (!tm1.isEmpty()) {
