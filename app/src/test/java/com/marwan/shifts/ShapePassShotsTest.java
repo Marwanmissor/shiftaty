@@ -52,4 +52,27 @@ public class ShapePassShotsTest {
     @Test public void dark() throws Exception { frames("dark", UiKit.THEME_DARK, true); }
     @Test public void amoled() throws Exception { frames("amoled", UiKit.THEME_AMOLED, true); }
     @Test public void accent() throws Exception { frames("accent", UiKit.THEME_EMERALD, false); }
+
+    /**
+     * Five rows on a small phone: four hospitals and one track, the case where the rings used to disappear (M13). The
+     * frame is here so the card's height can be looked at rather than argued about.
+     */
+    @Test public void fiveRowsOnASmallPhone() throws Exception {
+        MainActivity a = ShotTest.openQ("ar-w360dp-h640dp-xxhdpi", UiKit.THEME_LIGHT, true);
+        UiKit.applyTheme(a, UiKit.THEME_LIGHT);
+        a.sp.edit().putString("hids", "0,1,2,3,4").putInt("roster", 1)
+                .putInt("hp4", 0).putString("tn4", "\u062a\u0627\u0646\u064a").commit();
+        for (int h : new int[]{0, 1, 2, 3, 4}) a.sp.edit().putString("hrs" + h, "1").commit();
+        a.hidsC = null;
+        java.util.Calendar d = (java.util.Calendar) a.periodStart().clone();
+        for (int k = 0; k < 9; k++) {
+            a.db().putRaw("d_" + a.key(d), ShiftStore.encode(java.util.Arrays.asList(
+                    new int[][]{{k % 3, 0, 0, 0}, {k % 3, 1, 0, 0}, {k % 3, 2, 0, 0}, {k % 3, 3, 0, 0}, {k % 3, 4, 0, 0}})));
+            d.add(java.util.Calendar.DAY_OF_MONTH, 1);
+        }
+        UiKit.RTL = true;
+        a.tab = 0;
+        a.render();
+        ThemeShotsTest.shot(a, "shape-five-rows-ar");
+    }
 }

@@ -89,8 +89,12 @@ class AppLock {
     /** Puts the lock over everything. Called from onCreate and from every return to the app. */
     void show() {
         if (justUnlocked) { justUnlocked = false; runAfter(); return; }
-        // this visit is already unlocked: a rebuilt activity, a rotation or a dialog opening is not a return to the app
-        if (open) { runAfter(); return; }
+        // this visit is already unlocked: a rebuilt activity, a rotation or a dialog opening is not a return to the app.
+        // The secure flag comes off here too, because onPause put it on for the thumbnail on the way through the
+        // rotation and nothing else takes it off: the rebuilt activity skips the gate, so hide() never runs, and every
+        // screenshot inside the app was «protected content» until he left and came back (his decision, 24 Dec). The
+        // flag still goes on in onPause and still covers the gate and the recents thumbnail.
+        if (open) { clearSecure(); runAfter(); return; }
         if (overlay != null || asking) return;
         if (!enabled(a.sp)) { runAfter(); return; }
         if (!canAuthenticate()) { turnOff(); runAfter(); return; }   // never lock him out of his own roster
@@ -258,6 +262,11 @@ class AppLock {
     }
 
     /** Lifts the gate. Nothing is written: the next return to the app asks again. */
+    /** Lets the screen be captured again: the flag belongs to the gate and the thumbnail, not to the app itself. */
+    private void clearSecure() {
+        try { a.getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE); } catch (Throwable ignored) {}
+    }
+
     void hide() {
         open = true;
         // the flag that keeps the roster out of screenshots and the recents thumbnail belongs to the lock being up:

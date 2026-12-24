@@ -58,6 +58,19 @@ public class LockRotationTest {
         assertNull("and the gate did not come back for a rotation", gate(after));
     }
 
+    @Test public void aRotationWhileUnlockedLeavesTheScreenRecordable() {
+        ActivityController<MainActivity> c = build(true);
+        MainActivity a = c.get();
+        a.lock.hide();
+        // the pause a rotation runs puts the flag on for the thumbnail; the rebuilt activity skips the gate, so the
+        // flag has to come off there or every screenshot inside the app is «protected content» until he leaves
+        c.configurationChange(org.robolectric.RuntimeEnvironment.getApplication().getResources().getConfiguration());
+        MainActivity after = c.get();
+        assertNull("no gate for the rebuilt activity", gate(after));
+        assertFalse("and the screen can be captured again",
+                (after.getWindow().getAttributes().flags & SECURE) != 0);
+    }
+
     @Test public void leavingTheAppLocksAgain() {
         ActivityController<MainActivity> c = build(true);
         MainActivity a = c.get();
