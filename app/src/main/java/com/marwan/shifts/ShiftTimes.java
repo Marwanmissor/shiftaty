@@ -37,7 +37,7 @@ final class ShiftTimes {
     static final int[] HOURS = HOURS_DEF.clone();
 
     /** Reads the saved start time and hours of every shift type (the defaults when nothing was saved or the value is nonsense). */
-    static void load(android.content.SharedPreferences sp) {
+    static synchronized void load(android.content.SharedPreferences sp) {
         for (int k = 0; k < START.length; k++) {
             if (START_DEF[k] == OFF) continue;
             int st, sh;
@@ -57,7 +57,7 @@ final class ShiftTimes {
      * and the screens read. The minute tables are the exact ones; the hour tables are kept for the labels that
      * print a whole hour. AC and BC start with A / B and end where the night ends.
      */
-    static void syncStore() {
+    static synchronized void syncStore() {
         for (int k = 0; k < START.length; k++) {
             if (START_DEF[k] == OFF) { ShiftStore.START_MIN[k] = 0; ShiftStore.END_MIN[k] = 0; continue; }
             // the real stretches of the shift: AC and BC are two, so the first start and the last end are what count

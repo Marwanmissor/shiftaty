@@ -729,7 +729,12 @@ class TodayScreen extends Screen {
         final TextView head = f("", F_MICRO, sk().muted, false);
         head.setPadding(0, dp(4), 0, 0);
         c.addView(head);
-        live(head, () -> countdown(sh, day));
+        // the countdown is given the moment it counts to: the shift's start while it is still coming, its end while
+        // it runs. Without it the line only redrew every thirty seconds and the card could sit at 00:00 through the
+        // start, or keep counting a shift that had ended (the beta4 work order, item 8)
+        final long startAt = at(day, ShiftStore.START_MIN[sh[0]]), endAt2 = endAt(day, sh);
+        final long nowAt = System.currentTimeMillis();
+        live(head, () -> countdown(sh, day), nowAt < startAt ? startAt : nowAt <= endAt2 ? endAt2 : 0L);
         // the answers are about a shift that has begun: before its start there is nothing to answer, and the block
         // shows the time and the hospital and nothing else. They stay for a while after it ends, so a late mark is
         // still possible without going to the calendar.
@@ -986,6 +991,8 @@ class TodayScreen extends Screen {
         row.addView(cell(Glyphs.BOOK, Loc.s(R.string.tools_quran), () -> new QuranReader(a).open()), weight());
         row.addView(cell(Glyphs.DOC, Loc.s(R.string.tools_azkar), () -> new AzkarReader(a).open()), weight());
         row.addView(cell(Glyphs.BEADS, Loc.s(R.string.track_tasbih), () -> new Tasbih(a).open()), weight());
+        // the row is what carries the finger's area: a cell with no clickable child under it could not grow its own
+        Hit.fatFinger(a, row, 48);
         return row;
     }
 
@@ -1010,7 +1017,6 @@ class TodayScreen extends Screen {
         b.setContentDescription(word);
         b.setOnClickListener(v -> tap.run());
         a.pressFx(b);
-        Hit.fatFinger(a, b, 48);
         return b;
     }
 
