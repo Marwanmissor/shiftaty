@@ -897,9 +897,11 @@ class TodayScreen extends Screen {
             d.add(Calendar.DAY_OF_MONTH, -1);
             boolean dayLeave = false;
             for (int[] s : a.shiftsOn(MainActivity.key(d))) {
-                if (ShiftStore.off(s[0])) continue;
+                // the leave is read before the off day is skipped: a leave day that carries no shift is an off entry
+                // with the leave mark on it, and skipping off days first lost it (the fourth review, item 9)
                 int st = s.length > 2 ? s[2] : 0;
                 if (ShiftStore.has(st, ShiftStore.ST_LEAVE)) { dayLeave = true; continue; }
+                if (ShiftStore.off(s[0])) continue;
                 if (ShiftStore.noWork(st)) continue;   // absence is not a shift he worked
                 shifts++;
             }
