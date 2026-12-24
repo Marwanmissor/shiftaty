@@ -292,16 +292,24 @@ class CalendarScreen extends Screen {
             photoBtn.setContentDescription(Loc.s(hasPhoto ? R.string.photo_change : R.string.photo_add));
             photoBtn.setOnClickListener(v -> RosterPhoto.open(a, h, photoMonth));
             top.addView(photoBtn);
-            // the hide-from-the-grid toggle the chips row used to carry: tap the name
+            // the hide-from-the-grid toggle the chips row used to carry: tap the name. It belongs to the name box, not
+            // to the whole row: the row's own tap used to catch a thumb that missed the photo button by a millimetre
+            // and hid the hospital instead of opening its photo (the fourth review, item 6)
             final boolean hiddenNow = a.sp.getString("hfilt", "").indexOf(ShiftStore.idChar(h)) >= 0;
-            top.setContentDescription(hiddenNow ? Loc.s(R.string.cal_show_hosp) : Loc.s(R.string.cal_hide_hosp));
-            top.setOnClickListener(v -> {
+            final LinearLayout nameBox = new LinearLayout(a);
+            nameBox.setGravity(Gravity.CENTER_VERTICAL);
+            top.removeView(nm);
+            nameBox.addView(nm, new LinearLayout.LayoutParams(-1, -2));
+            top.addView(nameBox, 1, new LinearLayout.LayoutParams(0, -2, 1));
+            nameBox.setContentDescription(hiddenNow ? Loc.s(R.string.cal_show_hosp) : Loc.s(R.string.cal_hide_hosp));
+            nameBox.setOnClickListener(v -> {
                 String f = a.sp.getString("hfilt", "");
                 char ch = ShiftStore.idChar(h);
                 f = f.indexOf(ch) >= 0 ? f.replace(String.valueOf(ch), "") : f + ch;
                 a.sp.edit().putString("hfilt", f).apply();
                 a.render();
             });
+            Hit.fatFinger(a, photoBtn, 48);
             if (hiddenNow) c.setAlpha(0.55f);
             c.addView(top);
             // «من» says which number is which: a bare «٧ / ٢١» reads either way round in Arabic
