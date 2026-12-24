@@ -878,6 +878,12 @@ class Extras {
      * right is drawn on the right in Arabic and on the left in English. One rule for every heading on the report, so
      * no section can be the one that stayed right-aligned in an English page.
      */
+    /** Where the report's hospital colour bar starts: the same edge the page's own text block starts from. */
+    static float barLeft(float pageWidth) { return pageWidth / 2 - 60; }
+
+    /** One hospital's slice of that bar, so the bar ends exactly where its key ends. */
+    static float barSegment(int hospitals) { return 300f / Math.max(1, hospitals); }
+
     static Paint.Align pageAlign(Paint.Align al) {
         if (Loc.rtl || al == Paint.Align.CENTER) return al;
         return al == Paint.Align.RIGHT ? Paint.Align.LEFT : Paint.Align.RIGHT;
@@ -894,15 +900,17 @@ class Extras {
             // English page read «1 Decemberto31 December 2026»
             String between = " " + Loc.s(R.string.s166) + " ";
             D.text(periodLabel().replace(MainActivity.arrow(), between).replace("→", between), 10, 0xFF6B7280, false, Paint.Align.CENTER, 8);
-            float bw = 300f / Math.max(1, a.hids().size());
-            for (int i = 0; i < a.hids().size(); i++) { D.p.setColor(a.hospColor(a.hids().get(i))); D.p.setStyle(Paint.Style.FILL); D.cv.drawRect(D.W / 2 - 150 + i * bw, D.y, D.W / 2 - 60 + (i + 1) * bw, D.y + 3, D.p); }
+            // the bar starts where the page's own text block starts and every segment is the same width: it began
+            // at W/2 - 150 and ended at W/2 + 240, so it ran off its own key by sixty pixels (the third review, item 9)
+            float bw = barSegment(a.hids().size());
+            for (int i = 0; i < a.hids().size(); i++) { D.p.setColor(a.hospColor(a.hids().get(i))); D.p.setStyle(Paint.Style.FILL); D.cv.drawRect(barLeft(D.W) + i * bw, D.y, barLeft(D.W) + (i + 1) * bw, D.y + 3, D.p); }
             // the bar is a key only if it says which hospital each colour is: the report has no cards under it
             D.p.setFakeBoldText(false); D.p.setColor(0xFF374151); D.p.setTextAlign(Paint.Align.CENTER);
             for (int i = 0; i < a.hids().size(); i++) {
                 String nm = a.hospName(a.hids().get(i));
                 float fs = 7; D.p.setTextSize(fs);
                 while (D.p.measureText(nm) > bw - 4 && fs > 4) { fs -= 0.5f; D.p.setTextSize(fs); }
-                D.cv.drawText(nm, D.W / 2 - 150 + i * bw + bw / 2, D.y + 13, D.p);
+                D.cv.drawText(nm, barLeft(D.W) + i * bw + bw / 2, D.y + 13, D.p);
             }
             D.y += 24;
             float[] sw = {0.6f, 0.4f};
