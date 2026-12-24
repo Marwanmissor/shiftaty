@@ -145,8 +145,12 @@ class TodayScreen extends Screen {
             }
             // the line now carries up to four figures, so it takes the step below the headline size: at the headline
             // size it broke inside its own tail and left «١٥» alone on a line under «باقي ٦ من»
-            TextView big = f(at.hasRoster() ? DataLayer.attendedSplitLine(at) : Loc.s(R.string.att_empty),
+            // an empty roster is said once, in the block that carries the way out of it: every hospital row repeating
+            // «لسه مفيش شيفتات في الروستر» read as a defect even though each copy was true (his note, 24 December)
+            TextView big = a.rosterHasNoShifts() ? null
+                    : f(at.hasRoster() ? DataLayer.attendedSplitLine(at) : Loc.s(R.string.att_empty),
                     at.hasRoster() ? Math.min(step, F_TITLE) : F_BODY, sk().txt, true);
+            if (big != null) {
             big.setTypeface(Fonts.title());
             big.setIncludeFontPadding(false);
             // the figure opens the sheet that names the days behind it: a number he cannot trace is one he has to
@@ -154,6 +158,7 @@ class TodayScreen extends Screen {
             final int hh = h;
             big.setOnClickListener(v -> a.numberDetail(hh));
             text.addView(big);
+            }
             TextView cov = f(Loc.s(R.string.cov_tag) + " \u00b7 " + DataLayer.coverageLine(at), F_MICRO,
                     DataLayer.coverageColor(at), false);
             cov.setOnClickListener(v -> a.targetDialog(h));
