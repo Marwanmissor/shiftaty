@@ -130,8 +130,14 @@ public class Reminder extends BroadcastReceiver {
      * not the lead, or adding a second alert would rename the first one's alarm and the cancellation pass would hunt
      * an orphan; the lead itself is only the fire time.
      */
-    static int preCode(int dayIdx, int kind, int rec, int pos) {
-        return ((dayIdx * 10 + kind) * DataLayer.MAX_IDS + rec) * DataLayer.MAX_LEADS + pos;
+    static int preCode(long start, int kind, int rec, int pos) {
+        // the hour the shift starts, not the day: a day number ran the code past the range the notification ids use
+        // and two alarms a month apart could land on the same number (the fifth review, item 2). Ten thousand hours
+        // is over a year of shifts, and the whole code stays under two million.
+        int hourSlot = (int) ((start / 3600000L) % 10000);
+        int r = Math.max(0, Math.min(DataLayer.MAX_IDS - 1, rec));
+        int p = Math.max(0, Math.min(DataLayer.MAX_LEADS - 1, pos));
+        return 100000 + (hourSlot * DataLayer.MAX_IDS + r) * DataLayer.MAX_LEADS + p;
     }
 
     static PendingIntent pi(Context ctx, int code, Intent in, int flags) {
@@ -297,7 +303,7 @@ public class Reminder extends BroadcastReceiver {
                         for (int pos = 0; pos < leads.length; pos++) {
                             long t = start - leads[pos] * 60000L;
                             if (t <= now) continue;
-                            int code = preCode(dayIdx, x[0], x[1], pos);
+                            int code = preCode(start, x[0], x[1], pos);
                             Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRE)
                                 .putExtra("k", key).putExtra("kind", x[0]).putExtra("h", x[1])
                                 .putExtra("lead", leads[pos]).putExtra("pos", pos).putExtra("start", start);
