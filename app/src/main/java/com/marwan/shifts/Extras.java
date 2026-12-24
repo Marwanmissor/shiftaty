@@ -1448,33 +1448,46 @@ class Extras {
         try { for (String[] p : pairs) {
             List<int[]> l = CopyPrev.keep(a.shiftsOn(p[0]), hosp);
             List<int[]> dest = a.shiftsOn(p[1]);
-            List<int[]> out = new ArrayList<>();
             // the copy writes the shifts it brings and nothing else: a shift on that day at a hospital he did not
             // tick is not part of the copy, so it stays, and so does its note. The whole day used to be replaced,
             // which deleted another hospital's shift and every note on the day from a button he presses casually.
-            for (int[] x : dest) if (!copyBrings(l, x)) out.add(x);
-            for (int[] s : l) {
-                // a shift already answered on the destination is a record, not a plan: copying over it would zero
-                // the attendance he marked, and today is not locked, so that was one tap away
-                int[] had = copyFind(dest, s[0], s[1]);
-                if (had != null && copyRecorded(had)) { out.add(had); continue; }
-                int[] e = {s[0], s[1], 0, s.length > 3 ? s[3] : -1};
-                out.add(had != null && ShiftStore.answerFlag(had) ? ShiftStore.withAnswer(e, true) : e);
-            }
+            List<int[]> out = dest;
+            for (int[] s : l) out = fillDay(out, s[0], s[1]);
             for (int[] x : dest) if (!copyBrings(out, x)) a.delNote(p[1], x);
             a.saveShifts(p[1], out, false);
         } } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
         a.syncOut(); a.render();
         a.showUndo(msg, () -> a.restoreSnap(snap, days));
     }
+    /**
+     * Fills one day at one hospital, the one rule every way of filling days uses (reviewer H4).
+     *
+     * A hospital holds one shift a day, so the shift being written replaces whatever that hospital already had on
+     * the day. Before this, copying a D onto a day holding an N kept both and the day counted two, and a pattern left
+     * an Off day beside the new shift whenever the hospital's id was not 0.
+     *
+     * A shift he has already answered is a record rather than a plan: it stays, whatever its kind, and the new one is
+     * not written over it. A rest day is the day itself, so it clears every hospital on it.
+     */
+    static List<int[]> fillDay(List<int[]> dest, int kind, int hosp) {
+        List<int[]> out = new ArrayList<>();
+        if (ShiftStore.off(kind)) { out.add(new int[]{kind, 0, 0}); return out; }
+        for (int[] x : dest) {
+            // a rest is not a second shift: it goes when the day is filled, whatever hospital the new shift names.
+            // It used to stay beside the new shift whenever the hospital's id was not 0, because a rest is stored
+            // against hospital 0 and the old test was «is this another hospital's shift».
+            if (ShiftStore.off(x[0])) continue;
+            if (x[1] != hosp) out.add(x);
+            else if (copyRecorded(x)) { out.add(x); return out; }
+        }
+        out.add(new int[]{kind, hosp, 0});
+        return out;
+    }
+
     /** True when a list already holds this shift: same kind at the same hospital. */
     static boolean copyBrings(List<int[]> l, int[] x) {
         for (int[] s : l) if (s[0] == x[0] && s[1] == x[1]) return true;
         return false;
-    }
-    static int[] copyFind(List<int[]> l, int kind, int h) {
-        for (int[] s : l) if (s[0] == kind && s[1] == h) return s;
-        return null;
     }
     /** A shift he has already said something about: a status, or the answer that leaves no mark. */
     static boolean copyRecorded(int[] s) {

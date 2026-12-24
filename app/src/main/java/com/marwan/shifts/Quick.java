@@ -214,16 +214,11 @@ class Quick {
                 if (kinds[slot] == PatternStore.SKIP) continue;
                 int kind = kinds[slot], hosp = ShiftStore.off(kind) ? 0 : hosps[slot];
                 List<int[]> dest = a.shiftsOn(k);
-                List<int[]> out = new ArrayList<>();
-                // the pattern writes its own hospital and nothing else. It used to write the whole day, so a day
-                // already holding another hospital's shift lost it, lost its note with it, and lost the attendance
-                // marked on the copied shift - from a button he presses to lay out a month. A rest day still clears
-                // the day, because a rest day is the day.
-                if (!ShiftStore.off(kind)) for (int[] x : dest) if (x[1] != hosp) out.add(x);
-                // a shift he has already answered at that hospital is a record, not a plan, and today is not locked
-                int[] had = Extras.copyFind(dest, kind, hosp);
-                if (had != null && Extras.copyRecorded(had)) out.add(had);
-                else out.add(new int[]{kind, hosp, 0});
+                // the pattern writes its own hospital and nothing else, by the same rule the copy uses (reviewer H4):
+                // it used to keep whatever that hospital already had - an Off beside the new shift whenever the
+                // hospital's id was not 0 - and it dropped a shift he had already answered when its kind differed.
+                // A day already holding another hospital's shift keeps it, and a rest day still clears the day.
+                List<int[]> out = Extras.fillDay(dest, kind, hosp);
                 for (int[] x : dest) if (!Extras.copyBrings(out, x)) a.delNote(k, x);
                 a.saveShifts(k, out, false);
             }
