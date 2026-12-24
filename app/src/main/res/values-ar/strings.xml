@@ -563,7 +563,7 @@
   <string name="mushaf_fail_marker">"الصفحات كلها موجودة، بس مش عارف أثبت إنها كاملة. جرّب تاني."</string>
   <string name="mushaf_title">"صفحات المصحف"</string>
   <string name="mushaf_what">"صفحات مصحف المدينة اللي طبعتها مجمع الملك فهد، ٦٠٤ صفحة، زي ما هي في المصحف."</string>
-  <string name="mushaf_size_once">"بتنزل على الموبايل مرة واحدة وبعدها بتقرأ من غير نت."</string>
+  <string name="mushaf_size_once">"حجمها %1$s، وبتنزل على الموبايل مرة واحدة بس. بعد كده بتقرأ من غير نت."</string>
   <string name="mushaf_start">"نزّل الصفحات"</string>
   <string name="mushaf_cancel">"إلغاء"</string>
   <string name="mushaf_mb">"ميجا"</string>

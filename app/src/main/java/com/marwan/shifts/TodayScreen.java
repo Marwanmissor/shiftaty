@@ -1040,7 +1040,7 @@ class TodayScreen extends Screen {
     View worshipRow() {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER);
-        row.addView(cell(Glyphs.BOOK, Loc.s(R.string.tools_quran), () -> new QuranReader(a).open()), weight());
+        row.addView(cell(Glyphs.BOOK, Loc.s(R.string.tools_quran), () -> MushafOpen.open(a)), weight());
         row.addView(cell(Glyphs.DOC, Loc.s(R.string.tools_azkar), () -> new AzkarReader(a).open()), weight());
         row.addView(cell(Glyphs.BEADS, Loc.s(R.string.track_tasbih), () -> new Tasbih(a).open()), weight());
         // the row is what carries the finger's area: a cell with no clickable child under it could not grow its own
