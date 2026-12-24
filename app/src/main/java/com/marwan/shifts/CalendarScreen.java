@@ -123,14 +123,9 @@ class CalendarScreen extends Screen {
      * month whose every day lands on a locked day all count as nothing to copy.
      */
     boolean prevHasRoster() {
-        Calendar cur = a.periodStart(), curEnd = a.periodEnd();
-        Calendar prev = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), prevEnd = PeriodCalc.end(prev);
-        Calendar t = (Calendar) cur.clone(), s = (Calendar) prev.clone();
-        while (!t.after(curEnd) && !s.after(prevEnd)) {
-            if (!a.ex.locked(t) && !a.shiftsOn(MainActivity.key(s)).isEmpty()) return true;
-            t.add(Calendar.DAY_OF_MONTH, 1); s.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        return false;
+        // the same pairs the copy itself would use: the line walked the two months day against day, while the copy
+        // matches them by weekday, so a month the line called empty could still be copied (the fifth review, item 5)
+        return !new CopyPrev(a).pairs(null).isEmpty();
     }
 
     /**
