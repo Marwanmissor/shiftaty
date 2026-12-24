@@ -162,6 +162,65 @@ final class Quran {
     }
 
     /**
+     * The basmala exactly as Tanzil writes it: Al-Fatiha's first ayah, which is the same string that heads the first
+     * ayah of every surah except At-Tawbah. Taken from the text, never typed in, so the two can never disagree.
+     */
+    static String basmala(java.util.Map<Integer, List<Ayah>> all) {
+        List<Ayah> f = all == null ? null : all.get(1);
+        return f == null || f.isEmpty() ? "" : f.get(0).text.trim();
+    }
+
+    /**
+     * A surah's first ayah split for drawing only: the basmala it opens with, and the ayah's own words after it.
+     *
+     * Tanzil's Uthmani file puts the basmala at the head of the first ayah of suras 2-114 except At-Tawbah, so a page
+     * that drew the ayah as one run would bury it in the verse. The reader draws it on a line of its own, centred,
+     * and the ayah keeps its number and its text: nothing is removed, and {null, text} is returned whenever there is
+     * nothing to separate (Al-Fatiha, whose first ayah IS the basmala; At-Tawbah, which has none; every other ayah).
+     */
+    static String[] basmalaSplit(Ayah ay, String basmala) {
+        if (ay == null || basmala == null || basmala.length() == 0) return new String[]{null, ay == null ? "" : ay.text};
+        if (ay.surah == 1 || ay.surah == 9 || ay.number != 1) return new String[]{null, ay.text};
+        String t = ay.text;
+        int cut = headEnd(t, basmala);
+        if (cut <= 0) return new String[]{null, t};
+        String rest = t.substring(cut).replaceFirst("^\\s+", "");
+        if (rest.length() == 0) return new String[]{null, t};
+        return new String[]{t.substring(0, cut).trim(), rest};
+    }
+
+    /**
+     * Where the basmala ends inside a surah's first ayah, matched on its letters rather than its harakat.
+     *
+     * At-Tin and Al-Qadr write the basmala with a shadda where the other surahs write a kasra, and both are Tanzil's
+     * own text, so the head is found letter by letter and cut where the ayah's own words begin. Nothing is rewritten:
+     * the two halves are the ayah's own characters, in its own order.
+     */
+    private static int headEnd(String text, String basmala) {
+        int i = 0, j = 0;
+        while (j < basmala.length()) {
+            if (i >= text.length()) return -1;
+            char a = text.charAt(i), b = basmala.charAt(j);
+            if (mark(a)) { i++; continue; }
+            if (mark(b)) { j++; continue; }
+            if (fold(a) != fold(b)) return -1;
+            i++; j++;
+        }
+        // the marks that trail the basmala's last letter, then the space that ends the head
+        while (i < text.length() && mark(text.charAt(i))) i++;
+        return i;
+    }
+
+    private static boolean mark(char c) { return (c >= 0x064B && c <= 0x0652) || c == 0x0670 || c == 0x06DF; }
+
+    private static char fold(char c) {
+        if (c == 0x0622 || c == 0x0623 || c == 0x0625) return 0x0627;
+        if (c == 0x0649) return 0x064A;
+        if (c == 0x0629) return 0x0647;
+        return c;
+    }
+
+    /**
      * A place in the mushaf: the number of a page or of a juz, and the surah and ayah it begins at. Tanzil's own
      * metadata carries all 604 pages and all 30 juzs, so the reader can show the mushaf's own pages offline instead
      * of cutting the text by the height of the glass.
