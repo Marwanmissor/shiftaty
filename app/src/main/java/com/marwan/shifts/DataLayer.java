@@ -349,6 +349,28 @@ abstract class DataLayer extends UiKit {
     static boolean atCap(int[] leads) { return leads != null && leads.length >= MAX_LEADS; }
 
     /**
+     * An alert tapped: one he has is taken away, one he does not have is added while there is room. His voice note of
+     * 24 December: a chosen chip that did nothing when he tapped it read as broken. The same rule serves the chip and
+     * the × beside the alert, so the two can never disagree.
+     */
+    static int[] leadsToggled(int[] have, int minutes) {
+        if (have == null) have = new int[0];
+        if (hasLead(have, minutes)) {
+            int n = 0;
+            for (int m : have) if (m != minutes) n++;
+            int[] out = new int[n];
+            int i = 0;
+            for (int m : have) if (m != minutes) out[i++] = m;
+            return out;
+        }
+        if (atCap(have) || minutes <= 0) return have;
+        int[] out = new int[have.length + 1];
+        System.arraycopy(have, 0, out, 0, have.length);
+        out[have.length] = Math.min(minutes, 24 * 60);
+        return out;
+    }
+
+    /**
      * The one way an alert enters the list. The guard is here, on the operation, and not in the screen and not on the
      * way to the data: a fourth that is built in memory and then filtered on save is a fourth that one day reaches the
      * data through some other path. At the cap nothing is built and nothing is written.
