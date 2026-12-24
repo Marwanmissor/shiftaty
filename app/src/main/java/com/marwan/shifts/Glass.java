@@ -234,7 +234,9 @@ final class Glass {
             float tw = w / (float) n;
             // the focus box follows the bar: first tab on the right in Arabic, on the left in English. Hard-coding the
             // right-to-left order put TalkBack's rectangle on the wrong tab for an English reader.
-            int left = Math.round(UiKit.RTL ? w - (i + 1) * tw : i * tw);
+            // the bar does not mirror, so neither does the focus box: the same tab is in the same place in both
+            // languages, and TalkBack's rectangle has to be on the tab that is actually drawn there
+            int left = Math.round(w - (i + 1) * tw);
             int right = Math.round(left + tw);
             return new android.graphics.Rect(left, 0, right, h);
         }
@@ -326,9 +328,13 @@ final class Glass {
             invalidate();
         }
         float tabW() { return getWidth() / (float) n; }
-        /** The first tab sits where the reader starts: on the right in Arabic, on the left in English. */
-        float cx(int i) { return UiKit.RTL ? getWidth() - (i + 0.5f) * tabW() : (i + 0.5f) * tabW(); }
-        int idxAt(float x) { int i = (int) ((UiKit.RTL ? getWidth() - x : x) / tabW()); return Math.max(0, Math.min(n - 1, i)); }
+        /**
+         * The first tab sits at the same edge in both languages (his voice note, 24 December): the bar does not
+         * mirror, so «اليوم» is in the same place whether he is reading Arabic or English. The order is fixed, and a
+         * thumb that has learned where a tab is does not have to learn it again in the other language.
+         */
+        float cx(int i) { return getWidth() - (i + 0.5f) * tabW(); }
+        int idxAt(float x) { int i = (int) ((getWidth() - x) / tabW()); return Math.max(0, Math.min(n - 1, i)); }
         @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
             super.onSizeChanged(w, h, ow, oh);
             float lw = tabW() * 0.94f, lh = h - dp(10);
