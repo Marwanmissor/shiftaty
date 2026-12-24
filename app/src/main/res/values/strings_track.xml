@@ -6,6 +6,7 @@
   <string name="track_no_room">"There is no free record for a second track."</string>
   <string name="track_clash">"Shifts clash on %1$s, nothing was moved."</string>
   <string name="track_remove_q">"All shifts of the second track will move to the hospital. Continue?"</string>
+  <string name="track_target">"Track target"</string>
   <string name="track_name_1">"First track name"</string>
   <string name="track_name_2">"Second track name"</string>
   <string name="track_tasbih">"Tasbih"</string>
