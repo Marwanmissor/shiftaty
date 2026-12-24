@@ -887,7 +887,11 @@ public class MainActivity extends DialogLayer {
             periodOffset = off;
             animNext = false;
             render();
-            dayDialog(d);
+            // a dialog is its own window and sits above the lock's cover (reviewer M2): a day opened from a widget
+            // while the lock was up appeared above the gate, roster and all. It waits for the unlock like every other
+            // question the app asks while it opens.
+            Runnable open = () -> dayDialog(d);
+            if (lock != null && AppLock.up(this)) lock.afterUnlock(open); else open.run();
         } catch (Throwable ignored) {}
     }
     @Override public void onBackPressed() { backPressed(); }
