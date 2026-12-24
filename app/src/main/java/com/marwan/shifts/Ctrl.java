@@ -50,9 +50,12 @@ final class Ctrl {
     static boolean on() { return LANG != SHIPPING; }
 
     // ---------- the measurements a language owns ----------
-    /** The corner every control in this language uses. */
-    // his voice note of 24 Dec: the shapes feel too hard, so the one corner every control takes moves up a step
-    static int radius() { return LANG == COMPACT ? 8 : 20; }
+    /**
+     * The corner every control in this language uses. It was 20, which on a 36dp chip is half the height and reads as
+     * a capsule - the shape he asked to be rid of (24 December). 16 keeps a control a rounded rectangle at every
+     * height the app draws one, and stays under the card's own step so the two do not read as the same thing.
+     */
+    static int radius() { return LANG == COMPACT ? 8 : 16; }
     static int pillHeight() { return LANG == COMPACT ? 40 : LANG == SQUIRCLE ? 44 : 48; }
     static int pillPadH() { return LANG == COMPACT ? 9 : 11; }
     static int pillPadV() { return LANG == COMPACT ? 5 : 6; }
