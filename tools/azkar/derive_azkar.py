@@ -22,6 +22,8 @@ Two repairs are made on the way out, and both are listed rather than silent:
 
 Nothing else in the book is rewritten.
 """
+
+import pathlib
 import hashlib
 import re
 import sys
@@ -29,7 +31,8 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 SRC = "/downloads/ar_Hisn_Almuslim.docx"
-OUT = "/home/sandbox/shiftaty/app/src/main/assets/azkar.txt"
+# written beside the script's own repository, not at a path from one machine
+OUT = str(pathlib.Path(__file__).resolve().parents[2] / "app/src/main/assets/azkar.txt")
 SHA = "7509ed8d485bd6f6af1b2edb12f4066f4d12d1959bcafc04697cd319c6ff3e8a"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 
