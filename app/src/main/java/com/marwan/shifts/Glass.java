@@ -203,8 +203,8 @@ final class Glass {
     static Drawable solidBox(int radiusDp, int fill, int stroke, int strokeDp) {
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setColor(fill);
-        d.setCornerRadius(dp(radiusDp));
-        if (stroke != 0) d.setStroke(Math.max(1, dp(strokeDp)), stroke);
+        d.setCornerRadius(dp(UiKit.soft(radiusDp)));
+        if (stroke != 0 && UiKit.OUTLINES) d.setStroke(Math.max(1, dp(strokeDp)), stroke);
         return d;
     }
     /** Very faint glass for empty calendar cells and list rows. */
