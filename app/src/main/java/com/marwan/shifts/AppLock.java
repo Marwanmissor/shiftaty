@@ -288,7 +288,7 @@ class AppLock {
     void toggle() {
         if (enabled(a.sp)) { turnOff(); a.render(); return; }
         if (!canAuthenticate()) {
-            new android.app.AlertDialog.Builder(a)
+            new Dlg.Builder(a)
                     .setTitle(Loc.s(R.string.lock_none_title))
                     .setMessage(Loc.s(R.string.lock_unavailable))
                     .setPositiveButton(Loc.s(R.string.s23), null)

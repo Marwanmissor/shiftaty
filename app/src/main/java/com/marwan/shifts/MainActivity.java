@@ -267,10 +267,15 @@ public class MainActivity extends DialogLayer {
         // an old install or backup can hold more than four hospitals in one roster: let him choose (item 6). It is a
         // dialog, and a dialog is its own window, so asking it here put it on top of the lock: it waits for the gate
         // to lift instead
-        lock.afterUnlock(() -> { HospitalChooser.maybeShow(this); UpdateDialog.maybeShow(this); });
+        // the restore notice is a dialog too, so it waits for the gate like every other one: it used to be shown
+        // right after the cover went up and sat on top of it (the third review, item 5)
+        lock.afterUnlock(() -> {
+            HospitalChooser.maybeShow(this);
+            UpdateDialog.maybeShow(this);
+            if (undone) new Dlg.Builder(this).setMessage(Loc.s(R.string.restore_interrupted))
+                    .setPositiveButton(Loc.s(R.string.s23), null).show();
+        });
         lock.show();
-        if (undone) new android.app.AlertDialog.Builder(this).setMessage(Loc.s(R.string.restore_interrupted))
-                .setPositiveButton(Loc.s(R.string.s23), null).show();
         final Context appc = getApplicationContext();
         WORK.execute(() -> {
             try { Reminder.scheduleDaily(appc); Reminder.schedulePrayers(appc); Reminder.rescheduleAll(appc); Reminder.scheduleMidnight(appc); ShiftWidget.refresh(appc); } catch (Exception ignored) {}
