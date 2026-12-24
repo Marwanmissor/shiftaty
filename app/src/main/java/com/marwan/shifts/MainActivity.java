@@ -1200,6 +1200,8 @@ public class MainActivity extends DialogLayer {
         bar.setMinimumHeight(dp(36));
         bar.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
         bar.setOnClickListener(v -> rosterMenu());
+        // a long press is the roster itself, not the list: rename it or delete it (his voice note, 24 December)
+        bar.setOnLongClickListener(v -> { rosterActions(); return true; });
         pressFx(bar);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
         blp.topMargin = dp(6);
@@ -1216,8 +1218,154 @@ public class MainActivity extends DialogLayer {
         t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         t.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
         t.setOnClickListener(v -> rosterMenu());
+        t.setOnLongClickListener(v -> { rosterActions(); return true; });
         pressFx(t);
         return t;
+    }
+
+    /**
+     * Whether the roster on screen has nothing written on it yet: hospitals exist and not one shift is recorded on any
+     * of them, in this roster. That is the difference between «a day off» and «a roster he has not started», and the
+     * Today screen says the second instead of the first (his voice note, 24 December).
+     */
+    boolean rosterHasNoShifts() {
+        int[] counts = db().shiftCounts();
+        if (counts == null) return true;
+        for (int h : hids()) {
+            if (h < counts.length && counts[h] > 0) return false;
+            // a second track holds its own shifts, and it lives and dies with its hospital
+            for (int t : allHids()) if (isTrack(t) && parentOf(t) == h && t < counts.length && counts[t] > 0) return false;
+        }
+        return true;
+    }
+
+    /**
+     * What a long press on the roster opens: its own two actions. Kept apart from the switcher, which is about which
+     * roster is on screen; this is about the roster itself (his voice note, 24 December).
+     */
+    void rosterActions() {
+        final int cur = activeRoster();
+        LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(rosterName(cur), 17, sk().txt, true));
+        TextView rn = tv(Loc.s(R.string.roster_rename), 15, sk().txt, false);
+        rn.setPadding(dp(4), dp(12), dp(4), dp(12));
+        rn.setOnClickListener(v -> { dlg.dismiss(); renameRoster(cur); });
+        box.addView(rn);
+        if (rosters().size() > 1) {
+            TextView del = tv(Loc.s(R.string.roster_delete), 15, sk().mag, true);
+            del.setPadding(dp(4), dp(12), dp(4), dp(12));
+            del.setOnClickListener(v -> { dlg.dismiss(); confirmDeleteRoster(cur); });
+            box.addView(del);
+        } else {
+            // the sentence, not a greyed row: a control that does nothing is worse than one that says why
+            TextView last = tv(Loc.s(R.string.roster_del_last), 13, sk().muted, false);
+            last.setPadding(dp(4), dp(12), dp(4), dp(12));
+            box.addView(last);
+        }
+        dlg.show();
+    }
+
+    /**
+     * The delete confirmation, saying what actually goes. A day belongs to a hospital and the hospital record does not
+     * move when a roster does, so the truthful answer is that the roster and its name go and everything else stays -
+     * a generic «كل بياناته هتتمسح» would be a lie, and a vague one would leave him guessing (his voice note, 24
+     * December).
+     */
+    void confirmDeleteRoster(final int r) {
+        if (rosters().size() <= 1) {
+            android.widget.Toast.makeText(this, Loc.s(R.string.roster_del_last), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final int fallback = firstRosterOtherThan(r);
+        LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        box.addView(tv(Loc.f(R.string.roster_del_title, rosterName(r)), 17, sk().txt, true));
+        TextView b = tv(rosterDeleteBody(r), 14, sk().muted, false);
+        b.setPadding(0, dp(8), 0, dp(4));
+        Loc.direction(b);
+        box.addView(b);
+        TextView go = tv(Loc.s(R.string.roster_delete), 16, btnInk(sk().mag), true);
+        go.setGravity(Gravity.CENTER); go.setBackground(btn(sk().mag)); go.setPadding(dp(8), dp(12), dp(8), dp(12));
+        go.setOnClickListener(v -> { dlg.dismiss(); deleteRoster(r); });
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2); gl.topMargin = dp(12);
+        box.addView(go, gl);
+        TextView keep = tv(Loc.s(R.string.copy_prev_cancel), 15, sk().txt, false);
+        keep.setGravity(Gravity.CENTER);
+        keep.setPadding(dp(8), dp(12), dp(8), dp(6));
+        keep.setOnClickListener(v -> dlg.dismiss());
+        box.addView(keep);
+        dlg.show();
+    }
+
+    /**
+     * What the delete confirmation says, as one string: the hospitals inside, how many shifts are recorded on them,
+     * what goes and what stays, and where each hospital ends up. Separate from the dialog so a test can read it.
+     */
+    String rosterDeleteBody(int r) {
+        final int fallback = firstRosterOtherThan(r);
+        StringBuilder names = new StringBuilder();
+        List<Integer> moving = new ArrayList<>(), shared = new ArrayList<>();
+        int shifts = 0;
+        int[] counts = db().shiftCounts();
+        for (int h : allHids()) {
+            if (isTrack(h) || !inRoster(h, r)) continue;
+            if (names.length() > 0) names.append(Loc.en ? ", " : "\u060C ");
+            names.append(hospName(h));
+            if (counts != null && h < counts.length) shifts += counts[h];
+            boolean elsewhere = false;
+            for (int o : rostersOf(h)) if (o != r) elsewhere = true;
+            if (elsewhere) shared.add(h); else moving.add(h);
+        }
+        StringBuilder body = new StringBuilder();
+        body.append(Loc.f(R.string.roster_del_has, names.toString()));
+        if (shifts > 0) body.append(" ").append(Loc.f(R.string.roster_del_shifts, DataLayer.numLoc(shifts)));
+        body.append("\n\n").append(Loc.s(R.string.roster_del_what)).append(" ");
+        body.append(Loc.s(R.string.roster_del_stay));
+        if (!shared.isEmpty()) body.append("\n").append(Loc.f(R.string.roster_del_shared, hospList(shared), rosterName(fallback)));
+        if (!moving.isEmpty()) body.append("\n").append(Loc.f(R.string.roster_del_moved, hospList(moving), rosterName(fallback)));
+        return body.toString();
+    }
+
+    /** The hospitals of a set, named the way the roster names them. */
+    String hospList(List<Integer> ids) {
+        StringBuilder sb = new StringBuilder();
+        for (int h : ids) {
+            if (sb.length() > 0) sb.append(Loc.en ? ", " : "، ");
+            sb.append(hospName(h));
+        }
+        return sb.toString();
+    }
+
+    /** The first roster that is not this one: where the hospitals of a deleted roster land. */
+    int firstRosterOtherThan(int r) {
+        for (int o : rosters()) if (o != r) return o;
+        return 1;
+    }
+
+    /**
+     * Deletes a roster: it leaves every hospital's list, and a hospital that was only in it moves to the first roster
+     * left rather than being orphaned - a hospital with no roster fell back to roster 1 silently, which is the same
+     * outcome said out loud. No day is touched: the days belong to the hospitals, and they stay.
+     */
+    void deleteRoster(int r) {
+        if (rosters().size() <= 1) return;
+        final int fallback = firstRosterOtherThan(r);
+        SharedPreferences.Editor e = sp.edit();
+        for (int h : allHids()) {
+            List<Integer> m = new ArrayList<>(rostersOf(h));
+            if (!m.contains(Integer.valueOf(r))) continue;
+            m.remove(Integer.valueOf(r));
+            if (m.isEmpty()) m.add(fallback);
+            DataLayer.setRosters(e, h, m);
+        }
+        e.remove("rn" + r);
+        if (activeRoster() == r) e.putInt("roster", fallback);
+        e.apply();
+        hidsC = null;
+        animNext = true;
+        render();
+        android.widget.Toast.makeText(this, Loc.f(R.string.roster_now, rosterName(activeRoster())), android.widget.Toast.LENGTH_SHORT).show();
     }
 
     /** Every roster with its hospital count, a new roster, and a new name for the one in front of him. */
