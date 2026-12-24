@@ -466,7 +466,11 @@ public class Reminder extends BroadcastReceiver {
 
     /** The day index of the local date, the same one the pre-shift alarms use. */
     static int dayIdx(Calendar c) {
-        return (int) ((c.getTimeInMillis() - c.getTimeZone().getOffset(c.getTimeInMillis())) / 86400000L % 100000);
+        // the day number comes from the calendar's own year, month and day, not from its instant: subtracting the
+        // zone offset moved a local midnight to the day before, and the two sides of the booking disagreed about
+        // which day an alarm belonged to (the fifth review, item 1). One reader, shared with the screens.
+        int n = TodayScreen.dayIndex(c) % 100000;
+        return n < 0 ? n + 100000 : n;
     }
 
     /** The exact start of one kind on one day, in minutes past midnight as he set them in Settings. */
