@@ -101,4 +101,14 @@ public class MushafStateTest {
         assertEquals("a page is marked once however often it is tapped", 1, t.marks().size());
         assertEquals(Integer.valueOf(7), t.marks().get(0));
     }
+
+    @Test public void theCreditLineIsSaidOnceAndThenNeverAgain() throws Exception {
+        MushafState s = state();
+        assertFalse("a fresh reader has not shown it", s.creditSeen());
+        s.creditSeen(true);
+        assertTrue("and after it has, it stays said", s.creditSeen());
+        // it lives under the x_ keys, so a restore on a new phone does not say it again to the same man
+        assertTrue("it is one of the x_ keys the backup carries",
+                BackupKeys.allowed(MushafState.CREDIT) && BackupKeys.type(MushafState.CREDIT) == 's');
+    }
 }

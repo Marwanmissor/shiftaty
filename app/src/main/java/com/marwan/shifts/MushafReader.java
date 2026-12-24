@@ -68,9 +68,31 @@ final class MushafReader {
         if (v == null) return;
         dlg = a.fullScreen(v);
         dlg.show();
+        firstCredit();
         // the page is being read: the glass stays awake while it is open, and only while it is open
         if (dlg.getWindow() != null) dlg.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         show(page);
+    }
+
+    /**
+     * The first time he opens the reader, one line saying where the pages and the text come from, with a pill that
+     * puts it away. It is said once: the credit itself stays in the index and in About.
+     */
+    void firstCredit() {
+        if (st.creditSeen() || root == null) return;
+        st.creditSeen(true);
+        LinearLayout band = new LinearLayout(a);
+        band.setGravity(Gravity.CENTER_VERTICAL);
+        band.setPadding(a.dp(12), a.dp(8), a.dp(12), a.dp(8));
+        band.setBackgroundColor(sk().card);
+        TextView t = a.tv(Loc.s(R.string.mushaf_credit), 10, sk().muted, false);
+        band.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView ok = a.pill("OK", sk().acc, false);
+        ok.setOnClickListener(v -> ((android.view.ViewGroup) band.getParent()).removeView(band));
+        band.addView(ok);
+        if (root.getChildCount() > 0 && root.getChildAt(0) instanceof LinearLayout) {
+            ((LinearLayout) root.getChildAt(0)).addView(band, 1);
+        }
     }
 
     /** The whole reader as one view, ready to show, so a render test can draw it without a window. */

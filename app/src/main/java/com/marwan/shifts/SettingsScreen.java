@@ -1863,6 +1863,12 @@ class SettingsScreen {
         q.setLineSpacing(dp(3), 1f);
         box.addView(q);
 
+        // the pages of the mushaf are the Complex's own printed pages, and the set they come from is named with them
+        TextView pages = txt(Loc.s(R.string.mushaf_credit), UiKit.T_SMALL, sk().muted, false);
+        pages.setPadding(0, dp(10), 0, 0);
+        pages.setLineSpacing(dp(3), 1f);
+        box.addView(pages);
+
         TextView az = txt(Loc.s(R.string.about_azkar), UiKit.T_SMALL, sk().muted, false);
         az.setPadding(0, dp(10), 0, 0);
         az.setLineSpacing(dp(3), 1f);

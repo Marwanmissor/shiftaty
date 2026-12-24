@@ -17,7 +17,8 @@ import java.util.TreeSet;
  */
 final class MushafState {
 
-    static final String KEY = "x_quran", SIZE = "x_quran_size", PAPER = "x_quran_paper", MARKS = "x_quran_marks";
+    static final String KEY = "x_quran", SIZE = "x_quran_size", PAPER = "x_quran_paper", MARKS = "x_quran_marks",
+            CREDIT = "x_quran_credit";
 
     /** The reading size the page is set at, in sp, and the range the reader offers. */
     static final int SIZE_MIN = 18, SIZE_MAX = 30, SIZE_DEFAULT = 22;
@@ -69,6 +70,13 @@ final class MushafState {
      */
     int paper() { return clamp(number(PAPER, PAPER_WARM), PAPER_APP, PAPER_AMOLED); }
     void paper(int paper) { sp.edit().putString(PAPER, String.valueOf(clamp(paper, PAPER_APP, PAPER_AMOLED))).apply(); }
+
+    /**
+     * Whether the reader has shown him, once, where the pages and the text come from. It is a line, not a dialog, and
+     * it is said once: the credit stays in the index and in About for good.
+     */
+    boolean creditSeen() { return "1".equals(sp.getString(CREDIT, "0")); }
+    void creditSeen(boolean seen) { sp.edit().putString(CREDIT, seen ? "1" : "0").apply(); }
 
     /** The pages he marked, in page order, each once. */
     List<Integer> marks() {
