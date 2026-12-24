@@ -3,6 +3,16 @@
 The app's own code is MIT (see LICENSE). That licence does not reach the three things below: each one is
 used under its owner's terms, restated here in that owner's words.
 
+Two consequences, stated plainly because a permissive licence on a repository can be read as granting more than it
+does:
+
+- **The MIT licence grants nothing about the Quran text, the azkar text or the fonts.** It cannot be used to sell
+  them, to change them, or to relicense them. The Quran text may not be changed at all, and every copy has to name
+  Tanzil and link to tanzil.net.
+- **The app stays free.** The azkar text is used on IslamHouse's condition that it is not sold, so a paid version of
+  this app - or one carrying ads or billing over this text - is not covered by anything in this repository. That
+  condition is the text owner's, not a preference of the app's author, and no licence file here can relax it.
+
 The app ships three kinds of content that are not its own code. Each one is used under the terms its owner
 states, and each one is credited inside the app as well as here.
 
