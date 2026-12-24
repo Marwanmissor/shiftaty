@@ -49,9 +49,11 @@ public class ReleaseMinifyTest {
         File r = moduleFile("proguard-rules.pro");
         assertTrue("the rules file exists: " + r.getAbsolutePath(), r.isFile());
         String s = read(r);
-        for (String c : new String[]{"MainActivity", "FileProv", "ShiftWidget", "Reminder"})
-            assertTrue("the rules keep " + c, s.contains("-keep class com.marwan.shifts." + c));
+        for (String c : new String[]{"MainActivity", "FileProv", "ShiftWidget", "Reminder", "SheetFragment"})
+            assertTrue("the rules keep " + c, s.contains("class com.marwan.shifts." + c + " {"));
         assertTrue("and the test probe is not a warning", s.contains("-dontwarn org.robolectric.**"));
+        assertTrue("the sheet the platform re-creates by name keeps its constructor",
+                s.contains("-keep public class com.marwan.shifts.SheetFragment { public <init>(); }"));
     }
 
     @Test public void theVersionIsTheOneHeNamed() throws Exception {
