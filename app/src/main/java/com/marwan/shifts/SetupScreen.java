@@ -410,7 +410,16 @@ class SetupScreen extends Screen {
         // one alert, not two: the lead itself is picked in Settings, and this switch is that same setting's on and off
         final boolean[] leadOn = {a.leadMin() > 0};
         list.addView(a.switchRow(Loc.s(R.string.setup_before_shift), leadOn, () -> {
-            a.setLeadMin(leadOn[0] ? 60 : -1);
+            // switching it on gives him the twelve hours he chose, not the hour the old switch left behind, and
+            // switching it off keeps the list he had instead of wiping it: the next on restores it (item 10)
+            if (leadOn[0]) {
+                String kept = a.sp.getString(LEAD_KEPT, "");
+                int[] back = leadsFromCsv(kept);
+                a.setLeadList(back.length > 0 ? back : new int[]{720});
+            } else {
+                a.sp.edit().putString(LEAD_KEPT, csvOf(a.leadList())).apply();
+                a.setLeadList(new int[0]);
+            }
             a.rescheduleReminders();
         }));
         // the lead itself, under the switch it belongs to and above the question: the same picker the settings row
@@ -451,8 +460,30 @@ class SetupScreen extends Screen {
         final boolean[] on = {a.sp.getBoolean(key, key.equals("prayOn") || key.equals("askShift"))};
         LinearLayout row = a.switchRow(Loc.s(labelRes), on, () -> {
             a.sp.edit().putBoolean(key, on[0]).apply();
-            if (key.startsWith("remind")) a.rescheduleReminders();
+            // every switch here books its own alarms: the prayer alerts and the shift question were written but
+            // never rescheduled, so a switch flipped on the setup page did nothing until the next launch (item 10)
+            a.rescheduleReminders();
         });
         return row;
+    }
+
+    /** The list the before-shift switch keeps while it is off, so turning it back on gives him his own alerts. */
+    static final String LEAD_KEPT = "leadKept";
+
+    static int[] leadsFromCsv(String csv) {
+        if (csv == null || csv.trim().length() == 0) return new int[0];
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (String t : csv.split(",")) {
+            try { int v = Integer.parseInt(t.trim()); if (v > 0) out.add(v); } catch (Exception ignored) { }
+        }
+        int[] r = new int[out.size()];
+        for (int i = 0; i < r.length; i++) r[i] = out.get(i);
+        return r;
+    }
+
+    static String csvOf(int[] leads) {
+        StringBuilder b = new StringBuilder();
+        for (int l : leads) { if (b.length() > 0) b.append(','); b.append(l); }
+        return b.toString();
     }
 }
