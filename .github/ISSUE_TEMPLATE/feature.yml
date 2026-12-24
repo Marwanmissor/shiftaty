@@ -1,0 +1,37 @@
+name: طلب ميزة
+description: حاجة نفسك تكون في التطبيق
+title: "[ميزة] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        قول المشكلة الأول قبل الحل: الميزة اللي بتطلبها بتعمل إيه في يومك؟
+  - type: textarea
+    id: problem
+    attributes:
+      label: المشكلة
+      description: إيه اللي بتعمله دلوقتي بإيدك كل شهر، أو إيه اللي ناقص؟
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: الفكرة
+      description: إيه اللي نفسك التطبيق يعمله؟ لو مش متأكد، قول اللي بتتوقعه وسيب التفاصيل.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: فين مكانها؟
+      options: [التقويم, اليوم, الإحصائيات, الأدوات, الإعدادات, الودجت, مكان جديد]
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: أي حاجة تانية
+      description: صور، أمثلة من تطبيقات تانية، أو حاجة متعرفش تتوصف.
+    validations:
+      required: false

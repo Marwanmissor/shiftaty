@@ -1,0 +1,60 @@
+name: بلاغ عطل
+description: حاجة في التطبيق مش شغالة زي ما المفروض
+title: "[عطل] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        شكراً إنك بلّغت. الحاجات اللي تحت بتفرق بين «عطل» و«شكل مش عاجبني» — كل ما كانت أدق، الإصلاح كان أسرع.
+  - type: input
+    id: version
+    attributes:
+      label: نسخة التطبيق
+      description: من الإعدادات ← «التحديثات» تحت، أو من «عن التطبيق» (مثال 5.0.0-beta4، بناء ٨٢)
+      placeholder: 5.0.0-beta4، بناء ٨٢
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: الموبايل ونظامه
+      placeholder: سامسونج A52، أندرويد ١٤
+    validations:
+      required: true
+  - type: dropdown
+    id: lang
+    attributes:
+      label: لغة التطبيق
+      options: [العربية, English, النظام (تلقائي)]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: إيه اللي حصل؟
+      description: الخطوات بالترتيب اللي توصلك للعطل، وإيه اللي كان متوقع يحصل بدالها
+      placeholder: |
+        1. فتحت التقويم
+        2. دوست على يوم فيه شيفتين
+        3. ...
+        المتوقع: ...
+        اللي حصل: ...
+    validations:
+      required: true
+  - type: textarea
+    id: shot
+    attributes:
+      label: صورة أو تسجيل
+      description: اسحب الصورة هنا لو ينفع. صورة واحدة بتوفر أسئلة كتير.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: تأكيدات
+      options:
+        - label: جرّبت أقفل التطبيق وأفتحه تاني، والعطل لسه موجود
+          required: false
+        - label: التأكد إن النسخة اللي عندي هي آخر نسخة
+          required: false
