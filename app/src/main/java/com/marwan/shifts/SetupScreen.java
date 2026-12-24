@@ -421,10 +421,10 @@ class SetupScreen extends Screen {
         leadRow.setMinimumHeight(dp(46));
         leadRow.addView(a.tv(Loc.s(R.string.setup_lead_when), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
         TextView leadVal = a.tv(SettingsScreen.leadsWord(leadNow), 13, sk().muted, true);
-        leadVal.setPadding(dp(10), 0, 0, 0);
+        leadVal.setPaddingRelative(dp(10), 0, 0, 0);
         leadRow.addView(leadVal);
         TextView leadChev = a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false);
-        leadChev.setPadding(dp(6), 0, 0, 0);
+        leadChev.setPaddingRelative(dp(6), 0, 0, 0);
         leadRow.addView(leadChev);
         leadRow.setOnClickListener(v -> a.leadPicker());
         a.pressFx(leadRow);

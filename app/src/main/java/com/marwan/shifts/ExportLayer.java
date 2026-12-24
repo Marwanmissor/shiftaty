@@ -176,7 +176,7 @@ abstract class ExportLayer extends DataLayer {
         TextView rl = tv(Loc.s(com.marwan.shifts.R.string.export_roster), T_MICRO, sk().muted, true);
         rr.addView(rl, new LinearLayout.LayoutParams(0, -2, 1));
         TextView rv = tv(rosterName(expRoster) + "  \u25BE", 15, sk().acc, true);
-        rv.setPadding(dp(10), dp(8), dp(4), dp(8));
+        rv.setPaddingRelative(dp(10), dp(8), dp(4), dp(8));
         rv.setOnClickListener(v -> rosterPick(dlg));
         rr.addView(rv);
         box.addView(rr);
@@ -200,7 +200,7 @@ abstract class ExportLayer extends DataLayer {
             tick.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             row.addView(tick);
             TextView dot = tv("\u25CF", T_MICRO, hospColor(h), false);
-            dot.setPadding(dp(8), 0, dp(4), 0);
+            dot.setPaddingRelative(dp(8), 0, dp(4), 0);
             dot.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             row.addView(dot);
             TextView name = tv(hospName(h), T_SMALL, sk().txt, false);

@@ -234,10 +234,10 @@ class SettingsScreen {
         title.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
         TextView value = a.tv(leads.length == 0 ? Loc.s(R.string.lead_off) : leads.length + "", 13, sk().muted, true);
         value.setText(leads.length == 0 ? Loc.s(R.string.lead_off) : Loc.f(R.string.lead_list_count, UiKit.ar(leads.length)));
-        value.setPadding(a.dp(10), 0, 0, 0);
+        value.setPaddingRelative(a.dp(10), 0, 0, 0);
         title.addView(value);
         TextView chev = a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false);
-        chev.setPadding(a.dp(6), 0, 0, 0);
+        chev.setPaddingRelative(a.dp(6), 0, 0, 0);
         title.addView(chev);
         title.setOnClickListener(v -> showLeadPicker(save));
         a.pressFx(title);
@@ -248,7 +248,7 @@ class SettingsScreen {
             r.setMinimumHeight(a.dp(38));
             r.addView(a.tv(Reminder.leadWord(m), UiKit.T_SMALL, sk().ink2, false), new LinearLayout.LayoutParams(0, -2, 1));
             TextView x = a.tv("×", 18, sk().muted, false);
-            x.setPadding(a.dp(12), 0, a.dp(8), 0);
+            x.setPaddingRelative(a.dp(12), 0, a.dp(8), 0);
             x.setContentDescription(Loc.s(R.string.lead_remove));
             x.setOnClickListener(v -> {
                 java.util.List<Integer> keep = new java.util.ArrayList<>();
@@ -326,7 +326,7 @@ class SettingsScreen {
                 r.setMinimumHeight(a.dp(36));
                 r.addView(a.tv(Reminder.leadWord(m), UiKit.T_SMALL, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
                 TextView x = a.tv("×", 18, sk().muted, false);
-                x.setPadding(a.dp(12), 0, a.dp(8), 0);
+                x.setPaddingRelative(a.dp(12), 0, a.dp(8), 0);
                 x.setContentDescription(Loc.s(R.string.lead_remove));
                 x.setOnClickListener(v -> toggleLead(m, save, fill[0]));
                 r.addView(x);
@@ -395,7 +395,7 @@ class SettingsScreen {
             row.addView(a.tv(Loc.s(R.string.lead_hours_unit), 12, sk().muted, false));
             row.addView(hh, a.weight());
             TextView gap = a.tv("", 12, sk().muted, false);
-            gap.setPadding(a.dp(10), 0, 0, 0);
+            gap.setPaddingRelative(a.dp(10), 0, 0, 0);
             row.addView(gap);
             row.addView(a.tv(Loc.s(R.string.lead_minutes_unit), 12, sk().muted, false));
             row.addView(mm, a.weight());
@@ -699,7 +699,7 @@ class SettingsScreen {
         // the glyph the bidi pass would mirror, so it is pinned: it points out of the row in either language
         TextView v = txt(Loc.rtl ? "\u2039" : "\u203a", UiKit.T_TITLE, sk().muted, false);
         v.setTextDirection(View.TEXT_DIRECTION_LTR);
-        v.setPadding(dp(6), 0, dp(2), 0);
+        v.setPaddingRelative(dp(6), 0, dp(2), 0);
         return v;
     }
 
@@ -917,7 +917,7 @@ class SettingsScreen {
         cam.addView(new Glyphs.Icon(a, Glyphs.CAMERA, hasPhoto ? sk().cyan : sk().muted),
                 new LinearLayout.LayoutParams(dp(16), dp(16)));
         TextView camLabel = a.tv(Loc.s(R.string.photo_short), 10, hasPhoto ? sk().cyan : sk().muted, true);
-        camLabel.setPadding(dp(3), 0, 0, 0);
+        camLabel.setPaddingRelative(dp(3), 0, 0, 0);
         cam.addView(camLabel);
         LinearLayout.LayoutParams stateLp = new LinearLayout.LayoutParams(dp(12), dp(12));
         stateLp.setMarginStart(dp(2));
@@ -1510,7 +1510,7 @@ class SettingsScreen {
                 if (TodayScreen.crossesMidnight(k)) {
                     TextView plus = txt(Loc.rtl ? "+" + MainActivity.ar(1) : "+1", UiKit.T_MICRO, sk().muted, true);
                     plus.setContentDescription(Loc.s(R.string.next_day));
-                    plus.setPadding(a.dp(3), 0, 0, 0);
+                    plus.setPaddingRelative(a.dp(3), 0, 0, 0);
                     endCell.addView(plus);
                 }
                 rowT.addView(endCell, colLp());

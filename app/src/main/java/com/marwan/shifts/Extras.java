@@ -487,7 +487,7 @@ class Extras {
             org.json.JSONArray e = arr.optJSONArray(i); if (e == null) continue;
             boolean took = e.optInt(0) == 0;
             LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackground(a.box(MainActivity.al(0x18, took ? sk().cyan : sk().mag), 0, 10)); row.setPadding(a.dp(10), a.dp(6), a.dp(6), a.dp(6));
+            row.setBackground(a.box(MainActivity.al(0x18, took ? sk().cyan : sk().mag), 0, 10)); row.setPaddingRelative(a.dp(10), a.dp(6), a.dp(6), a.dp(6));
             LinearLayout col = new LinearLayout(a); col.setOrientation(LinearLayout.VERTICAL);
             col.addView(a.tv((took ? Loc.s(R.string.s140) : Loc.s(R.string.s141)) + e.optString(2), 14, took ? sk().cyan : sk().mag, true));
             String sub = dlabel(parseKey(e.optString(1))) + (e.optString(3).length() > 0 ? " • " + e.optString(3) : "");
