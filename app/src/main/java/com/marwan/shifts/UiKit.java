@@ -118,7 +118,10 @@ abstract class UiKit extends Activity {
             float rad = w * 0.9f;
             if (lastW != w) {
                 lastW = w;
-                int[] al = {0x14, 0x11, 0x0E}; // barely there: a colour wash, no glow and no visible edges
+                // Liquid Glass carries more of the wash than the other themes, because its cards are glass: at a
+                // fourteenth of white over a deep ground there was nothing behind them to see, and "transparent"
+                // read as "dark panel". Everywhere else the wash stays as faint as it was.
+                int[] al = glass(CUR) ? new int[]{0x3A, 0x2E, 0x26} : new int[]{0x14, 0x11, 0x0E};
                 for (int i = 0; i < 3; i++) {
                     int c = cols[i] & 0xFFFFFF;
                     ps[i].setShader(new android.graphics.RadialGradient(0, 0, rad, (al[i] << 24) | c, c, android.graphics.Shader.TileMode.CLAMP));
@@ -207,12 +210,12 @@ abstract class UiKit extends Activity {
     }
 
     /** 4.4.4's own dimensions, kept for the six rows that shipped with them: the glass surface, 26dp corners. */
-    static final Metrics M_GLASS = new Metrics(11, 13, 15, 18, 24, 1.15f, 26, 14, 999, 18, 16, 14, 12, 14, 1, false, false, false);
+    static final Metrics M_GLASS = new Metrics(11, 13, 15, 18, 24, 1.15f, 26, 14, 16, 18, 16, 14, 12, 14, 1, false, false, false);
     /**
      * The merged default's own dimensions: 16dp corners, matte cards separated by a hairline, and a ladder that runs
      * from a 10sp caption to a 28sp display. Bordered and flat, because a shadow is what disappears on true black.
      */
-    static final Metrics M_MERGE = new Metrics(10, 12, 15, 20, 28, 18, 1.24f, 16, 10, 999, 16, 16, 14, 10, 14, 1,
+    static final Metrics M_MERGE = new Metrics(10, 12, 15, 20, 28, 18, 1.24f, 16, 10, 16, 16, 16, 14, 10, 14, 1,
             true, true, true);
     /** The dimensions of the theme on screen. */
     static Metrics M = M_GLASS;
@@ -301,7 +304,7 @@ abstract class UiKit extends Activity {
      */
     static final int[] CALM_GLASS = {0xFFF2F6F7, 0xFFFDFDFD, 0xFF306860, 0xFF4A7A73, 0xFF6E9A93, 0xFF1B2422, 0xFF5F6B6A,
             0xFFDCE4E4, 0xFFFFFFFF, 0xFFE7EBEA, 0xFFEBF1F1, 0xFF2F6B4F, 0xFFA8762A};
-    static final Metrics M_CALM_GLASS = new Metrics(10, 12, 15, 26, 32, 20, 1.28f, 20, 12, 999, 16, 16, 16, 10, 14, 1, true, false, true);
+    static final Metrics M_CALM_GLASS = new Metrics(10, 12, 15, 26, 32, 20, 1.28f, 20, 12, 16, 16, 16, 16, 10, 14, 1, true, false, true);
 
     /**
      * The same direction after dark, taken off page 6 of the sheets: the cool paper goes to a blue-black #151C24, the
@@ -341,7 +344,7 @@ abstract class UiKit extends Activity {
     /** Its day: the same amber, darkened until it reads on paper, and the same cool cast in the greys. */
     static final int[] NIGHTFIRST_DAY = {0xFFF2F3F7, 0xFFFFFFFF, 0xFFB87A18, 0xFFB07A5A, 0xFF6F7F9E, 0xFF14161C,
             0xFF686E7D, 0xFFE1E4EB, 0xFFEDEFF4, 0xFFF7F8FA, 0xFFF0F2F6, 0xFF2F7A5A, 0xFFB87A18};
-    static final Metrics M_NIGHTFIRST = new Metrics(10, 12, 14, 17, 24, 18, 1.2f, 12, 8, 999, 14, 14, 12, 10, 12, 1,
+    static final Metrics M_NIGHTFIRST = new Metrics(10, 12, 14, 17, 24, 18, 1.2f, 12, 8, 16, 14, 14, 12, 10, 12, 1,
             true, true, true);
 
     /**
@@ -362,7 +365,7 @@ abstract class UiKit extends Activity {
     static final int[] CARDBOARD = {0xFFF4EFEB, 0xFFFAF7F0, 0xFF1F7A6E, 0xFFAE523C, 0xFFCAA46C, 0xFF221F1A, 0xFF726B61,
             0xFFE4DBD2, 0xFFEFE8E2, 0xFFF7F2EC, 0xFFEFE8E2, 0xFF2F7A5A, 0xFF8A5A16};
     /** 18dp corners and 16dp padding: the sheet's cards are the softest on the block bar Timetable's rules. */
-    static final Metrics M_CARDBOARD = new Metrics(11, 13, 15, 18, 26, 18, 1.25f, 18, 12, 999, 16, 16, 14, 10, 14, 1,
+    static final Metrics M_CARDBOARD = new Metrics(11, 13, 15, 18, 26, 18, 1.25f, 18, 12, 16, 16, 16, 14, 10, 14, 1,
             false, false, true);
     /** Cardboard after dark: the sand goes to a warm near-black and the teal lifts until it reads as text; the fill
      *  value stays the deeper teal, which carries white at 5.2:1. */
@@ -376,7 +379,7 @@ abstract class UiKit extends Activity {
      *  daylight, and the lavender keeps its hue and its chroma while its value drops until it carries ink. */
     static final int[] DUSK_DAY = {0xFFE8E4F5, 0xFFF9F7FF, 0xFF7A689C, 0xFF7A3759, 0xFF6B5CA5, 0xFF14121A,
             0xFF686570, 0xFFC8C1DB, 0xFFEEEAF9, 0xFFDCD5ED, 0xFFEEEAF9, 0xFF2F7A5A, 0xFF8A5A16};
-    static final Metrics M_DUSK = new Metrics(11, 13, 15, 18, 26, 20, 1.24f, 20, 12, 999, 16, 16, 14, 10, 14, 1,
+    static final Metrics M_DUSK = new Metrics(11, 13, 15, 18, 26, 20, 1.24f, 20, 12, 16, 16, 16, 14, 10, 14, 1,
             false, false, true);
 
     /** Page 14 of the sheets: direction 9, Deep Clinical Blue. White cards on a pale blue-grey, one strong blue. */
@@ -386,7 +389,7 @@ abstract class UiKit extends Activity {
      *  which carries white at 5.13:1 on either side. */
     static final int[] DEEP_CLINICAL_NIGHT = {0xFF081827, 0xFF0D2237, 0xFF6B9BFF, 0xFFA8C4E8, 0xFF7FA0C0, 0xFFFFFFFF,
             0xFF8FA3B5, 0xFF1B3348, 0xFF112C44, 0xFF0F2739, 0xFF0B1F30, 0xFF5FBF95, 0xFFD9A45E};
-    static final Metrics M_DEEP_CLINICAL = new Metrics(10, 12, 15, 17, 24, 18, 1.2f, 10, 6, 999, 14, 14, 12, 8, 12, 1,
+    static final Metrics M_DEEP_CLINICAL = new Metrics(10, 12, 15, 17, 24, 18, 1.2f, 10, 6, 16, 14, 14, 12, 8, 12, 1,
             true, true, true);
 
     /** Page 15 of the sheets: direction 10, High Contrast. White cards on white, separated by a 2px black rule. */
@@ -414,7 +417,7 @@ abstract class UiKit extends Activity {
             0xFFDCE1DA, 0xFFEEEFEA, 0xFFE9EAE5, 0xFFE2E5DE, 0xFF167553, 0xFFA8762A};
     static final int[] EMERALD_NIGHT = {0xFF0F1512, 0xFF161D19, 0xFF4FBF94, 0xFFC79067, 0xFF7FA093, 0xFFF1F4F0,
             0xFF8FA096, 0xFF24302A, 0xFF1A231E, 0xFF1A231E, 0xFF202A24, 0xFF4FBF94, 0xFFD9A45E};
-    static final Metrics M_EMERALD = new Metrics(10, 12, 15, 18, 26, 18, 1.24f, 16, 10, 999, 16, 16, 14, 10, 14, 1,
+    static final Metrics M_EMERALD = new Metrics(10, 12, 15, 18, 26, 18, 1.24f, 16, 10, 16, 16, 16, 14, 10, 14, 1,
             false, false, true);
 
     /** Page 18 of the sheets: direction 13, Sandstone. The same build as Emerald on warm sand, one terracotta. */
@@ -431,7 +434,7 @@ abstract class UiKit extends Activity {
     static final Metrics M_SWISS = new Metrics(11, 12, 15, 20, 28, 20, 1.2f, 0, 0, 0, 14, 14, 12, 8, 12, 3,
             true, true, true);
 
-    static final Metrics M_CLINICAL = new Metrics(12, 14, 16, 20, 28, 22, 1.35f, 28, 16, 999, 20, 20, 18, 12, 16, 1,
+    static final Metrics M_CLINICAL = new Metrics(12, 14, 16, 20, 28, 22, 1.35f, 28, 16, 16, 20, 20, 18, 12, 16, 1,
             true, true, true);
 
     /**

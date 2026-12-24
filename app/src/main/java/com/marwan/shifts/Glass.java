@@ -123,7 +123,19 @@ final class Glass {
             boolean light = UiKit.LIGHT;
             int base = sk().card;
             int top, bot;
-            if (light) {
+            // Liquid Glass is glass: a card is a wash over the ground and the aurora, not a panel of its own colour.
+            // The ink keeps its contrast because what is under it is the same deep ground either way - the card adds
+            // a fifth of white at its top edge and a tenth at its foot.
+            boolean gl = UiKit.glass(UiKit.CUR);
+            if (gl) {
+                if (light) {
+                    top = al(0x8C, 0xFFFFFF);
+                    bot = al(0x5A, 0xFFFFFF);
+                } else {
+                    top = al(Math.round(0x1C + 0x12 * strength), mixWhite(base, 0.30f));
+                    bot = al(Math.round(0x0E + 0x0C * strength), base);
+                }
+            } else if (light) {
                 top = al(Math.round(0x90 + 0x60 * strength), 0xFFFFFF);
                 bot = al(Math.round(0x60 + 0x70 * strength), 0xFFFFFF);
             } else {
@@ -135,11 +147,15 @@ final class Glass {
             }
             pf.setShader(new LinearGradient(0, b.top, 0, b.bottom, top, bot, Shader.TileMode.CLAMP));
             int ca = light ? 0x0C : UiKit.AMOLED ? 0x08 : 0x12; // faint tint, no glow
+            // a glass card keeps its hairline and its rim, and its gloss is halved: on a translucent card a bright
+            // gloss reads as a plastic lid over the glass
             pc.setShader(new RadialGradient(b.right - w * 0.12f, b.bottom, Math.max(w, h) * 0.8f, al(ca, accent), al(0, accent), Shader.TileMode.CLAMP));
-            pgf.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.55f, light ? 0x80FFFFFF : 0x2BFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            pgf.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.55f,
+                    gl ? (light ? 0x4DFFFFFF : 0x14FFFFFF) : (light ? 0x80FFFFFF : 0x2BFFFFFF), 0x00FFFFFF, Shader.TileMode.CLAMP));
             int w1 = light ? 0xFFFFFFFF : 0x99FFFFFF, w2 = light ? 0x1F5B6B84 : 0x14FFFFFF, w3 = light ? 0x14000000 : al(0x30, accent), w4 = light ? 0xE6FFFFFF : 0x66FFFFFF;
             pr.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom, new int[]{w1, w2, w3, w4}, new float[]{0f, 0.35f, 0.72f, 1f}, Shader.TileMode.CLAMP));
-            pg.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.42f, light ? 0xFFFFFFFF : 0xB0FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            pg.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.42f,
+                    gl ? (light ? 0xB0FFFFFF : 0x59FFFFFF) : (light ? 0xFFFFFFFF : 0xB0FFFFFF), 0x00FFFFFF, Shader.TileMode.CLAMP));
         }
         @Override public void draw(Canvas c) {
             Rect b = getBounds();
@@ -351,23 +367,26 @@ final class Glass {
         android.graphics.drawable.Drawable bar() {
             if (!sk().m.flat) {
                 if (!sk().m.bordered) {
-                    // the glass alone let the page read through the capsule: a row's digits sat legible beside the
-                    // tab labels. A scrim under it turns whatever passes beneath into a soft shape.
+                    // the glass alone let the page read through the bar: a row's digits sat legible beside the tab
+                    // labels. A scrim under it turns whatever passes beneath into a soft shape - and under Liquid
+                    // Glass the scrim is lighter than it was, because he asked to see the ground through the glass;
+                    // it is still heavy enough that a number passing beneath does not read as a tab's label.
+                    int scrim = UiKit.glass(UiKit.CUR) ? 0x8A : 0xEC;
                     return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                            solidBox(34, al(0xEC, sk().card), 0, 0),
-                            surface(34, UiKit.solid(sk().cyan), 0.75f)});
+                            solidBox(18, al(scrim, sk().card), 0, 0),
+                            surface(18, UiKit.solid(sk().cyan), 0.75f)});
                 }
-                return solidBox(34, sk().card, sk().line, Math.max(1, sk().m.rule));
+                return solidBox(18, sk().card, sk().line, Math.max(1, sk().m.rule));
             }
             // a flat direction keeps its bar flat: paper, one rule, and the direction's own corner
-            return solidBox(square() ? 0 : Math.min(34, sk().m.radius), sk().card, sk().line,
+            return solidBox(square() ? 0 : Math.min(18, sk().m.radius), sk().card, sk().line,
                     Math.max(1, sk().m.rule));
         }
 
         /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */
         android.graphics.drawable.Drawable lensDrawable() {
-            return sk().m.flat ? solidBox(Math.min(28, sk().m.radius), sk().accSoft, 0, 0)
-                    : surface(28, UiKit.solid(sk().cyan), 0.2f);
+            return sk().m.flat ? solidBox(Math.min(14, sk().m.radius), sk().accSoft, 0, 0)
+                    : surface(14, UiKit.solid(sk().cyan), 0.2f);
         }
         void refresh() {
             setBackground(bar());
