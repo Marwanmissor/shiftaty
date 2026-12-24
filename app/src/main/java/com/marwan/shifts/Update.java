@@ -84,4 +84,12 @@ final class Update {
 
     /** True when the release is worth telling him about. */
     static boolean isNewer(Info i, String current) { return i != null && Version.newer(i.tag, current); }
+
+    /**
+     * Whether this build takes its updates from the repository's releases. The fresh build does not: it carries its
+     * own package id so it can sit beside the real app, and the file on the release is the real app. Offering it
+     * would end in the install guard refusing the file as another package, which reads as a bug rather than a
+     * decision. One rule, read by the check and by the card.
+     */
+    static boolean selfUpdates() { return !BuildConfig.FRESH; }
 }

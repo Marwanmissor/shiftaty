@@ -513,6 +513,8 @@
   <string name="upd_dl_mb">"بيحمّل التحديث… %1$s م.ب"</string>
   <string name="mig_line">"الروستر اتنقل للتخزين الجديد: %1$s يوم، %2$s ملاحظة."</string>
   <string name="upd_never">"ولا مرة"</string>
+  <string name="upd_fresh">"نسخة تجريبية: مفيش تحديث لوحدها"</string>
+  <string name="upd_fresh_hint">"التحديثات بتيجي للنسخة الأساسية. النسخة دي بتفضل زي ما هي لحد ما تمسحها."</string>
   <string name="nap_card_title">"التشفت"</string>
   <string name="nap_none">"مقفول"</string>
   <string name="nap_window_1">"١٢ – ٣ ص"</string>

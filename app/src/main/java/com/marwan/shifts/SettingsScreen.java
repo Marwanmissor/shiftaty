@@ -130,6 +130,17 @@ class SettingsScreen {
         final String body = a.sp.getString(Sync.A_BODY, "");
         final long size = a.sp.getLong(Sync.A_SIZE, 0);
         c.addView(head(Glyphs.CYCLE, Loc.s(R.string.upd_title), a.updChecking ? Loc.s(R.string.upd_checking) : a.ver(), sk().muted));
+        // a build that does not take its updates from the release says so, instead of offering a file the install
+        // guard would refuse as another package
+        if (!Update.selfUpdates()) {
+            TextView fresh = txt(Loc.s(R.string.upd_fresh), UiKit.T_SMALL, sk().txt, true);
+            fresh.setPadding(dp(2), dp(7), dp(2), 0);
+            c.addView(fresh);
+            TextView hint = txt(Loc.s(R.string.upd_fresh_hint), 10.5f, sk().muted, false);
+            hint.setPadding(dp(2), dp(3), dp(2), 0);
+            c.addView(hint);
+            return c;
+        }
         String state;
         int col;
         if (found && tag.length() > 0) { state = Loc.f(R.string.upd_available, Version.plain(tag)); col = sk().green; }

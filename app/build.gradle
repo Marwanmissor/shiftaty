@@ -36,8 +36,11 @@ android {
     // replace the other.
     flavorDimensions 'edition'
     productFlavors {
-        full { dimension 'edition' }
-        trial { dimension 'edition'; applicationIdSuffix '.trial' }
+        full { dimension 'edition'; buildConfigField 'boolean', 'FRESH', 'false' }
+        trial { dimension 'edition'; applicationIdSuffix '.trial'; buildConfigField 'boolean', 'FRESH', 'false' }
+        // A build for walking the app as a first-time user, beside the real one: its own id, so its own empty data,
+        // and no release check, because the file on the release is the main app and not this package
+        fresh { dimension 'edition'; applicationIdSuffix '.fresh'; buildConfigField 'boolean', 'FRESH', 'true' }
     }
     signingConfigs {
         release {
