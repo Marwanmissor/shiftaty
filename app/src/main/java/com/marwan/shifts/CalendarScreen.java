@@ -17,6 +17,19 @@ class CalendarScreen extends Screen {
     UiKit.Skin sk() { return UiKit.skin(); }
     CalendarScreen(MainActivity a) { super(a); }
 
+    /**
+     * The learned pattern, kept for the month it was learned for (the fifth review, item 7).
+     *
+     * The card asks on every draw, and learning walks the whole three month window: ninety single-day reads and
+     * the cycle search on top of them, on the screen he scrolls. The answer only changes when the roster does, and
+     * every edit bumps DataLayer.dataVer, so the pair (dataVer, month) is the whole invalidation rule. The fields
+     * sit on the screen and not in a static map: the activity owns one screen, and nothing outlives it.
+     */
+    private int patVer = Integer.MIN_VALUE;
+    private String patMk = "";
+    private PatternLearn.Result patRes;
+    private boolean patHas;
+
     @Override void build(LinearLayout root) {
         Calendar td = a.today(), ps = a.periodStart(), pe = a.periodEnd();
         List<View> actions = new ArrayList<>();
@@ -350,6 +363,19 @@ class CalendarScreen extends Screen {
      * happens in the preview sheet, and only when he taps.
      */
     PatternLearn.Result learn(Calendar td, Calendar ps) {
+        String mk0 = Sync.monthKey(ps);
+        synchronized (this) {
+            if (patHas && patVer == DataLayer.dataVer && mk0.equals(patMk)) return patRes;
+        }
+        PatternLearn.Result r = learnNow(ps);
+        synchronized (this) {
+            patHas = true; patVer = DataLayer.dataVer; patMk = mk0; patRes = r;
+        }
+        return r;
+    }
+
+    /** The walk itself: three months of reads and the cycle search. Cached by {@link #learn}. */
+    private PatternLearn.Result learnNow(Calendar ps) {
         List<String> empty = new ArrayList<>();
         Calendar c = (Calendar) ps.clone();
         while (c.get(Calendar.MONTH) == ps.get(Calendar.MONTH) && c.get(Calendar.YEAR) == ps.get(Calendar.YEAR)) {

@@ -1161,6 +1161,10 @@ abstract class DataLayer extends UiKit {
             }
         });
         synchronized (parseCache) { parseCache.remove(pre() + k); }
+        // the roster changed, so every answer keyed on dataVer is stale: the period totals were keyed on it and a
+        // day saved in the same session kept the numbers from before the save. The learned pattern is keyed on it
+        // too (the fifth review, item 7), and it read the same old answer after an edit.
+        dataVer++;
         if (notify) syncOut();
     }
     /** One background thread for alarms/widget work, so saving never waits for AlarmManager. */
