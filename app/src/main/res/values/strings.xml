@@ -253,7 +253,7 @@
   <string name="s73">"Cycle wishes "</string>
   <string name="s74">"Cycle roster "</string>
   <string name="s80">"Export "</string>
-  <string name="s81">"White A4 landscape sheet for printing: one row per hospital, days across the top"</string>
+  <string name="s81">"A PDF for printing, an image to share, or a calendar file to import"</string>
   <string name="s82">"PDF file"</string>
   <string name="s83">"PNG image"</string>
   <string name="s84">"Share as text (WhatsApp)"</string>
@@ -748,6 +748,8 @@
   <string name="check_tile_sub">"Names what is wrong, fixes nothing"</string>
   <string name="pre_lead_title">"Shift in %1$s"</string>
   <string name="lead_hours">"%1$s h"</string>
+  <string name="lead_hours_2">"2 h"</string>
+  <string name="lead_hours_many">"%1$s h"</string>
   <string name="lead_minutes">"%1$s min"</string>
   <string name="lead_row">"Alert before the shift"</string>
   <string name="lead_off">"No alert"</string>

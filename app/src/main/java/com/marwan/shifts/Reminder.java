@@ -113,7 +113,15 @@ public class Reminder extends BroadcastReceiver {
 
     /** «١٢ ساعة» or «٤٥ دقيقة»: how long before the shift, in the words the alert speaks. */
     static String leadWord(int minutes) {
-        if (minutes > 0 && minutes % 60 == 0) return Loc.f(R.string.lead_hours, MainActivity.ar(minutes / 60));
+        if (minutes > 0 && minutes % 60 == 0) {
+            int hours = minutes / 60;
+            // Arabic says two hours as «ساعتين» and three to ten as «ساعات»: one form for every count read as
+            // «٢ ساعة» and «٥ ساعة», which is not how a count is said (the fourth review, item 8)
+            if (hours == 1) return Loc.s(R.string.lead_hours_unit);
+            if (hours == 2) return Loc.s(R.string.lead_hours_2);
+            if (hours >= 3 && hours <= 10) return Loc.f(R.string.lead_hours_many, MainActivity.ar(hours));
+            return Loc.f(R.string.lead_hours, MainActivity.ar(hours));
+        }
         return Loc.f(R.string.lead_minutes, MainActivity.ar(Math.max(1, minutes)));
     }
 
