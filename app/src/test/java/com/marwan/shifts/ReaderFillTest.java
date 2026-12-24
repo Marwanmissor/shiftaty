@@ -80,6 +80,39 @@ public class ReaderFillTest {
     }
 
     /**
+     * No ayah is drawn under the credit band. The page was cut for the height of the glass to the last pixel, so the
+     * last line of a full page ran into the band and was half hidden by it: the page reserves room for the marks the
+     * face draws below the line box, and a line that does not fit moves to the next page.
+     */
+    @Test public void noAyahRunsUnderTheCreditBand() throws Exception {
+        int[][] places = {{2, 255}, {1, 1}, {112, 1}, {2, 1}};
+        for (int[] at : places) {
+            MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, true);
+            a.sp.edit().putString(Quran.POS_KEY, Quran.store(at[0], at[1])).commit();
+            QuranReader r = new QuranReader(a);
+            View root = r.build();
+            assertNotNull(root);
+            int w = a.dp(411), h = a.dp(891);
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, w, h);
+            r.cutForTest();
+            root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, w, h);
+            View window = r.pageWindowForTest();
+            // the body itself is stretched to fill the glass, so what is measured is where the last ayah ends: the
+            // text has to stop short of the band, not run into it
+            android.view.ViewGroup body = (android.view.ViewGroup) r.pageBodyForTest();
+            assertTrue("the page holds an ayah", body.getChildCount() > 0);
+            int last = body.getChildAt(body.getChildCount() - 1).getBottom();
+            assertTrue("the last ayah ends above the credit band, surah " + at[0] + " ayah " + at[1] + ": last "
+                    + last + " window " + window.getHeight(),
+                    last <= window.getHeight() - a.dp(2));
+        }
+    }
+
+    /**
      * The reader drawn at the size of the phone it now fills, so the fill can be looked at: the page takes the
      * screen, and the arrows sit at the bottom of the glass. Test-only, like the other shot classes.
      */
@@ -104,5 +137,24 @@ public class ReaderFillTest {
         c.drawColor(android.graphics.Color.BLACK);
         root.draw(c);
         ExportShotTest.png(bm, "quran-fill-ar.png");
+
+        // a short page: Al-Fatiha on the same glass, so the last line of a page that does not fill it can be seen
+        MainActivity b = ShotTest.open("ar", UiKit.THEME_LIGHT, true);
+        b.sp.edit().putString(Quran.POS_KEY, Quran.store(1, 1)).commit();
+        QuranReader r2 = new QuranReader(b);
+        View root2 = r2.build();
+        root2.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root2.layout(0, 0, w, h);
+        r2.cutForTest();
+        root2.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        root2.layout(0, 0, w, h);
+        android.graphics.Bitmap bm2 = android.graphics.Bitmap.createBitmap(w, h,
+                android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c2 = new android.graphics.Canvas(bm2);
+        c2.drawColor(android.graphics.Color.BLACK);
+        root2.draw(c2);
+        ExportShotTest.png(bm2, "quran-short-ar.png");
     }
 }

@@ -340,7 +340,11 @@ final class QuranReader {
         List<Quran.Ayah> as = shown();
         int h = pageScroll != null && pageScroll.getHeight() > 0 ? pageScroll.getHeight()
                 : pageBody.getHeight() > 0 ? pageBody.getHeight() : a.dp(520);
-        int w = pageBody.getWidth() > 0 ? pageBody.getWidth() : a.dp(360);
+        // the width an ayah is measured at is the width it will be drawn at, which is the body's own width less its
+        // padding: measuring at the full width made every ayah shorter than it is drawn, so a full page came out
+        // taller than the glass and its last line ran under the credit band (his frame, 24 December)
+        int w = pageBody.getWidth() > 0
+                ? pageBody.getWidth() - pageBody.getPaddingLeft() - pageBody.getPaddingRight() : a.dp(360);
         // the same surah at the same size is not measured again: the post that follows a page cut without a window
         // lands on the same numbers and takes what is already cut (reviewer M15)
         if (open == cachedSurah && h == cachedH && w == cachedW && cachedPages != null) {
@@ -355,7 +359,9 @@ final class QuranReader {
         List<Quran.Ayah> cur = new ArrayList<>();
         // each ayah is measured on its own and its height added up: the probe that held every ayah before it was
         // measured again for every ayah after it, which is Al-Baqarah squared (the beta4 work order, item 7)
-        final int room = Math.max(1, h - pageBody.getPaddingTop() - pageBody.getPaddingBottom());
+        // and the page keeps a hair of room at its foot for the marks the face draws below the line box, so the last
+        // line of a page never sits against the edge
+        final int room = Math.max(1, h - pageBody.getPaddingTop() - pageBody.getPaddingBottom() - a.dp(4));
         int used = 0;
         for (Quran.Ayah ay : as) {
             View v = ayahView(ay);
