@@ -106,10 +106,14 @@ public class SquircleShotTest {
     /** One radius, one height for a chip and for the committing action, and no capsule anywhere in the language. */
     @Test public void oneRadiusAndNoCapsule() {
         Ctrl.LANG = Ctrl.SQUIRCLE;
-        org.junit.Assert.assertEquals("every control is 14dp", 14, Ctrl.radius());
+        // the shape pass set the language's one radius to 20dp (3d41b24): the case still asked for the 14 it had
+        // before, and read as a red in a class whose rule had moved under it
+        org.junit.Assert.assertEquals("every control is 20dp", 20, Ctrl.radius());
         org.junit.Assert.assertEquals("a chip and the committing action are one height", Ctrl.pillHeight(), Ctrl.actionHeight());
-        org.junit.Assert.assertTrue("nothing is a capsule: 999dp is not a radius this language can draw",
-                Ctrl.radius() < 20);
+        // a capsule is a radius of half the height, whatever that height is: the bound is read from the height
+        // rather than written again as a number, so a taller control cannot quietly become a capsule
+        org.junit.Assert.assertTrue("nothing is a capsule: half the height is where a capsule starts",
+                Ctrl.radius() * 2 < Ctrl.pillHeight());
         Ctrl.LANG = Ctrl.SHIPPING;
     }
 }
