@@ -47,4 +47,24 @@ public class CornerShotTest {
     @Test public void calendarAmoledArabic() throws Exception { draw(MainActivity.THEME_AMOLED, "ar", "corner-cal-amoled-ar"); }
 
     @Test public void calendarLightEnglish() throws Exception { draw(MainActivity.THEME_LIGHT, "en", "corner-cal-light-en"); }
+
+    /**
+     * The same English page at its foot. The hint wraps to a second line there, and the page carries the tab bar's own
+     * space as bottom padding, so the line is reachable by scrolling - this frame is the evidence for that.
+     */
+    @Test public void calendarLightEnglishFoot() throws Exception {
+        MainActivity a = PerHospitalShotTest.seeded("en");
+        java.util.Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
+        java.util.Calendar pe = PeriodCalc.end(ps);
+        for (java.util.Calendar c = (java.util.Calendar) ps.clone(); !c.after(pe); c.add(java.util.Calendar.DAY_OF_MONTH, 1)) {
+            a.db().putRaw("d_" + a.key(c), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{1, 0, 0, 0}})));
+        }
+        UiKit.applyTheme(a, MainActivity.THEME_LIGHT);
+        a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(UiKit.skin().bg));
+        if (a.fl != null) a.fl.setBackgroundColor(UiKit.skin().bg);
+        a.tab = MainActivity.TAB_CAL;
+        a.render();
+        if (a.tabBar != null) a.tabBar.refresh();
+        PerHospitalShotTest.shotBottom(a, "corner-cal-light-en-foot");
+    }
 }
