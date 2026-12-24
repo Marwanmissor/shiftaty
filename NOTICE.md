@@ -1,5 +1,8 @@
 # Third-party content in Shiftaty
 
+The app's own code is MIT (see LICENSE). That licence does not reach the three things below: each one is
+used under its owner's terms, restated here in that owner's words.
+
 The app ships three kinds of content that are not its own code. Each one is used under the terms its owner
 states, and each one is credited inside the app as well as here.
 
