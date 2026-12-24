@@ -1439,6 +1439,9 @@ class SettingsScreen {
                 for (int q = 0; q < tpills.length; q++)
                     a.setPillOn(tpills[q], sk().green, TYPES[q].equals(ty));
                 a.animNext = false;
+                // the line under the pills is drawn from the pay type, so the page is drawn again: the note about a
+                // monthly salary used to appear only after he left the page and came back (the fourth review, item 5)
+                a.render();
             });
             tr.addView(p, a.weight());
         }
