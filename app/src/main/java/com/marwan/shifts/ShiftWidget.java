@@ -86,7 +86,9 @@ public class ShiftWidget extends AppWidgetProvider {
      */
     static String nextPrayer(Context ctx, SharedPreferences sp) {
         try {
-            Calendar now = Calendar.getInstance();
+            // Cairo, not the phone's zone: the times in the cache are Cairo's, and a phone set to another country
+            // picked the prayer by a clock the times were never written in (the beta4 work order, item 3)
+            Calendar now = Calendar.getInstance(Reminder.CAIRO);
             int min = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
             String[] t = PrayerCache.day(sp, MainActivity.key(now));
             if (t != null) for (int i = 0; i < t.length && i < 5; i++) {
@@ -241,6 +243,9 @@ public class ShiftWidget extends AppWidgetProvider {
         if (AppLock.up(ctx)) {
             // the app is behind its lock, so the widget says so instead of printing the shifts beside it
             for (int[] ids : ROWS) {
+                // the row backgrounds are white in the layout, and this return is above the colouring below: a locked
+                // widget was three white bars on an AMOLED card (the beta4 work order, item 3)
+                rv.setInt(ids[6], "setColorFilter", pal[1]);
                 rv.setViewVisibility(ids[1], View.GONE);
                 rv.setTextViewText(ids[4], "");
                 rv.setTextViewText(ids[0], "");
@@ -254,7 +259,10 @@ public class ShiftWidget extends AppWidgetProvider {
             return rv;
         }
         if (d.dbError) {
-            for (int[] ids : ROWS) { rv.setViewVisibility(ids[1], View.GONE); rv.setTextViewText(ids[4], ""); rv.setTextViewText(ids[0], ""); }
+            for (int[] ids : ROWS) {
+                rv.setInt(ids[6], "setColorFilter", pal[1]);
+                rv.setViewVisibility(ids[1], View.GONE); rv.setTextViewText(ids[4], ""); rv.setTextViewText(ids[0], "");
+            }
             rv.setTextViewText(ROWS[0][4], Loc.s(R.string.s257));
             // the warning colour is the app's, made legible on this widget's own card: a fixed red on a dark card
             // was a hue nothing else in the app has
@@ -267,7 +275,9 @@ public class ShiftWidget extends AppWidgetProvider {
         // draw with a theme that had never been built here.
         UiKit.Skin skin = UiKit.skinFor(ctx, themeId);
         int labelColor = skin.labelOnCard;
-        boolean twoLines = layout != R.layout.widget;
+        // the tall layouts are the two that hold a second line: the smallest one was drawn with the hospital line on
+        // every row it never had room for (the beta4 work order, item 3)
+        boolean twoLines = layout == R.layout.widget_m || layout == R.layout.widget_l;
         rv.setInt(R.id.w_bg, "setColorFilter", bg);
         // the next prayer under the title, so one look answers both questions: the next shift and the next prayer
         rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
@@ -312,7 +322,10 @@ public class ShiftWidget extends AppWidgetProvider {
             if (code == null) {
                 rv.setViewVisibility(ids[1], View.GONE);
             } else {
-                int hc = MainActivity.matte(sp.getInt("hc" + first[1], MainActivity.PALETTE[first[1] % MainActivity.PALETTE.length]));
+                // the badge is the hospital's colour: a track's own record carries no colour of its own, so reading
+                // «hc» of the track's id gave every second track the palette entry of its record number
+                int owner = DataLayer.parentOf(sp, first[1]);
+                int hc = MainActivity.matte(sp.getInt("hc" + owner, MainActivity.PALETTE[owner % MainActivity.PALETTE.length]));
                 rv.setViewVisibility(ids[1], View.VISIBLE);
                 rv.setInt(ids[2], "setColorFilter", hc);
                 rv.setTextViewText(ids[3], code);
