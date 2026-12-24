@@ -398,27 +398,19 @@ class SettingsScreen {
             // adding: at three the screen says so, and the button that would make a fourth is not offered. Under the
             // fields there is one action and one only that takes what he typed - «إضافة تنبيه آخر» - and «تمام» just
             // closes, so he is never looking at two buttons that could both take the number
-            if (full) {
-                // nothing to add and nothing to say twice: the line at the top already said why
-            } else if (custom[0]) {
-                TextView add = a.pill(Loc.s(R.string.lead_add_another), sk().acc, false);
-                add.setTextSize(sp(UiKit.T_SMALL));
-                add.setOnClickListener(v -> {
-                    int total = num(hh, 0) * 60 + num(mm, 0);
-                    if (total <= 0) return;
-                    tryAdd(total, save, fill[0], note);
-                    hh.setText(""); mm.setText("");
-                });
-                LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-1, -2);
-                al.topMargin = a.dp(10);
-                box.addView(add, al);
-            }
+            // «إضافة تنبيه آخر» is gone (his voice note of 24 December): the chips are enough, and a second button
+            // beside the fields made the two ambiguous. A number he types is taken by «تمام», which is the only
+            // action left, so there is nothing to guess about which one counts
         };
         fill[0].run();
         new Dlg.Builder(a).setView(box)
                 .setPositiveButton(Loc.s(R.string.s23), (d, w) -> {
-                    // «تمام» closes. It does not take the number as well: the row under the fields is the one
-                    // action that adds what he typed, and a second way in made the two ambiguous
+                    // with the add button gone, «تمام» is the one action left: a number typed in «مخصص» is taken
+                    // here, and an empty one simply closes
+                    if (custom[0]) {
+                        int total = num(hh, 0) * 60 + num(mm, 0);
+                        if (total > 0) tryAdd(total, save, fill[0], note);
+                    }
                     save.run();
                     a.render();
                 })
