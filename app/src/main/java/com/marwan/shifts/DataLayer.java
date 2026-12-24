@@ -137,6 +137,11 @@ abstract class DataLayer extends UiKit {
             try {
                 if (k.matches("rn\\d{1,2}")) max = Math.max(max, Integer.parseInt(k.substring(2)));
                 if (k.matches("hr\\d{1,2}") && en.getValue() instanceof Integer) max = Math.max(max, (Integer) en.getValue());
+                // a hospital that sits in more than one roster is named by hrs, not by hr: the roster it was added
+                // to could take the number of one that was already used (the fourth review, item 3)
+                if (k.matches("hrs\\d{1,2}") && en.getValue() instanceof String)
+                    for (String t : ((String) en.getValue()).split(","))
+                        try { max = Math.max(max, Integer.parseInt(t.trim())); } catch (Exception ignored) { }
             } catch (Throwable ignored) { }
         }
         return max;
@@ -1369,7 +1374,10 @@ abstract class DataLayer extends UiKit {
         all.remove((Integer) hid);
         SharedPreferences.Editor ed = sp.edit();
         putHids(ed, all);
-        ed.remove("hr" + hid).remove("hk" + hid).remove("hp" + hid).remove("tn" + hid)
+        // the roster list of a hospital that sits in more than one roster, and the mark that says its work type was
+        // derived rather than typed: both were left behind for the next record to inherit (the fourth review, item 3)
+        ed.remove("hr" + hid).remove("hrs" + hid).remove("htypeAuto_" + hid)
+                .remove("hk" + hid).remove("hp" + hid).remove("tn" + hid)
                 .remove("h" + hid).remove("hc" + hid).remove("he" + hid)
                 .remove("htl_" + hid).remove("hsl_" + hid).remove("htu_" + hid).remove("rate_" + hid).remove("wlh_" + hid)
                 .remove("htype_" + hid);
