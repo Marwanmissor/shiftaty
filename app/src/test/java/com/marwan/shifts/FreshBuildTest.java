@@ -34,8 +34,12 @@ public class FreshBuildTest {
         String g = read(new File(root, "build.gradle"));
         assertTrue("the fresh flavor carries the id suffix: " + line(g, "fresh {"),
                 line(g, "fresh {").contains("applicationIdSuffix '.fresh'"));
-        assertTrue("and the version code is the one both builds share",
-                g.contains("versionCode 79"));
+        // the code is declared once, in defaultConfig, and no flavor declares one of its own: the number moves
+        // with every release, so the rule is that both builds share it, not that it equals a number written here
+        int codes = g.split("versionCode", -1).length - 1;
+        assertTrue("the version code is declared once: " + codes, codes == 1);
+        assertTrue("and no flavor overrides it", !line(g, "fresh {").contains("versionCode")
+                && !line(g, "trial {").contains("versionCode") && !line(g, "full {").contains("versionCode"));
         assertTrue("the fresh flavor says it is one: " + line(g, "fresh {"),
                 line(g, "fresh {").contains("buildConfigField 'boolean', 'FRESH', 'true'"));
         assertTrue("the full flavor is not one", line(g, "full {").contains("'FRESH', 'false'"));
