@@ -256,7 +256,11 @@ final class RosterPhoto {
             // the file says which format it is. A newer one is refused rather than half-read: it was written by a
             // version that knows fields this one does not, and reading it as if it did is how data gets lost
             int v = o.optInt("v", 0);
-            if (v > 2) throw new IOException(Loc.s(R.string.s94));
+            // a file this build wrote is a file this build reads (reviewer M10): a partial file - one roster, or the
+            // shifts without the settings - is stamped with the scope format, and the reader refused anything past 2,
+            // so a one-roster backup could not be restored at all. A format this build does not know is still refused
+            // rather than half read.
+            if (v > BackupScope.FORMAT) throw new IOException(Loc.s(R.string.s94));
             return o.getJSONObject("data");
         } catch (Exception e) {
             discardStaged(c);
