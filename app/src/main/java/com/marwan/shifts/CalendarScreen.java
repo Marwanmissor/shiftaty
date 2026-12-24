@@ -157,14 +157,9 @@ class CalendarScreen extends Screen {
                     row.setPadding(a.dp(4), a.dp(10), a.dp(4), a.dp(10));
                     row.setOnClickListener(v -> {
                         self[0].dismiss();
-                        int back = 0;
-                        Calendar ps = a.periodStart();
-                        while (back < 24 && PeriodCalc.start(a.today(), a.startDay(), -back).before(ps)) back++;
-                        // the period the day lives in, then the day itself
-                        Calendar p = PeriodCalc.start(a.today(), a.startDay(), 0);
-                        int off = 0;
-                        while (off > -24 && h.day.before(PeriodCalc.start(a.today(), a.startDay(), off))) off--;
-                        a.periodOffset = off;
+                        // the period the day lives in, then the day itself. It only ever walked backwards (reviewer
+                        // low list), so a result in a month still ahead opened the month before it.
+                        a.periodOffset = periodOffsetOf(a, h.day);
                         a.render();
                         a.dayDialog(h.day);
                     });
@@ -827,4 +822,23 @@ class CalendarScreen extends Screen {
         });
         return c;
     }
+
+    /**
+     * Which month on the wheel a day lives in, in the app's own offsets: 0 is the month on screen, positive is a month
+     * still ahead and negative one behind. The search used to walk backwards only, so a hit in a future month landed
+     * on the wrong month and the day it named was not the day it opened.
+     */
+    static int periodOffsetOf(MainActivity a, Calendar day) {
+        for (int off = 0; off <= MAX_SEARCH_MONTHS; off++) if (inPeriod(a, day, off)) return off;
+        for (int off = -1; off >= -MAX_SEARCH_MONTHS; off--) if (inPeriod(a, day, off)) return off;
+        return 0;
+    }
+
+    private static boolean inPeriod(MainActivity a, Calendar day, int off) {
+        Calendar ps = PeriodCalc.start(a.today(), a.startDay(), off), pe = PeriodCalc.end(ps);
+        return !day.before(ps) && !day.after(pe);
+    }
+
+    /** How far the search will step to find the month a result lives in, in either direction. */
+    static final int MAX_SEARCH_MONTHS = 24;
 }
