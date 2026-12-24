@@ -144,15 +144,18 @@ public class ReminderBookingTest {
     @Test public void everyPreShiftAlarmOwnsItsCode() {
         Set<Integer> seen = new HashSet<>();
         int n = 0;
+        // the argument is the shift's start in milliseconds, so a day here is a day: the test used to pass 0, 1 and
+        // 2, which are the same hour three times over, and the code it asked about is an hour and a shift, not a
+        // counter. Real starts are what the rule is about.
         for (int day = 0; day < 3; day++)
             for (int kind = 0; kind < 10; kind++)
                 for (int rec = 0; rec < ShiftStore.MAX_IDS; rec++) {
                     assertTrue("a code used twice: day " + day + " kind " + kind + " record " + rec,
-                            seen.add(Reminder.preCode(day, kind, rec, 0)));
+                            seen.add(Reminder.preCode(day * 86400000L, kind, rec, 0)));
                     n++;
                 }
         assertEquals(3 * 10 * ShiftStore.MAX_IDS, n);
-        // the pair that collided under the old formula
-        assertNotEquals(Reminder.preCode(2, 1, 0, 0), Reminder.preCode(2, 0, 10, 0));
+        // the pair that collided under the old formula, on one day
+        assertNotEquals(Reminder.preCode(2 * 86400000L, 1, 0, 0), Reminder.preCode(2 * 86400000L, 0, 10, 0));
     }
 }

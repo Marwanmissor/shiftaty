@@ -134,10 +134,14 @@ public class Reminder extends BroadcastReceiver {
         // the hour the shift starts, not the day: a day number ran the code past the range the notification ids use
         // and two alarms a month apart could land on the same number (the fifth review, item 2). Ten thousand hours
         // is over a year of shifts, and the whole code stays under two million.
-        int hourSlot = (int) ((start / 3600000L) % 10000);
+        int hourSlot = (int) ((start / 3600000L) % 1000);
+        int k = Math.max(0, Math.min(9, kind));
         int r = Math.max(0, Math.min(DataLayer.MAX_IDS - 1, rec));
         int p = Math.max(0, Math.min(DataLayer.MAX_LEADS - 1, pos));
-        return 100000 + (hourSlot * DataLayer.MAX_IDS + r) * DataLayer.MAX_LEADS + p;
+        // the kind is part of the code: without it a day and a night at the same hospital record were one alarm,
+        // and ReminderBookingTest caught it. A thousand hours is forty one days, well past the nine a booking
+        // reaches, and the whole code still ends under two million.
+        return 100000 + ((hourSlot * 10 + k) * DataLayer.MAX_IDS + r) * DataLayer.MAX_LEADS + p;
     }
 
     static PendingIntent pi(Context ctx, int code, Intent in, int flags) {
