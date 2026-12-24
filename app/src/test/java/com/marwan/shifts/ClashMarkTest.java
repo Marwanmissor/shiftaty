@@ -113,6 +113,39 @@ public class ClashMarkTest {
         assertEquals("and it is visible", View.VISIBLE, dot.getVisibility());
     }
 
+
+    /**
+     * The line and the dots come from the same reading of the month: the same count, the same days, and the first day
+     * the line names is the first day that carries a dot (his note, 24 December).
+     */
+    @Test public void theLineAndTheDotsAgreeDayForDay() {
+        MainActivity a = app();
+        List<String> dotted = new ArrayList<>();
+        String firstDotted = null;
+        for (Calendar c = (Calendar) a.periodStart().clone(); !c.after(a.periodEnd()); c.add(Calendar.DAY_OF_MONTH, 1)) {
+            String k = a.key(c);
+            View cell = a.cellViews.get(k);
+            boolean dot = cell != null && cell.getParent() instanceof android.widget.FrameLayout
+                    && ((ViewGroup) cell.getParent()).getChildCount() == 2;
+            boolean clash = !a.clashesOn(k).isEmpty();
+            assertEquals("day " + k + ": a dot if and only if it clashes", clash, dot);
+            if (dot) {
+                dotted.add(MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)));
+                if (firstDotted == null) firstDotted = MainActivity.ar(c.get(Calendar.DAY_OF_MONTH));
+            }
+        }
+        // the line the screen drew, read back off the screen
+        List<String> t = new ArrayList<>();
+        texts(a.getWindow().getDecorView(), t);
+        String line = null;
+        for (String s : t) if (s.indexOf('\u26A0') == 0 && s.indexOf('\u00B7') > 0) line = s;
+        assertNotNull("the month drew its clash line: " + t, line);
+        assertTrue("the line counts the dotted days (" + dotted.size() + "): " + line,
+                line.contains(MainActivity.ar(dotted.size())));
+        assertTrue("the line names the first dotted day (" + firstDotted + "): " + line,
+                firstDotted == null || line.contains(firstDotted));
+    }
+
     /** the month says how many of its days clash, before it starts */
     @Test public void theMonthSaysHowManyDaysClash() {
         MainActivity a = app();
