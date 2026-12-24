@@ -748,6 +748,7 @@
   <string name="lead_custom">"مخصص"</string>
   <string name="lead_add_another">"إضافة تنبيه آخر"</string>
   <string name="lead_cap">"مينفعش تضيف أكتر من تلات تنبيهات"</string>
+  <string name="lead_hint">"تقدر تختار تنبيه واحد أو أكتر، لحد ٣ تنبيهات."</string>
   <string name="lead_exists">"تنبيه %1$s موجود"</string>
   <string name="lead_on_time">"في الميعاد"</string>
   <string name="lead_near">"خلي بالك، عندك تنبيه قريب من ده"</string>

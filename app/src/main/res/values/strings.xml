@@ -748,6 +748,7 @@
   <string name="lead_custom">"Custom"</string>
   <string name="lead_add_another">"Add another alert"</string>
   <string name="lead_cap">"You cannot add more than three alerts"</string>
+  <string name="lead_hint">"Pick one reminder or more, up to three."</string>
   <string name="lead_exists">"An alert of %1$s is already there"</string>
   <string name="lead_on_time">"On time"</string>
   <string name="lead_near">"Careful: you already have an alert close to this one"</string>

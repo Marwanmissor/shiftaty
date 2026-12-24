@@ -299,6 +299,11 @@ class SettingsScreen {
             if (mm.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) mm.getParent()).removeView(mm);
             final int[] leads = a.leadList();
             final boolean full = DataLayer.atCap(leads);
+            // the rule stands on every picker, at the top and in ordinary ink: one alert or more, up to three. The
+            // cap used to be the only place it was said, and only once he had hit it (his voice note, 24 December)
+            TextView hint = a.tv(Loc.s(R.string.lead_hint), UiKit.T_SMALL, sk().muted, false);
+            hint.setPadding(0, 0, 0, a.dp(8));
+            box.addView(hint);
             // at the cap the reason comes first: the line is above the alerts, in the colour a warning is drawn in,
             // and everything that could add is closed below it, so nothing looks like it works and does nothing
             if (full) box.addView(pickerWarn(Loc.s(R.string.lead_cap)));
