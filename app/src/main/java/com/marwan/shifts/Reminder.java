@@ -203,7 +203,9 @@ public class Reminder extends BroadcastReceiver {
         Calendar c = Calendar.getInstance();
         c.set(Calendar.HOUR_OF_DAY, hour); c.set(Calendar.MINUTE, minute);
         c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
-        if (c.getTimeInMillis() <= System.currentTimeMillis()) c.add(Calendar.DAY_OF_MONTH, 1);
+        // a minute of slack, not zero: the system can wake the alarm a fraction of a second early, and an alarm
+        // whose time has "not come" was booked again for tomorrow and fired twice (the fifth review, item 3)
+        if (c.getTimeInMillis() <= System.currentTimeMillis() + 60000L) c.add(Calendar.DAY_OF_MONTH, 1);
         return c.getTimeInMillis();
     }
 
