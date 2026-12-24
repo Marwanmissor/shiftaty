@@ -346,8 +346,9 @@ public class ShiftWidget extends AppWidgetProvider {
             }
             // a day with several shifts or several hospitals cannot print them all in a home-screen cell: the first
             // one is named and the rest are counted, so the row says everything it is about without cutting a word
+            String firstSpan = "";
             if (shiftCount > 1) {
-                String firstSpan = ws.get(0)[0] < ShiftStore.START_MIN.length
+                firstSpan = ws.get(0)[0] < ShiftStore.START_MIN.length
                         ? span(ShiftStore.START_MIN[ws.get(0)[0]], ShiftStore.END_MIN[ws.get(0)[0]]) : "";
                 shifts.setLength(0);
                 shifts.append(firstSpan).append(" +").append(MainActivity.ar(shiftCount - 1));
@@ -358,14 +359,36 @@ public class ShiftWidget extends AppWidgetProvider {
                 rv.setTextViewText(ids[5], hosp);
                 rv.setViewVisibility(ids[5], View.VISIBLE);
             } else {
-                rv.setTextViewText(ids[4], shifts.toString() + "  " + hosp);
-                // the single line carries the shift and the hospital, and with two or more hospitals the count on
-                // the end was the first thing an ellipsis ate: a smaller step keeps the whole row, count included
-                if (hosps.size() > 1 || hosp.length() > 10)
-                    rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
+                // with more than one hospital the count is already on the name, and printing it again beside the
+                // shift was the pair of "+1"s that made the line too long for the smallest cell
+                String line = (hosps.size() > 1 ? firstSpan : shifts.toString()) + "  " + hosp;
+                rv.setTextViewText(ids[4], line);
+                // the single line carries the shift and the hospital, and on the smallest cell the name was the first
+                // thing an ellipsis ate. He wants the widget to show everything, so the line is set at the largest
+                // size that still fits instead of being cut: the row keeps the shift, the name and the count.
+                rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP,
+                        fitSize(ctx, line, XS_ROW_DP, 13f));
             }
         }
         return rv;
+    }
+
+    /** The width the smallest layout gives its row, in dp, minus the row's own padding. */
+    static final float XS_ROW_DP = 88f;
+
+    /**
+     * The largest text size, in sp, at which this line fits the given width. Measured at one sp and scaled, then
+     * trimmed a little: the row has padding of its own and a glyph is not a rectangle.
+     */
+    static float fitSize(android.content.Context ctx, String line, float widthDp, float want) {
+        if (line == null || line.isEmpty()) return want;
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(Fonts.ui(false));
+        p.setTextSize(1f);
+        float atOne = p.measureText(line);
+        if (atOne <= 0) return want;
+        float fits = widthDp / atOne * 0.95f;
+        return Math.max(7f, Math.min(want, fits));
     }
 
     /** Day name and date, as the roster prints them: "الاتنين 14". */
