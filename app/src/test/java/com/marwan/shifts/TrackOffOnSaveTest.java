@@ -99,7 +99,11 @@ public class TrackOffOnSaveTest {
 
         AlertDialog ask = ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull("turning the track off asks first", ask);
-        ask.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        // the question is drawn by Dlg, which builds its own two buttons instead of the platform's: the click has
+        // to land on the button the page draws, and the platform's positive button is not it
+        TextView yes = button(ask.getWindow().getDecorView(), Loc.s(R.string.s55));
+        assertNotNull("the question has its confirm button", yes);
+        yes.performClick();
         // the dialog's buttons hand their click to the main looper, so it is drained before anything is read back
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
 
