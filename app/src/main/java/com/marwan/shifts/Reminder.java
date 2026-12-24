@@ -294,9 +294,6 @@ public class Reminder extends BroadcastReceiver {
                     String key = MainActivity.key(c);
                     List<int[]> sl = map.get(key);
                     if (sl == null) continue;
-                    // the day index of the local date, not of the UTC instant: on a clock change the UTC day can
-                    // repeat, and two days sharing a code means the second booking overwrites the first
-                    int dayIdx = (int) ((c.getTimeInMillis() - c.getTimeZone().getOffset(c.getTimeInMillis())) / 86400000L % 100000);
                     for (int[] x : sl) {
                         if (MainActivity.off(x[0]) || (x.length > 2 && ShiftStore.noWork(x[2]))) continue;   // leave or absence: no alarm
                         Calendar st = (Calendar) c.clone();
@@ -910,7 +907,10 @@ public class Reminder extends BroadcastReceiver {
             // each alert in the list has its own notification id, or the second one replaces the first one's card
             int pos = Math.max(0, Math.min(in.getIntExtra("pos", 0), DataLayer.MAX_LEADS - 1));
             if (test) pos = DataLayer.MAX_LEADS - 1;   // the test's own notification id, apart from any real alert's
-            notifyMsg(ctx, "pre", Loc.s(R.string.k70), (((int) (in.getLongExtra("start", 0L) / 3600000L % 200000L) * 100 + h * 10 + 1) * DataLayer.MAX_LEADS) + pos, title, text, false);
+            // the card's id is the code its alarm was booked with, from the same function: the old formula here was a
+            // second copy of the booking rule, and the two drifted apart the day the code changed (item 5)
+            notifyMsg(ctx, "pre", Loc.s(R.string.k70),
+                    test ? TEST_CODE : preCode(in.getLongExtra("start", 0L), kind, h, pos), title, text, false);
             return;
         }
         if (ACT_DAILY.equals(a)) {

@@ -583,7 +583,16 @@ class SettingsScreen {
                 shifts[0] ? leadsWord(a.leadList()) : Loc.s(R.string.sb_off),
                 toggle(shifts[0], on -> {
                     shifts[0] = on;
-                    a.setLeadList(on ? new int[]{60} : new int[0]);
+                    // the same rule the first run's alerts page keeps: on gives him the list he had, or twelve hours
+                    // when there is none, and off keeps the list instead of wiping it. The row used to write one
+                    // hour and throw away a list he had built (item 5)
+                    if (on) {
+                        int[] back = SetupScreen.leadsFromCsv(a.sp.getString(SetupScreen.LEAD_KEPT, ""));
+                        a.setLeadList(back.length > 0 ? back : new int[]{720});
+                    } else {
+                        a.sp.edit().putString(SetupScreen.LEAD_KEPT, SetupScreen.csvOf(a.leadList())).apply();
+                        a.setLeadList(new int[0]);
+                    }
                     a.rescheduleReminders();
                     a.animNext = false;
                     a.render();
