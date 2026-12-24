@@ -1,89 +1,84 @@
 package com.marwan.shifts;
 
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
 import android.app.AlertDialog;
-import android.app.Dialog;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowDialog;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-
 /**
- * The number-detail sheet: the days behind a figure, the shifts that count, and the ones left out and why. He asked
- * for it because a number he cannot trace is a number he has to take on trust.
+ * «الرقم ده جاي منين» names the three groups it always had (reviewer H6).
+ *
+ * It listed every non-leave shift as counted, future ones included, an X as one shift, and it called leave «متشال»
+ * although leave stays in the roster. It now says which shifts he has been in, which are still ahead, and which are
+ * leave or absence, each with what it is worth in that hospital's units.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class NumberDetailTest {
 
-    private MainActivity a;
-    private Calendar first;
-
-    @Before public void fresh() {
-        RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
+    static MainActivity app() {
+        RosterDb.reset();
         Sync.OFF = true;
-        a = Robolectric.buildActivity(MainActivity.class).setup().get();
-        a.sp.edit().clear().putString("hids", "0").putString("h0", "صيدناوي").putInt("htu_0", 12).commit();
+        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
+        a.sp.edit().clear().putString("hids", "0").putString("h0", "مستشفى أ").putInt("htu_0", 12).commit();
         a.hidsC = null;
-        first = (Calendar) a.periodStart().clone();
-        worked(0, 0);
-        worked(1, ShiftStore.ST_LEAVE);
-        worked(2, ShiftStore.ST_ABSENT);
+        Calendar c = (Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new ArrayList<int[]>()); c.add(Calendar.DAY_OF_MONTH, 1); }
+        Calendar past = (Calendar) a.today().clone();
+        past.add(Calendar.DAY_OF_MONTH, -2);
+        Calendar ahead = (Calendar) a.today().clone();
+        ahead.add(Calendar.DAY_OF_MONTH, 2);
+        Calendar leave = (Calendar) a.today().clone();
+        leave.add(Calendar.DAY_OF_MONTH, 1);
+        a.saveShifts(a.key(past), new ArrayList<>(Arrays.asList(new int[]{2, 0, 0, -1})));   // an X, two units
+        a.saveShifts(a.key(ahead), new ArrayList<>(Arrays.asList(new int[]{0, 0, 0, -1})));
+        a.saveShifts(a.key(leave), new ArrayList<>(Arrays.asList(new int[]{0, 0, ShiftStore.ST_LEAVE, -1})));
+        return a;
     }
 
-    private void worked(int dayOffset, int status) {
-        Calendar d = (Calendar) first.clone();
-        d.add(Calendar.DAY_OF_MONTH, dayOffset);
-        String k = a.key(d);
-        a.sp.edit().remove("d_" + k).remove("r_" + k).commit();
-        List<int[]> l = a.shiftsOn(k);
-        a.putShift(k, l, 0, 0);
-        for (int i = 0; i < l.size(); i++) {
-            int[] x = l.get(i);
-            if (x[0] == 0) l.set(i, new int[]{0, 0, status, -1, 0});
-        }
-        a.saveShifts(k, l);
-    }
-
-    private static void texts(View v, List<String> out) {
-        if (v instanceof TextView) {
-            CharSequence t = ((TextView) v).getText();
-            if (t != null) out.add(t.toString());
-        }
+    static void texts(View v, List<String> out) {
+        if (v instanceof TextView) out.add(((TextView) v).getText().toString());
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) texts(g.getChildAt(i), out);
         }
     }
 
-    private static String joined(List<String> t) { return String.join(" | ", t); }
-
-    @Test public void theSheetNamesTheDaysAndWhatWasLeftOut() {
+    @Test public void theThreeGroupsAreNamedAndEachShiftIsUnderItsOwn() {
+        MainActivity a = app();
         a.numberDetail(0);
-        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-        AlertDialog dlg = null;
-        for (Dialog d : ShadowDialog.getShownDialogs()) if (d instanceof AlertDialog) dlg = (AlertDialog) d;
-        assertNotNull("the sheet opened", dlg);
+        AlertDialog d = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("the sheet opened", d);
         List<String> t = new ArrayList<>();
-        texts(dlg.getWindow().getDecorView(), t);
-        assertTrue("it says what it counts", t.contains(Loc.s(R.string.num_detail_counted)));
-        assertTrue("and what it leaves out", t.contains(Loc.s(R.string.num_detail_removed)));
-        assertTrue("the leave day is named as left out: " + t, joined(t).contains(Loc.s(R.string.st_leave)));
-        assertTrue("and the absence: " + t, joined(t).contains(Loc.s(R.string.st_absent)));
-        assertTrue("the hospital is named", t.contains("صيدناوي"));
+        texts(d.getWindow().getDecorView(), t);
+        String head = Loc.s(R.string.num_detail_attended), mid = Loc.s(R.string.num_detail_ahead), last = Loc.s(R.string.num_detail_out);
+        int iHead = t.indexOf(head), iMid = t.indexOf(mid), iLast = t.indexOf(last);
+        assertTrue("the attended group is named: " + t, iHead >= 0);
+        assertTrue("so is the one still ahead: " + t, iMid > iHead);
+        assertTrue("and the leave or absence one: " + t, iLast > iMid);
+        // the X he worked is in the first group, with its worth: two shifts at a twelve hour hospital
+        boolean xLine = false;
+        for (int i = iHead; i < iMid; i++)
+            if (t.get(i).contains(MainActivity.KIND_NAME[2]) && t.get(i).contains(DataLayer.shiftsCount(2))) xLine = true;
+        assertTrue("an X reads as the two shifts it is worth: " + t.subList(iHead, Math.min(t.size(), iMid)), xLine);
+        // the shift still ahead is in the middle group and not in the first
+        boolean aheadInFirst = false, aheadInMiddle = false;
+        for (int i = iHead; i < iMid; i++) if (t.get(i).contains(MainActivity.KIND_NAME[0])) aheadInFirst = true;
+        for (int i = iMid; i < iLast; i++) if (t.get(i).contains(MainActivity.KIND_NAME[0])) aheadInMiddle = true;
+        assertTrue("a shift still ahead is listed as ahead", aheadInMiddle);
+        assertTrue("and never as attended", !aheadInFirst);
     }
 }

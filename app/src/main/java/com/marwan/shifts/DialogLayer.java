@@ -780,7 +780,13 @@ abstract class DialogLayer extends ExportLayer {
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.s(R.string.num_detail_title), 19, sk().cyan, true));
         box.addView(tv(hospName(hid), 14, sk().muted, false));
-        java.util.List<String> counted = new java.util.ArrayList<>(), left = new java.util.ArrayList<>();
+        // three lists, not two (reviewer H6): the shifts he has been in, the ones still ahead, and the leave and
+        // absence that stay in the roster. Before this the future shifts were listed as counted, an X counted as one
+        // shift, and leave was called «متشال» although it never leaves the roster.
+        java.util.List<String> attended = new java.util.ArrayList<>(), ahead = new java.util.ArrayList<>();
+        java.util.List<String> out = new java.util.ArrayList<>();
+        Calendar todayNoon = DataLayer.dayCursor(today());
+        long now = PeriodAgg.now();
         Calendar c = (Calendar) periodStart().clone();
         Calendar end = periodEnd();
         while (!c.after(end)) {
@@ -790,16 +796,22 @@ abstract class DialogLayer extends ExportLayer {
                 int st = s.length > 2 ? s[2] : 0;
                 String when = MainActivity.DAYS[(c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7] + " "
                         + ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)];
-                String what = when + " \u00b7 " + (off(s[0]) ? KIND_NAME[s[0]] : KIND_NAME[s[0]]);
+                String what = when + " \u00b7 " + KIND_NAME[s[0]];
                 if (off(s[0])) continue;
-                if (ShiftStore.isLeave(st)) left.add(what + " \u00b7 " + Loc.s(R.string.st_leave));
-                else if (ShiftStore.isAbsent(st)) left.add(what + " \u00b7 " + Loc.s(R.string.st_absent));
-                else counted.add(what + (st == 0 ? "" : " \u00b7 " + statusWord(st)));
+                // what this shift is worth in that hospital's own units: an X is two shifts at a twelve hour hospital
+                // and one and a third at an eighteen hour one, which is the unit the figure is counted in
+                what = what + " \u00b7 " + DataLayer.shiftsCount(DataLayer.unitsOf(MainActivity.KIND_HOURS[s[0]], unitOf(hid)));
+                if (ShiftStore.isLeave(st)) out.add(what + " \u00b7 " + Loc.s(R.string.st_leave));
+                else if (ShiftStore.isAbsent(st)) out.add(what + " \u00b7 " + Loc.s(R.string.st_absent));
+                else if (PeriodAgg.dayBegun(c, s[0], todayNoon, now))
+                    attended.add(what + (st == 0 ? "" : " \u00b7 " + statusWord(st)));
+                else ahead.add(what);
             }
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
-        box.addView(part(Loc.s(R.string.num_detail_counted), counted));
-        box.addView(part(Loc.s(R.string.num_detail_removed), left));
+        box.addView(part(Loc.s(R.string.num_detail_attended), attended));
+        box.addView(part(Loc.s(R.string.num_detail_ahead), ahead));
+        box.addView(part(Loc.s(R.string.num_detail_out), out));
         box.addView(ex.closeBtn(new AlertDialog[]{dlg}));
         dlg.show();
         dlg.getWindow().setLayout(dialogWidth(0.92f), -2);

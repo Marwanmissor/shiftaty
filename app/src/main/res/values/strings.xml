@@ -718,8 +718,9 @@
   <string name="leave_days">"%1$s leave days"</string>
   <string name="tools_more">"More tools"</string>
   <string name="num_detail_title">"Where the figure comes from"</string>
-  <string name="num_detail_counted">"Counted"</string>
-  <string name="num_detail_removed">"Left out"</string>
+  <string name="num_detail_attended">"Attended, and counted"</string>
+  <string name="num_detail_ahead">"Still ahead, not counted yet"</string>
+  <string name="num_detail_out">"Leave or absence: stays in the roster"</string>
   <string name="num_detail_none">"Nothing"</string>
   <string name="review_title">"End-of-month review"</string>
   <string name="review_sub">"What is still open before the month closes"</string>
