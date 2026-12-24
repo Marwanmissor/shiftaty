@@ -117,7 +117,10 @@ public class Reminder extends BroadcastReceiver {
             int hours = minutes / 60;
             // Arabic says two hours as «ساعتين» and three to ten as «ساعات»: one form for every count read as
             // «٢ ساعة» and «٥ ساعة», which is not how a count is said (the fourth review, item 8)
-            if (hours == 1) return Loc.s(R.string.lead_hours_unit);
+            // Arabic says «ساعة» and English writes the count: the bare word «hours» printed the chip as «hours» and
+            // the notification as "Shift in hours" instead of "1 h" (the beta4 work order, item 2)
+            if (hours == 1) return Loc.en ? Loc.f(R.string.lead_hours, MainActivity.ar(hours))
+                    : Loc.s(R.string.lead_hours_unit);
             if (hours == 2) return Loc.s(R.string.lead_hours_2);
             if (hours >= 3 && hours <= 10) return Loc.f(R.string.lead_hours_many, MainActivity.ar(hours));
             return Loc.f(R.string.lead_hours, MainActivity.ar(hours));
