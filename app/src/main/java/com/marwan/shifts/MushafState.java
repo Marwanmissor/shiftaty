@@ -63,8 +63,11 @@ final class MushafState {
     int size() { return clamp(number(SIZE, SIZE_DEFAULT), SIZE_MIN, SIZE_MAX); }
     void size(int sp) { this.sp.edit().putString(SIZE, String.valueOf(clamp(sp, SIZE_MIN, SIZE_MAX))).apply(); }
 
-    /** Which paper he reads on. */
-    int paper() { return clamp(number(PAPER, PAPER_APP), PAPER_APP, PAPER_AMOLED); }
+    /**
+     * Which paper he reads on. It opens on warm paper rather than on the app's own glass: the page is a printed page,
+     * and a printed page on a black background reads as a broken image rather than as a mushaf (my call).
+     */
+    int paper() { return clamp(number(PAPER, PAPER_WARM), PAPER_APP, PAPER_AMOLED); }
     void paper(int paper) { sp.edit().putString(PAPER, String.valueOf(clamp(paper, PAPER_APP, PAPER_AMOLED))).apply(); }
 
     /** The pages he marked, in page order, each once. */

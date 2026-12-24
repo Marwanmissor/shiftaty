@@ -35,7 +35,7 @@ public class MushafStateTest {
         assertEquals(1, s.place()[0]);
         assertEquals(1, s.place()[1]);
         assertEquals("the size he reads at by default", MushafState.SIZE_DEFAULT, s.size());
-        assertEquals("and the app's own paper", MushafState.PAPER_APP, s.paper());
+        assertEquals("and the paper a printed page sits on", MushafState.PAPER_WARM, s.paper());
         assertTrue("with nothing marked", s.marks().isEmpty());
     }
 
