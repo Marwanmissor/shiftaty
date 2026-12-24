@@ -1016,6 +1016,18 @@ class SettingsScreen {
         a.hidsC = null;
     }
 
+    /**
+     * The two targets the hospital editor writes, or null when either of them cannot be read. Both are decided in one
+     * place, before the handler writes anything: a figure that is refused after the hospital was persisted is a
+     * half-saved hospital, which is what the track's target used to do (the third review, item 4).
+     */
+    static TargetCount[] targetsToSave(String hospital, String track) {
+        TargetCount h = TargetCount.parse(hospital);
+        TargetCount t = track == null ? null : TargetCount.parse(track);
+        if (h == null || (track != null && t == null)) return null;
+        return new TargetCount[]{h, t};
+    }
+
     android.app.AlertDialog editHospital(final int hid) {
         sel = hid;                       // the card stays on the hospital that was just made or tapped
         LinearLayout box = a.dialogBox();
@@ -1235,15 +1247,18 @@ class SettingsScreen {
                 if (o == hid || a.isTrack(o) || !a.sharesRoster(o, hid)) continue;
                 if (a.sp.getString("h" + o, "").trim().equals(arName)) { a.refuse(ar, Loc.s(R.string.name_taken)); return; }
             }
-            // the target is checked before anything is written: a stray letter used to be dropped and the old value
-            // kept without a word, which reads as the app ignoring him
-            final TargetCount typedTarget = TargetCount.parse(tgt.getText().toString());
-            if (typedTarget == null) { a.refuse(tgt, Loc.s(R.string.target_bad)); return; }
-            // the second track's target is read here, with the hospital's, before anything is written: it used to be
-            // parsed at the end of the handler, after the hospital was persisted, the track moved and the prefs
-            // written, so a bad figure there left a half-saved hospital behind (the third review, item 4)
-            final TargetCount typedTrackTarget = tt[0] == null ? null : TargetCount.parse(tt[0].getText().toString());
-            if (tt[0] != null && typedTrackTarget == null) { a.refuse(tt[0], Loc.s(R.string.target_bad)); return; }
+            // both targets are read and checked before anything is written: a stray letter used to be dropped and
+            // the old value kept without a word, and the track's figure was parsed at the end of the handler, after
+            // the hospital had been persisted and the prefs written (the third review, item 4)
+            final TargetCount[] both = targetsToSave(tgt.getText().toString(),
+                    tt[0] == null ? null : tt[0].getText().toString());
+            if (both == null) {
+                // the field that was refused is the one that carries the bad figure: the track's when it has one
+                EditText bad = tt[0] != null && TargetCount.parse(tt[0].getText().toString()) == null ? tt[0] : tgt;
+                a.refuse(bad, Loc.s(R.string.target_bad));
+                return;
+            }
+            final TargetCount typedTarget = both[0], typedTrackTarget = both[1];
             // the same Arabic name in another roster is allowed, but he is told: it is saved either way
             if (arName.length() > 0) {
                 for (int o : a.allHids()) {
