@@ -62,8 +62,11 @@ final class CopyPrev {
             for (int[] x : a.shiftsOn(MainActivity.key(c))) if (!MainActivity.off(x[0])) seen.add(x[1]);
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
+        // every record, tracks included (reviewer M5): a second track holds its own shifts, so walking the hospitals
+        // alone left last month's track out of the choice and its days uncopied. hospName names the track after its
+        // hospital, so two records do not read as one name twice.
         List<Integer> out = new ArrayList<>();
-        for (int h : a.hospitals()) if (seen.contains(h)) out.add(h);
+        for (int h : a.records()) if (seen.contains(h)) out.add(h);
         return out;
     }
 
