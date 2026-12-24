@@ -718,8 +718,9 @@
   <string name="leave_days">"%1$s إجازة"</string>
   <string name="tools_more">"المزيد"</string>
   <string name="num_detail_title">"الرقم ده جاي منين"</string>
-  <string name="num_detail_counted">"اللي اتحسب"</string>
-  <string name="num_detail_removed">"اللي متشال"</string>
+  <string name="num_detail_attended">"اللي حضرته واتحسب"</string>
+  <string name="num_detail_ahead">"لسه جاي، ماتحسبش"</string>
+  <string name="num_detail_out">"إجازة أو غياب: بتفضل في الروستر"</string>
   <string name="num_detail_none">"مفيش"</string>
   <string name="review_title">"مراجعة آخر الشهر"</string>
   <string name="review_sub">"اللي لسه مفتوح قبل ما الشهر يقفل"</string>
