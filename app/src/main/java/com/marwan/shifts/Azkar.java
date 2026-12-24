@@ -74,56 +74,6 @@ final class Azkar {
     }
 
     /** How many adhkar the whole asset holds. */
-    /**
-     * How many times the book says a dhikr is said, read out of that dhikr's own words - the number the book prints
-     * and nothing else. 0 means the book states none, and the screen says so rather than inventing one.
-     *
-     * The book writes the number in its own prose: «ثلاثاً», «سبع مرات», «مائة مرة», «مرتين», and for a few as
-     * digits in brackets. This reads only those forms; a sentence that happens to contain a number of something
-     * else (a day, an hour, a verse) is not a repetition count and is not read as one.
-     */
-    static int repeats(Entry e) {
-        if (e == null) return 0;
-        int n = repeatsIn(e.text);
-        return n > 0 ? n : repeatsIn(e.ref);
-    }
-
-    /** The number stated in one piece of the book's own text, or 0. */
-    static int repeatsIn(String s) {
-        if (s == null || s.length() == 0) return 0;
-        // the book prints its counts with the harakat, so «ثلاثَ مرَّاتٍ» is read as «ثلاث مرات»: the marks are
-        // taken off before the words are looked for, and the words themselves stay exactly as the book wrote them
-        String plain = s.replaceAll("[\\u064B-\\u0652\\u0670\\u0640\\u06D6-\\u06ED]", "");
-        // the forms the book uses, longest first so «عشر مرات» is not read as «عشرا»
-        String[][] words = {
-                {"مائة مرة", "100"}, {"مئة مرة", "100"},
-                {"أربعين مرة", "40"}, {"ثلاثين مرة", "30"}, {"عشرين مرة", "20"},
-                {"خمس عشرة مرة", "15"}, {"اثنتي عشرة مرة", "12"}, {"إحدى عشرة مرة", "11"},
-                // «ثلاثاً وثلاثين» is thirty-three; the bare «ثلاثاً» inside it is not a count of three
-                {"ثلاثا وثلاثين", "33"}, {"أربعا وثلاثين", "34"}, {"سبعا وثلاثين", "37"},
-                {"عشر مرات", "10"},
-                {"تسع مرات", "9"}, {"ثماني مرات", "8"}, {"سبع مرات", "7"},
-                {"ست مرات", "6"}, {"خمس مرات", "5"}, {"أربع مرات", "4"}, {"ثلاث مرات", "3"},
-                {"ثلاثا", "3"}, {"مرتين", "2"},
-                {"مرة واحدة", "1"},
-        };
-        for (String[] w : words) if (plain.contains(w[0])) return Integer.parseInt(w[1]);
-        // a number the book prints as a digit: «(٣ مرات)», «٣ مرّات», «(30 مرة)»
-        java.util.regex.Matcher m = java.util.regex.Pattern
-                .compile("([0-9\u0660-\u0669]{1,3})\\s*مر(ة|ات)")
-                .matcher(plain);
-        if (m.find()) {
-            StringBuilder d = new StringBuilder();
-            for (char ch : m.group(1).toCharArray())
-                d.append(ch >= '\u0660' && ch <= '\u0669' ? (char) ('0' + (ch - '\u0660')) : ch);
-            try { return Integer.parseInt(d.toString()); } catch (Exception bad) { return 0; }
-        }
-        return 0;
-    }
-
-    /** The key one dhikr's counter is stored under: the chapter it is in, the book's number for it and its variant. */
-    static String repeatKey(int chapter, Entry e) { return "azk_" + chapter + "_" + e.n + "_" + e.v; }
-
     static int count(List<Chapter> chapters) {
         int n = 0;
         for (Chapter c : chapters) n += c.items.size();

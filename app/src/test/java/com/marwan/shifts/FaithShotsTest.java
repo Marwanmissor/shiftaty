@@ -16,8 +16,8 @@ import java.io.FileOutputStream;
 import java.util.List;
 
 /**
- * The two frames he asked to see: the Quran as a full page rather than a card, and the azkar with a counter mid-count
- * and one that is finished.
+ * The two frames he asked to see: the Quran as a full page rather than a card, and an azkar chapter as it reads now
+ * that the counter is gone (reviewer C2).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
@@ -72,39 +72,22 @@ public class FaithShotsTest {
         return null;
     }
 
-    @Test public void theAzkarWithACounterMidCountAndOneDone() throws Exception {
+    @Test public void theAzkarChapterAsItReadsNow() throws Exception {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, true);
-        // chapter 27, the morning and evening adhkar: the chapter the book gives the most counted adhkar in
+        // chapter 25, the morning and evening adhkar: the chapter the book gives the most numbered adhkar in
         a.sp.edit().putString(Azkar.POS_KEY, Azkar.store(25, 0)).commit();
         AzkarReader reader = new AzkarReader(a);
         List<Azkar.Chapter> chapters = reader.chaptersForTest();
         Azkar.Chapter ch = null;
         for (Azkar.Chapter c : chapters) if (c.n == 25) ch = c;
         if (ch == null) return;
-        // open on the first dhikr the book gives a number, with that one part-way through and the next one finished,
-        // so the frame shows both states next to a dhikr that states no number at all
-        int first = -1, second = -1;
-        for (int i = 0; i < ch.items.size(); i++) {
-            if (Azkar.repeats(ch.items.get(i)) <= 0) continue;
-            if (first < 0) first = i; else { second = i; break; }
-        }
-        if (first < 0) return;
-        a.sp.edit().putString(Azkar.POS_KEY, Azkar.store(25, first)).commit();
-        int full1 = Azkar.repeats(ch.items.get(first));
-        a.sp.edit().putInt(Azkar.repeatKey(25, ch.items.get(first)), Math.max(1, full1 - 2)).apply();
-        if (second >= 0) a.sp.edit().putInt(Azkar.repeatKey(25, ch.items.get(second)), 0).apply();
+        a.sp.edit().putString(Azkar.POS_KEY, Azkar.store(25, 0)).commit();
         reader.open();
         android.app.AlertDialog d = reader.dialogForTest();
         if (d == null || d.getWindow() == null) return;
         View v = d.getWindow().getDecorView();
-        // the dhikr cards are tall, so the counter part-way through and the finished one are drawn as two frames of
-        // the same screen, scrolled so each sits under the chapter head
-        draw(v, "azkar-counters-ar");
-        if (second < 0) return;
-        ListView lv = listIn(v);
-        if (lv == null) return;
-        lv.setSelection(second);
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-        draw(v, "azkar-done-ar");
+        // the frame shows the dhikr and its takhrij: no counter, no number, no finished state (reviewer C2)
+        draw(v, "azkar-ar");
     }
 }
