@@ -857,8 +857,11 @@ class CalendarScreen extends Screen {
             dot.setBackground(dg);
             android.widget.FrameLayout.LayoutParams dl = new android.widget.FrameLayout.LayoutParams(dp(5), dp(5),
                     Gravity.TOP | Gravity.START);
-            dl.setMargins(dp(5), dp(5), 0, 0);
+            // inside the cell, clear of the selection ring and of the cell's own rounded edge (his note, 24 Dec):
+            // at five dp the dot sat on the border and the ring that marks the selected day painted over it
+            dl.setMargins(dp(9), dp(9), 0, 0);
             wrap.addView(dot, dl);
+            wrap.bringChildToFront(dot);
             wrap.setContentDescription(c.getContentDescription());
             wrap.setOnClickListener(v -> c.performClick());
             wrap.setOnLongClickListener(v -> c.performLongClick());
