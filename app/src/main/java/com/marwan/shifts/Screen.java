@@ -70,9 +70,16 @@ abstract class Screen {
         t.setPadding(dp(7), 0, dp(7), 0);
         if (android.os.Build.VERSION.SDK_INT >= 26)
             t.setAutoSizeTextTypeUniformWithConfiguration(13, a.narrow() ? 16 : 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        line.addView(s);
-        line.addView(t);
-        col.addView(line);
+        // the small line goes above the title, not beside it: on one line the two ran into each other and into the
+        // icons on the right («كل حاجة تحت إيدك» over «الأدوات» and the moon, his recording of 24 December)
+        if (small != null && small.length() > 0) {
+            s.setPadding(dp(7), 0, dp(7), 0);
+            col.addView(s);
+            col.addView(t);
+        } else {
+            line.addView(t);
+            col.addView(line);
+        }
         row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout ctl = new LinearLayout(a);
         ctl.setGravity(Gravity.CENTER_VERTICAL);
