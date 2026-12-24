@@ -59,9 +59,9 @@ public class LeadListTest {
     }
 
     @Test public void thePositionIsPartOfTheAlarmsName() {
-        assertEquals(Reminder.preCode(3, 1, 2, 0), Reminder.preCode(3, 1, 2, 0));
-        assertNotEquals("the second alert of a shift is its own alarm", Reminder.preCode(3, 1, 2, 0), Reminder.preCode(3, 1, 2, 1));
-        assertNotEquals("and it never shares a code with another shift", Reminder.preCode(3, 1, 2, 1), Reminder.preCode(3, 2, 1, 1));
+        assertEquals(Reminder.preCode(259200000L, 1, 2, 0), Reminder.preCode(259200000L, 1, 2, 0));
+        assertNotEquals("the second alert of a shift is its own alarm", Reminder.preCode(259200000L, 1, 2, 0), Reminder.preCode(259200000L, 1, 2, 1));
+        assertNotEquals("and it never shares a code with another shift", Reminder.preCode(259200000L, 1, 2, 1), Reminder.preCode(259200000L, 2, 1, 1));
     }
 
     @Test public void anExactDuplicateIsNotAnAlert() {
