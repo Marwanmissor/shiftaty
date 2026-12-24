@@ -556,7 +556,7 @@ abstract class ExportLayer extends DataLayer {
                 if (v.length() == 0) continue;                 // a day with nothing of this roster in it is not carried
             } else if (!scope.allRosters && k.startsWith("n_")) {
                 int hid = hospitalOfNote(k);
-                if (hid >= 0 && !scope.takes(rosterOf(sp, hid))) continue;
+                if (hid >= 0 && !inScope(sp, scope, hid)) continue;
             }
             d.put(k, new org.json.JSONObject().put("t", "s").put("v", v));
         }
@@ -601,11 +601,22 @@ abstract class ExportLayer extends DataLayer {
         return 1;
     }
 
+    /**
+     * Whether a hospital is inside the scope of a partial backup (the beta4 work order, item 6).
+     *
+     * A hospital can be in more than one roster, and a scope is a roster, not the first one a hospital was written
+     * into: the four places below read the hospital's single «hr» entry and ignored «hrs», so a hospital shared by
+     * two rosters was left out of a backup of the second one.
+     */
+    static boolean inScope(android.content.SharedPreferences sp, BackupScope scope, int h) {
+        return scope.allRosters || DataLayer.inRoster(sp, h, scope.roster);
+    }
+
     /** One day string, keeping only the shifts at hospitals this scope carries. */
     static String onlyScope(android.content.SharedPreferences sp, BackupScope scope, String day) {
         try {
             java.util.List<int[]> keep = new java.util.ArrayList<>();
-            for (int[] s : ShiftStore.parseAll(day)) if (s.length > 1 && scope.takes(rosterOf(sp, s[1]))) keep.add(s);
+            for (int[] s : ShiftStore.parseAll(day)) if (s.length > 1 && inScope(sp, scope, s[1])) keep.add(s);
             return keep.isEmpty() ? "" : ShiftStore.encode(keep);
         } catch (Throwable t) { return day; }
     }
@@ -1093,7 +1104,7 @@ abstract class ExportLayer extends DataLayer {
             if (!isDayKey(k)) continue;
             java.util.List<int[]> rows = new java.util.ArrayList<>();
             for (int[] row : ShiftStore.parseAll(now.containsKey(k) ? now.get(k) : ""))
-                if (!scope.takes(rosterOf(sp, row[1]))) rows.add(row);
+                if (!inScope(sp, scope, row[1])) rows.add(row);
             rows.addAll(ShiftStore.parseAll(e.getValue()));
             e.setValue(ShiftStore.encode(rows));
         }
@@ -1289,7 +1300,7 @@ abstract class ExportLayer extends DataLayer {
                     String t = part.trim();
                     if (t.length() == 0) continue;
                     int id = ShiftStore.idOf(t.charAt(0));
-                    if (id >= 0 && !scope.takes(rosterOf(sp, id))) keep.add(id);
+                    if (id >= 0 && !inScope(sp, scope, id)) keep.add(id);
                 }
                 RosterPhoto.mergeIn(this, keep);
             }
