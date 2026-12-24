@@ -1154,7 +1154,13 @@ abstract class ExportLayer extends DataLayer {
         return out;
     }
 
-    void applyBackup(org.json.JSONObject d) {
+    void applyBackup(org.json.JSONObject d) { applyBackup(d, false); }
+
+    /**
+     * Applies a backup document. {@code smallConfirmed} means the question about a file that carries fewer than half
+     * the phone's days has been asked and answered yes: without it, that file is asked about instead of refused.
+     */
+    void applyBackup(org.json.JSONObject d, boolean smallConfirmed) {
         // what is on the phone right now. The roster goes in first and the settings after it, so a failure between
         // the two used to leave him with the new roster and the old settings, and no way back.
         final String langBefore = sp.getString("lang", "device");
@@ -1188,9 +1194,19 @@ abstract class ExportLayer extends DataLayer {
                 if (isDayKey(e.getKey()) && e.getValue() != null && e.getValue().length() > 0) phoneDays++;
             for (java.util.Map.Entry<String, String> e : roster.entrySet())
                 if (isDayKey(e.getKey()) && e.getValue() != null && e.getValue().length() > 0) fileDays++;
-            if (!partial && phoneDays >= 7 && fileDays * 2 < phoneDays)
-                throw new java.io.IOException(Loc.f(R.string.restore_too_little,
-                        DataLayer.unitNum(fileDays), DataLayer.unitNum(phoneDays)));
+            if (!partial && phoneDays >= 7 && fileDays * 2 < phoneDays && !smallConfirmed) {
+                // both counts, then the question (reviewer M9): the floor refused a valid older backup outright, so a
+                // file he knew was old could not be restored at all and the sheet only told him to pick a newer one.
+                // The floor still stands - nothing is written until he answers - but the answer can be yes.
+                new Dlg.Builder(this)
+                        .setMessage(Loc.f(R.string.restore_too_little,
+                                DataLayer.unitNum(fileDays), DataLayer.unitNum(phoneDays)))
+                        .setPositiveButton(Loc.s(R.string.s97), (dd, w) -> applyBackup(d, true))
+                        .setNegativeButton(Loc.s(R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
+                        .setOnCancelListener(dd -> RosterPhoto.discardStaged(this))
+                        .show();
+                return;
+            }
             // the snapshot is the safety net. If it cannot be taken there is nothing to put back, so the file is not
             // applied at all - a restore that runs unprotected is worse than one that refuses and says so.
             rosterBefore = db().exportAll();
