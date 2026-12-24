@@ -843,9 +843,36 @@ class TodayScreen extends Screen {
             panel.addView(hair());
             // "Off today" is a claim about a roster: with no hospital there is no roster to be off from
             if (!a.hids().isEmpty()) {
-                TextView off = f(Loc.s(R.string.tc_off), F_BODY, sk().txt, true);
-                off.setPadding(0, dp(4), 0, dp(4));
-                panel.addView(off);
+                if (a.rosterHasNoShifts()) {
+                    // a roster with hospitals and nothing written on it yet is not a day off: it is a roster he has
+                    // not started, and the sentence that says so carries the door to the calendar (his voice note,
+                    // 24 December). Same words as the button that ends the first-run flow.
+                    TextView none = f(Loc.s(R.string.today_no_shifts), F_BODY, sk().txt, true);
+                    none.setPadding(0, dp(4), 0, dp(2));
+                    panel.addView(none);
+                    TextView go = f(Loc.s(R.string.today_add_shifts), UiKit.T_SMALL, sk().acc, true);
+                    go.setGravity(Gravity.CENTER);
+                    int ph = dp(18), pv = dp(9);
+                    go.setPadding(ph, pv, ph, pv);
+                    android.graphics.drawable.GradientDrawable gb = new android.graphics.drawable.GradientDrawable();
+                    gb.setColor(android.graphics.Color.TRANSPARENT);
+                    gb.setCornerRadius(dp(sk().m.radiusPill));
+                    gb.setStroke(Math.max(1, dp(1)), UiKit.al(0x88, sk().acc));
+                    go.setBackground(gb);
+                    go.setOnClickListener(v -> {
+                        a.animNext = true;
+                        a.reqMode = false;
+                        a.goTab(MainActivity.TAB_CAL);
+                    });
+                    LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-2, -2);
+                    glp.gravity = Gravity.CENTER_HORIZONTAL;
+                    glp.topMargin = dp(10);
+                    panel.addView(go, glp);
+                } else {
+                    TextView off = f(Loc.s(R.string.tc_off), F_BODY, sk().txt, true);
+                    off.setPadding(0, dp(4), 0, dp(4));
+                    panel.addView(off);
+                }
             }
             int[] nx = nextShift(td);
             if (nx != null) panel.addView(shiftBlock(nx, nextShiftDay(td), td));
