@@ -230,7 +230,15 @@ class AppLock {
     }
 
     /** Leaving the app: whatever unlock just happened belongs to the visit that is ending. */
-    void onPause() { justUnlocked = false; }
+    void onPause() {
+        justUnlocked = false;
+        // the roster goes back behind the flag the moment the app leaves the screen (reviewer M1). hide() clears it so
+        // he can take a screenshot while he is in the app, and nothing put it back: the recents thumbnail kept showing
+        // the roster of a phone with the lock on.
+        if (enabled(a.sp)) {
+            try { a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE); } catch (Throwable ignored) {}
+        }
+    }
 
     /** Lifts the gate. Nothing is written: the next return to the app asks again. */
     void hide() {
