@@ -85,6 +85,15 @@ public class MushafShotTest {
         }
     }
 
+    @Test public void theReadingBarOpen() throws Exception {
+        MainActivity a = app();
+        MushafReader r = reader(a);
+        View root = r.build();
+        r.show(300);
+        r.readingPillForTest().performClick();
+        draw(a, root, "mushaf-reader-bar-ar");
+    }
+
     @Test public void theReaderTurnsToADifferentPage() throws Exception {
         MainActivity a = app();
         MushafReader r = reader(a);

@@ -38,4 +38,5 @@
   <string name="mushaf_no_page">"الصفحة دي لسه مش على الموبايل"</string>
   <string name="mushaf_credit">"الصفحات مصحف المدينة من مجمع الملك فهد لطباعة المصحف الشريف، من motakafi-mushaf. والنص من مشروع تنزيل زي ما هو."</string>
   <string name="mushaf_no_marks">"مفيش علامات لسه: دوس علامة في القارئ تحفظ الصفحة"</string>
+  <string name="mushaf_reading">"القراءة"</string>
 </resources>

@@ -40,7 +40,8 @@ final class MushafReader {
     private LinearLayout top, bottom;
     private ImageView image;
     private TextView title, pageLabel, note;
-    private TextView markBtn, paperBtn;
+    private TextView markBtn, paperBtn, prevBtn, nextBtn;
+    private LinearLayout bar;
     private boolean bare;
     private int page;
 
@@ -89,15 +90,30 @@ final class MushafReader {
         title = a.tv("", 12, sk().txt, true);
         title.setGravity(Gravity.CENTER);
         top.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        // one pill for the reading itself: the paper he reads on and the page's mark live in the bar it opens,
+        // instead of two pills standing in the top bar with nothing binding them
+        paperBtn = a.pill(Loc.s(R.string.mushaf_reading), sk().acc, false);
+        paperBtn.setOnClickListener(v -> { bar.setVisibility(bar.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE); });
+        top.addView(paperBtn);
+        host.addView(top);
+
+        // the reading bar: four papers, and the mark for this page
+        bar = new LinearLayout(a);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(a.dp(10), a.dp(6), a.dp(10), a.dp(6));
+        bar.setVisibility(View.GONE);
+        for (int i = 0; i < PAPERS.length; i++) {
+            final int which = i;
+            TextView sw = a.pill(paperName(i), sk().acc, i == st.paper());
+            sw.setOnClickListener(v -> { st.paper(which); paintPaper(); paintBars(); });
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1);
+            sl.setMarginEnd(a.dp(4));
+            bar.addView(sw, sl);
+        }
         markBtn = a.pill(Loc.s(R.string.mushaf_bookmark), sk().acc, false);
         markBtn.setOnClickListener(v -> { st.toggleMark(page); paintBars(); });
-        top.addView(markBtn);
-        paperBtn = a.pill(Loc.s(R.string.mushaf_paper), sk().acc, false);
-        paperBtn.setOnClickListener(v -> { st.paper((st.paper() + 1) % PAPERS.length); paintPaper(); });
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-2, -2);
-        pp.setMarginStart(a.dp(6));
-        top.addView(paperBtn, pp);
-        host.addView(top);
+        bar.addView(markBtn);
+        host.addView(bar);
 
         box = new FrameLayout(a);
         image = MushafPage.view(a);
@@ -130,15 +146,26 @@ final class MushafReader {
         bottom = new LinearLayout(a);
         bottom.setGravity(Gravity.CENTER_VERTICAL);
         bottom.setPadding(a.dp(10), a.dp(6), a.dp(10), a.dp(8));
-        TextView prev = a.pill(Loc.rtl ? "\u203a" : "\u2039", sk().acc, false);
+        final TextView prev = a.pill(Loc.rtl ? "\u203a" : "\u2039", sk().acc, false);
+        prevBtn = prev;
         prev.setOnClickListener(v -> show(MushafTurn.previous(page)));
         pageLabel = a.tv("", 11, sk().muted, false);
         pageLabel.setGravity(Gravity.CENTER);
-        TextView next = a.pill(Loc.rtl ? "\u2039" : "\u203a", sk().acc, false);
+        final TextView next = a.pill(Loc.rtl ? "\u2039" : "\u203a", sk().acc, false);
+        nextBtn = next;
         next.setOnClickListener(v -> show(MushafTurn.next(page)));
-        bottom.addView(prev, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
-        bottom.addView(pageLabel, new LinearLayout.LayoutParams(0, -2, 1));
-        bottom.addView(next, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+        // the page he is going to is the one on the left in an Arabic mushaf, so the left-hand control is the one that
+        // moves him forward and its arrow points that way; the right-hand one takes him back. In English the two swap
+        // sides, and the arrow always points the way the page moves.
+        if (Loc.rtl) {
+            bottom.addView(next, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+            bottom.addView(pageLabel, new LinearLayout.LayoutParams(0, -2, 1));
+            bottom.addView(prev, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+        } else {
+            bottom.addView(prev, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+            bottom.addView(pageLabel, new LinearLayout.LayoutParams(0, -2, 1));
+            bottom.addView(next, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+        }
         host.addView(bottom);
 
         paintPaper();
@@ -162,11 +189,14 @@ final class MushafReader {
         int vis = bare ? View.GONE : View.VISIBLE;
         top.setVisibility(vis);
         bottom.setVisibility(vis);
+        if (bare && bar != null) bar.setVisibility(View.GONE);
         int paper = st.paper();
         int ink = paper == MushafState.PAPER_APP ? sk().txt : PAPERS[paper][1];
         if (title != null) title.setTextColor(ink);
         if (pageLabel != null) pageLabel.setTextColor(ink);
         if (markBtn != null) markBtn.setText(st.marked(page) ? Loc.s(R.string.mushaf_unbookmark) : Loc.s(R.string.mushaf_bookmark));
+        if (bar != null) for (int i = 0; i < bar.getChildCount() - 1; i++)
+            if (bar.getChildAt(i) instanceof TextView) a.setPillOn((TextView) bar.getChildAt(i), sk().acc, i == st.paper());
     }
 
     /** One page: the image if it is on the phone, and a plain word if it is not. */
@@ -209,6 +239,22 @@ final class MushafReader {
     int pageForTest() { return page; }
     /** The box the page is drawn in, for the test that drags across it. */
     View boxForTest() { return box; }
+
+    /** The paper's name in the reading bar: the app's own, warm, night, AMOLED. */
+    private String paperName(int paper) {
+        switch (paper) {
+            case MushafState.PAPER_WARM: return Loc.rtl ? "\u0648\u0631\u0642" : "Paper";
+            case MushafState.PAPER_NIGHT: return Loc.rtl ? "\u0644\u064a\u0644" : "Night";
+            case MushafState.PAPER_AMOLED: return "AMOLED";
+            default: return Loc.rtl ? "\u0627\u0644\u062a\u0637\u0628\u064a\u0642" : "App";
+        }
+    }
+
+    /** The bottom bar's two controls, left and right, for the test that checks they go the way they point. */
+    /** The pill that opens the reading bar, for the frame that shows the bar open. */
+    View readingPillForTest() { return paperBtn; }
+    View prevForTest() { return prevBtn; }
+    View nextForTest() { return nextBtn; }
 
     private UiKit.Skin sk() { return UiKit.skin(); }
 }
