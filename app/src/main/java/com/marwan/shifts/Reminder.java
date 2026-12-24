@@ -25,11 +25,15 @@ public class Reminder extends BroadcastReceiver {
     static final String ACT_REMIND = ACT + "REMIND", ACT_PRE = ACT + "PRE", ACT_DAILY = ACT + "DAILY", ACT_MIDNIGHT = ACT + "MIDNIGHT";
     static final String ACT_ASK = ACT + "ASK", ACT_MARK = ACT + "MARK";
     /**
-     * The three answers the notification carries: the two that decide whether the shift counts at all, and the one
-     * that says he was there. Everything else he edits inside the app, on the shift's own chips.
+     * The answers the notification carries (his list of 24 December, item 4). The shift has five answers - on time,
+     * late, deducted, leave, absent - and Android shows three on a notification, so these are the three he would give
+     * from the lock screen: «في الميعاد», «اتأخرت», «غياب». Leave is planned days ahead and a deduction is decided
+     * after the fact; both stay on the shift's own chips inside the app, where nothing is hidden.
+     *
+     * Bit 0 is «في الميعاد»: on time writes no status, only the answer flag, which is what markShift does for a zero.
      */
-    static final int[] ASK_BITS = {ShiftStore.ST_EARLY, ShiftStore.ST_ABSENT, ShiftStore.ST_LEAVE};
-    static final int[] ASK_LABELS = {R.string.st_early, R.string.st_absent, R.string.st_leave};
+    static final int[] ASK_BITS = {0, ShiftStore.ST_LATE, ShiftStore.ST_ABSENT};
+    static final int[] ASK_LABELS = {R.string.ask_ontime, R.string.st_late, R.string.st_absent};
     /** The question goes out half an hour before the shift starts: at the start itself it is swiped away unread. */
     static final long ASK_LEAD_MS = 30 * 60000L;
     static final String ACT_PRAYER = ACT + "PRAYER", ACT_SYNC = ACT + "SYNC";
