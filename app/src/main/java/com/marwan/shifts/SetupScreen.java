@@ -67,14 +67,15 @@ class SetupScreen extends Screen {
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(18), dp(6), dp(18), dp(6));
-        page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        // the body takes the height of what is in it, not the rest of the glass: a weighted body left a band of
+        // nothing between the last control and the button under it (his recording, 24 December)
+        page.addView(body, new LinearLayout.LayoutParams(-1, -2));
         if (step == 0) introStep(body);
         else if (step == 1) hospitalStep(body);
         else if (step == 2) rosterStep(body);
         else settingsStep(body);
         if (step > 0) page.addView(footer(step));   // the intro carries its own one button
-        int viewport = a.getResources().getDisplayMetrics().heightPixels - a.insetTop - dp(10) - a.barSpace();
-        root.addView(page, new LinearLayout.LayoutParams(-1, Math.max(dp(320), viewport)));
+        root.addView(page, new LinearLayout.LayoutParams(-1, -2));
     }
 
     /**
