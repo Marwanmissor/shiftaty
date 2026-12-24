@@ -1281,7 +1281,9 @@ class Extras {
         // days and add them to every hospital, and answer «فاضل للتارجت»: a plain leave day belongs to no hospital
         // (K-7), and a count of what is left is not a figure this app gives (rule 1).
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
-        for (int h : a.hospitals()) {
+        // one line per record, tracks included (reviewer low list): a hospital and its second track count apart, and a
+        // calculator that named only the hospital left the track's own coverage out of the list he came to read
+        for (int h : a.records()) {
             Attendance at = Attendance.of(a, g, h);
             TextView nm = a.tv("● " + a.hospName(h), 14, a.hospText(h), true);
             nm.setPadding(0, a.dp(10), 0, 0);
