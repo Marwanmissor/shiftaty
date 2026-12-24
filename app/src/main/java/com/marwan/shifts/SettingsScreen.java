@@ -566,7 +566,7 @@ class SettingsScreen {
         LinearLayout c = group(Loc.s(R.string.grp_look));
 
         String mode = UiKit.THEME_NAME[Selection.of(a).id(a)];
-        c.addView(sheetRow(Loc.s(R.string.st_row_look), a.langLabel() + " \u00b7 " + mode,
+        c.addView(sheetRow(Glyphs.PALETTE, Loc.s(R.string.st_row_look), a.langLabel() + " \u00b7 " + mode,
                 chip("\u0639\u0631\u0628\u064a / EN", () -> {
                     a.switchLang(Loc.en ? "ar" : "en");
                     a.animNext = false;
@@ -589,13 +589,13 @@ class SettingsScreen {
             if (t.isSet()) hs.append(" (").append(DataLayer.shiftsCount(t.value())).append(")");
         }
         if (ids.isEmpty()) hs.append(Loc.s(R.string.sb_no_hosp));
-        c.addView(sheetRow(Loc.s(R.string.st_row_hosp), hs.toString(), dotsFor(ids),
+        c.addView(sheetRow(Glyphs.BUILDING, Loc.s(R.string.st_row_hosp), hs.toString(), dotsFor(ids),
                 () -> openPage(PAGE_ROSTER)));
 
         c.addView(rowLine());
 
         final boolean[] shifts = {a.leadList().length > 0};
-        c.addView(sheetRow(Loc.s(R.string.st_row_shifts),
+        c.addView(sheetRow(Glyphs.BELL, Loc.s(R.string.st_row_shifts),
                 shifts[0] ? leadsWord(a.leadList()) : Loc.s(R.string.sb_off),
                 toggle(shifts[0], on -> {
                     shifts[0] = on;
@@ -620,7 +620,7 @@ class SettingsScreen {
         // the shift question has its own switch: the first-run alerts page was the only place to set it, and a
         // question he turned off there could never be turned back on (his rule, 21 Dec)
         final boolean[] ask = {a.sp.getBoolean("askShift", true)};
-        c.addView(sheetRow(Loc.s(R.string.ask_title),
+        c.addView(sheetRow(Glyphs.CHECKLIST, Loc.s(R.string.ask_title),
                 ask[0] ? Loc.s(R.string.ask_on) : Loc.s(R.string.sb_off),
                 toggle(ask[0], on -> {
                     ask[0] = on;
@@ -637,7 +637,7 @@ class SettingsScreen {
         // no city caption here: nothing in the app ever writes a city preference, so the caption could only ever be
         // blank, and Today already names the city and the method under the prayer times. If a city setting is ever
         // wanted, PrayerCache.K_CITY is where it would be stored and this row is where it would be set.
-        c.addView(sheetRow(Loc.s(R.string.st_row_prayer),
+        c.addView(sheetRow(Glyphs.CLOCK, Loc.s(R.string.st_row_prayer),
                 pray[0] ? Loc.s(R.string.st_at_adhan) : Loc.s(R.string.sb_off),
                 toggle(pray[0], on -> {
                     pray[0] = on;
@@ -652,7 +652,7 @@ class SettingsScreen {
 
         c = group(Loc.s(R.string.grp_app));
 
-        c.addView(sheetRow(Loc.s(R.string.st_row_backup), Loc.s(R.string.st_backup_sub), chevron(),
+        c.addView(sheetRow(Glyphs.DATABASE, Loc.s(R.string.st_row_backup), Loc.s(R.string.st_backup_sub), chevron(),
                 () -> openPage(PAGE_BACKUP)));
 
         c.addView(rowLine());
@@ -661,7 +661,7 @@ class SettingsScreen {
         // neither set up the row says so and cannot be turned on, rather than falling back to something weaker
         boolean locked = AppLock.enabled(a.sp);
         boolean canLock = locked || AppLock.available(a);
-        c.addView(sheetRow(Loc.s(R.string.lock_row),
+        c.addView(sheetRow(Glyphs.TARGET, Loc.s(R.string.lock_row),
                 Loc.s(locked ? R.string.lock_on : canLock ? R.string.lock_off : R.string.lock_off_none), chevron(),
                 // MainActivity owns the one lock: a temporary instance could raise a gate nothing could hide
                 () -> a.lock.toggle()));
@@ -670,11 +670,22 @@ class SettingsScreen {
 
         // what the app is, where the Quran text comes from, and the one honest line about the internet: the
         // roster is offline, prayer times and the update check are not
-        c.addView(sheetRow(Loc.s(R.string.about_title), Loc.s(R.string.about_row_sub), chevron(),
+        c.addView(sheetRow(Glyphs.DOC, Loc.s(R.string.about_title), Loc.s(R.string.about_row_sub), chevron(),
                 this::aboutDialog));
 
         root.addView(c, fullLp());
         root.addView(updateCard(), fullLp());
+        root.addView(tail());
+    }
+
+    /**
+     * Room under the last card for the floating bar. The page's own padding already carries it, and this carries it
+     * again at the end of the content: the bar floats, so a card that ends under it is a card he cannot read.
+     */
+    View tail() {
+        View v = new View(a);
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, a.barGap() + dp(6)));
+        return v;
     }
 
     /**
@@ -692,9 +703,30 @@ class SettingsScreen {
 
     /** One row of the sheet's list: title and its current value on the reading edge, the control at the far end. */
     LinearLayout sheetRow(String title, String sub, View control, Runnable tap) {
+        return sheetRow(-1, title, sub, control, tap);
+    }
+
+    /**
+     * The same row with its glyph in a 32dp glass square at the reading edge (his order for the board). A row without
+     * a glyph passes -1 and gets no square, so nothing is drawn as an empty frame.
+     */
+    LinearLayout sheetRow(int glyph, String title, String sub, View control, Runnable tap) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(2), dp(14), dp(2), dp(14));
+        row.setPadding(dp(2), dp(12), dp(2), dp(12));
+        if (glyph >= 0) {
+            android.widget.FrameLayout box = new android.widget.FrameLayout(a);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(UiKit.al(0x14, sk().txt));
+            bg.setCornerRadius(dp(10));
+            a.edge(bg, 1, UiKit.al(0x22, sk().txt));
+            box.setBackground(bg);
+            box.addView(new Glyphs.Icon(a, glyph, sk().acc),
+                    new android.widget.FrameLayout.LayoutParams(dp(17), dp(17), Gravity.CENTER));
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(dp(32), dp(32));
+            bl.setMarginEnd(dp(11));
+            row.addView(box, bl);
+        }
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(txt(title, UiKit.T_BODY, sk().txt, true));
@@ -1838,7 +1870,7 @@ class SettingsScreen {
                 row.addView(familyCard(j, cur), lp);
             }
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
-            if (i > 0) rlp.topMargin = dp(8);
+            if (i > 0) rlp.topMargin = dp(12);
             col.addView(row, rlp);
         }
         return col;
@@ -1862,7 +1894,7 @@ class SettingsScreen {
         bg.setCornerRadius(dp(UiKit.soft(20)));
         c.setBackground(bg);
         a.edge(bg, on ? 2 : 1, on ? p[2] : UiKit.al(0x38, p[3]));
-        c.setPadding(dp(8), dp(8), dp(8), dp(8));
+        c.setPadding(dp(9), dp(9), dp(9), dp(10));
         // the family's own card on its own ground: an accent pill and two lines of its inks
         LinearLayout mini = new LinearLayout(a);
         mini.setOrientation(LinearLayout.VERTICAL);
@@ -1877,9 +1909,11 @@ class SettingsScreen {
         pb.setCornerRadius(dp(3));
         pill.setBackground(pb);
         mini.addView(pill, new LinearLayout.LayoutParams(dp(26), dp(6)));
-        mini.addView(bar(p[3], 0xFF), barLp(6));
-        mini.addView(bar(p[4], 0x99), barLp(4));
-        c.addView(mini, new LinearLayout.LayoutParams(-1, -2));
+        mini.addView(bar(p[3], 0xFF), barLp(7));
+        mini.addView(bar(p[4], 0x99), barLp(5));
+        // the card takes a share of the page instead of hugging its contents: the grid is the page, and six small
+        // cards in the top half leave the rest of it as dead glass (his note on the night frame)
+        c.addView(mini, new LinearLayout.LayoutParams(-1, dp(84)));
         LinearLayout nm = new LinearLayout(a);
         nm.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = txt(UiKit.THEME_NAME[f.day], UiKit.T_MICRO, p[3], on);
