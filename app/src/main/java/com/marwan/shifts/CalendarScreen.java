@@ -830,7 +830,17 @@ class CalendarScreen extends Screen {
             for (int q = 0; q < shown2; q++) {
                 int[] x = l.get(q);
                 TextView h2 = a.cellText(MainActivity.KIND_NAME[x[0]], 9, a.inkOf(x), true);
-                h2.setBackground(Glass.accent(6, a.answeredOnTime(x) ? sk().green : a.fillOf(x)));
+                // one block split down the middle: the two halves meet, and only the outer corners are rounded, so a
+                // day with two shifts reads as one day with two, not as two chips that happen to sit together
+                android.graphics.drawable.GradientDrawable half = new android.graphics.drawable.GradientDrawable();
+                half.setColor(a.answeredOnTime(x) ? sk().green : a.fillOf(x));
+                float rr = dp(6);
+                // the first half is the one on the reading side: right in Arabic, left in English
+                boolean leftHalf = (q == 0) != UiKit.RTL;
+                half.setCornerRadii(leftHalf ? new float[]{rr, rr, 0, 0, 0, 0, rr, rr}
+                        : new float[]{0, 0, rr, rr, rr, rr, 0, 0});
+                h2.setBackground(half);
+                h2.setPadding(dp(3), dp(1), dp(3), dp(1));
                 h2.setMaxLines(1);
                 h2.setGravity(Gravity.CENTER);
                 if (android.os.Build.VERSION.SDK_INT >= 26)
@@ -838,7 +848,6 @@ class CalendarScreen extends Screen {
                 // a chip is as wide as its own letter and no wider: with weight 1 the two of them took the whole
                 // row and the count beside them was pushed into the cell's edge
                 LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-2, -2);
-                hp.setMarginStart(dp(q == 0 ? 0 : 2));
                 codes.addView(h2, hp);
             }
             if (more > 0) {
