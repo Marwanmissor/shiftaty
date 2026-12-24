@@ -747,6 +747,32 @@ public class MainActivity extends DialogLayer {
         return verName == null ? "" : verName;
     }
 
+    /**
+     * Days in a row that closed without lateness, counting back from today (his list of 24 December, item 3): the
+     * number is already in the attendance record, this only reads it as a run. A day counts when it holds at least
+     * one attended shift and none of its shifts is late; the run stops at the first late day, at the first day whose
+     * shift is still unmarked, and at the first day he did not work - a leave or an off day is not a day "closed".
+     */
+    int lateFreeStreak() {
+        int n = 0;
+        Calendar c = today();
+        for (int guard = 0; guard < 400; guard++, c.add(Calendar.DAY_OF_MONTH, -1)) {
+            boolean closed = false, late = false;
+            for (int[] x : shiftsOn(key(c))) {
+                int st = x.length > 2 ? x[2] : 0;
+                if (ShiftStore.off(x[0]) || ShiftStore.noWork(st)) continue;
+                // answered is the day being closed: on time is the absence of a mark, so the answer flag is what
+                // tells a day he has reported from a day still waiting for him
+                if (!ShiftStore.answered(x)) { closed = false; break; }
+                closed = true;
+                if ((st & ShiftStore.ST_LATE) != 0) late = true;
+            }
+            if (!closed || late) break;
+            n++;
+        }
+        return n;
+    }
+
     String langLabel() {
         String m = sp.getString("lang", "device");
         return Loc.s(m.equals("ar") ? R.string.lang_ar : m.equals("en") ? R.string.lang_en : R.string.lang_dev);
