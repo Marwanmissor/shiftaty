@@ -37,6 +37,9 @@ public class ShapePassShotsTest {
                         : lang + "-w411dp-h891dp-xxhdpi", theme, true);
                 seed(a);
                 a.sp.edit().putInt("tab", tab).commit();
+                // the theme is applied to this process explicitly: the activity's own onCreate resolves it, and a
+                // render that relied on that came out as the light theme for two of the four
+                UiKit.applyTheme(a, theme);
                 UiKit.RTL = !"en".equals(lang);
                 a.tab = tab;
                 a.render();
@@ -48,5 +51,5 @@ public class ShapePassShotsTest {
     @Test public void light() throws Exception { frames("light", UiKit.THEME_LIGHT, false); }
     @Test public void dark() throws Exception { frames("dark", UiKit.THEME_DARK, true); }
     @Test public void amoled() throws Exception { frames("amoled", UiKit.THEME_AMOLED, true); }
-    @Test public void accent() throws Exception { frames("accent", UiKit.THEME_MONET_LIGHT, false); }
+    @Test public void accent() throws Exception { frames("accent", UiKit.THEME_EMERALD, false); }
 }

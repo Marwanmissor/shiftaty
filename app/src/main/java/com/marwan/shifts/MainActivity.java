@@ -44,6 +44,11 @@ public class MainActivity extends DialogLayer {
     long backAt = 0;
     Object backCb;
 
+    /** What the lock needs to know across a rotation: whether this visit is already unlocked. */
+    @Override public Object onRetainNonConfigurationInstance() {
+        return lock != null && lock.isOpen() ? Boolean.TRUE : null;
+    }
+
     @Override protected void onPause() {
         super.onPause();
         if (aurora != null) aurora.stop();
@@ -248,7 +253,10 @@ public class MainActivity extends DialogLayer {
         listenForBack();
         render();
         // the lock, if he turned it on, goes over everything before he can see or touch anything
-        lock = new AppLock(this);
+        // a rotation hands the last instance over to the rebuilt activity: that is how the lock knows this is the same
+        // visit and not a return to the app
+        Object kept = getLastNonConfigurationInstance();
+        lock = new AppLock(this, kept instanceof Boolean && (Boolean) kept);
         // an old install or backup can hold more than four hospitals in one roster: let him choose (item 6). It is a
         // dialog, and a dialog is its own window, so asking it here put it on top of the lock: it waits for the gate
         // to lift instead
