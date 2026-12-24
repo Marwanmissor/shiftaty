@@ -129,7 +129,7 @@ abstract class DialogLayer extends ExportLayer {
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setColor(sk().card);
         bg.setCornerRadii(new float[]{dp(26), dp(26), dp(26), dp(26), 0, 0, 0, 0});
-        bg.setStroke(dp(1), sk().line);
+        edge(bg, 1, sk().line);
         box.setBackground(bg);
         box.setPadding(dp(18), dp(14), dp(18), dp(18) + insetBottom);
         final AlertDialog dlg = styled(box);
@@ -359,7 +359,7 @@ abstract class DialogLayer extends ExportLayer {
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setColor(sk().card);
         bg.setCornerRadii(new float[]{dp(26), dp(26), dp(26), dp(26), 0, 0, 0, 0});
-        bg.setStroke(dp(1), sk().line);
+        edge(bg, 1, sk().line);
         box.setBackground(bg);
         box.setPadding(dp(18), dp(14), dp(18), dp(18) + insetBottom);
         // a bottom sheet docked to the foot of the screen: the full width, flush with the bottom edge, not a card that
@@ -487,7 +487,7 @@ abstract class DialogLayer extends ExportLayer {
             android.graphics.drawable.GradientDrawable wbg = new android.graphics.drawable.GradientDrawable();
             wbg.setColor(0x1AFF5470);
             wbg.setCornerRadius(dp(12));
-            wbg.setStroke(dp(1), 0x33FF5470);
+            edge(wbg, 1, 0x33FF5470);
             warnBox.setBackground(wbg);
             warnBox.setPadding(dp(10), dp(8), dp(10), dp(8));
             for (DataLayer.Clash cl : cls) {

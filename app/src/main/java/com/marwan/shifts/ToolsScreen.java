@@ -145,7 +145,7 @@ class ToolsScreen extends Screen {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(MainActivity.al(sk().m.flat ? 0x1E : (MainActivity.LIGHT ? 0x14 : 0x1F), color));
         g.setCornerRadius(dp(sk().m.flat ? sk().m.radiusSmall : 14));
-        g.setStroke(dp(1), MainActivity.al(sk().m.flat ? 0x59 : 0x40, color));
+        a.edge(g, 1, MainActivity.al(sk().m.flat ? 0x59 : 0x40, color));
         box.setBackground(g);
         Glyphs.Icon ic = new Glyphs.Icon(a, glyph, MainActivity.LIGHT ? a.txtOn(color) : color);
         android.widget.FrameLayout.LayoutParams il = new android.widget.FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER);

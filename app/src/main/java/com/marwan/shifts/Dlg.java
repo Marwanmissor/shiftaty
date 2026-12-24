@@ -90,9 +90,10 @@ final class Dlg {
                 android.widget.TextView no = a.tv(neg.toString(), 16, a.sk().txt, false);
                 no.setGravity(android.view.Gravity.CENTER);
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-                g.setColor(0x00000000);
+                // the surface carries it, not a hairline: the outline flag is off
+                g.setColor(a.sk().s2);
                 g.setCornerRadius(a.dp(16));
-                g.setStroke(a.dp(1), a.sk().line);
+                a.edge(g, 1, a.sk().line);
                 no.setBackground(g);
                 no.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
                 no.setMinHeight(a.dp(48));

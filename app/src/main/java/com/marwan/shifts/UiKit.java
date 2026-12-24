@@ -872,6 +872,16 @@ abstract class UiKit extends Activity {
 
     // ---------- ui helpers ----------
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
+    /**
+     * A hairline, drawn only where the theme asks for outlines. Every surface that used to call setStroke itself now
+     * comes through here, so one flag decides for the whole app (the beta4 work order, item 10). Where the ring was
+     * the only thing separating a control from the page, the control takes the s2 fill instead: with no outline the
+     * shape still has to read as a shape.
+     */
+    void edge(GradientDrawable g, int widthDp, int color) {
+        if (OUTLINES) g.setStroke(Math.max(1, dp(widthDp)), color);
+    }
+
     GradientDrawable box(int fill, int stroke, int radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill); g.setCornerRadius(dp(soft(radiusDp)));
