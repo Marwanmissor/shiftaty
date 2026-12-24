@@ -698,9 +698,19 @@ class TodayScreen extends Screen {
             badge.setPadding(dp(7), dp(1), dp(7), dp(1));
             badge.setIncludeFontPadding(false);
             badge.setMaxLines(1);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
-            blp.setMarginEnd(dp(7));
-            line.addView(badge, blp);
+            // at the largest font the badge and the name cannot share a line: the badge took the room the name
+            // needed, and the hospital came out as «المستشفى» (his voice note of 24 December). The row wraps - the
+            // badge takes a line of its own - so the name keeps the whole width and the whole word
+            if (largeFont()) {
+                LinearLayout badgeLine = new LinearLayout(a);
+                badgeLine.setGravity(Gravity.CENTER_VERTICAL);
+                badgeLine.addView(badge, new LinearLayout.LayoutParams(-2, -2));
+                c.addView(badgeLine);
+            } else {
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+                blp.setMarginEnd(dp(7));
+                line.addView(badge, blp);
+            }
         }
         // the hospital's own colour, the same dot the calendar and the cards use: the shift he is about to walk into
         // is identified at a glance, not only by its name
@@ -725,6 +735,11 @@ class TodayScreen extends Screen {
         // still possible without going to the calendar.
         if (open(sh, day)) c.addView(focusChips(sh, day));
         return c;
+    }
+
+    /** True at the font scales where a badge and a hospital's name cannot share one line. */
+    boolean largeFont() {
+        return a.getResources().getConfiguration().fontScale >= 1.2f;
     }
 
     /** A shift that has begun and that nobody has answered: it says «مش متأكد», and «في الميعاد» stays unlit. */
