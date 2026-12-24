@@ -11,6 +11,7 @@ import android.widget.TextView;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
@@ -83,6 +84,33 @@ public class ClashMarkTest {
         }
         assertTrue("the month has clashing days to mark: " + clashDays, clashDays > 0);
         assertEquals("every clashing day carries the dot: " + dotDays + " of " + clashDays, clashDays, dotDays);
+    }
+
+
+    /** the dot sits inside the cell, not on its edge, and it stays there when the day is the selected one */
+    @Test public void theDotIsInsideTheCellAndStaysWhenSelected() {
+        MainActivity a = app();
+        String first = null;
+        for (Calendar c = (Calendar) a.periodStart().clone(); !c.after(a.periodEnd()); c.add(Calendar.DAY_OF_MONTH, 1))
+            if (!a.clashesOn(a.key(c)).isEmpty()) { first = a.key(c); break; }
+        assertNotNull("the month has a clashing day", first);
+        a.selected.clear();
+        a.selected.add(first);
+        a.render();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        View cell = a.cellViews.get(first);
+        ViewGroup wrap = (ViewGroup) cell.getParent();
+        assertEquals("the wrapper holds the cell and the dot", 2, wrap.getChildCount());
+        View dot = wrap.getChildAt(1);
+        assertEquals("the dot is the last thing drawn in the cell", dot, wrap.getChildAt(wrap.getChildCount() - 1));
+        assertTrue("the dot has a size: " + dot.getWidth() + "x" + dot.getHeight(), dot.getWidth() > 0 && dot.getHeight() > 0);
+        assertTrue("the dot is inside the cell: left " + dot.getLeft(), dot.getLeft() >= 8);
+        assertTrue("the dot is inside the cell: top " + dot.getTop(), dot.getTop() >= 8);
+        assertTrue("the dot is inside the cell: right " + dot.getRight() + " of " + wrap.getWidth(),
+                dot.getRight() <= wrap.getWidth() - 8);
+        assertTrue("the dot is inside the cell: bottom " + dot.getBottom() + " of " + wrap.getHeight(),
+                dot.getBottom() <= wrap.getHeight() - 8);
+        assertEquals("and it is visible", View.VISIBLE, dot.getVisibility());
     }
 
     /** the month says how many of its days clash, before it starts */
