@@ -84,4 +84,35 @@ public class QuranPagesTest {
         for (Quran.Surah s : list) if (s.index == index) return true;
         return false;
     }
+
+    @Test public void theBasmalaIsDrawnOnItsOwnLineAndTheAyahKeepsItsWords() throws Exception {
+        java.util.Map<Integer, java.util.List<Quran.Ayah>> all = Quran.split(QuranTest.asset(Quran.TEXT_ASSET));
+        String basmala = Quran.basmala(all);
+        assertTrue("the basmala is read out of the text itself", basmala.length() > 0);
+
+        // Al-Baqarah opens with it, and what is left is the ayah's own words, character for character
+        Quran.Ayah b1 = all.get(2).get(0);
+        String[] split = Quran.basmalaSplit(b1, basmala);
+        assertEquals("the basmala comes out as its own line", basmala, split[0]);
+        assertEquals("and the ayah's own words are what is left", "\u0627\u0644\u0653\u0645\u0653", split[1].trim());
+        assertEquals("nothing is lost between the two", b1.text.trim(), split[0] + " " + split[1].trim());
+
+        // Al-Fatiha's first ayah IS the basmala: it is not split off and drawn twice
+        assertEquals(null, Quran.basmalaSplit(all.get(1).get(0), basmala)[0]);
+        // At-Tawbah has none
+        assertEquals(null, Quran.basmalaSplit(all.get(9).get(0), basmala)[0]);
+        // and no other ayah is touched
+        assertEquals(null, Quran.basmalaSplit(all.get(2).get(1), basmala)[0]);
+        // every surah that has one is found, and every one that does not is not
+        int withBasmala = 0;
+        for (int s = 1; s <= 114; s++) {
+            if (Quran.basmalaSplit(all.get(s).get(0), basmala)[0] != null) withBasmala++;
+        }
+        assertEquals("112 surahs open with it: all but Al-Fatiha, whose first ayah is it, and At-Tawbah", 112, withBasmala);
+        // At-Tin and Al-Qadr write it with a shadda where the others write a kasra: both are Tanzil's own text, and
+        // both are found and cut at their own words
+        assertTrue("At-Tin opens with it", Quran.basmalaSplit(all.get(95).get(0), basmala)[0] != null);
+        assertTrue("and its own words follow", Quran.basmalaSplit(all.get(95).get(0), basmala)[1].startsWith("\u0648"));
+        assertTrue("Al-Qadr opens with it", Quran.basmalaSplit(all.get(97).get(0), basmala)[0] != null);
+    }
 }
