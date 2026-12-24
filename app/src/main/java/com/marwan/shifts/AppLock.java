@@ -49,8 +49,17 @@ class AppLock {
      * is the same visit, not a new one; a real return to the app is preceded by a pause, and onPause clears this.
      */
     private boolean justUnlocked;
+    /**
+     * Whether this visit has already been unlocked. A rotation recreates the activity, and the lock read that
+     * recreation as a return to the app, so every rotation - and every rotation back - put the gate up again and asked
+     * for the password (his report, 24 Dec). The answer outlives the activity through the system's own retained
+     * instance, which is handed to the rebuilt activity and to nothing else: a fresh start, or a return after
+     * leaving, begins closed. It is not a static, so one activity's visit cannot open another's.
+     */
+    private boolean open;
 
-    AppLock(MainActivity a) { this.a = a; }
+    AppLock(MainActivity a) { this(a, false); }
+    AppLock(MainActivity a, boolean alreadyOpen) { this.a = a; this.open = alreadyOpen; }
 
     // ----- what the phone can do -----
 
@@ -67,6 +76,9 @@ class AppLock {
         }
     }
 
+    /** Whether this visit has been unlocked already, for the activity that is being rebuilt to carry over. */
+    boolean isOpen() { return open; }
+
     /** The answer the phone gives about itself. Overridden in tests, which cannot enrol a fingerprint. */
     boolean canAuthenticate() { return available(a); }
 
@@ -77,6 +89,8 @@ class AppLock {
     /** Puts the lock over everything. Called from onCreate and from every return to the app. */
     void show() {
         if (justUnlocked) { justUnlocked = false; runAfter(); return; }
+        // this visit is already unlocked: a rebuilt activity, a rotation or a dialog opening is not a return to the app
+        if (open) { runAfter(); return; }
         if (overlay != null || asking) return;
         if (!enabled(a.sp)) { runAfter(); return; }
         if (!canAuthenticate()) { turnOff(); runAfter(); return; }   // never lock him out of his own roster
@@ -232,6 +246,9 @@ class AppLock {
     /** Leaving the app: whatever unlock just happened belongs to the visit that is ending. */
     void onPause() {
         justUnlocked = false;
+        // a rotation is not leaving: the visit carries on, and the gate must not come back for it. Anything else - the
+        // home button, another app, the screen going off - ends the visit, and the next return asks again.
+        if (!a.isChangingConfigurations()) open = false;
         // the roster goes back behind the flag the moment the app leaves the screen (reviewer M1). hide() clears it so
         // he can take a screenshot while he is in the app, and nothing put it back: the recents thumbnail kept showing
         // the roster of a phone with the lock on.
@@ -242,6 +259,7 @@ class AppLock {
 
     /** Lifts the gate. Nothing is written: the next return to the app asks again. */
     void hide() {
+        open = true;
         // the flag that keeps the roster out of screenshots and the recents thumbnail belongs to the lock being up:
         // leaving it on after he unlocks blocked every screenshot for the rest of the session, and screenshots are
         // how he reports a problem
