@@ -874,10 +874,15 @@ class SettingsScreen {
         row.addView(rail, railLp);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        String nm = a.hospNameAr(hid).trim();
+        // the large line is the name in the language he is reading and the small one is the other language, so an
+        // English screen leads with the English name (his instruction, 24 December)
+        String nm = a.hospNameTop(hid).trim();
         if (nm.length() == 0) nm = Loc.f(R.string.sb_unnamed_n, MainActivity.ar(a.hids().indexOf(hid) + 1));
         TextView name = txt(nm, UiKit.T_BODY, sk().txt, true);
-        TextView en = txt(a.hospNameEnShown(hid), 10.5f, sk().muted, false);
+        TextView en = txt(a.hospNameUnder(hid), 10.5f, sk().muted, false);
+        // the second line hugs the same edge the name starts from: an Arabic line under an English name drifted to
+        // the far end of the row, away from the name it belongs to
+        en.setTextAlignment(TextView.TEXT_ALIGNMENT_VIEW_START);
         // the work type he set reads beside the name: a private hospital, or one of two tracks, says which it is
         // the work line under the name can begin with the same word as the tag («خاص» beside «خاص / تعاقد»), and
         // then the row says the same thing twice. The line wins; the tag goes
@@ -896,7 +901,7 @@ class SettingsScreen {
             nr.addView(a.tagView(tag), tp);
             col.addView(nr);
         }
-        col.addView(en);
+        if (en.getText().length() > 0) col.addView(en);
         // a hospital with two work tracks shows both track names on one small line
         if (a.trackOf(hid) >= 0) {
             String tracks = a.trackName(hid) + "  ·  " + a.trackName(a.trackOf(hid));

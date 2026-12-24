@@ -755,6 +755,25 @@ public class MainActivity extends DialogLayer {
     /** The colour he picked for a hospital, before the matte pass, so the palette can show the chosen dot. */
     int hospColorRaw(int h) { return sp.getInt("hc" + h, PALETTE[h % PALETTE.length]); }
 
+    /**
+     * The two lines a hospital's name takes in a list (his instruction, 24 December): the one for the language he is
+     * reading is the large line, the other one is the small line under it. In English that is the English name on
+     * top, and in Arabic the Arabic one, whichever way round the record was typed.
+     */
+    String hospNameTop(int h) {
+        String ar = hospNameAr(h).trim(), en = hospNameEnShown(h).trim();
+        if (Loc.en) return en.length() > 0 ? en : ar;
+        return ar.length() > 0 ? ar : en;
+    }
+
+    /** The line under the name: the other language, and nothing at all when there is no other name. */
+    String hospNameUnder(int h) {
+        String ar = hospNameAr(h).trim(), en = hospNameEnShown(h).trim();
+        String top = hospNameTop(h);
+        if (Loc.en) return ar.equals(top) ? "" : ar;
+        return en.equals(top) ? "" : en;
+    }
+
     /** The English name the app will actually write for a hospital: what he typed, or the derived one. */
     String hospNameEnShown(int h) {
         String en = hospNameEn(h).trim();
