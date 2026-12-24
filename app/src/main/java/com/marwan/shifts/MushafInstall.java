@@ -1,0 +1,122 @@
+package com.marwan.shifts;
+
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.io.File;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * The download screen: what the pages are, how big they are, and that it happens once, then the download itself with
+ * the pages in hand, the size left, and a cancel that keeps what has arrived.
+ *
+ * NOT WIRED TO ANYTHING, ON PURPOSE. He decided the pages go inside the APK - «مينفعش يبقا كده منغير تحميل» - so no
+ * screen offers a download and no code calls this. It stays in the tree, behind the same page-source seam, because the
+ * size question could come back and this is the whole of that answer already built. Nothing in the app constructs it.
+ *
+ * The rules it shows are {@link MushafFetch}'s: nothing restarts from zero, nothing is readable until the last page is
+ * checked, and a failure says what failed and offers a retry that carries on from where it stopped.
+ */
+class MushafInstall {
+
+    final MainActivity a;
+    /** The pages' folder on the phone. */
+    final File dir;
+    /** The source of the bytes: the published set in the app, a fake in a test. */
+    final MushafFetch.Source src;
+    final AtomicBoolean stop = new AtomicBoolean(false);
+
+    TextView line, sub;
+    View go, cancel;
+    boolean running;
+
+    MushafInstall(MainActivity a, File dir, MushafFetch.Source src) {
+        this.a = a;
+        this.dir = dir;
+        this.src = src;
+    }
+
+    /** «١٠٤ ميجا» from a byte count, in the app's own digits. */
+    static String size(long bytes) {
+        double mb = bytes / 1048576.0;
+        if (mb >= 1) return Loc.num(String.format(java.util.Locale.US, "%.0f", mb)) + " " + Loc.s(R.string.mushaf_mb);
+        double kb = bytes / 1024.0;
+        return Loc.num(String.format(java.util.Locale.US, "%.0f", kb)) + " " + Loc.s(R.string.mushaf_kb);
+    }
+
+    /** How far along: pages in hand, and how much is left to come down. */
+    static String progressLine(int have, int total, long bytesLeft) {
+        return Loc.f(R.string.mushaf_progress, MainActivity.ar(have), MainActivity.ar(total), size(bytesLeft));
+    }
+
+    /** The screen itself. It is built once and then only its lines change while the pages arrive. */
+    LinearLayout view() {
+        LinearLayout box = a.dialogBox();
+        box.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        TextView t = a.tv(Loc.s(R.string.mushaf_title), UiKit.T_TITLE, UiKit.skin().txt, true);
+        box.addView(t);
+        TextView what = a.tv(Loc.s(R.string.mushaf_what), UiKit.T_SMALL, UiKit.skin().txt, false);
+        what.setPadding(0, a.dp(8), 0, 0);
+        what.setLineSpacing(a.dp(3), 1f);
+        box.addView(what);
+        sub = a.tv(Loc.s(R.string.mushaf_size_once), UiKit.T_SMALL, UiKit.skin().muted, false);
+        sub.setPadding(0, a.dp(8), 0, 0);
+        sub.setLineSpacing(a.dp(3), 1f);
+        box.addView(sub);
+        line = a.tv(progressLine(0, Mushaf.PAGES, 0), UiKit.T_SMALL, UiKit.skin().txt, true);
+        line.setPadding(0, a.dp(12), 0, 0);
+        box.addView(line);
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, a.dp(12), 0, 0);
+        go = a.pill(Loc.s(R.string.mushaf_start), UiKit.skin().acc, true);
+        go.setOnClickListener(v -> start());
+        row.addView(go, new LinearLayout.LayoutParams(0, -2, 1));
+        cancel = a.pill(Loc.s(R.string.mushaf_cancel), UiKit.skin().acc, false);
+        cancel.setOnClickListener(v -> {
+            stop.set(true);
+            line.setText(Loc.s(R.string.mushaf_cancelled));
+        });
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
+        cl.setMarginStart(a.dp(8));
+        row.addView(cancel, cl);
+        box.addView(row);
+        return box;
+    }
+
+    /** Starts, or carries on from what is already there: the plan is worked out from the disk every time. */
+    void start() {
+        if (running) return;
+        running = true;
+        stop.set(false);
+        line.setText(progressLine(Mushaf.PAGES - MushafFetch.missing(dir).length, Mushaf.PAGES, 0));
+        Thread th = new Thread(() -> MushafFetch.run(dir, src, new MushafFetch.Watch() {
+            @Override public void progress(final int have, final int total) {
+                a.runOnUiThread(() -> {
+                    if (line == null) return;
+                    line.setText(progressLine(have, total, 0));
+                });
+            }
+            @Override public void failed(final String why) {
+                running = false;
+                a.runOnUiThread(() -> {
+                    if (line == null) return;
+                    line.setText(why);
+                    go.setEnabled(true);
+                });
+            }
+            @Override public void done() {
+                running = false;
+                a.runOnUiThread(() -> {
+                    if (line == null) return;
+                    line.setText(Loc.s(R.string.mushaf_done));
+                    go.setEnabled(true);
+                });
+            }
+        }, stop), "mushaf-fetch");
+        th.setDaemon(true);
+        th.start();
+    }
+}

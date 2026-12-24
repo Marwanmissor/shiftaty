@@ -90,3 +90,35 @@ dependencies {
     // screenshots: Robolectric renders the real views off-device with native graphics
     testImplementation 'org.robolectric:robolectric:4.13'
 }
+
+// ---------- the mushaf's pages, injected at build time ----------
+// The pages are the King Fahd Complex's Madinah mushaf as the published set carries them: 604 WebP files, 654 x 960,
+// 001.webp to 604.webp. They are not committed. His repository is public, and putting the Complex's pages in it would
+// be redistributing a set that carries no licence on our part. They are copied into the APK's assets from one folder,
+// named here and nowhere else, and the build fails loudly when that folder is missing or short rather than shipping an
+// app with no mushaf in it.
+def mushafPages = file(System.getenv('MUSHAF_PAGES') ?: "${rootDir}/../mushaf-pages")
+def mushafAssets = layout.buildDirectory.dir('generated/mushafAssets')
+
+// The check is its own task with no outputs, so it runs on every build: a copy task with an unchanged output is
+// skipped as up to date, and a skipped check is a check that does not happen.
+tasks.register('mushafPagesCheck') {
+    doLast {
+        def webp = mushafPages.isDirectory() ? (mushafPages.listFiles() ?: new File[0]).findAll { it.name.endsWith('.webp') } : []
+        if (webp.size() < 604) {
+            throw new GradleException("the mushaf's pages are missing: expected 604 .webp files in ${mushafPages}, " +
+                    "found ${webp.size()}. Put the set there, or set MUSHAF_PAGES to the folder that holds it.")
+        }
+        long bytes = webp.sum { it.length() } ?: 0
+        logger.lifecycle("mushaf: ${webp.size()} pages, ${bytes} bytes")
+    }
+}
+
+tasks.register('mushafAssets', Copy) {
+    dependsOn 'mushafPagesCheck'
+    from(mushafPages) { include '*.webp' }
+    into(mushafAssets.map { it.dir('images/hafs') })
+}
+
+android.sourceSets.main.assets.srcDirs += [mushafAssets.get().asFile]
+tasks.named('preBuild') { dependsOn 'mushafAssets' }

@@ -561,6 +561,16 @@
   <string name="mushaf_fail_page">"صفحة %1$s ما نزلتش: %2$s"</string>
   <string name="mushaf_fail_short">"%1$s صفحة ناقصة على الموبايل. جرّب تاني وهيكمّل من عندها."</string>
   <string name="mushaf_fail_marker">"الصفحات كلها موجودة، بس مش عارف أثبت إنها كاملة. جرّب تاني."</string>
+  <string name="mushaf_title">"صفحات المصحف"</string>
+  <string name="mushaf_what">"صفحات مصحف المدينة اللي طبعتها مجمع الملك فهد، ٦٠٤ صفحة، زي ما هي في المصحف."</string>
+  <string name="mushaf_size_once">"بتنزل على الموبايل مرة واحدة وبعدها بتقرأ من غير نت."</string>
+  <string name="mushaf_start">"نزّل الصفحات"</string>
+  <string name="mushaf_cancel">"إلغاء"</string>
+  <string name="mushaf_mb">"ميجا"</string>
+  <string name="mushaf_kb">"كيلو"</string>
+  <string name="mushaf_progress">"نزلت %1$s من %2$s صفحة · باقي %3$s"</string>
+  <string name="mushaf_cancelled">"وقفنا. اللي نزل محفوظ، وهيكمّل من عنده لما ترجع."</string>
+  <string name="mushaf_done">"الصفحات كلها جاهزة."</string>
   <string name="batt_row">"خلّي التطبيق صاحي عشان أندرويد ميبطّأش التنبيهات"</string>
   <string name="batt_hint">"أندرويد مش بيسيب التطبيق ياخد الاستثناء لوحده، فالضغطة عليك: دوس اسمح، وشيفتاتي هيفضل شغال في الخلفية. ولو الموبايل مش مدّي إذن المنبه الدقيق، تنبيه الصلاة ممكن يتأخر دقايق."</string>
   <string name="batt_allow">"اسمح"</string>
