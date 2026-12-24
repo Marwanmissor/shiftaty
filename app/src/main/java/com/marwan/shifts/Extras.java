@@ -861,7 +861,9 @@ class Extras {
     String[] pdfHospitalRow(PeriodAgg g, St s, int h, boolean money) {
         Attendance at = Attendance.of(a, g, h);
         double earnable = earnableAt(s, h);
-        String roster = a.duNumAt(at.roster, h), attended = a.duNumAt(at.attended, h);
+        // roster and attended are already counts of shift units: duNumAt divided them by the hospital's unit a
+        // second time, so a month of fifteen shifts printed 1.3 (the third review, item 1)
+        String roster = DataLayer.unitNum(at.roster), attended = DataLayer.unitNum(at.attended);
         boolean paid = a.paidPerShift(h);
         return money
                 ? new String[]{a.hospName(h), roster, attended, a.duNumAt(earnable, h), paid ? money2(pay(earnable, h)) : "—"}
