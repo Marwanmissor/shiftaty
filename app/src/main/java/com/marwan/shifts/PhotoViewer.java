@@ -48,6 +48,9 @@ final class PhotoViewer {
         new Thread(() -> {
             final Bitmap bm = decodeSampled(f, side);
             a.runOnUiThread(() -> {
+                // the decode can land after he has left the screen: a viewer opened on a finishing activity is a
+                // window with no app behind it, and the bitmap it holds is never freed (the fourth review, item 10)
+                if (a.isFinishing() || a.isDestroyed()) { if (bm != null && !bm.isRecycled()) bm.recycle(); return; }
                 if (bm == null) { Toast.makeText(a, Loc.s(R.string.photo_save_failed), Toast.LENGTH_SHORT).show(); return; }
                 open(a, hospital, month, f, bm);
             });
@@ -78,11 +81,18 @@ final class PhotoViewer {
     }
 
     /** The viewer itself, once the photo is in memory. */
-    private static void open(final MainActivity a, final int hospital, final String month, final File f, final Bitmap bm) {
+    static void open(final MainActivity a, final int hospital, final String month, final File f, final Bitmap bm) {
         final Dialog d = Dlg.track(new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen));
         // a full-screen photo covers the tab bar, so hide it while open and restore it when the viewer closes
         if (a.tabBar != null) a.tabBar.setVisibility(View.GONE);
-        d.setOnDismissListener(x -> { if (a.tabBar != null && !a.settingsOpen) a.tabBar.setVisibility(View.VISIBLE); });
+        // the dismiss listener is set once the image view exists: it hands the bitmap back as the viewer closes, so
+        // a twelve megapixel photo is not held until the next one replaces it (the fourth review, item 10)
+        final ImageView[] holder = new ImageView[1];
+        d.setOnDismissListener(x -> {
+            if (a.tabBar != null && !a.settingsOpen) a.tabBar.setVisibility(View.VISIBLE);
+            if (holder[0] != null) holder[0].setImageDrawable(null);
+            if (bm != null && !bm.isRecycled()) bm.recycle();
+        });
         // a very dark grey rather than pure black: a roster is a white page, and pure black around it at four in
         // the morning is a flashbulb (my call, 22 Dec)
         final int surround = 0xFF141414;
@@ -92,6 +102,7 @@ final class PhotoViewer {
         ImageView iv = new ImageView(a);
         iv.setScaleType(ImageView.ScaleType.MATRIX);
         iv.setImageBitmap(bm);
+        holder[0] = iv;
         new Zoom(iv, bm);
         // the photo takes the space above the buttons, so it is centred in what he can see instead of sitting low
         // behind them with a band of surround above it
