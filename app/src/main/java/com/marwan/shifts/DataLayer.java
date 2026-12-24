@@ -1265,7 +1265,10 @@ abstract class DataLayer extends UiKit {
      */
     List<Integer> tracksOf(int h) {
         List<Integer> r = new ArrayList<>();
-        for (int x : hids()) if (x != h && parentOf(x) == h) r.add(x);
+        // looked up in the roster the hospital is drawn in, not in the one on screen (reviewer M7): the search ran
+        // over hids(), so a page for a hospital of another roster found no track under it and printed the hospital
+        // alone. A track has to share a roster with its hospital to be counted, so no other roster's shifts come in.
+        for (int x : allHids()) if (x != h && parentOf(x) == h && sharesRoster(x, h)) r.add(x);
         return r;
     }
 
