@@ -313,10 +313,12 @@ class SetupScreen extends Screen {
             final int u = DataLayer.UNITS[i];
             // the number and the word are separate runs: with the «س» stuck to the digits the whole label was shaped
             // as one Arabic run and «١٢» came out «٢١». The accent is the app's own, the same one the button carries
-            up[i] = a.pill(MainActivity.ar(u) + " " + Loc.s(R.string.target_unit_h), sk().acc, unit[0] == u);
+            // one accent on the page: the pills take the same colour as the button under them, so the selected
+            // unit is not a second accent beside it (his note on the frames, 24 December)
+            up[i] = a.pill(MainActivity.ar(u) + " " + Loc.s(R.string.target_unit_h), sk().cyan, unit[0] == u);
             up[i].setOnClickListener(v -> {
                 unit[0] = u;
-                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], sk().acc, DataLayer.UNITS[q] == u);
+                for (int q = 0; q < up.length; q++) a.setPillOn(up[q], sk().cyan, DataLayer.UNITS[q] == u);
             });
             ur.addView(up[i], a.weight());
         }
@@ -332,12 +334,22 @@ class SetupScreen extends Screen {
         tgt.setHintTextColor(sk().muted);
         body.addView(tgt, a.gap());
 
+        // a pill, the same shape as the calendar's copy control: one control shape across the app
         TextView add = a.tv(Loc.s(R.string.setup_add_hosp), UiKit.T_SMALL, sk().cyan, true);
         add.setGravity(Gravity.CENTER);
-        add.setPadding(dp(10), dp(14), dp(10), dp(6));
+        int aph = dp(18), apv = dp(9);
+        add.setPadding(aph, apv, aph, apv);
+        android.graphics.drawable.GradientDrawable apb = new android.graphics.drawable.GradientDrawable();
+        apb.setColor(android.graphics.Color.TRANSPARENT);
+        apb.setCornerRadius(dp(sk().m.radiusPill));
+        apb.setStroke(Math.max(1, dp(1)), UiKit.al(0x88, sk().cyan));
+        add.setBackground(apb);
         add.setOnClickListener(v -> addHospital());
         a.pressFx(add);
-        body.addView(add);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-2, -2);
+        alp.gravity = Gravity.CENTER_HORIZONTAL;
+        alp.topMargin = dp(10);
+        body.addView(add, alp);
 
         pendingAr = ar; pendingEn = en; pendingTgt = tgt; pendingColour = colour; pendingUnit = unit;
     }
