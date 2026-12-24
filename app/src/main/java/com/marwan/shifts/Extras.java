@@ -878,8 +878,12 @@ class Extras {
      * right is drawn on the right in Arabic and on the left in English. One rule for every heading on the report, so
      * no section can be the one that stayed right-aligned in an English page.
      */
-    /** Where the report's hospital colour bar starts: the same edge the page's own text block starts from. */
-    static float barLeft(float pageWidth) { return pageWidth / 2 - 60; }
+    /**
+     * Where the report's hospital colour bar starts: centred on the page. It used to start at the text block's edge
+     * (W/2 - 60), which put a 300-wide bar ninety points right of centre - lopsided in English, where the text block
+     * starts on the left. My call in his absence (24 December, through the main agent); one word from him puts it back.
+     */
+    static float barLeft(float pageWidth) { return pageWidth / 2 - 150; }
 
     /** One hospital's slice of that bar, so the bar ends exactly where its key ends. */
     static float barSegment(int hospitals) { return 300f / Math.max(1, hospitals); }
