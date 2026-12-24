@@ -771,4 +771,15 @@
   <string name="prev_hospitals">"Hospitals in the file: %1$s"</string>
   <string name="prev_keep_hospitals">"%1$s hospitals outside the file stay as they are"</string>
   <string name="prev_settings">"The settings in the file replace the ones here"</string>
+  <string name="roster_delete">"Delete this roster"</string>
+  <string name="roster_del_title">"Delete «%1$s»?"</string>
+  <string name="roster_del_has">"It holds %1$s."</string>
+  <string name="roster_del_shifts">"%1$s shifts are recorded on them."</string>
+  <string name="roster_del_what">"What goes: the roster and its name."</string>
+  <string name="roster_del_stay">"The hospitals, their records and their days stay on the phone: a day belongs to a hospital, not to a roster."</string>
+  <string name="roster_del_shared">"%1$s stays in %2$s as well."</string>
+  <string name="roster_del_moved">"%1$s is in no other roster, so it moves to %2$s."</string>
+  <string name="roster_del_last">"This is the last roster. One roster always stays."</string>
+  <string name="today_no_shifts">"No shifts yet"</string>
+  <string name="today_add_shifts">"Let's add shifts"</string>
 </resources>
