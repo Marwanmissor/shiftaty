@@ -199,23 +199,12 @@ class InsightsScreen extends Screen {
         int wkSel = a.sp.getInt("wkSel", wkRecs.isEmpty() ? 0 : wkRecs.get(0));
         if (!wkRecs.contains(wkSel)) wkSel = wkRecs.isEmpty() ? 0 : wkRecs.get(0);
         wc.addView(a.label(Loc.s(R.string.s201) + (wkRecs.isEmpty() ? "" : " \u00b7 " + a.hospNameShort(wkSel))));
-        if (wkRecs.size() > 1) {
-            LinearLayout pick = new LinearLayout(a);
-            pick.setPadding(0, dp(6), 0, 0);
-            for (final int h : wkRecs) {
-                TextView chip = a.pill(a.hospNameShort(h), h == wkSel ? sk().cyan : sk().muted, h == wkSel);
-                chip.setPadding(dp(8), dp(3), dp(8), dp(3));
-                chip.setOnClickListener(v -> { a.sp.edit().putInt("wkSel", h).apply(); a.render(); });
-                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
-                clp.setMarginEnd(dp(6));
-                pick.addView(chip, clp);
-            }
-            wc.addView(pick);
-        }
+        if (wkRecs.size() > 1) wc.addView(weekPicker(wkRecs, wkSel));
         double[] wv = new double[g.weeks];
         String[] wl = new String[g.weeks];
         double weekTotal = 0;
         for (int i = 0; i < g.weeks; i++) { wv[i] = g.wkPast[i][wkSel]; wl[i] =Loc.f(R.string.k65, MainActivity.ar(i + 1)); weekTotal += wv[i]; }
+
         // a cycle with no shift in it has nothing to draw: five week labels over an empty frame read as a broken
         // chart rather than as a cycle he did not work, so the bars give way to one line that says so
         if (weekTotal <= 0) {
@@ -262,5 +251,22 @@ class InsightsScreen extends Screen {
         }
         root.addView(lc);
         a.ex.addInfoCards(root);
+    }
+
+    /**
+     * The record buttons over the weekly chart: one per record, in a row that wraps (reviewer M14). They sat in one
+     * row that neither wrapped nor scrolled, so with five records the last buttons ran off the card and could not be
+     * tapped at all.
+     */
+    View weekPicker(List<Integer> recs, int sel) {
+        FlowRow pick = new FlowRow(a, dp(6));
+        pick.setPadding(0, dp(6), 0, 0);
+        for (final int h : recs) {
+            TextView chip = a.pill(a.hospNameShort(h), h == sel ? sk().cyan : sk().muted, h == sel);
+            chip.setPadding(dp(8), dp(3), dp(8), dp(3));
+            chip.setOnClickListener(v -> { a.sp.edit().putInt("wkSel", h).apply(); a.render(); });
+            pick.addView(chip, new LinearLayout.LayoutParams(-2, -2));
+        }
+        return pick;
     }
 }
