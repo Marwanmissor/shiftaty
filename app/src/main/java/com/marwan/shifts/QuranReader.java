@@ -382,6 +382,15 @@ final class QuranReader {
         showPage(pageIndex);
     }
 
+    /**
+     * Cuts the open surah again for the height the body has now, for a test that lays the reader out without a
+     * window: on the phone the post in showSurah does this once the body knows its height.
+     */
+    void cutForTest() {
+        if (open > 0 && !pages.isEmpty())
+            layOutPages(pages.get(Math.min(pageIndex, pages.size() - 1)).get(0).number - 1);
+    }
+
     /** One page, filling the body, and the line that says which page of how many. */
     private void showPage(int i) {
         if (pages.isEmpty()) return;
@@ -400,6 +409,8 @@ final class QuranReader {
 
     /** The window the page is drawn in and the body inside it, for the test that checks a long ayah can be read. */
     View pageWindowForTest() { return pageScroll; }
+    /** The row that turns the page, for the test that checks it sits at the bottom of the phone. */
+    View turnBarForTest() { return turnBar; }
     View pageBodyForTest() { return pageBody; }
 
     /** What the pages came out as, and which one is on screen, for the test that checks the turning. */

@@ -1227,7 +1227,11 @@ abstract class UiKit extends Activity {
      * second scroll to fight (the fifth review, item 8).
      */
     AlertDialog fullScreen(View content) {
-        final SheetDialog dlg = new SheetDialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        // a non-floating window, not a dialog card: a floating window measures its card around the content, so the
+        // MATCH_PARENT below resolved to the content's own height and the reader came out as a card ending 43% of
+        // the way down the glass with empty window under it (his screenshot, 201677). This theme's window takes the
+        // display, which is the whole point of this method
+        final SheetDialog dlg = new SheetDialog(this, android.R.style.Theme_DeviceDefault_NoActionBar);
         dlg.setView(content, 0, 0, 0, 0);
         content.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -1275,7 +1279,11 @@ abstract class UiKit extends Activity {
      * confirm follows the light and dark themes like everything else the app draws.
      */
     AlertDialog centred(View content) {
-        final SheetDialog dlg = new SheetDialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        // a non-floating window, not a dialog card: a floating window measures its card around the content, so the
+        // MATCH_PARENT below resolved to the content's own height and the reader came out as a card ending 43% of
+        // the way down the glass with empty window under it (his screenshot, 201677). This theme's window takes the
+        // display, which is the whole point of this method
+        final SheetDialog dlg = new SheetDialog(this, android.R.style.Theme_DeviceDefault_NoActionBar);
         dlg.setView(content);
         dlg.content = content;
         dlg.create();
@@ -1294,7 +1302,11 @@ abstract class UiKit extends Activity {
         ScrollView dsv = new ScrollView(this);
         dsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
         dsv.addView(content, new ViewGroup.LayoutParams(-1, -2));
-        final SheetDialog dlg = new SheetDialog(this, android.R.style.Theme_DeviceDefault_Dialog_NoActionBar);
+        // a non-floating window, not a dialog card: a floating window measures its card around the content, so the
+        // MATCH_PARENT below resolved to the content's own height and the reader came out as a card ending 43% of
+        // the way down the glass with empty window under it (his screenshot, 201677). This theme's window takes the
+        // display, which is the whole point of this method
+        final SheetDialog dlg = new SheetDialog(this, android.R.style.Theme_DeviceDefault_NoActionBar);
         dlg.setView(dsv);
         dlg.content = dsv;
         dlg.create();
