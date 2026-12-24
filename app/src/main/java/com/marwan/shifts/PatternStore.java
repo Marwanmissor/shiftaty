@@ -48,7 +48,9 @@ final class PatternStore {
                 kinds[i] = ShiftStore.normKind(Integer.parseInt(kh[0].trim()));
                 hosps[i] = Integer.parseInt(kh[1].trim());
             } catch (NumberFormatException e) { return null; }
-            if (!valid(kinds[i]) || hosps[i] < 0 || hosps[i] > 9) return null;
+            // a record id is one character in the roster's own encoding, so it runs to 35 (reviewer M6): the check
+            // stopped at 9, and a pattern naming a tenth record was thrown away as if the text were damaged
+            if (!valid(kinds[i]) || hosps[i] < 0 || hosps[i] >= ShiftStore.MAX_IDS) return null;
         }
         return new int[][]{kinds, hosps};
     }
