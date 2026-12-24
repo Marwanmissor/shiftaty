@@ -63,6 +63,64 @@ public class ShiftWidget extends AppWidgetProvider {
     /** Rebuilds every widget on the home screen. Safe from any thread: the build itself is queued. */
     static void refresh(Context ctx) { post(ctx.getApplicationContext(), null); }
 
+    /** The action that redraws the widget at the moment its next-prayer line goes stale. */
+    static String tickAction(Context ctx) { return ctx.getPackageName() + ".WIDGET_TICK"; }
+
+    /**
+     * The moment the widget's next-prayer line stops being true: the next prayer still ahead in Cairo, or midnight when
+     * the day's prayers are all gone and the line switches to tomorrow's first one. Zero when the times are not
+     * cached, because then there is no line to go stale.
+     */
+    static long nextTickAt(SharedPreferences sp) {
+        Calendar now = Calendar.getInstance(Reminder.CAIRO);
+        String[] t = PrayerCache.day(sp, MainActivity.key(now));
+        int min = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        if (t != null) {
+            for (int i = 0; i < t.length && i < 5; i++) {
+                if (t[i] == null || t[i].length() < 4) continue;
+                int p = minutes(t[i]);
+                if (p <= min) continue;
+                Calendar at = (Calendar) now.clone();
+                at.set(Calendar.HOUR_OF_DAY, p / 60);
+                at.set(Calendar.MINUTE, p % 60);
+                at.set(Calendar.SECOND, 5);
+                at.set(Calendar.MILLISECOND, 0);
+                return at.getTimeInMillis();
+            }
+        }
+        Calendar mid = (Calendar) now.clone();
+        mid.add(Calendar.DAY_OF_MONTH, 1);
+        mid.set(Calendar.HOUR_OF_DAY, 0);
+        mid.set(Calendar.MINUTE, 1);
+        mid.set(Calendar.SECOND, 0);
+        mid.set(Calendar.MILLISECOND, 0);
+        return mid.getTimeInMillis();
+    }
+
+    /** Books that redraw. Inexact: the line only has to stop naming a prayer that has gone, not to the second. */
+    static void scheduleTick(Context ctx) {
+        try {
+            SharedPreferences sp = ctx.getSharedPreferences("shifts", Context.MODE_PRIVATE);
+            long at = nextTickAt(sp);
+            if (at <= 0) return;
+            android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            if (am == null) return;
+            android.content.Intent i = new android.content.Intent(ctx, ShiftWidget.class).setAction(tickAction(ctx));
+            int flags = android.os.Build.VERSION.SDK_INT >= 23
+                    ? android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE
+                    : android.app.PendingIntent.FLAG_UPDATE_CURRENT;
+            android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(ctx, 4711, i, flags);
+            am.set(android.app.AlarmManager.RTC, at, pi);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    public void onReceive(Context ctx, android.content.Intent intent) {
+        super.onReceive(ctx, intent);
+        if (intent != null && tickAction(ctx).equals(intent.getAction())) refresh(ctx);
+    }
+
     private static void post(final Context app, final int[] only) {
         if (only == null && !QUEUED.compareAndSet(false, true)) return;
         WORKER.execute(() -> {
@@ -75,6 +133,10 @@ public class ShiftWidget extends AppWidgetProvider {
                 if (ids == null || ids.length == 0) return;
                 Data d = load(app);   // one roster read for every widget on the screen
                 for (int id : ids) m.updateAppWidget(id, render(app, d, layoutFor(m, id)));
+                // the next-prayer line is a clock reading, and nothing redraws the widget when a prayer passes: the
+                // system's own update can be half an hour away or deferred, so the widget asked for the moment the
+                // line goes stale instead of naming a prayer that has already gone (the review's claim, 24 December)
+                scheduleTick(app);
             } catch (Throwable ignored) {
             }
         });
