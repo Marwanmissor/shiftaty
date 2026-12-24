@@ -778,6 +778,19 @@ public class MainActivity extends DialogLayer {
         return n;
     }
 
+    /**
+     * Whether another hospital in this one's roster already has this name: the rule both the first run and the hospital
+     * editor ask, in one place so the two cannot disagree (the fifth review, item 4).
+     */
+    boolean nameTakenInRoster(int hid, String name) {
+        if (name == null || name.trim().length() == 0) return false;
+        for (int o : allHids()) {
+            if (o == hid || isTrack(o) || !sharesRoster(o, hid)) continue;
+            if (sp.getString("h" + o, "").trim().equals(name.trim())) return true;
+        }
+        return false;
+    }
+
     String langLabel() {
         String m = sp.getString("lang", "device");
         return Loc.s(m.equals("ar") ? R.string.lang_ar : m.equals("en") ? R.string.lang_en : R.string.lang_dev);
