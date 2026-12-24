@@ -77,18 +77,17 @@ public class FamilyKeepsVariantTest {
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
         a.settings = new SettingsScreen(a);
         a.settings.lookPage(root);
-        android.widget.LinearLayout card = (android.widget.LinearLayout) root.getChildAt(0);
-        // the grid of cards and the side: sixteen rows became six cards and one control (phase 3), and the page's
-        // name lives in the top bar rather than a second time inside the card
-        assertEquals("the grid and the side", 2, card.getChildCount());
-        android.widget.LinearLayout grid = (android.widget.LinearLayout) card.getChildAt(0);
+        // the grid of cards and the side: sixteen rows became six cards and one control (phase 3). The cards sit on
+        // the page's own ground, so a white look is a card and not a hole, and the page's name lives in the top bar
+        android.widget.LinearLayout grid = (android.widget.LinearLayout) root.getChildAt(0);
+        android.widget.LinearLayout card = (android.widget.LinearLayout) root.getChildAt(1);
         assertEquals("two to a row", 3, grid.getChildCount());
         int cards = 0;
         for (int i = 0; i < grid.getChildCount(); i++)
             cards += ((android.widget.LinearLayout) grid.getChildAt(i)).getChildCount();
         assertEquals("one card per family and no more", UiKit.FAMILIES.length, cards);
         assertEquals("six families", 6, UiKit.FAMILIES.length);
-        assertEquals("and the side is one control, not a row per side", 3, ((android.widget.LinearLayout) card.getChildAt(1)).getChildCount());
+        assertEquals("and the side is one control, not a row per side", 3, ((android.widget.LinearLayout) card.getChildAt(0)).getChildCount());
     }
 
     /**
