@@ -115,13 +115,16 @@ abstract class UiKit extends Activity {
         @Override protected void onDraw(android.graphics.Canvas cv) {
             int w = getWidth(), h = getHeight();
             if (w == 0 || AMOLED) return;   // black stays black: nothing drawn, nothing animating
-            float rad = w * 0.9f;
+            // Liquid Glass draws its blobs a little smaller, so the wash has a direction to it instead of covering the
+            // whole ground evenly: an even wash behind a transparent card is a flat dark with a slightly different
+            // dark in front of it, and the glass has nothing to be glass over
+            float rad = w * (glass(CUR) ? 0.72f : 0.9f);
             if (lastW != w) {
                 lastW = w;
                 // Liquid Glass carries more of the wash than the other themes, because its cards are glass: at a
                 // fourteenth of white over a deep ground there was nothing behind them to see, and "transparent"
                 // read as "dark panel". Everywhere else the wash stays as faint as it was.
-                int[] al = glass(CUR) ? new int[]{0x3A, 0x2E, 0x26} : new int[]{0x14, 0x11, 0x0E};
+                int[] al = glass(CUR) ? new int[]{0x4E, 0x3A, 0x2C} : new int[]{0x14, 0x11, 0x0E};
                 for (int i = 0; i < 3; i++) {
                     int c = cols[i] & 0xFFFFFF;
                     ps[i].setShader(new android.graphics.RadialGradient(0, 0, rad, (al[i] << 24) | c, c, android.graphics.Shader.TileMode.CLAMP));

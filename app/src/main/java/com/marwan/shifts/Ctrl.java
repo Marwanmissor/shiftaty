@@ -56,6 +56,12 @@ final class Ctrl {
      * height the app draws one, and stays under the card's own step so the two do not read as the same thing.
      */
     static int radius() { return LANG == COMPACT ? 8 : 16; }
+    /**
+     * A chip's corner, one step under a control's. A chip is 28 to 36dp tall, and at 16 its corner is more than half
+     * its height, which reads as the capsule he asked to be rid of; 12 keeps a chip a rounded rectangle at every
+     * height the app draws one (24 December).
+     */
+    static int chipRadius() { return LANG == COMPACT ? 8 : 12; }
     static int pillHeight() { return LANG == COMPACT ? 40 : LANG == SQUIRCLE ? 44 : 48; }
     static int pillPadH() { return LANG == COMPACT ? 9 : 11; }
     static int pillPadV() { return LANG == COMPACT ? 5 : 6; }
@@ -125,22 +131,22 @@ final class Ctrl {
             case SOLID:
                 // a fill belongs to an action in this language: a selected chip is filled, but at a lower value than
                 // the one committing action on the screen, so a sheet never carries three buttons of the same weight
-                return selected ? box(UiKit.blend(fill, UiKit.skin().card, 0.30f), radius())
-                        : box(0, radius(), 1, UiKit.skin().line);
+                return selected ? box(UiKit.blend(fill, UiKit.skin().card, 0.30f), chipRadius())
+                        : box(0, chipRadius(), 1, UiKit.skin().line);
             case TONAL:
                 // an unselected chip keeps a wash of neutral, so a row of six still reads as six controls and not as
                 // six words: the accent is what marks the chosen one
-                return selected ? box(UiKit.al(0x26, fill), radius())
-                        : box(UiKit.al(UiKit.LIGHT ? 0x0C : 0x22, UiKit.LIGHT ? 0x000000 : 0xFFFFFF), radius());
+                return selected ? box(UiKit.al(0x26, fill), chipRadius())
+                        : box(UiKit.al(UiKit.LIGHT ? 0x0C : 0x22, UiKit.LIGHT ? 0x000000 : 0xFFFFFF), chipRadius());
             case OUTLINE:
                 // the theme's hairline is too pale to say «this is a control» on the light themes: an unselected chip
                 // takes the muted ink at half strength, which is still a line and not a fill
-                return selected ? box(0, radius(), 1.5f, fill) : box(0, radius(), 1, UiKit.al(0x66, UiKit.skin().muted));
+                return selected ? box(0, chipRadius(), 1.5f, fill) : box(0, chipRadius(), 1, UiKit.al(0x66, UiKit.skin().muted));
             case SQUIRCLE:
                 // Proposal 2: no capsule anywhere. The chosen chip is the accent fill, the rest are a surface fill
                 // behind a hairline, and both take the same 14dp corner as the committing action and the cards
-                return selected ? box(fill, radius())
-                        : box(UiKit.LIGHT ? UiKit.PANEL_LIGHT : UiKit.PANEL_DARK, radius(), 1, UiKit.skin().line);
+                return selected ? box(fill, chipRadius())
+                        : box(UiKit.LIGHT ? UiKit.PANEL_LIGHT : UiKit.PANEL_DARK, chipRadius(), 1, UiKit.skin().line);
             case COMPACT: {
                 // no pill, and the chosen one is marked by the bar under its label rather than by a fill; the cell
                 // itself stays a cell, faintly, so a row of six still reads as six controls
