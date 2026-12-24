@@ -1113,18 +1113,24 @@ class SettingsScreen {
         box.addView(tracksBox);
         final EditText[] tn = new EditText[2];
         final String[] typed = new String[2];
+        // the track's own target, on the hospital's page (reviewer M3): it was reachable only by tapping the track's
+        // line on Today or Statistics, so a hospital that read short beside a track he never opened was a puzzle
+        final EditText[] tt = new EditText[1];
+        final String[] typedTarget2 = new String[1];
         final Runnable[] refresh = new Runnable[1];
         final BoolCb[] onTwo = new BoolCb[1];
         final boolean[] wantTwo = {a.trackOf(hid) >= 0};
         refresh[0] = () -> {
             int t = a.trackOf(hid);
             for (int i = 0; i < 2; i++) if (tn[i] != null) typed[i] = tn[i].getText().toString();
+            if (tt[0] != null) typedTarget2[0] = tt[0].getText().toString();
             if (t < 0 && !wantTwo[0]) typed[1] = null;
             swSlot.removeAllViews();
             swSlot.addView(toggle(t >= 0 || wantTwo[0], onTwo[0]));
             tracksBox.removeAllViews();
             tn[0] = null;
             tn[1] = null;
+            tt[0] = null;
             if (t >= 0 || wantTwo[0]) {
                 tn[0] = a.field(typed[0] != null ? typed[0] : a.sp.getString("tn" + hid, ""), false);
                 tn[0].setHint(Loc.s(R.string.track_name_1));
@@ -1132,6 +1138,18 @@ class SettingsScreen {
                 tn[1].setHint(Loc.s(R.string.track_name_2));
                 tracksBox.addView(tn[0], a.gap());
                 tracksBox.addView(tn[1], a.gap());
+                // the track's target, in the same field and the same units as the hospital's above it: a second
+                // record with a target he can only reach from another screen reads as a figure with no cause
+                if (t >= 0) {
+                    tracksBox.addView(a.tv(Loc.s(R.string.track_target), UiKit.T_MICRO, sk().muted, true));
+                    TargetCount t2 = a.target(t);
+                    tt[0] = a.fieldFrac(typedTarget2[0] != null ? typedTarget2[0]
+                            : t2.isSet() ? DataLayer.numLoc(t2.value()) : "");
+                    tt[0].setHint(Loc.s(R.string.setup_target_hint));
+                    tt[0].setHintTextColor(sk().muted);
+                    tt[0].setTextColor(sk().txt);
+                    tracksBox.addView(tt[0], a.gap());
+                }
             }
         };
         onTwo[0] = on -> {
@@ -1229,6 +1247,12 @@ class SettingsScreen {
             // the two choices the editor was holding, written here and only here
             writeColourAndUnit(hid);
             a.setTarget(hid, typedTarget);
+            // the track's target is written with the hospital's, on the same Save
+            if (track >= 0 && tt[0] != null) {
+                TargetCount typed2 = TargetCount.parse(tt[0].getText().toString());
+                if (typed2 == null) { a.refuse(tt[0], Loc.s(R.string.target_bad)); return; }
+                a.setTarget(track, typed2);
+            }
             a.hidsC = null;
             dlg.dismiss();
             a.render();
