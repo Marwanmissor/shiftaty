@@ -601,6 +601,8 @@
   <string name="roster_pick">"Rosters"</string>
   <string name="roster_now">"Now showing %1$s"</string>
   <string name="roster_new">"New roster"</string>
+  <string name="roster_new_sub2">"Add the hospitals you work in on the new roster, each with its own target and colour. The shifts come next, on the calendar."</string>
+  <string name="roster_start_shifts">"Let's add the shifts"</string>
   <string name="roster_rename">"Rename this roster"</string>
   <string name="roster_switch_cd">"%1$s, tap to switch roster"</string>
     <string name="chooser_title">A roster has more than four hospitals</string>
