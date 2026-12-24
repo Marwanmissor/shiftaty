@@ -813,6 +813,27 @@ abstract class UiKit extends Activity {
         CUR = t;
         for (int i = 0; i < ST_COL.length; i++) ST_COL[i] = s.stCol[i];
     }
+    /**
+     * A look's whole palette without a Context: the one it would draw if it were on screen now. Liquid Glass answers
+     * with its own two grounds instead of the wallpaper's, because its ground is decided and not measured, and the
+     * picker's cards must show the look they stand for rather than a guess at the wallpaper.
+     */
+    static int[] paletteOf(int t) {
+        Theme th = themeAt(t);
+        if (glass(t)) return th.light ? GLASS_DAY : GLASS_NIGHT;
+        if (th.dynamic) return th.light ? MONET_FALLBACK[1] : MONET_FALLBACK[0];
+        return th.pal;
+    }
+
+    /**
+     * The five colours a family's card in the picker draws with: its ground, the card it puts on that ground, its
+     * accent, and the two inks. Read from the look itself, so a card cannot say one thing while the app draws another.
+     */
+    static int[] swatch(int t) {
+        int[] x = paletteOf(t);
+        return new int[]{x[0], x[1], x[2], x[5], x[6]};
+    }
+
     /** Palette colours for the theme chooser swatches. */
     static int[] previewOf(int t) {
         Theme th = themeAt(t);

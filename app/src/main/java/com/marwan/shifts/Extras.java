@@ -745,49 +745,6 @@ class Extras {
         } catch (Exception e) { err(e); }
     }
 
-    // ---------- themes ----------
-    void themeDialog() {
-        LinearLayout box = a.dialogBox();
-        box.addView(a.tv(Loc.s(R.string.s161), 18, sk().cyan, true));
-        box.addView(a.tv(Loc.s(R.string.s162), 12, sk().muted, false));
-        box.addView(a.tv(Loc.s(R.string.s163), 11, sk().muted, false));
-        final int cur = UiKit.pickRowOf(MainActivity.norm(Selection.of(a).id(a)));
-        final AlertDialog[] d = new AlertDialog[1];
-        android.widget.ScrollView sc = new android.widget.ScrollView(a);
-        LinearLayout rows = new LinearLayout(a);
-        rows.setOrientation(LinearLayout.VERTICAL);
-        sc.addView(rows);
-        for (int i = 0; i < UiKit.PICK.length; i++) {
-            final int fi = UiKit.PICK[i];
-            // only the looks the theme model can apply: the ten leftovers from the twenty-theme plan have no family,
-            // so tapping one discarded the look and quietly set his family to follow the system
-            if (Selection.familyOf(fi) < 0) continue;
-            int[] t = UiKit.previewOf(fi);
-            LinearLayout row = new LinearLayout(a); row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackground(a.box(t[0], i == cur ? t[1] : MainActivity.al(0x55, t[1]), 14)); row.setPadding(a.dp(12), a.dp(10), a.dp(12), a.dp(10));
-            row.addView(a.tv((i == cur ? "✓ " : "") + MainActivity.THEME_NAME[fi], 16, t[1], true), new LinearLayout.LayoutParams(0, -2, 1));
-            for (int q = 1; q <= 3; q++) {
-                View dot = new View(a); android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-                g.setShape(android.graphics.drawable.GradientDrawable.OVAL); g.setColor(t[q]); dot.setBackground(g);
-                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(a.dp(22), a.dp(22)); dl.setMargins(a.dp(3), 0, a.dp(3), 0);
-                row.addView(dot, dl);
-            }
-            row.setOnClickListener(v -> {
-                Selection.fromTheme(fi, Selection.of(a)).save(a.sp);
-                MainActivity.applyTheme(a, Selection.of(a).id(a));
-                d[0].dismiss();
-                a.recreate();
-            });
-            a.pressFx(row);
-            rows.addView(row, top(8));
-        }
-        // twenty rows do not fit a phone, so the list scrolls inside the dialog
-        box.addView(sc, new LinearLayout.LayoutParams(-1,
-                (int) (a.getResources().getDisplayMetrics().heightPixels * 0.6f)));
-        box.addView(closeBtn(d), top(14));
-        d[0] = show(box);
-    }
-
     // ---------- report PDF ----------
     /**
      * Off-device the framework has no PDF writer, so a render test sets this and each page is drawn onto a bitmap

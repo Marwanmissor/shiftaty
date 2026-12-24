@@ -559,10 +559,11 @@ class SettingsScreen {
 
     void board(LinearLayout root) {
         topBar(root, null);
-        // the sheet's list: one card, five rows, a hairline between them, the control at the far end
-        LinearLayout c = card();
-        c.setPadding(dp(14), dp(3), dp(14), dp(3));
+        // three groups, one card each: what the app looks like, what it tells him about, and the app itself. The
+        // rows inside a group keep the hairline between them, and a group is a card of its own so the eye can stop
+        // between one kind of setting and the next (phase 3)
         final List<Integer> ids = a.hids();
+        LinearLayout c = group(Loc.s(R.string.grp_look));
 
         String mode = UiKit.THEME_NAME[Selection.of(a).id(a)];
         c.addView(sheetRow(Loc.s(R.string.st_row_look), a.langLabel() + " \u00b7 " + mode,
@@ -573,7 +574,9 @@ class SettingsScreen {
                 }),
                 () -> openPage(PAGE_LOOK)));
 
-        c.addView(rowLine());
+        root.addView(c, fullLp());
+
+        c = group(Loc.s(R.string.grp_alerts));
 
         StringBuilder hs = new StringBuilder();
         // every hospital, and the target in the unit that hospital is counted in: the row used to stop at the
@@ -645,7 +648,9 @@ class SettingsScreen {
                 }),
                 () -> openPage(PAGE_ALERTS)));
 
-        c.addView(rowLine());
+        root.addView(c, fullLp());
+
+        c = group(Loc.s(R.string.grp_app));
 
         c.addView(sheetRow(Loc.s(R.string.st_row_backup), Loc.s(R.string.st_backup_sub), chevron(),
                 () -> openPage(PAGE_BACKUP)));
@@ -670,6 +675,19 @@ class SettingsScreen {
 
         root.addView(c, fullLp());
         root.addView(updateCard(), fullLp());
+    }
+
+    /**
+     * One card of the board: a small muted title and the rows under it, with the sheet's padding. The board is three
+     * of these, so a setting is found by the kind of thing it is before it is found by its words.
+     */
+    LinearLayout group(String title) {
+        LinearLayout c = card();
+        c.setPadding(dp(14), dp(12), dp(14), dp(3));
+        TextView t = txt(title, UiKit.T_MICRO, sk().muted, true);
+        t.setPadding(dp(2), 0, dp(2), dp(2));
+        c.addView(t);
+        return c;
     }
 
     /** One row of the sheet's list: title and its current value on the reading edge, the control at the far end. */
@@ -1775,19 +1793,20 @@ class SettingsScreen {
         return row;
     }
 
+    /**
+     * Look: the six families as cards, each drawn in its own colours, and the side under them. A card is a look and
+     * not a row of words, so he can see the glass or the ink before he picks it, and the side is one control instead
+     * of a row per side - sixteen rows became six cards and three choices (his order for phase 3).
+     */
     void lookPage(LinearLayout root) {
-        LinearLayout c = card();
-        // the page is called Look, so this row says what the switch does instead of repeating the title
-        final boolean[] dark = {!UiKit.LIGHT};
-        c.addView(a.switchRow(Loc.s(R.string.look_daynight), dark, () -> a.switchTheme(!UiKit.LIGHT)));
-        // the eight designs, a day and a night each, and the phone's own answer beside them: the picker draws what
-        // the family table holds, so cutting a look later is deleting a row
-        // a row per side, as the picker has always been: the sixteen designs and the phone's own answer. What a tap
-        // does is what changed - it takes the family from the row and leaves the side where he had it, so the list
-        // still reads the way it did and the switch above stays the only thing that turns night into day
         final Selection cur = Selection.of(a);
-        c.addView(lookRow(UiKit.FOLLOW_SYSTEM, cur));
-        for (int t : UiKit.CHOICES) c.addView(lookRow(t, cur));
+        // no heading inside the card: the top bar already says Look, and a second one on the card says it twice
+        LinearLayout c = card();
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
+        c.addView(lookGrid(cur), glp);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+        slp.topMargin = dp(12);
+        c.addView(modeSegment(cur), slp);
         root.addView(c, fullLp());
 
         LinearLayout more = card();
@@ -1804,6 +1823,137 @@ class SettingsScreen {
         lp.topMargin = dp(8);
         lang.addView(languageSegment(), lp);
         root.addView(lang, fullLp());
+    }
+
+    /** The six families, two to a row, each card drawn by the look it stands for. */
+    View lookGrid(Selection cur) {
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < UiKit.FAMILIES.length; i += 2) {
+            LinearLayout row = new LinearLayout(a);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int j = i; j < Math.min(i + 2, UiKit.FAMILIES.length); j++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+                if (j > i) lp.setMarginStart(dp(8));
+                row.addView(familyCard(j, cur), lp);
+            }
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+            if (i > 0) rlp.topMargin = dp(8);
+            col.addView(row, rlp);
+        }
+        return col;
+    }
+
+    /**
+     * One family's card: its ground, the card it puts on that ground, its accent and its two inks, all read from the
+     * look itself, and its name in its own ink. The side it draws is the one the app is drawing now when he follows
+     * the phone, and the side he pinned when he pinned one, so the cards show what he is looking at.
+     */
+    View familyCard(final int fam, Selection cur) {
+        UiKit.Family f = UiKit.FAMILIES[fam];
+        boolean day = cur.mode == Selection.DAY || (cur.mode == Selection.FOLLOW && UiKit.LIGHT);
+        int id = day ? f.day : f.night;
+        int[] p = UiKit.swatch(id);
+        final boolean on = fam == cur.family;
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(p[0]);
+        bg.setCornerRadius(dp(UiKit.soft(20)));
+        c.setBackground(bg);
+        a.edge(bg, on ? 2 : 1, on ? p[2] : UiKit.al(0x2E, p[3]));
+        c.setPadding(dp(8), dp(8), dp(8), dp(8));
+        // the family's own card on its own ground: an accent pill and two lines of its inks
+        LinearLayout mini = new LinearLayout(a);
+        mini.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable mb = new GradientDrawable();
+        mb.setColor(p[1]);
+        mb.setCornerRadius(dp(UiKit.corner(14)));
+        mini.setBackground(mb);
+        mini.setPadding(dp(7), dp(7), dp(7), dp(7));
+        View pill = new View(a);
+        GradientDrawable pb = new GradientDrawable();
+        pb.setColor(p[2]);
+        pb.setCornerRadius(dp(3));
+        pill.setBackground(pb);
+        mini.addView(pill, new LinearLayout.LayoutParams(dp(26), dp(6)));
+        mini.addView(bar(p[3], 0xFF), barLp(6));
+        mini.addView(bar(p[4], 0x99), barLp(4));
+        c.addView(mini, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout nm = new LinearLayout(a);
+        nm.setGravity(Gravity.CENTER_VERTICAL);
+        TextView t = txt(UiKit.THEME_NAME[f.day], UiKit.T_MICRO, p[3], on);
+        t.setMaxLines(1);
+        if (android.os.Build.VERSION.SDK_INT >= 26)
+            t.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+        nm.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        if (on) nm.addView(new Glyphs.Icon(a, Glyphs.CHECK, p[2]), new LinearLayout.LayoutParams(dp(13), dp(13)));
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-1, -2);
+        nlp.topMargin = dp(7);
+        c.addView(nm, nlp);
+        c.setOnClickListener(v -> {
+            new Selection(fam, Selection.of(a).mode).save(a.sp);
+            a.animNext = false;
+            a.applySelection();
+            a.render();
+        });
+        a.pressFx(c);
+        return c;
+    }
+
+    /** One line of a card's own ink, at the weight a line of text has on that look. */
+    View bar(int colour, int alpha) {
+        View v = new View(a);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(UiKit.al(alpha, colour));
+        g.setCornerRadius(dp(2));
+        v.setBackground(g);
+        return v;
+    }
+
+    LinearLayout.LayoutParams barLp(int h) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(h));
+        p.topMargin = dp(4);
+        return p;
+    }
+
+    /**
+     * The side: the family's day, its night, or the phone's own answer. It is one control rather than a row per side,
+     * and it keeps the family: pinning a side pins that family's side, never another look's.
+     */
+    View modeSegment(final Selection cur) {
+        LinearLayout seg = new LinearLayout(a);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(sk().s2);
+        bg.setCornerRadius(dp(10));
+        a.edge(bg, 1, sk().line);
+        seg.setBackground(bg);
+        seg.setPadding(dp(3), dp(3), dp(3), dp(3));
+        final int[] modes = {Selection.DAY, Selection.NIGHT, Selection.FOLLOW};
+        final int[] names = {R.string.mode_day, R.string.mode_night, R.string.mode_follow};
+        for (int i = 0; i < modes.length; i++) {
+            final int mode = modes[i];
+            boolean on = cur.mode == mode;
+            TextView t = txt(Loc.s(names[i]), UiKit.T_MICRO, on ? sk().txt : sk().muted, on);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, dp(7), 0, dp(7));
+            t.setMaxLines(1);
+            if (on) {
+                GradientDrawable g = new GradientDrawable();
+                g.setColor(sk().card);
+                g.setCornerRadius(dp(8));
+                a.edge(g, 1, sk().line);
+                t.setBackground(g);
+            }
+            t.setOnClickListener(v -> {
+                new Selection(Selection.of(a).family, mode).save(a.sp);
+                a.animNext = false;
+                a.applySelection();
+                a.render();
+            });
+            seg.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return seg;
     }
 
     void backupPage(LinearLayout root) {

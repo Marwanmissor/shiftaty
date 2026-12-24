@@ -552,6 +552,12 @@
   <string name="tools_last_backup">"آخر نسخة احتياطية"</string>
   <string name="tools_backup_now">"احفظ نسخة الآن"</string>
   <string name="look_daynight">النهار والليل</string>
+  <string name="mode_day">"نهار"</string>
+  <string name="mode_night">"ليل"</string>
+  <string name="mode_follow">"حسب النظام"</string>
+  <string name="grp_look">"الشكل واللغة"</string>
+  <string name="grp_alerts">"الروستر والتنبيهات"</string>
+  <string name="grp_app">"التطبيق"</string>
   <string name="batt_row">"خلّي التطبيق صاحي عشان أندرويد ميبطّأش التنبيهات"</string>
   <string name="batt_hint">"أندرويد مش بيسيب التطبيق ياخد الاستثناء لوحده، فالضغطة عليك: دوس اسمح، وشيفتاتي هيفضل شغال في الخلفية. ولو الموبايل مش مدّي إذن المنبه الدقيق، تنبيه الصلاة ممكن يتأخر دقايق."</string>
   <string name="batt_allow">"اسمح"</string>
