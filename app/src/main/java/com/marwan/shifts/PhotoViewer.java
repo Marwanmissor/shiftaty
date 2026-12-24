@@ -22,6 +22,22 @@ import java.io.File;
 final class PhotoViewer {
     static final float MAX_ZOOM = 5f;
 
+    /**
+     * How far to move one side of the picture so it sits right in a window of this size (reviewer low list).
+     *
+     * Pinned at the edges when it is bigger than the window, which is what stops a drag throwing it away; centred when
+     * it is smaller. It used to be pinned to the edge in both cases, so a pinch that made the picture narrower than the
+     * window - a tall photo zoomed in, a wide one after a pinch out - shoved it into the corner instead of leaving it
+     * in the middle.
+     */
+    static float keepInside(float lo, float hi, int window) {
+        float size = hi - lo;
+        if (size <= window) return (window - size) / 2f - lo;
+        if (lo > 0) return -lo;
+        if (hi < window) return window - hi;
+        return 0;
+    }
+
     private PhotoViewer() {}
 
     static void show(final MainActivity a, final int hospital, final String month, final File f) {
@@ -194,11 +210,7 @@ final class PhotoViewer {
             if (vw == 0 || vh == 0) return;
             float[] pts = {0, 0, bm.getWidth(), bm.getHeight()};
             m.mapPoints(pts);
-            float dx = 0, dy = 0;
-            if (pts[0] > 0) dx = -pts[0];
-            else if (pts[2] < vw) dx = vw - pts[2];
-            if (pts[1] > 0) dy = -pts[1];
-            else if (pts[3] < vh) dy = vh - pts[3];
+            float dx = keepInside(pts[0], pts[2], vw), dy = keepInside(pts[1], pts[3], vh);
             if (dx != 0 || dy != 0) m.postTranslate(dx, dy);
             v.setImageMatrix(m);
         }
