@@ -558,6 +558,9 @@
   <string name="grp_look">"Look and language"</string>
   <string name="grp_alerts">"Roster and alerts"</string>
   <string name="grp_app">"The app"</string>
+  <string name="mushaf_fail_page">"Page %1$s did not arrive: %2$s"</string>
+  <string name="mushaf_fail_short">"%1$s pages are missing on the phone. Try again and it will carry on from there."</string>
+  <string name="mushaf_fail_marker">"Every page is here, but the set could not be sealed. Try again."</string>
   <string name="batt_row">"Keep the app awake so Android does not hold the alerts back"</string>
   <string name="batt_hint">"Android does not let an app take this exemption by itself, so the tap is yours: tap Allow, and Shiftaty keeps running in the background. If the phone has not granted the exact-alarm permission, a prayer alert can still be a few minutes late."</string>
   <string name="batt_allow">"Allow"</string>

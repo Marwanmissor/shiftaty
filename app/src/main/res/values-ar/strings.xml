@@ -558,6 +558,9 @@
   <string name="grp_look">"الشكل واللغة"</string>
   <string name="grp_alerts">"الروستر والتنبيهات"</string>
   <string name="grp_app">"التطبيق"</string>
+  <string name="mushaf_fail_page">"صفحة %1$s ما نزلتش: %2$s"</string>
+  <string name="mushaf_fail_short">"%1$s صفحة ناقصة على الموبايل. جرّب تاني وهيكمّل من عندها."</string>
+  <string name="mushaf_fail_marker">"الصفحات كلها موجودة، بس مش عارف أثبت إنها كاملة. جرّب تاني."</string>
   <string name="batt_row">"خلّي التطبيق صاحي عشان أندرويد ميبطّأش التنبيهات"</string>
   <string name="batt_hint">"أندرويد مش بيسيب التطبيق ياخد الاستثناء لوحده، فالضغطة عليك: دوس اسمح، وشيفتاتي هيفضل شغال في الخلفية. ولو الموبايل مش مدّي إذن المنبه الدقيق، تنبيه الصلاة ممكن يتأخر دقايق."</string>
   <string name="batt_allow">"اسمح"</string>
