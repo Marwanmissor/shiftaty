@@ -104,6 +104,7 @@
   <string name="k42">"Days %1$s / %2$s / %3$s"</string>
   <string name="k44">"Attended"</string>
   <string name="k45">"Earnings (EGP)"</string>
+  <string name="k_earnbase">"Paid shifts"</string>
   <string name="k46">"Total"</string>
   <string name="k47">"Arrived early"</string>
   <string name="k48">"Late"</string>
