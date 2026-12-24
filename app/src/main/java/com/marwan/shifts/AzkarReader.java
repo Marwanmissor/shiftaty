@@ -41,15 +41,44 @@ final class AzkarReader {
     /** 0 while the chapter list is showing, otherwise the chapter whose adhkar are on screen. */
     private int open;
     private boolean restoring;
+    /** Where the reader's own views go: the loading line and the reader share it, so the book can arrive later. */
+    private LinearLayout host;
 
     private final BaseAdapter adapter = new BaseAdapter() {
         @Override public int getCount() { return open == 0 ? chapters.size() : shown().size(); }
         @Override public Object getItem(int p) { return open == 0 ? chapters.get(p) : shown().get(p); }
         @Override public long getItemId(int p) { return p; }
         @Override public View getView(int p, View reuse, ViewGroup parent) {
-            return open == 0 ? chapterRow(p) : dhikrRow(p);
+            return open == 0 ? chapterRow(p, reuse) : dhikrRow(p, reuse);
         }
     };
+
+    /**
+     * The book, read once and kept for the life of the process (the fifth review, item 8). Volatile, because the
+     * loading thread writes it and the main thread reads it.
+     */
+    static volatile List<Azkar.Chapter> CACHED_CHAPTERS;
+    private static final Object LOAD = new Object();
+
+    static boolean loaded() { return CACHED_CHAPTERS != null; }
+
+    /** Reads the book into the cache. Safe to call from any thread, and only reads it once. */
+    static boolean loadNow(android.content.res.AssetManager am) {
+        synchronized (LOAD) {
+            if (loaded()) return true;
+            try {
+                CACHED_CHAPTERS = Azkar.chapters(QuranReader.read(am, Azkar.ASSET));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
+    /** Forgets the book, for a test that has to see the cold path. */
+    static void clearCacheForTest() {
+        synchronized (LOAD) { CACHED_CHAPTERS = null; }
+    }
 
     AzkarReader(MainActivity a) { this.a = a; }
 
@@ -58,39 +87,56 @@ final class AzkarReader {
 
     /** The book as the reader holds it, for a test that checks what the screen can say about it. */
     List<Azkar.Chapter> chaptersForTest() {
-        try { if (chapters == null || chapters.isEmpty()) chapters = Azkar.chapters(asset()); } catch (Exception ignored) {}
+        if (chapters == null || chapters.isEmpty()) {
+            loadNow(a.getAssets());
+            chapters = CACHED_CHAPTERS == null ? new ArrayList<Azkar.Chapter>() : CACHED_CHAPTERS;
+        }
         return chapters;
     }
 
     void open() {
         LinearLayout box = build();
         if (box == null) return;
-        dlg = a.styled(box);
+        // the book is a screen of its own, not a card over the calendar: its list scrolls itself, and a sheet
+        // scroll around it gave it a second one to fight (the fifth review, item 8)
+        dlg = a.fullScreen(box);
         dlg.show();
     }
 
     /** The whole reader as one view, so the render test can draw it without a window. */
     LinearLayout build() {
-        try {
-            chapters = Azkar.chapters(asset());
-        } catch (Exception e) {
-            LinearLayout err = a.dialogBox();
-            err.addView(a.tv(Loc.s(R.string.azkar_missing), UiKit.T_SMALL, sk().txt, false));
-            a.styled(err).show();
-            return null;
-        }
-
         root = a.dialogBox();
+        root.setBackgroundColor(sk().bg);
         root.setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(10));
         root.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        host = new LinearLayout(a);
+        host.setOrientation(LinearLayout.VERTICAL);
+        root.addView(host, new LinearLayout.LayoutParams(-1, -1));
+        if (loaded()) { chapters = CACHED_CHAPTERS; buildReader(); }
+        else {
+            // the book ships in the assets and parsing it used to happen on the main thread inside the tap. It
+            // happens once, on one background thread, behind a line that says so
+            showLoading();
+            loadInBackground(new Runnable() { @Override public void run() {
+                if (host == null) return;
+                if (!loaded()) { sayMissing(); return; }
+                chapters = CACHED_CHAPTERS;
+                buildReader();
+            }});
+        }
+        return root;
+    }
 
+    /** The reader itself: the head, the list and the credit. Built into the host once the book is in hand. */
+    private void buildReader() {
+        host.removeAllViews();
         // the title gets its own row: beside the pill its line box came out short and the marks under the
         // letters were cut off, which no padding inside the title could fix
         title = a.tv("", 16, sk().txt, true);
         title.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
         // the face draws its marks below the line box: the row is given the height they need
         title.setMinHeight(a.dp(36));
-        root.addView(title);
+        host.addView(title);
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
         sub = a.tv("", 11, sk().muted, false);
@@ -99,7 +145,7 @@ final class AzkarReader {
         back.setMinimumHeight(a.dp(36));
         back.setOnClickListener(v -> showChapters());
         top.addView(back);
-        root.addView(top);
+        host.addView(top);
 
         list = new ListView(a);
         list.setDividerHeight(0);
@@ -113,7 +159,7 @@ final class AzkarReader {
             }
             @Override public void onScroll(AbsListView v, int first, int visible, int total) {}
         });
-        root.addView(list, new LinearLayout.LayoutParams(-1, a.dp(LIST_H)));
+        host.addView(list, new LinearLayout.LayoutParams(-1, a.dp(LIST_H)));
 
         LinearLayout foot = new LinearLayout(a);
         foot.setGravity(Gravity.CENTER_VERTICAL);
@@ -127,10 +173,34 @@ final class AzkarReader {
         link.setPadding(a.dp(6), 0, a.dp(2), 0);
         link.setOnClickListener(v -> openLink());
         foot.addView(link);
-        root.addView(foot);
+        host.addView(foot);
 
         restoreOrList();
-        return root;
+    }
+
+    /** One line while the book is being read, in the same place the reader will be. */
+    private void showLoading() {
+        host.removeAllViews();
+        TextView t = a.tv(Loc.s(R.string.azkar_loading), UiKit.T_SMALL, sk().muted, false);
+        t.setPadding(0, a.dp(18), 0, a.dp(18));
+        host.addView(t);
+    }
+
+    /** The book could not be read: a broken install, said plainly. */
+    private void sayMissing() {
+        host.removeAllViews();
+        host.addView(a.tv(Loc.s(R.string.azkar_missing), UiKit.T_SMALL, sk().txt, false));
+    }
+
+    /** Reads the book on one background thread and calls back on the main thread, whether it worked or not. */
+    private void loadInBackground(final Runnable done) {
+        final android.content.res.AssetManager am = a.getAssets();
+        Thread t = new Thread(new Runnable() { @Override public void run() {
+            loadNow(am);
+            a.runOnUiThread(done);
+        }}, "azkar-load");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void restoreOrList() {
@@ -180,52 +250,82 @@ final class AzkarReader {
         return Collections.emptyList();
     }
 
-    private View chapterRow(int p) {
+    /** A row's own views, kept on the row so a scroll reuses them instead of building them again (item 8). */
+    private static final class ChapterRow {
+        TextView n, name, cnt;
+    }
+
+    private View chapterRow(int p, View reuse) {
         final Azkar.Chapter c = chapters.get(p);
-        LinearLayout r = new LinearLayout(a);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(a.dp(6), a.dp(11), a.dp(6), a.dp(11));
-        TextView n = a.tv(Loc.num(c.n), 12, sk().accInk, true);
-        n.setGravity(Gravity.CENTER);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        g.setColor(sk().accSoft);
-        n.setBackground(g);
-        r.addView(n, new LinearLayout.LayoutParams(a.dp(30), a.dp(30)));
-        TextView name = a.tv(c.title, 15, sk().txt, true);
-        name.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
-        name.setPadding(a.dp(11), 0, a.dp(11), 0);
-        r.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(a.tv(count(c.items.size()), 11, sk().muted, false));
+        LinearLayout r;
+        ChapterRow h;
+        if (reuse instanceof LinearLayout && reuse.getTag() instanceof ChapterRow) {
+            r = (LinearLayout) reuse;
+            h = (ChapterRow) r.getTag();
+        } else {
+            r = new LinearLayout(a);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(a.dp(6), a.dp(11), a.dp(6), a.dp(11));
+            h = new ChapterRow();
+            h.n = a.tv("", 12, sk().accInk, true);
+            h.n.setGravity(Gravity.CENTER);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            g.setColor(sk().accSoft);
+            h.n.setBackground(g);
+            r.addView(h.n, new LinearLayout.LayoutParams(a.dp(30), a.dp(30)));
+            h.name = a.tv("", 15, sk().txt, true);
+            h.name.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
+            h.name.setPadding(a.dp(11), 0, a.dp(11), 0);
+            r.addView(h.name, new LinearLayout.LayoutParams(0, -2, 1));
+            h.cnt = a.tv("", 11, sk().muted, false);
+            r.addView(h.cnt);
+            a.pressFx(r);
+            r.setTag(h);
+        }
+        h.n.setText(Loc.num(c.n));
+        h.name.setText(c.title);
+        h.cnt.setText(count(c.items.size()));
         r.setOnClickListener(v -> showChapter(c.n, 0));
-        a.pressFx(r);
         r.setContentDescription(c.title + Loc.s(R.string.s17) + count(c.items.size()));
         return r;
     }
 
     /** One dhikr in Scheherazade New, then the takhrij the book prints under it, smaller and muted. */
-    private View dhikrRow(int p) {
-        Azkar.Entry e = shown().get(p);
-        LinearLayout r = new LinearLayout(a);
-        r.setOrientation(LinearLayout.VERTICAL);
-        r.setPadding(a.dp(6), a.dp(10), a.dp(6), a.dp(12));
+    private static final class DhikrRow {
+        TextView t, ref;
+    }
 
-        TextView t = a.tv("", 18, sk().txt, false);
-        t.setTypeface(Fonts.basmala());
-        t.setTextDirection(View.TEXT_DIRECTION_RTL);
-        t.setGravity(Gravity.START);
-        t.setLineSpacing(a.dp(6), 1f);
+    private View dhikrRow(int p, View reuse) {
+        Azkar.Entry e = shown().get(p);
+        LinearLayout r;
+        DhikrRow h;
+        if (reuse instanceof LinearLayout && reuse.getTag() instanceof DhikrRow) {
+            r = (LinearLayout) reuse;
+            h = (DhikrRow) r.getTag();
+        } else {
+            r = new LinearLayout(a);
+            r.setOrientation(LinearLayout.VERTICAL);
+            r.setPadding(a.dp(6), a.dp(10), a.dp(6), a.dp(12));
+            h = new DhikrRow();
+            h.t = a.tv("", 18, sk().txt, false);
+            h.t.setTypeface(Fonts.basmala());
+            h.t.setTextDirection(View.TEXT_DIRECTION_RTL);
+            h.t.setGravity(Gravity.START);
+            h.t.setLineSpacing(a.dp(6), 1f);
+            r.addView(h.t);
+            h.ref = a.tv("", 11, sk().muted, false);
+            h.ref.setPadding(0, a.dp(6), 0, 0);
+            h.ref.setLineSpacing(a.dp(2), 1f);
+            r.addView(h.ref);
+            r.setTag(h);
+        }
         SpannableStringBuilder sb = new SpannableStringBuilder(e.text);
         int from = sb.length();
         sb.append(' ').append('\uFD3F').append(Loc.num(e.n)).append('\uFD3E');
         sb.setSpan(new ForegroundColorSpan(sk().acc), from, sb.length(), SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
-        t.setText(sb);
-        r.addView(t);
-
-        TextView ref = a.tv(e.ref, 11, sk().muted, false);
-        ref.setPadding(0, a.dp(6), 0, 0);
-        ref.setLineSpacing(a.dp(2), 1f);
-        r.addView(ref);
+        h.t.setText(sb);
+        h.ref.setText(e.ref);
 
         // no counter (reviewer C2, his decision 24 Dec): the row is the book's text and its takhrij, and nothing
         // else. The counter is gone, not hidden: no tap count, no saved count, no finished state, no number.
@@ -246,13 +346,4 @@ final class AzkarReader {
         try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(LINK))); } catch (Exception ignored) {}
     }
 
-    private String asset() throws Exception {
-        InputStream in = a.getAssets().open(Azkar.ASSET);
-        ByteArrayOutputStream o = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
-        in.close();
-        return new String(o.toByteArray(), "UTF-8");
-    }
 }

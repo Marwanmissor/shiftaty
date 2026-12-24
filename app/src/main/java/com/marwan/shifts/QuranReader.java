@@ -63,34 +63,84 @@ final class QuranReader {
     /** How many ayah views this reader has built: the measure's own cost, read by its test (reviewer M15). */
     int ayahBuilds;
     private LinearLayout turnBar;
+    /** Where the reader's own views go: the loading line and the reader share it, so the text can arrive later. */
+    private LinearLayout host;
 
     private final BaseAdapter adapter = new BaseAdapter() {
         @Override public int getCount() { return open == 0 ? surahs.size() : shown().size(); }
         @Override public Object getItem(int p) { return open == 0 ? surahs.get(p) : shown().get(p); }
         @Override public long getItemId(int p) { return p; }
         @Override public View getView(int p, View reuse, ViewGroup parent) {
-            return open == 0 ? surahRow(p) : ayahRow(p);
+            return open == 0 ? surahRow(p, reuse) : ayahRow(p, reuse);
         }
     };
+
+    /**
+     * The text, read once and kept for the life of the process: the surah list and the split ayahs.
+     *
+     * A megabyte of assets and a split on every open is work the app never had to repeat, and it ran on the main
+     * thread inside the tap (the fifth review, item 8). Volatile, because the loading thread writes them and the
+     * main thread reads them.
+     */
+    static volatile List<Quran.Surah> CACHED_SURAHS;
+    static volatile Map<Integer, List<Quran.Ayah>> CACHED_AYAHS;
+    private static final Object LOAD = new Object();
+
+    static boolean loaded() { return CACHED_SURAHS != null && CACHED_AYAHS != null; }
+
+    /** Reads both assets and fills the caches. Safe to call from any thread, and only reads them once. */
+    static boolean loadNow(android.content.res.AssetManager am) {
+        synchronized (LOAD) {
+            if (loaded()) return true;
+            try {
+                List<Quran.Surah> s = Quran.surahs(read(am, Quran.META_ASSET));
+                Map<Integer, List<Quran.Ayah>> m = Quran.split(read(am, Quran.TEXT_ASSET));
+                CACHED_SURAHS = s;
+                CACHED_AYAHS = m;
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+    }
+
+    static String read(android.content.res.AssetManager am, String name) throws Exception {
+        InputStream in = am.open(name);
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+        in.close();
+        return new String(o.toByteArray(), "UTF-8");
+    }
+
+    /** Reads the text on one background thread and calls back on the main thread, whether it worked or not. */
+    private void loadInBackground(final Runnable done) {
+        final android.content.res.AssetManager am = a.getAssets();
+        Thread t = new Thread(new Runnable() { @Override public void run() {
+            loadNow(am);
+            a.runOnUiThread(done);
+        }}, "quran-load");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private void take() { surahs = CACHED_SURAHS; ayahs = CACHED_AYAHS; }
+
+    /** Forgets the text, for a test that has to see the cold path. */
+    static void clearCacheForTest() {
+        synchronized (LOAD) { CACHED_SURAHS = null; CACHED_AYAHS = null; }
+    }
 
     QuranReader(MainActivity a) { this.a = a; }
 
     void open() {
         LinearLayout box = build();
         if (box == null) return;
-        dlg = a.styled(box);
+        // a page of the Quran is the screen, not a card floating over the calendar: no dim behind it, no rounded
+        // card, and no sheet scroll around a list that scrolls itself (the fifth review, item 8)
+        dlg = a.fullScreen(box);
         dlg.show();
-        // a page of the Quran is the screen, not a card floating over the calendar: the window takes the display,
-        // with no dim behind it and no inset of its own
-        android.view.Window w = dlg.getWindow();
-        if (w != null) {
-            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(sk().bg));
-            w.setDimAmount(0f);
-            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            View dv = w.getDecorView();
-            if (dv != null) dv.setPadding(0, 0, 0, 0);
-        }
     }
 
     /**
@@ -99,17 +149,6 @@ final class QuranReader {
      * without a window.
      */
     LinearLayout build() {
-        try {
-            surahs = Quran.surahs(asset(Quran.META_ASSET));
-            ayahs = Quran.split(asset(Quran.TEXT_ASSET));
-        } catch (Exception e) {
-            // the text ships inside the app, so this is a broken install, not a network problem: say so plainly
-            LinearLayout err = a.dialogBox();
-            err.addView(a.tv(Loc.s(R.string.quran_missing), UiKit.T_SMALL, sk().txt, false));
-            a.styled(err).show();
-            return null;
-        }
-
         root = a.dialogBox();
         // a page fills the screen: the sheet's rounded card behind it would draw a window frame around the Quran
         root.setBackgroundColor(sk().bg);
@@ -117,14 +156,34 @@ final class QuranReader {
         // the sheet follows the app's language, not whatever direction the dialog window happens to resolve:
         // in Arabic the surah number sits on the reading edge and the credit starts from the right
         root.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        host = new LinearLayout(a);
+        host.setOrientation(LinearLayout.VERTICAL);
+        root.addView(host, new LinearLayout.LayoutParams(-1, -1));
+        if (loaded()) { take(); buildReader(); }
+        else {
+            // the text ships in the assets, but reading and splitting it is a megabyte of work: it used to happen
+            // on the main thread inside the tap that opens the reader. It happens once, behind a line that says so
+            showLoading();
+            loadInBackground(new Runnable() { @Override public void run() {
+                if (host == null) return;
+                if (!loaded()) { sayMissing(); return; }
+                take();
+                buildReader();
+            }});
+        }
+        return root;
+    }
 
+    /** The reader itself: the head, the list and the credit. Built into the host once the text is in hand. */
+    private void buildReader() {
+        host.removeAllViews();
         // the title gets its own row: beside the pill its line box came out short and the marks under the
         // letters were cut off, which no padding inside the title could fix
         title = a.tv("", 16, sk().txt, true);
         title.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
         // the face draws its marks below the line box: the row is given the height they need
         title.setMinHeight(a.dp(36));
-        root.addView(title);
+        host.addView(title);
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
         sub = a.tv("", 11, sk().muted, false);
@@ -133,7 +192,7 @@ final class QuranReader {
         back.setMinimumHeight(a.dp(36));
         back.setOnClickListener(v -> showSurahs());
         top.addView(back);
-        root.addView(top);
+        host.addView(top);
 
         list = new ListView(a);
         list.setDividerHeight(0);
@@ -164,7 +223,7 @@ final class QuranReader {
         holder.addView(list, new android.widget.FrameLayout.LayoutParams(-1, -1));
         holder.addView(page, new android.widget.FrameLayout.LayoutParams(-1, -1));
         // the reader fills what is left of the screen: the surah list and the page share the same box
-        root.addView(holder, new LinearLayout.LayoutParams(-1, 0, 1f));
+        host.addView(holder, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         // Tanzil's terms, on every screen of the reader: the source named, and a link that opens tanzil.net
         LinearLayout foot = new LinearLayout(a);
@@ -179,7 +238,7 @@ final class QuranReader {
         link.setPadding(a.dp(6), 0, a.dp(2), 0);
         link.setOnClickListener(v -> openLink());
         foot.addView(link);
-        root.addView(foot);
+        host.addView(foot);
 
         // turning the page: the arrows sit in their own row under the credit, and only while a surah is open
         LinearLayout turn = new LinearLayout(a);
@@ -195,11 +254,24 @@ final class QuranReader {
         turn.addView(pageLabel, new LinearLayout.LayoutParams(0, -2, 1));
         turn.addView(nextPage, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
         turn.setVisibility(View.GONE);
-        root.addView(turn);
+        host.addView(turn);
         this.turnBar = turn;
 
         restoreOrList();
-        return root;
+    }
+
+    /** One line while the text is being read, in the same place the reader will be. */
+    private void showLoading() {
+        host.removeAllViews();
+        TextView t = a.tv(Loc.s(R.string.quran_loading), UiKit.T_SMALL, sk().muted, false);
+        t.setPadding(0, a.dp(18), 0, a.dp(18));
+        host.addView(t);
+    }
+
+    /** The text could not be read: this is a broken install, not a network problem, so say it plainly. */
+    private void sayMissing() {
+        host.removeAllViews();
+        host.addView(a.tv(Loc.s(R.string.quran_missing), UiKit.T_SMALL, sk().txt, false));
     }
 
     /** Where he was, or the list on a first open. */
@@ -365,55 +437,84 @@ final class QuranReader {
         return l == null ? Collections.<Quran.Ayah>emptyList() : l;
     }
 
-    private View surahRow(int p) {
+    /** A row's own views, kept on the row so a scroll reuses them instead of building them again (item 8). */
+    private static final class SurahRow {
+        TextView n, name, cnt;
+    }
+
+    private View surahRow(int p, View reuse) {
         final Quran.Surah s = surahs.get(p);
-        LinearLayout r = new LinearLayout(a);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(a.dp(6), a.dp(11), a.dp(6), a.dp(11));
-        TextView n = a.tv(Loc.num(s.index), 12, sk().accInk, true);
-        n.setGravity(Gravity.CENTER);
-        GradientDrawable g = new GradientDrawable();
-        g.setShape(GradientDrawable.OVAL);
-        g.setColor(sk().accSoft);
-        n.setBackground(g);
-        r.addView(n, new LinearLayout.LayoutParams(a.dp(30), a.dp(30)));
-        TextView name = a.tv(s.name, 15, sk().txt, true);
-        name.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
-        name.setPadding(a.dp(11), 0, a.dp(11), 0);
-        r.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(a.tv(count(s.ayas), 11, sk().muted, false));
+        LinearLayout r;
+        SurahRow h;
+        if (reuse instanceof LinearLayout && reuse.getTag() instanceof SurahRow) {
+            r = (LinearLayout) reuse;
+            h = (SurahRow) r.getTag();
+        } else {
+            r = new LinearLayout(a);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(a.dp(6), a.dp(11), a.dp(6), a.dp(11));
+            h = new SurahRow();
+            h.n = a.tv("", 12, sk().accInk, true);
+            h.n.setGravity(Gravity.CENTER);
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(sk().accSoft);
+            h.n.setBackground(g);
+            r.addView(h.n, new LinearLayout.LayoutParams(a.dp(30), a.dp(30)));
+            h.name = a.tv("", 15, sk().txt, true);
+            h.name.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
+            h.name.setPadding(a.dp(11), 0, a.dp(11), 0);
+            r.addView(h.name, new LinearLayout.LayoutParams(0, -2, 1));
+            h.cnt = a.tv("", 11, sk().muted, false);
+            r.addView(h.cnt);
+            a.pressFx(r);
+            r.setTag(h);
+        }
+        h.n.setText(Loc.num(s.index));
+        h.name.setText(s.name);
+        h.cnt.setText(count(s.ayas));
         r.setOnClickListener(v -> showSurah(s.index, 1));
-        a.pressFx(r);
         r.setContentDescription(s.name + Loc.s(R.string.s17) + count(s.ayas));
         return r;
     }
 
     /** One ayah in Scheherazade New, which carries the full tashkeel, with its number in the app's accent. */
-    private View ayahRow(int p) {
-        return ayahView(shown().get(p));
+    private View ayahRow(int p, View reuse) {
+        return ayahView(shown().get(p), reuse);
     }
 
-    private View ayahView(Quran.Ayah ay) {
-        ayahBuilds++;
-        LinearLayout r = new LinearLayout(a);
-        r.setOrientation(LinearLayout.VERTICAL);
-        r.setPadding(a.dp(6), a.dp(10), a.dp(6), a.dp(10));
+    private View ayahView(Quran.Ayah ay) { return ayahView(ay, null); }
+
+    private View ayahView(Quran.Ayah ay, View reuse) {
+        LinearLayout r;
+        TextView t;
+        if (reuse instanceof LinearLayout && reuse.getTag() instanceof TextView) {
+            r = (LinearLayout) reuse;
+            t = (TextView) r.getTag();
+        } else {
+            ayahBuilds++;
+            r = new LinearLayout(a);
+            r.setOrientation(LinearLayout.VERTICAL);
+            r.setPadding(a.dp(6), a.dp(10), a.dp(6), a.dp(10));
+            t = a.tv("", 19, sk().txt, false);
+            // the ayah is set at its own size, not on the interface's scale (reviewer low list): the scale took 19
+            // down to its body step, 15sp, and 15 is small for a line carrying the full tashkeel. The page is
+            // scripture, not interface text, so it keeps the size it asks for; the phone's own font scale still
+            // applies to it.
+            t.setTextSize(19);
+            t.setTypeface(Fonts.basmala());
+            t.setTextDirection(View.TEXT_DIRECTION_RTL);
+            t.setGravity(Gravity.START);
+            t.setLineSpacing(a.dp(7), 1f);
+            r.addView(t);
+            r.setTag(t);
+        }
         SpannableStringBuilder sb = new SpannableStringBuilder(ay.text);
         int from = sb.length();
         // «﴿٧﴾» after the ayah: the same shape the printed mushaf uses to close an ayah
         sb.append(' ').append('\uFD3F').append(Loc.num(ay.number)).append('\uFD3E');
         sb.setSpan(new ForegroundColorSpan(sk().acc), from, sb.length(), SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
-        TextView t = a.tv("", 19, sk().txt, false);
-        // the ayah is set at its own size, not on the interface's scale (reviewer low list): the scale took 19 down to
-        // its body step, 15sp, and 15 is small for a line carrying the full tashkeel. The page is scripture, not
-        // interface text, so it keeps the size it asks for; the phone's own font scale still applies to it.
-        t.setTextSize(19);
-        t.setTypeface(Fonts.basmala());
-        t.setTextDirection(View.TEXT_DIRECTION_RTL);
-        t.setGravity(Gravity.START);
-        t.setLineSpacing(a.dp(7), 1f);
         t.setText(sb);
-        r.addView(t);
         return r;
     }
 
@@ -431,13 +532,4 @@ final class QuranReader {
         try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(LINK))); } catch (Exception ignored) {}
     }
 
-    private String asset(String name) throws Exception {
-        InputStream in = a.getAssets().open(name);
-        ByteArrayOutputStream o = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
-        in.close();
-        return new String(o.toByteArray(), "UTF-8");
-    }
 }

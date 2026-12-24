@@ -5,6 +5,7 @@
   <string name="quran_credit">"Text: Tanzil Project, unchanged"</string>
   <string name="quran_link">"tanzil.net"</string>
   <string name="quran_back">"All surahs"</string>
+  <string name="quran_loading">"Opening the text…"</string>
   <string name="quran_missing">"The Quran text is missing from this copy of the app. Reinstall it."</string>
   <string name="quran_surah">"Surah %1$s"</string>
   <string name="quran_count_one">"1 ayah"</string>

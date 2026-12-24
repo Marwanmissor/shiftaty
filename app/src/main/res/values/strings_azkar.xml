@@ -5,6 +5,7 @@
   <string name="azkar_credit">"Hisn al-Muslim — Sheikh Saeed bin Ali bin Wahf al-Qahtani. Source: IslamHouse"</string>
   <string name="azkar_link">"islamhouse.com"</string>
   <string name="azkar_back">"All chapters"</string>
+  <string name="azkar_loading">"Opening the book…"</string>
   <string name="azkar_missing">"The azkar text is missing from this copy of the app. Reinstall it."</string>
   <string name="azkar_chapter">"Chapter %1$s"</string>
   <string name="azkar_count_one">"1 dhikr"</string>
