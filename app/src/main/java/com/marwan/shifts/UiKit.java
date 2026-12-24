@@ -446,6 +446,16 @@ abstract class UiKit extends Activity {
      * The rows, in id order. Every screen and every list indexes this table, so the number of themes is
      * THEME_TABLE.length and never a constant written down somewhere else.
      */
+    /** The two ids Liquid Glass draws with: the app's own look from here on. */
+    static final int THEME_GLASS_DAY = 36;
+    static final int THEME_GLASS_NIGHT = 37;
+
+    /** Liquid Glass's fallback palette: the aurora's blue and teal when the phone has no wallpaper colours to give. */
+    static final int[] GLASS_DAY = {0xFFEEF2F7, 0xFFFFFFFF, 0xFF3D6FB4, 0xFF5B8FD6, 0xFF7FB6C9, 0xFF16202B,
+            0xFF5A6675, 0xFFD6DEE8, 0xFFFFFFFF, 0xFFE8EDF4, 0xFFF4F7FB, 0xFF1F8A63, 0xFF9A6A12};
+    static final int[] GLASS_NIGHT = {0xFF080B12, 0xFF12161F, 0xFF6FA8FF, 0xFF9BC0FF, 0xFF5FBFAF, 0xFFE9EEF6,
+            0xFF8C93A0, 0xFF222833, 0xFFFFFFFF, 0xFF05070C, 0xFF0E131C, 0xFF52C79A, 0xFFE3B04B};
+
     static final Theme[] THEME_TABLE = {
         new Theme(MATTE[0], false, false, false, 0xFF6FA9A1, al(0x1C, 0xFF6FA9A1), 0xFFA6D0C9, 0xFF06100E),
         new Theme(MATTE[1], true, false, false, 0xFF2E6A62, al(0x14, 0xFF2E6A62), 0xFF1F4E48, 0xFFFFFFFF),
@@ -488,7 +498,12 @@ abstract class UiKit extends Activity {
         // the only thing decided here is that the night side is true black and that both sides are matte and bordered.
         // acc 0 means «take the wallpaper's primary», accInk 0 means «derive the ink from that primary».
         new Theme(MONET_FALLBACK[1], true, false, true, 0, 0, 0, 0xFFFFFFFF, M_MERGE),
-        new Theme(MONET_FALLBACK[0], false, true, true, 0, 0, 0, 0xFFFFFFFF, M_MERGE)
+        new Theme(MONET_FALLBACK[0], false, true, true, 0, 0, 0, 0xFFFFFFFF, M_MERGE),
+        // Liquid Glass, the app's own look: the wallpaper's accents over a deep ground at night and a soft one by
+        // day, with the glass itself drawn by Glass.Surface. The ground and the cards are decided here, not measured
+        // off the wallpaper, so the aurora is the only thing the phone's colours move.
+        new Theme(GLASS_DAY, true, false, true, 0, 0, 0, 0xFFFFFFFF, M_GLASS),
+        new Theme(GLASS_NIGHT, false, false, true, 0, 0, 0, 0xFFFFFFFF, M_GLASS)
     };
 
     static int themeCount() { return THEME_TABLE.length; }
@@ -547,15 +562,20 @@ abstract class UiKit extends Activity {
         Family(int day, int night) { this.day = day; this.night = night; }
     }
 
+    /**
+     * The six families the picker draws, in order. Liquid Glass is the app's own look and the default; the two
+     * surfaces that are one colour by nature (AMOLED) carry the same row on both sides.
+     *
+     * The ids keep their numbers for ever, and the order of this list is what a saved family index means: a family
+     * is only ever added at the end or replaced in place, never inserted, or every saved choice moves with it.
+     */
     static final Family[] FAMILIES = {
-            new Family(34, 35),   // أسود ومونيت: الافتراضي، ومن هنا فصاعدًا
-            new Family(26, 27),   // حبر
-            new Family(28, 29),   // زمردي
-            new Family(30, 31),   // حجر رملي
-            new Family(32, 33),   // طباعة سويسرية
-            new Family(16, 17),   // توقيت
-            new Family(24, 25),   // تباين عالٍ
-            new Family(4, 3)      // مونيت: the phone's wallpaper colours, kept because he asked for them
+            new Family(THEME_GLASS_DAY, THEME_GLASS_NIGHT),   // زجاج سائل: الافتراضي
+            new Family(THEME_INK, THEME_INK_NIGHT),           // حبر
+            new Family(THEME_EMERALD, THEME_EMERALD_NIGHT),   // زمردي
+            new Family(THEME_SANDSTONE, THEME_SANDSTONE_NIGHT), // حجر رملي
+            new Family(THEME_AMOLED, THEME_AMOLED),           // أسود AMOLED
+            new Family(THEME_HIGH_CONTRAST, THEME_HIGH_CONTRAST_NIGHT) // تباين عالٍ
     };
 
     /** «اتبع نظام الموبايل», its own choice and not a family: it is the phone's answer, not a look. */
@@ -626,11 +646,35 @@ abstract class UiKit extends Activity {
     static int[] palette(Context ctx, int t) {
         Theme th = themeAt(t);
         if (!th.dynamic) return th.pal;
+        if (glass(t)) return glassMerge(ctx, th.light);
         if (merged(t)) return monetMerge(ctx, th.light);
         return monet(ctx, th.light);
     }
     /** The two rows that are AMOLED and Monet in one: the wallpaper's accent, on true black or on white. */
     static boolean merged(int t) { return t == THEME_MERGE_DAY || t == THEME_MERGE_NIGHT; }
+
+    /** The app's own look: Liquid Glass. */
+    static boolean glass(int t) { return t == THEME_GLASS_DAY || t == THEME_GLASS_NIGHT; }
+
+    /**
+     * The Liquid Glass palette: the wallpaper's accents for the aurora and for the accent, over the two grounds this
+     * look is drawn on - #080B12 at night, #EEF2F7 by day - with the cards and the inks decided here so the glass
+     * reads the same whatever the wallpaper is.
+     */
+    static int[] glassMerge(Context ctx, boolean light) {
+        int[] m = monet(ctx, light);
+        if (light) {
+            // the day side: a soft ground, white glass on it, and the wallpaper's accent deepened until it reads as
+            // text on white rather than as a tint
+            int acc = readable(m[2], 0xFFEEF2F7, 0xFF16202B, 4.5);
+            return new int[]{0xFFEEF2F7, 0xFFFFFFFF, acc, m[3], m[4], 0xFF16202B, 0xFF5A6675, 0xFFD6DEE8,
+                    0xFFFFFFFF, 0xFFE8EDF4, 0xFFF4F7FB, 0xFF1F8A63, 0xFF9A6A12};
+        }
+        // the night side: the deep ground, the card one step above it, and inks that read on both
+        int acc = m[2];
+        return new int[]{0xFF080B12, 0xFF12161F, acc, m[3], m[4], 0xFFE9EEF6, 0xFF8C93A0, 0xFF222833,
+                0xFFFFFFFF, 0xFF05070C, 0xFF0E131C, 0xFF52C79A, 0xFFE3B04B};
+    }
 
     /**
      * The merged palette: the wallpaper's accents, with the surfaces decided instead of measured off it. On the night
