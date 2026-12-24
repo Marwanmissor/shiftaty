@@ -1800,13 +1800,13 @@ class SettingsScreen {
      */
     void lookPage(LinearLayout root) {
         final Selection cur = Selection.of(a);
-        // no heading inside the card: the top bar already says Look, and a second one on the card says it twice
-        LinearLayout c = card();
+        // the cards sit on the page's own ground and not inside a card of the page's own colour: a white look on a
+        // white card is a card that is not there, which is what the day frame showed for High Contrast
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
-        c.addView(lookGrid(cur), glp);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
-        slp.topMargin = dp(12);
-        c.addView(modeSegment(cur), slp);
+        glp.topMargin = dp(8);
+        root.addView(lookGrid(cur), glp);
+        LinearLayout c = card();
+        c.addView(modeSegment(cur));
         root.addView(c, fullLp());
 
         LinearLayout more = card();
@@ -1861,7 +1861,7 @@ class SettingsScreen {
         bg.setColor(p[0]);
         bg.setCornerRadius(dp(UiKit.soft(20)));
         c.setBackground(bg);
-        a.edge(bg, on ? 2 : 1, on ? p[2] : UiKit.al(0x2E, p[3]));
+        a.edge(bg, on ? 2 : 1, on ? p[2] : UiKit.al(0x38, p[3]));
         c.setPadding(dp(8), dp(8), dp(8), dp(8));
         // the family's own card on its own ground: an accent pill and two lines of its inks
         LinearLayout mini = new LinearLayout(a);
