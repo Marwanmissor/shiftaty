@@ -404,6 +404,10 @@ final class QuranReader {
         sb.append(' ').append('\uFD3F').append(Loc.num(ay.number)).append('\uFD3E');
         sb.setSpan(new ForegroundColorSpan(sk().acc), from, sb.length(), SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE);
         TextView t = a.tv("", 19, sk().txt, false);
+        // the ayah is set at its own size, not on the interface's scale (reviewer low list): the scale took 19 down to
+        // its body step, 15sp, and 15 is small for a line carrying the full tashkeel. The page is scripture, not
+        // interface text, so it keeps the size it asks for; the phone's own font scale still applies to it.
+        t.setTextSize(19);
         t.setTypeface(Fonts.basmala());
         t.setTextDirection(View.TEXT_DIRECTION_RTL);
         t.setGravity(Gravity.START);
