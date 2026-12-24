@@ -450,11 +450,15 @@ abstract class UiKit extends Activity {
     static final int THEME_GLASS_DAY = 36;
     static final int THEME_GLASS_NIGHT = 37;
 
-    /** Liquid Glass's fallback palette: the aurora's blue and teal when the phone has no wallpaper colours to give. */
+    /**
+     * Liquid Glass's fallback palette: the aurora's blue and teal when the phone has no wallpaper colours to give.
+     * Index 10 is the rest cell's fill (a recorded Off day), and it is a step below the card on both sides: at #F4F7FB
+     * a rest day was white on the white card by day, so the cell was there and could not be seen.
+     */
     static final int[] GLASS_DAY = {0xFFEEF2F7, 0xFFFFFFFF, 0xFF3D6FB4, 0xFF5B8FD6, 0xFF7FB6C9, 0xFF16202B,
-            0xFF5A6675, 0xFFD6DEE8, 0xFFFFFFFF, 0xFFE8EDF4, 0xFFF4F7FB, 0xFF1F8A63, 0xFF9A6A12};
+            0xFF5A6675, 0xFFD6DEE8, 0xFFFFFFFF, 0xFFE8EDF4, 0xFFE4EAF2, 0xFF1F8A63, 0xFF9A6A12};
     static final int[] GLASS_NIGHT = {0xFF080B12, 0xFF12161F, 0xFF6FA8FF, 0xFF9BC0FF, 0xFF5FBFAF, 0xFFE9EEF6,
-            0xFF8C93A0, 0xFF222833, 0xFFFFFFFF, 0xFF05070C, 0xFF0E131C, 0xFF52C79A, 0xFFE3B04B};
+            0xFF8C93A0, 0xFF222833, 0xFFFFFFFF, 0xFF05070C, 0xFF0B1018, 0xFF52C79A, 0xFFE3B04B};
 
     static final Theme[] THEME_TABLE = {
         new Theme(MATTE[0], false, false, false, 0xFF6FA9A1, al(0x1C, 0xFF6FA9A1), 0xFFA6D0C9, 0xFF06100E),
@@ -668,12 +672,12 @@ abstract class UiKit extends Activity {
             // text on white rather than as a tint
             int acc = readable(m[2], 0xFFEEF2F7, 0xFF16202B, 4.5);
             return new int[]{0xFFEEF2F7, 0xFFFFFFFF, acc, m[3], m[4], 0xFF16202B, 0xFF5A6675, 0xFFD6DEE8,
-                    0xFFFFFFFF, 0xFFE8EDF4, 0xFFF4F7FB, 0xFF1F8A63, 0xFF9A6A12};
+                    0xFFFFFFFF, 0xFFE8EDF4, 0xFFE4EAF2, 0xFF1F8A63, 0xFF9A6A12};
         }
         // the night side: the deep ground, the card one step above it, and inks that read on both
         int acc = m[2];
         return new int[]{0xFF080B12, 0xFF12161F, acc, m[3], m[4], 0xFFE9EEF6, 0xFF8C93A0, 0xFF222833,
-                0xFFFFFFFF, 0xFF05070C, 0xFF0E131C, 0xFF52C79A, 0xFFE3B04B};
+                0xFFFFFFFF, 0xFF05070C, 0xFF0B1018, 0xFF52C79A, 0xFFE3B04B};
     }
 
     /**
