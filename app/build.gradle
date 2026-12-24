@@ -120,5 +120,9 @@ tasks.register('mushafAssets', Copy) {
     into(mushafAssets.map { it.dir('images/hafs') })
 }
 
-android.sourceSets.main.assets.srcDirs += [mushafAssets.get().asFile]
-tasks.named('preBuild') { dependsOn 'mushafAssets' }
+// OFF by default: he decided the pages are downloaded once on the phone, not shipped inside the APK. The task stays
+// here behind -PbundleMushaf=true in case the size question ever comes back, and nothing runs it unless asked.
+if (project.hasProperty('bundleMushaf')) {
+    android.sourceSets.main.assets.srcDirs += [mushafAssets.get().asFile]
+    tasks.named('preBuild') { dependsOn 'mushafAssets' }
+}

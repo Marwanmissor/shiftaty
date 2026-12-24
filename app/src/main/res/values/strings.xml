@@ -563,7 +563,7 @@
   <string name="mushaf_fail_marker">"Every page is here, but the set could not be sealed. Try again."</string>
   <string name="mushaf_title">"The mushaf's pages"</string>
   <string name="mushaf_what">"The Madinah mushaf as the King Fahd Complex printed it, 604 pages, exactly as they are."</string>
-  <string name="mushaf_size_once">"They come onto the phone once, and after that the reader works without a connection."</string>
+  <string name="mushaf_size_once">"They are %1$s, and they come onto the phone once. After that the reader works without a connection."</string>
   <string name="mushaf_start">"Download the pages"</string>
   <string name="mushaf_cancel">"Cancel"</string>
   <string name="mushaf_mb">"MB"</string>

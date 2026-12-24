@@ -31,6 +31,10 @@ class MushafInstall {
     TextView line, sub;
     View go, cancel;
     boolean running;
+    /** Called when the book is whole: the reader opens on the pages that just arrived. */
+    Runnable onDone;
+    /** The size the set occupies, measured: 101,234,860 bytes over the 604 pages. */
+    static final long SET_BYTES = 101234860L;
 
     MushafInstall(MainActivity a, File dir, MushafFetch.Source src) {
         this.a = a;
@@ -38,12 +42,22 @@ class MushafInstall {
         this.src = src;
     }
 
-    /** «١٠٤ ميجا» from a byte count, in the app's own digits. */
+    /**
+     * «١٠١ ميجا» from a byte count, in the app's own digits. Decimal megabytes, because that is the number the phone's
+     * own storage screen and every download he has ever watched use: 101,234,860 bytes is 101 MB here and 97 MiB in
+     * the other counting, and quoting the smaller one would be a number that does not match his phone.
+     */
     static String size(long bytes) {
-        double mb = bytes / 1048576.0;
+        double mb = bytes / 1000000.0;
         if (mb >= 1) return Loc.num(String.format(java.util.Locale.US, "%.0f", mb)) + " " + Loc.s(R.string.mushaf_mb);
-        double kb = bytes / 1024.0;
+        double kb = bytes / 1000.0;
         return Loc.num(String.format(java.util.Locale.US, "%.0f", kb)) + " " + Loc.s(R.string.mushaf_kb);
+    }
+
+    /** What is still to come down, worked out from the pages still missing and the measured size of the whole set. */
+    static long leftBytes(int have) {
+        int missing = Math.max(0, Mushaf.PAGES - have);
+        return SET_BYTES * missing / Mushaf.PAGES;
     }
 
     /** How far along: pages in hand, and how much is left to come down. */
@@ -61,11 +75,11 @@ class MushafInstall {
         what.setPadding(0, a.dp(8), 0, 0);
         what.setLineSpacing(a.dp(3), 1f);
         box.addView(what);
-        sub = a.tv(Loc.s(R.string.mushaf_size_once), UiKit.T_SMALL, UiKit.skin().muted, false);
+        sub = a.tv(Loc.f(R.string.mushaf_size_once, size(SET_BYTES)), UiKit.T_SMALL, UiKit.skin().muted, false);
         sub.setPadding(0, a.dp(8), 0, 0);
         sub.setLineSpacing(a.dp(3), 1f);
         box.addView(sub);
-        line = a.tv(progressLine(0, Mushaf.PAGES, 0), UiKit.T_SMALL, UiKit.skin().txt, true);
+        line = a.tv(progressLine(0, Mushaf.PAGES, leftBytes(0)), UiKit.T_SMALL, UiKit.skin().txt, true);
         line.setPadding(0, a.dp(12), 0, 0);
         box.addView(line);
         LinearLayout row = new LinearLayout(a);
@@ -86,17 +100,24 @@ class MushafInstall {
         return box;
     }
 
+    /** Puts the screen up, and remembers what to do when the book is whole. */
+    void show(Runnable whenDone) {
+        onDone = whenDone;
+        a.styled(view()).show();
+    }
+
     /** Starts, or carries on from what is already there: the plan is worked out from the disk every time. */
     void start() {
         if (running) return;
         running = true;
         stop.set(false);
-        line.setText(progressLine(Mushaf.PAGES - MushafFetch.missing(dir).length, Mushaf.PAGES, 0));
+        int inHand = Mushaf.PAGES - MushafFetch.missing(dir).length;
+        line.setText(progressLine(inHand, Mushaf.PAGES, leftBytes(inHand)));
         Thread th = new Thread(() -> MushafFetch.run(dir, src, new MushafFetch.Watch() {
             @Override public void progress(final int have, final int total) {
                 a.runOnUiThread(() -> {
                     if (line == null) return;
-                    line.setText(progressLine(have, total, 0));
+                    line.setText(progressLine(have, total, leftBytes(have)));
                 });
             }
             @Override public void failed(final String why) {
@@ -113,6 +134,7 @@ class MushafInstall {
                     if (line == null) return;
                     line.setText(Loc.s(R.string.mushaf_done));
                     go.setEnabled(true);
+                    if (onDone != null) onDone.run();
                 });
             }
         }, stop), "mushaf-fetch");
