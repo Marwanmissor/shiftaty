@@ -1159,6 +1159,14 @@ abstract class ExportLayer extends DataLayer {
         return out;
     }
 
+    /** Whether a ZIP restore has already put photos in the staging folder, which is data even with no prefs in it. */
+    static boolean hasStagedPhotos(android.content.Context ctx) {
+        try {
+            java.io.File[] f = RosterPhoto.staging(ctx).listFiles();
+            return f != null && f.length > 0;
+        } catch (Throwable t) { return false; }
+    }
+
     void applyBackup(org.json.JSONObject d) { applyBackup(d, false); }
 
     /**
@@ -1183,7 +1191,11 @@ abstract class ExportLayer extends DataLayer {
             readBackup(d, prefs, roster, adjusted, skipped);
             // a file that carries nothing usable must never empty the phone: readBackup skips every entry it cannot
             // read, so an empty result here means the file was junk, not that he has no data
-            if (prefs.isEmpty() && roster.isEmpty()) throw new java.io.IOException("no usable data in the file");
+            // a file that carries nothing usable must never empty the phone. A file of photos only is the exception:
+            // the ZIP restore recovered the images and had nothing else to read, and it threw before they could land
+            // (the third review, item 10)
+            if (prefs.isEmpty() && roster.isEmpty() && !hasStagedPhotos(getApplicationContext()))
+                throw new java.io.IOException("no usable data in the file");
             // what the file says it carries decides how it lands. A whole file replaces the phone; a file that
             // carries one roster is merged into it, because the rosters it never spoke about must come out of the
             // restore exactly as they went in - every hospital outside its scope keeps its name, unit, price,

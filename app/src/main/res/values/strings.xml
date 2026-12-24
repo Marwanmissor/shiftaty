@@ -714,7 +714,7 @@
   <string name="num_only">"Numbers only: letters and spaces are not counted"</string>
   <string name="travel_gap_row">"Shortest travel between hospitals (minutes)"</string>
   <string name="clash_overlap">"%1$s and %2$s overlap by %3$s"</string>
-  <string name="clash_gap_days">"انت كنت %1$s في %2$s يوم %3$s، وبعدها %4$s في %5$s يوم %6$s."</string>
+  <string name="clash_gap_days">"You were %1$s at %2$s on day %3$s, then %4$s at %5$s on day %6$s."</string>
   <string name="clash_gap_zero">"and there is no time between them at all."</string>
   <string name="clash_gap_mins">"only %1$s between them."</string>
   <string name="clash_h1">"1 hour"</string>
