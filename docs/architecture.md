@@ -7,10 +7,10 @@ here is a verdict; it is what a change would have to move. A count that is not m
 
 | | Files | Lines |
 |---|---|---|
-| app code (`app/src/main/java`) | 72 | 26,101 |
-| tests (`app/src/test/java`) | 413 | 33,568 |
+| app code (`app/src/main/java`) | 70 | 25,385 |
+| tests (`app/src/test/java`) | 411 | 33,453 |
 
-Counted with `find app/src -name '*.java' | wc -l` and `cat` through `wc -l`. 133 classes, interfaces and enums
+Counted with `find app/src -name '*.java' | wc -l` and `cat` through `wc -l`. 130 classes, interfaces and enums
 in the app code (every `class`, `interface` and `enum` declaration, nested ones included). Two components outside the activity: the widget receiver and
 the reminder receiver. Three libraries: androidx.biometric, JUnit and Robolectric, all of them test-side except
 the biometric one.
