@@ -118,8 +118,10 @@ class TodayScreen extends Screen {
         col.setOrientation(LinearLayout.VERTICAL);
         // one row per record: a hospital and its second track count apart (his decision, 23 Dec)
         List<Integer> hs = a.records();
-        // a ring per record up to the four a roster holds; an older install past four reads rows only
-        boolean rings = hs.size() <= 4;
+        // a ring per record, as long as the roster holds the four hospitals it is allowed (reviewer M13): the count
+        // was of records, so four hospitals with one track between them made five and took every ring off the card.
+        // A track is not a place, so it does not take one of the four; an older install past four reads rows only.
+        boolean rings = a.hospitals().size() <= DataLayer.MAX_PER_ROSTER;
         for (int i = 0; i < hs.size(); i++) {
             int h = hs.get(i);
             Attendance at = attendanceAt(g, h);
