@@ -16,8 +16,12 @@ import java.util.ArrayList;
 import java.util.Calendar;
 
 /**
- * Muse's finding: the Insights shift-type lines looped every record, under a comment that says one line per hospital,
- * so a hospital with a second track was listed twice. The block above it already loops hospitals.
+ * The Insights shift-type block prints one line per record, and a hospital and its second track count apart (his
+ * decision of 23 December, and what H1 and H2 were built to).
+ *
+ * This test asked for the older rule: one folded line for the hospital carrying the track's shift. It was left behind
+ * when the block moved to one line per record. The track's own line carries its own shift, and a record with nothing
+ * rostered in the period gets no line at all.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
@@ -48,10 +52,19 @@ public class InsightsTrackLineTest {
         a.saveShifts(k, l);
         a.tab = 2;
         a.render();
-        String prefix = a.hospName(0) + ":";
-        ArrayList<String> lines = new ArrayList<>();
-        collect(a.getWindow().getDecorView(), prefix, lines);
-        assertEquals("one line for the hospital, not one per record: " + lines, 1, lines.size());
-        assertTrue("the track's shift is on the hospital's line: " + lines, lines.get(0).contains("\u0661"));
+        // the two records read as two names, and only the one that has a shift in the period gets a line
+        String hospitalPrefix = a.hospName(0) + ":", trackPrefix = a.hospName(track) + ":";
+        assertTrue("the two records read as two names", !hospitalPrefix.equals(trackPrefix));
+        ArrayList<String> trackLines = new ArrayList<>();
+        collect(a.getWindow().getDecorView(), trackPrefix, trackLines);
+        assertEquals("the track's own line, once: " + trackLines, 1, trackLines.size());
+        assertTrue("carrying the track's own shift: " + trackLines, trackLines.get(0).contains("\u0661"));
+        ArrayList<String> hospitalLines = new ArrayList<>();
+        collect(a.getWindow().getDecorView(), hospitalPrefix, hospitalLines);
+        // the track's line starts with the hospital's name too, so the hospital's own line is the one that is not it
+        int own = 0;
+        for (String s : hospitalLines) if (!s.startsWith(trackPrefix)) own++;
+        assertEquals("and the hospital, which has nothing rostered this period, gets no line of its own: " + hospitalLines,
+                0, own);
     }
 }
