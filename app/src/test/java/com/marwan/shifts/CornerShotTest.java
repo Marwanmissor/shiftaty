@@ -36,6 +36,9 @@ public class CornerShotTest {
         if (a.fl != null) a.fl.setBackgroundColor(UiKit.skin().bg);
         a.tab = MainActivity.TAB_CAL;
         a.render();
+        // the tab bar paints its own background when it is made, so a theme applied afterwards left a white bar under
+        // a dark page: refresh() is the same call the app makes when the look changes
+        if (a.tabBar != null) a.tabBar.refresh();
         EmptyStateShotTest.shot(a, name);
     }
 

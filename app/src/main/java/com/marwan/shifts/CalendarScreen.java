@@ -47,8 +47,9 @@ class CalendarScreen extends Screen {
             // the small line is the roster he is in, and the title is the screen's own name: it used to read «الروستر
             // الفعلي» here and again on the tab under it, with the bar below saying the roster a third time (his
             // screenshot, 24 December)
-            root.addView(header(a.reqMode ? Loc.s(R.string.k4) : a.rosterName(a.activeRoster()),
-                    Loc.s(R.string.k2), actions.toArray(new View[0])));
+            // the header carries the screen's own name and nothing else: the roster was named here, again on the
+            // segment right under it and a third time on the bar below (his note on the frames, 24 December)
+            root.addView(header(null, Loc.s(R.string.k2), actions.toArray(new View[0])));
 
             Glass.Segment seg = new Glass.Segment(a, new String[]{Loc.s(R.string.k3),Loc.s(R.string.k4)}, new int[]{sk().cyan, sk().mag}, a.reqMode ? 1 : 0, i -> {
                 a.animNext = true; a.reqMode = i == 1; a.periodOffset = i == 1 ? 1 : 0; a.selected.clear(); a.render();
@@ -124,7 +125,13 @@ class CalendarScreen extends Screen {
                 // With nothing to copy it stays a plain line: a pill that cannot be pressed would be worse.
                 int ph = dp(18), pv2 = dp(9);
                 prev.setPadding(ph, pv2, ph, pv2);
-                prev.setBackground(a.box(android.graphics.Color.TRANSPARENT, a.al(0x66, sk().cyan), sk().m.radiusPill));
+                // the ring is drawn here and not through box(): box() draws a stroke only where the theme draws
+                // outlines, and that flag is off, so the pill came out as bare centred text in every frame
+                android.graphics.drawable.GradientDrawable pb = new android.graphics.drawable.GradientDrawable();
+                pb.setColor(android.graphics.Color.TRANSPARENT);
+                pb.setCornerRadius(dp(sk().m.radiusPill));
+                pb.setStroke(Math.max(1, dp(1)), a.al(0x88, sk().cyan));
+                prev.setBackground(pb);
                 // a preview he can edit before it is written, not an instant copy: the popup is the month itself
                 prev.setOnClickListener(v -> new CopyPrev(a).show());
                 a.pressFx(prev);
