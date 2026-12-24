@@ -27,9 +27,15 @@ final class Quran {
 
     /** One surah: its number, its name from Tanzil's metadata, how many ayahs it has, and where it starts. */
     static final class Surah {
-        final int index, ayas;
-        final String name;
-        Surah(int index, int ayas, String name) { this.index = index; this.ayas = ayas; this.name = name; }
+        final int index, ayas, start;
+        final String name, tname, ename, type;
+        Surah(int index, int ayas, String name) { this(index, ayas, 0, name, "", "", ""); }
+        Surah(int index, int ayas, int start, String name, String tname, String ename, String type) {
+            this.index = index; this.ayas = ayas; this.start = start;
+            this.name = name; this.tname = tname; this.ename = ename; this.type = type;
+        }
+        /** True for a Meccan surah: Tanzil's own word for it, and what the index prints. */
+        boolean meccan() { return "Meccan".equals(type); }
     }
 
     /** One ayah as the file holds it. */
@@ -39,7 +45,9 @@ final class Quran {
         Ayah(int surah, int number, String text) { this.surah = surah; this.number = number; this.text = text; }
     }
 
-    private static final Pattern SURA = Pattern.compile("<sura index=\"(\\d+)\" ayas=\"(\\d+)\"[^>]*?name=\"([^\"]*)\"");
+    private static final Pattern SURA = Pattern.compile("<sura index=\"(\\d+)\" ayas=\"(\\d+)\""
+            + "(?:\\s+start=\"(\\d+)\")?[^>]*?name=\"([^\"]*)\""
+            + "(?:[^>]*?tname=\"([^\"]*)\")?(?:[^>]*?ename=\"([^\"]*)\")?(?:[^>]*?type=\"([^\"]*)\")?");
 
     /** The surah list from Tanzil's metadata. 114 entries, in order. */
     static List<Surah> surahs(String metaXml) {
@@ -47,7 +55,10 @@ final class Quran {
         if (metaXml == null) return out;
         Matcher m = SURA.matcher(metaXml);
         while (m.find()) {
-            out.add(new Surah(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), m.group(3)));
+            out.add(new Surah(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)),
+                    m.group(3) == null ? 0 : Integer.parseInt(m.group(3)), m.group(4),
+                    m.group(5) == null ? "" : m.group(5), m.group(6) == null ? "" : m.group(6),
+                    m.group(7) == null ? "" : m.group(7)));
         }
         return out;
     }
@@ -148,5 +159,107 @@ final class Quran {
     static String name(List<Surah> surahs, int index) {
         for (Surah s : surahs) if (s.index == index) return s.name;
         return String.valueOf(index);
+    }
+
+    /**
+     * A place in the mushaf: the number of a page or of a juz, and the surah and ayah it begins at. Tanzil's own
+     * metadata carries all 604 pages and all 30 juzs, so the reader can show the mushaf's own pages offline instead
+     * of cutting the text by the height of the glass.
+     */
+    static final class Mark {
+        final int index, surah, ayah;
+        Mark(int index, int surah, int ayah) { this.index = index; this.surah = surah; this.ayah = ayah; }
+    }
+
+    private static final Pattern PAGE = Pattern.compile("<page index=\"(\\d+)\" sura=\"(\\d+)\" aya=\"(\\d+)\"");
+    private static final Pattern JUZ = Pattern.compile("<juz index=\"(\\d+)\" sura=\"(\\d+)\" aya=\"(\\d+)\"");
+
+    /** The 604 pages of the Madinah mushaf, each with the surah and ayah it begins at. */
+    static List<Mark> pages(String metaXml) { return marks(metaXml, PAGE); }
+
+    /** The 30 juzs, each with the surah and ayah it begins at. */
+    static List<Mark> juzs(String metaXml) { return marks(metaXml, JUZ); }
+
+    private static List<Mark> marks(String xml, Pattern p) {
+        List<Mark> out = new ArrayList<>();
+        if (xml == null) return out;
+        Matcher m = p.matcher(xml);
+        while (m.find()) {
+            try {
+                out.add(new Mark(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)),
+                        Integer.parseInt(m.group(3))));
+            } catch (NumberFormatException ignored) {}
+        }
+        return out;
+    }
+
+    /** The page a surah and ayah sit on: the last page that begins at or before it. */
+    static int pageOf(List<Mark> pages, int surah, int ayah) { return placeOf(pages, surah, ayah); }
+
+    /** The juz a surah and ayah sit in: the last juz that begins at or before it. */
+    static int juzOf(List<Mark> juzs, int surah, int ayah) { return placeOf(juzs, surah, ayah); }
+
+    private static int placeOf(List<Mark> marks, int surah, int ayah) {
+        if (marks.isEmpty()) return 0;
+        int found = marks.get(0).index;
+        for (Mark m : marks) {
+            if (m.surah < surah || (m.surah == surah && m.ayah <= ayah)) found = m.index;
+            else break;
+        }
+        return found;
+    }
+
+    /** The surah and ayah a page begins at. */
+    static int[] pageStart(List<Mark> pages, int page) {
+        for (Mark m : pages) if (m.index == page) return new int[]{m.surah, m.ayah};
+        return new int[]{1, 1};
+    }
+
+    /** The last ayah a page holds: the ayah before the next page begins, or the end of the surah it closes. */
+    static int[] pageEnd(List<Mark> pages, List<Surah> surahs, int page) {
+        int[] start = pageStart(pages, page);
+        int[] next = null;
+        for (Mark m : pages) if (m.index == page + 1) next = new int[]{m.surah, m.ayah};
+        if (next == null) return new int[]{114, ayas(surahs, 114)};
+        if (next[0] == start[0]) return new int[]{next[0], Math.max(start[1], next[1] - 1)};
+        // the page ends at the last ayah of the surah it started in
+        return new int[]{start[0], ayas(surahs, start[0])};
+    }
+
+    private static int ayas(List<Surah> surahs, int index) {
+        for (Surah s : surahs) if (s.index == index) return s.ayas;
+        return 1;
+    }
+
+    /**
+     * The surahs whose name, transliteration, English name or number match what he typed. Matching only: the text of
+     * the Quran is never touched, and the folding below is applied to the query and to the names, never to an ayah.
+     */
+    static List<Surah> search(List<Surah> surahs, String query) {
+        List<Surah> out = new ArrayList<>();
+        String q = norm(query);
+        if (q.length() == 0) return new ArrayList<>(surahs);
+        for (Surah s : surahs) {
+            if (norm(s.name).contains(q) || norm(s.tname).contains(q) || norm(s.ename).contains(q)
+                    || String.valueOf(s.index).equals(q)) out.add(s);
+        }
+        return out;
+    }
+
+    /** Folds case, drops the harakat and the tatweel, and unifies the alef, ya and ta marbuta forms, for matching. */
+    static String norm(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c >= 0x064B && c <= 0x0652) continue;                 // harakat
+            if (c == 0x0640) continue;                                 // tatweel
+            if (c == 0x0622 || c == 0x0623 || c == 0x0625) c = 0x0627; // alef forms
+            if (c == 0x0649) c = 0x064A;                               // alef maqsura
+            if (c == 0x0629) c = 0x0647;                               // ta marbuta
+            if (Character.isWhitespace(c) || c == '-' || c == '\'') continue;
+            b.append(Character.toLowerCase(c));
+        }
+        return b.toString();
     }
 }
