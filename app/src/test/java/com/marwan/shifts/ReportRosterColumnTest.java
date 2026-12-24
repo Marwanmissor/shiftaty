@@ -49,8 +49,12 @@ public class ReportRosterColumnTest {
         assertEquals("the fixture holds three in the roster", 3, at.roster, 1e-9);
         assertEquals("and two of them attended", 2, at.attended, 1e-9);
         String[] row = a.ex.pdfHospitalRow(g, s, 0, true);
-        assertEquals("the row's roster cell is the roster, leave and all", a.duNumAt(at.roster, 0), row[1]);
-        assertEquals("and its attended cell is the attended", a.duNumAt(at.attended, 0), row[2]);
+        // the two cells are the counts themselves, written as the app writes a number: the row divided them by the
+        // hospital's unit a second time and a month of fifteen shifts printed 1.3 (the third review, item 1). The
+        // numbers are written out here rather than compared with the helper that writes them, so the test says what
+        // the page shows.
+        assertEquals("the row's roster cell is the roster, leave and all", "٣", row[1]);
+        assertEquals("and its attended cell is the attended", "٢", row[2]);
         assertNotEquals("the paid base is a column of its own, not the roster", row[1], row[3]);
     }
 }
