@@ -285,23 +285,43 @@ class SetupScreen extends Screen {
         final View[] dots = new View[MainActivity.PALETTE.length];
         LinearLayout cr = new LinearLayout(a);
         cr.setPadding(0, dp(6), 0, dp(10));
+        // a colour another hospital of this roster already wears is shown locked, not refused after the tap: the
+        // swatch recedes and the line under the row says whose it is (his voice note, 24 December). Inside another
+        // roster the same colour is free again.
+        final int rosterForColour = hid >= 0 ? a.rosterOf(hid) : a.activeRoster();
+        StringBuilder locked = new StringBuilder();
         for (int i = 0; i < MainActivity.PALETTE.length; i++) {
             final int c = MainActivity.PALETTE[i];
             final int index = i;
+            final int owner = a.colourOwner(c, rosterForColour, hid);
             View dot = new View(a);
             dot.setBackground(dotDrawable(c, colour[0] == c));
-            dot.setContentDescription(Loc.s(R.string.start_colour));
-            dot.setOnClickListener(v -> {
-                colour[0] = c;
-                for (int q = 0; q < dots.length; q++)
-                    dots[q].setBackground(dotDrawable(MainActivity.PALETTE[q], q == index));
-            });
+            dot.setContentDescription(owner >= 0
+                    ? Loc.f(R.string.colour_taken_by, a.hospName(owner))
+                    : Loc.s(R.string.start_colour));
+            if (owner >= 0) {
+                dot.setAlpha(0.32f);
+                if (locked.length() > 0) locked.append(Loc.listSep());
+                locked.append(a.hospName(owner));
+            } else {
+                dot.setOnClickListener(v -> {
+                    colour[0] = c;
+                    for (int q = 0; q < dots.length; q++)
+                        dots[q].setBackground(dotDrawable(MainActivity.PALETTE[q], q == index));
+                });
+            }
             dots[i] = dot;
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(26), dp(26), 1);
             lp.setMarginEnd(dp(6));
             cr.addView(dot, lp);
         }
         body.addView(cr);
+        if (locked.length() > 0) {
+            TextView lk = a.tv(Loc.f(R.string.colour_locked_line, locked.toString()), UiKit.T_MICRO, sk().muted, false);
+            lk.setPadding(0, 0, 0, dp(8));
+            Loc.direction(lk);
+            body.addView(lk);
+        }
 
         body.addView(a.label(Loc.s(R.string.start_unit)));
         // the field is the divisor that turns hours into a shift count, and nothing on the screen said so: «الشيفت
