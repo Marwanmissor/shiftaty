@@ -849,11 +849,13 @@ class TodayScreen extends Screen {
                 panel.addView(hair());
                 panel.addView(shiftBlock(sh, td, td));
             }
-            // two shifts that overlap in real time are still saved - the roster is what the hospital sent - but the
-            // row says so instead of leaving him to work out that a D and an X cannot both be worked
-            if (a.clashOn(MainActivity.key(td))) {
-                TextView warn = f(Loc.warn(Loc.s(R.string.tc_clash)), F_MICRO, sk().amberTxt, true);
-                warn.setPadding(0, dp(5), 0, 0);
+            // what actually clashes, one line per finding: the card said «شيفتين متداخلين في اليوم ده» for every
+            // result, including a shift that leaves too little time to travel between two hospitals, which is a
+            // different thing with a different answer (the fifth review, item 6)
+            List<DataLayer.Clash> dayClashes = a.clashesOn(MainActivity.key(td));
+            for (int i = 0; i < dayClashes.size(); i++) {
+                TextView warn = f(Loc.warn(a.ex.clashLine(dayClashes.get(i))), F_MICRO, sk().amberTxt, true);
+                warn.setPadding(0, dp(i == 0 ? 5 : 2), 0, 0);
                 Loc.direction(warn);
                 panel.addView(warn);
             }
