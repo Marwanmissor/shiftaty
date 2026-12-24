@@ -288,7 +288,11 @@ class TodayScreen extends Screen {
         chipBtn(r2, Loc.s(R.string.st_leave), stv, ShiftStore.ST_LEAVE, sk().muted, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_LEAVE));
         chipBtn(r2, Loc.s(R.string.st_absent), stv, ShiftStore.ST_ABSENT, sk().muted, () -> a.qk.toggleStatus(day, key, s[0], s[1], ShiftStore.ST_ABSENT));
         squareGrid(r2);
-        chips.addView(r2);
+        // the two rows were stacked with no gap between them: with the border gone, the six answers read as one
+        // block of white on a white card. The rows now carry the same gap the chips carry between themselves
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
+        rlp.topMargin = dp(6);
+        chips.addView(r2, rlp);
         // the status chips are about 30dp tall, which is a small target for a thumb: each row answers a wider area
         // around the same chips, and the area is cut off at the row's own edges so the row above keeps its own
         Hit.fatFinger(a, r1, 48);
