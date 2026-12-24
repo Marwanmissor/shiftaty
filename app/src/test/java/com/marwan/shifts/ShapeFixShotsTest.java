@@ -41,6 +41,18 @@ public class ShapeFixShotsTest {
     @Test public void todayAr() throws Exception { frame("ar", UiKit.THEME_LIGHT, false, 0, "fix-today-ar"); }
     @Test public void todayEn() throws Exception { frame("en", UiKit.THEME_LIGHT, false, 0, "fix-today-en"); }
 
+    /** The bottom of the page at the largest font, scrolled to its end: where the last line comes to rest. */
+    @Test @Config(fontScale = 1.3f) public void todayBottomAtLargestFont() throws Exception {
+        MainActivity a = ShotTest.openQ("ar-w411dp-h891dp-xxhdpi", UiKit.THEME_LIGHT, true);
+        ShotTest.seed(a);
+        UiKit.applyTheme(a, UiKit.THEME_LIGHT);
+        UiKit.RTL = true;
+        a.tab = 0;
+        a.render();
+        a.sv.scrollTo(0, 100000);
+        ThemeShotsTest.shot(a, "fix-today-ar-1_3-bottom");
+    }
+
     /** The largest font Android offers: the six labels are longer than their chips at this scale. */
     @Test @Config(fontScale = 1.3f) public void todayArLargestFont() throws Exception {
         frame("ar", UiKit.THEME_LIGHT, false, 0, "fix-today-ar-1_3");
