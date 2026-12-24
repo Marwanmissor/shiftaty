@@ -1,5 +1,6 @@
 package com.marwan.shifts;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -65,9 +66,13 @@ public class ClashCardLineTest {
         List<String> shown = new ArrayList<>();
         texts(a.root, shown);
         boolean printed = false;
-        for (String t : shown) if (t.contains(line)) printed = true;
+        int lines = 0;
+        for (String t : shown) {
+            if (t.contains(line)) printed = true;
+            // a clash line names both hospitals; the card prints one per finding and nothing else like it
+            if (t.contains("النور") && t.contains("الجوي") && t.startsWith("\u26A0")) lines++;
+        }
         assertTrue("the card prints the finding: " + line + " in " + shown, printed);
-        assertFalse("and not the sentence that fitted every finding: " + shown,
-                shown.contains(Loc.s(R.string.tc_clash)));
+        assertEquals("one line per finding, not one for all of them: " + shown, cs.size(), lines);
     }
 }
