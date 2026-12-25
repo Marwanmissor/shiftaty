@@ -264,12 +264,17 @@ final class PhotoViewer {
     }
 
     /** One tap puts both bars away and brings them back, so nothing sits over the table he is reading. */
-    private static void toggleBars(View top, View bottom) {
+    private static void toggleBars(final View top, final View bottom) {
         boolean hide = top.getAlpha() > 0.5f;
         float to = hide ? 0f : 1f;
-        top.animate().alpha(to).setDuration(200).start();
-        bottom.animate().alpha(to).setDuration(200).start();
+        if (!hide) { top.setVisibility(View.VISIBLE); bottom.setVisibility(View.VISIBLE); }
+        // nothing invisible is a control: the dock stayed tappable while it was faded out, so «امسح» sat under a
+        // finger on a bar nobody could see, over a photo he had just taken
         top.setClickable(!hide);
+        bottom.setClickable(!hide);
+        for (final View v : new View[]{top, bottom}) {
+            v.animate().alpha(to).setDuration(200).withEndAction(() -> { if (hide) v.setVisibility(View.GONE); }).start();
+        }
     }
 
     /** «مستشفى صيدناوي · ديسمبر ٢٠٢٦»: which page of which month this is. */
