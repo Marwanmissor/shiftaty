@@ -189,8 +189,10 @@ final class PhotoViewer {
             @Override public void onSwipe(float dy) {
                 float k = Math.max(0f, 1f - dy / (dismissSpan(a)));
                 root.setBackgroundColor(android.graphics.Color.argb((int) (255 * k), 0x0B, 0x0D, 0x12));
-                top.setAlpha(k);
-                bottom.setAlpha(k);
+                // a bar that is away is GONE, and giving it an alpha while it is GONE left the two disagreeing: the
+                // next tap read it as visible and hid it again, so bringing the bars back took two taps
+                if (barsUp(top)) top.setAlpha(k);
+                if (barsUp(bottom)) bottom.setAlpha(k);
             }
             @Override public void onTap() { toggleBars(top, bottom); }
             @Override public void onDismiss() { close.run(); }
@@ -266,8 +268,14 @@ final class PhotoViewer {
     }
 
     /** One tap puts both bars away and brings them back, so nothing sits over the table he is reading. */
-    private static void toggleBars(final View top, final View bottom) {
-        boolean hide = top.getAlpha() > 0.5f;
+    /**
+     * Whether the bars are on the screen. Visibility is the truth and the alpha follows it: reading the alpha alone
+     * let a bar be "up" while it was GONE.
+     */
+    static boolean barsUp(View top) { return top.getVisibility() == View.VISIBLE && top.getAlpha() > 0.5f; }
+
+    static void toggleBars(final View top, final View bottom) {
+        boolean hide = barsUp(top);
         float to = hide ? 0f : 1f;
         if (!hide) { top.setVisibility(View.VISIBLE); bottom.setVisibility(View.VISIBLE); }
         // nothing invisible is a control: the dock stayed tappable while it was faded out, so «امسح» sat under a

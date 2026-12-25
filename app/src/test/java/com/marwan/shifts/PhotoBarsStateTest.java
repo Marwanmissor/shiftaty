@@ -1,0 +1,54 @@
+package com.marwan.shifts;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.graphics.Bitmap;
+import android.view.View;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+
+/**
+ * A bar that is away is away: GONE and its alpha agree, and a pull down the page cannot leave the two disagreeing.
+ *
+ * The swipe set the bars' alpha on every frame, including while they were GONE, so the next tap read them as visible
+ * and hid them again - bringing them back took two taps (Gemini on a6e7511, 25 December).
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+public class PhotoBarsStateTest {
+
+    @Test public void aBarThatIsGoneIsNotUpWhateverItsAlphaSays() {
+        MainActivity a = ShotTest.openQ("ar-w411dp-h891dp-xxhdpi", UiKit.THEME_LIGHT, true);
+        UiKit.applyTheme(a, UiKit.THEME_LIGHT);
+        Bitmap bm = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
+        PhotoFragment holder = PhotoFragment.of(a);
+        holder.show(a, 0, "2026-12", new File(a.getCacheDir(), "photo.png"), bm, 1f);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400));
+        PhotoViewer.Viewer vw = holder.live;
+        assertTrue("the viewer is up", vw != null);
+        assertTrue("with its bars", PhotoViewer.barsUp(vw.top));
+
+        PhotoViewer.toggleBars(vw.top, vw.bottom);   // the tap that puts them away
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400));
+        assertEquals("a bar that is away is GONE", View.GONE, vw.top.getVisibility());
+        assertEquals("and its alpha says so", 0f, vw.top.getAlpha(), 0.01f);
+        assertFalse("so it is not up", PhotoViewer.barsUp(vw.top));
+
+        // the state a pull down the page used to leave behind: GONE with an alpha on it
+        vw.top.setAlpha(1f);
+        assertFalse("a GONE bar is not up, whatever its alpha says", PhotoViewer.barsUp(vw.top));
+        PhotoViewer.toggleBars(vw.top, vw.bottom);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400));
+        assertEquals("so one tap brings them back", View.VISIBLE, vw.top.getVisibility());
+        assertTrue("and they are up", PhotoViewer.barsUp(vw.top));
+        assertEquals("with a full alpha", 1f, vw.top.getAlpha(), 0.01f);
+    }
+}

@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.view.View;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -81,6 +82,37 @@ public class MushafInstallDismissTest {
         assertFalse("and the flag is clear, so a second start can begin", in.running);
         assertNull("and the follow-up is forgotten", in.onDone);
         assertFalse("so the reader never opens by itself", opened[0]);
+    }
+
+    /**
+     * Cancel leaves the sheet able to try again, and the try gets its own stop flag.
+     *
+     * The cancel used to clear the follow-up while the sheet was still open, so a retry finished and never opened the
+     * mushaf, and it reused one stop flag, so cancel-then-start handed the twelve threads of the stopped run the new
+     * run's flag and let them go on writing (Gemini on a6e7511, 25 December).
+     */
+    @Test public void cancelKeepsTheFollowUpAndTheNextRunGetsItsOwnFlag() throws Exception {
+        MainActivity a = app();
+        File dir = new File(a.getCacheDir(), "mushaf3");
+        dir.mkdirs();
+        MushafInstall in = new MushafInstall(a, dir, null);
+        final boolean[] opened = {false};
+        in.show(() -> opened[0] = true);
+        AlertDialog d = shown();
+        assertTrue("the sheet is up", d != null);
+        View cancel = MushafIndexButtonTest.pill(d.getWindow().getDecorView(), Loc.s(R.string.mushaf_cancel));
+        assertTrue("with its cancel", cancel != null);
+
+        java.util.concurrent.atomic.AtomicBoolean first = in.beginRun();
+        cancel.performClick();
+
+        assertTrue("the run in flight is told to stop", first.get());
+        assertFalse("and the sheet can start again", in.running);
+        assertTrue("and the retry still opens the mushaf when the book is whole", in.onDone != null);
+
+        java.util.concurrent.atomic.AtomicBoolean second = in.beginRun();
+        assertFalse("the next run is not the flag the stopped one is holding", first == second);
+        assertFalse("and it starts unstopped", second.get());
     }
 
     @Test public void aStoppedRunLeavesNoHalfPages() throws Exception {

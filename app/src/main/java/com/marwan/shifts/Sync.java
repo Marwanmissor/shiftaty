@@ -86,6 +86,7 @@ final class Sync {
                 // no connection is not a check that happened, and it is not an error either: A_AT stays where it was
                 // so the next opening retries, and the debt is recorded so the check runs when the network returns
                 sp.edit().putBoolean(A_SKIP, true).apply();
+                NetJob.schedule(c);   // and the one job that will pay the debt when the network comes back
                 return;
             }
             check0(c, sp, true);
@@ -132,9 +133,13 @@ final class Sync {
         // promise a file and then have nothing to hand the installer
         boolean found = Update.isNewer(i, BuildConfig.VERSION_NAME) && i.apkUrl.length() > 0;
         sp.edit().putString(A_VER, BuildConfig.VERSION_NAME)
-          .putLong(A_AT, System.currentTimeMillis()).putBoolean(A_ERR, false).putBoolean(A_FOUND, found)
+          .putLong(A_AT, System.currentTimeMillis()).putBoolean(A_ERR, false).putBoolean(A_SKIP, false)
+          .putBoolean(A_FOUND, found)
           .putString(A_TAG, i.tag).putString(A_NAME, i.name).putString(A_BODY, i.summary())
           .putString(A_APK, i.apkUrl).putString(A_PAGE, i.pageUrl).putLong(A_SIZE, i.size).apply();
+        // the call came back, so whatever was owed is paid: nothing is left for the catch-up job to wake up for. If
+        // this check is the job itself, NetJob.cancel does nothing and jobFinished ends it.
+        NetJob.cancel(c);
         // the tag is remembered only when the notification was really shown: a refused permission must not cost him
         // the notice for this release forever
         if (found && notify && !i.tag.equals(sp.getString(A_NOTIFIED, ""))) {
@@ -175,7 +180,9 @@ final class Sync {
         if (!catchUpDue(sp, now, online)) return false;
         // the debt is cleared before the check runs: a network that flaps must not buy a second attempt
         sp.edit().putBoolean(A_SKIP, false).putLong(A_TRY, now).apply();
-        NetJob.cancel(c);            // and nothing is left for the job to wake up for
+        // the job is NOT cancelled here: this runs inside NetJob.onStartJob, and asking the system to cancel the job
+        // that is running it takes the wakelock back before the check has done anything. jobFinished ends it, and the
+        // pending job is taken away by whichever check pays the debt outside it (Sync.check0 -> NetJob.cancel).
         check(c, sp, true);
         return true;
     }
@@ -236,11 +243,24 @@ final class Sync {
      */
     static void dropSpentUpdate(Context c, boolean installPending) {
         try {
+            long updated = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
+            dropSpentUpdate(c, installPending, updated);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * The same decision with the install time handed in.
+     *
+     * Robolectric reports no lastUpdateTime at all (it is zero), so the case this rule exists for - a file the phone
+     * has already installed - could not be run and sat behind an assume that skipped it. The rule is the same code;
+     * only the clock comes from the caller.
+     */
+    static void dropSpentUpdate(Context c, boolean installPending, long updated) {
+        try {
             File f = readyFile(c);
             if (!f.isFile()) return;
             SharedPreferences sp = sp(c);
             boolean waiting = sp.getString(A_READY_TAG, "").length() > 0;
-            long updated = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
             boolean spent = f.lastModified() < updated;
             boolean stale = !waiting && System.currentTimeMillis() - f.lastModified() > 86400000L;
             if (installPending || !(spent || stale)) return;
