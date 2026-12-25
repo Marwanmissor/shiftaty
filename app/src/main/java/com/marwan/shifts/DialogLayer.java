@@ -570,6 +570,15 @@ abstract class DialogLayer extends ExportLayer {
             }
             box.addView(kr);
         }
+        // the hours belong to the type, and the type is what he is choosing here: the line under the codes states the
+        // span of the chosen one, so switching N to A to BC moves the time with the choice (his recording, item 3).
+        // The day's own shifts keep their own spans on their own rows below.
+        if (!off(selKind) && ShiftTimes.timed(selKind)) {
+            TextView pick = tv(KIND_NAME[selKind] + " \u00b7 " + span(selKind), T_SMALL, sk().muted, true);
+            pick.setPadding(0, dp(8), 0, 0);
+            pick.setContentDescription(Loc.s(R.string.day_time) + KIND_NAME[selKind]);
+            box.addView(pick);
+        }
 
         // every shift on the day gets its own line, its delete, and for a work shift its own marks and nap card, so a
         // second shift at another hospital is marked on its own and never through the first one's chips
