@@ -114,7 +114,113 @@ final class Sync {
         if (found && notify && !i.tag.equals(sp.getString(A_NOTIFIED, ""))) {
             if (notifyUpdate(c, i)) sp.edit().putString(A_NOTIFIED, i.tag).apply();
         }
+        // and on Wi-Fi it fetches the file itself, so the notification can say the build is ready rather than
+        // "there is a new version somewhere"
+        if (found && notify) try { autoFetch(c); } catch (Throwable ignored) {}
         return found;
+    }
+
+    // ---------- the quiet download ----------
+    /** The notification that says a checked build is on the phone, and the preferences that remember it. */
+    static final int READY_ID = 9102;
+    static final String A_READY = "updReady", A_READY_TAG = "updReadyTag";
+
+    /** True when the phone is on Wi-Fi: the automatic download never spends his mobile data. */
+    static boolean onWifi(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected() && ni.getType() == android.net.ConnectivityManager.TYPE_WIFI;
+        } catch (Throwable t) { return false; }
+    }
+
+    /**
+     * Whether the scheduled check should fetch the file it found on its own: only on Wi-Fi, only when there is a
+     * release to fetch, and never twice for the same tag.
+     */
+    static boolean autoFetchAllowed(Context c, SharedPreferences sp) {
+        if (!Update.selfUpdates()) return false;
+        String tag = sp.getString(A_TAG, "");
+        if (tag.length() == 0) return false;
+        if (tag.equals(sp.getString(A_READY_TAG, "")) && readyFile(c).isFile()) return false;
+        return onWifi(c);
+    }
+
+    /** Where the checked file lives, the same place the tapped download puts it. */
+    static File readyFile(Context c) {
+        File dir = new File(c.getCacheDir(), "export");
+        dir.mkdirs();
+        return new File(dir, "shiftaty-update.apk");
+    }
+
+    /**
+     * Fetches the release the check found, without a tap, and leaves a notification that opens the installer. It runs
+     * off the main thread because it is a network call; every failure deletes the partial file and takes any ready
+     * notification away, so nothing on the phone offers to install a file that is not there.
+     */
+    static void autoFetch(final Context c) {
+        final Context app = c.getApplicationContext();
+        final SharedPreferences sp = sp(app);
+        if (!autoFetchAllowed(app, sp)) return;
+        new Thread(() -> {
+            final String tag = sp.getString(A_TAG, "");
+            final String url = sp.getString(A_APK, "");
+            boolean ok = false;
+            try {
+                if (url.length() > 0 && updateUrlAllowed(url)) {
+                    File out = readyFile(app);
+                    try { if (out.exists()) out.delete(); } catch (Throwable ignored) {}
+                    long n = Net.download(url, out, null, Sync::updateUrlAllowed);
+                    if (n > 0 && out.isFile() && out.length() > 0) {
+                        android.content.pm.PackageInfo pi = app.getPackageManager()
+                                .getPackageArchiveInfo(out.getAbsolutePath(), signerFlags());
+                        ok = refusal(app, pi) == null;
+                    }
+                    if (!ok) try { out.delete(); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+            if (ok) {
+                sp.edit().putString(A_READY, readyFile(app).getAbsolutePath())
+                  .putString(A_READY_TAG, tag).apply();
+                notifyReady(app, tag);
+            } else {
+                sp.edit().remove(A_READY).remove(A_READY_TAG).apply();
+                clearReady(app);
+            }
+        }, "update-auto").start();
+    }
+
+    /** A quiet note that the file is down and checked: tapping it goes straight to the installer. */
+    static boolean notifyReady(Context c, String tag) {
+        try {
+            if (!Reminder.canNotify(c)) return false;
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return false;
+            Loc.attach(c);
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(CH_UPDATE, Loc.s(R.string.ch_update), NotificationManager.IMPORTANCE_LOW);
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+            }
+            Intent in = new Intent(c, MainActivity.class).putExtra("install_ready", true);
+            in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent pi = PendingIntent.getActivity(c, READY_ID, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH_UPDATE) : new Notification.Builder(c);
+            b.setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle(Loc.s(R.string.upd_ready_title))
+             .setContentText(Loc.f(R.string.upd_ready_line, Version.plain(tag))).setAutoCancel(true).setContentIntent(pi);
+            nm.notify(READY_ID, b.build());
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+
+    /** Takes the ready notification away, so nothing on the phone points at a file that is gone. */
+    static void clearReady(Context c) {
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(READY_ID);
+        } catch (Throwable ignored) {}
     }
 
     /** One month of prayer times, only when it is not already stored. */
@@ -300,7 +406,7 @@ final class Sync {
      * True when the downloaded file carries the same signing certificate as the app that is running. A file signed
      * with another key installs as a different app or not at all, so it is never the update he is waiting for.
      */
-    static boolean sameSigner(MainActivity a, android.content.pm.PackageInfo archive) {
+    static boolean sameSigner(Context a, android.content.pm.PackageInfo archive) {
         try {
             android.content.pm.PackageManager pm = a.getPackageManager();
             return sameCerts(certs(pm.getPackageInfo(a.getPackageName(), signerFlags())), certs(archive));
@@ -311,7 +417,7 @@ final class Sync {
      * Why a downloaded file is not an update this app may install, or null when it is one. The order is the guard:
      * the name of the app, then the version, then the key. Nothing reaches the installer until all three pass.
      */
-    static String refusal(MainActivity a, android.content.pm.PackageInfo archive) {
+    static String refusal(Context a, android.content.pm.PackageInfo archive) {
         if (archive == null || !a.getPackageName().equals(archive.packageName)) return "package";
         long code = Build.VERSION.SDK_INT >= 28 ? archive.getLongVersionCode() : archive.versionCode;
         if (code <= BuildConfig.VERSION_CODE) return "old";

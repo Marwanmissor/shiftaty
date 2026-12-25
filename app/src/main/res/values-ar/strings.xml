@@ -505,6 +505,8 @@
   <string name="upd_later">"بعدين"</string>
   <string name="upd_new_title">"فيه نسخة أحدث من شيفتاتي"</string>
   <string name="upd_new_line">"الإصدار %1$s جاهز على جيت هب"</string>
+  <string name="upd_ready_title">"التحديث نزل وجاهز"</string>
+  <string name="upd_ready_line">"الإصدار %1$s بقى على الموبايل. دوس تركّبه."</string>
   <string name="upd_mb">"%1$s م.ب"</string>
   <string name="upd_dl_pct">"بيحمّل التحديث… %1$s٪"</string>
   <string name="upd_dl_mb">"بيحمّل التحديث… %1$s م.ب"</string>

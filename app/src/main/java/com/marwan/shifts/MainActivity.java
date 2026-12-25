@@ -61,6 +61,8 @@ public class MainActivity extends DialogLayer {
         if (lock != null) lock.show();
         // a progress overlay must never survive a trip out to the share sheet and back
         closeBusy();
+        // the ready notification brought him here: the file is checked and the installer is next
+        maybeInstallReady();
         if (aurora != null) aurora.start();
         // the day changed while the app was in the background
         if (root != null && renderedDay.length() > 0 && !renderedDay.equals(key(today()))) render();
@@ -969,6 +971,7 @@ public class MainActivity extends DialogLayer {
         if (root == null) return;
         if (i.getBooleanExtra("req", false)) openWishes();
         openDayFromIntent(i);
+        maybeInstallReady();
     }
 
     /**
@@ -1153,6 +1156,27 @@ public class MainActivity extends DialogLayer {
         b.setOnClickListener(v -> addHospital());
         pressFx(b);
         return b;
+    }
+
+    /**
+     * The ready notification opened the app: the checked file is on the phone, so this hands it to the installer
+     * straight away - one tap, and the tap was the notification.
+     */
+    void maybeInstallReady() {
+        try {
+            if (!getIntent().getBooleanExtra("install_ready", false)) return;
+            getIntent().removeExtra("install_ready");
+            java.io.File f = Sync.readyFile(this);
+            if (!f.isFile()) { Sync.clearReady(this); return; }
+            if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                try {
+                    startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                            android.net.Uri.parse("package:" + getPackageName())));
+                } catch (Throwable ignored) {}
+                return;
+            }
+            if (Sync.install(this, f)) Sync.clearReady(this);
+        } catch (Throwable ignored) {}
     }
 
     /** Whether the battery offer has already been made in this run of the app. */
