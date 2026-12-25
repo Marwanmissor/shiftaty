@@ -81,17 +81,7 @@ public class MainActivity extends DialogLayer {
     static android.content.Context withLang(android.content.Context base) {
         try {
             String mode = base.getSharedPreferences("shifts", MODE_PRIVATE).getString("lang", "device");
-            if (mode == null || mode.length() == 0) mode = "device";
-            if (mode.equals("device")) {
-                // the phone's own language, read from the system: a base that is already wrapped in Arabic would
-                // otherwise hand the activity straight back and «لغة الجهاز» would do nothing (his videos of 83)
-                android.content.res.Configuration c0 =
-                        new android.content.res.Configuration(base.getResources().getConfiguration());
-                java.util.Locale sys = android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0);
-                c0.setLocale(sys);
-                c0.setLayoutDirection(sys);
-                return base.createConfigurationContext(c0);
-            }
+            if (mode == null || mode.equals("device") || mode.length() == 0) return base;
             boolean ar = mode.equals("ar");
             java.util.Locale l = new java.util.Locale(ar ? "ar" : "en", ar ? "EG" : "US");
             android.content.res.Configuration c = new android.content.res.Configuration(base.getResources().getConfiguration());
@@ -925,18 +915,7 @@ public class MainActivity extends DialogLayer {
     }
     /** Switch tab with a slide-and-fade; the lens on the tab bar and the background blobs move with it. */
     void goTab(final int t) {
-        if (sv == null) return;
-        // the tab he is on is the way out of the settings board: returning here left the board open and the tab
-        // looking dead (his videos of build 83)
-        if (t == tab) {
-            if (!settingsOpen) return;
-            settingsOpen = false;
-            nav.clear();
-            if (tabBar != null) { tabBar.setVisibility(View.VISIBLE); tabBar.setSelected(t, true); }
-            animNext = false;
-            render();
-            return;
-        }
+        if (t == tab || sv == null) return;
         if (settingsOpen) { settingsOpen = false; if (tabBar != null) tabBar.setVisibility(View.VISIBLE); }
         nav.clear(); exitArmedAt = 0;   // the tabs are peers: leaving one drops whatever was open on it
         final int dir = t > tab ? 1 : -1;

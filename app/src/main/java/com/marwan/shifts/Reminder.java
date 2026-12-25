@@ -271,8 +271,13 @@ public class Reminder extends BroadcastReceiver {
     static void setQuiet(Context ctx, long at, PendingIntent p) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
-        if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-        else am.setExact(AlarmManager.RTC_WAKEUP, at, p);
+        // the same fallback the alerts take: an exact booking throws where the exact-alarm answer is missing, and a
+        // silent job that throws books nothing at all
+        if (exactOk(ctx)) {
+            if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+            else am.setExact(AlarmManager.RTC_WAKEUP, at, p);
+        } else if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+        else am.set(AlarmManager.RTC_WAKEUP, at, p);
     }
 
     static void scheduleDaily(Context ctx) {
