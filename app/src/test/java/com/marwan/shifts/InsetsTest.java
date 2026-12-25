@@ -77,7 +77,11 @@ public class InsetsTest {
         ShotTest.seed(a);
         dispatch(a, STATUS, 0, GESTURE, 0, 0);
 
-        assertEquals("title clears the status bar", STATUS + a.dp(10), a.root.getPaddingTop());
+        // the room for the status bar is the scrolling column's top margin now: as padding inside it, the content
+        // scrolled up over the clock (his videos of build 83)
+        assertEquals("title clears the status bar", STATUS, a.sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams
+                ? ((android.widget.FrameLayout.LayoutParams) a.sv.getLayoutParams()).topMargin : -1);
+        assertEquals("and the page keeps its own small inset", a.dp(8), a.root.getPaddingTop());
         assertEquals("tab bar sits above the gesture handle", GESTURE + a.dp(14), tabBottom(a));
         assertEquals("the scrolling column runs to the bottom of the window", GESTURE, columnBottom(a));
 
@@ -112,7 +116,8 @@ public class InsetsTest {
                 a.render();
                 Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
                 dispatch(a, STATUS, 0, GESTURE, 0, 0);
-                assertEquals("tab " + t + " keeps the title clear", STATUS + a.dp(10), a.root.getPaddingTop());
+                assertEquals("tab " + t + " keeps the title clear", STATUS,
+                        ((android.widget.FrameLayout.LayoutParams) a.sv.getLayoutParams()).topMargin);
                 assertEquals("tab " + t + " keeps the bar clear", GESTURE + a.dp(14), tabBottom(a));
                 ShotTest.shot(a, "insets-tab" + t + "-" + lang + "-light");
             }

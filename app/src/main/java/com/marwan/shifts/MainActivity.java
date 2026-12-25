@@ -81,7 +81,17 @@ public class MainActivity extends DialogLayer {
     static android.content.Context withLang(android.content.Context base) {
         try {
             String mode = base.getSharedPreferences("shifts", MODE_PRIVATE).getString("lang", "device");
-            if (mode == null || mode.equals("device") || mode.length() == 0) return base;
+            if (mode == null || mode.length() == 0) mode = "device";
+            if (mode.equals("device")) {
+                // the phone's own language, read from the system: a base that is already wrapped in Arabic would
+                // otherwise hand the activity straight back and «لغة الجهاز» would do nothing (his videos of 83)
+                android.content.res.Configuration c0 =
+                        new android.content.res.Configuration(base.getResources().getConfiguration());
+                java.util.Locale sys = android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0);
+                c0.setLocale(sys);
+                c0.setLayoutDirection(sys);
+                return base.createConfigurationContext(c0);
+            }
             boolean ar = mode.equals("ar");
             java.util.Locale l = new java.util.Locale(ar ? "ar" : "en", ar ? "EG" : "US");
             android.content.res.Configuration c = new android.content.res.Configuration(base.getResources().getConfiguration());
@@ -587,7 +597,7 @@ public class MainActivity extends DialogLayer {
     /** Height the docked tab bar takes at the bottom, so the scrolling column ends above it instead of under it. */
     int barSpace() { return dp(68) + dp(14); }
     /** A little air under the last row, so nothing ends flush against the floating bar. */
-    int barGap() { return dp(8); }
+    int barGap() { return dp(24); }
     /**
      * The tab bar floats over the page rather than sitting under it as a section of its own: the column runs to the
      * bottom of the window and the page carries the room the capsule takes, so a card passes under the glass while
@@ -603,7 +613,14 @@ public class MainActivity extends DialogLayer {
         }
         if (root == null) return;
         int side = Math.max(dp(M.gutter), (getResources().getDisplayMetrics().widthPixels - dp(840)) / 2);
-        root.setPadding(side + insetSide, insetTop + dp(10), side + insetSide, barSpace() + barGap());
+        // the room for the status bar is a margin on the scrolling column, not padding inside it: with padding the
+        // content scrolled up into the clock and the battery, with a margin it stops under the bar and the aurora
+        // still runs edge to edge behind it
+        if (sv != null && sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
+            android.widget.FrameLayout.LayoutParams vl = (android.widget.FrameLayout.LayoutParams) sv.getLayoutParams();
+            if (vl.topMargin != insetTop) { vl.topMargin = insetTop; sv.setLayoutParams(vl); }
+        }
+        root.setPadding(side + insetSide, dp(8), side + insetSide, barSpace() + barGap());
     }
     void applyInsets() {
         if (root == null) return;
@@ -740,6 +757,9 @@ public class MainActivity extends DialogLayer {
         if (fl != null) fl.setBackgroundColor(sk().bg);
         if (aurora != null) aurora.stop();
         animNext = true;
+        // and the activity is built again, because every string and every measurement on it was read from the
+        // resources of the language it was created with: nothing short of a new activity changes them all
+        recreate();
         render();
         if (aurora != null) aurora.start();
         WORK.execute(() -> {
@@ -905,7 +925,18 @@ public class MainActivity extends DialogLayer {
     }
     /** Switch tab with a slide-and-fade; the lens on the tab bar and the background blobs move with it. */
     void goTab(final int t) {
-        if (t == tab || sv == null) return;
+        if (sv == null) return;
+        // the tab he is on is the way out of the settings board: returning here left the board open and the tab
+        // looking dead (his videos of build 83)
+        if (t == tab) {
+            if (!settingsOpen) return;
+            settingsOpen = false;
+            nav.clear();
+            if (tabBar != null) { tabBar.setVisibility(View.VISIBLE); tabBar.setSelected(t, true); }
+            animNext = false;
+            render();
+            return;
+        }
         if (settingsOpen) { settingsOpen = false; if (tabBar != null) tabBar.setVisibility(View.VISIBLE); }
         nav.clear(); exitArmedAt = 0;   // the tabs are peers: leaving one drops whatever was open on it
         final int dir = t > tab ? 1 : -1;
