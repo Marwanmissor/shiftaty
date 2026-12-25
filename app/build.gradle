@@ -24,8 +24,8 @@ android {
         applicationId 'com.marwan.shifts.v31'
         minSdk 21
         targetSdk 36
-        versionCode 83
-        versionName '5.0.0-beta5'
+        versionCode 84
+        versionName '5.0.0-beta6'
         buildConfigField 'String', 'GIT_HASH', '"' + gitShortHash + '"'
         buildConfigField 'String', 'BUILD_DATE', '"' + buildStamp + '"'
         buildConfigField 'String', 'UPDATE_REPO', '"Marwanmissor/shiftaty"'
@@ -108,11 +108,23 @@ def mushafAssets = layout.buildDirectory.dir('generated/mushafAssets')
 // ordinary dependency and pointed at with Robolectric's own offline settings - fetched by Gradle, but NOT put on the
 // test classpath, because a copy on the classpath is used uninstrumented and every Robolectric test then dies on
 // "classHandler is null" (that is what adding it as testImplementation did).
-configurations { roboAndroidAll }
-dependencies { roboAndroidAll 'org.robolectric:android-all-instrumented:14-robolectric-10818077-i6' }
+// One configuration per SDK, because they are all the same module with different versions: a single configuration
+// resolves one of them (Gradle picks the highest) and the rest never arrive, which is exactly how the older-SDK tests
+// failed with "Path is not a file".
+[
+    roboSdk21: '5.0.2_r3-robolectric-r0-i6',
+    roboSdk28: '9-robolectric-4913185-2-i6',
+    roboSdk29: '10-robolectric-5803371-i6',
+    roboSdk30: '11-robolectric-6757853-i6',
+    roboSdk34: '14-robolectric-10818077-i6',
+].each { name, version ->
+    configurations.create(name)
+    dependencies.add(name, "org.robolectric:android-all-instrumented:$version")
+}
 def roboDeps = layout.buildDirectory.dir('robolectric-deps')
 tasks.register('fetchRoboAndroidAll', Copy) {
-    from configurations.roboAndroidAll
+    from configurations.roboSdk21, configurations.roboSdk28, configurations.roboSdk29,
+            configurations.roboSdk30, configurations.roboSdk34
     into roboDeps
 }
 tasks.withType(Test).configureEach {
