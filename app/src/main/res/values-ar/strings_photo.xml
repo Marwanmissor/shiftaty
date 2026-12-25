@@ -8,5 +8,7 @@
   <string name="photo_not_image">"الملف ده مش صورة."</string>
   <string name="photo_save_failed">"معرفتش أحفظ الصورة."</string>
   <string name="photo_add">"ضيف صورة الروستر"</string>
+  <string name="photo_rotate">"لُف ٩٠°"</string>
+  <string name="photo_share">"شارك"</string>
   <string name="photo_short">"صورة"</string>
 </resources>

@@ -10,6 +10,7 @@ import android.graphics.Matrix;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
+import android.widget.Toast;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -152,6 +153,49 @@ final class RosterPhoto {
         // the badge goes from «صورة +» to «صورة ✓» before the viewer opens, so the calendar and the settings show
         // the new photo the moment he comes back to them rather than on the next visit
         a.work(() -> save(a, uri, fh, fm), r -> { a.animNext = false; a.render(); open(a, fh, fm); });
+    }
+
+    /** Turns the photo a quarter turn clockwise, in place, atomically: a half-written file is no photo at all. */
+    static boolean rotate90(File f) {
+        if (f == null || !f.isFile()) return false;
+        File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
+        try {
+            Bitmap src = BitmapFactory.decodeFile(f.getPath());
+            if (src == null) return false;
+            Matrix m = new Matrix();
+            m.postRotate(90);
+            Bitmap out = Bitmap.createBitmap(src, 0, 0, src.getWidth(), src.getHeight(), m, true);
+            if (out != src) src.recycle();
+            try (FileOutputStream o = new FileOutputStream(tmp)) {
+                if (!out.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, o)) return false;
+            }
+            out.recycle();
+            return tmp.renameTo(f) || (f.delete() && tmp.renameTo(f));
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            if (tmp.exists() && !tmp.equals(f)) tmp.delete();
+        }
+    }
+
+    /** Copies the photo somewhere the file provider can hand out, and opens the share sheet with it. */
+    static void share(MainActivity a, int hospital, String month, File f) {
+        try {
+            File dir = new File(a.getCacheDir(), "export");
+            dir.mkdirs();
+            File out = new File(dir, "roster-photo-" + hospital + "-" + month + ".jpg");
+            try (InputStream in = new java.io.FileInputStream(f); OutputStream os = new FileOutputStream(out)) {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            }
+            android.net.Uri u = android.net.Uri.parse("content://" + a.getPackageName() + ".files/" + out.getName());
+            Intent send = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            a.startActivity(Intent.createChooser(send, Loc.s(R.string.photo_share)));
+        } catch (Throwable t) {
+            Toast.makeText(a, Loc.s(R.string.photo_save_failed), Toast.LENGTH_SHORT).show();
+        }
     }
 
     /**
