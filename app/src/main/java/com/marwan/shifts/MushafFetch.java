@@ -30,7 +30,17 @@ final class MushafFetch {
      * The published set. The pages are 001.webp to 604.webp, 654 x 960, Hafs by the Madinah mushaf. This is the only
      * place the address appears.
      */
-    static final String BASE =
+    static final String BASE = "https://motakafi-mushaf.pages.dev/images/hafs/";
+
+    /** The project's own manifest: it lists the pages and their addresses, and it is what says the set is 604 pages. */
+    static final String MANIFEST = "https://motakafi-mushaf.pages.dev/pages.hafs.json";
+
+    /**
+     * The same set on the repository's raw host, kept as the fallback and not as the way in: raw.githubusercontent is
+     * rate-limited and is not a content host, so a shared link that gets throttled is a download that fails. If the
+     * project's own host ever stops serving the Hafs set the app expects, this is what it falls back to.
+     */
+    static final String FALLBACK =
             "https://raw.githubusercontent.com/AhmedMohamedGaber/motakafi-mushaf/main/images/hafs/";
 
     /** How many fetches run at once: a handful, because one at a time takes a quarter of an hour and 604 at once is
@@ -114,6 +124,14 @@ final class MushafFetch {
      * retry asks for what is still missing, which is the resume.
      */
     static void run(File dir, Source src, Watch watch, AtomicBoolean stop) {
+        run(dir, src, null, watch, stop);
+    }
+
+    /**
+     * The same run, with the pages pinned: a page whose bytes are not what the set says is not written, counts as a
+     * failure naming the page, and leaves the book unsealed. A null `pins` skips the check, which only a test does.
+     */
+    static void run(File dir, Source src, final MushafPins pins, Watch watch, AtomicBoolean stop) {
         dir.mkdirs();
         final int[] todo = missing(dir);
         final int already = Mushaf.PAGES - todo.length;
@@ -135,6 +153,7 @@ final class MushafFetch {
                     try {
                         byte[] bytes = src.get(page);
                         if (bytes == null || bytes.length < MIN_BYTES) throw new IOException("short page");
+                        if (pins != null && !pins.ok(page, bytes)) throw new IOException(Loc.s(R.string.mushaf_bad_page));
                         write(dir, page, bytes);
                         watch.progress(have.incrementAndGet(), Mushaf.PAGES);
                     } catch (Throwable e) {

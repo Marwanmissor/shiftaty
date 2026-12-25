@@ -65,12 +65,43 @@ public class MushafFetchTest {
         @Override public void done() { done = true; }
     }
 
-    @Test public void theAddressIsThePublishedSetAndNowhereElse() {
+    @Test public void theAddressIsTheProjectsOwnHostAndTheRawOneIsOnlyAFallback() {
         assertEquals(MushafFetch.BASE + "001.webp", MushafFetch.url(1));
         assertEquals(MushafFetch.BASE + "604.webp", MushafFetch.url(604));
-        assertTrue("the set's own published home", MushafFetch.BASE.contains("motakafi-mushaf"));
+        assertTrue("the project's own host, not the raw file host: " + MushafFetch.BASE,
+                MushafFetch.BASE.startsWith("https://motakafi-mushaf.pages.dev/"));
         assertTrue("under the hafs images", MushafFetch.BASE.endsWith("/images/hafs/"));
-        assertTrue("and not anything we host", MushafFetch.BASE.startsWith("https://raw.githubusercontent.com/"));
+        assertTrue("the manifest is the project's own", MushafFetch.MANIFEST.endsWith("/pages.hafs.json"));
+        assertTrue("and raw is kept, behind: " + MushafFetch.FALLBACK,
+                MushafFetch.FALLBACK.contains("raw.githubusercontent.com"));
+        assertFalse("but nothing reaches for it while the project's host answers", MushafFetch.url(1).contains("raw."));
+    }
+
+    @Test public void aPageThatIsNotThePageAskedForIsNotWrittenAndSealsNothing() throws Exception {
+        File dir = tmp.newFolder("pages");
+        for (int p = 1; p < Mushaf.PAGES; p++) MushafFetch.write(dir, p, page(p));
+        // the last page arrives with the right size and the wrong bytes
+        MushafPins pins = MushafPins.of(java.util.Collections.singletonMap(Mushaf.PAGES,
+                new MushafPins.Pin(page(Mushaf.PAGES).length, MushafPins.hash(page(Mushaf.PAGES)))));
+        byte[] wrong = page(Mushaf.PAGES);
+        wrong[0] = (byte) (wrong[0] + 1);
+        Seen seen = new Seen();
+        MushafFetch.run(dir, p -> p == Mushaf.PAGES ? wrong : page(p), pins, seen, new AtomicBoolean(false));
+        assertNotNull("a page that is not the page is a failure", seen.why);
+        assertTrue("and the reason names it: " + seen.why, seen.why.contains("604") || seen.why.contains(MainActivity.ar(604)));
+        assertFalse("nothing was written for it", new File(dir, Mushaf.name(Mushaf.PAGES)).exists());
+        assertFalse("and the book is not sealed", new File(dir, Mushaf.DONE).isFile());
+    }
+
+    @Test public void thePinnedTableIsTheSetAndCoversEveryPage() throws Exception {
+        java.io.InputStream in = org.robolectric.RuntimeEnvironment.getApplication().getAssets().open("mushaf-pages.txt");
+        MushafPins pins = MushafPins.load(in);
+        assertEquals("one line per page", Mushaf.PAGES, pins.count());
+        // the two pages I checked against the project's own host: same bytes, same hash
+        assertEquals(239256, pins.pin(1).size);
+        assertEquals("96788218ef968762", pins.pin(1).hash);
+        assertEquals(155678, pins.pin(604).size);
+        assertEquals("03db5d9244c004f4", pins.pin(604).hash);
     }
 
     @Test public void aPageAlreadyOnThePhoneIsNotFetchedAgain() throws Exception {
