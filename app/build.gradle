@@ -24,8 +24,8 @@ android {
         applicationId 'com.marwan.shifts.v31'
         minSdk 21
         targetSdk 36
-        versionCode 86
-        versionName '5.0.0-beta8'
+        versionCode 87
+        versionName '5.0.0-beta9'
         buildConfigField 'String', 'GIT_HASH', '"' + gitShortHash + '"'
         buildConfigField 'String', 'BUILD_DATE', '"' + buildStamp + '"'
         buildConfigField 'String', 'UPDATE_REPO', '"Marwanmissor/shiftaty"'

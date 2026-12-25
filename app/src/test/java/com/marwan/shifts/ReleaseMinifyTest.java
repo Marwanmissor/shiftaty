@@ -58,9 +58,9 @@ public class ReleaseMinifyTest {
 
     @Test public void theVersionIsTheOneHeNamed() throws Exception {
         String s = read(moduleFile("build.gradle"));
-        // 86 is beta8: the update card's dead end and the stale offer it kept after an install. 85 was beta7, the
-        // version-only build that let him watch the update path work, and 84 was beta6.
-        assertTrue("versionCode 86", s.contains("versionCode 86"));
-        assertTrue("versionName 5.0.0-beta8", s.contains("versionName '5.0.0-beta8'"));
+        // 87 is beta9: the update cold start, the alarm icon, the connectivity job, the awaker's brand table and the
+        // viewer's rotation. 86 was beta8, the update card's dead end and the stale offer it kept after an install.
+        assertTrue("versionCode 87", s.contains("versionCode 87"));
+        assertTrue("versionName 5.0.0-beta9", s.contains("versionName '5.0.0-beta9'"));
     }
 }
