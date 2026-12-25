@@ -431,9 +431,21 @@ public class Reminder extends BroadcastReceiver {
         return day;
     }
 
-    static synchronized void schedulePrayers(Context ctx) {
+    static void schedulePrayers(Context ctx) {
+        SharedPreferences sp;
+        try { sp = sp(ctx); } catch (Throwable locked) { return; }
+        // the same slice, kept where a phone that has not been unlocked since it started can still read it
+        PrayerMirror.save(ctx, sp);
+        schedulePrayers(ctx, sp);
+    }
+
+    /**
+     * Books from a given preference set: the app's own, or the device-protected copy the receiver reads before the
+     * first unlock after a restart. One booking rule for both, so a locked phone books exactly what an open one does.
+     */
+    static synchronized void schedulePrayers(Context ctx, SharedPreferences sp) {
         try {
-            SharedPreferences sp = sp(ctx);
+            if (sp == null) return;
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             StringBuilder codes = new StringBuilder();
@@ -762,6 +774,29 @@ public class Reminder extends BroadcastReceiver {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * One prayer alarm, read through whichever preference set can be read: the app's own, or the device-protected
+     * copy when the phone is locked. Both paths judge lateness and drop a stale alert the same way.
+     */
+    static boolean pray(Context ctx, SharedPreferences sp, Intent in) {
+        if (sp == null || in == null) return false;
+        int idx = in.getIntExtra("idx", -1);
+        boolean pre = in.getBooleanExtra("pre", false);
+        if (idx < 0 || idx > 4 || !sp.getBoolean("prayOn", true) || !prayOn(sp, idx)) return false;
+        if (pre && !prayPre(sp, idx)) return false;
+        // a phone that was off, or an alarm the system held, must not tell him to pray after the prayer: more than
+        // twenty minutes late and the alert is dropped, and the coming prayers are booked instead
+        long booked = in.getLongExtra("at", 0L);
+        // a booking from a build that did not put the time on the intent has no time to judge, and the guard below
+        // let it through: the time it was meant for is worked out again from the day and the cache
+        if (booked <= 0L) booked = expectedPrayer(sp, in.getStringExtra("day"), idx, pre);
+        if (stalePrayer(booked, System.currentTimeMillis())) return true;   // the caller books the coming prayers
+        String[] t = PrayerCache.day(sp, in.getStringExtra("day"));
+        if (t == null || idx >= t.length) return false;
+        notifyPrayer(ctx, idx, pre, t[idx]);
+        return false;
+    }
+
     static void notifyPrayer(Context ctx, int idx, boolean pre, String time) {
         String name = Loc.s(prayerName(idx));
         String when = Prayer.fmt12(time, !Loc.en);
@@ -882,9 +917,28 @@ public class Reminder extends BroadcastReceiver {
     @Override
     public void onReceive(final Context ctx, Intent in) {
         Loc.attach(ctx);   // reminders fire in their own process too
+        String a = in.getAction();
+        // Before the first unlock after a restart, only the device-protected copy can be read: the app's own
+        // preferences throw. The prayer alerts are the ones that must still work then, so they are booked from that
+        // copy and a prayer alarm that fires on a locked phone still rings. Everything else waits for the unlock,
+        // which delivers BOOT_COMPLETED and books the whole set from the full store.
+        if (PrayerMirror.locked(ctx)) {
+            final SharedPreferences dp = PrayerMirror.dp(ctx);
+            if (dp == null) return;
+            if (Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(a) || Intent.ACTION_BOOT_COMPLETED.equals(a)) {
+                inBackground(this, ctx, () -> schedulePrayers(ctx, dp), 2 * WAKE_MS, "locked-boot");
+                return;
+            }
+            if (ACT_PRAYER.equals(a)) {
+                if (pray(ctx, dp, in)) {
+                    inBackground(this, ctx, () -> { try { schedulePrayers(ctx, dp); } catch (Throwable ignored) {} },
+                            WAKE_MS, "prayer-late");
+                }
+            }
+            return;
+        }
         final SharedPreferences sp = sp(ctx);
         MainActivity.applyTimes(sp);
-        String a = in.getAction();
         // Android 13 tells the app the moment the exact-alarm answer changes, and every alarm booked under the
         // old answer is still inexact. This goes through the same compare-and-rebook the app uses on open, so
         // the remembered answer is updated here instead of going stale until the next time he opens the app.
@@ -914,24 +968,10 @@ public class Reminder extends BroadcastReceiver {
             return;
         }
         if (ACT_PRAYER.equals(a)) {
-            int idx = in.getIntExtra("idx", -1);
-            boolean pre = in.getBooleanExtra("pre", false);
-            if (idx < 0 || idx > 4 || !sp.getBoolean("prayOn", true) || !prayOn(sp, idx)) return;
-            if (pre && !prayPre(sp, idx)) return;
-            // a phone that was off, or an alarm the system held, must not tell him to pray after the prayer: more
-            // than twenty minutes late and the alert is dropped, and the coming prayers are booked instead
-            long booked = in.getLongExtra("at", 0L);
-            // a booking from a build that did not put the time on the intent has no time to judge, and the guard
-            // below let it through: the time it was meant for is worked out again from the day and the cache
-            if (booked <= 0L) booked = expectedPrayer(sp, in.getStringExtra("day"), idx, pre);
-            if (stalePrayer(booked, System.currentTimeMillis())) {
-                inBackground(this, ctx, () -> { try { schedulePrayers(ctx); } catch (Throwable ignored) {} },
+            if (pray(ctx, sp, in)) {
+                inBackground(this, ctx, () -> { try { schedulePrayers(ctx, sp); } catch (Throwable ignored) {} },
                         WAKE_MS, "prayer-late");
-                return;
             }
-            String[] t = PrayerCache.day(sp, in.getStringExtra("day"));
-            if (t == null || idx >= t.length) return;
-            notifyPrayer(ctx, idx, pre, t[idx]);
             return;
         }
         if (ACT_ASK.equals(a)) {
