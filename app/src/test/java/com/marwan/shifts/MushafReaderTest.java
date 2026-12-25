@@ -115,7 +115,10 @@ public class MushafReaderTest {
         box.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, w / 2f, 400, 0));
         box.dispatchTouchEvent(MotionEvent.obtain(t, t + 30, MotionEvent.ACTION_UP, w / 2f, 400, 0));
         assertEquals("and the page did not move", 42, r.pageForTest());
-        assertTrue("the page still has a picture", true);
+        // a tap hides the bars; it must not tear the page down. This used to assert `true`, which proved nothing.
+        assertTrue("the page is still drawn after the tap",
+                box.getWidth() > 0 && box.getHeight() > 0
+                        && ((android.view.ViewGroup) box).getChildCount() > 0);
     }
 
     @Test public void theBookEndsWhereItEnds() throws Exception {
