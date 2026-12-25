@@ -89,10 +89,7 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     // screenshots: Robolectric renders the real views off-device with native graphics
     testImplementation 'org.robolectric:robolectric:4.13'
-    // the SDK 34 runtime Robolectric loads for its tests: it fetches this itself at test time unless it is a
-    // declared dependency, and on a CI runner whose egress is restricted that fetch fails and every Robolectric
-    // test fails before it runs. Declared here, Gradle downloads and caches it like everything else.
-    testImplementation 'org.robolectric:android-all-instrumented:14-robolectric-10818077-i6'
+
 }
 
 // ---------- the mushaf's pages, injected at build time ----------
@@ -106,6 +103,24 @@ def mushafAssets = layout.buildDirectory.dir('generated/mushafAssets')
 
 // The check is its own task with no outputs, so it runs on every build: a copy task with an unchanged output is
 // skipped as up to date, and a skipped check is a check that does not happen.
+// The SDK 34 runtime Robolectric loads for its tests. It fetches this itself at test time, outside Gradle, and a
+// runner whose egress is restricted fails every Robolectric test before it runs. So the jar is fetched here as an
+// ordinary dependency and pointed at with Robolectric's own offline settings - fetched by Gradle, but NOT put on the
+// test classpath, because a copy on the classpath is used uninstrumented and every Robolectric test then dies on
+// "classHandler is null" (that is what adding it as testImplementation did).
+configurations { roboAndroidAll }
+dependencies { roboAndroidAll 'org.robolectric:android-all-instrumented:14-robolectric-10818077-i6' }
+def roboDeps = layout.buildDirectory.dir('robolectric-deps')
+tasks.register('fetchRoboAndroidAll', Copy) {
+    from configurations.roboAndroidAll
+    into roboDeps
+}
+tasks.withType(Test).configureEach {
+    dependsOn 'fetchRoboAndroidAll'
+    systemProperty 'robolectric.offline', 'true'
+    systemProperty 'robolectric.dependency.dir', roboDeps.get().asFile.absolutePath
+}
+
 tasks.register('mushafPagesCheck') {
     doLast {
         def webp = mushafPages.isDirectory() ? (mushafPages.listFiles() ?: new File[0]).findAll { it.name.endsWith('.webp') } : []
