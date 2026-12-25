@@ -148,7 +148,18 @@ abstract class DialogLayer extends ExportLayer {
 
     /** The quick sheet's body, drawn again on every tap: the sheet keeps nothing the activity does not. */
     void buildQuick(final LinearLayout box, final Calendar d, final String k, final AlertDialog dlg, final int[] state) {
+        // rebuilt into a sheet of its own and swapped in at the end: a throw in the middle of a rebuild used to
+        // leave the dialog showing an empty box with the scrim still up
+        final LinearLayout sheet = dialogBox();
+        sheet.setBackground(null);
+        sheet.setPadding(0, 0, 0, 0);
+        fillQuick(box, sheet, d, k, dlg, state);
         box.removeAllViews();
+        box.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** The quick sheet's body. Nothing here touches the shown dialog until it is complete. */
+    void fillQuick(final LinearLayout outer, final LinearLayout box, final Calendar d, final String k, final AlertDialog dlg, final int[] state) {
         int dow = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         LinearLayout hd = new LinearLayout(this);
         hd.setGravity(Gravity.CENTER_VERTICAL);
@@ -175,7 +186,7 @@ abstract class DialogLayer extends ExportLayer {
                     TextView p = sheetChip("\u25cf " + hospName(fi), parentOf(state[1]) == fi, hospColor(fi));
                     p.setEllipsize(null);
                     p.setTextSize(Math.min(T_MICRO, fitSize(p.getText().toString(), half)));
-                    p.setOnClickListener(v -> { state[1] = fi; buildQuick(box, d, k, dlg, state); });
+                    p.setOnClickListener(v -> { state[1] = fi; buildQuick(outer, d, k, dlg, state); });
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
                     lp.setMargins(dp(4), 0, dp(4), 0);
                     hr.addView(p, lp);
@@ -197,7 +208,7 @@ abstract class DialogLayer extends ExportLayer {
                 p.setTextSize(T_BODY);
                 p.setMinimumHeight(dp(54));
                 p.setGravity(Gravity.CENTER);
-                p.setOnClickListener(v -> { state[0] = state[0] == fi ? -1 : fi; buildQuick(box, d, k, dlg, state); });
+                p.setOnClickListener(v -> { state[0] = state[0] == fi ? -1 : fi; buildQuick(outer, d, k, dlg, state); });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
                 lp.setMargins(dp(4), dp(4), dp(4), dp(4));
                 kr.addView(p, lp);
@@ -993,7 +1004,17 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     void buildStatus(final LinearLayout box, final Calendar d, final String k, final int si, final AlertDialog dlg) {
+        // the same swap-in as the other sheets: the shown dialog is only touched once the body is complete
+        final LinearLayout sheet = dialogBox();
+        sheet.setBackground(null);
+        sheet.setPadding(0, 0, 0, 0);
+        fillStatus(box, sheet, d, k, si, dlg);
         box.removeAllViews();
+        box.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** The status sheet's body. Nothing here touches the shown dialog until it is complete. */
+    void fillStatus(final LinearLayout outer, final LinearLayout box, final Calendar d, final String k, final int si, final AlertDialog dlg) {
         List<int[]> l = shiftsOn(k);
         if (si < 0 || si >= l.size()) { dlg.dismiss(); return; }
         int[] s0 = l.get(si);
@@ -1024,7 +1045,7 @@ abstract class DialogLayer extends ExportLayer {
                             new int[]{x[0], x[1], next, x.length > 3 ? x[3] : -1}, ShiftStore.leaveFlagOf(x)), true));
                     saveShifts(k, ll);
                     render();
-                    buildStatus(box, d, k, si, dlg);
+                    buildStatus(outer, d, k, si, dlg);
                 });
                 row.addView(p, weight());
             }
