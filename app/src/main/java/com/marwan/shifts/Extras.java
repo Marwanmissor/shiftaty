@@ -1191,6 +1191,16 @@ class Extras {
                     : Loc.s(R.string.cmp_cycle_prev2);
             c.addView(a.tv(cap, 12, sk().muted, false));
         }
+        // said once for the card, and only when a place worked fewer cycles than the card covers: a thin average is
+        // visible rather than silent, and the common case keeps the card as it was
+        boolean thin = false;
+        for (int h : a.records()) if (tot[h] > 0 && cyc[h] > 0 && cyc[h] < n) thin = true;
+        if (thin) {
+            TextView note = a.tv(Loc.s(R.string.cmp_thin), 11, sk().muted, false);
+            note.setPadding(0, a.dp(4), 0, 0);
+            Loc.direction(note);
+            c.addView(note);
+        }
         for (int h : a.records()) {
             // one line per record, its own figure (reviewer H2): a hospital's line used to add its track's total,
             // which contradicted his decision of 23 Dec that a track counts apart, and printed the track's shifts
