@@ -254,8 +254,12 @@ public class MainActivity extends DialogLayer {
 
         java.io.File exd = new java.io.File(getCacheDir(), "export");
         java.io.File[] oldF = exd.listFiles();
-        if (oldF != null) for (java.io.File f0 : oldF)
+        if (oldF != null) for (java.io.File f0 : oldF) {
+            // the update file lives in this folder and is NOT the clean-up's to take: a build downloaded yesterday and
+            // installed from the notification today was deleted out from under the install. Sync decides for it.
+            if ("shiftaty-update.apk".equals(f0.getName())) continue;
             if (f0.getName().endsWith(".tmp") || System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
+        }
         // the update file is spent the moment the build it carries is running, but a cold start from the ready
         // notification is also an onCreate: deleting it here took away the file that notification was about, before
         // onResume could install it. Sync decides, and never while an install is waiting on it (Gemini, 25 December)

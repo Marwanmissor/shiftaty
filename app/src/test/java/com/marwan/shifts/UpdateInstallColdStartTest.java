@@ -36,6 +36,9 @@ public class UpdateInstallColdStartTest {
         ready = Sync.readyFile(RuntimeEnvironment.getApplication());
         ready.getParentFile().mkdirs();
         try (FileOutputStream o = new FileOutputStream(ready)) { o.write(new byte[]{1, 2, 3, 4}); }
+        // a day and an hour old: the export folder's own clean-up deletes anything past a day, and it used to take this
+        // file with it. The age is what makes this test able to catch that (Gemini on b4f665b, 25 December).
+        assertTrue("the file is aged past the clean-up's day", ready.setLastModified(System.currentTimeMillis() - 90000000L));
         RuntimeEnvironment.getApplication().getSharedPreferences("shifts", 0).edit()
                 .putString(Sync.A_READY, ready.getAbsolutePath())
                 .putString(Sync.A_READY_TAG, TAG).commit();
