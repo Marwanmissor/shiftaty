@@ -126,6 +126,8 @@ final class PhotoViewer {
         bp.setCornerRadius(a.dp(10));
         badge.setBackground(bp);
         TextView closeBtn = a.tv("✕", 20, 0xFFE9EDEF, true);
+        // the cross is a glyph, so it carries no name of its own: a screen reader had nothing to read on the way out
+        closeBtn.setContentDescription(Loc.s(R.string.photo_close));
         closeBtn.setPadding(a.dp(10), a.dp(2), a.dp(10), a.dp(2));
         closeBtn.setOnClickListener(x -> close.run());
         top.setGravity(Gravity.CENTER_VERTICAL);
