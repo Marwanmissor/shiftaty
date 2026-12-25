@@ -6,6 +6,10 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <uses-permission android:name="android.permission.WAKE_LOCK"/>
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
+  <!-- Android 13 and up grant this one at install with no prompt: the app's job is alarms, and the grant it needs
+       for a prayer on its minute should not depend on him finding a settings page. On Android 12 the other one is
+       still a user grant, and the app asks for it and falls back honestly when it is refused. -->
+  <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
   <!-- the app lock asks the phone who he is; the app itself never sees or stores the answer -->
