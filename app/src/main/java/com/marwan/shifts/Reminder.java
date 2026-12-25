@@ -240,8 +240,10 @@ public class Reminder extends BroadcastReceiver {
             // held back to the next maintenance window, which is how a prayer arrived after the prayer. It costs a
             // small alarm icon in the status bar, and the app refused it once for that icon; an alert on its minute
             // is worth the icon, and the icon also tells him the alarm is armed.
-            PendingIntent show = pi(ctx, SHOW_CODE, new Intent(ctx, MainActivity.class),
-                    PendingIntent.FLAG_UPDATE_CURRENT);
+            // the icon in the status bar and on the lock screen opens the app: an activity intent, not the broadcast
+            // this used to build, which nothing answers, so tapping the alarm did nothing at all (Gemini, 25 December)
+            PendingIntent show = PendingIntent.getActivity(ctx, SHOW_CODE, new Intent(ctx, MainActivity.class),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             try {
                 am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), p);
             } catch (SecurityException refused) {
