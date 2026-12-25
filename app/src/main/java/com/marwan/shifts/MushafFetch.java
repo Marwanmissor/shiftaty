@@ -61,6 +61,22 @@ final class MushafFetch {
         return f.isFile() && f.length() >= MIN_BYTES;
     }
 
+    /**
+     * Drops the `.part` files a stopped run leaves behind. Nothing reads them - a page counts only when the whole name
+     * is there, and the writer renames a page into place only once it is complete - so this is housekeeping rather
+     * than correctness: the disk should not carry a hundred megabytes of half pages after a cancel.
+     */
+    static int dropParts(File dir) {
+        if (dir == null) return 0;
+        File[] all = dir.listFiles();
+        if (all == null) return 0;
+        int n = 0;
+        for (File f : all) {
+            if (f.getName().endsWith(".part") && f.delete()) n++;
+        }
+        return n;
+    }
+
     /** The pages still to fetch, in order. The whole plan is worked out before anything is asked for. */
     static int[] missing(File dir) {
         List<Integer> out = new ArrayList<>();
