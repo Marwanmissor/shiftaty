@@ -15,6 +15,7 @@ import org.robolectric.shadows.ShadowAlarmManager;
 import java.util.Map;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -62,6 +63,10 @@ public class TestAlertTest {
         // the layout: a test that arrived by another path would be a preview, not the thing itself
         ShadowAlarmManager sam = Shadows.shadowOf((AlarmManager) a.getSystemService(Context.ALARM_SERVICE));
         assertNotNull(sam.getScheduledAlarms());
-        assertEquals("its own code, apart from every real alert's", Reminder.TEST_CODE, Reminder.TEST_CODE);
+        // its own code, apart from every real alert's: this used to compare the constant with itself, which proved
+        // nothing. The test alert's request code must not collide with a pre-shift alert's or an ask's.
+        assertNotEquals("apart from a real pre-shift alert's code", Reminder.TEST_CODE,
+                Reminder.preCode(0L, 0, 0, 0));
+        assertNotEquals("and apart from an ask's id", Reminder.TEST_CODE, Reminder.askId("2026-12-25", 0, 0));
     }
 }
