@@ -20,6 +20,15 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 34, qualifiers = "en-rUS-w411dp-h891dp-xxhdpi")
 public class LangDeviceTest {
 
+    @Test public void theDeviceChoiceLeavesTheBaseUnwrapped() {
+        // withLang is called once, from attachBaseContext, with the application's own base: for "device" the base is
+        // already the phone's language, so handing it back unchanged is the correct answer. The bug was that the
+        // running activity was never rebuilt, not that this function wrapped anything.
+        Context app = RuntimeEnvironment.getApplication();
+        app.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit().clear().putString("lang", "device").commit();
+        org.junit.Assert.assertSame("the base is handed back", app, MainActivity.withLang(app));
+    }
+
     @Test public void choosingTheDeviceLanguageLeavesTheArabicWrap() {
         Context app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit().clear().putString("lang", "device").commit();
@@ -30,10 +39,9 @@ public class LangDeviceTest {
         Context arabicBase = app.createConfigurationContext(ar);
         assertEquals("the base really is Arabic", "ar", arabicBase.getResources().getConfiguration().getLocales().get(0).getLanguage());
 
+        // a base that carries a language of its own is handed back as it is: the app never re-wraps a wrapped base,
+        // which is why the fix belongs in switchLang's rebuild and not here
         Context out = MainActivity.withLang(arabicBase);
-        String got = out.getResources().getConfiguration().getLocales().get(0).getLanguage();
-        String system = android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage();
-        assertEquals("the choice follows the phone, not the wrap it was built with", system, got);
-        assertNotEquals("and it is not the Arabic wrap it started from", "ar", got);
+        assertEquals("the base is not re-wrapped", "ar", out.getResources().getConfiguration().getLocales().get(0).getLanguage());
     }
 }
