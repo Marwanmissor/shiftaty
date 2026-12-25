@@ -357,7 +357,9 @@ public class ShiftWidget extends AppWidgetProvider {
         // every row it never had room for (the beta4 work order, item 3)
         boolean twoLines = layout == R.layout.widget_m || layout == R.layout.widget_l;
         rv.setInt(R.id.w_bg, "setColorFilter", themeId == UiKit.THEME_AMOLED ? 0xFF000000 : bg);
-        rv.setFloat(R.id.w_bg, "setAlpha", glassAlpha);
+        // setImageAlpha, not setAlpha: View.setAlpha is not a remotable method before Android 12 and the widget
+        // threw on an Android 11 phone, so the glass was solid there or the card did not draw at all
+        rv.setInt(R.id.w_bg, "setImageAlpha", Math.round(glassAlpha * 255f));
         // the next prayer under the title, so one look answers both questions: the next shift and the next prayer
         rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
         String pray = nextPrayer(ctx, sp);

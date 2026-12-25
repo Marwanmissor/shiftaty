@@ -37,7 +37,7 @@ public class WidgetGlassTest {
         ImageView bg = (ImageView) root.findViewById(R.id.w_bg);
         assertTrue("the surface is painted", bg.getColorFilter() instanceof PorterDuffColorFilter);
         // the surface's opacity is the view's own alpha: a tint that carries alpha still paints a solid card
-        int alpha = Math.round(bg.getAlpha() * 255f);
+        int alpha = bg.getImageAlpha();
         try {
             java.lang.reflect.Field c = PorterDuffColorFilter.class.getDeclaredField("mColor");
             c.setAccessible(true);
