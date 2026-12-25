@@ -1135,6 +1135,10 @@ class Extras {
         // disagreed on the same screen - four shifts there, three here, because an X was two units and an A or a B
         // was half of one
         double[] tot = new double[DataLayer.MAX_IDS];
+        // the divisor is each record's own: a cycle used to count for every hospital the moment any hospital had
+        // shifts in it, so a place that worked one of two cycles had its total halved - Air Force read 10.5 with 21
+        // in this cycle and 17 in the last one, while Sednaoui, working both, read its true average (video 4, item 1)
+        int[] cyc = new int[DataLayer.MAX_IDS];
         // a cycle counts when a hospital has shifts in it. It used to count on the period's shift tally, and a plain
         // leave day raises that tally (it counts one shift of the target it covers), so a cycle that was nothing but
         // leave counted as a cycle with shifts and then printed no hospital under the caption: a heading with no
@@ -1154,7 +1158,10 @@ class Extras {
             // every record, tracks included: a.hids() is every record in the roster, a track among them, and the
             // line below is one per place and adds its track's own total once - so this fills the array the line
             // reads, and the place's figure is the hospital's own plus its track's, counted once
-            for (int h : a.hids()) tot[h] += x.hcnt[h];
+            for (int h : a.hids()) {
+                tot[h] += x.hcnt[h];
+                if (x.hcnt[h] > 0) cyc[h]++;
+            }
         }
         // a period with no shifts anywhere still has something to say when it holds leave or absence, and nothing at
         // all to say when it does not
@@ -1186,9 +1193,10 @@ class Extras {
             // twice once the track had a line of its own
             double count = tot[h];
             if (count <= 0) continue;
+            double div = cyc[h] > 0 ? cyc[h] : 1;   // the cycles this record itself carried shifts in
             // the same name the attendance log above uses: a bare letter under a block that spells the hospital out
             // reads like a different hospital
-            TextView pl = a.tv(a.hospName(h) + "  " + a.unitNum(count / n), 13, sk().cyan, true);
+            TextView pl = a.tv(a.hospName(h) + "  " + a.unitNum(count / div), 13, sk().cyan, true);
             pl.setPadding(0, a.dp(3), 0, 0);
             c.addView(pl);
         }
