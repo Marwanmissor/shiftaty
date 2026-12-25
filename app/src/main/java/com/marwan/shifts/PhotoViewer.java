@@ -116,6 +116,8 @@ final class PhotoViewer {
         final TextView badge = a.tv("", 12, 0xFFE9EDEF, true);
         badge.setAlpha(0f);
         badge.setPadding(a.dp(8), a.dp(2), a.dp(8), a.dp(2));
+        badge.setMinWidth(a.dp(46));
+        badge.setGravity(Gravity.CENTER);
         android.graphics.drawable.GradientDrawable bp = new android.graphics.drawable.GradientDrawable();
         bp.setColor(0x40FFFFFF);
         bp.setCornerRadius(a.dp(10));
@@ -126,7 +128,10 @@ final class PhotoViewer {
         top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
         top.addView(title, tlp);
-        top.addView(badge);
+        LinearLayout.LayoutParams blp0 = new LinearLayout.LayoutParams(-2, -2);
+        blp0.setMarginStart(a.dp(10));
+        blp0.setMarginEnd(a.dp(4));
+        top.addView(badge, blp0);
         top.addView(closeBtn);
 
         LinearLayout dock = new LinearLayout(a);
@@ -224,9 +229,9 @@ final class PhotoViewer {
         // a dark glass, not the light one the app uses on a card: this sits over a white page, and white ink on a
         // pale strip disappeared the moment the photo was behind it
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xE6101317);
+        bg.setColor(0xF2101317);
         bg.setCornerRadius(a.dp(18));
-        bg.setStroke(Math.max(1, a.dp(1)), 0x33FFFFFF);
+        bg.setStroke(Math.max(1, a.dp(1)), 0x4DFFFFFF);
         l.setBackground(bg);
         return l;
     }
