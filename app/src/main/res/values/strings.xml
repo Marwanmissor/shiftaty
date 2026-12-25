@@ -505,6 +505,8 @@
   <string name="upd_later">"Later"</string>
   <string name="upd_new_title">"There is a newer Shiftaty"</string>
   <string name="upd_new_line">"Version %1$s is on GitHub"</string>
+  <string name="upd_ready_title">"The update is ready"</string>
+  <string name="upd_ready_line">"Version %1$s is on the phone. Tap to install."</string>
   <string name="upd_mb">"%1$s MB"</string>
   <string name="upd_dl_pct">"Downloading the update… %1$s%%"</string>
   <string name="upd_dl_mb">"Downloading the update… %1$s MB"</string>
