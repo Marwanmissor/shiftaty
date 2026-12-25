@@ -316,6 +316,9 @@ public class ShiftWidget extends AppWidgetProvider {
                 rv.setTextViewText(ids[5], "");
             }
             rv.setViewVisibility(R.id.w_prayer, View.GONE);
+            // one line on a locked widget: the two rows under it have nothing to say and were drawn as empty cards
+            rv.setViewVisibility(ROWBOX[1], View.GONE);
+            rv.setViewVisibility(ROWBOX[2], View.GONE);
             rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
             rv.setTextViewText(ROWS[0][4], Loc.s(R.string.widget_locked));
             rv.setTextColor(R.id.w_title, pal[5]);
@@ -337,7 +340,9 @@ public class ShiftWidget extends AppWidgetProvider {
         // the card is glass on the home screen: the surface lets the wallpaper through on every theme, and stays the
         // phone's own black on AMOLED, where a translucent card would grey the black he chose (the beta5 work order,
         // phase 5)
-        int glass = themeId == UiKit.THEME_AMOLED ? 0xFF000000 : (0xC6 << 24) | (bg & 0x00FFFFFF);
+        // the surface's own opacity, not an alpha in its colour: the tint the widget applies keeps the bitmap's
+        // opacity, so a colour with alpha in it still painted a solid card
+        float glassAlpha = themeId == UiKit.THEME_AMOLED ? 1f : 0.62f;
         // the widget resolves its own skin from this context and this phone's stored theme. It used to read the
         // skin the activity had applied, which is null in a fresh process: the widget was the one screen that could
         // draw with a theme that had never been built here.
@@ -346,7 +351,8 @@ public class ShiftWidget extends AppWidgetProvider {
         // the tall layouts are the two that hold a second line: the smallest one was drawn with the hospital line on
         // every row it never had room for (the beta4 work order, item 3)
         boolean twoLines = layout == R.layout.widget_m || layout == R.layout.widget_l;
-        rv.setInt(R.id.w_bg, "setColorFilter", glass);
+        rv.setInt(R.id.w_bg, "setColorFilter", themeId == UiKit.THEME_AMOLED ? 0xFF000000 : bg);
+        rv.setFloat(R.id.w_bg, "setAlpha", glassAlpha);
         // the next prayer under the title, so one look answers both questions: the next shift and the next prayer
         rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
         String pray = nextPrayer(ctx, sp);
