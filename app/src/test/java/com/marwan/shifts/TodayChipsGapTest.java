@@ -41,9 +41,18 @@ public class TodayChipsGapTest {
         chips.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         chips.layout(0, 0, chips.getMeasuredWidth(), chips.getMeasuredHeight());
-        assertTrue("the grid is two rows", chips instanceof LinearLayout && ((LinearLayout) chips).getChildCount() == 2);
+        // two rows of three, and not necessarily only two children: once the shift has begun with nothing said about
+        // it, a line above the rows says so. The rows are found by their shape, not by their position, so the test
+        // does not flip at the hour a shift starts - it was passing before 20:00 and failing after it.
+        assertTrue("the grid is a column", chips instanceof LinearLayout);
         LinearLayout g = (LinearLayout) chips;
-        View r1 = g.getChildAt(0), r2 = g.getChildAt(1);
+        View r1 = null, r2 = null;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (!rowOf3(c)) continue;
+            if (r1 == null) r1 = c; else if (r2 == null) r2 = c;
+        }
+        assertTrue("the grid is two rows of three", r1 != null && r2 != null);
         assertTrue("each row is three answers", rowOf3(r1) && rowOf3(r2));
         int gapPx = r2.getTop() - r1.getBottom();
         assertTrue("the two rows are apart: " + gapPx + "px between them", gapPx >= 12);
