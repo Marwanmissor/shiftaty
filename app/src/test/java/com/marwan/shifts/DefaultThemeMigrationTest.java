@@ -32,7 +32,8 @@ public class DefaultThemeMigrationTest {
     static MainActivity openFamily(int fam, int mode) {
         Context app = RuntimeEnvironment.getApplication();
         app.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit().clear()
-                .putBoolean("themeSel", true).putInt("themeFam", fam).putInt("themeMode", mode)
+                .putBoolean("themeSel", true).putBoolean("themeFam6", true)
+                .putInt("themeFam", fam).putInt("themeMode", mode)
                 .putBoolean("sbg", true).putBoolean("themeIds", true)
                 .putString("hids", "0").putString("h0", "\u0645\u0633\u062a\u0634\u0641\u0649 \u0623").putInt("htu_0", 12)
                 .commit();
@@ -44,15 +45,17 @@ public class DefaultThemeMigrationTest {
     @Test public void aStoredIdThatNoLongerExistsDrawsTheDefault() {
         for (int legacy : new int[]{0, 1, 99}) {
             openLegacy(legacy);
+            // the default is the app's own family, which is Liquid Glass since the six families: the merged look was
+            // its own row before that and is not the default any more
             org.junit.Assert.assertTrue("a stored id " + legacy + " draws the default, not nothing: " + UiKit.CUR,
-                    UiKit.CUR == UiKit.THEME_MERGE_DAY || UiKit.CUR == UiKit.THEME_MERGE_NIGHT);
+                    UiKit.CUR == UiKit.FAMILIES[0].day || UiKit.CUR == UiKit.FAMILIES[0].night);
         }
     }
 
     @Test public void aStoredFamilyPastTheEndDrawsTheDefault() {
         openFamily(99, Selection.NIGHT);
         org.junit.Assert.assertTrue("a family 99 draws the default: " + UiKit.CUR,
-                UiKit.CUR == UiKit.THEME_MERGE_DAY || UiKit.CUR == UiKit.THEME_MERGE_NIGHT);
+                UiKit.CUR == UiKit.FAMILIES[0].day || UiKit.CUR == UiKit.FAMILIES[0].night);
     }
 
     @Test public void everyOtherFamilyKeepsItsOwnLook() {
