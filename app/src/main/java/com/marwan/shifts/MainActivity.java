@@ -696,20 +696,21 @@ public class MainActivity extends DialogLayer {
      */
     boolean handleBack() {
         if (root == null) return false;
-        // the first run: back goes a step back, and on the first step it does nothing at all. It used to fall
-        // through every branch below to the "press again to leave" toast, on a screen where leaving would abandon
-        // the setup he is halfway through (his recording, item 7)
-        if (sp.getBoolean(SetupScreen.K_RUNNING, false)) {
-            if (setupPage == null) setupPage = new SetupScreen(this);
-            int step = sp.getInt(SetupScreen.K_STEP, 0);
-            if (step > 0) setupPage.go(step - 1);
-            return true;
-        }
         // a roster being built from inside the app: back leaves the page, and because the roster is only made by
         // its first Save, leaving it makes nothing
         if (sp.getInt(SetupScreen.K_NEW_ROSTER, 0) > 0) {
             if (setupPage == null) setupPage = new SetupScreen(this);
             setupPage.cancelRoster();
+            return true;
+        }
+        // the first run: back goes a step back, and on the first step it does nothing at all. It used to fall
+        // through every branch below to the "press again to leave" toast, on a screen where leaving would abandon
+        // the setup he is halfway through (his recording, item 7). It comes after the roster branch on purpose: a roster
+        // being built from inside the app sets this flag too, and back there must cancel the page, not step it back
+        if (sp.getBoolean(SetupScreen.K_RUNNING, false)) {
+            if (setupPage == null) setupPage = new SetupScreen(this);
+            int step = sp.getInt(SetupScreen.K_STEP, 0);
+            if (step > 0) setupPage.go(step - 1);
             return true;
         }
         // a field is validated when it loses focus, and a page torn down with the focus still in it never runs that:
@@ -934,7 +935,18 @@ public class MainActivity extends DialogLayer {
     }
     /** Switch tab with a slide-and-fade; the lens on the tab bar and the background blobs move with it. */
     void goTab(final int t) {
-        if (t == tab || sv == null) return;
+        if (sv == null) return;
+        // the tab he is already on is the way out of an open board: returning here left the board open and the tab
+        // reading as dead (his videos of build 83). Nothing else about the same-tab tap changes.
+        if (t == tab) {
+            if (settingsOpen) {
+                settingsOpen = false;
+                if (tabBar != null) tabBar.setVisibility(View.VISIBLE);
+                animNext = true;
+                render();
+            }
+            return;
+        }
         if (settingsOpen) { settingsOpen = false; if (tabBar != null) tabBar.setVisibility(View.VISIBLE); }
         nav.clear(); exitArmedAt = 0;   // the tabs are peers: leaving one drops whatever was open on it
         final int dir = t > tab ? 1 : -1;
