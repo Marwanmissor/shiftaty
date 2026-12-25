@@ -39,6 +39,17 @@ final class PhotoGestures implements View.OnTouchListener {
     /** The zoom a double tap lands on: from the whole page to the small print, and back from anywhere above it. */
     static float nextZoom(float zoom) { return zoom > 1.02f ? 1f : DOUBLE_ZOOM; }
 
+    /**
+     * One frame of the way back to the whole page: {@code t} of the way from where the picture is to the fit.
+     *
+     * The picture used to be handed the finished fit on every frame, so the way out was a jump on the first frame
+     * while only the zoom badge counted down (Gemini on b4f665b, 25 December). It is one function so the frames can
+     * be checked without a finger, like the rest of the rules here.
+     */
+    static void backToPage(float[] from, float[] to, float t, float[] out) {
+        for (int i = 0; i < out.length && i < from.length && i < to.length; i++) out[i] = from[i] + (to[i] - from[i]) * t;
+    }
+
     /** Whether a drag of {@code dy} has gone far enough to close the viewer. */
     static boolean swipeCloses(float dy, float threshold) { return dy > threshold; }
 
@@ -142,15 +153,27 @@ final class PhotoGestures implements View.OnTouchListener {
         final float from = zoom, to = nextZoom(zoom);
         final Matrix start = new Matrix(m);
         final float k = to / from;
+        // the page it is going back to, read before the animation: every frame used to be handed the whole page the
+        // moment the double tap landed, so the way out was a jump and only the zoom badge animated (Gemini on
+        // b4f665b, 25 December)
+        final float[] a = new float[9], b = new float[9];
+        start.getValues(a);
+        fit.getValues(b);
         if (running != null) running.cancel();
         running = ValueAnimator.ofFloat(0f, 1f);
         running.setDuration(DOUBLE_MS);
         running.setInterpolator(new DecelerateInterpolator());
         running.addUpdateListener(an -> {
             float t = (float) an.getAnimatedValue();
-            m.set(start);
-            if (to == 1f) m.set(fit);
-            else m.postScale(1f + (k - 1f) * t, 1f + (k - 1f) * t, fxp, fyp);
+            if (to == 1f) {
+                // the whole page: the same 260ms slide the way in gets, between where the picture is and the fit
+                float[] o = new float[9];
+                backToPage(a, b, t, o);
+                m.setValues(o);
+            } else {
+                m.set(start);
+                m.postScale(1f + (k - 1f) * t, 1f + (k - 1f) * t, fxp, fyp);
+            }
             zoom = from + (to - from) * t;
             clampQuiet();
             v.setImageMatrix(m);   // the matrix is the picture: without this the zoom was computed and never shown
