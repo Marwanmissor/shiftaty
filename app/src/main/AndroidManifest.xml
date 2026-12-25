@@ -21,6 +21,13 @@
     <package android:name="com.miui.securitycenter" />
     <package android:name="com.oppo.safe" />
     <package android:name="com.coloros.safecenter" />
+    <!-- OxygenOS 15 / ColorOS 15 keep the startup and battery policy in com.oplus.battery, and the startup list itself
+         moved to com.oplus.safe on ColorOS 12 and Realme UI 3: without these two lines the awaker cannot even see
+         whether those screens exist, so the one phone this matters for got the system list instead -->
+    <package android:name="com.oplus.battery" />
+    <package android:name="com.oplus.safe" />
+    <package android:name="com.coloros.oppoguardelf" />
+    <package android:name="com.oneplus.security" />
     <package android:name="com.samsung.android.lool" />
     <package android:name="com.vivo.permissionmanager" />
   </queries>

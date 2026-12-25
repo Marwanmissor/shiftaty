@@ -48,25 +48,45 @@ final class Awake {
 
     /** The maker's own autostart screen on the phones whose path is known, or null where it is not. */
     static Intent makerAutostart(Context c) {
-        String[][] table;
-        if (brandIs("xiaomi", "redmi", "poco")) {
-            table = new String[][]{{"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"}};
-        } else if (brandIs("oppo", "realme", "oneplus")) {
-            table = new String[][]{
-                    {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
-                    {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"}};
-        } else if (brandIs("vivo", "iqoo")) {
-            table = new String[][]{{"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"}};
-        } else if (brandIs("huawei", "honor")) {
-            table = new String[][]{
-                    {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
-                    {"com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}};
-        } else if (brandIs("samsung")) {
-            table = new String[][]{{"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"}};
-        } else return null;
+        String[][] table = autostartTable(brand());
+        if (table == null) return null;
         for (String[] t : table) {
             Intent in = new Intent().setComponent(new ComponentName(t[0], t[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try { if (c.getPackageManager().resolveActivity(in, 0) != null) return in; } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    /**
+     * The screens a maker keeps its startup and battery switches on, newest name first. Every entry is only opened if
+     * the phone resolves it, so a name that has moved on costs nothing; the order is what decides which one he sees.
+     *
+     * OnePlus, Oppo and Realme: ColorOS 12 and Realme UI 3 moved the startup list to com.oplus.safe, and OxygenOS 15
+     * and ColorOS 15 keep the battery and startup policy in com.oplus.battery - the package the LSPosed module for
+     * OxygenOS 15 has to hook to change a startup decision. Both are listed ahead of the older com.coloros.safecenter,
+     * com.oppo.safe and com.oneplus.security names, which are still what the older phones answer.
+     */
+    static String[][] autostartTable(String brand) {
+        String m = brand == null ? "" : brand;
+        if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) {
+            return new String[][]{{"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"}};
+        } else if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) {
+            return new String[][]{
+                    {"com.oplus.safe", "com.oplus.safe.permission.startup.StartupAppListActivity"},
+                    {"com.oplus.battery", "com.oplus.powermanager.fuelgaue.PowerUsageModelActivity"},
+                    {"com.coloros.oppoguardelf", "com.coloros.powermanager.fuelgaue.PowerUsageModelActivity"},
+                    {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+                    {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+                    {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
+                    {"com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"}};
+        } else if (m.contains("vivo") || m.contains("iqoo")) {
+            return new String[][]{{"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"}};
+        } else if (m.contains("huawei") || m.contains("honor")) {
+            return new String[][]{
+                    {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+                    {"com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}};
+        } else if (m.contains("samsung")) {
+            return new String[][]{{"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"}};
         }
         return null;
     }
