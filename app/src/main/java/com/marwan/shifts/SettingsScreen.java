@@ -2010,9 +2010,11 @@ class SettingsScreen {
         final int[] names = twoSides
                 ? new int[]{R.string.mode_day, R.string.mode_night, R.string.mode_follow}
                 : new int[]{R.string.mode_night, R.string.mode_follow};
+        // a family with one side that was left on DAY shows that side as the one it is on, rather than showing none
+        int shown = (!twoSides && cur.mode == Selection.DAY) ? Selection.NIGHT : cur.mode;
         for (int i = 0; i < modes.length; i++) {
             final int mode = modes[i];
-            boolean on = cur.mode == mode;
+            boolean on = shown == mode;
             TextView t = txt(Loc.s(names[i]), UiKit.T_MICRO, on ? sk().txt : sk().muted, on);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, dp(7), 0, dp(7));
