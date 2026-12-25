@@ -48,7 +48,7 @@ final class Awake {
 
     /** The maker's own autostart screen on the phones whose path is known, or null where it is not. */
     static Intent makerAutostart(Context c) {
-        String[][] table = autostartTable(brand());
+        String[][] table = autostartTable(brand(), Build.MODEL);
         if (table == null) return null;
         for (String[] t : table) {
             Intent in = new Intent().setComponent(new ComponentName(t[0], t[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -58,38 +58,98 @@ final class Awake {
     }
 
     /**
-     * The screens a maker keeps its startup and battery switches on, newest name first. Every entry is only opened if
-     * the phone resolves it, so a name that has moved on costs nothing; the order is what decides which one he sees.
+     * The screens a maker keeps its startup and battery switches on, newest name first, or null for a phone whose
+     * answer is Android's own list.
      *
-     * OnePlus, Oppo and Realme: ColorOS 12 and Realme UI 3 moved the startup list to com.oplus.safe, and OxygenOS 15
-     * and ColorOS 15 keep the battery and startup policy in com.oplus.battery - the package the LSPosed module for
-     * OxygenOS 15 has to hook to change a startup decision. Both are listed ahead of the older com.coloros.safecenter,
-     * com.oppo.safe and com.oneplus.security names, which are still what the older phones answer.
+     * Pure: the brand and the model are the whole input, so every row can be tested without the phone in the room.
+     * Every entry is opened only if the phone resolves it, so a name that has moved on costs one no-op and the next
+     * row is tried. Where a row's activity is not something I could confirm, the comment says so; the resolver is what
+     * decides, and a row that opens nothing is harmless where a row that opened the wrong screen would not be.
+     *
+     * The sources: the shipped tables in the OEM autostart deep-link write-up (codewithkarani, 2026) and the
+     * battery-whitelist component lists, checked against each other; where they disagree the newer one wins and the
+     * older name stays in the table behind it, because the phones that answer to it are still in people's hands.
      */
-    static String[][] autostartTable(String brand) {
-        String m = brand == null ? "" : brand;
-        if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) {
-            return new String[][]{{"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"}};
-        } else if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) {
-            return new String[][]{
-                    {"com.oplus.safe", "com.oplus.safe.permission.startup.StartupAppListActivity"},
-                    {"com.oplus.battery", "com.oplus.powermanager.fuelgaue.PowerUsageModelActivity"},
-                    {"com.coloros.oppoguardelf", "com.coloros.powermanager.fuelgaue.PowerUsageModelActivity"},
-                    {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
-                    {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
-                    {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
-                    {"com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"}};
-        } else if (m.contains("vivo") || m.contains("iqoo")) {
-            return new String[][]{{"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"}};
-        } else if (m.contains("huawei") || m.contains("honor")) {
-            return new String[][]{
-                    {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
-                    {"com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"}};
-        } else if (m.contains("samsung")) {
-            return new String[][]{{"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"}};
-        }
+    static String[][] autostartTable(String brand, String model) {
+        String m = ((brand == null ? "" : brand) + " " + (model == null ? "" : model)).toLowerCase(java.util.Locale.US);
+        if (has(m, "xiaomi", "redmi", "poco", "miui", "hyperos")) return XIAOMI;
+        if (has(m, "huawei", "honor", "hihonor", "harmony")) return HUAWEI;
+        if (has(m, "oppo", "realme", "oneplus", "oplus", "coloros", "oxygenos")) return OPPO;
+        if (has(m, "vivo", "iqoo", "funtouch", "originos")) return VIVO;
+        if (has(m, "samsung")) return SAMSUNG;
+        if (has(m, "tecno", "infinix", "itel", "transsion")) return TRANSSION;
+        if (has(m, "asus")) return ASUS;
+        if (has(m, "meizu", "flyme")) return MEIZU;
+        if (has(m, "letv", "leeco")) return LETV;
+        // Nokia, Motorola, Sony, LG and everything else: those phones run Android's own battery screens and have no
+        // maker screen worth opening, so the list below is the right answer rather than a missing row
         return null;
     }
+
+    private static boolean has(String m, String... keys) {
+        for (String k : keys) if (m.contains(k)) return true;
+        return false;
+    }
+
+    /** MIUI, HyperOS, and the Poco and Redmi skins on top of them. */
+    private static final String[][] XIAOMI = {
+            {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"}};
+
+    /**
+     * EMUI, MagicOS and HarmonyOS. The Honor package is its own since Honor split off, and the older Huawei build
+     * keeps the same screen under a different name.
+     */
+    private static final String[][] HUAWEI = {
+            {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+            {"com.hihonor.systemmanager", "com.hihonor.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+            {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"}};
+
+    /**
+     * ColorOS, realme UI, OxygenOS. ColorOS 12 and realme UI 3 moved the startup list to com.oplus.safe, and
+     * OxygenOS 15 and ColorOS 15 keep the startup and battery policy in com.oplus.battery. The activity inside
+     * com.oplus.battery is NOT confirmed - it is the class name the older ColorOS power screen uses under another
+     * package - so it is listed for the resolver to accept or refuse, never assumed to be there.
+     */
+    private static final String[][] OPPO = {
+            {"com.oplus.safe", "com.oplus.safe.permission.startup.StartupAppListActivity"},
+            {"com.oplus.battery", "com.oplus.powermanager.fuelgaue.PowerUsageModelActivity"},
+            {"com.coloros.oppoguardelf", "com.coloros.powermanager.fuelgaue.PowerUsageModelActivity"},
+            {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+            {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+            {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
+            {"com.oneplus.security", "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity"}};
+
+    /** Funtouch OS and OriginOS, and iQOO's own manager, which keeps two different startup screens. */
+    private static final String[][] VIVO = {
+            {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+            {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"},
+            {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"}};
+
+    /** One UI: the battery screen, and the Chinese ROM's own copy of it under a different package. */
+    private static final String[][] SAMSUNG = {
+            {"com.samsung.android.lool", "com.samsung.android.sm.ui.battery.BatteryActivity"},
+            {"com.samsung.android.sm_cn", "com.samsung.android.sm.ui.battery.BatteryActivity"}};
+
+    /**
+     * Tecno, Infinix, itel: Phone Master. The 2026 write-up says these phones expose no public component at all and
+     * fall through to Android's list; the older component lists name an itel autostart screen, so it is tried first
+     * and the resolver decides. NOT confirmed on a Transsion phone.
+     */
+    private static final String[][] TRANSSION = {
+            {"com.transsion.phonemanager", "com.itel.autobootmanager.activity.AutoBootMgrActivity"}};
+
+    /** ZenUI's mobile manager, which is also where Asus keeps its startup list. */
+    private static final String[][] ASUS = {
+            {"com.asus.mobilemanager", "com.asus.mobilemanager.entry.FunctionActivity"},
+            {"com.asus.mobilemanager", "com.asus.mobilemanager.MainActivity"}};
+
+    /** Flyme: the background management screen, then the permission list it also lives under. */
+    private static final String[][] MEIZU = {
+            {"com.meizu.safe", "com.meizu.safe.permission.SmartBGActivity"},
+            {"com.meizu.safe", "com.meizu.safe.permission.PermissionMainActivity"}};
+
+    private static final String[][] LETV = {
+            {"com.letv.android.letvsafe", "com.letv.android.letvsafe.AutobootManageActivity"}};
 
     /**
      * The second step, on any phone that has one: the maker's own screen where the path is known, the system's

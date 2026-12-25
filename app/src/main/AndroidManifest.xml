@@ -16,20 +16,25 @@
   <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
   <uses-permission android:name="android.permission.USE_FINGERPRINT"/>
   <queries>
+    <!-- every package the awaker can point at, per brand: without a line here the app cannot see whether the screen
+         exists on Android 11 and up, so the phone that needs it most gets the generic list instead -->
     <package android:name="com.hihonor.systemmanager" />
     <package android:name="com.huawei.systemmanager" />
     <package android:name="com.miui.securitycenter" />
     <package android:name="com.oppo.safe" />
     <package android:name="com.coloros.safecenter" />
-    <!-- OxygenOS 15 / ColorOS 15 keep the startup and battery policy in com.oplus.battery, and the startup list itself
-         moved to com.oplus.safe on ColorOS 12 and Realme UI 3: without these two lines the awaker cannot even see
-         whether those screens exist, so the one phone this matters for got the system list instead -->
+    <package android:name="com.coloros.oppoguardelf" />
     <package android:name="com.oplus.battery" />
     <package android:name="com.oplus.safe" />
-    <package android:name="com.coloros.oppoguardelf" />
     <package android:name="com.oneplus.security" />
     <package android:name="com.samsung.android.lool" />
+    <package android:name="com.samsung.android.sm_cn" />
     <package android:name="com.vivo.permissionmanager" />
+    <package android:name="com.iqoo.secure" />
+    <package android:name="com.transsion.phonemanager" />
+    <package android:name="com.asus.mobilemanager" />
+    <package android:name="com.meizu.safe" />
+    <package android:name="com.letv.android.letvsafe" />
   </queries>
   <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:supportsRtl="true" android:allowBackup="false" android:enableOnBackInvokedCallback="true" android:theme="@android:style/Theme.Material.NoActionBar">
     <!-- uiMode is handled here rather than by recreating the activity: following the phone has to flip the look while
