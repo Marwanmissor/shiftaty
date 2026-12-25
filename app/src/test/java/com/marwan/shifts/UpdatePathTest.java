@@ -118,8 +118,11 @@ public class UpdatePathTest {
             o.write(new byte[1024]);
             o.close();
         }
+        // a file a day old with no ready tag waiting on it is spent: the clean-up takes it, and only it. A file that
+        // is still waiting to be installed is kept now, which is the cold-start fix (UpdateInstallColdStartTest)
+        assertTrue("the update file is old", apk.setLastModified(System.currentTimeMillis() - 90000000L));
         open();
-        assertFalse("the spent update file is deleted by the build it installed", apk.exists());
+        assertFalse("the spent update file is deleted", apk.exists());
         assertTrue("and the backup beside it is not", backup.exists());
         backup.delete();
     }
