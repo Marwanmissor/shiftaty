@@ -62,7 +62,9 @@ final class PeriodAgg {
     /** The statuses a day carries, counted the same way wherever the entry is handled. */
     private static void countStatus(PeriodAgg g, MainActivity a, int st) {
         if (a.reqMode || !ShiftStore.any(st)) return;
-        for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(st, ShiftStore.ST_BIT[q])) g.stc[q]++;
+        // one shift, one status: the same rule the day sheet and the export use, so the chips add up to the shifts
+        int q = ShiftStore.statusOf(st);
+        if (q >= 0) g.stc[q]++;
     }
 
     /**
