@@ -29,6 +29,8 @@ final class Sync {
      * A_TRY is when that catch-up last ran, so a phone flapping between networks cannot turn it into a loop.
      */
     static final String A_SKIP = "updSkip", A_TRY = "updTry";
+    /** The build that made the last check, so a different build can tell that the answer is about another version. */
+    static final String A_VER = "updVer";
     /** A catch-up runs at most this often, however many times the network comes and goes. */
     static final long CATCHUP_GAP_MS = 15 * 60 * 1000L;
     /** A successful check younger than this needs no catch-up: the answer is already there and nothing has changed. */
@@ -125,7 +127,8 @@ final class Sync {
         // a release whose tag is ahead but that carries no APK is not an update he can take: announcing it would
         // promise a file and then have nothing to hand the installer
         boolean found = Update.isNewer(i, BuildConfig.VERSION_NAME) && i.apkUrl.length() > 0;
-        sp.edit().putLong(A_AT, System.currentTimeMillis()).putBoolean(A_ERR, false).putBoolean(A_FOUND, found)
+        sp.edit().putString(A_VER, BuildConfig.VERSION_NAME)
+          .putLong(A_AT, System.currentTimeMillis()).putBoolean(A_ERR, false).putBoolean(A_FOUND, found)
           .putString(A_TAG, i.tag).putString(A_NAME, i.name).putString(A_BODY, i.summary())
           .putString(A_APK, i.apkUrl).putString(A_PAGE, i.pageUrl).putLong(A_SIZE, i.size).apply();
         // the tag is remembered only when the notification was really shown: a refused permission must not cost him
@@ -137,6 +140,21 @@ final class Sync {
         // "there is a new version somewhere"
         if (found && notify) try { autoFetch(c); } catch (Throwable ignored) {}
         return found;
+    }
+
+    /**
+     * True when a different build is running from the one that made the last check. The answer that check left is
+     * about another version, so it is dropped: the card used to go on offering the build he had just installed until
+     * the next scheduled check, which the four-hour rule could put hours away.
+     */
+    static boolean runningVersionChanged(SharedPreferences sp) {
+        String seen = sp.getString(A_VER, "");
+        if (seen.equals(BuildConfig.VERSION_NAME)) return false;
+        sp.edit().putString(A_VER, BuildConfig.VERSION_NAME)
+          .putBoolean(A_FOUND, false).putString(A_TAG, "").putString(A_BODY, "")
+          .putString(A_APK, "").putString(A_PAGE, "").putLong(A_SIZE, 0)
+          .remove(A_READY).remove(A_READY_TAG).apply();
+        return true;
     }
 
     /**
