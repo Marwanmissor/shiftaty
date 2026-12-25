@@ -35,19 +35,49 @@ public class WidgetHeaderTest {
         return RuntimeEnvironment.getApplication().getSharedPreferences("shifts", Context.MODE_PRIVATE);
     }
 
+    /**
+     * The times the widget reads: one still ahead of the clock today, and the first of tomorrow for the minute when
+     * there is none left.
+     *
+     * This used to start thirty minutes from now and step twenty at a time, which ran past midnight after 22:40: the
+     * widget found no prayer left today, looked for tomorrow's day, found none, and hid the line - so the test passed
+     * all evening and failed late at night, which is exactly how it failed on CI at 23:38 with the app unchanged.
+     * The clock cannot be pinned here (the render reads it), so the times are built around it instead, and the day
+     * after is always seeded.
+     */
     private static void putPrayers() {
         Calendar now = Calendar.getInstance(Reminder.CAIRO);
-        int base = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE) + 30;
+        int min = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
+        Calendar tm = (Calendar) now.clone();
+        tm.add(Calendar.DAY_OF_MONTH, 1);
+        String month = PrayerCache.key(now).substring(0, 7);
+        String nextMonth = PrayerCache.key(tm).substring(0, 7);
+        LinkedHashMap<String, String[]> days = new LinkedHashMap<String, String[]>();
+        days.put(PrayerCache.key(now), times(min));
+        if (month.equals(nextMonth)) {
+            days.put(PrayerCache.key(tm), TOMORROW);
+            PrayerCache.save(sp(), month, days);
+        } else {
+            PrayerCache.save(sp(), month, days);
+            LinkedHashMap<String, String[]> nx = new LinkedHashMap<String, String[]>();
+            nx.put(PrayerCache.key(tm), TOMORROW);
+            PrayerCache.save(sp(), nextMonth, nx);
+        }
+        if (PrayerCache.day(sp(), PrayerCache.key(now)) == null) throw new AssertionError("the day did not land in the cache");
+    }
+
+    /** Tomorrow's first prayer, and the rest of a day that is only there to be a day. */
+    private static final String[] TOMORROW = {"05:00", "13:00", "15:30", "18:00", "19:30"};
+
+    /** The first of these is still ahead of the clock; past 23:54 the rest are just valid readings of the day. */
+    private static String[] times(int min) {
         String[] t = new String[5];
         for (int i = 0; i < t.length; i++) {
-            int m = ((base + i * 20) % 1440 + 1440) % 1440;
+            int m = min + 1 + i;
+            if (m > 1439) m = i * 60;   // nothing is left after the clock: the widget goes to tomorrow's first
             t[i] = String.format(java.util.Locale.US, "%02d:%02d", m / 60, m % 60);
         }
-        LinkedHashMap<String, String[]> one = new LinkedHashMap<String, String[]>();
-        String key = PrayerCache.key(now);
-        one.put(key, t);
-        PrayerCache.save(sp(), key.substring(0, 7), one);
-        if (PrayerCache.day(sp(), key) == null) throw new AssertionError("the day did not land in the cache");
+        return t;
     }
 
     private static View draw(int layout) {
