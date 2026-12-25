@@ -38,6 +38,8 @@ public class WidgetGlassShotTest {
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
         Bitmap wallBmp = BitmapFactory.decodeFile(wall);
+        if (wallBmp == null) wallBmp = syntheticWallpaper(w);   // no wallpaper file here (CI): draw one with the same
+                                                                // bright and dark regions the transparency has to survive
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         c.drawBitmap(wallBmp, new android.graphics.Rect(0, 0, wallBmp.getWidth(), wallBmp.getHeight()),
@@ -48,6 +50,24 @@ public class WidgetGlassShotTest {
         b.compress(Bitmap.CompressFormat.PNG, 100, o);
         o.close();
         System.out.println("SHOT " + name);
+    }
+
+    /** A wallpaper with a bright highlight, a dark band and fine texture, for a machine that has no picture. */
+    private static Bitmap syntheticWallpaper(int w) {
+        Bitmap b = Bitmap.createBitmap(w, w * 3 / 8, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setShader(new android.graphics.LinearGradient(0, 0, 0, b.getHeight(),
+                0xFF78AADC, 0xFF20283C, android.graphics.Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, b.getWidth(), b.getHeight(), p);
+        p.setShader(null);
+        p.setColor(0xFFFFF6DC);
+        c.drawCircle(b.getWidth() * 0.72f, b.getHeight() * 0.1f, b.getWidth() * 0.12f, p);
+        p.setColor(0xFFE0A0C8);
+        c.drawCircle(b.getWidth() * 0.18f, b.getHeight() * 0.22f, b.getWidth() * 0.1f, p);
+        p.setColor(0xFF0C0C10);
+        c.drawRect(0, b.getHeight() * 0.62f, b.getWidth(), b.getHeight(), p);
+        return b;
     }
 
     @Test public void dayGlassOnAWallpaper() throws Exception {
