@@ -49,8 +49,21 @@ public class ReleaseMinifyTest {
         File r = moduleFile("proguard-rules.pro");
         assertTrue("the rules file exists: " + r.getAbsolutePath(), r.isFile());
         String s = read(r);
-        for (String c : new String[]{"MainActivity", "FileProv", "ShiftWidget", "Reminder", "SheetFragment"})
+        for (String c : new String[]{"MainActivity", "FileProv", "ShiftWidget", "Reminder", "SheetFragment", "NetJob"})
             assertTrue("the rules keep " + c, s.contains("class com.marwan.shifts." + c + " {"));
+        // every fragment in the source, not a list somebody has to remember to add to: the platform builds a fragment
+        // back from its saved state by name, so one that is renamed is a crash on the way back from a rotation
+        File src = new File(moduleFile("proguard-rules.pro").getParentFile(), "src/main/java/com/marwan/shifts");
+        File[] all = src.listFiles();
+        int fragments = 0;
+        for (File f : all == null ? new File[0] : all) {
+            String body = read(f);
+            if (!body.contains("extends Fragment") && !body.contains("extends android.app.Fragment")) continue;
+            fragments++;
+            String cls = f.getName().replace(".java", "");
+            assertTrue("the rules keep the fragment " + cls, s.contains("com.marwan.shifts." + cls + " {"));
+        }
+        assertTrue("and there is at least one fragment to check", fragments > 0);
         assertTrue("and the test probe is not a warning", s.contains("-dontwarn org.robolectric.**"));
         assertTrue("the sheet the platform re-creates by name keeps its constructor",
                 s.contains("-keep public class com.marwan.shifts.SheetFragment { public <init>(); }"));
