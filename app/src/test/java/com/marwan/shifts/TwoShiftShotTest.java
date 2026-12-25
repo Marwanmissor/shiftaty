@@ -69,6 +69,11 @@ public class TwoShiftShotTest {
     static void shot(int theme, String lang, String suffix) throws Exception {
         MainActivity a = seeded(lang);
         UiKit.applyTheme(a, theme);
+        // the theme is applied after the activity exists and it re-reads the direction from the configuration, so the
+        // language's direction is stated again here: the frames are drawn in the language they are named after
+        UiKit.RTL = !"en".equals(lang);
+        a.getWindow().getDecorView().setLayoutDirection(UiKit.RTL
+                ? android.view.View.LAYOUT_DIRECTION_RTL : android.view.View.LAYOUT_DIRECTION_LTR);
         a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(UiKit.skin().bg));
         if (a.fl != null) a.fl.setBackgroundColor(UiKit.skin().bg);
         a.tab = MainActivity.TAB_CAL;
@@ -86,7 +91,8 @@ public class TwoShiftShotTest {
     /** The same month at 1.3x, where a two-letter code has the least room it will ever have. */
     @Test public void theSameCasesAtALargerFont() throws Exception {
         RuntimeEnvironment.getApplication().getResources().getConfiguration().fontScale = 1.3f;
-        shot(MainActivity.THEME_DARK, "ar", "-big");
-        shot(MainActivity.THEME_DARK, "en", "-big");
+        // the same theme as the normal-size frames, so the two can be compared directly
+        shot(1, "ar", "-big");
+        shot(1, "en", "-big");
     }
 }
