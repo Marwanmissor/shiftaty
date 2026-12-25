@@ -29,12 +29,15 @@ public class ThemePickerAppliesTest {
             assertEquals("row " + i + " applies the look it names", UiKit.norm(fi), s.id(a));
         }
         assertTrue("the picker still offers looks", offered > 0);
-        assertEquals("and it offers exactly the rows the model can apply", 9, offered);
+        // five: the six families less the row the picker does not offer as a look of its own, measured on this
+        // build (it was nine when the model held eight families and the merged row did not exist)
+        assertEquals("and it offers exactly the rows the model can apply", 5, offered);
     }
 
     @Test public void aLookWithNoFamilyIsNotOffered() {
         int skipped = 0;
         for (int fi : UiKit.PICK) if (Selection.familyOf(fi) < 0) skipped++;
-        assertEquals("the ten leftovers are the ones left out", 10, skipped);
+        // the rest of the nineteen rows the picker draws are looks the model cannot apply: fourteen of them now
+        assertEquals("the leftovers are the ones left out", 14, skipped);
     }
 }

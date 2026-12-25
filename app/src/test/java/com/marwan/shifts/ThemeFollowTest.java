@@ -98,10 +98,12 @@ public class ThemeFollowTest {
     /** The switch from a following look still lands on a side he can see, in the family he is on. */
     @Test public void theDayNightSwitchFromFollowingLandsOnTheFamily() {
         MainActivity a = open();
-        a.pickTheme(UiKit.THEME_TIMETABLE);
+        // a look the six families still hold: Timetable was dropped into the app's own family, so asking it for its
+        // own light side would be asking a look the picker no longer offers
+        a.pickTheme(UiKit.THEME_INK);
         a.themeLive(UiKit.FOLLOW_SYSTEM);
         int light = a.familyTheme(true);
-        assertEquals("a visible side, not the follow-system id", UiKit.THEME_TIMETABLE, light);
+        assertEquals("a visible side, not the follow-system id", UiKit.THEME_INK, light);
         assertEquals("and it pins the side he asked for", Selection.DAY, Selection.of(a).mode);
     }
 
