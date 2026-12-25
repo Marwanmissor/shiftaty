@@ -201,6 +201,28 @@ public class Reminder extends BroadcastReceiver {
     /** How late a prayer alert may arrive before it is dropped rather than posted: the order's twenty minutes. */
     static final long PRAY_STALE_MS = 20 * 60 * 1000L;
 
+    /**
+     * The time a prayer alert was meant to be for, worked out from its day and the cached times. Used when the intent
+     * carries no time of its own, so no booking escapes the staleness guard. Zero when the day or the time is unknown,
+     * which is the one case the guard cannot judge.
+     */
+    static long expectedPrayer(SharedPreferences sp, String dayKey, int idx, boolean pre) {
+        if (dayKey == null || idx < 0) return 0L;
+        String[] parts = dayKey.split("-");
+        if (parts.length != 3) return 0L;
+        try {
+            String[] t = PrayerCache.day(sp, dayKey);
+            if (t == null || idx >= t.length) return 0L;
+            int m = Prayer.min(t[idx]);
+            if (m < 0) return 0L;
+            Calendar day = Calendar.getInstance(CAIRO);
+            day.clear();
+            day.set(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]) - 1, Integer.parseInt(parts[2]));
+            long at = prayerAt(day, m).getTimeInMillis();
+            return pre ? at - PRAY_PRE_MS : at;
+        } catch (Throwable ignored) { return 0L; }
+    }
+
     /** Whether an alert booked for this minute is too late to say anything useful. A booking of zero is not checked. */
     static boolean stalePrayer(long booked, long now) {
         return booked > 0 && now - booked > PRAY_STALE_MS;
@@ -209,6 +231,10 @@ public class Reminder extends BroadcastReceiver {
     static void setAt(Context ctx, long at, PendingIntent p) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
+        // a time already gone is never booked: AlarmManager fires a past AlarmClockInfo at once, which is how a
+        // prayer could surface fifty minutes after its minute. A minute of slack keeps a booking made on the minute
+        // itself, and nothing is lost that was worth telling him.
+        if (at <= System.currentTimeMillis() - 60_000L) return;
         if (exactOk(ctx)) {
             // setAlarmClock is the only booking Doze does not defer: an exact alarm that allows idle time can still be
             // held back to the next maintenance window, which is how a prayer arrived after the prayer. It costs a
@@ -895,6 +921,9 @@ public class Reminder extends BroadcastReceiver {
             // a phone that was off, or an alarm the system held, must not tell him to pray after the prayer: more
             // than twenty minutes late and the alert is dropped, and the coming prayers are booked instead
             long booked = in.getLongExtra("at", 0L);
+            // a booking from a build that did not put the time on the intent has no time to judge, and the guard
+            // below let it through: the time it was meant for is worked out again from the day and the cache
+            if (booked <= 0L) booked = expectedPrayer(sp, in.getStringExtra("day"), idx, pre);
             if (stalePrayer(booked, System.currentTimeMillis())) {
                 inBackground(this, ctx, () -> { try { schedulePrayers(ctx); } catch (Throwable ignored) {} },
                         WAKE_MS, "prayer-late");
