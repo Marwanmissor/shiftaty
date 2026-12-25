@@ -114,10 +114,23 @@ final class RosterPhoto {
         pendingHospital = hospital;
         pendingMonth = month;
         rememberPick(a, hospital, month);
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("image/*");
-        a.startActivityForResult(i, REQ_PICK);
+        // Android 13 and up has the system's own photo grid, which shows the pictures rather than a list of files;
+        // the document picker stays the fallback for an older phone and for one with no gallery app to answer
+        Intent i = null;
+        if (Build.VERSION.SDK_INT >= 33) {
+            i = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*");
+            try {
+                if (i.resolveActivity(a.getPackageManager()) == null) i = null;
+            } catch (Throwable none) { i = null; }
+        }
+        if (i != null) {
+            try { a.startActivityForResult(i, REQ_PICK); return; }
+            catch (android.content.ActivityNotFoundException no) { /* fall through to the document picker */ }
+        }
+        Intent d = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        d.addCategory(Intent.CATEGORY_OPENABLE);
+        d.setType("image/*");
+        a.startActivityForResult(d, REQ_PICK);
     }
 
     /** Called from MainActivity.onActivityResult for REQ_PICK. The decode runs off the main thread. */
@@ -136,7 +149,9 @@ final class RosterPhoto {
         final Uri uri = data.getData();
         final int fh = h;
         final String fm = m;
-        a.work(() -> save(a, uri, fh, fm), r -> open(a, fh, fm));
+        // the badge goes from «صورة +» to «صورة ✓» before the viewer opens, so the calendar and the settings show
+        // the new photo the moment he comes back to them rather than on the next visit
+        a.work(() -> save(a, uri, fh, fm), r -> { a.animNext = false; a.render(); open(a, fh, fm); });
     }
 
     /**
