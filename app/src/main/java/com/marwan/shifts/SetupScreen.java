@@ -287,7 +287,11 @@ class SetupScreen extends Screen {
         body.addView(en, a.gap());
 
         body.addView(a.label(Loc.s(R.string.start_colour)));
-        final int[] colour = {hid >= 0 ? a.sp.getInt("hc" + hid, MainActivity.PALETTE[0]) : MainActivity.PALETTE[0]};
+        // the dot he tapped is part of what he typed: it lived only in this view's array, so a rebuild put the
+        // record's stored colour back and his purple was silently gone - the same rebuild that emptied the name
+        // field, and the reason both hospitals came out the same blue (video 3, item 1)
+        final int[] colour = {keep && pendingColour != null ? pendingColour[0]
+                : (hid >= 0 ? a.sp.getInt("hc" + hid, MainActivity.PALETTE[0]) : MainActivity.PALETTE[0])};
         final View[] dots = new View[MainActivity.PALETTE.length];
         LinearLayout cr = new LinearLayout(a);
         cr.setPadding(0, dp(6), 0, dp(10));
@@ -336,7 +340,7 @@ class SetupScreen extends Screen {
         unitHint.setPadding(0, 0, 0, dp(4));
         Loc.direction(unitHint);
         body.addView(unitHint);
-        final int[] unit = {hid >= 0 ? a.unitOf(hid) : 12};
+        final int[] unit = {keep && pendingUnit != null ? pendingUnit[0] : (hid >= 0 ? a.unitOf(hid) : 12)};
         final TextView[] up = new TextView[DataLayer.UNITS.length];
         LinearLayout ur = new LinearLayout(a);
         ur.setPadding(0, dp(4), 0, dp(8));
@@ -411,7 +415,7 @@ class SetupScreen extends Screen {
     // what step one is holding while the footer's Next is tapped
     EditText pendingAr, pendingEn, pendingTgt;   // the sheet's fields, read by the sweep test
     private int pendingHid = Integer.MIN_VALUE;  // which hospital those fields belong to, so a rebuild keeps them
-    private int[] pendingColour, pendingUnit;
+    int[] pendingColour, pendingUnit;   // the dot and the unit pill, read by the same tests
 
     /** Writes the hospital through the app's own setters. False when the screen has to stay and say why. */
     boolean saveHospital() {
