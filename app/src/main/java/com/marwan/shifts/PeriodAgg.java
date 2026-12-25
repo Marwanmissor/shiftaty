@@ -13,6 +13,8 @@ final class PeriodAgg {
     /** Counts per status, in ShiftStore.ST_BIT order: early, late, deduct, left fine, leave, absent. */
     final int[] stc = new int[6];
     final List<String> ded = new ArrayList<>();
+    /** The day each deduction belongs to, beside its line: a deduction he can read is a day he can open. */
+    final List<String> dedKeys = new ArrayList<>();
     double done, planned;
     final double[] hh = new double[DataLayer.MAX_IDS], hd = new double[DataLayer.MAX_IDS];
     int cnt, workedCnt, leaveCnt, absentCnt;
@@ -163,6 +165,9 @@ final class PeriodAgg {
                     if (ShiftStore.has(st, ShiftStore.ST_DEDUCT)) {
                         String nt0 = a.note(k, s);
                         g.ded.add(MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)] + (nt0.length() > 0 ? ": " + nt0 : ""));
+                        // the key travels with the line: the day it names is the day it opens, with no lookup that
+                        // could pick another deduction on the same date
+                        g.dedKeys.add(k);
                     }
                 }
             }
