@@ -96,7 +96,8 @@ public class PhotoFragment extends Fragment {
     void dismissed() {
         if (live != null) {
             zoom = live.gestures.zoom();
-            barsHidden = live.top.getAlpha() < 0.5f;
+            // the bars are put away with GONE once the fade ends, so the flag is read off the visibility too
+            barsHidden = live.top.getAlpha() < 0.5f || live.top.getVisibility() != android.view.View.VISIBLE;
             live = null;
         }
         dlg = null;
@@ -124,7 +125,8 @@ public class PhotoFragment extends Fragment {
     @Override public void onDetach() {
         if (live != null) {
             zoom = live.gestures.zoom();
-            barsHidden = live.top.getAlpha() < 0.5f;
+            // the bars are put away with GONE once the fade ends, so the flag is read off the visibility too
+            barsHidden = live.top.getAlpha() < 0.5f || live.top.getVisibility() != android.view.View.VISIBLE;
         }
         live = null;
         dlg = null;
