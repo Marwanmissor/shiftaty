@@ -67,7 +67,7 @@ final class PhotoGestures implements View.OnTouchListener {
 
     private final ImageView v;
     private final Bitmap bm;
-    private final Host host;
+    final Host host;
     private final Matrix fit = new Matrix(), m = new Matrix();
     private final ScaleGestureDetector sd;
     private final GestureDetector gd;

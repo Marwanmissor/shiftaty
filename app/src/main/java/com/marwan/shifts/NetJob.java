@@ -73,13 +73,17 @@ public class NetJob extends JobService {
     @Override public boolean onStartJob(final JobParameters p) {
         RUNNING.set(true);
         new Thread(() -> {
+            boolean owed = true;
             try {
                 SharedPreferences sp = Sync.sp(getApplicationContext());
                 Sync.catchUp(getApplicationContext(), sp);
+                // the call failed again: the debt is still written, so the job asks for a retry instead of dying with
+                // the one case it exists for still open
+                owed = sp.getBoolean(Sync.A_SKIP, false);
             } catch (Throwable ignored) {
             } finally {
                 RUNNING.set(false);
-                jobFinished(p, false);
+                jobFinished(p, owed);
             }
         }, "net-job").start();
         return true;
