@@ -120,16 +120,41 @@ final class Dlg {
         return d;
     }
 
-    /** Closes every dialog this app opened and is still showing. Used by the lock before it covers the app. */
+    /**
+     * The path a dialog wants taken when it is closed from outside, instead of a bare dismiss(). The photo viewer is
+     * the one that needs it: it hides the tab bar when it opens and puts it back when it is closed, and only its own
+     * close says the window is going away rather than being taken by a rotation.
+     */
+    private static final java.util.Map<android.app.Dialog, Runnable> closers = new java.util.WeakHashMap<>();
+
+    /** Tells the lock how to close this dialog properly, rather than dropping it where it stands. */
+    static <T extends android.app.Dialog> T closeThrough(T d, Runnable path) {
+        synchronized (open) { closers.put(d, path); }
+        return d;
+    }
+
+    /**
+     * Closes every dialog this app opened and is still showing. Used by the lock before it covers the app.
+     *
+     * A dialog that named its own close path is closed through it: dismissing the photo viewer from here left the tab
+     * bar hidden, because the viewer only puts it back on the path he takes himself (Gemini on b4f665b, 25 December).
+     * The paths run outside the lock's own lock, since a close path dismisses its dialog and that comes back in here.
+     */
     static void dismissAll() {
+        java.util.List<Runnable> paths = new java.util.ArrayList<>();
+        java.util.List<android.app.Dialog> rest = new java.util.ArrayList<>();
         synchronized (open) {
             for (WeakReference<android.app.Dialog> r : new ArrayList<>(open)) {
                 android.app.Dialog d = r.get();
                 if (d == null) continue;
-                try { if (d.isShowing()) d.dismiss(); } catch (Throwable ignored) {}
+                Runnable path = closers.remove(d);
+                if (path != null) paths.add(path);
+                else if (d.isShowing()) rest.add(d);
             }
             open.clear();
         }
+        for (Runnable path : paths) { try { path.run(); } catch (Throwable ignored) {} }
+        for (android.app.Dialog d : rest) { try { if (d.isShowing()) d.dismiss(); } catch (Throwable ignored) {} }
     }
 
     /** Drops the dialogs that are gone. removeIf is API 24 and the app runs on 21, so the loop is written out. */
