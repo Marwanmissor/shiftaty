@@ -334,6 +334,10 @@ public class ShiftWidget extends AppWidgetProvider {
             return rv;
         }
         int bg = pal[0], card = pal[1], accent = pal[2], txt = pal[5], muted = pal[6];
+        // the card is glass on the home screen: the surface lets the wallpaper through on every theme, and stays the
+        // phone's own black on AMOLED, where a translucent card would grey the black he chose (the beta5 work order,
+        // phase 5)
+        int glass = themeId == UiKit.THEME_AMOLED ? 0xFF000000 : (0xC6 << 24) | (bg & 0x00FFFFFF);
         // the widget resolves its own skin from this context and this phone's stored theme. It used to read the
         // skin the activity had applied, which is null in a fresh process: the widget was the one screen that could
         // draw with a theme that had never been built here.
@@ -342,7 +346,7 @@ public class ShiftWidget extends AppWidgetProvider {
         // the tall layouts are the two that hold a second line: the smallest one was drawn with the hospital line on
         // every row it never had room for (the beta4 work order, item 3)
         boolean twoLines = layout == R.layout.widget_m || layout == R.layout.widget_l;
-        rv.setInt(R.id.w_bg, "setColorFilter", bg);
+        rv.setInt(R.id.w_bg, "setColorFilter", glass);
         // the next prayer under the title, so one look answers both questions: the next shift and the next prayer
         rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
         String pray = nextPrayer(ctx, sp);
