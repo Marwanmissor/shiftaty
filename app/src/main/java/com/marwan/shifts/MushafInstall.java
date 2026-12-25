@@ -90,7 +90,13 @@ class MushafInstall {
         row.addView(go, new LinearLayout.LayoutParams(0, -2, 1));
         cancel = a.pill(Loc.s(R.string.mushaf_cancel), UiKit.skin().acc, false);
         cancel.setOnClickListener(v -> {
+            // the button stopped the fetch but left running true, so the sheet could not be started again, and it left
+            // the half pages on the disk: the same clean-up the closed sheet does, from the control that means it
             stop.set(true);
+            running = false;
+            onDone = null;
+            try { MushafFetch.dropParts(dir); } catch (Throwable ignored) {}
+            go.setEnabled(true);
             line.setText(Loc.s(R.string.mushaf_cancelled));
         });
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
