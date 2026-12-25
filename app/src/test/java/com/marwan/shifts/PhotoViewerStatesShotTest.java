@@ -177,6 +177,20 @@ public class PhotoViewerStatesShotTest {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
         org.junit.Assume.assumeTrue("this JVM draws nothing, so there is no frame to judge", rasterises());
         PhotoViewer.Viewer vw = build(a);
+        // what the title's own view thinks it is
+        for (android.widget.TextView t : texts(vw.top)) {
+            System.out.println("TXT [" + t.getText() + "] l=" + t.getLeft() + " t=" + t.getTop() + " r=" + t.getRight()
+                    + " b=" + t.getBottom() + " size=" + t.getTextSize() + " lines=" + t.getLineCount()
+                    + " layout=" + (t.getLayout() == null ? "null" : "ok") + " alpha=" + t.getAlpha());
+            Bitmap solo = Bitmap.createBitmap(Math.max(1, t.getWidth()), Math.max(1, t.getHeight()), Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(solo);
+            c.drawColor(0xFF202020);
+            t.draw(c);
+            int ink = 0;
+            for (int y = 0; y < solo.getHeight(); y++) for (int x = 0; x < solo.getWidth(); x++)
+                if (solo.getPixel(x, y) != 0xFF202020) ink++;
+            System.out.println("    ink pixels when drawn alone: " + ink);
+        }
         write(vw.root, "viewer-1-bars.png");
     }
 
@@ -195,6 +209,10 @@ public class PhotoViewerStatesShotTest {
         PhotoViewer.Viewer vw = build(a);
         vw.gestures.doubleTap(540, 700);   // what a double tap does
         idle(400);                         // the zoom animation runs a quarter of a second
+        System.out.println("ZOOM now " + vw.gestures.zoom());
+        for (android.widget.TextView t : texts(vw.top)) {
+            System.out.println("BADGE [" + t.getText() + "] w=" + t.getWidth() + " a=" + t.getAlpha());
+        }
         write(vw.root, "viewer-3-zoomed.png");
     }
 }

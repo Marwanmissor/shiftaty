@@ -137,6 +137,7 @@ final class PhotoGestures implements View.OnTouchListener {
             else m.postScale(1f + (k - 1f) * t, 1f + (k - 1f) * t, fxp, fyp);
             zoom = from + (to - from) * t;
             clampQuiet();
+            v.setImageMatrix(m);   // the matrix is the picture: without this the zoom was computed and never shown
             host.onZoom(zoom);
         });
         running.start();
