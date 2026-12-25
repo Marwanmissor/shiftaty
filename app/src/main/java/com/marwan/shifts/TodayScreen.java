@@ -988,7 +988,7 @@ class TodayScreen extends Screen {
         Calendar now = Calendar.getInstance(Reminder.CAIRO);
         int nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
         boolean isToday = MainActivity.key(td).equals(MainActivity.key(a.today()));
-        int nx = isToday ? Prayer.next(t, nowMin) : -1;
+        int nx = isToday ? Prayer.nextOrWrap(t, nowMin) : -1;
         LinearLayout row = new LinearLayout(a);
         for (int i = 0; i < t.length; i++) {
             final int pi = i;
