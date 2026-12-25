@@ -61,8 +61,14 @@ public class WidgetBarTest {
             assertTrue("and it is taller than it is wide", bar.getHeight() > bar.getWidth());
             assertTrue("the letter is outside the bar",
                     ((ViewGroup) code.getParent()).getId() != R.id.w_badge0);
-            assertTrue("and stands after it: bar ends at " + bar.getRight() + ", letter starts at " + code.getLeft(),
-                    code.getLeft() >= bar.getRight());
+            // the reading side: in Arabic the letter is to the left of the bar, in English to its right
+            boolean rtl = root.findViewById(R.id.w_root).getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            if (rtl)
+                assertTrue("and stands on the reading side of it: bar starts at " + bar.getLeft()
+                        + ", letter ends at " + code.getRight(), code.getRight() <= bar.getLeft());
+            else
+                assertTrue("and stands after it: bar ends at " + bar.getRight() + ", letter starts at " + code.getLeft(),
+                        code.getLeft() >= bar.getRight());
             assertTrue("the letter carries its text", String.valueOf(code.getText()).length() > 0);
             // one visible row does not stretch into the room the hidden rows left: the row keeps its own height and
             // the widget's own background shows under it

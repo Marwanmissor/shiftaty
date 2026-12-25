@@ -32,11 +32,27 @@ public class ClashMarkTest {
     private static MainActivity app() {
         MainActivity a = ShotTest.openQ("ar-w411dp-h891dp-xxhdpi", UiKit.THEME_LIGHT, true);
         ShotTest.seed(a);
+        // a clash of its own, on a day of this month: the shared seed's rhythm never puts a night immediately before
+        // a day (it goes day, night, off), so the month it produced carried no clashing day at all and the dot was
+        // never exercised. A night at one hospital ending as a day at another begins is the clash the app warns about.
+        clashPair(a);
         UiKit.applyTheme(a, UiKit.THEME_LIGHT);
         UiKit.RTL = true;
         a.tab = 1;
         a.render();
         return a;
+    }
+
+    /** A night at hospital 0 on one day and a day at hospital 1 on the next: they meet at 08:00 with no travel gap. */
+    private static void clashPair(MainActivity a) {
+        Calendar night = (Calendar) a.periodStart().clone();
+        night.add(Calendar.DAY_OF_MONTH, 9);
+        Calendar morning = (Calendar) night.clone();
+        morning.add(Calendar.DAY_OF_MONTH, 1);
+        String kn = a.key(night), km = a.key(morning);
+        a.saveShifts(kn, new ArrayList<>(java.util.Arrays.asList(new int[]{1, 0, 0, 0})));
+        a.saveShifts(km, new ArrayList<>(java.util.Arrays.asList(new int[]{0, 1, 0, 0})));
+        a.render();
     }
 
     private static Calendar day(MainActivity a, int dom) {
