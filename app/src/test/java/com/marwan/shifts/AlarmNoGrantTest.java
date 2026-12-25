@@ -30,7 +30,7 @@ public class AlarmNoGrantTest {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         ShadowAlarmManager sm = Shadows.shadowOf(am);
         sm.setCanScheduleExactAlarms(false);
-        long at = System.currentTimeMillis() + 60000L;
+        long at = System.currentTimeMillis() + 300000L;
         PendingIntent pi = PendingIntent.getBroadcast(ctx, 43,
                 new Intent(ctx, Reminder.class).setAction(Reminder.ACT_PRAYER),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

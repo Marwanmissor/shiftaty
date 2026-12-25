@@ -40,16 +40,23 @@ public class PreNotificationCodeTest {
         return c;
     }
 
+    /** The day the fixture is about, read once: the seed and the intent used to read the clock separately. */
+    private static String today;
+
+    @org.junit.Before public void pinTheDay() {
+        today = DataLayer.key(Calendar.getInstance());
+    }
+
     /** The alarm reads the day again when it fires, and a day with no shift on it is skipped. */
-    private static void seedTodayShift(Context ctx, int kind, int h) {
-        String k = DataLayer.key(Calendar.getInstance());
+    private void seedTodayShift(Context ctx, int kind, int h) {
+        String k = today;
         RosterDb db = RosterDb.get(ctx);
         db.putDay("d", k, ShiftStore.encode(java.util.Arrays.asList(new int[]{kind, h, 0, -1})));
     }
 
     private static Intent pre(long start, int kind, int h, int pos) {
         return new Intent(ctx(), Reminder.class).setAction(Reminder.ACT_PRE)
-                .putExtra("k", DataLayer.key(Calendar.getInstance()))
+                .putExtra("k", today)
                 .putExtra("kind", kind).putExtra("h", h).putExtra("lead", 60)
                 .putExtra("pos", pos).putExtra("start", start);
     }

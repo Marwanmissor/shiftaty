@@ -29,7 +29,7 @@ public class AlarmClockBookingTest {
         // the exact-alarm answer is a user grant on Android 12 and up, and without it the app books the inexact
         // fallback - which is the lateness itself, so this test grants it first
         sm.setCanScheduleExactAlarms(true);
-        long at = System.currentTimeMillis() + 60000L;
+        long at = System.currentTimeMillis() + 300000L;
         android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(ctx, 42,
                 new android.content.Intent(ctx, Reminder.class).setAction(Reminder.ACT_PRAYER),
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
