@@ -39,8 +39,11 @@ public class ThemeFamilyMigrationTest {
     @Test public void theMergedLookIsItsOwnRow() {
         SharedPreferences sp = prefs();
         int row = UiKit.FAMILIES.length - 1;
+        // the six-family migration has already run on this phone: without its marker, reading the selection would
+        // move a saved row onto the six families and this test would be reading the migration, not the row
         sp.edit().clear()
-                .putBoolean("themeSel", true).putInt("themeFam", row).putInt("themeMode", Selection.NIGHT)
+                .putBoolean("themeSel", true).putBoolean("themeFam6", true)
+                .putInt("themeFam", row).putInt("themeMode", Selection.NIGHT)
                 .commit();
         Selection s = Selection.read(sp);
         assertEquals(row, s.family);
