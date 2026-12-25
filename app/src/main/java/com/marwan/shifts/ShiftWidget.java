@@ -355,9 +355,13 @@ public class ShiftWidget extends AppWidgetProvider {
             int[] ids = ROWS[i];
             Day day = d.days[i];
             rv.setInt(ids[6], "setColorFilter", card);
-            rv.setTextColor(ids[0], labelColor);
+            // today carries a little more weight than the days after it: one step larger and in the row's own ink
+            // rather than the label colour, so the eye lands on today first (the beta5 work order, phase 5)
+            rv.setTextColor(ids[0], i == 0 ? txt : labelColor);
             rv.setTextColor(ids[4], txt);
             rv.setTextColor(ids[5], labelColor);
+            rv.setTextViewTextSize(ids[0], android.util.TypedValue.COMPLEX_UNIT_SP, i == 0 ? 14f : 13f);
+            rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP, i == 0 ? 14f : 13f);
             List<int[]> ws = new ArrayList<int[]>();
             if (day != null) for (int[] x : day.shifts) if (working(x)) ws.add(x);
             if (day == null) {
