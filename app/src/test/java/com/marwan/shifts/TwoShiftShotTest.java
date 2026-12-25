@@ -26,11 +26,19 @@ public class TwoShiftShotTest {
 
     static MainActivity seeded(String lang) {
         RuntimeEnvironment.setQualifiers(lang + (lang.equals("ar") ? "-rEG" : "") + "-w411dp-h891dp-xxhdpi");
+        // setQualifiers only reaches the configuration once the looper runs, so a pass that did not idle here built its
+        // views from the previous pass's language: that is the one-pass lag the frames showed
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         RosterDb.wipeForTest(RuntimeEnvironment.getApplication());
         Sync.OFF = true;
+        // the language goes into the preferences before the activity exists: the app reads it once, when it attaches
+        // its strings and its direction, so a frame whose language was written afterwards was drawn in the language of
+        // the pass before it - the lag the three frames showed, and the reason two Arabic frames disagreed
+        RuntimeEnvironment.getApplication().getSharedPreferences("shifts", android.content.Context.MODE_PRIVATE)
+                .edit().clear().putString("lang", lang).commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         // his own names, one of them the long one that makes the cell honest
-        a.sp.edit().clear().putString("hids", "0,1")
+        a.sp.edit().putString("hids", "0,1")
                 .putString("h0", "مستشفى صيدناوي").putString("he0", "Sednaoui Hospital")
                 .putInt("htu_0", 12).putString("hrs0", "1")
                 .putString("h1", "المستشفى الجوي التخصصي").putString("he1", "Air Force Specialist Hospital")
@@ -69,6 +77,8 @@ public class TwoShiftShotTest {
     static void shot(int theme, String lang, String suffix) throws Exception {
         MainActivity a = seeded(lang);
         UiKit.applyTheme(a, theme);
+        // and the same again after the theme, so the theme's own reads and the draw see one language
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         // the theme is applied after the activity exists and it re-reads the direction from the configuration, so the
         // language's direction is stated again here: the frames are drawn in the language they are named after
         UiKit.RTL = !"en".equals(lang);
