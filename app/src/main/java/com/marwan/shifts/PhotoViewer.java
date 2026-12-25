@@ -208,6 +208,8 @@ final class PhotoViewer {
      */
     static Viewer open(final MainActivity a, final PhotoFragment holder) {
         final Dialog d = Dlg.track(new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen));
+        // the lock closes this window from outside: it must go through the close he uses, or the tab bar stays hidden
+        Dlg.closeThrough(d, holder::close);
         // a full-screen photo covers the tab bar, so hide it while open and restore it when the viewer closes
         if (a.tabBar != null) a.tabBar.setVisibility(View.GONE);
         final Viewer vw = build(a, holder.hospital, holder.month, holder.f, holder.bm, holder::close);
