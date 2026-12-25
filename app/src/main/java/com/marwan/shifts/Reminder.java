@@ -198,6 +198,14 @@ public class Reminder extends BroadcastReceiver {
     /** The code of the pending intent the system's alarm icon opens the app with: never an alert's own code. */
     static final int SHOW_CODE = 987650000;
 
+    /** How late a prayer alert may arrive before it is dropped rather than posted: the order's twenty minutes. */
+    static final long PRAY_STALE_MS = 20 * 60 * 1000L;
+
+    /** Whether an alert booked for this minute is too late to say anything useful. A booking of zero is not checked. */
+    static boolean stalePrayer(long booked, long now) {
+        return booked > 0 && now - booked > PRAY_STALE_MS;
+    }
+
     static void setAt(Context ctx, long at, PendingIntent p) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
@@ -208,7 +216,14 @@ public class Reminder extends BroadcastReceiver {
             // is worth the icon, and the icon also tells him the alarm is armed.
             PendingIntent show = pi(ctx, SHOW_CODE, new Intent(ctx, MainActivity.class),
                     PendingIntent.FLAG_UPDATE_CURRENT);
-            am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), p);
+            try {
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), p);
+            } catch (SecurityException refused) {
+                // the grant can be taken back between the check and the booking, and a receiver that throws here
+                // would post nothing at all: an inexact alert that arrives is better than an exception
+                if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+                else am.set(AlarmManager.RTC_WAKEUP, at, p);
+            }
         } else if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
         else am.set(AlarmManager.RTC_WAKEUP, at, p);
     }
@@ -248,11 +263,23 @@ public class Reminder extends BroadcastReceiver {
         setAt(ctx, nextAt(20, 0), pi);
     }
 
+    /**
+     * A booking for work the user does not see: the daily pass, the midnight tick and the sync. These stay on the
+     * exact-allow-while-idle path, because they must not put an alarm icon in his status bar for a job he never
+     * asked to see (the beta6 order).
+     */
+    static void setQuiet(Context ctx, long at, PendingIntent p) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+        else am.setExact(AlarmManager.RTC_WAKEUP, at, p);
+    }
+
     static void scheduleDaily(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = pi(ctx, 9, new Intent(ctx, Reminder.class).setAction(ACT_DAILY), PendingIntent.FLAG_UPDATE_CURRENT);
-        setAt(ctx, nextAt(10, 0), pi);
+        setQuiet(ctx, nextAt(10, 0), pi);
     }
 
     // refresh the widget a few minutes after midnight so "today" rolls over
@@ -260,7 +287,7 @@ public class Reminder extends BroadcastReceiver {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = pi(ctx, 11, new Intent(ctx, Reminder.class).setAction(ACT_MIDNIGHT), PendingIntent.FLAG_UPDATE_CURRENT);
-        setAt(ctx, nextAt(0, 5), pi);
+        setQuiet(ctx, nextAt(0, 5), pi);
     }
 
     // reminders 12h before each upcoming shift (next 9 days)
@@ -405,7 +432,7 @@ public class Reminder extends BroadcastReceiver {
                     if (at > now) {
                         int code = 3000 + d * 20 + i * 2;
                         try {
-                            setAt(ctx, at, pi(ctx, code, new Intent(in).putExtra("pre", false), PendingIntent.FLAG_UPDATE_CURRENT));
+                            setAt(ctx, at, pi(ctx, code, new Intent(in).putExtra("pre", false).putExtra("at", at), PendingIntent.FLAG_UPDATE_CURRENT));
                             booked.add(code);
                             if (codes.length() > 0) codes.append(',');
                             codes.append(code);
@@ -414,7 +441,7 @@ public class Reminder extends BroadcastReceiver {
                     if (prayPre(sp, i) && at - PRAY_PRE_MS > now) {
                         int code = 3001 + d * 20 + i * 2;
                         try {
-                            setAt(ctx, at - PRAY_PRE_MS, pi(ctx, code, new Intent(in).putExtra("pre", true), PendingIntent.FLAG_UPDATE_CURRENT));
+                            setAt(ctx, at - PRAY_PRE_MS, pi(ctx, code, new Intent(in).putExtra("pre", true).putExtra("at", at - PRAY_PRE_MS), PendingIntent.FLAG_UPDATE_CURRENT));
                             booked.add(code);
                             if (codes.length() > 0) codes.append(',');
                             codes.append(code);
@@ -860,6 +887,14 @@ public class Reminder extends BroadcastReceiver {
             boolean pre = in.getBooleanExtra("pre", false);
             if (idx < 0 || idx > 4 || !sp.getBoolean("prayOn", true) || !prayOn(sp, idx)) return;
             if (pre && !prayPre(sp, idx)) return;
+            // a phone that was off, or an alarm the system held, must not tell him to pray after the prayer: more
+            // than twenty minutes late and the alert is dropped, and the coming prayers are booked instead
+            long booked = in.getLongExtra("at", 0L);
+            if (stalePrayer(booked, System.currentTimeMillis())) {
+                inBackground(this, ctx, () -> { try { schedulePrayers(ctx); } catch (Throwable ignored) {} },
+                        WAKE_MS, "prayer-late");
+                return;
+            }
             String[] t = PrayerCache.day(sp, in.getStringExtra("day"));
             if (t == null || idx >= t.length) return;
             notifyPrayer(ctx, idx, pre, t[idx]);
