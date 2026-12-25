@@ -559,6 +559,7 @@
   <string name="grp_alerts">"Roster and alerts"</string>
   <string name="grp_app">"The app"</string>
   <string name="mushaf_fail_page">"Page %1$s did not arrive: %2$s"</string>
+  <string name="mushaf_bad_page">"the page that arrived is not the page that was asked for"</string>
   <string name="mushaf_fail_short">"%1$s pages are missing on the phone. Try again and it will carry on from there."</string>
   <string name="mushaf_fail_marker">"Every page is here, but the set could not be sealed. Try again."</string>
   <string name="mushaf_title">"The mushaf's pages"</string>

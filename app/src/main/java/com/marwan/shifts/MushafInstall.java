@@ -100,6 +100,18 @@ class MushafInstall {
         return box;
     }
 
+    /** The pins the app ships, or null when the table cannot be read: no table means no check, and that is a bug. */
+    MushafPins pins() {
+        try (java.io.InputStream in = a.getAssets().open(PINS_ASSET)) {
+            return MushafPins.load(in);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** The pinned sizes and hashes, one line per page, in the app's assets. */
+    static final String PINS_ASSET = "mushaf-pages.txt";
+
     /** Puts the screen up, and remembers what to do when the book is whole. */
     void show(Runnable whenDone) {
         onDone = whenDone;
@@ -113,7 +125,8 @@ class MushafInstall {
         stop.set(false);
         int inHand = Mushaf.PAGES - MushafFetch.missing(dir).length;
         line.setText(progressLine(inHand, Mushaf.PAGES, leftBytes(inHand)));
-        Thread th = new Thread(() -> MushafFetch.run(dir, src, new MushafFetch.Watch() {
+        final MushafPins pins = pins();
+        Thread th = new Thread(() -> MushafFetch.run(dir, src, pins, new MushafFetch.Watch() {
             @Override public void progress(final int have, final int total) {
                 a.runOnUiThread(() -> {
                     if (line == null) return;
