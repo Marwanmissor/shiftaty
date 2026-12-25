@@ -112,10 +112,27 @@ class MushafInstall {
     /** The pinned sizes and hashes, one line per page, in the app's assets. */
     static final String PINS_ASSET = "mushaf-pages.txt";
 
-    /** Puts the screen up, and remembers what to do when the book is whole. */
+    /**
+     * Puts the screen up, and remembers what to do when the book is whole.
+     *
+     * The sheet keeps no reference to itself before this, so closing it left the download running, left `running`
+     * true so a second start could not begin, and still fired what it was told to do when the book was whole: the
+     * reader opened over whatever he had moved to. Dismissing now stops the run, clears the flag, and forgets the
+     * follow-up.
+     */
     void show(Runnable whenDone) {
         onDone = whenDone;
-        a.styled(view()).show();
+        android.app.AlertDialog dlg = a.styled(view());
+        dlg.setOnDismissListener(x -> {
+            stop.set(true);
+            try { MushafFetch.dropParts(dir); } catch (Throwable ignored) {}
+            running = false;
+            onDone = null;
+            line = null;
+            go = null;
+            cancel = null;
+        });
+        dlg.show();
     }
 
     /** Starts, or carries on from what is already there: the plan is worked out from the disk every time. */
