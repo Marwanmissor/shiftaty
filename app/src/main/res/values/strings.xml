@@ -314,9 +314,6 @@
   <string name="s157">"A different rate for one hospital (optional, empty = the general rate)"</string>
   <string name="s158">"Current cycle: "</string>
   <string name="s160">" EGP"</string>
-  <string name="s161">"App look"</string>
-  <string name="s162">"Pick the theme you like. Hospital colours stay the same."</string>
-  <string name="s163">"Monet takes the colours from your wallpaper (Android 12 and newer); below that it falls back to fixed colours. AMOLED is true black: it saves battery on OLED screens and turns the moving background off."</string>
   <string name="s164">"Shiftaty  •  Page "</string>
   <string name="s165">"Cycle report"</string>
   <string name="s166">"to"</string>
@@ -551,7 +548,6 @@
   <string name="stat_safe">"Safe"</string>
   <string name="tools_last_backup">"Last backup"</string>
   <string name="tools_backup_now">"Back up now"</string>
-  <string name="look_daynight">Day and night</string>
   <string name="mode_day">"Day"</string>
   <string name="mode_night">"Night"</string>
   <string name="mode_follow">"Follow the phone"</string>

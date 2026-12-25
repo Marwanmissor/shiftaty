@@ -314,9 +314,6 @@
   <string name="s157">"سعر مختلف لمستشفى (اختياري، فاضي = السعر العام)"</string>
   <string name="s158">"الدورة الحالية: "</string>
   <string name="s160">" ج"</string>
-  <string name="s161">"شكل الابلكيشن"</string>
-  <string name="s162">"اختار الثيم اللي يعجبك. ألوان المستشفيات بتفضل زي ما هي."</string>
-  <string name="s163">"مونيت بياخد ألوان خلفية التليفون (أندرويد ١٢ وأحدث)، وتحت كده بيرجع لألوان ثابتة. أسود AMOLED أسود حقيقي: بيوفّر بطارية شاشات OLED وبيقفل الخلفية المتحركة."</string>
   <string name="s164">"شيفتاتي  •  صفحة "</string>
   <string name="s165">"تقرير الدورة"</string>
   <string name="s166">"إلى"</string>
@@ -551,7 +548,6 @@
   <string name="stat_safe">"آمن"</string>
   <string name="tools_last_backup">"آخر نسخة احتياطية"</string>
   <string name="tools_backup_now">"احفظ نسخة الآن"</string>
-  <string name="look_daynight">النهار والليل</string>
   <string name="mode_day">"نهار"</string>
   <string name="mode_night">"ليل"</string>
   <string name="mode_follow">"حسب النظام"</string>
