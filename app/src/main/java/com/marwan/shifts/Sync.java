@@ -253,15 +253,23 @@ final class Sync {
     }
 
     /**
-     * Fetches the release the check found, without a tap, and leaves a notification that opens the installer. It runs
-     * off the main thread because it is a network call; every failure deletes the partial file and takes any ready
-     * notification away, so nothing on the phone offers to install a file that is not there.
+     * Fetches the release the check found, without a tap, and leaves a notification that opens the installer. Every
+     * failure deletes the partial file and takes any ready notification away, so nothing on the phone offers to
+     * install a file that is not there.
+     *
+     * It runs on the caller's thread and starts none of its own: it used to spawn a thread and return, so the
+     * broadcast that asked for it finished, released its wakelock and let the process be frozen while the download
+     * was still running (Gemini on 54dffa4). Every caller is already off the main thread - the sync receiver's own
+     * thread with a wakelock held, and the app's worker on open.
      */
     static void autoFetch(final Context c) {
         final Context app = c.getApplicationContext();
         final SharedPreferences sp = sp(app);
         if (!autoFetchAllowed(app, sp)) return;
-        new Thread(() -> {
+        // the same lock the tapped download takes. Without it an automatic fetch and a tap could write the same file,
+        // and each deletes it before writing: one of them ended up with the other's half file (Gemini on 54dffa4)
+        if (!INSTALLING.compareAndSet(false, true)) return;
+        try {
             final String tag = sp.getString(A_TAG, "");
             final String url = sp.getString(A_APK, "");
             boolean ok = false;
@@ -286,7 +294,7 @@ final class Sync {
                 sp.edit().remove(A_READY).remove(A_READY_TAG).apply();
                 clearReady(app);
             }
-        }, "update-auto").start();
+        } finally { INSTALLING.set(false); }
     }
 
     /** A quiet note that the file is down and checked: tapping it goes straight to the installer. */
@@ -295,6 +303,9 @@ final class Sync {
             if (!Reminder.canNotify(c)) return false;
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return false;
+            // one update, one notification: this one says the file is ready, so the earlier "there is a new version"
+            // notice is taken away instead of standing beside it (Gemini on 54dffa4)
+            try { nm.cancel(9101); } catch (Throwable ignored) {}
             Loc.attach(c);
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = new NotificationChannel(CH_UPDATE, Loc.s(R.string.ch_update), NotificationManager.IMPORTANCE_LOW);
