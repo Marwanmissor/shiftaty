@@ -66,5 +66,6 @@ public class WidgetMiniTest {
         return ctx.getResources().getResourceEntryName(layoutFor(heightDp));
     }
 
-    static int layoutFor(int heightDp) { return ShiftWidget.pick(heightDp); }
+    /** A height on a four-cell-wide widget, the shape the four layouts were drawn for. */
+    static int layoutFor(int heightDp) { return ShiftWidget.pick(heightDp, 250); }
 }
