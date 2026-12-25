@@ -116,6 +116,12 @@ public class UpdateCardTest {
         assertFalse("and the same build stays throttled", Sync.runningVersionChanged(a.sp));
     }
 
+    @Test public void theCheckAndTheDialogDoNotShareAPreferenceKey() {
+        // "updSkip" belongs to the dialog: it holds the release he put off, as a string. A boolean under the same
+        // name made every later read of it throw, which is what CI caught on 86's first head.
+        assertFalse("the skipped-check flag is its own key", Sync.A_SKIP.equals(UpdateDialog.SKIP));
+    }
+
     static String joined(MainActivity a) {
         StringBuilder b = new StringBuilder();
         for (TextView t : texts(new SettingsScreen(a).updateCard())) b.append(t.getText()).append('\n');

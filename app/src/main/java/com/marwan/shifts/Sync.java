@@ -28,7 +28,9 @@ final class Sync {
      * the check happen the moment the phone has a connection again instead of waiting for the next scheduled slot.
      * A_TRY is when that catch-up last ran, so a phone flapping between networks cannot turn it into a loop.
      */
-    static final String A_SKIP = "updSkip", A_TRY = "updTry";
+    // the key names must not collide with the dialog's own: "updSkip" is UpdateDialog's put-off release, a string,
+    // and writing a boolean under it made every later read of it throw a ClassCastException
+    static final String A_SKIP = "updSkipped", A_TRY = "updTry";
     /** The build that made the last check, so a different build can tell that the answer is about another version. */
     static final String A_VER = "updVer";
     /** A catch-up runs at most this often, however many times the network comes and goes. */
