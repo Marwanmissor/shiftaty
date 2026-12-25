@@ -99,6 +99,16 @@ final class Prayer {
     }
 
     /** Index of the next prayer that has not come yet, or -1 when today's five have all passed. */
+    /**
+     * The prayer the strip lights: the first one still ahead, and tomorrow's Fajr once the last prayer of the day has
+     * passed. The row used to light nothing at all after Isha, which reads as a broken row at one in the morning; the
+     * times on the row are still today's, and the one lit is the next one he will hear.
+     */
+    static int nextOrWrap(String[] times, int nowMin) {
+        int i = next(times, nowMin);
+        return i >= 0 ? i : (times != null && times.length > 0 ? 0 : -1);
+    }
+
     static int next(String[] times, int nowMin) {
         if (times == null) return -1;
         for (int i = 0; i < times.length; i++) {
