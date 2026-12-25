@@ -946,6 +946,11 @@ public class MainActivity extends DialogLayer {
         if (t == tab) {
             if (settingsOpen) {
                 settingsOpen = false;
+                // the tap is a way out of the board, not a step into it: the entry it pushed stayed on the stack, so
+                // the next Back press popped it and closed a board that was already closed - a press that did nothing
+                // visible and could not arm the exit (Gemini on 54dffa4, 25 December)
+                nav.clear();
+                exitArmedAt = 0;
                 if (tabBar != null) tabBar.setVisibility(View.VISIBLE);
                 animNext = true;
                 render();
