@@ -66,6 +66,13 @@ final class Selection {
      */
     static void migrate(SharedPreferences sp) {
         if (sp.getBoolean(K_MIGRATED, false)) return;
+        // the marker can be lost while the model it guards is still there - an export or a restore removes keys it
+        // did not write (ExportLayer.java:1265) - and re-running the migration then read the old `theme` value back
+        // over his choice. A stored family or mode is proof the model exists, so the migration refuses on that too.
+        if (sp.contains(K_FAMILY) || sp.contains(K_MODE)) {
+            sp.edit().putBoolean(K_MIGRATED, true).apply();
+            return;
+        }
         SharedPreferences.Editor ed = sp.edit();
         int family = 0, mode = FOLLOW;
         if (sp.contains(K_LEGACY)) {
