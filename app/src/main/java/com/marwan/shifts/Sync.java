@@ -82,14 +82,17 @@ final class Sync {
         if (!RUNNING.compareAndSet(false, true)) return;
         try {
             SharedPreferences sp = sp(c);
-            // a build that does not ask - the tests' own switch, or the fresh edition, whose release is another app -
-            // has no check to catch up on, so it books nothing
-            if (OFF || !Update.selfUpdates()) return;
+            if (OFF) return;   // the tests' own switch: no test may reach the network
             if (!Net.online(c)) {
                 // no connection is not a check that happened, and it is not an error either: A_AT stays where it was
-                // so the next opening retries, and the debt is recorded so the check runs when the network returns
-                sp.edit().putBoolean(A_SKIP, true).apply();
-                NetJob.schedule(c);   // and the one job that will pay the debt when the network comes back
+                // so the next opening retries, and the debt is recorded so the check runs when the network returns.
+                // Only a build that asks owes a check: the fresh edition's release is another app, so it books
+                // nothing - but the prayer months below are not that build's to skip, and an earlier version of this
+                // guard returned before them and left a fresh copy without prayer times at all.
+                if (Update.selfUpdates()) {
+                    sp.edit().putBoolean(A_SKIP, true).apply();
+                    NetJob.schedule(c);   // and the one job that will pay the debt when the network comes back
+                }
                 return;
             }
             check0(c, sp, true);
