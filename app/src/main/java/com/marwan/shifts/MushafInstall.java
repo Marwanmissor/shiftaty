@@ -33,8 +33,8 @@ class MushafInstall {
     boolean running;
     /** Called when the book is whole: the reader opens on the pages that just arrived. */
     Runnable onDone;
-    /** The size the set occupies, measured: 101,234,860 bytes over the 604 pages. */
-    static final long SET_BYTES = 101234860L;
+    /** The size the set occupies, measured: 101,853,588 bytes over the 604 pages. */
+    static final long SET_BYTES = 101853588L;
 
     MushafInstall(MainActivity a, File dir, MushafFetch.Source src) {
         this.a = a;
@@ -44,7 +44,7 @@ class MushafInstall {
 
     /**
      * «١٠١ ميجا» from a byte count, in the app's own digits. Decimal megabytes, because that is the number the phone's
-     * own storage screen and every download he has ever watched use: 101,234,860 bytes is 101 MB here and 97 MiB in
+     * own storage screen and every download he has ever watched use: 101,853,588 bytes is 101 MB here and 97 MiB in
      * the other counting, and quoting the smaller one would be a number that does not match his phone.
      */
     static String size(long bytes) {
