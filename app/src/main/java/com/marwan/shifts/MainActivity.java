@@ -287,7 +287,11 @@ public class MainActivity extends DialogLayer {
         });
         // the twice a day trip to the network: the release check and the prayer month, off the main thread
         WORK.execute(() -> {
-            if (!Sync.due(appc)) return;
+            // a build different from the one that made the last check means the stored answer is about another
+            // version: it is dropped and the check runs now, whatever the four-hour rule says
+            boolean newBuild = false;
+            try { newBuild = Sync.runningVersionChanged(sp); } catch (Throwable ignored) {}
+            if (!newBuild && !Sync.due(appc)) return;
             try { Sync.run(appc); } catch (Throwable ignored) {}
             // the check has just said whether there is a newer release: the question is asked as soon as it lands,
             // not on the next open
