@@ -222,6 +222,29 @@ final class Sync {
         return onWifi(c);
     }
 
+    /**
+     * Deletes the downloaded update once it is spent, and never while it is the thing waiting to be installed.
+     *
+     * The file used to be deleted on every onCreate, on the reasoning that the build it carries is the one running by
+     * then. A cold start from the ready notification is also an onCreate, so that delete took away the very file the
+     * notification was about, before onResume could hand it to the installer: the install was cancelled silently
+     * (Gemini on 54dffa4, 25 December). It goes now only when the phone was updated after the file arrived (the
+     * build it carries is running, so it is spent), or when it is a day old and nothing is waiting on it.
+     */
+    static void dropSpentUpdate(Context c, boolean installPending) {
+        try {
+            File f = readyFile(c);
+            if (!f.isFile()) return;
+            SharedPreferences sp = sp(c);
+            boolean waiting = sp.getString(A_READY_TAG, "").length() > 0;
+            long updated = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
+            boolean spent = f.lastModified() < updated;
+            boolean stale = !waiting && System.currentTimeMillis() - f.lastModified() > 86400000L;
+            if (installPending || !(spent || stale)) return;
+            if (f.delete()) { sp.edit().remove(A_READY).remove(A_READY_TAG).apply(); clearReady(c); }
+        } catch (Throwable ignored) {}
+    }
+
     /** Where the checked file lives, the same place the tapped download puts it. */
     static File readyFile(Context c) {
         File dir = new File(c.getCacheDir(), "export");
