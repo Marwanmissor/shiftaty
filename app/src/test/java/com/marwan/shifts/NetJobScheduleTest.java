@@ -84,25 +84,46 @@ public class NetJobScheduleTest {
      * catch-up unarmed on the path the app actually walks (Gemini on a6e7511, 25 December).
      */
     @Test public void anOfflineOpeningBooksTheCatchUpThroughRun() throws Exception {
+        boolean was = Sync.OFF;
         Sync.OFF = false;   // a real build asks; the offline branch returns before any call is made
-        assertNull("nothing is booked before the app is opened", job(c));
-        // run() hands the trip to the worker when it is called from the thread that draws, so it is called from one
-        // that is not: this is the same code the activity reaches, not a helper beside it
-        Thread t = new Thread(() -> Sync.run(c), "opening");
-        t.start();
-        t.join(20000);
-        assertTrue("the opening recorded the debt", Sync.sp(c).getBoolean(Sync.A_SKIP, false));
-        assertNotNull("and booked the job that pays it", job(c));
+        try {
+            assertNull("nothing is booked before the app is opened", job(c));
+            // run() hands the trip to the worker when it is called from the thread that draws, so it is called from
+            // one that is not: this is the same code the activity reaches, not a helper beside it
+            Thread t = new Thread(() -> Sync.run(c), "opening");
+            t.start();
+            t.join(20000);
+            assertTrue("the opening recorded the debt", Sync.sp(c).getBoolean(Sync.A_SKIP, false));
+            assertNotNull("and booked the job that pays it", job(c));
+        } finally {
+            Sync.OFF = was;   // the switch belongs to the test that flipped it, not to the JVM it runs in
+        }
     }
 
-    /** A build that never asks owes nothing: the tests' switch, or the fresh edition, whose release is another app. */
-    @Test public void aBuildThatDoesNotAskBooksNothing() throws Exception {
+    /**
+     * The answer the job hands back to the platform: the debt, still open or paid. This proves the value that goes out
+     * of onStartJob; the platform's own retry with backoff cannot be exercised from a unit test, and is not claimed.
+     */
+    @Test public void theJobHandsBackWhetherACheckIsStillOwed() {
+        Sync.sp(c).edit().putBoolean(Sync.A_SKIP, true).commit();
+        assertTrue("a debt still open is a retry", NetJob.owed(c));
+        Sync.sp(c).edit().putBoolean(Sync.A_SKIP, false).commit();
+        assertFalse("a paid debt is not", NetJob.owed(c));
+    }
+
+    /** The tests' own switch stops the trip before it books anything. */
+    @Test public void theTestSwitchStopsTheTrip() throws Exception {
+        boolean was = Sync.OFF;
         Sync.OFF = true;
-        Thread t = new Thread(() -> Sync.run(c), "opening");
-        t.start();
-        t.join(20000);
-        assertNull("no check to catch up on, no job", job(c));
-        assertFalse("and no debt recorded", Sync.sp(c).getBoolean(Sync.A_SKIP, false));
+        try {
+            Thread t = new Thread(() -> Sync.run(c), "opening");
+            t.start();
+            t.join(20000);
+            assertNull("no trip, no job", job(c));
+            assertFalse("and no debt recorded", Sync.sp(c).getBoolean(Sync.A_SKIP, false));
+        } finally {
+            Sync.OFF = was;
+        }
     }
 
     /**

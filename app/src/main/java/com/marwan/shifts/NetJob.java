@@ -53,11 +53,19 @@ public class NetJob extends JobService {
             JobInfo job = new JobInfo.Builder(ID, new ComponentName(c, NetJob.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setMinimumLatency(PERIOD_MS)
+                    // the platform's own retry starts at thirty seconds and doubles: four of those are spent before
+                    // the fifteen-minute gap this job exists for has passed. Ask for the gap as the backoff instead.
+                    .setBackoffCriteria(PERIOD_MS, JobInfo.BACKOFF_POLICY_EXPONENTIAL)  // millis first: the TimeUnit form is API 24
                     .setPersisted(true)
                     .build();
             js.schedule(job);
         } catch (Throwable ignored) {
         }
+    }
+
+    /** Whether a check is still owed: the answer this job hands back to the platform when it finishes. */
+    static boolean owed(Context c) {
+        try { return Sync.sp(c).getBoolean(Sync.A_SKIP, false); } catch (Throwable t) { return false; }
     }
 
     /** The debt is paid: nothing is left to wake up for. Does nothing while this service is running its own job. */
@@ -79,7 +87,7 @@ public class NetJob extends JobService {
                 Sync.catchUp(getApplicationContext(), sp);
                 // the call failed again: the debt is still written, so the job asks for a retry instead of dying with
                 // the one case it exists for still open
-                owed = sp.getBoolean(Sync.A_SKIP, false);
+                owed = owed(getApplicationContext());
             } catch (Throwable ignored) {
             } finally {
                 RUNNING.set(false);

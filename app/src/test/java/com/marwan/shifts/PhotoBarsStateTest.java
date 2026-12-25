@@ -56,5 +56,14 @@ public class PhotoBarsStateTest {
         assertEquals("and springing back restores it", 1f, vw.top.getAlpha(), 0.01f);
         assertTrue("and they are up", PhotoViewer.barsUp(vw.top));
         assertEquals("with a full alpha", 1f, vw.top.getAlpha(), 0.01f);
+
+        // and a tap in the middle of the fade: the older animation must not finish and put the bar away again
+        PhotoViewer.toggleBars(vw.top, vw.bottom);                       // start putting them away
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(60));
+        PhotoViewer.toggleBars(vw.top, vw.bottom);                       // and change his mind while it runs
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(600));
+        assertEquals("a tap during the fade leaves the bars up", View.VISIBLE, vw.top.getVisibility());
+        assertTrue("and up", PhotoViewer.barsUp(vw.top));
+        assertEquals("at a full alpha", 1f, vw.top.getAlpha(), 0.01f);
     }
 }
