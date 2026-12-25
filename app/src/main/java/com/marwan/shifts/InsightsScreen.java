@@ -259,6 +259,17 @@ class InsightsScreen extends Screen {
         for (int q = 0; q < g.ded.size() && q < 6; q++) {
             TextView dn = a.tv("✕ " + g.ded.get(q), 12, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), false);
             dn.setPadding(0, dp(6), 0, 0);
+            // a deduction he can read is a day he can open: the line was a dead label. The key comes with the line
+            // from the same walk, so this opens the day it names and never another deduction's day
+            if (q < g.dedKeys.size()) {
+                final String key = g.dedKeys.get(q);
+                dn.setOnClickListener(v -> {
+                    android.content.Intent in = new android.content.Intent();
+                    in.putExtra("day", key);
+                    a.openDayFromIntent(in);
+                });
+                a.pressFx(dn);
+            }
             lc.addView(dn);
         }
         root.addView(lc);
