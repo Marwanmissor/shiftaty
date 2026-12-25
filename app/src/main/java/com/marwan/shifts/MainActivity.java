@@ -444,7 +444,10 @@ public class MainActivity extends DialogLayer {
             // a rebuild inside those 200 ms used to let the callback land on a screen that had moved on, and it
             // wrote DAY or NIGHT into the selection - the segment moved on its own (videos 6 and 7)
             themeTask = () -> { themeTask = null; if (isFinishing() || isDestroyed()) return; switchTheme(toLight); };
-            v.postDelayed(themeTask, 200);
+            // posted on the scroll view, which is the view render() cancels on: posting it on the toggle and cancelling
+            // on another view meant the cancel never found the callback, so a rebuild inside the window let it land
+            // on the rebuilt screen (Gemini on 54dffa4, 25 December)
+            sv.postDelayed(themeTask, 200);
         });
         return tgb;
     }

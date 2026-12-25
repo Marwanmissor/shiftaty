@@ -32,6 +32,9 @@ public class ThemeToggleLateTest {
     @Test public void aToggleThatLandsAfterARebuildChangesNothing() {
         int before = Selection.of(a).mode;
         View toggle = a.themeToggle();
+        // in the screen, not standing alone: a view outside the hierarchy queues its delayed callback on a run queue
+        // that never runs, so the test passed without the callback ever being able to fire
+        a.fl.addView(toggle, new android.widget.FrameLayout.LayoutParams(a.dp(48), a.dp(48)));
         toggle.performClick();
         a.render();                                   // the rebuild lands inside the 200 ms window
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(400));
