@@ -90,6 +90,24 @@ final class Awake {
     static boolean exactOk(Context c) { return Reminder.exactOk(c); }
 
     /**
+     * This app's own battery page, where the phone that hides the exemption behind its own screen keeps it. The two
+     * actions are the platform's own names for that page and are not in the SDK as constants; a phone that does not
+     * have one resolves nothing and the list is used instead.
+     */
+    static boolean appBatteryPage(Activity a) {
+        String[] actions = {"android.settings.MANAGE_APP_BATTERY_USAGE", "android.settings.APP_BATTERY_SETTINGS"};
+        for (String action : actions) {
+            try {
+                Intent i = new Intent(action).setData(Uri.parse("package:" + a.getPackageName()));
+                if (a.getPackageManager().resolveActivity(i, 0) == null) continue;
+                a.startActivity(i);
+                return true;
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    /**
      * Asks the system for the exact-alarm permission, for our own package. From Android 12 the user can refuse it,
      * and until it is granted every reminder is booked inexactly: the request is the only way to get it, and the
      * app never asked before this.
@@ -136,6 +154,9 @@ final class Awake {
     static boolean open(Activity a) {
         Intent s = makerAutostart(a);
         if (s != null) { try { a.startActivity(s); return true; } catch (Throwable ignored) {} }
+        // the per-app page first, then the list: on 11 and up the app's own page is the one that carries the switch
+        // for this app, and the list makes him find it (the reference app's ladder, 25 December)
+        if (appBatteryPage(a)) return true;
         try { a.startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); return true; } catch (Throwable ignored) {}
         try { a.startActivity(new Intent(Settings.ACTION_SETTINGS)); return true; } catch (Throwable ignored) {}
         return false;
