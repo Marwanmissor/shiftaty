@@ -23,6 +23,16 @@ final class Sync {
     static final String A_AT = "updAt", A_TAG = "updTag", A_NAME = "updName", A_BODY = "updBod",
             A_APK = "updApk", A_PAGE = "updPage", A_SIZE = "updSize", A_FOUND = "updFound",
             A_ERR = "updErr", A_NOTIFIED = "updNotified", A_FILE = "updFile";
+    /**
+     * A_SKIP says a check was due and could not run because there was no network: the catch-up below is what makes
+     * the check happen the moment the phone has a connection again instead of waiting for the next scheduled slot.
+     * A_TRY is when that catch-up last ran, so a phone flapping between networks cannot turn it into a loop.
+     */
+    static final String A_SKIP = "updSkip", A_TRY = "updTry";
+    /** A catch-up runs at most this often, however many times the network comes and goes. */
+    static final long CATCHUP_GAP_MS = 15 * 60 * 1000L;
+    /** A successful check younger than this needs no catch-up: the answer is already there and nothing has changed. */
+    static final long CATCHUP_RECENT_MS = 60 * 60 * 1000L;
     /** The hours the check runs at, local time, morning and evening. */
     static final int[] HOURS = {8, 20};
     static final String CH_PRAYER = "prayer", CH_UPDATE = "update";
@@ -69,8 +79,9 @@ final class Sync {
         try {
             SharedPreferences sp = sp(c);
             if (!Net.online(c)) {
-                // no connection is not a check that happened: A_AT stays where it was, so the next opening retries
-                sp.edit().putBoolean(A_ERR, true).apply();
+                // no connection is not a check that happened, and it is not an error either: A_AT stays where it was
+                // so the next opening retries, and the debt is recorded so the check runs when the network returns
+                sp.edit().putBoolean(A_SKIP, true).apply();
                 return;
             }
             check0(c, sp, true);
@@ -93,14 +104,22 @@ final class Sync {
 
     /** The release check. Returns true when the newest release is newer than the one running. */
     private static boolean check0(Context c, SharedPreferences sp, boolean notify) {
+        if (OFF) return false;   // the test switch: no test may reach the network
         // a build with its own package id never asks: the release is another app, and the install guard would
         // refuse its file after the card had promised an update
         if (!Update.selfUpdates()) return false;
+        // offline is a quiet skip, not an error state: nothing was asked and nothing failed, and the catch-up owes
+        // the check once the phone has a connection again
+        if (!Net.online(c)) {
+            sp.edit().putBoolean(A_SKIP, true).apply();
+            return false;
+        }
         Update.Info i = Update.parse(Net.get(Update.api()));
         if (i == null) {
             // nothing came back, so nothing was checked: writing A_AT here made the app wait four hours after a
-            // failed call before it tried again
-            sp.edit().putBoolean(A_ERR, true).apply();
+            // failed call before it tried again. A call that was made and failed is a real error, and it also leaves
+            // the debt so a network that comes back gets one more try
+            sp.edit().putBoolean(A_ERR, true).putBoolean(A_SKIP, true).apply();
             return false;
         }
         // a release whose tag is ahead but that carries no APK is not an update he can take: announcing it would
@@ -118,6 +137,41 @@ final class Sync {
         // "there is a new version somewhere"
         if (found && notify) try { autoFetch(c); } catch (Throwable ignored) {}
         return found;
+    }
+
+    /**
+     * The catch-up: a check that could not run for lack of network goes as soon as there is one. One run per
+     * connection gain at most, nothing at all when the last answer is recent and was successful, and nothing while
+     * the phone is still offline, so a phone flapping between networks cannot become a poll.
+     */
+    static boolean catchUp(Context c, SharedPreferences sp) {
+        return catchUp(c, sp, System.currentTimeMillis(), Net.online(c));
+    }
+
+    /** The same, with the clock and the connection passed in, so the rule can be tested without either. */
+    static boolean catchUp(Context c, SharedPreferences sp, long now, boolean online) {
+        if (!catchUpDue(sp, now, online)) return false;
+        // the debt is cleared before the check runs: a network that flaps must not buy a second attempt
+        sp.edit().putBoolean(A_SKIP, false).putLong(A_TRY, now).apply();
+        check(c, sp, true);
+        return true;
+    }
+
+    /**
+     * The decision on its own, so it can be read and tested without a network: is a catch-up owed and worth running
+     * now? A debt is what the last check left behind when it could not run.
+     */
+    static boolean catchUpDue(SharedPreferences sp, long now, boolean online) {
+        if (!Update.selfUpdates()) return false;
+        if (!sp.getBoolean(A_SKIP, false)) return false;       // nothing was owed
+        if (!online) return false;                             // still offline: stay quiet and keep the debt
+        long lastOk = sp.getLong(A_AT, 0L);
+        if (lastOk > 0 && now - lastOk < CATCHUP_RECENT_MS) {
+            // a recent successful check already answered the question; the debt is stale, not worth a call
+            sp.edit().putBoolean(A_SKIP, false).apply();
+            return false;
+        }
+        return now - sp.getLong(A_TRY, 0L) >= CATCHUP_GAP_MS;
     }
 
     // ---------- the quiet download ----------
