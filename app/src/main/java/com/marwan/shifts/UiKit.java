@@ -300,7 +300,12 @@ abstract class UiKit extends Activity {
         {0xFF121216, 0xFF1C1B20, 0xFFD0BCFF, 0xFFCCC2DC, 0xFF8E9099, 0xFFE7E1E9, 0xFF9A94A3, 0xFF3A3843, 0xFFFFFFFF, 0xFF0D0C11, 0xFF26242B, 0xFF8FD3A8, 0xFFE8C07A},
         {0xFFFDF7FF, 0xFFFFFFFF, 0xFF6750A4, 0xFF625B71, 0xFF7D5260, 0xFF1D1B20, 0xFF5A5563, 0xFFCAC4D0, 0xFF000000, 0xFFF2ECF4, 0xFFEDE6EF, 0xFF1C8A5C, 0xFFB5740C}};
     /** True black: surfaces barely lift off the background and the hairlines do the work; accents are bright but not neon. */
-    static final int[] AMOLED_PAL = {0xFF000000, 0xFF0D0E11, 0xFF8AB4FF, 0xFFC4A8FF, 0xFF5E6B88, 0xFFF4F6FA, 0xFF8C93A0, 0xFF22252C, 0xFFFFFFFF, 0xFF050506, 0xFF16181D, 0xFF52C79A, 0xFFE3B04B};
+    /**
+     * True black, and a hairline that is a line: #22252C measured 1.3:1 on black, which is a line you cannot see on
+     * his phone at night, and the merged palette's own #3A3E46 measured 2.0:1 there. The AMOLED row takes that value
+     * (found by the merged look's test once the merged look was folded into the app's own family).
+     */
+    static final int[] AMOLED_PAL = {0xFF000000, 0xFF0D0E11, 0xFF8AB4FF, 0xFFC4A8FF, 0xFF5E6B88, 0xFFF4F6FA, 0xFF8C93A0, 0xFF3A3E46, 0xFFFFFFFF, 0xFF050506, 0xFF16181D, 0xFF52C79A, 0xFFE3B04B};
 
     /**
      * اتجاه ١: زجاج هادئ / Calm Glass, measured off page 1 of the sheets: a cool paper ground, white cards, one deep
