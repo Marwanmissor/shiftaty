@@ -36,9 +36,10 @@
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/><action android:name="${applicationId}.WIDGET_TICK"/></intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
     </receiver>
-    <receiver android:name=".NetBack" android:exported="false">
-      <intent-filter><action android:name="android.net.conn.CONNECTIVITY_CHANGE"/></intent-filter>
-    </receiver>
+    <!-- a manifest CONNECTIVITY_CHANGE receiver is not delivered to apps targeting 24 and higher: the catch-up is a
+         job constrained to a network instead, which the platform does deliver -->
+    <service android:name=".NetJob" android:exported="false"
+             android:permission="android.permission.BIND_JOB_SERVICE"/>
     <receiver android:name=".Reminder" android:exported="false" android:directBootAware="true">
       <intent-filter><action android:name="${applicationId}.REMIND"/><action android:name="${applicationId}.PRAYER"/><action android:name="${applicationId}.SYNC"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/>
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.LOCALE_CHANGED"/>

@@ -285,6 +285,9 @@ public class MainActivity extends DialogLayer {
             // the twice-a-day release check was booked only after a reboot or an update, so a phone that had not
             // restarted since install never ran it: it is booked on a plain open as well, and it books itself again
             try { Reminder.scheduleSync(appc); } catch (Exception ignored) {}
+            // the catch-up that used to hang off a CONNECTIVITY_CHANGE receiver, which the platform has not delivered
+            // to a manifest receiver since apps targeted 24: a job constrained to a network replaces it
+            try { NetJob.schedule(appc); } catch (Exception ignored) {}
         });
         // the twice a day trip to the network: the release check and the prayer month, off the main thread
         WORK.execute(() -> {
