@@ -371,7 +371,7 @@ final class Glass {
                     // labels. A scrim under it turns whatever passes beneath into a soft shape - and under Liquid
                     // Glass the scrim is lighter than it was, because he asked to see the ground through the glass;
                     // it is still heavy enough that a number passing beneath does not read as a tab's label.
-                    int scrim = UiKit.glass(UiKit.CUR) ? 0x8A : 0xEC;
+                    int scrim = UiKit.glass(UiKit.CUR) ? 0xCC : 0xEC;
                     return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
                             solidBox(18, al(scrim, sk().card), 0, 0),
                             surface(18, UiKit.solid(sk().cyan), 0.75f)});

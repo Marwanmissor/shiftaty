@@ -782,7 +782,9 @@ abstract class UiKit extends Activity {
     static Skin skinFor(Context ctx, int t) {
         Theme th = themeAt(t);
         int[] x = palette(ctx, t);
-        boolean rtl = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        // the app's own language decides the direction: the context can still carry the language the activity was
+        // created with, which is how an English screen came out with Arabic layout
+        boolean rtl = Loc.rtl;
         // ink only: a status colour drawn as a label is text, and amber on every light theme was 3.07:1 while
         // green was 3.94:1. The fills keep the colour the theme was drawn with.
         int amberTxt = readable(x[12], x[0], x[5], 4.5);
