@@ -39,6 +39,9 @@ final class PhotoViewer {
         // and doing that on the tap froze the screen and could run a small phone out of memory before the viewer
         // ever opened
         final int side = screenSide(a);
+        // the photo is opened through the retained fragment, so a rotation puts it back up instead of dropping him
+        // on the roster with the viewer gone
+        final PhotoFragment holder = PhotoFragment.of(a);
         new Thread(() -> {
             final Bitmap bm = decodeForViewer(f, side);
             a.runOnUiThread(() -> {
@@ -46,7 +49,7 @@ final class PhotoViewer {
                 // window with no app behind it, and the bitmap it holds is never freed (the fourth review, item 10)
                 if (a.isFinishing() || a.isDestroyed()) { if (bm != null && !bm.isRecycled()) bm.recycle(); return; }
                 if (bm == null) { Toast.makeText(a, Loc.s(R.string.photo_save_failed), Toast.LENGTH_SHORT).show(); return; }
-                open(a, hospital, month, f, bm);
+                holder.show(a, hospital, month, f, bm, 1f);
             });
         }, "photo-decode").start();
     }
@@ -197,21 +200,32 @@ final class PhotoViewer {
         return vw;
     }
 
-    /** The viewer itself, once the photo is in memory. */
-    static void open(final MainActivity a, final int hospital, final String month, final File f, final Bitmap bm) {
+    /**
+     * The viewer itself, once the photo is in memory. Built from what the retained fragment holds, so the same call
+     * serves a first open and the reopen after a rotation.
+     */
+    static Viewer open(final MainActivity a, final PhotoFragment holder) {
         final Dialog d = Dlg.track(new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen));
         // a full-screen photo covers the tab bar, so hide it while open and restore it when the viewer closes
         if (a.tabBar != null) a.tabBar.setVisibility(View.GONE);
-        final ImageView[] holder = new ImageView[1];
+        final Viewer vw = build(a, holder.hospital, holder.month, holder.f, holder.bm, holder::close);
+        holder.dlg = d;
+        holder.live = vw;
         d.setOnDismissListener(x -> {
+            holder.dismissed();
+            // a rotation took the window with the activity: the photo is kept and put up again in the new one, and
+            // the tab bar there is hidden by the open that follows
+            if (holder.open) return;
             if (a.tabBar != null && !a.settingsOpen) a.tabBar.setVisibility(View.VISIBLE);
-            if (holder[0] != null) holder[0].setImageDrawable(null);
-            if (bm != null && !bm.isRecycled()) bm.recycle();
         });
-        Viewer vw = build(a, hospital, month, f, bm, d::dismiss);
-        final FrameLayout root = vw.root;
-        d.setContentView(root);
+        // the back button dismisses a window without going through any control: it is a close, not a rotation
+        d.setOnCancelListener(x -> holder.close());
+        d.setContentView(vw.root);
         d.show();
+        // what he was looking at before the rotation: the same zoom, and the bars as he had left them
+        if (holder.zoom > 1.02f) vw.gestures.restore(holder.zoom);
+        if (holder.barsHidden) toggleBars(vw.top, vw.bottom);
+        return vw;
     }
 
     /** The dark the page is shown on, faded as he pulls it down. */

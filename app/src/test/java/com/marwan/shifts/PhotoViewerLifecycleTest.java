@@ -28,11 +28,12 @@ public class PhotoViewerLifecycleTest {
         UiKit.applyTheme(a, UiKit.THEME_LIGHT);
         Bitmap bm = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888);
         assertFalse("the photo starts alive", bm.isRecycled());
-        PhotoViewer.open(a, 0, "2026-12", new File(a.getCacheDir(), "photo.png"), bm);
+        PhotoFragment holder = PhotoFragment.of(a);
+        holder.show(a, 0, "2026-12", new File(a.getCacheDir(), "photo.png"), bm, 1f);
         android.app.Dialog d = ShadowDialog.getLatestDialog();
         assertTrue("the viewer opened", d != null && d.isShowing());
         assertFalse("and the photo is still on screen", bm.isRecycled());
-        d.dismiss();
+        holder.close();
         // the dismiss listener is posted to the main looper, not called inside dismiss()
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         assertTrue("closing it hands the photo back", bm.isRecycled());
