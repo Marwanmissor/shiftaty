@@ -696,6 +696,15 @@ public class MainActivity extends DialogLayer {
      */
     boolean handleBack() {
         if (root == null) return false;
+        // the first run: back goes a step back, and on the first step it does nothing at all. It used to fall
+        // through every branch below to the "press again to leave" toast, on a screen where leaving would abandon
+        // the setup he is halfway through (his recording, item 7)
+        if (sp.getBoolean(SetupScreen.K_RUNNING, false)) {
+            if (setupPage == null) setupPage = new SetupScreen(this);
+            int step = sp.getInt(SetupScreen.K_STEP, 0);
+            if (step > 0) setupPage.go(step - 1);
+            return true;
+        }
         // a roster being built from inside the app: back leaves the page, and because the roster is only made by
         // its first Save, leaving it makes nothing
         if (sp.getInt(SetupScreen.K_NEW_ROSTER, 0) > 0) {
