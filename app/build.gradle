@@ -89,6 +89,10 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     // screenshots: Robolectric renders the real views off-device with native graphics
     testImplementation 'org.robolectric:robolectric:4.13'
+    // the SDK 34 runtime Robolectric loads for its tests: it fetches this itself at test time unless it is a
+    // declared dependency, and on a CI runner whose egress is restricted that fetch fails and every Robolectric
+    // test fails before it runs. Declared here, Gradle downloads and caches it like everything else.
+    testImplementation 'org.robolectric:android-all-instrumented:14-robolectric-10818077-i6'
 }
 
 // ---------- the mushaf's pages, injected at build time ----------
