@@ -63,7 +63,12 @@ public class PhotoViewerDecodeTest {
         }
         assertNotNull("the viewer opened with the photo in it", iv);
         Bitmap shown = ((android.graphics.drawable.BitmapDrawable) iv.getDrawable()).getBitmap();
-        assertTrue("the photo was sampled down to the glass, not decoded whole: " + shown.getWidth(), shown.getWidth() < 3000);
+        // the viewer decodes at twice the glass so a zoom into the small print still has pixels, and never above
+        // the cap the saver uses: the bound is that rule, not the whole file
+        int glass = Math.max(a.getResources().getDisplayMetrics().widthPixels,
+                a.getResources().getDisplayMetrics().heightPixels);
+        assertTrue("no larger than twice the glass, and never above the saver's cap: " + shown.getWidth(),
+                shown.getWidth() <= Math.min(RosterPhoto.MAX_SIDE, Math.max(480, glass) * 2));
     }
 
     @Test public void theDecodeItselfIsSampled() throws Exception {

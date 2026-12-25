@@ -30,13 +30,7 @@ final class PhotoViewer {
      * window - a tall photo zoomed in, a wide one after a pinch out - shoved it into the corner instead of leaving it
      * in the middle.
      */
-    static float keepInside(float lo, float hi, int window) {
-        float size = hi - lo;
-        if (size <= window) return (window - size) / 2f - lo;
-        if (lo > 0) return -lo;
-        if (hi < window) return window - hi;
-        return 0;
-    }
+    static float keepInside(float lo, float hi, int window) { return PhotoGestures.keepInside(lo, hi, window); }
 
     private PhotoViewer() {}
 
@@ -46,7 +40,7 @@ final class PhotoViewer {
         // ever opened
         final int side = screenSide(a);
         new Thread(() -> {
-            final Bitmap bm = decodeSampled(f, side);
+            final Bitmap bm = decodeForViewer(f, side);
             a.runOnUiThread(() -> {
                 // the decode can land after he has left the screen: a viewer opened on a finishing activity is a
                 // window with no app behind it, and the bitmap it holds is never freed (the fourth review, item 10)
@@ -55,6 +49,18 @@ final class PhotoViewer {
                 open(a, hospital, month, f, bm);
             });
         }, "photo-decode").start();
+    }
+
+    /**
+     * The photo decoded at twice the glass, so a zoom into the small print still has pixels rather than a blur, and
+     * at the glass itself when that bigger decode runs the phone out of memory. The cap is the same one the saver
+     * uses, so nothing larger than the file already holds is ever asked for.
+     */
+    static Bitmap decodeForViewer(File f, int screenSide) {
+        int side = Math.min(RosterPhoto.MAX_SIDE, Math.max(480, screenSide) * 2);
+        Bitmap bm = decodeSampled(f, side);
+        if (bm == null) bm = decodeSampled(f, Math.max(480, screenSide));
+        return bm;
     }
 
     /** The longest side of the glass: what the photo is shown in, so nothing larger is decoded. */
@@ -80,59 +86,171 @@ final class PhotoViewer {
         } catch (Throwable t) { return null; }
     }
 
+    /** The viewer's view tree, once the photo is in memory: the page, the two bars, and the gestures on them. */
+    static final class Viewer {
+        FrameLayout root;
+        ImageView photo;
+        View top, bottom;
+        PhotoGestures gestures;
+        void toggleBars() { PhotoViewer.toggleBars(top, bottom); }
+    }
+
+    /** Builds the page, the bars and the gestures. One tree, used by the dialog and by the pictures of it. */
+    static Viewer build(final MainActivity a, final int hospital, final String month, final File f, final Bitmap bm,
+                        final Runnable close) {
+        final Viewer vw = new Viewer();
+        final int surround = 0xFF0B0D12;
+        final FrameLayout root = new FrameLayout(a);
+        vw.root = root;
+        root.setBackgroundColor(surround);
+        final ImageView iv = new ImageView(a);
+        iv.setScaleType(ImageView.ScaleType.MATRIX);
+        iv.setImageBitmap(bm);
+        root.addView(iv, new FrameLayout.LayoutParams(-1, -1));
+
+        // the two floating bars: the page he is looking at and the way out above, the tools below
+        final LinearLayout top = hud(a);
+        final LinearLayout bottom = hud(a);
+        final TextView title = a.tv(hospMonth(a, hospital, month), UiKit.T_BODY, 0xFFE9EDEF, true);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        final TextView badge = a.tv("", 12, 0xFFE9EDEF, true);
+        badge.setAlpha(0f);
+        badge.setPadding(a.dp(8), a.dp(2), a.dp(8), a.dp(2));
+        badge.setBackground(Glass.surface(a.dp(10), 0xFFFFFFFF, 0.16f));
+        TextView closeBtn = a.tv("✕", 20, 0xFFE9EDEF, true);
+        closeBtn.setPadding(a.dp(10), a.dp(2), a.dp(10), a.dp(2));
+        closeBtn.setOnClickListener(x -> close.run());
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        top.addView(title, tlp);
+        top.addView(badge);
+        top.addView(closeBtn);
+
+        LinearLayout dock = new LinearLayout(a);
+        dock.setOrientation(LinearLayout.HORIZONTAL);
+        dock.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.addView(dock, new LinearLayout.LayoutParams(-1, -2));
+        dock.addView(tool(a, R.string.photo_rotate, () -> a.work(() -> RosterPhoto.rotate90(f), r -> {
+            close.run();
+            if (Boolean.TRUE.equals(r)) show(a, hospital, month, f);
+        })));
+        dock.addView(tool(a, R.string.photo_change, () -> { close.run(); RosterPhoto.pick(a, hospital, month); }));
+        dock.addView(tool(a, R.string.photo_share, () -> RosterPhoto.share(a, hospital, month, f)));
+        dock.addView(tool(a, R.string.photo_delete, () -> new Dlg.Builder(a)
+                .setMessage(Loc.s(R.string.photo_delete_confirm))
+                .setPositiveButton(Loc.s(R.string.photo_delete), (x, w) -> {
+                    f.delete();
+                    close.run();
+                    a.animNext = false;
+                    a.render();
+                })
+                .setNegativeButton(Loc.s(R.string.photo_cancel), null)
+                .show()));
+
+        FrameLayout.LayoutParams tlp2 = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        FrameLayout.LayoutParams blp2 = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        root.addView(top, tlp2);
+        root.addView(bottom, blp2);
+        // the bars sit inside the system's own edges: a gesture bar over the tools reads as a cut-off button
+        final int pad = a.dp(10);
+        root.setOnApplyWindowInsetsListener((v, ins) -> {
+            top.setPadding(pad, pad + Math.max(0, ins.getSystemWindowInsetTop()), pad, pad);
+            bottom.setPadding(pad, pad, pad, pad + Math.max(0, ins.getSystemWindowInsetBottom()));
+            return ins;
+        });
+
+        final PhotoGestures[] g = new PhotoGestures[1];
+        g[0] = new PhotoGestures(iv, bm, new PhotoGestures.Host() {
+            private Runnable hideBadge;
+            @Override public void onZoom(float zoom) {
+                // the figure he is at, while he is moving: it goes away a second after he stops
+                badge.setText(zoom > 1.02f ? String.format(java.util.Locale.US, "%.1f×", zoom) : "");
+                badge.setAlpha(zoom > 1.02f ? 1f : 0f);
+                if (hideBadge != null) badge.removeCallbacks(hideBadge);
+                hideBadge = () -> badge.animate().alpha(0f).setDuration(200).start();
+                badge.postDelayed(hideBadge, 1000);
+            }
+            @Override public void onSwipe(float dy) {
+                float k = Math.max(0f, 1f - dy / (dismissSpan(a)));
+                root.setBackgroundColor(android.graphics.Color.argb((int) (255 * k), 0x0B, 0x0D, 0x12));
+                top.setAlpha(k);
+                bottom.setAlpha(k);
+            }
+            @Override public void onTap() { toggleBars(top, bottom); }
+            @Override public void onDismiss() { close.run(); }
+        });
+        vw.photo = iv;
+        vw.top = top;
+        vw.bottom = bottom;
+        vw.gestures = g[0];
+        return vw;
+    }
+
     /** The viewer itself, once the photo is in memory. */
     static void open(final MainActivity a, final int hospital, final String month, final File f, final Bitmap bm) {
         final Dialog d = Dlg.track(new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen));
         // a full-screen photo covers the tab bar, so hide it while open and restore it when the viewer closes
         if (a.tabBar != null) a.tabBar.setVisibility(View.GONE);
-        // the dismiss listener is set once the image view exists: it hands the bitmap back as the viewer closes, so
-        // a twelve megapixel photo is not held until the next one replaces it (the fourth review, item 10)
         final ImageView[] holder = new ImageView[1];
         d.setOnDismissListener(x -> {
             if (a.tabBar != null && !a.settingsOpen) a.tabBar.setVisibility(View.VISIBLE);
             if (holder[0] != null) holder[0].setImageDrawable(null);
             if (bm != null && !bm.isRecycled()) bm.recycle();
         });
-        // a very dark grey rather than pure black: a roster is a white page, and pure black around it at four in
-        // the morning is a flashbulb (my call, 22 Dec)
-        final int surround = 0xFF141414;
-        LinearLayout root = new LinearLayout(a);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(surround);
-        ImageView iv = new ImageView(a);
-        iv.setScaleType(ImageView.ScaleType.MATRIX);
-        iv.setImageBitmap(bm);
-        holder[0] = iv;
-        new Zoom(iv, bm);
-        // the photo takes the space above the buttons, so it is centred in what he can see instead of sitting low
-        // behind them with a band of surround above it
-        root.addView(iv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        int pad = (int) (a.getResources().getDisplayMetrics().density * 8);
-        LinearLayout bar = new LinearLayout(a);
-        bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER);
-        bar.setPadding(pad, pad, pad, pad);
-        bar.addView(pill(a, R.string.photo_change, true, () -> { d.dismiss(); RosterPhoto.pick(a, hospital, month); }));
-        bar.addView(pill(a, R.string.photo_delete, false, () -> new Dlg.Builder(a)
-                .setMessage(Loc.s(R.string.photo_delete_confirm))
-                .setPositiveButton(Loc.s(R.string.photo_delete), (x, w) -> { f.delete(); d.dismiss(); })
-                .setNegativeButton(Loc.s(R.string.photo_cancel), null)
-                .show()));
-        bar.addView(pill(a, R.string.photo_close, false, d::dismiss));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        blp.gravity = Gravity.CENTER_HORIZONTAL;
-        root.addView(bar, blp);
-        // on a phone with gesture navigation the buttons must sit above the system bar, not under it
-        root.setOnApplyWindowInsetsListener((v, ins) -> {
-            int bottom = ins.getSystemWindowInsetBottom();
-            bar.setPadding(pad, pad, pad, pad + Math.max(0, bottom));
-            return ins;
-        });
-
+        Viewer vw = build(a, hospital, month, f, bm, d::dismiss);
+        final FrameLayout root = vw.root;
         d.setContentView(root);
         d.show();
+    }
+
+    /** The dark the page is shown on, faded as he pulls it down. */
+    private static float dismissSpan(MainActivity a) {
+        return Math.max(1f, a.getResources().getDisplayMetrics().heightPixels * 0.35f);
+    }
+
+    /** One of the two floating bars: a translucent rounded strip, with the app's own spacing inside it. */
+    private static LinearLayout hud(MainActivity a) {
+        LinearLayout l = new LinearLayout(a);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        int p = a.dp(10);
+        l.setPadding(p, p, p, p);
+        l.setBackground(Glass.surface(a.dp(18), 0xFF14171C, 0.94f));
+        return l;
+    }
+
+    /** A tool in the bottom dock: the label, in the app's own shape, sized to share the strip evenly. */
+    private static TextView tool(MainActivity a, int textId, Runnable onClick) {
+        TextView v = a.tv(Loc.s(textId), 12, 0xFFE9EDEF, true);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(a.dp(6), a.dp(8), a.dp(6), a.dp(8));
+        v.setOnClickListener(x -> onClick.run());
+        a.pressFx(v);
+        v.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1f));
+        return v;
+    }
+
+    /** One tap puts both bars away and brings them back, so nothing sits over the table he is reading. */
+    private static void toggleBars(View top, View bottom) {
+        boolean hide = top.getAlpha() > 0.5f;
+        float to = hide ? 0f : 1f;
+        top.animate().alpha(to).setDuration(200).start();
+        bottom.animate().alpha(to).setDuration(200).start();
+        top.setClickable(!hide);
+    }
+
+    /** «مستشفى صيدناوي · ديسمبر ٢٠٢٦»: which page of which month this is. */
+    static String hospMonth(MainActivity a, int hospital, String month) {
+        String who = a.hospName(hospital);
+        String when = month;
+        try {
+            String[] p = month.split("-");
+            int m = Integer.parseInt(p[1]) - 1;
+            when = MainActivity.MONTHS[m] + " " + p[0];
+        } catch (Throwable ignored) {}
+        return who + " · " + when;
     }
 
     /**
@@ -163,91 +281,5 @@ final class PhotoViewer {
         lp.setMarginStart((int) (a.getResources().getDisplayMetrics().density * 6));
         v.setLayoutParams(lp);
         return v;
-    }
-
-    /** Pinch and drag on one ImageView through its Matrix. The zoom is relative to the fitted picture, 1x to MAX_ZOOM. */
-    static final class Zoom implements View.OnTouchListener {
-        private final ImageView v;
-        private final Bitmap bm;
-        private final Matrix fit = new Matrix(), m = new Matrix();
-        private final ScaleGestureDetector sd;
-        private float zoom = 1f, lx, ly;
-        private boolean fitted, dragging;
-
-        Zoom(ImageView v, Bitmap bm) {
-            this.v = v;
-            this.bm = bm;
-            sd = new ScaleGestureDetector(v.getContext(), new ScaleGestureDetector.SimpleOnScaleGestureListener() {
-                @Override public boolean onScale(ScaleGestureDetector det) {
-                    scale(det.getScaleFactor(), det.getFocusX(), det.getFocusY());
-                    return true;
-                }
-            });
-            v.setOnTouchListener(this);
-            // fit again on every layout change while he has not zoomed: the buttons below the photo and the system
-            // bar both settle after the first layout, and a fit taken before them left the page low with a band of
-            // surround above it
-            v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> { if (zoom == 1f) fit(); });
-        }
-
-        private void fit() {
-            int vw = v.getWidth(), vh = v.getHeight();
-            if (vw == 0 || vh == 0) return;
-            fitted = true;
-            float s = Math.min((float) vw / bm.getWidth(), (float) vh / bm.getHeight());
-            fit.reset();
-            fit.postScale(s, s);
-            fit.postTranslate((vw - bm.getWidth() * s) / 2f, (vh - bm.getHeight() * s) / 2f);
-            zoom = 1f;
-            m.set(fit);
-            v.setImageMatrix(m);
-        }
-
-        private void scale(float factor, float fx, float fy) {
-            float nz = Math.max(1f, Math.min(MAX_ZOOM, zoom * factor));
-            float k = nz / zoom;
-            zoom = nz;
-            if (zoom == 1f) m.set(fit);
-            else m.postScale(k, k, fx, fy);
-            clamp();
-        }
-
-        /**
-         * Keeps the picture on the screen: zoomed in, its edges never come inside the view, and zoomed out it sits
-         * centred. Without this a drag can throw the photo completely off and only a pinch back to 1x brings it back.
-         */
-        private void clamp() {
-            int vw = v.getWidth(), vh = v.getHeight();
-            if (vw == 0 || vh == 0) return;
-            float[] pts = {0, 0, bm.getWidth(), bm.getHeight()};
-            m.mapPoints(pts);
-            float dx = keepInside(pts[0], pts[2], vw), dy = keepInside(pts[1], pts[3], vh);
-            if (dx != 0 || dy != 0) m.postTranslate(dx, dy);
-            v.setImageMatrix(m);
-        }
-
-        @Override public boolean onTouch(View view, MotionEvent e) {
-            sd.onTouchEvent(e);
-            switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    lx = e.getX(); ly = e.getY(); dragging = true;
-                    break;
-                case MotionEvent.ACTION_MOVE:
-                    if (sd.isInProgress()) { dragging = false; break; }
-                    if (!dragging) { lx = e.getX(); ly = e.getY(); dragging = true; break; }
-                    if (zoom > 1f) { m.postTranslate(e.getX() - lx, e.getY() - ly); clamp(); }
-                    lx = e.getX(); ly = e.getY();
-                    break;
-                case MotionEvent.ACTION_POINTER_DOWN:
-                case MotionEvent.ACTION_POINTER_UP:
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    dragging = false;
-                    break;
-                default:
-                    break;
-            }
-            return true;
-        }
     }
 }
