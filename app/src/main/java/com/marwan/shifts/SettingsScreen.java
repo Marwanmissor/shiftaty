@@ -2000,8 +2000,16 @@ class SettingsScreen {
         a.edge(bg, 1, sk().line);
         seg.setBackground(bg);
         seg.setPadding(dp(3), dp(3), dp(3), dp(3));
-        final int[] modes = {Selection.DAY, Selection.NIGHT, Selection.FOLLOW};
-        final int[] names = {R.string.mode_day, R.string.mode_night, R.string.mode_follow};
+        // a family with one side - AMOLED, whose day and night are the same black - has no day to switch to, and the
+        // segment offered one anyway: tapping «نهار» saved a side that drew the same screen, so the control did
+        // nothing (Gemini on 54dffa4, 25 December)
+        boolean twoSides = UiKit.FAMILIES[cur.family].day != UiKit.FAMILIES[cur.family].night;
+        final int[] modes = twoSides
+                ? new int[]{Selection.DAY, Selection.NIGHT, Selection.FOLLOW}
+                : new int[]{Selection.NIGHT, Selection.FOLLOW};
+        final int[] names = twoSides
+                ? new int[]{R.string.mode_day, R.string.mode_night, R.string.mode_follow}
+                : new int[]{R.string.mode_night, R.string.mode_follow};
         for (int i = 0; i < modes.length; i++) {
             final int mode = modes[i];
             boolean on = cur.mode == mode;
