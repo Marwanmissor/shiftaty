@@ -109,19 +109,20 @@ final class PhotoViewer {
         root.addView(iv, new FrameLayout.LayoutParams(-1, -1));
 
         // the two floating bars: the page he is looking at and the way out above, the tools below
-        final LinearLayout top = hud(a);
-        final LinearLayout bottom = hud(a);
+        final LinearLayout top = hud(a, true);
+        final LinearLayout bottom = hud(a, false);
         final TextView title = a.tv(hospMonth(a, hospital, month), UiKit.T_BODY, 0xFFE9EDEF, true);
-        title.setSingleLine(true);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setMaxLines(1);
         final TextView badge = a.tv("", 12, 0xFFE9EDEF, true);
         badge.setAlpha(0f);
         badge.setPadding(a.dp(8), a.dp(2), a.dp(8), a.dp(2));
-        badge.setBackground(Glass.surface(a.dp(10), 0xFFFFFFFF, 0.16f));
+        android.graphics.drawable.GradientDrawable bp = new android.graphics.drawable.GradientDrawable();
+        bp.setColor(0x40FFFFFF);
+        bp.setCornerRadius(a.dp(10));
+        badge.setBackground(bp);
         TextView closeBtn = a.tv("✕", 20, 0xFFE9EDEF, true);
         closeBtn.setPadding(a.dp(10), a.dp(2), a.dp(10), a.dp(2));
         closeBtn.setOnClickListener(x -> close.run());
-        top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
         top.addView(title, tlp);
@@ -130,6 +131,9 @@ final class PhotoViewer {
 
         LinearLayout dock = new LinearLayout(a);
         dock.setOrientation(LinearLayout.HORIZONTAL);
+        // the dock follows the app's direction: in an RTL layout the rightmost control is where the thumb lands
+        // first, and that is rotate, never delete
+        dock.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         dock.setGravity(Gravity.CENTER_VERTICAL);
         bottom.addView(dock, new LinearLayout.LayoutParams(-1, -2));
         dock.addView(tool(a, R.string.photo_rotate, () -> a.work(() -> RosterPhoto.rotate90(f), r -> {
@@ -211,13 +215,19 @@ final class PhotoViewer {
     }
 
     /** One of the two floating bars: a translucent rounded strip, with the app's own spacing inside it. */
-    private static LinearLayout hud(MainActivity a) {
+    private static LinearLayout hud(MainActivity a, boolean horizontal) {
         LinearLayout l = new LinearLayout(a);
-        l.setOrientation(LinearLayout.VERTICAL);
+        l.setOrientation(horizontal ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER_VERTICAL);
         int p = a.dp(10);
         l.setPadding(p, p, p, p);
-        l.setBackground(Glass.surface(a.dp(18), 0xFF14171C, 0.94f));
+        // a dark glass, not the light one the app uses on a card: this sits over a white page, and white ink on a
+        // pale strip disappeared the moment the photo was behind it
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xE6101317);
+        bg.setCornerRadius(a.dp(18));
+        bg.setStroke(Math.max(1, a.dp(1)), 0x33FFFFFF);
+        l.setBackground(bg);
         return l;
     }
 
@@ -248,7 +258,7 @@ final class PhotoViewer {
         try {
             String[] p = month.split("-");
             int m = Integer.parseInt(p[1]) - 1;
-            when = MainActivity.MONTHS[m] + " " + p[0];
+            when = MainActivity.MONTHS[m] + " " + MainActivity.ar(Integer.parseInt(p[0]));
         } catch (Throwable ignored) {}
         return who + " · " + when;
     }
