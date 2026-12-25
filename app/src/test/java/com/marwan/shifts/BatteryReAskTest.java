@@ -37,7 +37,11 @@ public class BatteryReAskTest {
     }
 
     @Test public void aPhoneThatIsAlreadyExemptIsNotAsked() {
-        assertFalse("nothing to ask for once the exemption is held",
-                Awake.exempt(a) && a.offerAwake());
+        // the exemption has to be really held, or the assertion below is true whatever offerAwake answers: it used to
+        // read "not (exempt and offered)", and exempt was false here, so the call was never made
+        android.os.PowerManager pm = (android.os.PowerManager) a.getSystemService(android.content.Context.POWER_SERVICE);
+        org.robolectric.Shadows.shadowOf(pm).setIgnoringBatteryOptimizations(a.getPackageName(), true);
+        assertTrue("the phone holds the exemption", Awake.exempt(a));
+        assertFalse("so there is nothing to ask for", a.offerAwake());
     }
 }
