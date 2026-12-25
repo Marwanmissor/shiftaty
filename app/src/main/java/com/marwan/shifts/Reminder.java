@@ -195,12 +195,20 @@ public class Reminder extends BroadcastReceiver {
         } catch (Throwable ignored) { }
     }
 
+    /** The code of the pending intent the system's alarm icon opens the app with: never an alert's own code. */
+    static final int SHOW_CODE = 987650000;
+
     static void setAt(Context ctx, long at, PendingIntent p) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         if (exactOk(ctx)) {
-            if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-            else am.setExact(AlarmManager.RTC_WAKEUP, at, p);
+            // setAlarmClock is the only booking Doze does not defer: an exact alarm that allows idle time can still be
+            // held back to the next maintenance window, which is how a prayer arrived after the prayer. It costs a
+            // small alarm icon in the status bar, and the app refused it once for that icon; an alert on its minute
+            // is worth the icon, and the icon also tells him the alarm is armed.
+            PendingIntent show = pi(ctx, SHOW_CODE, new Intent(ctx, MainActivity.class),
+                    PendingIntent.FLAG_UPDATE_CURRENT);
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), p);
         } else if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
         else am.set(AlarmManager.RTC_WAKEUP, at, p);
     }
