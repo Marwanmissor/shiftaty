@@ -227,7 +227,12 @@ class TodayScreen extends Screen {
      * A line that only worked at some other size was fixed rather than given a size: the caption under the number
      * is one line at F_MICRO because it is a caption, not because 13sp happened to fit.
      */
-    static final int F_HERO = UiKit.T_HERO, F_TITLE = UiKit.T_TITLE, F_BODY = UiKit.T_BODY, F_MICRO = UiKit.T_MICRO;
+    // the four steps written out here, not read from UiKit at class-initialisation time: reading them made this
+    // screen's initialiser run UiKit's, which builds the whole Metrics table, and a class initialiser that reaches
+    // that far is fragile wherever it runs - it worked on a phone only because something else had got there first.
+    // The values are the same scale; TodayScaleTest fails if the two ever drift apart, so the rule still lives in
+    // one place in fact even though it is written in two.
+    static final int F_HERO = 24, F_TITLE = 15, F_BODY = 12, F_MICRO = 10;
 
     /** The scale's two weights: regular, and semibold. */
     TextView f(String t, int step, int colour, boolean semi) {
