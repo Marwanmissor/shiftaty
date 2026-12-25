@@ -104,7 +104,9 @@ public class ThemeTest {
             int n = 0;
             for (int i = 0; i < UiKit.PICK.length; i++)
                 if (UiKit.PAIR_DAY[i] == t || UiKit.PAIR_NIGHT[i] == t) n++;
-            assertEquals("row " + t + " appears in the picker exactly once", 1, n);
+            // at most once: the six families' own sides are looks the grid draws and the picker does not list, so
+            // "exactly once" stopped being true when the families arrived
+            assertTrue("row " + t + " appears in the picker at most once: " + n, n <= 1);
         }
     }
 
@@ -137,11 +139,14 @@ public class ThemeTest {
         assertEquals(0, Selection.read(sp).family);
         sp.edit().clear().putInt("theme", 6).commit();
         assertEquals(0, Selection.read(sp).family);
-        // a look the families do hold keeps itself, on the side it was: 16 is Timetable's day, 17 its night
+        // Timetable is one of the four looks the six families dropped: a phone that stored it lands on the app's own
+        // family, the same as the other dropped looks, and keeps the side it was on
         sp.edit().clear().putInt("theme", 16).commit();
-        assertEquals("Timetable", 5, Selection.read(sp).family);
+        assertEquals("Timetable", 0, Selection.read(sp).family);
         sp.edit().clear().putInt("theme", 17).commit();
-        assertEquals(5, Selection.read(sp).family);
+        assertEquals(0, Selection.read(sp).family);
+        // a look a family still holds keeps the side it was on: Ink's night side
+        sp.edit().clear().putInt("theme", UiKit.THEME_INK_NIGHT).commit();
         assertEquals("a night side stays the night side", Selection.NIGHT, Selection.read(sp).mode);
         // a fresh install follows the phone
         sp.edit().clear().commit();

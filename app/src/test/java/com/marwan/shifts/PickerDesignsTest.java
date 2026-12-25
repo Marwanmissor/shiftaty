@@ -300,7 +300,9 @@ public class PickerDesignsTest {
         LinearLayout wrap = new LinearLayout(a);
         wrap.setOrientation(LinearLayout.VERTICAL);
         wrap.setPadding(0, 0, 0, a.dp(10));
-        wrap.addView(a.switchRow(Loc.s(R.string.look_daynight), new boolean[]{!UiKit.LIGHT}, () -> { }));
+        // a literal, not a string resource: this is a mock row for a design shot, and a screen that does not exist
+        // must not be what keeps a string in the app
+        wrap.addView(a.switchRow("Day and night", new boolean[]{!UiKit.LIGHT}, () -> { }));
         return wrap;
     }
 

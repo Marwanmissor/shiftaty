@@ -32,7 +32,6 @@
   <string name="mushaf_juz">"Juz %1$s"</string>
   <string name="mushaf_bookmark">"Bookmark"</string>
   <string name="mushaf_unbookmark">"Remove bookmark"</string>
-  <string name="mushaf_paper">"Paper"</string>
   <string name="mushaf_meccan">"Meccan"</string>
   <string name="mushaf_medinan">"Medinan"</string>
   <string name="mushaf_no_page">"This page is not on the phone yet"</string>
