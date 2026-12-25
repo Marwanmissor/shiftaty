@@ -40,6 +40,8 @@ public class ShiftWidget extends AppWidgetProvider {
             {R.id.w_day0, R.id.w_badge0, R.id.w_badgebg0, R.id.w_code0, R.id.w_info0, R.id.w_hosp0, R.id.w_rowbg0},
             {R.id.w_day1, R.id.w_badge1, R.id.w_badgebg1, R.id.w_code1, R.id.w_info1, R.id.w_hosp1, R.id.w_rowbg1},
             {R.id.w_day2, R.id.w_badge2, R.id.w_badgebg2, R.id.w_code2, R.id.w_info2, R.id.w_hosp2, R.id.w_rowbg2}};
+    /** The row containers, so a row with no day on it can be taken out of the widget instead of drawn empty. */
+    private static final int[] ROWBOX = {R.id.w_r0, R.id.w_r1, R.id.w_r2};
 
     /** Badge letters by kind; a kind with no letter gets no badge. */
     private static final String[] CODE = new String[10];
@@ -360,11 +362,19 @@ public class ShiftWidget extends AppWidgetProvider {
             if (day != null) for (int[] x : day.shifts) if (working(x)) ws.add(x);
             if (day == null) {
                 rv.setTextViewText(ids[0], "");
-                // the later rows are the next two working days; when there are none, the first one says so once and
-                // the row under it stays empty instead of printing the same sentence twice
-                rv.setTextViewText(ids[4], i == 1 ? Loc.s(R.string.widget_none) : "");
                 rv.setViewVisibility(ids[1], View.GONE);
                 rv.setTextViewText(ids[5], "");
+                // a day with no record at all is not drawn: three empty cards read as a widget that has lost its data
+                // (the beta5 work order, phase 5). When none of the three days has a record the first row keeps the
+                // one sentence that says so, so the widget is never a bare header
+                boolean anyDay = false;
+                for (Day other : d.days) if (other != null) anyDay = true;
+                if (!anyDay && i == 0) {
+                    rv.setTextViewText(ids[4], Loc.s(R.string.widget_none));
+                } else {
+                    rv.setTextViewText(ids[4], "");
+                    rv.setViewVisibility(ROWBOX[i], View.GONE);
+                }
                 continue;
             }
             rv.setTextViewText(ids[0], i == 0 ? Loc.s(R.string.widget_today) : dayLabel(day.date));
