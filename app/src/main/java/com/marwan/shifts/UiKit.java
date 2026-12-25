@@ -1411,6 +1411,21 @@ abstract class UiKit extends Activity {
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED;
         w.setAttributes(lp);
         final View dv = dsv;
+        // the keyboard's own inset, not the resize flag: from targetSdk 35 the system ignores SOFT_INPUT_ADJUST_RESIZE
+        // for a window that does not consume WindowInsets.Type.ime(), so a field could sit under the keyboard with the
+        // sheet never moving (his videos of build 83)
+        dsv.setOnApplyWindowInsetsListener((v2, ins) -> {
+            int bottom;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                bottom = Math.max(ins.getInsets(android.view.WindowInsets.Type.ime()).bottom,
+                        ins.getInsets(android.view.WindowInsets.Type.systemBars()).bottom);
+            } else {
+                bottom = ins.getSystemWindowInsetBottom();
+            }
+            if (v2.getPaddingBottom() != bottom)
+                v2.setPadding(v2.getPaddingLeft(), v2.getPaddingTop(), v2.getPaddingRight(), bottom);
+            return ins;
+        });
         dlg.setOnShowListener(x -> {
             blurFx(dlg, true);
             dv.setAlpha(0f);
