@@ -66,6 +66,22 @@ public class BulkSheetEmptyTest {
                 t.contains(MainActivity.KIND_NAME[0]) || t.contains(MainActivity.KIND_NAME[1]));
     }
 
+    @Test public void theQuickSheetRebuildsIntoItselfWithoutEmptyingTheDialog() {
+        MainActivity a = noHospitals();
+        java.util.Calendar d = a.today();
+        String k = a.key(d);
+        a.saveShifts(k, new java.util.ArrayList<>(java.util.Arrays.asList(new int[]{0, 0, 0, -1})));
+        final android.widget.LinearLayout box = a.dialogBox();
+        final android.app.AlertDialog dlg = a.styled(box);
+        a.buildQuick(box, d, k, dlg, new int[]{-1, 0});
+        int before = ((ViewGroup) box).getChildCount();
+        assertTrue("the quick sheet has content", before > 0);
+        a.buildQuick(box, d, k, dlg, new int[]{0, 0});   // the rebuild a tap on a kind does
+        assertTrue("and it still has content after the rebuild", ((ViewGroup) box).getChildCount() > 0);
+        java.util.List<String> t = texts(box);
+        assertTrue("with its own words in it: " + t, t.size() >= 2);
+    }
+
     @Test public void pickingAKindWithNoHospitalRebuildsInsteadOfLeavingAScrim() {
         MainActivity a = noHospitals();
         a.selected.clear();
