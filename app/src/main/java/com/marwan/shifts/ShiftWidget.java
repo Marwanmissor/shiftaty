@@ -405,7 +405,9 @@ public class ShiftWidget extends AppWidgetProvider {
                 rv.setViewVisibility(ids[1], View.VISIBLE);
                 rv.setInt(ids[2], "setColorFilter", hc);
                 rv.setTextViewText(ids[3], code);
-                rv.setTextColor(ids[3], UiKit.inkOnSolid(hc));
+                // the letter stands beside the bar now, on the row's own card rather than on a solid fill, so it is
+                // the hospital's colour made legible on that card instead of ink chosen for a filled square
+                rv.setTextColor(ids[3], UiKit.readable(hc, card, txt, 4.5));
             }
             StringBuilder shifts = new StringBuilder();
             LinkedHashSet<String> hosps = new LinkedHashSet<String>();
