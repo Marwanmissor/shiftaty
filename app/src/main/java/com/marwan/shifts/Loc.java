@@ -21,8 +21,12 @@ final class Loc {
     static volatile Resources res;
     /** True when the app is running in English (any non-Arabic phone language falls back to English). */
     static volatile boolean en = false;
-    /** True when the layout is right to left (Arabic). */
-    static volatile boolean rtl = true;
+    /**
+     * True when the layout is right to left (Arabic). The default follows the system's own direction - left to right
+     * - until attach() reads the app's language: defaulting to Arabic made a context that had not attached yet report
+     * a right-to-left layout, which is how an English UI could draw its direction from a guess.
+     */
+    static volatile boolean rtl = false;
 
     /**
      * A figure as it is written for him: the app's own digits, and a decimal isolated as one left-to-right run.

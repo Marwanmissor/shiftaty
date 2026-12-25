@@ -31,11 +31,15 @@ import static org.junit.Assert.fail;
  * diff, and commit both together - so the change is visible in the commit instead of happening silently.
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class ThemeGoldenTest {
 
     /** Every token of one theme, in one line, in a fixed order: the dump is compared as text, so order is the format. */
     static String dump(Context ctx, int id) {
+        // the language is set here, by the test, so the golden asserts a state it chose: the qualifiers above make
+        // the app Arabic and attach() reads the direction from it, instead of the dump inheriting whatever default
+        // the language plumbing happened to have.
+        Loc.attach(ctx);
         UiKit.applyTheme(ctx, id);
         UiKit.Skin s = UiKit.skin();
         StringBuilder b = new StringBuilder();
