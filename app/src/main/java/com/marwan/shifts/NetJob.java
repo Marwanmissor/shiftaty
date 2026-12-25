@@ -23,32 +23,40 @@ public class NetJob extends JobService {
 
     static final int ID = 4207;
 
-    /** The period is the catch-up's own gap: the job cannot ask for anything more often than the check would run. */
+    /** How long the phone may wait before the owed check runs: the same gap the catch-up itself keeps. */
     static final long PERIOD_MS = Sync.CATCHUP_GAP_MS;
 
     /**
-     * Books the check to run when the phone has a network, once every catch-up gap.
+     * Books the owed check, once, for when the phone has had a network for a while.
      *
-     * It is periodic, and that is the point: the first version was a one-shot that booked itself again in its own
-     * finally block, and with a network present a freshly booked job's constraints are met at once - the job would run
-     * again immediately, over and over, with only the catch-up's internal gap stopping the network call while the
-     * process was woken each time. A periodic job is the platform's own answer to "about this often": it is batched
-     * with other work, it is deferred in Doze, and it does not need to re-arm itself.
+     * It is booked only when there is a debt - a check that could not run for lack of a connection - and it is a
+     * one-shot with a minimum latency rather than a periodic job: a periodic job would wake the process every quarter
+     * of an hour for the life of the install to find nothing to do, on a phone he carries through a twenty-four hour
+     * shift. No debt, no job, nothing waking up (Gemini on b4f665b, 25 December).
      *
-     * Safe to call on every open: an existing job is left alone rather than replaced, so opening the app does not keep
-     * pushing the next run into the future.
+     * The latency is what keeps it from looping: a job booked the moment one finishes, with its network constraint
+     * already satisfied, would run again at once.
      */
     static void schedule(Context c) {
         try {
             JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (js == null) return;
-            for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == ID) return;
+            for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == ID) return;   // already owed and booked
             JobInfo job = new JobInfo.Builder(ID, new ComponentName(c, NetJob.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPeriodic(PERIOD_MS)
+                    .setMinimumLatency(PERIOD_MS)
                     .setPersisted(true)
                     .build();
             js.schedule(job);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** The debt is paid: nothing is left to wake up for. */
+    static void cancel(Context c) {
+        try {
+            JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (js != null) js.cancel(ID);
         } catch (Throwable ignored) {
         }
     }

@@ -1,7 +1,9 @@
 package com.marwan.shifts;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.job.JobInfo;
@@ -20,41 +22,67 @@ import org.robolectric.annotation.Config;
 import java.util.List;
 
 /**
- * The catch-up runs when the phone gets a network, through a job the platform actually delivers.
+ * The catch-up job exists only while a check is owed.
  *
- * It hung off a manifest-registered CONNECTIVITY_CHANGE receiver, and the platform's own documentation says that
- * broadcast is delivered only to context-registered receivers and that for apps targeting 24 and higher "declaring a
- * receiver in the manifest doesn't work". The old test called onReceive by hand, so it proved nothing about a phone.
+ * The first version hung off a manifest CONNECTIVITY_CHANGE receiver, which the platform has not delivered to a
+ * manifest receiver since apps targeted 24. The second was a periodic job, which would wake the process every quarter
+ * of an hour for the life of the install to find nothing to do. It is a one-shot booked when a debt is registered,
+ * with a minimum latency so a job that finishes cannot book itself straight back in.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class NetJobScheduleTest {
 
-    @Before public void fresh() { RosterDb.reset(); Sync.OFF = true; }
+    private Context c;
 
-    @Test public void theCatchUpIsAJobThatWaitsForANetwork() {
-        Context c = RuntimeEnvironment.getApplication();
-        NetJob.schedule(c);
+    @Before public void fresh() { RosterDb.reset(); Sync.OFF = true; c = RuntimeEnvironment.getApplication(); }
+
+    static JobInfo job(Context c) {
         JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         List<JobInfo> all = js.getAllPendingJobs();
-        JobInfo mine = null;
-        for (JobInfo j : all) if (j.getId() == NetJob.ID) mine = j;
-        assertNotNull("the catch-up is booked", mine);
-        assertEquals("and it waits for a network rather than a clock",
-                JobInfo.NETWORK_TYPE_ANY, mine.getNetworkType());
-        assertTrue("and it survives a reboot", mine.isPersisted());
-        // periodic, not a one-shot that books itself again: a one-shot with a network present runs, re-books and runs
-        // again at once, waking the process over and over with only the catch-up's own gap stopping the network call
-        assertTrue("and it is periodic rather than re-arming itself", mine.isPeriodic());
-        assertEquals("on the catch-up's own gap", Sync.CATCHUP_GAP_MS, mine.getIntervalMillis());
+        for (JobInfo j : all) if (j.getId() == NetJob.ID) return j;
+        return null;
     }
 
-    @Test public void openingTheAppBooksIt() {
-        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+    /** Nothing owed, nothing booked: no job waking the phone to find no work. */
+    @Test public void noDebtNoJob() {
+        assertNull("nothing is booked until a check is owed", job(c));
+    }
+
+    /** A check that could not run for lack of a network books exactly one job, for when there is one. */
+    @Test public void aDebtBooksOneJobThatWaitsForANetwork() {
+        android.content.SharedPreferences sp = Sync.sp(c);
+        sp.edit().putBoolean(Sync.A_SKIP, true).putString(Sync.A_TAG, "v9.9.9").commit();
+        NetJob.schedule(c);
+        JobInfo j = job(c);
+        assertNotNull("the owed check is booked", j);
+        assertEquals("and it waits for a network rather than a clock", JobInfo.NETWORK_TYPE_ANY, j.getNetworkType());
+        assertFalse("it is a one-shot, not a periodic wake-up", j.isPeriodic());
+        assertEquals("with the catch-up's own gap before it runs", Sync.CATCHUP_GAP_MS, j.getMinLatencyMillis());
+        assertTrue("and it survives a reboot", j.isPersisted());
+
+        // booking it twice is still one job
+        NetJob.schedule(c);
+        int n = 0;
+        JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+        for (JobInfo x : js.getAllPendingJobs()) if (x.getId() == NetJob.ID) n++;
+        assertEquals("one job, not two", 1, n);
+    }
+
+    /** The debt paid, the job gone. */
+    @Test public void payingTheDebtTakesTheJobAway() {
+        android.content.SharedPreferences sp = Sync.sp(c);
+        sp.edit().putBoolean(Sync.A_SKIP, true).commit();
+        NetJob.schedule(c);
+        assertNotNull("booked", job(c));
+        NetJob.cancel(c);
+        assertNull("and taken away once nothing is owed", job(c));
+    }
+
+    /** Opening the app does not book it: only a debt does. */
+    @Test public void openingTheAppBooksNothingByItself() {
+        Robolectric.buildActivity(MainActivity.class).setup();
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-        JobScheduler js = (JobScheduler) a.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-        boolean found = false;
-        for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == NetJob.ID) found = true;
-        assertTrue("a plain open arms the catch-up", found);
+        assertNull("a plain open leaves no job behind", job(c));
     }
 }

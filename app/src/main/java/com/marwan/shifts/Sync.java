@@ -116,6 +116,7 @@ final class Sync {
         // the check once the phone has a connection again
         if (!Net.online(c)) {
             sp.edit().putBoolean(A_SKIP, true).apply();
+            NetJob.schedule(c);      // a debt is owed: book the one job that will pay it when the network is back
             return false;
         }
         Update.Info i = Update.parse(Net.get(Update.api()));
@@ -124,6 +125,7 @@ final class Sync {
             // failed call before it tried again. A call that was made and failed is a real error, and it also leaves
             // the debt so a network that comes back gets one more try
             sp.edit().putBoolean(A_ERR, true).putBoolean(A_SKIP, true).apply();
+            NetJob.schedule(c);      // a call that failed leaves the debt, and the job that pays it
             return false;
         }
         // a release whose tag is ahead but that carries no APK is not an update he can take: announcing it would
@@ -173,6 +175,7 @@ final class Sync {
         if (!catchUpDue(sp, now, online)) return false;
         // the debt is cleared before the check runs: a network that flaps must not buy a second attempt
         sp.edit().putBoolean(A_SKIP, false).putLong(A_TRY, now).apply();
+        NetJob.cancel(c);            // and nothing is left for the job to wake up for
         check(c, sp, true);
         return true;
     }
