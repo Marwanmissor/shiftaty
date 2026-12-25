@@ -35,12 +35,14 @@ public class WidgetGlassTest {
         View root = android.view.LayoutInflater.from(ctx).inflate(R.layout.widget, null);
         rv.reapply(ctx, root);
         ImageView bg = (ImageView) root.findViewById(R.id.w_bg);
-        ColorFilter f = bg.getColorFilter();
-        assertTrue("the surface is painted", f instanceof PorterDuffColorFilter);
+        assertTrue("the surface is painted", bg.getColorFilter() instanceof PorterDuffColorFilter);
+        // the surface's opacity is the view's own alpha: a tint that carries alpha still paints a solid card
+        int alpha = Math.round(bg.getAlpha() * 255f);
         try {
             java.lang.reflect.Field c = PorterDuffColorFilter.class.getDeclaredField("mColor");
             c.setAccessible(true);
-            return ((Integer) c.get(f)).intValue();
+            int colour = ((Integer) c.get(bg.getColorFilter())).intValue();
+            return (alpha << 24) | (colour & 0x00FFFFFF);
         } catch (Exception e) {
             throw new AssertionError("the tint could not be read: " + e);
         }

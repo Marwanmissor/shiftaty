@@ -12,13 +12,14 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
         android:orientation="horizontal" android:gravity="center_vertical"
         android:paddingStart="7dp" android:paddingEnd="7dp">
-      <FrameLayout android:id="@+id/w_badge0" android:layout_width="24dp" android:layout_height="24dp"
-          android:layout_marginEnd="6dp">
+      <FrameLayout android:id="@+id/w_badge0" android:layout_width="4dp" android:layout_height="18dp"
+          android:layout_marginStart="1dp" android:layout_marginEnd="6dp">
         <ImageView android:id="@+id/w_badgebg0" android:layout_width="match_parent" android:layout_height="match_parent"
             android:src="@drawable/widget_badge" android:scaleType="fitXY"/>
-        <TextView android:id="@+id/w_code0" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="center" android:maxLines="1" android:textSize="10sp" android:textStyle="bold" android:fontFamily="@font/ibm_plex_medium"/>
       </FrameLayout>
+      <TextView android:id="@+id/w_code0" android:layout_width="wrap_content" android:layout_height="wrap_content"
+          android:layout_marginEnd="5dp" android:maxLines="1" android:textSize="11sp" android:textStyle="bold"
+          android:fontFamily="@font/ibm_plex_medium"/>
       <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
           android:orientation="vertical">
         <TextView android:id="@+id/w_info0" android:layout_width="match_parent" android:layout_height="wrap_content"
