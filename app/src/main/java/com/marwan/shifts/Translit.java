@@ -83,6 +83,13 @@ final class Translit {
                 continue;                           // diacritics, tatweel, punctuation
             }
             if (c == '\u0648') { body.append(vowelNext(w, i) ? "w" : "u"); continue; }   // و
+            // the Egyptian ending «ـيه» / «ـية» is read "eya", not "ih" or "ia": «العليميه» came out
+            // "El Aalmih", which is not a word anyone can read aloud (his recording, item 6)
+            if (c == '\u064a' && i + 1 == w.length() - 1 && (w.charAt(i + 1) == '\u0647' || w.charAt(i + 1) == '\u0629')) {
+                body.append("eya");
+                i++;
+                continue;
+            }
             if (c == '\u064a') {                                                            // ي
                 if (i == w.length() - 1) body.append("y");                                  // family-name ending: صيدناوي -> Sednawy
                 else if (vowelNext(w, i)) body.append("y");
