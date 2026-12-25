@@ -111,6 +111,22 @@ final class PhotoGestures implements View.OnTouchListener {
         host.onZoom(zoom);
     }
 
+    /**
+     * Puts the page back at a zoom he was at, after a rotation rebuilt the window. The fit is the new window's own,
+     * and the scale is about its middle, so the part of the photo he was reading stays in the middle rather than the
+     * page jumping to a corner at the same magnification.
+     */
+    void restore(final float z) {
+        if (v.getWidth() == 0 || v.getHeight() == 0) { v.post(() -> restore(z)); return; }
+        float nz = Math.max(1f, Math.min(MAX_ZOOM, z));
+        fit();
+        if (nz <= 1.02f) return;
+        zoom = nz;
+        m.postScale(nz, nz, v.getWidth() / 2f, v.getHeight() / 2f);
+        clamp();
+        host.onZoom(zoom);
+    }
+
     private void scale(float factor, float fxp, float fyp) {
         float nz = Math.max(1f, Math.min(MAX_ZOOM, zoom * factor));
         float k = nz / zoom;
