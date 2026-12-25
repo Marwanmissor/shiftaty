@@ -500,6 +500,7 @@
   <string name="upd_offline_hint">"هيجرّب لوحده بعدين"</string>
   <string name="upd_check">"تحقق من التحديث"</string>
   <string name="upd_download">"نزّل"</string>
+  <string name="upd_recheck">"دوّر تاني"</string>
   <string name="upd_whatsnew">"إيه الجديد"</string>
   <string name="upd_new_body">"نزّلها وإعداداتك ومستشفياتك وروسترك هتفضل زي ما هي."</string>
   <string name="upd_now">"نزّلها دلوقتي"</string>

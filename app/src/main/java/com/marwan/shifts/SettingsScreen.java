@@ -170,14 +170,22 @@ class SettingsScreen {
         }
         LinearLayout br = new LinearLayout(a);
         br.setPadding(0, dp(10), 0, 0);
-        TextView go = a.pill(a.updChecking ? Loc.s(R.string.upd_checking) : Loc.s(found ? R.string.upd_download : R.string.upd_check),
-                found ? sk().green : sk().cyan, true);
-        go.setMinimumHeight(dp(38));
-        go.setOnClickListener(v -> {
-            if (a.updChecking) return;
-            if (found) a.installUpdate(); else a.checkUpdates();
-        });
-        br.addView(go, a.weight());
+        // the check is always a check. It used to become «نزّل» the moment a release was found, so once a build was
+        // offered there was no way to ask again and a newer one could never be discovered: he sat on a build that
+        // offered him beta6 while beta7 was already published, with nothing to tap.
+        if (found) {
+            TextView dl = a.pill(Loc.s(R.string.upd_download), sk().green, true);
+            dl.setMinimumHeight(dp(38));
+            dl.setOnClickListener(v -> { if (!a.updChecking) a.installUpdate(); });
+            LinearLayout.LayoutParams dlp = a.weight();
+            dlp.rightMargin = dp(8);
+            br.addView(dl, dlp);
+        }
+        int checkLabel = a.updChecking ? R.string.upd_checking : (found ? R.string.upd_recheck : R.string.upd_check);
+        TextView chk = a.pill(Loc.s(checkLabel), sk().cyan, true);
+        chk.setMinimumHeight(dp(38));
+        chk.setOnClickListener(v -> { if (!a.updChecking) a.checkUpdates(); });
+        br.addView(chk, a.weight());
         c.addView(br);
         TextView lc = txt(Loc.f(R.string.upd_last_check, when(at)), 10.5f, sk().muted, false);
         lc.setPadding(dp(2), dp(7), dp(2), 0);
