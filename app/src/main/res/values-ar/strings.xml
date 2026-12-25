@@ -89,6 +89,7 @@
   <string name="calc_swap_hint">"التبديل مش بيغيّر عدد شيفتات الروستر، فالسطور دي مش بتتحرك"</string>
   <string name="cmp_title">"مقارنة"</string>
   <string name="cmp_top">"أكتر مستشفى"</string>
+  <string name="cmp_thin">"مش كل مكان اشتغل في كل دورة: الرقم اللي تحت محسوب على الدورات اللي المكان ده اشتغلها بنفسه."</string>
   <string name="cmp_leave">"إجازات / غياب"</string>
   <string name="k20">"في الروستر"</string>
   <string name="k25">"اتوافق عليها"</string>

@@ -89,6 +89,7 @@
   <string name="calc_swap_hint">"A swap keeps the roster\'s shift count, so these lines do not move"</string>
   <string name="cmp_title">"Comparison"</string>
   <string name="cmp_top">"Most used hospital"</string>
+  <string name="cmp_thin">"Not every place worked every cycle: a figure below is averaged over the cycles that place itself worked."</string>
   <string name="cmp_leave">"Leave / absence"</string>
   <string name="k20">"Rostered"</string>
   <string name="k25">"Approved"</string>

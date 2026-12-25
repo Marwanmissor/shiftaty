@@ -61,6 +61,8 @@ public class CompareAverageDivisorTest {
         String line = null;
         for (String s : texts(card)) if (s.startsWith(track)) line = s;
         assertNotNull("the track has its own line", line);
+        assertTrue("the card says the figure is averaged over the cycles that place worked",
+                texts(card).contains(Loc.s(R.string.cmp_thin)));
         assertTrue("one shift in one cycle averages one, not a half: " + line,
                 line.contains("١") && !line.contains("٠٫٥") && !line.contains("0.5"));
     }
