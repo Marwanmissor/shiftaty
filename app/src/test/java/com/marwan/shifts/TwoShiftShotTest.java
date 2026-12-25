@@ -39,13 +39,24 @@ public class TwoShiftShotTest {
         a.hidsC = null;
         Calendar c = (Calendar) a.periodStart().clone();
         while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new ArrayList<int[]>()); c.add(Calendar.DAY_OF_MONTH, 1); }
-        // one day with a shift at each hospital, and neighbours with a single shift so the grid is not all pairs
+        // the four cases he listed, one after another so they are looked at together:
+        //  9  X + N        a twenty-four hour and a night on the same day
+        // 10  AC + BC      the two long codes, which are the widest the block has to carry
+        // 11  three shifts  the block and the count beside it
+        // 12  one shift     the single-shift cell, for the comparison
         Calendar d1 = (Calendar) a.periodStart().clone();
         d1.add(Calendar.DAY_OF_MONTH, 9);
-        a.db().putRaw("d_" + a.key(d1), ShiftStore.encode(Arrays.asList(new int[][]{{1, 0, 0, 0}, {5, 1, 0, 0}})));
+        a.db().putRaw("d_" + a.key(d1), ShiftStore.encode(Arrays.asList(new int[][]{{2, 0, 0, 0}, {1, 1, 0, 0}})));
         Calendar d2 = (Calendar) a.periodStart().clone();
         d2.add(Calendar.DAY_OF_MONTH, 10);
-        a.db().putRaw("d_" + a.key(d2), ShiftStore.encode(Arrays.asList(new int[][]{{1, 0, 0, 0}})));
+        a.db().putRaw("d_" + a.key(d2), ShiftStore.encode(Arrays.asList(new int[][]{{8, 0, 0, 0}, {9, 1, 0, 0}})));
+        Calendar d3 = (Calendar) a.periodStart().clone();
+        d3.add(Calendar.DAY_OF_MONTH, 11);
+        a.db().putRaw("d_" + a.key(d3), ShiftStore.encode(Arrays.asList(
+                new int[][]{{1, 0, 0, 0}, {2, 1, 0, 0}, {0, 0, 0, 0}})));
+        Calendar d4 = (Calendar) a.periodStart().clone();
+        d4.add(Calendar.DAY_OF_MONTH, 12);
+        a.db().putRaw("d_" + a.key(d4), ShiftStore.encode(Arrays.asList(new int[][]{{1, 0, 0, 0}})));
         UiKit.RTL = !"en".equals(lang);
         a.getWindow().getDecorView().setLayoutDirection(UiKit.RTL
                 ? android.view.View.LAYOUT_DIRECTION_RTL : android.view.View.LAYOUT_DIRECTION_LTR);
@@ -53,7 +64,9 @@ public class TwoShiftShotTest {
         return a;
     }
 
-    static void shot(int theme, String lang) throws Exception {
+    static void shot(int theme, String lang) throws Exception { shot(theme, lang, ""); }
+
+    static void shot(int theme, String lang, String suffix) throws Exception {
         MainActivity a = seeded(lang);
         UiKit.applyTheme(a, theme);
         a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(UiKit.skin().bg));
@@ -61,12 +74,19 @@ public class TwoShiftShotTest {
         a.tab = MainActivity.TAB_CAL;
         a.render();
         if (a.tabBar != null) a.tabBar.refresh();
-        EmptyStateShotTest.shot(a, "twoshift-a-" + theme + "-" + lang);
+        EmptyStateShotTest.shot(a, "twoshift-a-" + theme + "-" + lang + suffix);
     }
 
     private static final int[] THEMES = {MainActivity.THEME_DARK, MainActivity.THEME_AMOLED, MainActivity.THEME_LIGHT};
 
     @Test public void theSplitBlockInEveryTheme() throws Exception {
         for (int t : THEMES) { shot(t, "ar"); shot(t, "en"); }
+    }
+
+    /** The same month at 1.3x, where a two-letter code has the least room it will ever have. */
+    @Test public void theSameCasesAtALargerFont() throws Exception {
+        RuntimeEnvironment.getApplication().getResources().getConfiguration().fontScale = 1.3f;
+        shot(MainActivity.THEME_DARK, "ar", "-big");
+        shot(MainActivity.THEME_DARK, "en", "-big");
     }
 }
