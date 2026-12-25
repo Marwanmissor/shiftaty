@@ -256,9 +256,10 @@ public class MainActivity extends DialogLayer {
         java.io.File[] oldF = exd.listFiles();
         if (oldF != null) for (java.io.File f0 : oldF)
             if (f0.getName().endsWith(".tmp") || System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
-        // the update file is spent the moment the build it carries is running: the process that downloaded it is gone
-        // by then, so the clean-up is here, on the first launch of the new version, and not after the install
-        new java.io.File(exd, "shiftaty-update.apk").delete();
+        // the update file is spent the moment the build it carries is running, but a cold start from the ready
+        // notification is also an onCreate: deleting it here took away the file that notification was about, before
+        // onResume could install it. Sync decides, and never while an install is waiting on it (Gemini, 25 December)
+        Sync.dropSpentUpdate(this, getIntent() != null && getIntent().getBooleanExtra("install_ready", false));
         listenForBack();
         render();
         // the lock, if he turned it on, goes over everything before he can see or touch anything
@@ -1190,19 +1191,28 @@ public class MainActivity extends DialogLayer {
     void maybeInstallReady() {
         try {
             if (!getIntent().getBooleanExtra("install_ready", false)) return;
-            getIntent().removeExtra("install_ready");
             java.io.File f = Sync.readyFile(this);
-            if (!f.isFile()) { Sync.clearReady(this); return; }
+            if (!f.isFile()) { getIntent().removeExtra("install_ready"); Sync.clearReady(this); return; }
             if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                try {
-                    startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                            android.net.Uri.parse("package:" + getPackageName())));
-                } catch (Throwable ignored) {}
+                // the extra stays: he is on his way to the phone's settings and comes back to finish this install.
+                // Removing it first meant the return found nothing to do and the update was silently dropped.
+                // The settings trip is offered once per visit, so refusing it does not bounce him there again.
+                if (!installPermAsked) {
+                    installPermAsked = true;
+                    try {
+                        startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                android.net.Uri.parse("package:" + getPackageName())));
+                    } catch (Throwable ignored) {}
+                }
                 return;
             }
+            getIntent().removeExtra("install_ready");
             if (Sync.install(this, f)) Sync.clearReady(this);
         } catch (Throwable ignored) {}
     }
+
+    /** Whether the install-permission settings screen has already been opened for this ready file. */
+    private boolean installPermAsked;
 
     /** Whether the battery offer has already been made in this run of the app. */
     private boolean battAskedNow;
