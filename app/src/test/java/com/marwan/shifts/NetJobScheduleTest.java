@@ -84,6 +84,7 @@ public class NetJobScheduleTest {
      * catch-up unarmed on the path the app actually walks (Gemini on a6e7511, 25 December).
      */
     @Test public void anOfflineOpeningBooksTheCatchUpThroughRun() throws Exception {
+        Sync.OFF = false;   // a real build asks; the offline branch returns before any call is made
         assertNull("nothing is booked before the app is opened", job(c));
         // run() hands the trip to the worker when it is called from the thread that draws, so it is called from one
         // that is not: this is the same code the activity reaches, not a helper beside it
@@ -92,6 +93,16 @@ public class NetJobScheduleTest {
         t.join(20000);
         assertTrue("the opening recorded the debt", Sync.sp(c).getBoolean(Sync.A_SKIP, false));
         assertNotNull("and booked the job that pays it", job(c));
+    }
+
+    /** A build that never asks owes nothing: the tests' switch, or the fresh edition, whose release is another app. */
+    @Test public void aBuildThatDoesNotAskBooksNothing() throws Exception {
+        Sync.OFF = true;
+        Thread t = new Thread(() -> Sync.run(c), "opening");
+        t.start();
+        t.join(20000);
+        assertNull("no check to catch up on, no job", job(c));
+        assertFalse("and no debt recorded", Sync.sp(c).getBoolean(Sync.A_SKIP, false));
     }
 
     /**

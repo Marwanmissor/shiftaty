@@ -82,6 +82,9 @@ final class Sync {
         if (!RUNNING.compareAndSet(false, true)) return;
         try {
             SharedPreferences sp = sp(c);
+            // a build that does not ask - the tests' own switch, or the fresh edition, whose release is another app -
+            // has no check to catch up on, so it books nothing
+            if (OFF || !Update.selfUpdates()) return;
             if (!Net.online(c)) {
                 // no connection is not a check that happened, and it is not an error either: A_AT stays where it was
                 // so the next opening retries, and the debt is recorded so the check runs when the network returns

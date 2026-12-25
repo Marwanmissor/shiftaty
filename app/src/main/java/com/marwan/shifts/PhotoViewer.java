@@ -93,6 +93,7 @@ final class PhotoViewer {
     static final class Viewer {
         FrameLayout root;
         ImageView photo;
+        PhotoGestures.Host host;
         View top, bottom;
         PhotoGestures gestures;
         void toggleBars() { PhotoViewer.toggleBars(top, bottom); }
@@ -191,12 +192,15 @@ final class PhotoViewer {
                 root.setBackgroundColor(android.graphics.Color.argb((int) (255 * k), 0x0B, 0x0D, 0x12));
                 // a bar that is away is GONE, and giving it an alpha while it is GONE left the two disagreeing: the
                 // next tap read it as visible and hid it again, so bringing the bars back took two taps
-                if (barsUp(top)) top.setAlpha(k);
-                if (barsUp(bottom)) bottom.setAlpha(k);
+                // visibility, not the alpha: past half the span the alpha is below the "up" threshold, and guarding on
+                // that left the bars stuck half transparent when the pull sprang back
+                if (top.getVisibility() == View.VISIBLE) top.setAlpha(k);
+                if (bottom.getVisibility() == View.VISIBLE) bottom.setAlpha(k);
             }
             @Override public void onTap() { toggleBars(top, bottom); }
             @Override public void onDismiss() { close.run(); }
         });
+        vw.host = g[0].host;    // the swipe path itself, so a test drives the pull instead of setting an alpha by hand
         vw.photo = iv;
         vw.top = top;
         vw.bottom = bottom;
@@ -276,6 +280,10 @@ final class PhotoViewer {
 
     static void toggleBars(final View top, final View bottom) {
         boolean hide = barsUp(top);
+        // one fade at a time: a tap during the previous one left the older animation to finish and set its own end
+        // state, which is how a bar could end up GONE with an alpha on it
+        top.animate().cancel();
+        bottom.animate().cancel();
         float to = hide ? 0f : 1f;
         if (!hide) { top.setVisibility(View.VISIBLE); bottom.setVisibility(View.VISIBLE); }
         // nothing invisible is a control: the dock stayed tappable while it was faded out, so «امسح» sat under a

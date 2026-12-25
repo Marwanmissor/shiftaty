@@ -42,12 +42,18 @@ public class PhotoBarsStateTest {
         assertEquals("and its alpha says so", 0f, vw.top.getAlpha(), 0.01f);
         assertFalse("so it is not up", PhotoViewer.barsUp(vw.top));
 
-        // the state a pull down the page used to leave behind: GONE with an alpha on it
-        vw.top.setAlpha(1f);
-        assertFalse("a GONE bar is not up, whatever its alpha says", PhotoViewer.barsUp(vw.top));
+        // a pull down the page while the bars are away: it must not give them an alpha they cannot show
+        vw.host.onSwipe(300f);
+        assertEquals("a GONE bar stays at no alpha", 0f, vw.top.getAlpha(), 0.01f);
+        assertFalse("a GONE bar is not up, whatever the pull says", PhotoViewer.barsUp(vw.top));
         PhotoViewer.toggleBars(vw.top, vw.bottom);
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400));
         assertEquals("so one tap brings them back", View.VISIBLE, vw.top.getVisibility());
+        // and the pull that springs back leaves them fully up, not half transparent
+        vw.host.onSwipe(500f);
+        assertTrue("a bar that is up takes the pull's alpha: " + vw.top.getAlpha(), vw.top.getAlpha() < 0.5f);
+        vw.host.onSwipe(0f);
+        assertEquals("and springing back restores it", 1f, vw.top.getAlpha(), 0.01f);
         assertTrue("and they are up", PhotoViewer.barsUp(vw.top));
         assertEquals("with a full alpha", 1f, vw.top.getAlpha(), 0.01f);
     }
