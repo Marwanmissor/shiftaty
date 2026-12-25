@@ -898,37 +898,66 @@ class SettingsScreen {
             lab.setPadding(dp(2), dp(2), dp(2), dp(6));
             c.addView(lab);
             LinearLayout dots = new LinearLayout(a);
+            StringBuilder locked = new StringBuilder();
             for (final int col : a.PALETTE) {
                 final boolean on = a.hospColorRaw(sel) == col;
-                android.widget.FrameLayout wrap = new android.widget.FrameLayout(a);
-                View dot = new View(a);
-                GradientDrawable d = new GradientDrawable();
-                d.setShape(GradientDrawable.OVAL);
-                d.setColor(col);
-                dot.setBackground(d);
-                android.widget.FrameLayout.LayoutParams dlp = new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER);
-                wrap.addView(dot, dlp);
-                if (on) {
-                    GradientDrawable ring = new GradientDrawable();
-                    ring.setShape(GradientDrawable.OVAL);
-                    ring.setColor(Color.TRANSPARENT);
-                    ring.setStroke(dp(1), sk().txt);
-                    View rv = new View(a);
-                    rv.setBackground(ring);
-                    wrap.addView(rv, new android.widget.FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+                // a colour another hospital of this roster already wears is shown locked and dimmed, and the line
+                // under the row says whose it is: the editor offered all ten as free and let him pick one that was
+                // taken, so the calendar had two hospitals in one colour (his recordings, video 3, item 4). The
+                // first run's step already did this; this is the same rule, read from the same function.
+                final int owner = a.colourOwner(col, a.rosterOf(sel), sel);
+                android.widget.FrameLayout wrap = colourChip(col, sel, on, owner);
+                if (owner >= 0) {
+                    if (locked.length() > 0) locked.append(Loc.listSep());
+                    locked.append(a.hospName(owner));
                 }
-                wrap.setOnClickListener(v -> {
-                    a.sp.edit().putInt("hc" + sel, col).apply();
-                    a.animNext = false;
-                    a.render();
-                });
-                a.pressFx(wrap);
                 LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, dp(22), 1);
                 dots.addView(wrap, wl);
             }
             c.addView(dots);
+            if (locked.length() > 0) {
+                TextView lk = txt(Loc.f(R.string.colour_locked_line, locked.toString()), 10.5f, sk().muted, false);
+                lk.setPadding(dp(2), dp(2), dp(2), dp(2));
+                Loc.direction(lk);
+                c.addView(lk);
+            }
         }
         return c;
+    }
+
+    /**
+     * One colour chip of the hospital editor. A colour that belongs to another hospital of this roster comes back
+     * dimmed, with no tap and with the owner's name on it; a free one takes the tap.
+     */
+    android.widget.FrameLayout colourChip(final int col, final int sel, final boolean on, final int owner) {
+        android.widget.FrameLayout wrap = new android.widget.FrameLayout(a);
+        View dot = new View(a);
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(col);
+        dot.setBackground(d);
+        wrap.addView(dot, new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
+        if (on) {
+            GradientDrawable ring = new GradientDrawable();
+            ring.setShape(GradientDrawable.OVAL);
+            ring.setColor(Color.TRANSPARENT);
+            ring.setStroke(dp(1), sk().txt);
+            View rv = new View(a);
+            rv.setBackground(ring);
+            wrap.addView(rv, new android.widget.FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        }
+        if (owner >= 0) {
+            dot.setAlpha(0.32f);
+            wrap.setContentDescription(Loc.f(R.string.colour_taken_by, a.hospName(owner)));
+            return wrap;
+        }
+        wrap.setOnClickListener(v -> {
+            a.sp.edit().putInt("hc" + sel, col).apply();
+            a.animNext = false;
+            a.render();
+        });
+        a.pressFx(wrap);
+        return wrap;
     }
 
     View hospRow(final int hid, final boolean deletable) {
