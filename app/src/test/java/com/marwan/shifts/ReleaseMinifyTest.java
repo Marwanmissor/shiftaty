@@ -58,9 +58,9 @@ public class ReleaseMinifyTest {
 
     @Test public void theVersionIsTheOneHeNamed() throws Exception {
         String s = read(moduleFile("build.gradle"));
-        // 84 is beta6: the alarm guard, the battery re-ask and the rest of his list moved the version on from
-        // beta5's 83, and 82 was the number before that
-        assertTrue("versionCode 84", s.contains("versionCode 84"));
-        assertTrue("versionName 5.0.0-beta6", s.contains("versionName '5.0.0-beta6'"));
+        // 85 is beta7: the same code as 84 with only the version moved on, so he can watch the update path find
+        // it, download it and hand it to the installer. 84 was beta6 and 83 was beta5.
+        assertTrue("versionCode 85", s.contains("versionCode 85"));
+        assertTrue("versionName 5.0.0-beta7", s.contains("versionName '5.0.0-beta7'"));
     }
 }
