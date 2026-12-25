@@ -303,9 +303,21 @@ final class Sync {
         if (PrayerCache.covers(sp, month)) return true;
         LinkedHashMap<String, String[]> m = Prayer.parseMonth(Net.get(PrayerCache.url(month)));
         if (m.isEmpty()) return false;
-        PrayerCache.save(sp, month, m);
-        Reminder.schedulePrayers(c);
+        applyMonth(c, sp, month, m);
         return true;
+    }
+
+    /**
+     * A month of times that arrived: stored, the alarms booked from it, and the widget redrawn.
+     *
+     * The widget's next-prayer line is a clock reading taken out of this cache, and it kept the old figure until its
+     * own tick: on 25 December the widget said 14:45 for Asr while the Today screen said 14:43, same phone, same
+     * cache. One function does everything a new month changes, so a caller cannot remember two of the three.
+     */
+    static void applyMonth(Context c, SharedPreferences sp, String month, LinkedHashMap<String, String[]> m) {
+        PrayerCache.save(sp, month, m);
+        try { Reminder.schedulePrayers(c); } catch (Throwable ignored) {}
+        try { ShiftWidget.refresh(c); } catch (Throwable ignored) {}
     }
 
     /** A quiet note that a new release is on GitHub. The settings button stays the explicit path. */
