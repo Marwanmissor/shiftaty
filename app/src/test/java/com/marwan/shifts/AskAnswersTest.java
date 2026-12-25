@@ -30,8 +30,16 @@ import java.util.List;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class AskAnswersTest {
 
-    private static String todayKey() {
-        return MainActivity.key(Calendar.getInstance());
+    /** Read once per test: the key was computed at every call, so a test that crossed midnight asked about one day
+     *  and answered on another (clock sweep, 26 December). */
+    private String today;
+
+    @org.junit.Before public void pinTheDay() {
+        today = MainActivity.key(Calendar.getInstance());
+    }
+
+    private String todayKey() {
+        return today;
     }
 
     @Test public void theNotificationCarriesThreeAnswers() {
