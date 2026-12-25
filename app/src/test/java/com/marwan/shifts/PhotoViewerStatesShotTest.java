@@ -159,7 +159,14 @@ public class PhotoViewerStatesShotTest {
     }
 
     static void write(View v, String name) throws Exception {
-        Bitmap shot = Bitmap.createBitmap(Math.max(1, v.getWidth()), Math.max(1, v.getHeight()), Bitmap.Config.ARGB_8888);
+        // measure and lay out at one size, then draw at that same size: the earlier frames were drawn at the width the
+        // view happened to carry while its children had been laid out wider, so the top bar was cut off at 788 of its
+        // 1080 and its text fell outside the picture
+        int w = 1080, h = 2000;
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, w, h);
+        Bitmap shot = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         v.draw(new Canvas(shot));
         File out = new File(DlgShotsTest.outDir(), name);
         try (FileOutputStream os = new FileOutputStream(out)) { shot.compress(Bitmap.CompressFormat.PNG, 100, os); }
@@ -170,9 +177,6 @@ public class PhotoViewerStatesShotTest {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
         org.junit.Assume.assumeTrue("this JVM draws nothing, so there is no frame to judge", rasterises());
         PhotoViewer.Viewer vw = build(a);
-        StringBuilder seen = new StringBuilder();
-        for (android.widget.TextView t : texts(vw.top)) seen.append('[').append(t.getText()).append(']');
-        System.out.println("TOP TEXTS " + seen);
         write(vw.root, "viewer-1-bars.png");
     }
 

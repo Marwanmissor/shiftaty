@@ -762,7 +762,10 @@ abstract class DialogLayer extends ExportLayer {
             LinearLayout hr = new LinearLayout(this);
             // selHosp may be a track record: the pill that stays lit is its hospital
             List<Integer> hs1 = hospitals();
-            if (!hs1.contains(parentOf(selHosp))) selHosp = hs1.get(0);
+            // no hospital at all is a state the app can be in (a fresh install, or every record on another roster),
+            // and hs1.get(0) on it threw: the sheet had already been emptied for the rebuild, so what was left was a
+            // scrim with nothing under it and no way out
+            if (!hs1.isEmpty() && !hs1.contains(parentOf(selHosp))) selHosp = hs1.get(0);
             LinearLayout hr2 = null;
             for (int q = 0; q < hs1.size(); q++) {
                 final int fi = hs1.get(q);
@@ -1079,9 +1082,20 @@ abstract class DialogLayer extends ExportLayer {
         dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void buildBulk(final LinearLayout box, final AlertDialog dlg) {
+        // built into a sheet of its own and swapped in at the end: a rebuild that throws used to leave the dialog
+        // showing an empty box with the scrim still up, which is a screen he cannot get out of
+        final LinearLayout sheet = dialogBox();
+        sheet.setBackground(null);
+        sheet.setPadding(0, 0, 0, 0);
+        fillBulk(box, sheet, dlg);
         box.removeAllViews();
+        box.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** The bulk sheet's body. Nothing here touches the shown dialog until it is complete. */
+    void fillBulk(final LinearLayout outer, final LinearLayout box, final AlertDialog dlg) {
         box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + UiKit.dayWord(selected.size()), 19, sk().cyan, true));
-        pickers(box, new Runnable() { public void run() { buildBulk(box, dlg); } });
+        pickers(box, new Runnable() { public void run() { buildBulk(outer, dlg); } });
         TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + UiKit.dayWord(selected.size()), 17, btnInk(sk().cyan), true);
         add.setGravity(Gravity.CENTER);
         add.setBackground(btn(sk().cyan));
