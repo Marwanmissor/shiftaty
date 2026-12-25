@@ -103,7 +103,9 @@ final class Sync {
             sp.edit().putBoolean(A_ERR, true).apply();
             return false;
         }
-        boolean found = Update.isNewer(i, BuildConfig.VERSION_NAME);
+        // a release whose tag is ahead but that carries no APK is not an update he can take: announcing it would
+        // promise a file and then have nothing to hand the installer
+        boolean found = Update.isNewer(i, BuildConfig.VERSION_NAME) && i.apkUrl.length() > 0;
         sp.edit().putLong(A_AT, System.currentTimeMillis()).putBoolean(A_ERR, false).putBoolean(A_FOUND, found)
           .putString(A_TAG, i.tag).putString(A_NAME, i.name).putString(A_BODY, i.summary())
           .putString(A_APK, i.apkUrl).putString(A_PAGE, i.pageUrl).putLong(A_SIZE, i.size).apply();

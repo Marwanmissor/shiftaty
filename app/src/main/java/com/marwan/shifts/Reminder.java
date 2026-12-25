@@ -474,7 +474,7 @@ public class Reminder extends BroadcastReceiver {
         if (am == null) return;
         for (int k = 0; k < Sync.HOURS.length; k++) {
             PendingIntent pi = pi(ctx, 12 + k, new Intent(ctx, Reminder.class).setAction(ACT_SYNC), PendingIntent.FLAG_UPDATE_CURRENT);
-            setAt(ctx, nextAt(Sync.HOURS[k], 0), pi);
+            setQuiet(ctx, nextAt(Sync.HOURS[k], 0), pi);
         }
     }
 
