@@ -59,6 +59,8 @@ public class UpdateTest {
     }
 
     @Test public void theCheckAddressIsTheRepositoryTheBuildNames() {
-        assertTrue(Update.api(), Update.api().endsWith("/repos/" + BuildConfig.UPDATE_REPO + "/releases/latest"));
+        // the list, not /releases/latest: that endpoint leaves pre-releases out, so on 25 December build 83 was told
+        // it was up to date while build 84 sat on the repo as a pre-release
+        assertTrue(Update.api(), Update.api().endsWith("/repos/" + BuildConfig.UPDATE_REPO + "/releases?per_page=30"));
     }
 }

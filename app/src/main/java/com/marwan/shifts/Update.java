@@ -34,7 +34,13 @@ final class Update {
         }
     }
 
-    static String api() { return "https://api.github.com/repos/" + BuildConfig.UPDATE_REPO + "/releases/latest"; }
+    /**
+     * The list of releases, not `/releases/latest`. That endpoint answers with the newest release that is not marked
+     * as a pre-release, so a beta published as a pre-release was invisible to the check: on 25 December build 83 was
+     * told it was on the latest version while build 84 sat on the repo, and every future beta would have done the
+     * same. The list carries the pre-releases too, and {@link #parse} takes the highest version from it.
+     */
+    static String api() { return "https://api.github.com/repos/" + BuildConfig.UPDATE_REPO + "/releases?per_page=30"; }
 
     /**
      * Reads the release. Returns null when the answer is not a release we can use, so the caller can say "مفيش نت"
@@ -42,8 +48,43 @@ final class Update {
      */
     static Info parse(String json) {
         if (json == null) return null;
+        // the check asks for the list; a single release is still read, because the card's own tests and any older
+        // answer are one object and there is no reason to make them fail
+        if (json.trim().startsWith("[")) return parseList(json);
         try {
             JSONObject o = new JSONObject(json);
+            return from(o);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * The newest release in the list, by the same rule the card uses to decide whether it is newer than the running
+     * build. Drafts are skipped: a draft is not published and its asset is not downloadable by anyone but him.
+     */
+    static Info parseList(String json) {
+        if (json == null) return null;
+        try {
+            JSONArray all = new JSONArray(json);
+            Info best = null;
+            for (int k = 0; k < all.length(); k++) {
+                JSONObject o = all.optJSONObject(k);
+                if (o == null || o.optBoolean("draft", false)) continue;
+                Info i = from(o);
+                if (i == null) continue;
+                if (best == null || Version.newer(i.tag, best.tag)) best = i;
+            }
+            return best;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /** One release object, read into the card's fields. Null when it carries no tag to compare. */
+    static Info from(JSONObject o) {
+        if (o == null) return null;
+        try {
             Info i = new Info();
             i.tag = o.optString("tag_name", "");
             i.name = o.optString("name", "");
