@@ -433,7 +433,11 @@ public class MainActivity extends DialogLayer {
             final boolean toLight = !LIGHT;
             tgb.flip(toLight);
             v.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
-            v.postDelayed(() -> { if (isFinishing() || isDestroyed()) return; switchTheme(toLight); }, 200);
+            // the switch is delayed so the icon's flip is seen first, and the delay is why it has to be cancellable:
+            // a rebuild inside those 200 ms used to let the callback land on a screen that had moved on, and it
+            // wrote DAY or NIGHT into the selection - the segment moved on its own (videos 6 and 7)
+            themeTask = () -> { themeTask = null; if (isFinishing() || isDestroyed()) return; switchTheme(toLight); };
+            v.postDelayed(themeTask, 200);
         });
         return tgb;
     }
@@ -1154,8 +1158,12 @@ public class MainActivity extends DialogLayer {
     /** Whether the battery offer has already been made in this run of the app. */
     private boolean battAskedNow;
 
+    /** The delayed theme switch, kept so a rebuild can cancel it before it lands on a screen that has moved on. */
+    private Runnable themeTask;
+
     // ---------- render ----------
     void render() {
+        if (themeTask != null) { sv.removeCallbacks(themeTask); themeTask = null; }
         if (root == null) return;
         // a fresh install has no hospital and nothing to count, so it opens on the start page: one headline, one
         // action. The tab bar goes with it, because every tab behind it would be an empty screen.
