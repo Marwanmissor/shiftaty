@@ -28,7 +28,7 @@ import java.util.List;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class CalendarDirectionTest {
 
-    private static View build(String lang) throws Exception {
+    static View build(String lang) throws Exception {
         MainActivity a = TwoShiftShotTest.seeded(lang);
         UiKit.applyTheme(a, MainActivity.THEME_LIGHT);
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
@@ -37,6 +37,8 @@ public class CalendarDirectionTest {
         a.getWindow().getDecorView().setLayoutDirection(UiKit.RTL
                 ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         a.tab = MainActivity.TAB_CAL;
+        // the first-run step draws this calendar without its key, and these tests are about the calendar screen
+        a.inSetup = false;
         a.render();
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         a.render();

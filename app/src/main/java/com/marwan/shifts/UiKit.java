@@ -30,6 +30,8 @@ abstract class UiKit extends Activity {
     static final String[] ST_NAME = new String[5];
     // the marks are drawn characters, one family, one weight: an emoji in this row reads as a sticker among them
     static final String[] ST_MARK = {" ▲", " ◷", " ✕", " ▽", " ⊘"};
+    /** The mark for a shift that is on time: the one state the grid draws in its own colour and no other mark. */
+    static final String ST_ON_MARK = "✓";
     static final int[] ST_COL = {0xFF4DB38A, 0xFFD9A441, 0xFFD9605E, 0xFFB69CEB, 0xFF9AA3B2};
     /** "حضر بدري • مشي تمام" for a shift's status mask. */
     static String stText(int st) {
