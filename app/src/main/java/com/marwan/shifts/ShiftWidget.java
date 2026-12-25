@@ -63,7 +63,13 @@ public class ShiftWidget extends AppWidgetProvider {
     }
 
     /** Rebuilds every widget on the home screen. Safe from any thread: the build itself is queued. */
-    static void refresh(Context ctx) { post(ctx.getApplicationContext(), null); }
+    /** How many times the widget has been asked to redraw. A test seam, like PeriodAgg.NOW, and nothing reads it. */
+    static volatile int refreshes;
+
+    static void refresh(Context ctx) {
+        refreshes++;
+        post(ctx.getApplicationContext(), null);
+    }
 
     /** The action that redraws the widget at the moment its next-prayer line goes stale. */
     static String tickAction(Context ctx) { return ctx.getPackageName() + ".WIDGET_TICK"; }
