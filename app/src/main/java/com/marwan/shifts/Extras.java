@@ -1159,8 +1159,12 @@ class Extras {
             // line below is one per place and adds its track's own total once - so this fills the array the line
             // reads, and the place's figure is the hospital's own plus its track's, counted once
             for (int h : a.hids()) {
-                tot[h] += x.hcnt[h];
-                if (x.hcnt[h] > 0) cyc[h]++;
+                // in the hospital's own units, the way he counts a shift: hours over that hospital's unit, never
+                // hours and never a raw shift count - the against-last-period card beside this one counts that way,
+                // and the two numbers on one screen have to be the same quantity (his standing rule)
+                double u = DataLayer.unitsOf(hoursAt(x, h), a.unitOf(h));
+                tot[h] += u;
+                if (u > 0) cyc[h]++;
             }
         }
         // a period with no shifts anywhere still has something to say when it holds leave or absence, and nothing at
