@@ -70,10 +70,9 @@ public class WidgetBarTest {
                 assertTrue("and stands after it: bar ends at " + bar.getRight() + ", letter starts at " + code.getLeft(),
                         code.getLeft() >= bar.getRight());
             assertTrue("the letter carries its text", String.valueOf(code.getText()).length() > 0);
-            // one visible row does not stretch into the room the hidden rows left: the row keeps its own height and
-            // the widget's own background shows under it
-            assertTrue("the row keeps its height: " + root.findViewById(R.id.w_r0).getHeight(),
-                    root.findViewById(R.id.w_r0).getHeight() < dp(ctx, 90));
+            // the rows share the widget's height, so a row is never cut: the card fills the cell the launcher gives
+            assertTrue("the row fills the cell rather than being cut: " + root.findViewById(R.id.w_r0).getHeight(),
+                    root.findViewById(R.id.w_r0).getHeight() > dp(ctx, 60));
         }
     }
 }

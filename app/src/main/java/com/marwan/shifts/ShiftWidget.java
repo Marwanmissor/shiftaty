@@ -369,6 +369,9 @@ public class ShiftWidget extends AppWidgetProvider {
         for (int i = 0; i < 3; i++) {
             int[] ids = ROWS[i];
             Day day = d.days[i];
+            // a row is shown again whenever it has a day: the widget reuses the views it already has, so a row this
+            // code hid on an earlier update stayed hidden for ever
+            rv.setViewVisibility(ROWBOX[i], View.VISIBLE);
             rv.setInt(ids[6], "setColorFilter", card);
             // today carries a little more weight than the days after it: one step larger and in the row's own ink
             // rather than the label colour, so the eye lands on today first (the beta5 work order, phase 5)
