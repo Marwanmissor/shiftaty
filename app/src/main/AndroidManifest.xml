@@ -36,6 +36,9 @@
       <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/><action android:name="${applicationId}.WIDGET_TICK"/></intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>
     </receiver>
+    <receiver android:name=".NetBack" android:exported="false">
+      <intent-filter><action android:name="android.net.conn.CONNECTIVITY_CHANGE"/></intent-filter>
+    </receiver>
     <receiver android:name=".Reminder" android:exported="false">
       <intent-filter><action android:name="${applicationId}.REMIND"/><action android:name="${applicationId}.PRAYER"/><action android:name="${applicationId}.SYNC"/><action android:name="android.intent.action.BOOT_COMPLETED"/>
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.LOCALE_CHANGED"/>
