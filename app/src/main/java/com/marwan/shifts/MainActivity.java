@@ -310,7 +310,11 @@ public class MainActivity extends DialogLayer {
      */
     boolean offerAwake() {
         try {
-            if (Awake.exempt(this) || sp.getBoolean("battAsked", false)) return false;
+            // the offer used to be spent for the life of the install: one dismissal and the app never asked again,
+            // while Android goes on throttling it. It is offered once per open while the exemption is still missing,
+            // so a man who dismisses it today is asked again tomorrow and never twice in one run.
+            if (Awake.exempt(this) || battAskedNow) return false;
+            battAskedNow = true;
             LinearLayout box = dialogBox();
             final AlertDialog dlg = styled(box);
             box.addView(tv(Loc.s(R.string.batt_row), 19, sk().cyan, true));
@@ -1146,6 +1150,9 @@ public class MainActivity extends DialogLayer {
         pressFx(b);
         return b;
     }
+
+    /** Whether the battery offer has already been made in this run of the app. */
+    private boolean battAskedNow;
 
     // ---------- render ----------
     void render() {
