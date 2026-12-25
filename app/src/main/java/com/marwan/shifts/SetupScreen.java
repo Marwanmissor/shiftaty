@@ -271,11 +271,17 @@ class SetupScreen extends Screen {
         Loc.direction(sub);
         body.addView(sub);
 
-        final EditText ar = a.field(hid >= 0 ? a.sp.getString("h" + hid, "") : "", false);
+        // what he is typing stays in the fields: a rebuild of this screen used to fill them from the saved record
+        // alone, so a rebuild in the middle of a word emptied the form and put the last saved text back (his
+        // recording of build 83). The same hospital's fields are the source, while the step is still on it.
+        final boolean keep = pendingHid == hid && pendingAr != null;
+        final EditText ar = a.field(keep ? pendingAr.getText().toString()
+                : (hid >= 0 ? a.sp.getString("h" + hid, "") : ""), false);
         ar.setHint(Loc.s(R.string.sb_ar_hint));
         body.addView(a.label(Loc.s(R.string.setup_name_ar)));
         body.addView(ar, a.gap());
-        final EditText en = a.field(hid >= 0 ? a.sp.getString("he" + hid, "") : "", false);
+        final EditText en = a.field(keep && pendingEn != null ? pendingEn.getText().toString()
+                : (hid >= 0 ? a.sp.getString("he" + hid, "") : ""), false);
         en.setHint(Loc.s(R.string.sb_en_hint));
         body.addView(a.label(Loc.s(R.string.setup_name_en)));
         body.addView(en, a.gap());
@@ -354,7 +360,8 @@ class SetupScreen extends Screen {
         // the target can be a half shift (8.5), and TargetCount.parse below reads one: this box has to offer the
         // decimal key, as the same box does in Settings and in the day sheet. It was the one place that refused it,
         // and it is the place a new man meets first
-        final EditText tgt = a.fieldFrac(t0.isSet() ? DataLayer.numLoc(t0.value()) : "");
+        final EditText tgt = a.fieldFrac(keep && pendingTgt != null ? pendingTgt.getText().toString()
+                : (t0.isSet() ? DataLayer.numLoc(t0.value()) : ""));
         tgt.setHint(Loc.s(R.string.setup_target_hint));
         tgt.setHintTextColor(sk().muted);
         body.addView(tgt, a.gap());
@@ -377,6 +384,7 @@ class SetupScreen extends Screen {
         body.addView(add, alp);
 
         pendingAr = ar; pendingEn = en; pendingTgt = tgt; pendingColour = colour; pendingUnit = unit;
+        pendingHid = hid;
     }
 
     /**
@@ -402,6 +410,7 @@ class SetupScreen extends Screen {
 
     // what step one is holding while the footer's Next is tapped
     EditText pendingAr, pendingEn, pendingTgt;   // the sheet's fields, read by the sweep test
+    private int pendingHid = Integer.MIN_VALUE;  // which hospital those fields belong to, so a rebuild keeps them
     private int[] pendingColour, pendingUnit;
 
     /** Writes the hospital through the app's own setters. False when the screen has to stay and say why. */
