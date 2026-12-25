@@ -49,6 +49,13 @@ public class PrayerLockedBootTest {
         return Shadows.shadowOf((UserManager) app.getSystemService(Context.USER_SERVICE));
     }
 
+    /** Nothing left booked, so the next count is what this pass booked and not what an earlier one left behind. */
+    static void clearBookings(Context app) {
+        AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+        am.cancelAll();
+        assertEquals("the alarm manager starts empty", 0, booked(app));
+    }
+
     static int booked(Context app) {
         AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
         ShadowAlarmManager s = Shadows.shadowOf(am);
@@ -92,6 +99,9 @@ public class PrayerLockedBootTest {
         sp(app).edit().remove(PrayerCache.K_CACHE).remove(PrayerCache.K_MONTH).commit();
         users(app).setUserUnlocked(false);
         assertTrue("the phone counts as locked", PrayerMirror.locked(app));
+        // the five booked while the app was open are taken away first: with them still there the count would be five
+        // whether the locked boot booked anything or not, which is a test that cannot fail
+        clearBookings(app);
 
         int n = bookedAfter(new Reminder(), app, new Intent(Intent.ACTION_LOCKED_BOOT_COMPLETED));
         assertEquals("the five prayers are booked from the copy alone", 5, n);
@@ -116,6 +126,7 @@ public class PrayerLockedBootTest {
         new Reminder().onReceive(app, new Intent(Intent.ACTION_TIME_CHANGED));
         users(app).setUserUnlocked(true);
         assertFalse("the phone is open again", PrayerMirror.locked(app));
+        clearBookings(app);
         Reminder.schedulePrayers(app);
         assertEquals("the five prayers are booked from the app's own store", 5, booked(app));
     }
