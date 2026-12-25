@@ -95,6 +95,7 @@ final class MushafIndex {
     /** Opens the index from a reader, so a pick lands back on the reader's page. */
     void open(MushafReader from) {
         this.reader = from;
+        from.index(this);       // and the reader knows which index it opens, so the pill opens this one, not a second
         LinearLayout v = build();
         if (v == null) return;
         dlg = a.fullScreen(v);

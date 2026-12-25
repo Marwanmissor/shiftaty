@@ -63,6 +63,9 @@ final class MushafReader {
     /** Where the index screen is opened from, so the reader does not build a second copy of it. */
     void index(MushafIndex i) { this.index = i; }
 
+    /** The index this reader opens, or null while it has not been opened. For the tests. */
+    MushafIndex indexScreen() { return index; }
+
     void open() {
         View v = build();
         if (v == null) return;
@@ -107,7 +110,13 @@ final class MushafReader {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(a.dp(10), a.dp(8), a.dp(10), a.dp(8));
         TextView idx = a.pill(Loc.s(R.string.mushaf_index), sk().acc, false);
-        idx.setOnClickListener(v -> { if (index != null) index.open(this); });
+        // the index was only ever opened when something else had handed the reader one, and nothing ever did: the
+        // pill did nothing at all. The reader builds it on the first tap, and the index hands itself back to the
+        // reader so a pick lands on the page he was reading (Gemini raised it, 25 December).
+        idx.setOnClickListener(v -> {
+            if (index == null) index = new MushafIndex(a, surahs, pageIndex, juzs);
+            index.open(this);
+        });
         top.addView(idx);
         title = a.tv("", 12, sk().txt, true);
         title.setGravity(Gravity.CENTER);
