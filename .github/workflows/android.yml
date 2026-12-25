@@ -20,6 +20,18 @@ jobs:
         with: { gradle-version: '8.14.3' }
       - name: Android platform 36
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null || true
+      # Maven Central rate-limits the shared runners, and the Robolectric runtime is the biggest thing a fresh
+      # runner has to fetch: a 429 there fails the run before a single test, which is how four runs tonight died with
+      # no test named. Three tries with a pause between them, because the limit lasts a minute or two; once the file
+      # is in the Gradle cache the step costs nothing.
+      - name: Warm the Robolectric runtime
+        run: |
+          for i in 1 2 3; do
+            gradle --no-daemon :app:fetchRoboAndroidAll && exit 0
+            echo "attempt $i hit the rate limit, waiting before the next"
+            sleep 45
+          done
+          gradle --no-daemon :app:fetchRoboAndroidAll
       - name: Build the debug APK
         run: gradle --no-daemon assembleDebug
       # the task by its full name: the app ships two editions, so "testDebugUnitTest" names nothing and Gradle
