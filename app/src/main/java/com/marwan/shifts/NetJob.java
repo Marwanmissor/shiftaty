@@ -23,13 +23,29 @@ public class NetJob extends JobService {
 
     static final int ID = 4207;
 
-    /** Books the check to run when the phone has a network. Safe to call on every open: the id is one job. */
+    /** The period is the catch-up's own gap: the job cannot ask for anything more often than the check would run. */
+    static final long PERIOD_MS = Sync.CATCHUP_GAP_MS;
+
+    /**
+     * Books the check to run when the phone has a network, once every catch-up gap.
+     *
+     * It is periodic, and that is the point: the first version was a one-shot that booked itself again in its own
+     * finally block, and with a network present a freshly booked job's constraints are met at once - the job would run
+     * again immediately, over and over, with only the catch-up's internal gap stopping the network call while the
+     * process was woken each time. A periodic job is the platform's own answer to "about this often": it is batched
+     * with other work, it is deferred in Doze, and it does not need to re-arm itself.
+     *
+     * Safe to call on every open: an existing job is left alone rather than replaced, so opening the app does not keep
+     * pushing the next run into the future.
+     */
     static void schedule(Context c) {
         try {
             JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (js == null) return;
+            for (JobInfo j : js.getAllPendingJobs()) if (j.getId() == ID) return;
             JobInfo job = new JobInfo.Builder(ID, new ComponentName(c, NetJob.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(PERIOD_MS)
                     .setPersisted(true)
                     .build();
             js.schedule(job);
@@ -44,8 +60,6 @@ public class NetJob extends JobService {
                 Sync.catchUp(getApplicationContext(), sp);
             } catch (Throwable ignored) {
             } finally {
-                // armed again before this run is finished, so the next return of the network is covered too
-                schedule(getApplicationContext());
                 jobFinished(p, false);
             }
         }, "net-job").start();

@@ -43,6 +43,10 @@ public class NetJobScheduleTest {
         assertEquals("and it waits for a network rather than a clock",
                 JobInfo.NETWORK_TYPE_ANY, mine.getNetworkType());
         assertTrue("and it survives a reboot", mine.isPersisted());
+        // periodic, not a one-shot that books itself again: a one-shot with a network present runs, re-books and runs
+        // again at once, waking the process over and over with only the catch-up's own gap stopping the network call
+        assertTrue("and it is periodic rather than re-arming itself", mine.isPeriodic());
+        assertEquals("on the catch-up's own gap", Sync.CATCHUP_GAP_MS, mine.getIntervalMillis());
     }
 
     @Test public void openingTheAppBooksIt() {
