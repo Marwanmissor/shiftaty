@@ -52,14 +52,16 @@ public class UpdateInstallColdStartTest {
         assertTrue("the file the notification was about is still on the phone", ready.isFile());
     }
 
-    /** An ordinary start of the build that carries the file: the phone was updated after it arrived, so it is spent. */
-    @Test public void anOrdinaryStartDropsAFileThePhoneHasAlreadyInstalled() throws Exception {
-        android.content.pm.PackageInfo pi = RuntimeEnvironment.getApplication().getPackageManager()
-                .getPackageInfo(RuntimeEnvironment.getApplication().getPackageName(), 0);
-        org.junit.Assume.assumeTrue("this phone reports when the app was installed", pi.lastUpdateTime > 0);
-        assertTrue("the file is set before the install",
-                ready.setLastModified(pi.lastUpdateTime - 60000L));
-        Sync.dropSpentUpdate(RuntimeEnvironment.getApplication(), false);
+    /**
+     * An ordinary start of the build that carries the file: the phone was updated after it arrived, so it is spent.
+     *
+     * Robolectric reports lastUpdateTime as zero, so this case used to sit behind an assume and was skipped without
+     * anyone noticing - it looked green and covered nothing (parent, 25 December). The rule now takes the install
+     * time from its caller, and the case runs.
+     */
+    @Test public void anOrdinaryStartDropsAFileThePhoneHasAlreadyInstalled() {
+        long installedAfter = ready.lastModified() + 60000L;
+        Sync.dropSpentUpdate(RuntimeEnvironment.getApplication(), false, installedAfter);
         assertTrue("the file the running build already carries is gone", !ready.isFile());
     }
 

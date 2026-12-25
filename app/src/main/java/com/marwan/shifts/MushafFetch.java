@@ -185,7 +185,9 @@ final class MushafFetch {
         for (Thread th : pool) {
             try { th.join(); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
         }
-        if (stop.get()) return;
+        // stopped: the writers are joined, so nothing is mid-write, and the half pages go here rather than from the
+        // screen's thread while they were still writing them
+        if (stop.get()) { dropParts(dir); return; }
         synchronized (lock) {
             if (error[0] != null) { watch.failed(error[0]); return; }
         }

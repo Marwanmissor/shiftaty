@@ -23,6 +23,14 @@ public class NetJob extends JobService {
 
     static final int ID = 4207;
 
+    /**
+     * True while this service is running a job. A job must never cancel itself: the cancel asks the system to stop the
+     * job that is running, onStopJob fires, and the network and the JobScheduler wakelock go back before the work the
+     * job was booked for has run. Only jobFinished ends it.
+     */
+    static final java.util.concurrent.atomic.AtomicBoolean RUNNING =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
     /** How long the phone may wait before the owed check runs: the same gap the catch-up itself keeps. */
     static final long PERIOD_MS = Sync.CATCHUP_GAP_MS;
 
@@ -52,8 +60,9 @@ public class NetJob extends JobService {
         }
     }
 
-    /** The debt is paid: nothing is left to wake up for. */
+    /** The debt is paid: nothing is left to wake up for. Does nothing while this service is running its own job. */
     static void cancel(Context c) {
+        if (RUNNING.get()) return;
         try {
             JobScheduler js = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
             if (js != null) js.cancel(ID);
@@ -62,12 +71,14 @@ public class NetJob extends JobService {
     }
 
     @Override public boolean onStartJob(final JobParameters p) {
+        RUNNING.set(true);
         new Thread(() -> {
             try {
                 SharedPreferences sp = Sync.sp(getApplicationContext());
                 Sync.catchUp(getApplicationContext(), sp);
             } catch (Throwable ignored) {
             } finally {
+                RUNNING.set(false);
                 jobFinished(p, false);
             }
         }, "net-job").start();

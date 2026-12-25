@@ -13,7 +13,6 @@ import android.content.Context;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
@@ -79,10 +78,38 @@ public class NetJobScheduleTest {
         assertNull("and taken away once nothing is owed", job(c));
     }
 
-    /** Opening the app does not book it: only a debt does. */
-    @Test public void openingTheAppBooksNothingByItself() {
-        Robolectric.buildActivity(MainActivity.class).setup();
-        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-        assertNull("a plain open leaves no job behind", job(c));
+    /**
+     * The ordinary path books it. This is the one that mattered: run() is what MainActivity.onCreate and the reminder
+     * take, and it returns on !Net.online before ever reaching check(), so booking inside check() alone left the
+     * catch-up unarmed on the path the app actually walks (Gemini on a6e7511, 25 December).
+     */
+    @Test public void anOfflineOpeningBooksTheCatchUpThroughRun() throws Exception {
+        assertNull("nothing is booked before the app is opened", job(c));
+        // run() hands the trip to the worker when it is called from the thread that draws, so it is called from one
+        // that is not: this is the same code the activity reaches, not a helper beside it
+        Thread t = new Thread(() -> Sync.run(c), "opening");
+        t.start();
+        t.join(20000);
+        assertTrue("the opening recorded the debt", Sync.sp(c).getBoolean(Sync.A_SKIP, false));
+        assertNotNull("and booked the job that pays it", job(c));
     }
+
+    /**
+     * The job does not cancel itself. It runs catchUp, which used to cancel the very job running it: the system then
+     * stopped the job and took its wakelock back before the check had done anything.
+     */
+    @Test public void theRunningJobDoesNotCancelItself() {
+        NetJob.schedule(c);
+        assertNotNull("booked", job(c));
+        NetJob.RUNNING.set(true);       // what onStartJob sets before it does any work
+        try {
+            NetJob.cancel(c);
+            assertNotNull("a running job is left alone", job(c));
+        } finally {
+            NetJob.RUNNING.set(false);
+        }
+        NetJob.cancel(c);
+        assertNull("and once it is not running, the debt paid takes it away", job(c));
+    }
+
 }

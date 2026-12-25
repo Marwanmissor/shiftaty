@@ -26,7 +26,14 @@ class MushafInstall {
     final File dir;
     /** The source of the bytes: the published set in the app, a fake in a test. */
     final MushafFetch.Source src;
-    final AtomicBoolean stop = new AtomicBoolean(false);
+    /**
+     * The stop flag of the run that is going now. A new run gets a new one, so a cancel followed by a start cannot
+     * hand the twelve threads of the first run the second run's flag and let them go on writing (Gemini on a6e7511,
+     * 25 December).
+     */
+    AtomicBoolean stop = new AtomicBoolean(false);
+    /** Which run is the current one: a finished thread from an older run has nothing to say about this one. */
+    final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger(0);
 
     TextView line, sub;
     View go, cancel;
@@ -90,12 +97,11 @@ class MushafInstall {
         row.addView(go, new LinearLayout.LayoutParams(0, -2, 1));
         cancel = a.pill(Loc.s(R.string.mushaf_cancel), UiKit.skin().acc, false);
         cancel.setOnClickListener(v -> {
-            // the button stopped the fetch but left running true, so the sheet could not be started again, and it left
-            // the half pages on the disk: the same clean-up the closed sheet does, from the control that means it
+            // stop this run only, and leave the sheet able to start again. onDone stays: the sheet is still open, so a
+            // retry that finishes must still open the mushaf. The half pages are dropped by the fetch itself, once its
+            // own threads have stopped writing them - deleting them here would race those writers on the UI thread.
             stop.set(true);
             running = false;
-            onDone = null;
-            try { MushafFetch.dropParts(dir); } catch (Throwable ignored) {}
             go.setEnabled(true);
             line.setText(Loc.s(R.string.mushaf_cancelled));
         });
@@ -130,8 +136,7 @@ class MushafInstall {
         onDone = whenDone;
         android.app.AlertDialog dlg = a.styled(view());
         dlg.setOnDismissListener(x -> {
-            stop.set(true);
-            try { MushafFetch.dropParts(dir); } catch (Throwable ignored) {}
+            stop.set(true);     // the run drops its own parts once its threads stop
             running = false;
             onDone = null;
             line = null;
@@ -141,39 +146,54 @@ class MushafInstall {
         dlg.show();
     }
 
+    /**
+     * A run begins: a new generation and a stop flag of its own. Cancel raises this run's flag and nothing else, so a
+     * cancel followed by a start leaves the older run's threads stopped instead of reviving them on the new flag.
+     */
+    AtomicBoolean beginRun() {
+        generation.incrementAndGet();
+        AtomicBoolean halt = new AtomicBoolean(false);
+        stop = halt;
+        running = true;
+        return halt;
+    }
+
     /** Starts, or carries on from what is already there: the plan is worked out from the disk every time. */
     void start() {
         if (running) return;
-        running = true;
-        stop.set(false);
+        final AtomicBoolean halt = beginRun();
+        final int mine = generation.get();
         int inHand = Mushaf.PAGES - MushafFetch.missing(dir).length;
         line.setText(progressLine(inHand, Mushaf.PAGES, leftBytes(inHand)));
         final MushafPins pins = pins();
         Thread th = new Thread(() -> MushafFetch.run(dir, src, pins, new MushafFetch.Watch() {
             @Override public void progress(final int have, final int total) {
                 a.runOnUiThread(() -> {
-                    if (line == null) return;
+                    // a thread of an older run, or one that was stopped, has nothing to write over the sheet
+                    if (line == null || mine != generation.get() || halt.get()) return;
                     line.setText(progressLine(have, total, leftBytes(have)));
                 });
             }
             @Override public void failed(final String why) {
+                if (mine != generation.get()) return;
                 running = false;
                 a.runOnUiThread(() -> {
-                    if (line == null) return;
+                    if (line == null || mine != generation.get()) return;
                     line.setText(why);
                     go.setEnabled(true);
                 });
             }
             @Override public void done() {
+                if (mine != generation.get()) return;
                 running = false;
                 a.runOnUiThread(() -> {
-                    if (line == null) return;
+                    if (line == null || mine != generation.get()) return;
                     line.setText(Loc.s(R.string.mushaf_done));
                     go.setEnabled(true);
                     if (onDone != null) onDone.run();
                 });
             }
-        }, stop), "mushaf-fetch");
+        }, halt), "mushaf-fetch");
         th.setDaemon(true);
         th.start();
     }
