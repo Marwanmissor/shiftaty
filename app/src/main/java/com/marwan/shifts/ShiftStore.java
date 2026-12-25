@@ -41,6 +41,23 @@ final class ShiftStore {
     /** Only حضر بدري combines, and only with the standing marks it is not exclusive with. */
     static boolean stCombine(int bit) { return bit == ST_EARLY; }
     static boolean has(int st, int bit) { return (st & bit) != 0; }
+    /**
+     * The one status a shift counts as, as an index into {@link #ST_BIT}: absence, then leave, then late, then
+     * deducted, then attended early. -1 when it carries no status at all.
+     *
+     * One shift counts once. The day sheet offers one status per shift (on time, came early, came late, deducted,
+     * leave, absent), so a shift carrying two is a state the app itself cannot produce; older data can still hold
+     * one, and it is resolved here at read time rather than rewritten in his records. Two readers used to count the
+     * marks separately, which is how the stats card came to say twenty-one events beside thirteen shifts.
+     */
+    static int statusOf(int st) {
+        if (has(st, ST_ABSENT)) return 4;
+        if (has(st, ST_LEAVE)) return 3;
+        if (has(st, ST_LATE)) return 1;
+        if (has(st, ST_DEDUCT)) return 2;
+        if (has(st, ST_EARLY)) return 0;
+        return -1;
+    }
     static boolean any(int st) { return (st & 63) != 0; }
     /** Nothing was worked: leave or absence replaces every attendance mark. */
     static boolean noWork(int st) { return (st & (ST_LEAVE | ST_ABSENT)) != 0; }

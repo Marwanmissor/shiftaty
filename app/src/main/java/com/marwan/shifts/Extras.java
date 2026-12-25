@@ -303,9 +303,10 @@ class Extras {
         return st;
     }
 
-    /** Counts one shift's status bits; a shift can be both حضر بدري and مشي تمام. */
+    /** Counts one shift's status: one status per shift, by the same rule as the stats card and the export. */
     void countStatus(St st, int stt, String[] rec) {
-        for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(stt, ShiftStore.ST_BIT[q])) st.stc[q]++;
+        int q0 = ShiftStore.statusOf(stt);
+        if (q0 >= 0) st.stc[q0]++;
         if (ShiftStore.has(stt, ShiftStore.ST_LATE)) st.lates.add(rec);
         if (ShiftStore.has(stt, ShiftStore.ST_DEDUCT)) st.deds.add(rec);
     }
