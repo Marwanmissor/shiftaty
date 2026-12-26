@@ -30,10 +30,29 @@ final class Shape {
 
     static Shape of(Context c) { return read(prefs(c)); }
 
+    /** The marker that says the saved arrangement has been moved onto the six once. */
+    private static final String K_SIX = "metSix";
+
     static Shape read(SharedPreferences sp) {
+        migrateSix(sp);
         LayoutSpec.MeterStyle[] all = LayoutSpec.MeterStyle.values();
         int m = sp.getInt(K_METER, 0);
         return new Shape(sp.getInt(K_LAYOUT, 0), all[Math.max(0, Math.min(all.length - 1, m))]);
+    }
+
+    /**
+     * The arrangements were seven and the stacked pair is gone, so a saved ordinal means a different shape now: the
+     * centred pair that was 4 reads as the compact badge, and the compact badge that was 5 reads as the strip. The
+     * saved number is moved once, the way the families were: the four that kept their place keep it, the centred pair
+     * and the compact badge move down one, the strip moves down one, and the stacked pair - the shape he killed on
+     * sight - lands on the side pair he kept over it (my call: it is the nearest shape still in the app).
+     */
+    static void migrateSix(SharedPreferences sp) {
+        if (sp.getBoolean(K_SIX, false)) return;
+        int[] onto = {0, 1, 2, 2, 3, 4, 5};
+        int was = sp.getInt(K_METER, 0);
+        int now = was >= 0 && was < onto.length ? onto[was] : was;
+        sp.edit().putInt(K_METER, now).putBoolean(K_SIX, true).apply();
     }
 
     void save(SharedPreferences sp) {
