@@ -36,7 +36,7 @@ public class Reminder extends BroadcastReceiver {
     static final int[] ASK_LABELS = {R.string.ask_ontime, R.string.st_late, R.string.st_absent};
     /** The question goes out half an hour before the shift starts: at the start itself it is swiped away unread. */
     static final long ASK_LEAD_MS = 30 * 60000L;
-    static final String ACT_PRAYER = ACT + "PRAYER", ACT_SYNC = ACT + "SYNC";
+    static final String ACT_PRAYER = ACT + "PRAYER", ACT_SYNC = ACT + "SYNC", ACT_TEST = ACT + "TEST";
     /** The codes of the prayer alarms currently booked, so the next pass can clear the old ones. */
     static final String PRAY_CODES = "pray_codes";
     /** Half an hour before the prayer, which is the pre-adhan reminder. */
@@ -538,6 +538,36 @@ public class Reminder extends BroadcastReceiver {
     }
 
     /** True when a notification will actually be shown: the permission on API 33, and his own switch on top. */
+    /**
+     * Why a prayer alert may not arrive on its minute, or 0 when nothing is in the way: the prayer channel switched
+     * off in the phone's own settings, or the exact-alarm permission missing, which drops every booking onto the
+     * inexact path that Doze may hold for twenty minutes. The settings row says which one it is.
+     */
+    static int prayerWarning(Context ctx) {
+        try {
+            if (!canNotify(ctx)) return R.string.pray_chan_off;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                NotificationChannel ch = nm == null ? null : nm.getNotificationChannel("prayer");
+                if (ch != null && ch.getImportance() == NotificationManager.IMPORTANCE_NONE) return R.string.pray_chan_off;
+            }
+            if (!exactOk(ctx)) return R.string.pray_exact_off;
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    /**
+     * A test alert a minute out, booked through the same alarm path a prayer takes - the same exactness, the same
+     * receiver, the same channel - so what he sees tonight is the real thing and not a notification posted by hand.
+     */
+    static void testAlertIn(Context ctx, int seconds) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent pi = pi(ctx, 991, new Intent(ctx, Reminder.class).setAction(ACT_TEST), PendingIntent.FLAG_UPDATE_CURRENT);
+        am.cancel(pi);
+        setAt(ctx, System.currentTimeMillis() + seconds * 1000L, pi);
+    }
+
     static boolean canNotify(Context ctx) {
         try {
             if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
@@ -806,19 +836,29 @@ public class Reminder extends BroadcastReceiver {
         // a booking from a build that did not put the time on the intent has no time to judge, and the guard below
         // let it through: the time it was meant for is worked out again from the day and the cache
         if (booked <= 0L) booked = expectedPrayer(sp, in.getStringExtra("day"), idx, pre);
-        if (stalePrayer(booked, System.currentTimeMillis())) return true;   // the caller books the coming prayers
+        // a late alert is posted, not dropped: silence reads as "the app forgot", and the twenty-minute guard threw
+        // away an alert the system had held (his Isha alert, 26 December: 18:25 posted at 18:43)
+        long late = System.currentTimeMillis() - booked;
+        // three hours is my call: past that the day has moved on and this morning's prayer is noise, not news
+        if (booked > 0L && late > 3 * 60 * 60 * 1000L) return true;   // the caller books the coming prayers
         String[] t = PrayerCache.day(sp, in.getStringExtra("day"));
         if (t == null || idx >= t.length) return false;
-        notifyPrayer(ctx, idx, pre, t[idx]);
+        notifyPrayer(ctx, idx, pre, t[idx], stalePrayer(booked, System.currentTimeMillis()));
         return false;
     }
 
     static void notifyPrayer(Context ctx, int idx, boolean pre, String time) {
+        notifyPrayer(ctx, idx, pre, time, false);
+    }
+
+    /** The same, saying so when the alert arrived late rather than pretending it is on time. */
+    static void notifyPrayer(Context ctx, int idx, boolean pre, String time, boolean late) {
         String name = Loc.s(prayerName(idx));
         String when = Prayer.fmt12(time, !Loc.en);
         if (!Loc.en) when = Extras.arDigits(when);
         String title = pre ? Loc.s(R.string.pray_pre_title) : Loc.s(R.string.pray_title);
         String text = pre ? Loc.f(R.string.pray_pre_line, name, when) : Loc.f(R.string.pray_now_line, name, when);
+        if (late) text = text + " · " + Loc.s(R.string.pray_late);
         notifyMsg(ctx, "prayer", Loc.s(R.string.ch_prayer), 700 + idx, title, text, false);
     }
 
@@ -934,6 +974,12 @@ public class Reminder extends BroadcastReceiver {
     public void onReceive(final Context ctx, Intent in) {
         Loc.attach(ctx);   // reminders fire in their own process too
         String a = in.getAction();
+        // the test alert is booked and delivered like a prayer alert, and says nothing about the roster
+        if (ACT_TEST.equals(a)) {
+            notifyMsg(ctx, "prayer", Loc.s(R.string.ch_prayer), 991, Loc.s(R.string.pray_test_title),
+                    Loc.s(R.string.pray_test_body), false);
+            return;
+        }
         // Before the first unlock after a restart, only the device-protected copy can be read: the app's own
         // preferences throw. The prayer alerts are the ones that must still work then, so they are booked from that
         // copy and a prayer alarm that fires on a locked phone still rings. Everything else waits for the unlock,
