@@ -302,9 +302,16 @@ public class Reminder extends BroadcastReceiver {
         // the same fallback the alerts take: an exact booking throws where the exact-alarm answer is missing, and a
         // silent job that throws books nothing at all
         if (exactOk(ctx)) {
-            if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-            else am.setExact(AlarmManager.RTC_WAKEUP, at, p);
-        } else if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+            try {
+                if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+                else am.setExact(AlarmManager.RTC_WAKEUP, at, p);
+                return;
+            } catch (Throwable t) {
+                // the answer said exact was allowed and the system refused anyway: an alarm that throws here books
+                // nothing at all, so it falls through to the inexact booking rather than to silence
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
         else am.set(AlarmManager.RTC_WAKEUP, at, p);
     }
 
@@ -405,8 +412,11 @@ public class Reminder extends BroadcastReceiver {
                 } catch (Throwable ignored) {}
             }
             sp.edit().putString("pre_codes", codes.toString()).apply();
-            // the pass finished: only now does its signature stand for the alarms that are actually booked
-            if (sig != null) sp.edit().putString("alarmSig", sig).apply();
+            // the pass finished: only now does its signature stand for the alarms that are actually booked. With no
+            // alert switched on there is no pass to remember - a signature stored for an empty list made the next
+            // save read "already booked" and skip the days that a switch he turned back on needed
+            if (sig != null && leads.length > 0) sp.edit().putString("alarmSig", sig).apply();
+            else if (leads.length == 0) sp.edit().remove("alarmSig").apply();
         } catch (Throwable ignored) {}
     }
 
@@ -456,6 +466,7 @@ public class Reminder extends BroadcastReceiver {
                 // switched off: the prayer alarms already booked must go too, not only the record of them
                 cancelBooked(ctx, am, sp.getString(PRAY_CODES, ""), ACT_PRAYER, booked);
                 sp.edit().putString(PRAY_CODES, "").apply();
+                PrayerMirror.save(ctx, sp);   // the copy the receiver reads before the first unlock
                 return;
             }
             java.util.Map<String, String[]> cache = PrayerCache.days(sp);
@@ -497,6 +508,9 @@ public class Reminder extends BroadcastReceiver {
             // the old bookings go only after the new ones are in place
             cancelBooked(ctx, am, sp.getString(PRAY_CODES, ""), ACT_PRAYER, booked);
             sp.edit().putString(PRAY_CODES, codes.toString()).apply();
+            // and the device-protected copy carries the same codes: it is what the receiver reads after a restart
+            // before anything else runs, and it was holding the previous pass's list
+            PrayerMirror.save(ctx, sp);
         } catch (Throwable ignored) {}
     }
 
