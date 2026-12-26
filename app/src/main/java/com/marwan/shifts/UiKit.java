@@ -773,6 +773,8 @@ abstract class UiKit extends Activity {
 
     /** The layout on screen: PANEL until Selection carries the one he picked. */
     static volatile int LAYOUT = 0;
+    /** The meter arrangement on screen, by the same rule. */
+    static volatile LayoutSpec.MeterStyle METER = LayoutSpec.MeterStyle.RING;
 
     static Skin skin() { return SKIN; }
 
