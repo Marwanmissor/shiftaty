@@ -814,4 +814,6 @@
   <string name="colour_taken_by">"مقفول — بتاع %1$s"</string>
   <string name="colour_locked_line">"مقفول، متاخد في الروستر ده: %1$s"</string>
   <string name="preset_label">"القالب"</string>
+  <string name="roster_hint">"دوسة طويلة على الروستر لتغيير الاسم أو حذف الروستر"</string>
+  <string name="roster_del_short">"حذف"</string>
 </resources>
