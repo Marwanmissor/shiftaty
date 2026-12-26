@@ -71,11 +71,11 @@ public class ReleaseMinifyTest {
 
     @Test public void theVersionIsTheOneHeNamed() throws Exception {
         String s = read(moduleFile("build.gradle"));
-        // 90 is beta12: the motion and haptics layer with one rule for the themes that must not move, the Egyptian
-        // copy pass, the update question that no longer reappears after an update, the announced note opening the
-        // update card, and the last six date bombs out of the suite. 89 was beta11: the download bar and the install
-        // from the file already on the phone, everything the app keeps in its own folder.
-        assertTrue("versionCode 90", s.contains("versionCode 90"));
-        assertTrue("versionName 5.0.0-beta12", s.contains("versionName '5.0.0-beta12'"));
+        // 91 is beta13: one three-state rule for the update read from the phone when it is asked (the sheet offers
+        // «سطّب» for a file already downloaded instead of downloading it again), the install from the ready note
+        // waiting for the lock, and the P2 list behind it. 90 was beta12: the motion and haptics layer, the Egyptian
+        // copy pass, the update question that no longer reappears, and the last six date bombs out of the suite.
+        assertTrue("versionCode 91", s.contains("versionCode 91"));
+        assertTrue("versionName 5.0.0-beta13", s.contains("versionName '5.0.0-beta13'"));
     }
 }
