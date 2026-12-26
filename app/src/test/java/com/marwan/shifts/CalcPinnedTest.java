@@ -23,6 +23,7 @@ import static org.junit.Assert.assertEquals;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
 public class CalcPinnedTest {
+    @org.junit.Rule public final org.junit.rules.TestRule noLeak = TestClock.noLeak();
     @org.junit.After public void realClockAgain() { TestClock.real(); }
 
 
