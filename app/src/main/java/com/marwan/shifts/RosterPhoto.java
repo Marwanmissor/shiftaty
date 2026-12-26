@@ -416,12 +416,24 @@ final class RosterPhoto {
             // copied, never moved: the staging tree is thrown away when a restore fails, and a moved photo went with
             // it - the rollback put back a tree that no longer held the hospitals the file never spoke about
             File to = new File(nw, f.getName());
-            try (java.io.InputStream in = new java.io.FileInputStream(f);
-                 java.io.OutputStream out = new java.io.FileOutputStream(to)) {
-                byte[] buf = new byte[8192];
-                int r;
-                while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
-            }
+            try (java.io.InputStream in = new java.io.FileInputStream(f)) { copyInto(in, to); }
+        }
+    }
+
+    /**
+     * One file copied into the staging tree, and nothing left of it if the copy does not finish: a half-written jpg
+     * that stays behind is a photo the swap would install as a hospital's - a file cut in the middle, on a hospital
+     * the backup never spoke about (Gemini, 90).
+     */
+    static void copyInto(java.io.InputStream in, File to) throws IOException {
+        boolean done = false;
+        try (java.io.OutputStream out = new java.io.FileOutputStream(to)) {
+            byte[] buf = new byte[8192];
+            int r;
+            while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+            done = true;
+        } finally {
+            if (!done) to.delete();
         }
     }
 
