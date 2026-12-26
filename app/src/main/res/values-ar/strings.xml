@@ -825,4 +825,7 @@
   <string name="pray_test_body">"لو وصلتك دي في وقتها، المنبه بيشتغل والموبايل مقفول"</string>
   <string name="pray_test_booked">"التنبيه التجريبي اتحجز بعد دقيقة"</string>
   <string name="roster_del_min">"أقل حاجة عدد الروستر هو واحد"</string>
+  <string name="roster_del_full_title">"روستر «%1$s» ومستشفياته"</string>
+  <string name="roster_del_full">"%1$s فيه %2$s مستشفيات بالفعل، فمفيش مكان لـ%3$s. المستشفيات دي هتتحذف مع الروستر: %4$s"</string>
+  <string name="roster_del_close">"احذف الروستر والمستشفيات دي"</string>
 </resources>

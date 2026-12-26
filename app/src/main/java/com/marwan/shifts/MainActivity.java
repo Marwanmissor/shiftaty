@@ -1489,6 +1489,40 @@ public class MainActivity extends DialogLayer {
             return;
         }
         final int fallback = firstRosterOtherThan(r);
+        final List<Integer> homeless = canDeleteRoster(r) ? new ArrayList<>() : homelessIn(r);
+        if (!homeless.isEmpty()) {
+            // they do not fit, so they are named one by one and only an explicit yes takes them with the roster.
+            // Nothing is dropped to make room, and nothing leaves without this screen (his rule, 26 December)
+            StringBuilder names = new StringBuilder();
+            for (int h : homeless) {
+                if (names.length() > 0) names.append(Loc.en ? ", " : "\u060C ");
+                names.append(hospName(h));
+            }
+            LinearLayout full = dialogBox();
+            final AlertDialog stop = styled(full);
+            full.addView(tv(Loc.f(R.string.roster_del_full_title, rosterName(r)), 17, sk().txt, true));
+            TextView why = tv(Loc.f(R.string.roster_del_full, rosterName(fallback),
+                    MainActivity.ar(DataLayer.MAX_PER_ROSTER), MainActivity.ar(homeless.size()), names.toString()),
+                    14, sk().muted, false);
+            why.setPadding(0, dp(8), 0, dp(4));
+            Loc.direction(why);
+            full.addView(why);
+            TextView ok = tv(Loc.s(R.string.roster_del_close), 16, btnInk(sk().mag), true);
+            ok.setGravity(Gravity.CENTER);
+            ok.setBackground(btn(sk().mag));
+            ok.setPadding(dp(8), dp(12), dp(8), dp(12));
+            ok.setOnClickListener(v -> { stop.dismiss(); deleteRosterWith(r, homeless); });
+            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
+            olp.topMargin = dp(12);
+            full.addView(ok, olp);
+            TextView keep = tv(Loc.s(R.string.copy_prev_cancel), 15, sk().txt, false);
+            keep.setGravity(Gravity.CENTER);
+            keep.setPadding(dp(8), dp(12), dp(8), dp(6));
+            keep.setOnClickListener(v -> stop.dismiss());
+            full.addView(keep);
+            stop.show();
+            return;
+        }
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.f(R.string.roster_del_title, rosterName(r)), 17, sk().txt, true));
@@ -1561,6 +1595,61 @@ public class MainActivity extends DialogLayer {
      * left rather than being orphaned - a hospital with no roster fell back to roster 1 silently, which is the same
      * outcome said out loud. No day is touched: the days belong to the hospitals, and they stay.
      */
+    /**
+     * Whether a roster can go without losing a hospital: a roster holds four, so the hospitals that live only in this
+     * one must fit in the roster they move to. Dropping a hospital to make room is the one outcome he would never
+     * forgive, so the answer is no rather than a smaller move (his rule, 26 December).
+     */
+    boolean canDeleteRoster(int r) {
+        if (rosters().size() <= 1) return false;
+        int fallback = firstRosterOtherThan(r);
+        if (fallback <= 0) return false;
+        // the roster they land in counts every hospital it already holds, not only the ones this roster shares
+        int alreadyThere = 0, moving = 0;
+        for (int h : allHids()) {
+            if (isTrack(h)) continue;
+            List<Integer> m = rostersOf(h);
+            if (m.contains(Integer.valueOf(fallback))) alreadyThere++;
+            if (m.size() == 1 && m.contains(Integer.valueOf(r))) moving++;
+        }
+        return alreadyThere + moving <= DataLayer.MAX_PER_ROSTER;
+    }
+
+    /** The hospitals that live only in this roster and would find no room in the one that remains. */
+    List<Integer> homelessIn(int r) {
+        List<Integer> out = new ArrayList<>();
+        if (canDeleteRoster(r)) return out;   // they fit, so nothing is homeless
+        int fallback = firstRosterOtherThan(r);
+        for (int h : allHids()) {
+            if (isTrack(h)) continue;
+            List<Integer> m = rostersOf(h);
+            if (m.size() == 1 && m.contains(Integer.valueOf(r)) && !m.contains(Integer.valueOf(fallback)))
+                out.add(h);
+        }
+        return out;
+    }
+
+    /** The delete he confirmed twice: the hospitals that do not fit go with the roster, their days included. */
+    void deleteRosterWith(int r, List<Integer> hospitals) {
+        for (int h : hospitals) {
+            int track = trackOf(h);
+            if (track >= 0) deleteHospital(track);
+            deleteHospital(h);
+        }
+        deleteRoster(r);
+    }
+
+    /** How many hospitals the move would add to the roster they land in, for the sentence that names them. */
+    int movingInto(int r) {
+        int fallback = firstRosterOtherThan(r), n = 0;
+        for (int h : allHids()) {
+            if (isTrack(h)) continue;
+            List<Integer> m = rostersOf(h);
+            if (m.size() == 1 && m.contains(Integer.valueOf(r)) && !m.contains(Integer.valueOf(fallback))) n++;
+        }
+        return n;
+    }
+
     void deleteRoster(int r) {
         if (rosters().size() <= 1) return;
         final int fallback = firstRosterOtherThan(r);
