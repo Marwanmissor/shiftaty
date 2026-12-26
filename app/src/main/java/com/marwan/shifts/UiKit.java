@@ -194,6 +194,9 @@ abstract class UiKit extends Activity {
         final float lineMul;
         final int radius, radiusSmall, radiusPill;
         final int gutter, cardPad, cardPadY, cardGap, sectionGap, rule;
+        /** rules: this look separates rows with a hairline; flat: it draws no glass.
+         *  bordered is deliberately unused and stays that way: he asked for no outlines around cells, cards or chips in
+         *  any theme, and OUTLINES above is the one switch that keeps them off. Do not wire it up without his word. */
         final boolean rules, bordered, flat;
         Metrics(int micro, int small, int body, int title, int display, float lineMul,
                 int radius, int radiusSmall, int radiusPill, int gutter, int cardPad, int cardPadY,
