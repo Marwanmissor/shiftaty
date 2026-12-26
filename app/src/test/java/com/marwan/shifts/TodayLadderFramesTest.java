@@ -38,7 +38,7 @@ public class TodayLadderFramesTest {
     static void ladder(int display, int title, int body, int small, int micro, int hero) {
         UiKit.T_DISPLAY = display; UiKit.T_TITLE = title; UiKit.T_BODY = body;
         UiKit.T_SMALL = small; UiKit.T_MICRO = micro;
-        TodayScreen.F_HERO = hero; TodayScreen.F_TITLE = title; TodayScreen.F_BODY = body; TodayScreen.F_MICRO = micro;
+        UiKit.T_NUM = title;
     }
 
     /** Text the ladder cut off: a layout taller than the box it was given. */
