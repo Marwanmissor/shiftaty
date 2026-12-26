@@ -413,14 +413,14 @@ final class RosterPhoto {
             int n = Integer.parseInt(m.group(1));
             int id = ShiftStore.idOf(n < 10 ? (char) ('0' + n) : (char) ('a' + n - 10));
             if (id < 0 || !keep.contains(id)) continue;
+            // copied, never moved: the staging tree is thrown away when a restore fails, and a moved photo went with
+            // it - the rollback put back a tree that no longer held the hospitals the file never spoke about
             File to = new File(nw, f.getName());
-            if (!f.renameTo(to)) {
-                try (java.io.InputStream in = new java.io.FileInputStream(f);
-                     java.io.OutputStream out = new java.io.FileOutputStream(to)) {
-                    byte[] buf = new byte[8192];
-                    int r;
-                    while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
-                }
+            try (java.io.InputStream in = new java.io.FileInputStream(f);
+                 java.io.OutputStream out = new java.io.FileOutputStream(to)) {
+                byte[] buf = new byte[8192];
+                int r;
+                while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
             }
         }
     }
