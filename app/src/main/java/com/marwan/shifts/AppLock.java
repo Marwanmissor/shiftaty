@@ -240,6 +240,12 @@ class AppLock {
      */
     private final java.util.List<Runnable> after = new java.util.ArrayList<>();
     void afterUnlock(Runnable r) { after.add(r); }
+
+    /**
+     * Whether the cover is up right now. The preference says the lock is turned on; this says it is closed at this
+     * moment. A question that arrives while he is already inside must not wait for the next unlock.
+     */
+    boolean showing() { return overlay != null; }
     private void runAfter() {
         if (after.isEmpty()) return;
         java.util.List<Runnable> r = new java.util.ArrayList<>(after);

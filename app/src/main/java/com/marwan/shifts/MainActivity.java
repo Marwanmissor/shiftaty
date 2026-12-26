@@ -1042,7 +1042,9 @@ public class MainActivity extends DialogLayer {
             // while the lock was up appeared above the gate, roster and all. It waits for the unlock like every other
             // question the app asks while it opens.
             Runnable open = () -> dayDialog(d);
-            if (lock != null && AppLock.up(this)) lock.afterUnlock(open); else open.run();
+            // the live state, not the preference: with the lock on but already lifted, the day used to wait for the
+            // next unlock, so tapping a widget row or the insights discount row did nothing until he left the app
+            if (lock != null && lock.showing()) lock.afterUnlock(open); else open.run();
         } catch (Throwable ignored) {}
     }
     @Override public void onBackPressed() { backPressed(); }

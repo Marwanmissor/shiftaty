@@ -1,0 +1,47 @@
+package com.marwan.shifts;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Intent;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowDialog;
+
+/**
+ * A day asked for while he is already inside the app opens now, not at the next unlock.
+ *
+ * openDayFromIntent asked AppLock.up(this), which reads the preference that says the lock is turned on, and deferred
+ * the day even when the lock was already lifted: with the lock on, a widget row or the insights discount row did
+ * nothing, and the sheet jumped up the next time he unlocked (Gemini on 03c92bb, 26 December).
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+public class DayOpensWhileUnlockedTest {
+
+    @Test public void aDayOpensWithTheLockOnAndTheCoverDown() {
+        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, true);
+        UiKit.applyTheme(a, UiKit.THEME_LIGHT);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        // the lock is turned on after this visit began: the cover is not up, which is the state of every visit that
+        // has already been unlocked
+        a.sp.edit().putBoolean(AppLock.ON, true).commit();
+        assertTrue("the cover is down", a.lock == null || !a.lock.showing());
+
+        int before = 0;
+        for (android.app.Dialog d : ShadowDialog.getShownDialogs()) if (d != null && d.isShowing()) before++;
+
+        Intent i = new Intent();
+        i.putExtra("day", MainActivity.key(a.today()));
+        a.openDayFromIntent(i);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+
+        int after = 0;
+        for (android.app.Dialog d : ShadowDialog.getShownDialogs()) if (d != null && d.isShowing()) after++;
+        assertEquals("the day's sheet opens now, not at the next unlock", before + 1, after);
+    }
+}
