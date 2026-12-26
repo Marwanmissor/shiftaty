@@ -806,9 +806,6 @@
   <string name="roster_del_shifts">"%1$s shifts are recorded in it"</string>
   <string name="roster_del_gone">"What goes: the roster and its name. The hospitals stay and move to another roster."</string>
   <string name="roster_del_again">"Delete it for sure?"</string>
-  <string name="roster_del_stay">"The hospitals and their days stay on the phone."</string>
-  <string name="roster_del_shared">"%1$s stays in %2$s as well."</string>
-  <string name="roster_del_moved">"%1$s is in no other roster, so it moves to %2$s."</string>
   <string name="roster_del_last">"This is the last roster. One roster always stays."</string>
   <string name="today_no_shifts">"No shifts yet"</string>
   <string name="today_add_shifts">"Let's add shifts"</string>
