@@ -908,7 +908,8 @@ public class MainActivity extends DialogLayer {
     String backupLine() {
         long last = lastBackupAt();
         String when = last <= 0 ? Loc.s(R.string.sb_never) : dayLabel(last);
-        String where = sp.getBoolean("autoBackup", false) ? Loc.s(R.string.sb_drive) : Loc.s(R.string.sb_manual);
+        String where = sp.getBoolean("autoBackup", false) ? Loc.s(R.string.sb_drive)
+                : (ExportLayer.newest(this) != null ? Loc.s(R.string.sb_folder) : Loc.s(R.string.sb_manual));
         return Loc.f(R.string.sb_backup_sub, where, when);
     }
 

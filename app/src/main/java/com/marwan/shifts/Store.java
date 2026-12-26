@@ -20,7 +20,7 @@ import java.io.OutputStream;
 final class Store {
     private Store() {}
 
-    static final String BACKUP = "backup", UPDATE = "update", QURAN = "quran";
+    static final String BACKUP = "backup", UPDATE = "updates", QURAN = "mushaf";
 
     /** The root, the phone's own external folder for this app when it has one, the internal one when it does not. */
     static File root(Context c) {

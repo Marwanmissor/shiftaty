@@ -2080,14 +2080,26 @@ class SettingsScreen {
         TextView sub = txt(a.backupLine(), 10.5f, sk().muted, false);
         sub.setPadding(0, dp(4), 0, dp(6));
         c.addView(sub);
+        // the two he presses: a copy into the app's own folder, and the newest copy in that folder found for him.
+        // No picker, no choosing a file, no steps.
         LinearLayout row = new LinearLayout(a);
         row.setPadding(0, dp(4), 0, 0);
-        row.addView(button(Loc.s(R.string.sb_save_now), true, a::backup), a.weight());
-        TextView restore = button(Loc.s(R.string.sb_restore), false, a::pickBackup);
+        row.addView(button(Loc.s(R.string.sb_save_now), true, a::saveToFolder), a.weight());
+        TextView restore = button(Loc.s(R.string.sb_restore), false, a::restoreNewest);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, -2, 1);
         rl.setMarginStart(dp(6));
         row.addView(restore, rl);
         c.addView(row);
+        // the two that leave the phone: the share copy that survives an uninstall, and a file from another phone.
+        // Neither is removed, and neither is in the way of the two above.
+        TextView share = button(Loc.s(R.string.sb_share), false, a::backup);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+        sl.topMargin = dp(8);
+        c.addView(share, sl);
+        TextView fromFile = button(Loc.s(R.string.sb_restore_file), false, a::pickBackup);
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-1, -2);
+        fl.topMargin = dp(8);
+        c.addView(fromFile, fl);
         root.addView(c, fullLp());
 
         LinearLayout auto = card();
