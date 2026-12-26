@@ -644,7 +644,7 @@ abstract class DialogLayer extends ExportLayer {
             }
             box.addView(mr);
             // a shift that has begun and that nobody has answered yet: the sheet says so in the same word Today uses
-            if (ShiftStore.unknown(s0, System.currentTimeMillis(), TodayScreen.at(d, ShiftStore.START_MIN[s0[0]])))
+            if (ShiftStore.unknown(s0, PeriodAgg.now(), TodayScreen.at(d, ShiftStore.START_MIN[s0[0]])))
                 box.addView(tv(Loc.s(R.string.st_unsure), T_MICRO, sk().muted, false));
             // the two options a leave day carries, inline under the shift and on no other screen: does he have to
             // make the day up, or is it counted in the target
@@ -936,8 +936,11 @@ abstract class DialogLayer extends ExportLayer {
             for (int[] s : shiftsOn(key)) {
                 if (s.length < 2 || off(s[0])) continue;
                 int st = s.length > 2 ? s[2] : 0;
-                // «في الميعاد» is an answer with no mark on it: the flag is what keeps that shift out of this list
-                if (!ShiftStore.any(st) && !ShiftStore.answered(s)) unanswered[s[1]]++;
+                // «في الميعاد» is an answer with no mark on it: the flag is what keeps that shift out of this list.
+                // Whether a shift is unanswered is ShiftStore.unknown, the same rule Today shows on the row: this
+                // list counted today's shift from midnight while Today waited for it to begin, so the two screens
+                // disagreed about the same shift on the same day.
+                if (ShiftStore.unknown(s, PeriodAgg.now(), TodayScreen.at(c, ShiftStore.START_MIN[s[0]]))) unanswered[s[1]]++;
                 else if (ShiftStore.has(st, ShiftStore.ST_DEDUCT) && note(key, s).trim().length() == 0) noReason[s[1]]++;
             }
             c.add(Calendar.DAY_OF_MONTH, 1);

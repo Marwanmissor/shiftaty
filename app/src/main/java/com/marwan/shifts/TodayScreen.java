@@ -854,7 +854,7 @@ class TodayScreen extends Screen {
 
     /** A shift that has begun and that nobody has answered: it says «مش متأكد», and «في الميعاد» stays unlit. */
     boolean unanswered(int[] s, Calendar day) {
-        return ShiftStore.unknown(s, System.currentTimeMillis(), at(day, ShiftStore.START_MIN[s[0]]));
+        return ShiftStore.unknown(s, PeriodAgg.now(), at(day, ShiftStore.START_MIN[s[0]]));
     }
 
     /**
