@@ -717,7 +717,7 @@ abstract class DialogLayer extends ExportLayer {
         if (android.os.Build.VERSION.SDK_INT >= 26)
             v.setAutoSizeTextTypeUniformWithConfiguration(8, T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         v.setBackground(Ctrl.on() ? Ctrl.pillBg(colour, on)
-                : on ? tinted(colour, M.radiusPill, false) : box(0x00000000, sk().line, M.radiusPill));
+                : on ? tinted(colour, Ctrl.CORNER, false) : box(0x00000000, sk().line, Ctrl.CORNER));
         return v;
     }
 
