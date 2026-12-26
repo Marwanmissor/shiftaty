@@ -238,18 +238,22 @@ final class Glass {
      */
     static final class TabsA11y extends AccessibilityNodeProvider {
         interface Src { int sel(); void pick(int i); }
-        private final View host; private final String[] labels; private final Src src;
+        /** Which end the host draws its first label on. The bar is right-to-left in both languages; a segment follows
+         * the language. Asked on every call, because a language switch redraws these views without rebuilding them. */
+        interface Dir { boolean firstOnRight(); }
+        private final View host; private final String[] labels; private final Src src; private final Dir dir;
 
-        TabsA11y(View host, String[] labels, Src src) { this.host = host; this.labels = labels; this.src = src; }
+        TabsA11y(View host, String[] labels, Src src, Dir dir) {
+            this.host = host; this.labels = labels; this.src = src; this.dir = dir;
+        }
 
         private android.graphics.Rect bounds(int i) {
             int w = host.getWidth(), h = host.getHeight(), n = labels.length;
             float tw = w / (float) n;
-            // the focus box follows the bar: first tab on the right in Arabic, on the left in English. Hard-coding the
-            // right-to-left order put TalkBack's rectangle on the wrong tab for an English reader.
-            // the bar does not mirror, so neither does the focus box: the same tab is in the same place in both
-            // languages, and TalkBack's rectangle has to be on the tab that is actually drawn there
-            int left = Math.round(w - (i + 1) * tw);
+            // the focus box follows what the host actually draws. One rectangle served both: the bar's order was
+            // hard-coded right-to-left, which is right for the bar in both languages and wrong for a segment, which
+            // mirrors with the language - in English TalkBack's rectangle sat on the other cell (Gemini, 90)
+            int left = dir.firstOnRight() ? Math.round(w - (i + 1) * tw) : Math.round(i * tw);
             int right = Math.round(left + tw);
             return new android.graphics.Rect(left, 0, right, h);
         }
@@ -313,7 +317,7 @@ final class Glass {
             final TabsA11y a11y = new TabsA11y(this, labels, new TabsA11y.Src() {
                 @Override public int sel() { return sel; }
                 @Override public void pick(int i) { choose(i); }
-            });
+            }, () -> true);   // the bar does not mirror: its first tab is on the right in both languages
             setAccessibilityDelegate(new AccessibilityDelegate() {
                 @Override public AccessibilityNodeProvider getAccessibilityNodeProvider(View h) { return a11y; }
             });
@@ -554,7 +558,7 @@ final class Glass {
             final TabsA11y a11y = new TabsA11y(this, labels, new TabsA11y.Src() {
                 @Override public int sel() { return sel; }
                 @Override public void pick(int i) { choose(i); }
-            });
+            }, () -> UiKit.RTL);   // the same rule cx() draws by, read live so a language switch moves the box too
             setAccessibilityDelegate(new AccessibilityDelegate() {
                 @Override public AccessibilityNodeProvider getAccessibilityNodeProvider(View h) { return a11y; }
             });
