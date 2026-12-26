@@ -402,8 +402,10 @@ final class RosterDb extends SQLiteOpenHelper {
             else {
                 if ((st & ShiftStore.ST_ABSENT) != 0) seen[2] = (seen[2] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
                 else if ((seen[2] & ShiftStore.ST_ABSENT) == 0) seen[2] |= st;
-                seen[3] = nap;
-                seen[4] = makeUp;
+                // a row that says nothing about the nap or the make-up does not take them away from the row that
+                // did: folding two spellings of one shift dropped both marks whenever the later one was bare
+                if (nap >= 0) seen[3] = nap;
+                if (makeUp != 0) seen[4] = makeUp;
                 seen[5] |= ans;
             }
         }
@@ -430,7 +432,9 @@ final class RosterDb extends SQLiteOpenHelper {
             if (!ShiftStore.off(s[0])) seen[0] = s[0];
             if ((st & ShiftStore.ST_ABSENT) != 0) seen[2] = (seen[2] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
             else if ((seen[2] & ShiftStore.ST_ABSENT) == 0) seen[2] |= st;
-            seen[3] = nap; seen[4] = makeUp; seen[5] |= ans;
+            if (nap >= 0) seen[3] = nap;
+            if (makeUp != 0) seen[4] = makeUp;
+            seen[5] |= ans;
         }
         return ShiftStore.encode(new ArrayList<>(one.values()));
     }
