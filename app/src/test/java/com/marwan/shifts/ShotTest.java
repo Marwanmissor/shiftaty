@@ -129,6 +129,11 @@ public class ShotTest {
         // the store goes with the prefs: a render starts from an empty roster the way it starts from empty settings,
         // so nothing it draws can be a row another test left behind (the shape of bug that bit ControlLangFitTest)
         RosterDb.wipeForTest(app);
+        // a wipe that did not happen hands this test another test's roster, and the red it produces names the wrong
+        // suspect: ask the file, and fail here with the number instead
+        int leftOver = RosterDb.countForTest(app);
+        if (leftOver > 0) throw new IllegalStateException(
+                "the roster database survived the wipe: " + leftOver + " rows, so this test would read another test's roster");
         android.content.SharedPreferences.Editor ed = app.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
                 .clear()
                 .putInt("theme", theme).putBoolean("sbg", true).putBoolean("themeIds", true);

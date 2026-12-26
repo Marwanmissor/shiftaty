@@ -53,6 +53,29 @@ final class RosterDb extends SQLiteOpenHelper {
         DataLayer.clearCaches();
     }
 
+    /**
+     * How many rows the roster database holds, for the harness to check that a wipe happened.
+     *
+     * deleteDatabase answers false, silently, when another handle still holds the file, so a test can inherit the
+     * previous test's roster and fail in a way that looks like a defect in the code under test (26 December: ten
+     * night shifts from another test made UpcomingShiftNotCountedTest red in the suite and green alone).
+     */
+    static int countForTest(Context c) {
+        android.database.sqlite.SQLiteDatabase db = null;
+        android.database.Cursor cur = null;
+        try {
+            db = android.database.sqlite.SQLiteDatabase.openDatabase(c.getDatabasePath(NAME).getPath(), null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+            cur = db.rawQuery("SELECT (SELECT COUNT(*) FROM shifts) + (SELECT COUNT(*) FROM notes)", null);
+            return cur.moveToFirst() ? cur.getInt(0) : 0;
+        } catch (Throwable t) {
+            return 0;   // no file at all: nothing survived
+        } finally {
+            try { if (cur != null) cur.close(); } catch (Throwable ignored) {}
+            try { if (db != null) db.close(); } catch (Throwable ignored) {}
+        }
+    }
+
     private static boolean underTest() {
         try {
             return Class.forName("org.robolectric.Robolectric") != null;
