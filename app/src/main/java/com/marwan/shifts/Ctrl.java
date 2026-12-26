@@ -187,9 +187,9 @@ final class Ctrl {
     /** The track the segments sit in. */
     static Drawable segTrack() {
         switch (LANG) {
-            case SOLID: return box(UiKit.skin().card, 14, 1, UiKit.skin().line);
-            case TONAL: return box(UiKit.al(0x10, 0x000000), 14);
-            case OUTLINE: return box(0, 14, 1.5f, UiKit.skin().line);
+            case SOLID: return box(UiKit.skin().card, CORNER, 1, UiKit.skin().line);
+            case TONAL: return box(UiKit.al(0x10, 0x000000), CORNER);
+            case OUTLINE: return box(0, CORNER, 1.5f, UiKit.skin().line);
             // a field is a well, not a white panel on a white card: with the outline off the panel colour was the
             // card's own, so the hour and minute fields in «مخصص» read as two words in the sentence (his voice note
             // of 24 December). The fill is deeper than the card, so the box is a box without a line
