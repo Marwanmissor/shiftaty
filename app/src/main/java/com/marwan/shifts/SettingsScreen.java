@@ -698,6 +698,33 @@ class SettingsScreen {
                 }),
                 () -> openPage(PAGE_ALERTS)));
 
+        // the two things that make a prayer alert late or silent, on the row that owns them, with the way to each
+        int warn = pray[0] ? Reminder.prayerWarning(a) : 0;
+        if (warn != 0) {
+            TextView w = a.tv(Loc.s(warn), UiKit.T_MICRO,
+                    UiKit.readable(Extras.RED, sk().card, sk().txt, 4.5), false);
+            w.setPadding(dp(4), dp(6), dp(4), dp(6));
+            Loc.direction(w);
+            final int which = warn;
+            w.setOnClickListener(v -> {
+                if (which == R.string.pray_exact_off) Awake.askExact(a);
+                else openChannelSettings("prayer");
+            });
+            c.addView(w);
+        }
+        if (pray[0]) {
+            TextView test = a.tv(Loc.s(R.string.pray_test_in), UiKit.T_SMALL, sk().acc, true);
+            test.setGravity(Gravity.CENTER);
+            test.setPadding(dp(8), dp(12), dp(8), dp(6));
+            test.setOnClickListener(v -> {
+                Reminder.testAlertIn(a, 60);
+                android.widget.Toast.makeText(a, Loc.s(R.string.pray_test_booked),
+                        android.widget.Toast.LENGTH_SHORT).show();
+            });
+            a.pressFx(test);
+            c.addView(test);
+        }
+
         root.addView(c, fullLp());
 
         c = group(Loc.s(R.string.grp_app));
@@ -863,6 +890,21 @@ class SettingsScreen {
      * The sheet's switch, drawn rather than themed: a 40x22 pill with a white thumb that sits at the far end when it
      * is on, at the reading edge when it is off. The platform widget measures badly in the render and mirrors itself.
      */
+    /** The phone's own page for one notification channel: the only place a blocked channel can be turned back on. */
+    void openChannelSettings(String chan) {
+        try {
+            a.startActivity(new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, a.getPackageName())
+                    .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, chan)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable t) {
+            try {
+                a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + a.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable ignored) {}
+        }
+    }
+
     View toggle(boolean on, BoolCb set) {
         final boolean[] state = {on};
         final android.widget.FrameLayout pill = new android.widget.FrameLayout(a);

@@ -817,4 +817,11 @@
   <string name="preset_label">"القالب"</string>
   <string name="roster_hint">"دوسة طويلة على الروستر لتغيير الاسم أو حذف الروستر"</string>
   <string name="roster_del_short">"حذف"</string>
+  <string name="pray_late">"متأخرة"</string>
+  <string name="pray_chan_off">"إشعارات الصلاة مقفولة من إعدادات الموبايل، فالتنبيه مش هيوصلك"</string>
+  <string name="pray_exact_off">"صلاحية المنبهات الدقيقة مش مفتوحة، فالموبايل ممكن يأخر التنبيه"</string>
+  <string name="pray_test_in">"جرّب بعد دقيقة: سيب الموبايل وقفل الشاشة"</string>
+  <string name="pray_test_title">"تنبيه تجريبي"</string>
+  <string name="pray_test_body">"لو وصلتك دي في وقتها، المنبه بيشتغل والموبايل مقفول"</string>
+  <string name="pray_test_booked">"التنبيه التجريبي اتحجز بعد دقيقة"</string>
 </resources>
