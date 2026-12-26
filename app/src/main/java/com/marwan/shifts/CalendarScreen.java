@@ -114,11 +114,9 @@ class CalendarScreen extends Screen {
             hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(6), 0, dp(8));
             root.addView(hint);
         }
-        root.addView(monthCard(ps, pe, td));
-        // on the first run's roster step there is no roster yet, so a key to the shift states explains marks he has
-        // not made: the legend is the calendar's furniture, not the step's
-        if (!a.inSetup) root.addView(marksKey());
-        // «انسخ روستر الشهر اللي فات» sits on the calendar itself, where the roster is, not only behind the tools tile
+        // «انسخ روستر الشهر اللي فات» sits above the grid, not under it: as the last row of the page it came to rest
+        // behind the floating bar at the top of the page (his frame, 26 December), and a control half under a bar
+        // reads as broken however far the page scrolls
         // - but not on the first run's roster step, which draws this same calendar and has no last month to copy
         if (!a.reqMode && !a.inSetup) {
             // with nothing to copy the line says so, in the same place: a control that looks live and does nothing
@@ -154,6 +152,10 @@ class CalendarScreen extends Screen {
             }
         }
 
+        root.addView(monthCard(ps, pe, td));
+        // on the first run's roster step there is no roster yet, so a key to the shift states explains marks he has
+        // not made: the legend is the calendar's furniture, not the step's
+        if (!a.inSetup) root.addView(marksKey());
         // the hospital chips row is gone: the three cards above it already carry the same names with the same
         // colour dots, so it repeated them, and it pushed the grid's last row past the fold. Hiding a hospital from
         // the grid is still stored (hfilt) and still read here; its toggle moved to the card's own name.
