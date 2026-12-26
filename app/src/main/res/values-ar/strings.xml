@@ -806,9 +806,6 @@
   <string name="roster_del_shifts">"وفيه %1$s شيفت مسجّل"</string>
   <string name="roster_del_gone">"اللي بيروح: الروستر واسمه. المستشفيات بتفضل وبتنزل روستر تاني."</string>
   <string name="roster_del_again">"عايز تحذفها أكيد؟"</string>
-  <string name="roster_del_stay">"المستشفيات وبياناتها والأيام بتفضل على الموبايل."</string>
-  <string name="roster_del_shared">"%1$s لسه في %2$s كمان."</string>
-  <string name="roster_del_moved">"%1$s مش في روستر تاني، فهينزل في %2$s."</string>
   <string name="roster_del_last">"ده آخر روستر. لازم يفضل روستر واحد على الأقل."</string>
   <string name="today_no_shifts">"لسه مفيش شفتات"</string>
   <string name="today_add_shifts">"يلا نحط أول شيفت"</string>
