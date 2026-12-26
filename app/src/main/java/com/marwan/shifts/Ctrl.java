@@ -55,13 +55,19 @@ final class Ctrl {
      * a capsule - the shape he asked to be rid of (24 December). 16 keeps a control a rounded rectangle at every
      * height the app draws one, and stays under the card's own step so the two do not read as the same thing.
      */
-    static int radius() { return LANG == COMPACT ? 8 : 16; }
+    static int radius() { return RADIUS_CTL >= 0 ? RADIUS_CTL : LANG == COMPACT ? 8 : 16; }
+
+    /**
+     * The corner the shot test draws a candidate at, so three chip and button shapes can be put side by side before one
+     * is chosen. -1 in the app: nothing but a test sets it.
+     */
+    static int RADIUS_CTL = -1, RADIUS_CHIP = -1;
     /**
      * A chip's corner, one step under a control's. A chip is 28 to 36dp tall, and at 16 its corner is more than half
      * its height, which reads as the capsule he asked to be rid of; 12 keeps a chip a rounded rectangle at every
      * height the app draws one (24 December).
      */
-    static int chipRadius() { return LANG == COMPACT ? 8 : 12; }
+    static int chipRadius() { return RADIUS_CHIP >= 0 ? RADIUS_CHIP : LANG == COMPACT ? 8 : 12; }
     static int pillHeight() { return LANG == COMPACT ? 40 : LANG == SQUIRCLE ? 44 : 48; }
     static int pillPadH() { return LANG == COMPACT ? 9 : 11; }
     static int pillPadV() { return LANG == COMPACT ? 5 : 6; }
