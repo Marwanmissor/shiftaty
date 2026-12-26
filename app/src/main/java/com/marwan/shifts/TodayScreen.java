@@ -232,7 +232,8 @@ class TodayScreen extends Screen {
     // that far is fragile wherever it runs - it worked on a phone only because something else had got there first.
     // The values are the same scale; TodayScaleTest fails if the two ever drift apart, so the rule still lives in
     // one place in fact even though it is written in two.
-    static final int F_HERO = 24, F_TITLE = 15, F_BODY = 12, F_MICRO = 10;
+    // not final: the ladder is a question the frame tests have to be able to ask (his comparison of 20 against 25)
+    static int F_HERO = 24, F_TITLE = 15, F_BODY = 12, F_MICRO = 10;
 
     /** The scale's two weights: regular, and semibold. */
     TextView f(String t, int step, int colour, boolean semi) {
