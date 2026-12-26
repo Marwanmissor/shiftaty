@@ -1592,13 +1592,22 @@ abstract class UiKit extends Activity {
                 if (Character.isDigit(ch) || mark) keep.append(ch);
                 else refused = true;
             }
+            // what the field holds once this insertion lands: the text before it, the characters that survived, the
+            // text after. This used to record only the characters that came in, so the recorded value was the last
+            // digit rather than the number, and the reject below inserted it again (Gemini on 03c92bb, 26 December).
+            String after = dest.subSequence(0, dstart) + keep.toString() + dest.subSequence(dend, dest.length());
             if (!refused) {
-                if (keep.length() > 0) last[0] = keep.toString();
+                last[0] = after;
                 return null;
             }
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> refuse(e, Loc.s(R.string.num_only)));
-            if (keep.length() == 0 && last[0].length() > 0) return last[0];
-            if (keep.length() > 0) last[0] = keep.toString();
+            if (keep.length() == 0) {
+                // nothing usable came in. Over a whole field that would empty it, so the last value goes back; at any
+                // other position the character is simply not inserted, which is what refusing one letter means.
+                boolean wholeField = dstart == 0 && dend == dest.length() && dest.length() > 0;
+                return wholeField && last[0].length() > 0 ? last[0] : "";
+            }
+            last[0] = after;
             return keep.toString();
         };
     }
