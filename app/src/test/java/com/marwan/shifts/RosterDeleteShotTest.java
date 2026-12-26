@@ -29,4 +29,19 @@ public class RosterDeleteShotTest {
         a.confirmDeleteRoster(2);
         DlgShotsTest.shotDialog((android.app.AlertDialog) ShadowDialog.getLatestDialog(), "roster-delete-ar");
     }
+
+    /** The second confirmation: four hospitals in the other roster, so these two go with it. */
+    @Test public void theSecondConfirmation() throws Exception {
+        MainActivity a = ShotTest.open("ar-rEG", UiKit.THEME_LIGHT, true);
+        ShotTest.seed(a);
+        android.content.SharedPreferences.Editor e = a.sp.edit();
+        e.putString("hids", "0,1,2,3,4,5");
+        for (int h = 0; h <= 3; h++) e.putString("hrs" + h, "1");
+        e.putString("hrs4", "2");
+        e.putString("hrs5", "2");
+        e.commit();
+        a.hidsC = null;
+        a.confirmDeleteRoster(2);
+        DlgShotsTest.shotDialog((android.app.AlertDialog) ShadowDialog.getLatestDialog(), "roster-delete-second-ar");
+    }
 }

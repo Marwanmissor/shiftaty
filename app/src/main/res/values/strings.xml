@@ -825,4 +825,7 @@
   <string name="pray_test_body">"If this arrived on time, the alarm works with the phone locked"</string>
   <string name="pray_test_booked">"The test alert is booked for one minute from now"</string>
   <string name="roster_del_min">"One roster is the minimum"</string>
+  <string name="roster_del_full_title">"Roster «%1$s» and its hospitals"</string>
+  <string name="roster_del_full">"%1$s already holds %2$s hospitals, so there is no room for %3$s. These hospitals go with the roster: %4$s"</string>
+  <string name="roster_del_close">"Delete the roster and these hospitals"</string>
 </resources>
