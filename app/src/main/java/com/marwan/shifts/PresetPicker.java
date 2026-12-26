@@ -80,22 +80,28 @@ final class PresetPicker {
         shape.setOrientation(LinearLayout.HORIZONTAL);
         int fill = sw[2], track = UiKit.al(0x22, sw[2]);
         switch (p.meter) {
-            case RING: shape.addView(ring(a, 0.27, fill, 38)); break;
-            case PAIR_SIDE: shape.addView(ring(a, 0.27, fill, 27)); shape.addView(ring(a, 0.45, fill, 27)); break;
+            case RING: shape.addView(ring(a, 0.27, fill, sw[3], track, 38, true)); break;
+            case PAIR_SIDE:
+                // no figure inside these: at this size the label ran outside the ring, and the shape is the point
+                shape.addView(ring(a, 0.27, fill, sw[3], track, 31, false));
+                shape.addView(ring(a, 0.45, fill, sw[3], track, 31, false));
+                break;
             case PAIR_CENTER:
                 shape.addView(new HospitalMeter.Gauge(a, 0.27, a.numLoc(27) + "%", fill, track, sw[3], 4),
-                        new LinearLayout.LayoutParams(a.dp(46), a.dp(26)));
+                        new LinearLayout.LayoutParams(a.dp(54), a.dp(34)));
                 shape.addView(new HospitalMeter.Gauge(a, 0.45, a.numLoc(45) + "%", fill, track, sw[3], 4),
-                        new LinearLayout.LayoutParams(a.dp(46), a.dp(26)));
+                        new LinearLayout.LayoutParams(a.dp(54), a.dp(34)));
                 break;
             case BARS:
+                // a bar in a column takes its height from the weight, so each bar sits in a row of its own and the
+                // row's leftover width is the spacer: the lengths are what the two bars differ by
                 shape.setOrientation(LinearLayout.VERTICAL);
-                shape.addView(new HospitalMeter.Bar(a, 0.27, fill, track, 5),
-                        barLp(a, 0.55f));
-                shape.addView(new HospitalMeter.Bar(a, 0.45, fill, track, 5), barLp(a, 0.8f));
+                shape.addView(barRow(a, 0.27, 0.55f, fill, track));
+                shape.addView(barRow(a, 0.45, 0.8f, fill, track));
                 break;
             case SEGMENTS:
-                shape.addView(new HospitalMeter.Strip(a, 3, 11, fill, track, 8), barLp(a, 0.85f));
+                shape.addView(new HospitalMeter.Strip(a, 3, 11, fill, track, 8),
+                        new LinearLayout.LayoutParams(0, a.dp(9), 0.85f));
                 break;
             default:
                 shape.addView(pill(a, a.numLoc(3) + " من " + a.numLoc(11), fill, Glass.solidBox(8, UiKit.al(0x22, fill), 0, 0)));
@@ -105,6 +111,20 @@ final class PresetPicker {
         mini.addView(bar(a, sw[3], 0xE6), rowLp(a, 5));
         mini.addView(bar(a, sw[4], 0x99), rowLp(a, 4));
         return mini;
+    }
+
+    /** One bar and the space it does not fill, so a bar shorter than the card reads as shorter. */
+    static View barRow(MainActivity a, double frac, float widthFraction, int fill, int track) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        // the bar has no height of its own: it draws inside whatever box it is given, so the row gives it one
+        row.addView(new HospitalMeter.Bar(a, frac, fill, track, 5),
+                new LinearLayout.LayoutParams(0, a.dp(5), widthFraction));
+        row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f - widthFraction));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = a.dp(6);
+        row.setLayoutParams(lp);
+        return row;
     }
 
     static LinearLayout.LayoutParams barLp(MainActivity a, float widthFraction) {
@@ -128,9 +148,12 @@ final class PresetPicker {
         return v;
     }
 
-    static View ring(MainActivity a, double frac, int color, int dp) {
-        Glass.Ring r = new Glass.Ring(a, frac * 100, 0, 100, false, a.numLoc(Math.round(frac * 100)) + "%", "");
+    static View ring(MainActivity a, double frac, int color, int ink, int track, int dp, boolean label) {
+        Glass.Ring r = new Glass.Ring(a, frac * 100, 0, 100, false,
+                label ? a.numLoc(Math.round(frac * 100)) + "%" : "", "");
         r.arcColor = color;
+        r.inkColor = ink;
+        r.trackColor = track;
         r.setLayoutParams(new LinearLayout.LayoutParams(a.dp(dp), a.dp(dp)));
         return r;
     }
