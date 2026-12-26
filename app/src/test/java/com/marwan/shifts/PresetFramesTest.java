@@ -49,17 +49,19 @@ public class PresetFramesTest {
     @Test public void everyPresetOnTodaysScreen() throws Exception {
         for (int i = 0; i < Presets.ALL.length; i++) {
             Presets.Preset p = Presets.ALL[i];
-            // the palette is the activity's own theme, so the window, the cards and the text all come from it
-            MainActivity a = ShotTest.open("ar-rEG", p.theme, true);
+            // the palette is the activity's own family, chosen before it is built: re-theming a tree that already
+            // exists leaves the cards on the first skin, which is what made the AMOLED frame read white on white
+            MainActivity a = ShotTest.open("ar-rEG", UiKit.THEME_LIGHT, true);
             ShotTest.seed(a);
-            Presets.applyShape(a, p);
-            UiKit.applyTheme(a, p.theme);   // the skin the render reads, applied after the shape
-            a.tab = 0;
-            a.render();
-            a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(UiKit.skin().bg));
-            a.render();
+            a.sp.edit().putBoolean("themeSel", true).putInt("themeFam", Selection.familyOf(p.theme))
+                    .putInt("themeMode", Selection.DAY).commit();
+            MainActivity b = org.robolectric.Robolectric.buildActivity(MainActivity.class).setup().get();
+            Presets.applyShape(b, p);
+            b.tab = 0;
+            b.render();
             Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3));
-            shot(a, "preset-" + (i + 1) + "-" + p.meter.name().toLowerCase());
+            shot(b, "preset-" + (i + 1) + "-" + p.meter.name().toLowerCase());
+
         }
     }
 }
