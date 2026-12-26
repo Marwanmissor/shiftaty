@@ -141,9 +141,12 @@ class SettingsScreen {
             c.addView(hint);
             return c;
         }
+        // the file is already on the phone for this release: the card offers the install, not a second download
+        final boolean ready = found && Sync.readyHere(a);
         String state;
         int col;
-        if (found && tag.length() > 0) { state = Loc.f(R.string.upd_available, Version.plain(tag)); col = sk().green; }
+        if (ready) { state = Loc.s(R.string.upd_ready_title); col = sk().green; }
+        else if (found && tag.length() > 0) { state = Loc.f(R.string.upd_available, Version.plain(tag)); col = sk().green; }
         else if (err) { state = Loc.s(R.string.upd_offline); col = sk().amber; }
         else if (at > 0) { state = Loc.s(R.string.upd_latest); col = sk().green; }
         else { state = Loc.s(R.string.upd_checking); col = sk().muted; }
@@ -173,7 +176,16 @@ class SettingsScreen {
         // the check is always a check. It used to become «نزّل» the moment a release was found, so once a build was
         // offered there was no way to ask again and a newer one could never be discovered: he sat on a build that
         // offered him beta6 while beta7 was already published, with nothing to tap.
-        if (found) {
+        if (ready) {
+            TextView go = a.pill(Loc.s(R.string.upd_install_now), sk().green, true);
+            go.setMinimumHeight(dp(38));
+            go.setOnClickListener(v -> {
+                if (!Sync.install(a, Sync.readyFile(a))) Sync.openPage(a);
+            });
+            LinearLayout.LayoutParams glp = a.weight();
+            glp.rightMargin = dp(8);
+            br.addView(go, glp);
+        } else if (found) {
             TextView dl = a.pill(Loc.s(R.string.upd_download), sk().green, true);
             dl.setMinimumHeight(dp(38));
             dl.setOnClickListener(v -> { if (a.canDownload()) a.installUpdate(); });

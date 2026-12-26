@@ -20,24 +20,43 @@ final class MushafOpen {
 
     private MushafOpen() {}
 
-    /** Where the pages live on the phone. */
-    static File dir(Context c) { return new File(c.getFilesDir(), "mushaf"); }
+    /** Where the pages are written from now on: the app's own folder, where a cache clear cannot reach them. */
+    static File dir(Context c) { return Store.quran(c); }
+
+    /** The folder the build before this one kept the pages in. Read when the new one is empty, so nothing is fetched twice. */
+    static File legacy(Context c) { return new File(c.getFilesDir(), "mushaf"); }
+
+    /**
+     * Where the pages actually are. A phone that already has the set keeps using it where it lies - the pages are
+     * ninety-six megabytes and a move between the two folders is a copy, not a rename - and a phone with none of them
+     * starts in the new folder. The check is the same one the reader makes: the marker, then every page.
+     */
+    static File pages(Context c) {
+        File now = dir(c);
+        if (Mushaf.folder(now).complete()) return now;
+        File old = legacy(c);
+        if (Mushaf.folder(old).complete()) return old;
+        return now;
+    }
 
     /** The reader, if the pages are there; the download screen first if they are not. */
     static void open(MainActivity a) {
+        final File have = pages(a);
+        if (Mushaf.folder(have).complete()) { reader(a, have); return; }
         final File dir = dir(a);
-        if (Mushaf.folder(dir).complete()) { reader(a); return; }
         MushafInstall install = new MushafInstall(a, dir, MushafFetch.http());
-        install.show(() -> reader(a));
+        install.show(() -> reader(a, dir));
     }
 
-    /** The reader itself, on the pages on the phone. */
-    static void reader(MainActivity a) {
+    /** The reader itself, on the pages on the phone, wherever they are. */
+    static void reader(MainActivity a) { reader(a, pages(a)); }
+
+    static void reader(MainActivity a, File where) {
         String xml = text(a, Quran.META_ASSET);
         if (xml == null) return;
         List<Quran.Surah> surahs = Quran.surahs(xml);
         List<Quran.Mark> pages = Quran.pages(xml), juzs = Quran.juzs(xml);
-        new MushafReader(a, Mushaf.folder(dir(a)), surahs, pages, juzs).open();
+        new MushafReader(a, Mushaf.folder(where), surahs, pages, juzs).open();
     }
 
     /** One of the app's own text assets, or null when it cannot be read. */
