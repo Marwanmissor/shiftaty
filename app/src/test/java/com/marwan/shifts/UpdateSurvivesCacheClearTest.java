@@ -65,7 +65,7 @@ public class UpdateSurvivesCacheClearTest {
 
     @Test public void theFileIsInTheAppsOwnFolderAndNotTheCache() throws Exception {
         File f = download(c);
-        assertEquals("one folder of its own, not loose in the root", "update", f.getParentFile().getName());
+        assertEquals("one folder of its own, not loose in the root", "updates", f.getParentFile().getName());
         assertEquals("under the app's own folder", Store.root(c), f.getParentFile().getParentFile());
         File ext = c.getExternalFilesDir(null);
         if (ext != null) assertEquals("which is the folder a file manager can open", ext, Store.root(c));
