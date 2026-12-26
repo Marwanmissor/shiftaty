@@ -69,30 +69,37 @@ public class RosterDeleteTest {
         assertTrue("its hospital is still on the phone", a.allHids().contains(0));
     }
 
-    @Test public void theConfirmationNamesWhatIsInsideAndSaysWhatGoes() {
+    @Test public void theConfirmationSaysItInHisOwnWordsInHisOwnOrder() {
         MainActivity a = open();
         String k = a.key(a.today());
         List<int[]> l = new ArrayList<>(a.shiftsOn(k));
         a.putShift(k, l, 1, 1);   // a shift on الجوي, the hospital that is in both rosters
         a.saveShifts(k, l);
         String body = a.rosterDeleteBody(2);
-        assertTrue("it names the hospital inside: " + body, body.contains("الجوي"));
-        assertTrue("it counts the shifts on it, in the screen's own digits: " + body, body.contains("\u0661 \u0634\u064a\u0641\u062a"));
-        assertTrue("it says the roster and its name are what goes: " + body, body.contains("اللي بيروح"));
-        assertTrue("and that the hospitals and their days stay: " + body, body.contains("بتفضل على الموبايل"));
-        assertFalse("it does not claim the data is erased", body.contains("هتتمسح"));
-        assertTrue("the hospital that stays elsewhere is said so: " + body, body.contains("لسه في"));
+        String hospitals = Loc.f(R.string.roster_del_has, "").trim();
+        assertTrue("it names the hospitals inside: " + body, body.contains("الجوي"));
+        assertTrue("it counts the shifts it holds: " + body, body.contains("شيفت مسجّل"));
+        assertTrue("it says the data goes: " + body, body.contains(Loc.s(R.string.roster_del_gone)));
+        assertTrue("and asks him once more: " + body, body.contains(Loc.s(R.string.roster_del_again)));
+        int atHosp = body.indexOf("الجوي");
+        int atShifts = body.indexOf("شيفت مسجّل");
+        int atGone = body.indexOf(Loc.s(R.string.roster_del_gone));
+        int atAgain = body.indexOf(Loc.s(R.string.roster_del_again));
+        assertTrue("the hospitals come first", atHosp >= 0 && atHosp < atShifts);
+        assertTrue("then the shifts", atShifts < atGone);
+        assertTrue("then the two lines in his order", atGone < atAgain);
+        assertFalse("nothing is said after his last line", body.substring(atAgain).contains("\n"));
+        assertTrue("the title asks in his words", Loc.f(R.string.roster_del_title, "x").contains("متأكد عايز تحذف روستر"));
     }
 
-    @Test public void aHospitalOnlyInThisRosterIsToldWhereItGoes() {
+    @Test public void aTapOutsideCancelsAndDeletesNothing() {
         MainActivity a = open();
-        // صيدناوي (0) is only in roster 1; give roster 1 a hospital that is only there, then delete roster 1's twin
-        a.sp.edit().putString("hrs0", "1,2").commit();
-        a.hidsC = null;
-        a.sp.edit().putString("hrs0", "2").commit();   // now 0 lives only in roster 2
-        a.hidsC = null;
-        String body = a.rosterDeleteBody(2);
-        assertTrue("the hospital that is only here is named: " + body, body.contains("صيدناوي"));
-        assertTrue("and it is told where it lands: " + body, body.contains("فهينزل في"));
+        int before = a.rosters().size();
+        a.confirmDeleteRoster(2);
+        android.app.Dialog d = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertTrue("the sheet is showing", d.isShowing());
+        // the safe answer: cancelling it, the way a tap outside or the back key does, deletes nothing
+        d.cancel();
+        assertEquals("no roster was deleted by dismissing it", before, a.rosters().size());
     }
 }
