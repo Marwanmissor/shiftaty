@@ -48,7 +48,10 @@ final class Ctrl {
      * The corner he picked, in one place for the control and the chip: 6dp. The whole app reads it through radius()
      * and chipRadius(), so a chip, a button, a field and a switch cannot disagree.
      */
-    static final int CORNER = 6;
+    static int CORNER = 6;
+
+    /** The look he picked sets the corner; every control in the app reads it here. */
+    static void corner(int c) { CORNER = Math.max(0, Math.min(24, c)); }
 
     // his pick: the Structured Squircle at 14dp. SHIPPING is still one edit away, and every seam reads this field
     static int LANG = SQUIRCLE;
