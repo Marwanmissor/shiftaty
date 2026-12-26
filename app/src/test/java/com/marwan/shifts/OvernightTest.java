@@ -30,6 +30,10 @@ public class OvernightTest {
         a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.sp.edit().clear().putString("hids", "0").putString("h0", "النور").putInt("htu_0", 12).commit();
         a.hidsC = null;
+        // the finished month, the way ScenarioTest does it: every day of it is behind him, so a fixture placed at the
+        // start of the period is never ahead of the clock. On the 1st the current period had no day behind it at all,
+        // and the two cases here went red on the first nine days of every month (month-start sweep, 26 December).
+        a.periodOffset = -1;
     }
 
     private String day(int offset) {
@@ -55,9 +59,11 @@ public class OvernightTest {
     @Test public void theNextDayIsNeverGivenASecondShiftOfItsOwn() {
         // a night that began yesterday evening is still running this morning: it is shown on today, and it is
         // counted once, on the day it started
-        Calendar y = (Calendar) a.today().clone();
+        // the last night of the finished period and the day it runs into: both behind the clock, whatever the date
+        Calendar y = a.periodEnd();
         y.add(Calendar.DAY_OF_MONTH, -1);
-        String ky = a.key(y), kt = a.key(a.today());
+        Calendar into = a.periodEnd();
+        String ky = a.key(y), kt = a.key(into);
         List<int[]> l = a.shiftsOn(ky);
         a.putShift(ky, l, 1, 0);
         a.saveShifts(ky, l);
@@ -70,7 +76,7 @@ public class OvernightTest {
         TodayScreen ts = new TodayScreen(a);
         long endMs = ts.endAt(y, new int[]{1, 0, 0, -1});
         boolean stillRunning = System.currentTimeMillis() < endMs;
-        int[] carried = ts.carriedOver(a.today());
+        int[] carried = ts.carriedOver(into);
         if (stillRunning) assertTrue("a night still running is carried onto today", carried != null);
         else assertTrue("an ended night is not carried onto today", carried == null);
         assertTrue("today's own roster holds nothing of it", a.shiftsOn(kt).isEmpty());
