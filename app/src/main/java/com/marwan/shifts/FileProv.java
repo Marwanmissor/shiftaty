@@ -11,7 +11,22 @@ import java.io.File;
 import java.io.FileNotFoundException;
 
 public class FileProv extends ContentProvider {
-    File f(Uri u) { String n = u.getLastPathSegment(); return new File(new File(getContext().getCacheDir(), "export"), new File(n == null ? "" : n).getName()); }
+    /**
+     * The file a uri names, looked for in the app's own folders first and then in the cache the share path still
+     * writes to. The installer, the share sheet and the export all hand out a uri by name, so one provider serves
+     * all of them and a file that moved from the cache to the app's folder did not break a single caller.
+     */
+    File f(Uri u) {
+        android.content.Context c = getContext();
+        String n = u.getLastPathSegment();
+        String name = new File(n == null ? "" : n).getName();
+        File[] dirs = {Store.update(c), Store.backup(c), Store.quran(c), new File(c.getCacheDir(), "export")};
+        for (File d : dirs) {
+            File x = new File(d, name);
+            if (x.isFile()) return x;
+        }
+        return new File(Store.update(c), name);
+    }
     @Override public boolean onCreate() { return true; }
     @Override public ParcelFileDescriptor openFile(Uri u, String m) throws FileNotFoundException {
         return ParcelFileDescriptor.open(f(u), ParcelFileDescriptor.MODE_READ_ONLY);

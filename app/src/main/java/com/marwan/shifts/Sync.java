@@ -274,11 +274,36 @@ final class Sync {
         } catch (Throwable ignored) {}
     }
 
-    /** Where the checked file lives, the same place the tapped download puts it. */
+    /**
+     * True when the card can offer the install itself: the file is on the phone, it is the file for the release on
+     * offer, and it is not the build already running. One rule for the card and for the ready notification, so the
+     * two cannot disagree about whether there is something to install.
+     */
+    static boolean readyHere(Context c) {
+        long updated = 0;
+        try { updated = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime; }
+        catch (Throwable ignored) {}
+        return readyHere(c, updated);
+    }
+
+    /** The same question with the install time handed in, because Robolectric reports no lastUpdateTime at all. */
+    static boolean readyHere(Context c, long updated) {
+        try {
+            File f = readyFile(c);
+            if (!f.isFile() || f.length() == 0) return false;
+            SharedPreferences sp = sp(c);
+            String tag = sp.getString(A_TAG, "");
+            if (tag.length() == 0 || !tag.equals(sp.getString(A_READY_TAG, ""))) return false;
+            return f.lastModified() >= updated;
+        } catch (Throwable t) { return false; }
+    }
+
+    /**
+     * Where the checked file lives, the same place the tapped download puts it: the app's own folder, not the cache.
+     * A cache the system can empty at any moment is not a file that is still there when he comes back to install it.
+     */
     static File readyFile(Context c) {
-        File dir = new File(c.getCacheDir(), "export");
-        dir.mkdirs();
-        return new File(dir, "shiftaty-update.apk");
+        return new File(Store.update(c), "shiftaty-update.apk");
     }
 
     /**
@@ -475,9 +500,7 @@ final class Sync {
             askedInstall = true;
             return false;
         }
-        File dir = new File(a.getCacheDir(), "export");
-        dir.mkdirs();
-        final File out = new File(dir, "shiftaty-update.apk");
+        final File out = readyFile(a);
         try { if (out.exists()) out.delete(); } catch (Throwable ignored) {}
         UPD_DONE = 0; UPD_LEN = 0; UPD_PCT = 0;
         long n = Net.download(url, out, (done, len) -> {
@@ -506,7 +529,11 @@ final class Sync {
                 return false;
             }
         } catch (Throwable t) { return false; }
-        sp.edit().putString(A_FILE, out.getAbsolutePath()).apply();
+        // the file is recorded the same way the quiet fetch records it: he presses download, leaves the app, comes
+        // back, and the card offers the install instead of a second download
+        sp.edit().putString(A_FILE, out.getAbsolutePath())
+          .putString(A_READY, out.getAbsolutePath())
+          .putString(A_READY_TAG, sp.getString(A_TAG, "")).apply();
         return install(a, out);
     }
 

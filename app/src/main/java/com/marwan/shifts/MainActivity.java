@@ -258,6 +258,9 @@ public class MainActivity extends DialogLayer {
         fl.requestApplyInsets();
 
         java.io.File exd = new java.io.File(getCacheDir(), "export");
+        // a phone that downloaded the update on the build before this one keeps it: the file moves out of the cache
+        // rather than being offered again as a second download
+        Store.migrate(new java.io.File(exd, "shiftaty-update.apk"), Sync.readyFile(this));
         java.io.File[] oldF = exd.listFiles();
         if (oldF != null) for (java.io.File f0 : oldF) {
             // the update file lives in this folder and is NOT the clean-up's to take: a build downloaded yesterday and
