@@ -222,6 +222,17 @@ final class Glass {
     static Drawable accent(int radiusDp, int color) { return new Accent(dp(radiusDp), color); }
 
     /** A plain panel: one fill, one rule, no gradient and no rim. A flat direction draws every surface this way. */
+    /**
+     * The bar's corner, one rule for every path that draws it: the look's own, capped so a wide bar cannot become a
+     * capsule. The glass path used to pass a fixed 18 while the flat path read the look, so five of the six looks
+     * drew the same bar.
+     */
+    static int barCorner() { return sk().m.flat && UiKit.squared() ? 0 : Math.min(18, sk().m.radius); }
+    /** The open tab's block inside the bar: the look's corner, capped tighter because the block is smaller. */
+    static int lensCorner() { return Math.min(14, sk().m.radius); }
+    /** The segment's track: the look's corner, capped so the track stays a track. */
+    static int trackCorner() { return sk().m.flat && UiKit.squared() ? 0 : Math.min(22, sk().m.radius); }
+
     static Drawable solidBox(int radiusDp, int fill, int stroke, int strokeDp) {
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setColor(fill);
@@ -377,20 +388,19 @@ final class Glass {
                     // it is still heavy enough that a number passing beneath does not read as a tab's label.
                     int scrim = UiKit.glass(UiKit.CUR) ? 0xCC : 0xEC;
                     return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                            solidBox(18, al(scrim, sk().card), 0, 0),
-                            surface(18, UiKit.solid(sk().cyan), 0.75f)});
+                            solidBox(barCorner(), al(scrim, sk().card), 0, 0),
+                            surface(barCorner(), UiKit.solid(sk().cyan), 0.75f)});
                 }
-                return solidBox(18, sk().card, sk().line, Math.max(1, sk().m.rule));
+                return solidBox(barCorner(), sk().card, sk().line, Math.max(1, sk().m.rule));
             }
             // a flat direction keeps its bar flat: paper, one rule, and the direction's own corner
-            return solidBox(square() ? 0 : Math.min(18, sk().m.radius), sk().card, sk().line,
-                    Math.max(1, sk().m.rule));
+            return solidBox(barCorner(), sk().card, sk().line, Math.max(1, sk().m.rule));
         }
 
         /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */
         android.graphics.drawable.Drawable lensDrawable() {
-            return sk().m.flat ? solidBox(Math.min(14, sk().m.radius), sk().accSoft, 0, 0)
-                    : surface(14, UiKit.solid(sk().cyan), 0.2f);
+            return sk().m.flat ? solidBox(lensCorner(), sk().accSoft, 0, 0)
+                    : surface(lensCorner(), UiKit.solid(sk().cyan), 0.2f);
         }
         void refresh() {
             setBackground(bar());
@@ -557,9 +567,9 @@ final class Glass {
             this.labels = labels; this.colors = colors; this.n = labels.length; this.sel = sel; this.cb = cb;
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Fonts.ui(true));
             if (Ctrl.on()) setBackground(Ctrl.segTrack());
-            else if (sk().m.flat) setBackground(solidBox(square() ? 0 : Math.min(22, sk().m.radius), sk().card,
+            else if (sk().m.flat) setBackground(solidBox(trackCorner(), sk().card,
                     sk().line, Math.max(1, sk().m.rule)));
-            else setBackground(surface(22, sk().cyan, 0.45f));
+            else setBackground(surface(trackCorner(), sk().cyan, 0.45f));
             final TabsA11y a11y = new TabsA11y(this, labels, new TabsA11y.Src() {
                 @Override public int sel() { return sel; }
                 @Override public void pick(int i) { choose(i); }
