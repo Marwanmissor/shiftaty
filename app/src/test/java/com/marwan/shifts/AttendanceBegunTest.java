@@ -23,10 +23,13 @@ import static org.junit.Assert.assertTrue;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class AttendanceBegunTest {
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+
 
     private MainActivity a;
 
     @Before public void fresh() {
+        TestClock.pin(TestClock.MID_MONTH);
         RosterDb.wipeForTest(RuntimeEnvironment.getApplication());
         Sync.OFF = true;
         a = Robolectric.buildActivity(MainActivity.class).setup().get();

@@ -30,6 +30,9 @@ import java.util.List;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class CheckToolsTest {
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.MID_MONTH); }
+
 
     static MainActivity app() {
         RosterDb.reset();

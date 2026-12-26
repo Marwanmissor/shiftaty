@@ -20,6 +20,8 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class ScenarioTest {
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.MID_MONTH); }
 
     /** A month with nothing in it yet. */
     static MainActivity empty() {

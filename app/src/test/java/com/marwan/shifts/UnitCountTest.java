@@ -21,6 +21,9 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
 public class UnitCountTest {
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.LATE_MONTH); }
+
 
     static MainActivity bare(int unit0, int unit1, int target0, int target1) {
         MainActivity a = ShotTest.open("ar", 1, true);

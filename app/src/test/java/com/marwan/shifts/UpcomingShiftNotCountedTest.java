@@ -24,8 +24,11 @@ import java.util.List;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class UpcomingShiftNotCountedTest {
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
 
-    @Before public void fresh() { RosterDb.reset(); }
+
+    @Before public void fresh() {
+        TestClock.pin(TestClock.MID_MONTH); RosterDb.reset(); }
 
     private MainActivity oneHospital() {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);

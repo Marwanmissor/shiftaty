@@ -23,6 +23,9 @@ import java.util.Calendar;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class KindsLineTest {
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.MID_MONTH); }
+
 
     static MainActivity twoRecords() {
         RosterDb.reset();
