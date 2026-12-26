@@ -813,4 +813,5 @@
   <string name="today_add_shifts">"Let's add shifts"</string>
   <string name="colour_taken_by">"Taken by %1$s"</string>
   <string name="colour_locked_line">"Locked, already worn in this roster: %1$s"</string>
+  <string name="preset_label">"Shape"</string>
 </resources>
