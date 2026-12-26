@@ -790,12 +790,15 @@ class SettingsScreen {
     LinearLayout sheetRow(int glyph, String title, String sub, View control, Runnable tap) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(2), dp(12), dp(2), dp(12));
+        // the row's height is the look's own spacing: a ruled look breathes wider than a compact one, which is the
+        // same metric its cards use, so a list cannot be taller in one look than in another for no reason
+        int padY = Math.max(6, sk().m.cardPadY);
+        row.setPadding(dp(2), dp(padY), dp(2), dp(padY));
         if (glyph >= 0) {
             android.widget.FrameLayout box = new android.widget.FrameLayout(a);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(UiKit.al(0x14, sk().txt));
-            bg.setCornerRadius(dp(10));
+            bg.setCornerRadius(dp(sk().m.radiusSmall));
             a.edge(bg, 1, UiKit.al(0x22, sk().txt));
             box.setBackground(bg);
             box.addView(new Glyphs.Icon(a, glyph, sk().acc),
@@ -828,11 +831,18 @@ class SettingsScreen {
         return row;
     }
 
-    /** The hairline between two rows of the list. */
+    /**
+     * The hairline between two rows of the list, in the look's own rule: a ruled look draws the line its metrics name,
+     * and a flat look separates rows with space instead - the flag was on the metrics all along and nothing read it.
+     */
     View rowLine() {
         View v = new View(a);
+        if (!sk().m.rules) {
+            v.setLayoutParams(new LinearLayout.LayoutParams(-1, 0));
+            return v;
+        }
         v.setBackgroundColor(sk().line);
-        v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(sk().m.rule))));
         return v;
     }
 
@@ -1927,7 +1937,7 @@ class SettingsScreen {
         if (on) {
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(sk().accSoft);
-            bg.setCornerRadius(dp(10));
+            bg.setCornerRadius(dp(sk().m.radiusSmall));
             row.setBackground(bg);
         }
         int[] prev = UiKit.previewOf(t == UiKit.FOLLOW_SYSTEM ? Selection.of(a).id(a) : t);
