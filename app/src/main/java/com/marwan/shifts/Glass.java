@@ -216,9 +216,10 @@ final class Glass {
     }
 
     static Drawable surface(int radiusDp, int accent, float strength) {
-        return new Surface(dp(UiKit.corner(radiusDp)), accent, strength);
+        // the caller's radius, not a floor: the floor is what kept every control a capsule after its corner was set
+        return new Surface(dp(radiusDp), accent, strength);
     }
-    static Drawable accent(int radiusDp, int color) { return new Accent(dp(UiKit.corner(radiusDp)), color); }
+    static Drawable accent(int radiusDp, int color) { return new Accent(dp(radiusDp), color); }
 
     /** A plain panel: one fill, one rule, no gradient and no rim. A flat direction draws every surface this way. */
     static Drawable solidBox(int radiusDp, int fill, int stroke, int strokeDp) {
