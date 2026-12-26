@@ -37,7 +37,8 @@ class MushafInstall {
 
     TextView line, sub;
     View go, cancel;
-    boolean running;
+    /** Written by the download thread and read by the screen: without volatile the screen could read a stale false. */
+    volatile boolean running;
     /** Called when the book is whole: the reader opens on the pages that just arrived. */
     Runnable onDone;
     /** The size the set occupies, measured: 101,853,588 bytes over the 604 pages. */

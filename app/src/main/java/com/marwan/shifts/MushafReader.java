@@ -90,7 +90,9 @@ final class MushafReader {
         band.setBackgroundColor(sk().card);
         TextView t = a.tv(Loc.s(R.string.mushaf_credit), 10, sk().muted, false);
         band.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView ok = a.pill("OK", sk().acc, false);
+        // the app's own word for it, in the language he reads: a literal "OK" was the one English word on an
+        // Arabic sheet
+        TextView ok = a.pill(Loc.s(R.string.s23), sk().acc, false);
         ok.setOnClickListener(v -> ((android.view.ViewGroup) band.getParent()).removeView(band));
         band.addView(ok);
         if (root.getChildCount() > 0 && root.getChildAt(0) instanceof LinearLayout) {
