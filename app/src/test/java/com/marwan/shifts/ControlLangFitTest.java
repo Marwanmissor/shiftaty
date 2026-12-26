@@ -95,17 +95,18 @@ public class ControlLangFitTest {
                 d.dismiss();
                 Shadows.shadowOf(Looper.getMainLooper()).idle();
 
+                // The chips are the answers to a shift that has begun, so this fixture needs a shift that has
+                // certainly begun whenever the test runs. The day shift is saved to start at 00:00 for twenty-four
+                // hours, which is where the app reads it from on every render, and today gets that shift. A night on
+                // yesterday was not enough: between the night's end and 08:00 nothing was in hand and the row drew no
+                // chips at all (clock sweep, 26 December).
+                a.sp.edit().putInt("st_0", 0).putInt("sh_0", 24).commit();
                 ShotTest.seed(a);
                 ShotTest.workToday(a);
-                // the chips are answers about a shift that has happened, and a shift that starts at 8 tomorrow morning
-                // has nothing to answer yet - the screen was right to draw none. A night that began at 20:00
-                // yesterday has started and is still running now, so the row it draws carries the five chips.
-                java.util.Calendar yd = (java.util.Calendar) a.today().clone();
-                yd.add(java.util.Calendar.DAY_OF_MONTH, -1);
-                String yk = a.key(yd);
-                java.util.List<int[]> yl = a.shiftsOn(yk);
-                a.putShift(yk, yl, 1, 0);
-                a.saveShifts(yk, yl);
+                String tk = a.key(a.today());
+                java.util.List<int[]> tl = a.shiftsOn(tk);
+                a.putShift(tk, tl, 0, 0);
+                a.saveShifts(tk, tl);
                 a.settingsOpen = false;
                 a.tab = 0;
                 a.render();
