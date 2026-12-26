@@ -67,7 +67,7 @@ public class MainActivity extends DialogLayer {
         // a progress overlay must never survive a trip out to the share sheet and back
         closeBusy();
         // the ready notification brought him here: the file is checked and the installer is next
-        maybeInstallReady();
+        installReadyWhenUnlocked();
         if (aurora != null) aurora.start();
         // the day changed while the app was in the background
         if (root != null && renderedDay.length() > 0 && !renderedDay.equals(key(today()))) render();
@@ -1024,7 +1024,7 @@ public class MainActivity extends DialogLayer {
         if (root == null) return;
         if (i.getBooleanExtra("req", false)) openWishes();
         openDayFromIntent(i);
-        maybeInstallReady();
+        installReadyWhenUnlocked();
     }
 
     /**
@@ -1271,6 +1271,21 @@ public class MainActivity extends DialogLayer {
      * The ready notification opened the app: the checked file is on the phone, so this hands it to the installer
      * straight away - one tap, and the tap was the notification.
      */
+    /**
+     * The ready notification brought him here, and the installer is the next thing - unless the lock is up.
+     *
+     * Android's installer and its install-permission screen are windows of their own, so opening them from onResume
+     * put them on top of the cover he had not passed yet: the update was being installed with the app still locked
+     * behind it. The install waits for the unlock now, the same way every other question does.
+     */
+    void installReadyWhenUnlocked() {
+        if (lock != null && AppLock.up(this) && lock.showing()) {
+            lock.afterUnlock(this::maybeInstallReady);
+            return;
+        }
+        maybeInstallReady();
+    }
+
     void maybeInstallReady() {
         try {
             if (!getIntent().getBooleanExtra("install_ready", false)) return;
