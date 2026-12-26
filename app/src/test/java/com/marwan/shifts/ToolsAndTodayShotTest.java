@@ -24,9 +24,7 @@ public class ToolsAndTodayShotTest {
 
     /** A month of prayer times for the days on screen, so the strip shows times instead of "none saved". */
     static void prayers(MainActivity a) {
-        // the cache is keyed by month and the app asks for the month it is drawing, so the fixture files each day
-        // under its own month: a literal "2026-12" made this test pass only while the real month was December 2026
-        java.util.Map<String, LinkedHashMap<String, String[]>> byMonth = new java.util.LinkedHashMap<>();
+        LinkedHashMap<String, String[]> m = new LinkedHashMap<>();
         Calendar c = (Calendar) a.periodStart().clone();
         while (!c.after(a.periodEnd())) {
             String k = MainActivity.key(c);
@@ -35,16 +33,11 @@ public class ToolsAndTodayShotTest {
             // sunrise slot the app has no name for, so the widget printed «الظهر» against an AM sunrise time
             String[] clock = {"05:12", "12:04", "15:19", "17:57", "19:21"};
             for (int i = 0; i < v.length; i++) v[i] = clock[i % clock.length];
-            String mk = Sync.monthKey(c);
-            LinkedHashMap<String, String[]> m = byMonth.get(mk);
-            if (m == null) { m = new LinkedHashMap<>(); byMonth.put(mk, m); }
             m.put(k, v);
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
-        for (java.util.Map.Entry<String, LinkedHashMap<String, String[]>> e : byMonth.entrySet())
-            PrayerCache.save(a.sp, e.getKey(), e.getValue());
-        a.sp.edit().putString(PrayerCache.K_UPDATED,
-                Sync.monthKey(a.periodStart()) + "-20 04:10").commit();
+        PrayerCache.save(a.sp, "2026-12", m);
+        a.sp.edit().putString(PrayerCache.K_UPDATED, "2026-12-20 04:10").commit();
     }
 
     @Test public void tools() throws Exception {
