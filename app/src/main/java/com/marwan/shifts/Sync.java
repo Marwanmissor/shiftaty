@@ -422,7 +422,9 @@ final class Sync {
                 ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
             }
-            Intent in = new Intent(Intent.ACTION_VIEW, Uri.parse(i.pageUrl));
+            // the app, on the update card, ready to download: the browser's release page is not where he takes an
+            // update from, and the ready note is the one that hands the file to the installer
+            Intent in = new Intent(c, MainActivity.class).putExtra("upd_card", true);
             in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent pi = PendingIntent.getActivity(c, 9101, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH_UPDATE) : new Notification.Builder(c);

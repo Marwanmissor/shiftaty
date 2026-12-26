@@ -121,8 +121,12 @@ class SettingsScreen {
      * التحديثات: the version running, what the last check found, and the one button that acts on it. Nothing here
      * talks to the network on the main thread, and nothing installs anything without him tapping.
      */
+    /** The update card as it was last drawn, so a notification can open the app on it. */
+    View updCardView;
+
     LinearLayout updateCard() {
         LinearLayout c = card();
+        updCardView = c;
         final boolean err = a.sp.getBoolean(Sync.A_ERR, false);
         final boolean found = a.sp.getBoolean(Sync.A_FOUND, false);
         final long at = a.sp.getLong(Sync.A_AT, 0);
