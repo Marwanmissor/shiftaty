@@ -219,6 +219,8 @@ class TodayScreen extends Screen {
      */
     LinearLayout pairBlock(PeriodAgg g) {
         LinearLayout pair = new LinearLayout(a);
+        // the fit test measures this block on the laid-out page, so it is found by name rather than by shape
+        pair.setTag("pairMeter");
         pair.setOrientation(UiKit.METER == LayoutSpec.MeterStyle.PAIR_STACK
                 ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         // centred means centred on both axes; the stacked one is centred across the card so the two rings sit on one
