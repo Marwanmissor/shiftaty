@@ -75,5 +75,30 @@ public class UnderBarProbeTest {
                 + " extraRoom=" + (content.getHeight() - sc.getHeight()));
         assertTrue("the page can scroll its last line above the bar: extra room " + (content.getHeight() - sc.getHeight())
                 + "px against a bar of " + barH + "px", content.getHeight() - sc.getHeight() >= barH);
+
+        // the «انسخ روستر الشهر اللي فات» row is a control, not a legend: it must come to rest clear of the bar
+        // without scrolling. As the page's last row it sat at 2442..2507 against a bar top of 2427.
+        java.util.List<View> all = new java.util.ArrayList<>();
+        java.util.ArrayDeque<View> q3 = new java.util.ArrayDeque<>();
+        q3.add(decor);
+        while (!q3.isEmpty()) {
+            View v = q3.poll();
+            all.add(v);
+            if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) q3.add(((ViewGroup) v).getChildAt(i));
+        }
+        int[] loc = new int[2];
+        boolean seen = false;
+        for (View v : all) {
+            if (!(v instanceof TextView)) continue;
+            String t = String.valueOf(((TextView) v).getText());
+            if (!t.startsWith("\u0645\u0641\u064a\u0634 \u0631\u0648\u0633\u062a\u0631")) continue;
+            v.getLocationInWindow(loc);
+            int top = loc[1], bottom = loc[1] + v.getHeight();
+            System.out.println("COPYROW top=" + top + " bottom=" + bottom + " barTop=" + bar.getTop());
+            assertTrue("the copy row comes to rest above the floating bar: row " + top + ".." + bottom
+                    + " against bar top " + bar.getTop(), bottom <= bar.getTop());
+            seen = true;
+        }
+        assertTrue("the copy row is on the calendar page", seen);
     }
 }
