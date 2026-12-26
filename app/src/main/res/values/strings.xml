@@ -433,6 +433,12 @@
   <string name="sb_backup_sub">"%1$s · %2$s"</string>
   <string name="sb_save_now">"Back up now"</string>
   <string name="sb_restore">"Restore"</string>
+  <string name="backup_done">"The backup is in the app's folder: %1$s"</string>
+  <string name="backup_failed">"The backup could not be written. Try again."</string>
+  <string name="restore_none">"There is no backup in the app's folder yet. Take one, or restore from a file."</string>
+  <string name="sb_folder">"App folder"</string>
+  <string name="sb_share">"Share a copy to Drive"</string>
+  <string name="sb_restore_file">"Restore from a file"</string>
   <string name="sb_drive">"Weekly · Drive"</string>
   <string name="sb_manual">"Manual"</string>
   <string name="sb_never">"Not yet"</string>

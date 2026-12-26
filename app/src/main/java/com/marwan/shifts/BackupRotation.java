@@ -15,18 +15,27 @@ final class BackupRotation {
     private BackupRotation() {}
 
     static final int KEEP = 3;
+    /** What the folder he picked through the system picker holds: a date, no time. */
     static final String PREFIX = "shifts-backup-";
+    /** What the app's own folder holds: the date and the minute, so two copies on one day are two names. */
+    static final String PREFIX_OWN = "shiftaty-backup-";
 
-    /** True for a name this app writes: the prefix, a date, and one of the two extensions. */
+    /** True for a name this app writes: one of the two prefixes, its date, and one of the two extensions. */
     static boolean ours(String name) {
-        if (name == null || !name.startsWith(PREFIX)) return false;
+        if (name == null) return false;
         if (!name.endsWith(".json") && !name.endsWith(".zip")) return false;
-        String rest = name.substring(PREFIX.length(), name.length() - (name.endsWith(".json") ? 5 : 4));
-        // yyyy-mm-dd: ten characters, digits and two dashes, so a stray file that merely starts with the prefix stays
-        if (rest.length() != 10) return false;
+        String rest = name.substring(0, name.length() - (name.endsWith(".json") ? 5 : 4));
+        if (rest.startsWith(PREFIX)) return stamped(rest.substring(PREFIX.length()), false);
+        if (rest.startsWith(PREFIX_OWN)) return stamped(rest.substring(PREFIX_OWN.length()), true);
+        return false;
+    }
+
+    /** yyyy-mm-dd, and yyyy-mm-dd-HHmmss in the app's own folder: digits and dashes in the two places they go. */
+    private static boolean stamped(String rest, boolean withTime) {
+        if (rest.length() != (withTime ? 17 : 10)) return false;
         for (int i = 0; i < rest.length(); i++) {
             char ch = rest.charAt(i);
-            if (i == 4 || i == 7) { if (ch != '-') return false; }
+            if (i == 4 || i == 7 || (withTime && i == 10)) { if (ch != '-') return false; }
             else if (ch < '0' || ch > '9') return false;
         }
         return true;

@@ -802,6 +802,108 @@ abstract class ExportLayer extends DataLayer {
         } catch (Exception e) { return -1; }
     }
 
+    /** The folder the app keeps its own backups in: the one that survives a cache clear. */
+    static java.io.File keepDir(android.content.Context c) { return Store.backup(c); }
+
+    /**
+     * The newest backup in the app's own folder, or null when there is none. Newest by the file's own time, not by
+     * its name, and a zip wins a tie: the zip is the one that carries the photos, and a phone that added a photo
+     * after the morning's copy has both for the same day.
+     */
+    static java.io.File newest(android.content.Context c) {
+        java.io.File[] all = keepDir(c).listFiles();
+        if (all == null) return null;
+        java.io.File best = null;
+        for (java.io.File f : all) {
+            if (!f.isFile() || f.length() == 0) continue;
+            if (!BackupRotation.ours(f.getName())) continue;
+            if (best == null) { best = f; continue; }
+            if (f.lastModified() > best.lastModified()) { best = f; continue; }
+            if (f.lastModified() == best.lastModified() && f.getName().endsWith(".zip") && !best.getName().endsWith(".zip")) best = f;
+        }
+        return best;
+    }
+
+    /**
+     * Writes one backup into the app's own folder and proves it is whole before it counts.
+     *
+     * The copy is written under a .tmp name, flushed to the disk, read back to the length that went in, and only then
+     * given its real name: a write that stopped half way leaves a .tmp that nothing offers to restore, rather than a
+     * backup that looks good until the day it is needed.
+     */
+    static java.io.File writeKept(android.content.Context ctx, android.content.SharedPreferences sp) {
+        java.io.File tmp = null;
+        try {
+            String json = backupJson(ctx);
+            boolean zip = RosterPhoto.hasPhotos(ctx);
+            Calendar c = Calendar.getInstance();
+            String name = BackupRotation.PREFIX_OWN + key(c) + "-" + two(c.get(Calendar.HOUR_OF_DAY))
+                    + two(c.get(Calendar.MINUTE)) + two(c.get(Calendar.SECOND)) + (zip ? ".zip" : ".json");
+            java.io.File dir = keepDir(ctx);
+            tmp = new java.io.File(dir, name + ".tmp");
+            final long[] wrote = {0};
+            java.io.FileOutputStream raw = new java.io.FileOutputStream(tmp);
+            try (java.io.OutputStream os = new java.io.FilterOutputStream(raw) {
+                @Override public void write(int b) throws java.io.IOException { out.write(b); wrote[0]++; }
+                @Override public void write(byte[] b, int off, int len) throws java.io.IOException {
+                    out.write(b, off, len); wrote[0] += len;
+                }
+            }) {
+                if (zip) RosterPhoto.writeZip(ctx, os, json);
+                else os.write(json.getBytes("UTF-8"));
+                os.flush();
+                try { raw.getFD().sync(); } catch (Throwable ignored) {}
+            }
+            long back = count(new java.io.FileInputStream(tmp));
+            if (back < 0 || back != wrote[0]) { tmp.delete(); return null; }
+            java.io.File out = new java.io.File(dir, name);
+            if (!tmp.renameTo(out)) { tmp.delete(); return null; }
+            sp.edit().putLong("lastBackup", System.currentTimeMillis()).apply();
+            rotateDir(dir);
+            return out;
+        } catch (Exception e) {
+            if (tmp != null) tmp.delete();
+            try { android.util.Log.w("shiftaty", "the backup could not be written", e); } catch (Throwable ignored) {}
+            return null;
+        }
+    }
+
+    private static String two(int v) { return (v < 10 ? "0" : "") + v; }
+
+    /** «نسخ احتياطي»: one tap, the copy goes into the app's own folder, and the answer says where. */
+    void saveToFolder() {
+        work(() -> writeKept(this, sp), r -> {
+            java.io.File f = (java.io.File) r;
+            if (f == null) {
+                new Dlg.Builder(this).setMessage(Loc.s(R.string.backup_failed))
+                        .setPositiveButton(Loc.s(R.string.s23), null).show();
+                return;
+            }
+            new Dlg.Builder(this).setMessage(Loc.f(R.string.backup_done, f.getName()))
+                    .setPositiveButton(Loc.s(R.string.s23), null).show();
+            render();
+        });
+    }
+
+    /** «استرجاع»: finds the newest copy in the app's own folder by itself, and asks once before it writes. */
+    void restoreNewest() {
+        work(() -> {
+            java.io.File f = newest(this);
+            if (f == null) return null;
+            try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+                return RosterPhoto.readStream(this, in);
+            }
+        }, r -> {
+            org.json.JSONObject d = (org.json.JSONObject) r;
+            if (d == null) {
+                new Dlg.Builder(this).setMessage(Loc.s(R.string.restore_none))
+                        .setPositiveButton(Loc.s(R.string.s23), null).show();
+                return;
+            }
+            offerRestore(d);
+        });
+    }
+
     void backup() {
         java.io.File made = null;
         try {
@@ -866,54 +968,59 @@ abstract class ExportLayer extends DataLayer {
         if (req != 77 || res != RESULT_OK || data == null || data.getData() == null) return;
         final android.net.Uri picked = data.getData();
         // a zip's photos are unpacked into photos.new here, off the main thread; a failure there is shown by work()
-        work(() -> RosterPhoto.readPicked(this, picked), r -> {
-            final org.json.JSONObject d = (org.json.JSONObject) r;
-            // the count is what this restore will actually write, read by the same reader that will write it: the
-            // file's own key count included entries the reader skips, so the number he agreed to was never the
-            // number that landed on the phone
-            java.util.LinkedHashMap<String, Object> willPrefs = new java.util.LinkedHashMap<>();
-            java.util.LinkedHashMap<String, String> willRoster = new java.util.LinkedHashMap<>();
-            try {
-                readBackup(d, willPrefs, willRoster);
-            } catch (Exception ignored) {
-                willPrefs.clear(); willRoster.clear();
-            }
-            int cnt = willPrefs.size() + willRoster.size();
-            // photos a zip brought with it are part of what this restore writes, so the count says so
-            int photos = 0;
-            java.io.File[] staged = RosterPhoto.staging(this).listFiles();
-            if (staged != null) for (java.io.File f : staged) if (f.getName().endsWith(".jpg")) photos++;
-            if (cnt == 0 && photos == 0) {
-                // nothing this app can read: offering Restore here promised a restore that would fail the moment he
-                // tapped it, after he had already agreed to replace everything
-                RosterPhoto.discardStaged(this);
-                new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s300))
-                    .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s27), null)
-                    .show();
-                return;
-            }
-            // a file that carries only photos has nothing to count in items: "0 items + 3 photos" read as a restore
-            // that brought nothing, when the three photos were the whole of what it brought
-            String msg = cnt > 0
-                    ? Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96)
-                    : ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
-            if (photos > 0 && cnt > 0) msg = msg + " + " + ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
-            // a file that carries part of the app lands on what is here instead of over it, and the list of what it
-            // will replace and what it will leave alone is read from the file itself before he taps restore
-            BackupScope sc = BackupScope.fromFile(d);
-            if (sc != null && sc.partial()) {
-                try {
-                    java.util.List<String> prev = restorePreview(d);
-                    if (!prev.isEmpty()) msg = msg + "\n\n" + android.text.TextUtils.join("\n", prev);
-                } catch (Exception ignored) { }
-            }
-            new Dlg.Builder(this).setMessage(msg)
-                .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d))
-                .setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
-                .setOnCancelListener(dd -> RosterPhoto.discardStaged(this))
-                .show();
-        });
+        work(() -> RosterPhoto.readPicked(this, picked), r -> offerRestore((org.json.JSONObject) r));
     }
+    /**
+     * The one confirm a restore gives, whether the file came from the folder the app keeps or from a picker: what
+     * this restore will write, what it will replace, and nothing written until he taps.
+     */
+    void offerRestore(org.json.JSONObject d) {
+        // the count is what this restore will actually write, read by the same reader that will write it: the
+        // file's own key count included entries the reader skips, so the number he agreed to was never the
+        // number that landed on the phone
+        java.util.LinkedHashMap<String, Object> willPrefs = new java.util.LinkedHashMap<>();
+        java.util.LinkedHashMap<String, String> willRoster = new java.util.LinkedHashMap<>();
+        try {
+            readBackup(d, willPrefs, willRoster);
+        } catch (Exception ignored) {
+            willPrefs.clear(); willRoster.clear();
+        }
+        int cnt = willPrefs.size() + willRoster.size();
+        // photos a zip brought with it are part of what this restore writes, so the count says so
+        int photos = 0;
+        java.io.File[] staged = RosterPhoto.staging(this).listFiles();
+        if (staged != null) for (java.io.File f : staged) if (f.getName().endsWith(".jpg")) photos++;
+        if (cnt == 0 && photos == 0) {
+            // nothing this app can read: offering Restore here promised a restore that would fail the moment he
+            // tapped it, after he had already agreed to replace everything
+            RosterPhoto.discardStaged(this);
+            new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s300))
+                .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s27), null)
+                .show();
+            return;
+        }
+        // a file that carries only photos has nothing to count in items: "0 items + 3 photos" read as a restore
+        // that brought nothing, when the three photos were the whole of what it brought
+        String msg = cnt > 0
+                ? Loc.s(com.marwan.shifts.R.string.s95) + ar(cnt) + Loc.s(com.marwan.shifts.R.string.s96)
+                : ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
+        if (photos > 0 && cnt > 0) msg = msg + " + " + ar(photos) + Loc.s(com.marwan.shifts.R.string.s301);
+        // a file that carries part of the app lands on what is here instead of over it, and the list of what it
+        // will replace and what it will leave alone is read from the file itself before he taps restore
+        BackupScope sc = BackupScope.fromFile(d);
+        if (sc != null && sc.partial()) {
+            try {
+                java.util.List<String> prev = restorePreview(d);
+                if (!prev.isEmpty()) msg = msg + "\n\n" + android.text.TextUtils.join("\n", prev);
+            } catch (Exception ignored) { }
+        }
+        new Dlg.Builder(this).setMessage(msg)
+            .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d))
+            .setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
+            .setOnCancelListener(dd -> RosterPhoto.discardStaged(this))
+            .show();
+    }
+
     /**
      * Reads and checks a backup document into the values a restore would write, touching nothing. Pure on purpose:
      * a round trip through the real writer and this reader is what a test can hold on to, and its absence is why a

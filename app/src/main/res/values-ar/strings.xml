@@ -433,6 +433,12 @@
   <string name="sb_backup_sub">"%1$s · %2$s"</string>
   <string name="sb_save_now">"احفظ نسخة"</string>
   <string name="sb_restore">"استرجاع"</string>
+  <string name="backup_done">"النسخة اتحفظت في فولدر التطبيق: %1$s"</string>
+  <string name="backup_failed">"مقدرتش أحفظ النسخة، جرّب تاني"</string>
+  <string name="restore_none">"مفيش نسخة في فولدر التطبيق لسه. اعمل نسخة، أو ارجع من ملف"</string>
+  <string name="sb_folder">"فولدر التطبيق"</string>
+  <string name="sb_share">"شارك نسخة على درايف"</string>
+  <string name="sb_restore_file">"استرجاع من ملف"</string>
   <string name="sb_drive">"أسبوعية · درايف"</string>
   <string name="sb_manual">"يدوي"</string>
   <string name="sb_never">"لسه مفيش"</string>
