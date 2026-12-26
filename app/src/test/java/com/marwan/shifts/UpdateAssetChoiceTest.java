@@ -48,6 +48,13 @@ public class UpdateAssetChoiceTest {
         assertEquals("this app's own build", "https://example.invalid/shiftaty-5.0.0-beta10.apk", i.apkUrl);
     }
 
+    /** The fallback for a release with no version in any name is a file of this edition, not the fresh one. */
+    @Test public void theFallbackIsNeverTheFreshEdition() throws Exception {
+        Update.Info i = Update.from(release("shiftaty-fresh.apk", "shiftaty-latest.apk"));
+        assertNotNull(i);
+        assertEquals("the file of this edition", "https://example.invalid/shiftaty-latest.apk", i.apkUrl);
+    }
+
     @Test public void anOrdinaryReleaseIsStillFound() throws Exception {
         Update.Info i = Update.from(release("shiftaty-5.0.0-beta10.apk"));
         assertNotNull(i);
