@@ -176,7 +176,10 @@ class SettingsScreen {
         if (found) {
             TextView dl = a.pill(Loc.s(R.string.upd_download), sk().green, true);
             dl.setMinimumHeight(dp(38));
-            dl.setOnClickListener(v -> { if (!a.updChecking) a.installUpdate(); });
+            dl.setOnClickListener(v -> { if (a.canDownload()) a.installUpdate(); });
+            // while the file is coming down both buttons are there but inert: the bar below says what is happening,
+            // and a second tap would only find the download already running
+            dl.setAlpha(a.updDownloading ? 0.45f : 1f);
             LinearLayout.LayoutParams dlp = a.weight();
             dlp.rightMargin = dp(8);
             br.addView(dl, dlp);
@@ -184,9 +187,31 @@ class SettingsScreen {
         int checkLabel = a.updChecking ? R.string.upd_checking : (found ? R.string.upd_recheck : R.string.upd_check);
         TextView chk = a.pill(Loc.s(checkLabel), sk().cyan, true);
         chk.setMinimumHeight(dp(38));
-        chk.setOnClickListener(v -> { if (!a.updChecking) a.checkUpdates(); });
+        chk.setOnClickListener(v -> { if (!a.updChecking && !a.updDownloading) a.checkUpdates(); });
+        chk.setAlpha(a.updDownloading ? 0.45f : 1f);
         br.addView(chk, a.weight());
         c.addView(br);
+        // the bar, directly under the two buttons and from the first frame of the tap: a determinate track when the
+        // file said how big it is, and a spinner that still says "downloading" when it did not
+        if (a.updDownloading) {
+            int pct = Sync.UPD_PCT;
+            android.widget.ProgressBar pb = new android.widget.ProgressBar(a, null,
+                    android.R.attr.progressBarStyleHorizontal);
+            pb.setMax(100);
+            if (pct >= 0) { pb.setIndeterminate(false); pb.setProgress(pct); }
+            else pb.setIndeterminate(true);
+            pb.setProgressTintList(android.content.res.ColorStateList.valueOf(sk().green));
+            pb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(sk().line));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(6));
+            blp.topMargin = dp(10);
+            c.addView(pb, blp);
+            String line = pct >= 0
+                    ? Loc.f(R.string.upd_dl_pct, a.numLoc(pct))
+                    : Loc.f(R.string.upd_dl_mb, a.numLoc(Math.round(Sync.UPD_DONE / 10485.76) / 100.0));
+            TextView pt = txt(line, 10.5f, sk().muted, false);
+            pt.setPadding(dp(2), dp(6), dp(2), 0);
+            c.addView(pt);
+        }
         TextView lc = txt(Loc.f(R.string.upd_last_check, when(at)), 10.5f, sk().muted, false);
         lc.setPadding(dp(2), dp(7), dp(2), 0);
         c.addView(lc);

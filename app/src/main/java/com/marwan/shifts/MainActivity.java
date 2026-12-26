@@ -1101,12 +1101,24 @@ public class MainActivity extends DialogLayer {
 
     // ---------- updates ----------
 
-    /** True while a check or a download is running, so the card can say so and the button cannot be pressed twice. */
+    /** True while a check is running, so the card can say so and the buttons stay inert. */
     volatile boolean updChecking;
+
+    /** True while the update file is coming down. A download is not a check: the card draws a bar for this one. */
+    volatile boolean updDownloading;
+
+    /** The last figure the card was drawn for, so a redraw happens when the number changes and not per chunk. */
+    private volatile int updShown = Integer.MIN_VALUE;
+
+    /** True when the card may start the download: a release on offer, and nothing already running. */
+    boolean canDownload() {
+        return sp.getBoolean(Sync.A_FOUND, false) && !updChecking && !updDownloading;
+    }
 
     /** Asks GitHub for the newest release off the main thread, then redraws the card with what came back. */
     void checkUpdates() {
-        if (updChecking) return;
+        // not while the file is coming down: the answer would replace the release the download is for
+        if (updChecking || updDownloading) return;
         updChecking = true;
         render();
         WORK.execute(() -> {
@@ -1118,15 +1130,35 @@ public class MainActivity extends DialogLayer {
 
     /** Downloads the release on file and hands it to Android's installer; the release page when that fails. */
     void installUpdate() {
-        if (updChecking) return;
-        updChecking = true;
+        if (!canDownload()) return;
+        // its own flag, not the check's: the card said «بيدور…» the moment he pressed «نزّل», so the tap looked like a
+        // check and the only sign of the file was a sheet he had not opened
+        updDownloading = true;
+        updShown = Integer.MIN_VALUE;
         render();
+        // the tests' switch: no test may reach the network (Sync.OFF is the same one the checks use)
+        if (Sync.OFF) return;
+        Sync.UPD_TICK = this::onUpdProgress;
         // the download runs on a thread of its own inside Sync, and the card is drawn again when the answer lands
         Sync.downloadAndInstall(this, ok -> {
-            updChecking = false;
+            Sync.UPD_TICK = null;
+            updDownloading = false;
             if (!ok && !Sync.takeAskedInstall()) Sync.openPage(this);
             render();
         });
+    }
+
+    /**
+     * Draws the card again when the figure moved. The download reports every chunk, and rebuilding the whole screen a
+     * thousand times for a file would make the bar stutter: one redraw per percent, and quarter megabytes when the
+     * server sent no length at all.
+     */
+    void onUpdProgress() {
+        int pct = Sync.UPD_PCT;
+        int key = pct >= 0 ? pct : (int) (Sync.UPD_DONE / 262144L);
+        if (key == updShown) return;
+        updShown = key;
+        runOnUiThread(this::render);
     }
 
     /**
