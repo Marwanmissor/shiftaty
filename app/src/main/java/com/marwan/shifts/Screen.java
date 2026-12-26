@@ -153,7 +153,7 @@ abstract class Screen {
     TextView iconBtn(String glyph, String desc, View.OnClickListener c) {
         TextView v = a.tv(glyph, 20, sk().txt, false);
         v.setGravity(Gravity.CENTER);
-        v.setBackground(Glass.surface(23, sk().cyan, 0.5f));
+        v.setBackground(Glass.surface(sk().m.radius, sk().cyan, 0.5f));
         v.setContentDescription(desc);
         v.setOnClickListener(c);
         a.pressFx(v);
