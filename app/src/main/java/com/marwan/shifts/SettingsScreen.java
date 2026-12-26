@@ -184,6 +184,7 @@ class SettingsScreen {
             TextView go = a.pill(Loc.s(R.string.upd_install_now), sk().green, true);
             go.setMinimumHeight(dp(38));
             go.setOnClickListener(v -> {
+                MotionFx.confirm(v);
                 if (!Sync.install(a, Sync.readyFile(a))) Sync.openPage(a);
             });
             LinearLayout.LayoutParams glp = a.weight();

@@ -56,21 +56,11 @@ final class Glass {
     static final Spring SPRING = new Spring(6.5f, 1.4f);
     static final Spring SOFT = new Spring(8f, 0.9f);
 
-    /** Press feedback: shrinks on touch, springs back on release. Does not consume the touch. */
-    static void press(final View v) {
-        v.setOnTouchListener((x, e) -> {
-            int a = e.getActionMasked();
-            if (a == MotionEvent.ACTION_DOWN) {
-                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                v.animate().cancel();
-                v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90).setInterpolator(new DecelerateInterpolator()).start();
-            } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-                v.animate().cancel();
-                v.animate().scaleX(1f).scaleY(1f).setDuration(460).setInterpolator(SPRING).start();
-            }
-            return false;
-        });
-    }
+    /**
+     * Press feedback: shrinks on touch, springs back on release, and does not consume the touch. The rule lives in
+     * MotionFx now, so a phone in power save and the themes that must not glow answer the finger without moving.
+     */
+    static void press(final View v) { MotionFx.press(v); }
 
     /** Rise-and-settle entrance used for cards and rows. */
     static void enter(View v, int delay) {
@@ -82,6 +72,11 @@ final class Glass {
         v.animate().cancel();
         float a0 = v.getAlpha();
         if (a0 <= 0f) a0 = 1f;
+        // no motion: the view appears in its final state instead of being animated into it
+        if (!MotionFx.on(v.getContext())) {
+            v.setAlpha(a0); v.setTranslationY(0f); v.setScaleX(1f); v.setScaleY(1f);
+            return;
+        }
         v.setAlpha(0f); v.setTranslationY(dp(28)); v.setScaleX(0.95f); v.setScaleY(0.95f);
         v.animate().alpha(a0).translationY(0).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(620).setInterpolator(SPRING).withLayer().start();
     }

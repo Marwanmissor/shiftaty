@@ -1617,6 +1617,8 @@ abstract class UiKit extends Activity {
      */
     boolean refuse(EditText e, String why) {
         if (e == null) return false;
+        // the phone says no and the field says where: one answer, from one place, for every save path that refuses
+        MotionFx.refuse(e);
         e.setError(why);
         e.requestFocus();
         showIme(e);

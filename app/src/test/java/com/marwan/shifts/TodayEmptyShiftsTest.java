@@ -20,7 +20,7 @@ import java.util.List;
 
 /**
  * Today with hospitals and nothing written on them (his voice note, 24 December): «لسه مفيش شفتات» and a button that
- * takes him to the calendar, instead of «أجازة النهاردة», which claims a day off from a roster he has not started.
+ * takes him to the calendar, instead of «إجازة النهاردة», which claims a day off from a roster he has not started.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")

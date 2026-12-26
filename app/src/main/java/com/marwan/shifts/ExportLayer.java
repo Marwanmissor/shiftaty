@@ -879,6 +879,7 @@ abstract class ExportLayer extends DataLayer {
                         .setPositiveButton(Loc.s(R.string.s23), null).show();
                 return;
             }
+            MotionFx.confirm(getWindow().getDecorView());
             new Dlg.Builder(this).setMessage(Loc.f(R.string.backup_done, f.getName()))
                     .setPositiveButton(Loc.s(R.string.s23), null).show();
             render();
@@ -896,10 +897,12 @@ abstract class ExportLayer extends DataLayer {
         }, r -> {
             org.json.JSONObject d = (org.json.JSONObject) r;
             if (d == null) {
+                MotionFx.reject(getWindow().getDecorView());
                 new Dlg.Builder(this).setMessage(Loc.s(R.string.restore_none))
                         .setPositiveButton(Loc.s(R.string.s23), null).show();
                 return;
             }
+            MotionFx.confirm(getWindow().getDecorView());
             offerRestore(d);
         });
     }
