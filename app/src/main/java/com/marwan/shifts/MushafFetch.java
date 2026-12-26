@@ -96,21 +96,39 @@ final class MushafFetch {
         byte[] get(int page) throws IOException;
     }
 
-    /** The published set over the network, with a timeout so a dead connection cannot hold a worker for ever. */
+    /** The same page on the fallback host. */
+    static String fallbackUrl(int page) { return FALLBACK + Mushaf.name(page); }
+
+    /**
+     * The published set over the network, with a timeout so a dead connection cannot hold a worker for ever.
+     *
+     * The project's own host first, the repository's raw host second: {@link #FALLBACK} was declared and never asked,
+     * so a host that stopped serving the set meant a download that failed with nothing behind it (Gemini, 90).
+     */
     static Source http() {
-        return page -> {
-            HttpURLConnection c = (HttpURLConnection) new URL(url(page)).openConnection();
-            try {
-                c.setConnectTimeout(Net.TIMEOUT_MS);
-                c.setReadTimeout(Net.TIMEOUT_MS * 3);
-                c.setRequestProperty("Accept", "image/webp,image/*");
-                int code = c.getResponseCode();
-                if (code != 200) throw new IOException("HTTP " + code);
-                try (InputStream in = c.getInputStream()) { return readAll(in); }
-            } finally {
-                c.disconnect();
-            }
-        };
+        return page -> fetch(page,
+                address -> {
+                    HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
+                    try {
+                        c.setConnectTimeout(Net.TIMEOUT_MS);
+                        c.setReadTimeout(Net.TIMEOUT_MS * 3);
+                        c.setRequestProperty("Accept", "image/webp,image/*");
+                        int code = c.getResponseCode();
+                        if (code != 200) throw new IOException("HTTP " + code);
+                        try (InputStream in = c.getInputStream()) { return readAll(in); }
+                    } finally {
+                        c.disconnect();
+                    }
+                });
+    }
+
+    /** One address, read whole. */
+    interface Get { byte[] from(String address) throws IOException; }
+
+    /** A page from the first address that answers: the fallback is asked only when the first one throws. */
+    static byte[] fetch(int page, Get get) throws IOException {
+        try { return get.from(url(page)); }
+        catch (IOException first) { return get.from(fallbackUrl(page)); }
     }
 
     static byte[] readAll(InputStream in) throws IOException {
