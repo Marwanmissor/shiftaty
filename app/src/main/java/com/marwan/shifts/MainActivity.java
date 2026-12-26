@@ -163,7 +163,9 @@ public class MainActivity extends DialogLayer {
         sp.registerOnSharedPreferenceChangeListener(cacheL);
         applyTheme(this, Selection.of(this).id(this));
         // the shape is saved like the palette is, so the screens draw what he chose and the picker marks it
-        Shape.of(this).apply();
+        Shape shapeNow = Shape.of(this);
+        shapeNow.apply();
+        Ctrl.corner(Presets.current(Selection.of(this).family, shapeNow).corner);
         ex = new Extras(this);
         qk = new Quick(this, ex);
         screens = new Screen[]{new TodayScreen(this), new CalendarScreen(this), new InsightsScreen(this), new ToolsScreen(this)};
