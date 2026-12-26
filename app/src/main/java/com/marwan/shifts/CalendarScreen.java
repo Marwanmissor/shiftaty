@@ -157,11 +157,11 @@ class CalendarScreen extends Screen {
         // the hospital chips row is gone: the three cards above it already carry the same names with the same
         // colour dots, so it repeated them, and it pushed the grid's last row past the fold. Hiding a hospital from
         // the grid is still stored (hfilt) and still read here; its toggle moved to the card's own name.
-        if (a.selMode) {
-            // the bar floats from 98 dp to about 158 dp above the edge and the page ends at 90 dp: leave it room (B-7)
-            root.addView(new View(a), new LinearLayout.LayoutParams(-1, dp(76)));
-            selectionBar();
-        }
+        // the bar floats from 98 dp to about 158 dp above the edge and the page ends at 90 dp: leave it room in every
+        // mode, not only while days are selected. Without this the copy line came to rest behind the bar - measured
+        // at 2424..2507 against the bar's top at 2427 (his frame, 26 December)
+        root.addView(new View(a), new LinearLayout.LayoutParams(-1, dp(76)));
+        if (a.selMode) selectionBar();
     }
 
     /**
