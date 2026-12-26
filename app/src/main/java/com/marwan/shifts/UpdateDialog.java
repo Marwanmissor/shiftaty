@@ -65,7 +65,13 @@ final class UpdateDialog {
             // runnables until it is, and the question is asked from the very start of the screen
             try {
                 new android.os.Handler(android.os.Looper.getMainLooper())
-                        .postDelayed(() -> { queued = false; ask(a, tries + 1); }, 1200);
+                        .postDelayed(() -> {
+                            queued = false;
+                            // the screen can be gone by the time the turn comes: asking on a finished activity put a
+                            // sheet on a window that no longer exists
+                            if (a.isFinishing() || a.isDestroyed()) return;
+                            ask(a, tries + 1);
+                        }, 1200);
             } catch (Throwable t) { queued = false; }
             return;
         }
