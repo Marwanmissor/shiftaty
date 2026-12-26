@@ -44,17 +44,19 @@ final class PresetPicker {
         a.edge(bg, on ? 2 : 1, on ? sw[2] : UiKit.al(0x38, sw[3]));
         c.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(9));
 
-        c.addView(preview(a, p, sw), new LinearLayout.LayoutParams(-1, a.dp(76)));
+        // the pair cards are taller: their meters carry the hospital's name under them, and a card too short to hold
+        // the name would show a shape he does not get
+        boolean pair = p.meter == LayoutSpec.MeterStyle.PAIR_SIDE || p.meter == LayoutSpec.MeterStyle.PAIR_CENTER;
+        c.addView(preview(a, p, sw), new LinearLayout.LayoutParams(-1, a.dp(pair ? 100 : 84)));
 
         LinearLayout name = new LinearLayout(a);
         name.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = a.tv(p.name, UiKit.T_SMALL, sw[3], on);
         name.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (on) {
-            TextView now = a.tv(a.sp.getString("presetNowLabel", "عليه الآن"), UiKit.T_MICRO, sw[2], true);
-            name.addView(now, new LinearLayout.LayoutParams(-2, -2));
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(a.dp(14), a.dp(14));
-            ilp.setMarginStart(a.dp(4));
+            // a check, not words: the words sat on top of the preset's own name in the first render
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(a.dp(15), a.dp(15));
+            ilp.setMarginStart(a.dp(5));
             name.addView(new Glyphs.Icon(a, Glyphs.CHECK, sw[2]), ilp);
         }
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-1, -2);
@@ -82,16 +84,18 @@ final class PresetPicker {
         switch (p.meter) {
             case RING: shape.addView(ring(a, 0.27, fill, sw[3], track, 38, true)); break;
             case PAIR_SIDE:
-                // no figure inside these: at this size the label ran outside the ring, and the shape is the point
-                shape.addView(ring(a, 0.27, fill, sw[3], track, 31, false));
-                shape.addView(ring(a, 0.45, fill, sw[3], track, 31, false));
+                shape.addView(cell(a, ring(a, 0.27, fill, sw[3], track, 34, true), name(a, sw, 0)));
+                shape.addView(cell(a, ring(a, 0.45, fill, sw[3], track, 34, true), name(a, sw, 1)));
                 break;
-            case PAIR_CENTER:
-                shape.addView(new HospitalMeter.Gauge(a, 0.27, a.numLoc(27) + "%", fill, track, sw[3], 4),
-                        new LinearLayout.LayoutParams(a.dp(54), a.dp(34)));
-                shape.addView(new HospitalMeter.Gauge(a, 0.45, a.numLoc(45) + "%", fill, track, sw[3], 4),
-                        new LinearLayout.LayoutParams(a.dp(54), a.dp(34)));
+            case PAIR_CENTER: {
+                HospitalMeter.Gauge g1 = new HospitalMeter.Gauge(a, 0.27, a.numLoc(27) + "%", fill, track, sw[3], 4);
+                g1.setLayoutParams(new LinearLayout.LayoutParams(a.dp(56), a.dp(34)));
+                HospitalMeter.Gauge g2 = new HospitalMeter.Gauge(a, 0.45, a.numLoc(45) + "%", fill, track, sw[3], 4);
+                g2.setLayoutParams(new LinearLayout.LayoutParams(a.dp(56), a.dp(34)));
+                shape.addView(cell(a, g1, name(a, sw, 0)));
+                shape.addView(cell(a, g2, name(a, sw, 1)));
                 break;
+            }
             case BARS:
                 // a bar in a column takes its height from the weight, so each bar sits in a row of its own and the
                 // row's leftover width is the spacer: the lengths are what the two bars differ by
@@ -111,6 +115,29 @@ final class PresetPicker {
         mini.addView(bar(a, sw[3], 0xE6), rowLp(a, 5));
         mini.addView(bar(a, sw[4], 0x99), rowLp(a, 4));
         return mini;
+    }
+
+    /** The hospital's own name, as the real card writes it under its meter. */
+    static TextView name(MainActivity a, int[] sw, int index) {
+        java.util.List<Integer> hs = a.records();
+        String t = index < hs.size() ? a.hospNameShort(hs.get(index)) : "";
+        TextView v = a.tv(t, UiKit.T_MICRO, sw[4], false);
+        v.setMaxLines(1);
+        return v;
+    }
+
+    /** One meter with its hospital's name under it: the shape the real card draws, at this size. */
+    static View cell(MainActivity a, View meter, TextView label) {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.addView(meter);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.topMargin = a.dp(3);
+        lp.setMarginStart(a.dp(5));
+        lp.setMarginEnd(a.dp(5));
+        c.addView(label, lp);
+        return c;
     }
 
     /** One bar and the space it does not fill, so a bar shorter than the card reads as shorter. */
