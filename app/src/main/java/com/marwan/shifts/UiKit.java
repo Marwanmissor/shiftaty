@@ -1588,25 +1588,24 @@ abstract class UiKit extends Activity {
             for (int i = start; i < end; i++) {
                 char ch = source.charAt(i);
                 // the digits in what he pasted stay: "12abc" leaves 12, it does not empty the field
-                boolean mark = fraction && (ch == '.' || ch == ',' || ch == '\u066B' || ch == '\u066C');
+                boolean mark = fraction && (ch == '.' || ch == ',' || '\u066B' == ch || '\u066C' == ch);
                 if (Character.isDigit(ch) || mark) keep.append(ch);
                 else refused = true;
             }
-            // what the field holds once this insertion lands: the text before it, the characters that survived, the
-            // text after. This used to record only the characters that came in, so the recorded value was the last
-            // digit rather than the number, and the reject below inserted it again (Gemini on 03c92bb, 26 December).
-            String after = dest.subSequence(0, dstart) + keep.toString() + dest.subSequence(dend, dest.length());
+            // TextView.setText hands the filter an empty destination - the whole value is being replaced - while a
+            // finger or a paste arrives as an insertion into the text that is there. The two need different answers:
+            // a refused replacement puts the old value back, a refused insertion inserts nothing at all. Recording
+            // only the characters that came in made the second case put the last digit back in instead
+            // (Gemini on 03c92bb, 26 December).
+            boolean whole = dest.length() == 0;
+            String after = whole ? keep.toString()
+                    : dest.subSequence(0, dstart) + keep.toString() + dest.subSequence(dend, dest.length());
             if (!refused) {
                 last[0] = after;
                 return null;
             }
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> refuse(e, Loc.s(R.string.num_only)));
-            if (keep.length() == 0) {
-                // nothing usable came in. Over a whole field that would empty it, so the last value goes back; at any
-                // other position the character is simply not inserted, which is what refusing one letter means.
-                boolean wholeField = dstart == 0 && dend == dest.length() && dest.length() > 0;
-                return wholeField && last[0].length() > 0 ? last[0] : "";
-            }
+            if (keep.length() == 0) return whole && last[0].length() > 0 ? last[0] : "";
             last[0] = after;
             return keep.toString();
         };

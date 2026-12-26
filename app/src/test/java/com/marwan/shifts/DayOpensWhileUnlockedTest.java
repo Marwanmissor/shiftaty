@@ -47,9 +47,12 @@ public class DayOpensWhileUnlockedTest {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, true);
         UiKit.applyTheme(a, UiKit.THEME_LIGHT);
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
-        // the lock is turned on after this visit began: the cover is not up, which is the state of every visit that
-        // has already been unlocked
+        // the visit he is in, with the lock on and already unlocked: the gate went up and came down
         a.sp.edit().putBoolean(AppLock.ON, true).commit();
+        a.lock.show();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        a.lock.hide();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         assertTrue("the cover is down", a.lock == null || !a.lock.showing());
 
         int before = 0;

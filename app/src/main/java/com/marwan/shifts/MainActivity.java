@@ -1053,7 +1053,7 @@ public class MainActivity extends DialogLayer {
             // front: a widget tap arrives through onNewIntent before onResume, and opening the sheet there put it up
             // only for the lock's own dismissAll to close it a moment later.
             boolean locked = AppLock.up(this);
-            if (lock != null && locked && (lock.showing() || !resumed)) lock.afterUnlock(open); else open.run();
+            if (lock != null && locked && (lock.showing() || !lock.isOpen() || !resumed)) lock.afterUnlock(open); else open.run();
         } catch (Throwable ignored) {}
     }
     @Override public void onBackPressed() { backPressed(); }
