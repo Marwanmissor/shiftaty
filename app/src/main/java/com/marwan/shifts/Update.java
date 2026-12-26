@@ -105,11 +105,12 @@ final class Update {
                     if (!nm.toLowerCase().endsWith(".apk")) continue;
                     String url = as.optString("browser_download_url", "");
                     if (url.length() == 0) continue;
-                    if (firstApk.length() == 0) firstApk = url;
                     // the other editions are not this app's update: they carry the same version in their name, and
                     // alphabetical order put «fresh» first, which the install guard then refused (Gemini on 03c92bb)
                     String lower = nm.toLowerCase(java.util.Locale.US);
                     if (lower.contains("fresh") || lower.contains("trial")) continue;
+                    // the fallback is a file of this edition too, so it is only remembered after the skip
+                    if (firstApk.length() == 0) firstApk = url;
                     // the asset that carries the version number is the one for this release, not the permanent name
                     if (version.length() > 0 && nm.contains(version)) {
                         i.apkUrl = url;

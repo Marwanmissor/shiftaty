@@ -30,12 +30,20 @@ public class PhotoMergeKeepsOriginalsTest {
         try (FileOutputStream o = new FileOutputStream(f)) { o.write(new byte[]{1, 2, 3}); }
     }
 
-    @Test public void theOriginalsSurviveAMerge() throws Exception {
+    /**
+     * A merge copies. The swap that follows can fail - the restore path deletes the staging tree and puts the old one
+     * back - and when mergeIn moved the files there was nothing left to put back.
+     *
+     * The failure is forced here rather than hoped for: the staging tree is thrown away, which is exactly what a
+     * failed swap does, and the originals must still be on the phone with their bytes intact.
+     */
+    @Test public void theOriginalsSurviveAMergeAndAFailedSwap() throws Exception {
         Context c = RuntimeEnvironment.getApplication();
         RosterPhoto.deleteTree(RosterPhoto.photos(c));
         RosterPhoto.deleteTree(RosterPhoto.staging(c));
         File mine = RosterPhoto.file(c, 0, "2026-12");
         write(mine);
+        byte[] before = bytes(mine);
         File staged = new File(RosterPhoto.staging(c), "placeholder.jpg");
         write(staged);
 
@@ -46,9 +54,19 @@ public class PhotoMergeKeepsOriginalsTest {
         assertTrue("the photo that was already on the phone is still there", mine.isFile());
         File copy = new File(RosterPhoto.staging(c), mine.getName());
         assertTrue("and it is in the staging tree too, ready for the swap", copy.isFile());
+        assertTrue("with the same bytes", java.util.Arrays.equals(before, bytes(copy)));
 
-        // the failure the fix is about: a swap that does not happen leaves the old tree as it was
+        // the failed swap: the staging tree goes, and nothing the phone already had goes with it
         RosterPhoto.deleteTree(RosterPhoto.staging(c));
-        assertTrue("after a failed restore the original is untouched", mine.isFile());
+        assertTrue("after a failed swap the original is still on disk", mine.isFile());
+        assertTrue("and unchanged", java.util.Arrays.equals(before, bytes(mine)));
+    }
+
+    private static byte[] bytes(File f) throws Exception {
+        try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+            byte[] b = new byte[(int) f.length()];
+            int n = in.read(b);
+            return n == b.length ? b : java.util.Arrays.copyOf(b, Math.max(0, n));
+        }
     }
 }

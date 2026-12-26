@@ -44,6 +44,9 @@ public class MainActivity extends DialogLayer {
     long backAt = 0;
     Object backCb;
 
+    /** Whether this activity is in front. A day asked for before onResume must wait for it. */
+    boolean resumed;
+
     /** What the lock needs to know across a rotation: whether this visit is already unlocked. */
     @Override public Object onRetainNonConfigurationInstance() {
         return lock != null && lock.isOpen() ? Boolean.TRUE : null;
@@ -51,12 +54,14 @@ public class MainActivity extends DialogLayer {
 
     @Override protected void onPause() {
         super.onPause();
+        resumed = false;
         if (aurora != null) aurora.stop();
         // an unlock belongs to the visit it happened in: leaving ends it, so coming back asks again
         if (lock != null) lock.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
         // every return to the app, not only a cold start: that is what a lock is for
         if (lock != null) lock.show();
         // a progress overlay must never survive a trip out to the share sheet and back
@@ -1042,9 +1047,13 @@ public class MainActivity extends DialogLayer {
             // while the lock was up appeared above the gate, roster and all. It waits for the unlock like every other
             // question the app asks while it opens.
             Runnable open = () -> dayDialog(d);
-            // the live state, not the preference: with the lock on but already lifted, the day used to wait for the
-            // next unlock, so tapping a widget row or the insights discount row did nothing until he left the app
-            if (lock != null && lock.showing()) lock.afterUnlock(open); else open.run();
+            // Two conditions, and the day opens once, when both hold. The cover must be down - the live state, not
+            // the preference: with the lock on but already lifted the day used to wait for the next unlock, so a
+            // widget row or the insights discount row did nothing until he left the app. And the activity must be in
+            // front: a widget tap arrives through onNewIntent before onResume, and opening the sheet there put it up
+            // only for the lock's own dismissAll to close it a moment later.
+            boolean locked = AppLock.up(this);
+            if (lock != null && locked && (lock.showing() || !resumed)) lock.afterUnlock(open); else open.run();
         } catch (Throwable ignored) {}
     }
     @Override public void onBackPressed() { backPressed(); }

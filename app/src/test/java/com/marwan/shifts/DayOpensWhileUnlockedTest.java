@@ -23,6 +23,26 @@ import org.robolectric.shadows.ShadowDialog;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class DayOpensWhileUnlockedTest {
 
+    /**
+     * And a day that arrives before the activity is in front waits: a widget tap comes through onNewIntent before
+     * onResume, and opening the sheet there put it up only for the lock's own dismissAll to close it.
+     */
+    @Test public void aDayThatArrivesBeforeTheActivityIsInFrontWaits() {
+        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, true);
+        a.sp.edit().putBoolean(AppLock.ON, true).commit();
+        a.resumed = false;                  // the state of a tap that lands before onResume
+
+        int before = 0;
+        for (android.app.Dialog d : ShadowDialog.getShownDialogs()) if (d != null && d.isShowing()) before++;
+        Intent i = new Intent();
+        i.putExtra("day", MainActivity.key(a.today()));
+        a.openDayFromIntent(i);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        int after = 0;
+        for (android.app.Dialog d : ShadowDialog.getShownDialogs()) if (d != null && d.isShowing()) after++;
+        assertEquals("nothing opens until the activity is in front", before, after);
+    }
+
     @Test public void aDayOpensWithTheLockOnAndTheCoverDown() {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, true);
         UiKit.applyTheme(a, UiKit.THEME_LIGHT);
