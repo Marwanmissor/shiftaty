@@ -801,11 +801,12 @@
   <string name="prev_keep_hospitals">"و%1$s مستشفى برة الملف هيفضل زي ما هو"</string>
   <string name="prev_settings">"الإعدادات اللي في الملف هتتحط مكان اللي هنا"</string>
   <string name="roster_delete">"احذف الروستر"</string>
-  <string name="roster_del_title">"تحذف «%1$s»؟"</string>
-  <string name="roster_del_has">"فيه %1$s."</string>
-  <string name="roster_del_shifts">"وفيهم %1$s شيفت مسجّل."</string>
-  <string name="roster_del_what">"اللي بيروح: الروستر واسمه."</string>
-  <string name="roster_del_stay">"المستشفيات وبياناتها والأيام بتفضل على الموبايل — اليوم بيتبع المستشفى مش الروستر."</string>
+  <string name="roster_del_title">"متأكد عايز تحذف روستر «%1$s»؟"</string>
+  <string name="roster_del_has">"فيه: %1$s"</string>
+  <string name="roster_del_shifts">"وفيه %1$s شيفت مسجّل"</string>
+  <string name="roster_del_gone">"البيانات دي هتطير"</string>
+  <string name="roster_del_again">"عايز تحذفها أكيد؟"</string>
+  <string name="roster_del_stay">"المستشفيات وبياناتها والأيام بتفضل على الموبايل."</string>
   <string name="roster_del_shared">"%1$s لسه في %2$s كمان."</string>
   <string name="roster_del_moved">"%1$s مش في روستر تاني، فهينزل في %2$s."</string>
   <string name="roster_del_last">"ده آخر روستر. لازم يفضل روستر واحد على الأقل."</string>

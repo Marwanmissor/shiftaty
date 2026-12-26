@@ -1499,6 +1499,8 @@ public class MainActivity extends DialogLayer {
         TextView go = tv(Loc.s(R.string.roster_delete), 16, btnInk(sk().mag), true);
         go.setGravity(Gravity.CENTER); go.setBackground(btn(sk().mag)); go.setPadding(dp(8), dp(12), dp(8), dp(12));
         go.setOnClickListener(v -> { dlg.dismiss(); deleteRoster(r); });
+        // the safe answer is the one a stray tap gets: outside the sheet, or the back key, cancels and deletes nothing
+        dlg.setCanceledOnTouchOutside(true);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2); gl.topMargin = dp(12);
         box.addView(go, gl);
         TextView keep = tv(Loc.s(R.string.copy_prev_cancel), 15, sk().txt, false);
@@ -1528,13 +1530,13 @@ public class MainActivity extends DialogLayer {
             for (int o : rostersOf(h)) if (o != r) elsewhere = true;
             if (elsewhere) shared.add(h); else moving.add(h);
         }
+        // his own words, in his own order, and nothing shorter (his message, 26 December): the hospitals by name, the
+        // shifts it holds, then the two lines that say what he is about to do
         StringBuilder body = new StringBuilder();
         body.append(Loc.f(R.string.roster_del_has, names.toString()));
-        if (shifts > 0) body.append(" ").append(Loc.f(R.string.roster_del_shifts, DataLayer.numLoc(shifts)));
-        body.append("\n\n").append(Loc.s(R.string.roster_del_what)).append(" ");
-        body.append(Loc.s(R.string.roster_del_stay));
-        if (!shared.isEmpty()) body.append("\n").append(Loc.f(R.string.roster_del_shared, hospList(shared), rosterName(fallback)));
-        if (!moving.isEmpty()) body.append("\n").append(Loc.f(R.string.roster_del_moved, hospList(moving), rosterName(fallback)));
+        if (shifts > 0) body.append("\n").append(Loc.f(R.string.roster_del_shifts, DataLayer.numLoc(shifts)));
+        body.append("\n\n").append(Loc.s(R.string.roster_del_gone));
+        body.append("\n").append(Loc.s(R.string.roster_del_again));
         return body.toString();
     }
 
