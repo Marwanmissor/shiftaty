@@ -97,8 +97,10 @@ public class UpdateSurvivesCacheClearTest {
     @Test public void theCardOffersTheInstallWhenTheFileIsHere() throws Exception {
         download(c);
         MainActivity a = UpdateCardTest.open();
-        a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v5.0.0-beta10")
-                .putString(Sync.A_READY_TAG, "v5.0.0-beta10").commit();
+        // a release above the build running now: a file for a release at or below it is not an offer at all, so the
+        // fixture names one that is, and the card still has to read the file and offer the install
+        a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v9.9.9")
+                .putString(Sync.A_READY_TAG, "v9.9.9").commit();
         java.util.List<String> b = UpdateCardTest.buttons(new SettingsScreen(a).updateCard());
         assertTrue("the install is offered: " + b, b.contains(Loc.s(R.string.upd_install_now)));
         assertFalse("and the download is not: " + b, b.contains(Loc.s(R.string.upd_download)));
@@ -107,8 +109,8 @@ public class UpdateSurvivesCacheClearTest {
     @Test public void aFileForAnotherReleaseIsNotOffered() throws Exception {
         download(c);
         MainActivity a = UpdateCardTest.open();
-        a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v5.0.0-beta10")
-                .putString(Sync.A_READY_TAG, "v5.0.0-beta9").commit();
+        a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v9.9.9")
+                .putString(Sync.A_READY_TAG, "v9.9.8").commit();
         java.util.List<String> b = UpdateCardTest.buttons(new SettingsScreen(a).updateCard());
         assertTrue("a file for an older release is a second download: " + b, b.contains(Loc.s(R.string.upd_download)));
         assertFalse("not an install: " + b, b.contains(Loc.s(R.string.upd_install_now)));
