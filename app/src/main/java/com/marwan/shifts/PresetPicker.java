@@ -42,7 +42,7 @@ final class PresetPicker {
         c.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(sw[0]);
-        bg.setCornerRadius(a.dp(UiKit.soft(18)));
+        bg.setCornerRadius(a.dp(UiKit.themeAt(p.theme).m.radius));
         c.setBackground(bg);
         a.edge(bg, on ? 2 : 1, on ? sw[2] : UiKit.al(0x38, sw[3]));
         c.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(9));
@@ -82,7 +82,7 @@ final class PresetPicker {
         mini.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable mb = new GradientDrawable();
         mb.setColor(sw[1]);
-        mb.setCornerRadius(a.dp(UiKit.corner(14)));
+        mb.setCornerRadius(a.dp(UiKit.themeAt(p.theme).m.radiusSmall));
         mini.setBackground(mb);
         mini.setPadding(a.dp(9), a.dp(9), a.dp(9), a.dp(9));
         mini.setGravity(Gravity.CENTER_HORIZONTAL);

@@ -86,7 +86,7 @@ class Extras {
      */
     LinearLayout chip(String val, String label, int tint) {
         LinearLayout b = new LinearLayout(a); b.setOrientation(LinearLayout.VERTICAL); b.setGravity(Gravity.CENTER);
-        b.setBackground(a.box(MainActivity.al(0x1C, tint), MainActivity.al(0x55, tint), UiKit.rr(12))); b.setPadding(a.dp(4), a.dp(8), a.dp(4), a.dp(8));
+        b.setBackground(a.box(MainActivity.al(0x1C, tint), MainActivity.al(0x55, tint), sk().m.radiusPill)); b.setPadding(a.dp(4), a.dp(8), a.dp(4), a.dp(8));
         TextView x = a.tv(val, 18, sk().txt, true); x.setGravity(Gravity.CENTER);
         TextView l = a.tv(label, 10, sk().muted, false); l.setGravity(Gravity.CENTER);
         b.addView(x); b.addView(l);

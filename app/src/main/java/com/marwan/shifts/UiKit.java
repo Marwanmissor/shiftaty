@@ -947,19 +947,8 @@ abstract class UiKit extends Activity {
     static final boolean OUTLINES = false;
 
     /** The softest corner anything takes: a card, a sheet, a field or a control is never sharper than this. */
-    static final int SOFT_RADIUS = 20;
-    /**
-     * The smallest corner anything in the app is drawn with, in every theme (his voice note, 24 December: «عدل الحواف
-     * الحاده في كل الثيمات»).
-     *
-     * The flat directions were drawn square by design - squared() clamped every radius to the theme's own 0 or 2 - and
-     * the month grid's cells went through that clamp, so the biggest surface on the screen was the sharpest. One floor
-     * for all of them: a card keeps the radius its direction asks for, and nothing is drawn sharper than this.
-     */
-    static final int RADIUS_FLOOR = 14;
-    static int soft(int radiusDp) { return Math.max(radiusDp, SOFT_RADIUS); }
-    /** The radius a surface is actually drawn with: what was asked for, or the floor, whichever is larger. */
-    static int corner(int radiusDp) { return Math.max(radiusDp, RADIUS_FLOOR); }
+    /** Every corner in the app is now the look's own: the two floors that used to raise a small request (14 and 20)
+     *  are gone, because they made a chip the same shape in all six looks. A caller asks for the corner it wants. */
 
     // ---------- ui helpers ----------
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
@@ -975,7 +964,7 @@ abstract class UiKit extends Activity {
 
     GradientDrawable box(int fill, int stroke, int radiusDp) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(fill); g.setCornerRadius(dp(soft(radiusDp)));
+        g.setColor(fill); g.setCornerRadius(dp(radiusDp));
         if (stroke != 0 && OUTLINES) g.setStroke(dp(1), stroke);
         return g;
     }
@@ -1051,9 +1040,9 @@ abstract class UiKit extends Activity {
         v.setPadding(dp(5), dp(1), dp(5), dp(2));
         GradientDrawable g = new GradientDrawable();
         g.setColor(skin().accSoft);
-        // a tag is a pill like every other small surface: at four dp it kept the sharp corner the whole app was
-        // asked to lose (his voice note, 24 December), and it is the shape the shift chips already use
-        g.setCornerRadius(dp(corner(4)));
+        // a tag is a pill like every other small surface, and the pill is the look's own: four dp here plus the old
+        // floor meant every theme's tag was the same shape, which is what he asked to stop
+        g.setCornerRadius(dp(M.radiusPill));
         v.setBackground(g);
         return v;
     }
@@ -1064,7 +1053,7 @@ abstract class UiKit extends Activity {
         // asks for a colour now gets it, and a card that asks for none keeps exactly what it had before.
         // a card keeps an edge only where a caller asked for one by colour, and only while outlines are on
         int edge = OUTLINES ? (stroke != 0 ? stroke : (M.bordered ? skin().line : 0)) : 0;
-        l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(soft(M.radius), skin().cyan, 0.55f));
+        l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
         l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(M.cardGap);
@@ -1178,7 +1167,6 @@ abstract class UiKit extends Activity {
     /** No theme is drawn square any more: the floor is the same in all of them. */
     static boolean squared() { return false; }
 
-    static int rr(int glassRadius) { return corner(glassRadius); }
     /** A chip: a pill at the theme's own radius, filled flat on the sheet themes and glassy on the old six. */
     TextView chip(String t, int fill, int ink, boolean bold) {
         TextView v = tv(t, T_MICRO, ink, bold);
@@ -1463,7 +1451,7 @@ abstract class UiKit extends Activity {
     android.graphics.drawable.Drawable sheet(int radiusDp) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(skin().card);
-        g.setCornerRadius(dp(soft(radiusDp)));
+        g.setCornerRadius(dp(radiusDp));
         if (OUTLINES) g.setStroke(dp(1), skin().line);
         return g;
     }
