@@ -110,7 +110,19 @@ final class PeriodAgg {
      * hospital of another one is not on it. The export sheet must, because it draws a roster the phone is not on,
      * and a day read through the active roster left the other roster's shifts out of its cards as well as its grid.
      */
+    /**
+     * The same aggregation over one layer: "r_" is the plan he wrote, "d_" the roster he is living. A picture of the
+     * plan that counts the actual shifts is two rosters on one page (Gemini, 90).
+     */
+    static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td, String pf) {
+        return of(a, ps, pe, td, false, now(), pf);
+    }
+
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td, boolean allHospitals, long now) {
+        return of(a, ps, pe, td, allHospitals, now, null);
+    }
+
+    static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td, boolean allHospitals, long now, String pf) {
         PeriodAgg g = new PeriodAgg();
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         // noon: a DST night must not repeat or skip a day. The bound is the day, not the instant the period ends,
@@ -121,7 +133,7 @@ final class PeriodAgg {
             String k = MainActivity.key(c);
             int wk = Math.min(6, (di + lead) / 7);
             g.weeks = Math.max(g.weeks, wk + 1);
-            for (int[] s : allHospitals ? a.allShiftsOn(k) : a.shiftsOn(k)) {
+            for (int[] s : allHospitals ? a.allShiftsOn(k) : pf == null ? a.shiftsOn(k) : a.shiftsOnL(pf, k)) {
                 int st = s.length > 2 ? s[2] : 0;
                 // an off day is not a shift: it used to add one to cnt, so this card said 31 shifts while the
                 // stats card said 29 for the same month. Leave on an off day still counts as leave below.
