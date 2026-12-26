@@ -20,6 +20,17 @@ import static org.junit.Assert.*;
 @Config(sdk = 34)
 public class DstExportTest {
 
+    /** The zone this test borrowed, put back whatever happens: a test that leaves Cairo behind changes the next one. */
+    private TimeZone was;
+
+    @org.junit.Before public void borrowCairo() {
+        was = TimeZone.getDefault();
+    }
+
+    @org.junit.After public void putItBack() {
+        if (was != null) TimeZone.setDefault(was);
+    }
+
     static Calendar at(int y, int m, int d) {
         Calendar c = new GregorianCalendar(TimeZone.getTimeZone("Africa/Cairo"));
         c.clear();
@@ -35,7 +46,6 @@ public class DstExportTest {
     }
 
     @Test public void aMidnightWalkLosesTheLastDayOfAprilAndANoonWalkDoesNot() {
-        TimeZone.setDefault(TimeZone.getTimeZone("Africa/Cairo"));
         Calendar ps = at(2026, Calendar.APRIL, 1), pe = at(2026, Calendar.APRIL, 30);
         assertEquals("a midnight cursor is the bug: it loses a day across the jump", 29, walk(ps, pe));
         assertEquals("the noon cursor the exports now use keeps all thirty",
@@ -43,7 +53,6 @@ public class DstExportTest {
     }
 
     @Test public void theCursorKeepsTheDayItIsOn() {
-        TimeZone.setDefault(TimeZone.getTimeZone("Africa/Cairo"));
         Calendar d = DataLayer.dayCursor(at(2026, Calendar.APRIL, 24));
         assertEquals("the day after the jump is still the 24th", "2026-04-24", DataLayer.key(d));
         d.add(Calendar.DAY_OF_MONTH, 1);
@@ -51,7 +60,6 @@ public class DstExportTest {
     }
 
     @Test public void aMonthWithNoJumpIsUnchanged() {
-        TimeZone.setDefault(TimeZone.getTimeZone("Africa/Cairo"));
         Calendar ps = at(2026, Calendar.MAY, 1), pe = at(2026, Calendar.MAY, 31);
         assertEquals("thirty-one days either way", 31, walk(ps, pe));
         assertEquals(31, walk(DataLayer.dayCursor(ps), DataLayer.dayCursor(pe)));
@@ -59,7 +67,6 @@ public class DstExportTest {
 
     /** The walk the two exports share: April keeps thirty days and ends on the thirtieth. */
     @Test public void theExportWalkKeepsEveryDayOfApril() {
-        TimeZone.setDefault(TimeZone.getTimeZone("Africa/Cairo"));
         java.util.List<String> keys = DataLayer.dayKeys(at(2026, Calendar.APRIL, 1), at(2026, Calendar.APRIL, 30));
         assertEquals("thirty days", 30, keys.size());
         assertEquals("from the first", "2026-04-01", keys.get(0));

@@ -43,8 +43,12 @@ public class EarningsTypeTest {
         // from another fixture would be counted here and the money would not be the fixture's
         java.util.Calendar c = (java.util.Calendar) a.periodStart().clone();
         while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new java.util.ArrayList<int[]>()); c.add(java.util.Calendar.DAY_OF_MONTH, 1); }
-        day(a, "2026-12-10", new int[]{0, 0, 0, 0});
-        day(a, "2026-12-11", new int[]{0, 1, 0, 0});
+        // two days inside whatever period the phone is in, not two dates in December: on 1 January the fixed dates
+        // fell outside the period and both hospitals had an empty roster, so the money this test checks was zero
+        java.util.Calendar first = (java.util.Calendar) a.periodStart().clone();
+        day(a, a.key(first), new int[]{0, 0, 0, 0});
+        first.add(java.util.Calendar.DAY_OF_MONTH, 1);
+        day(a, a.key(first), new int[]{0, 1, 0, 0});
         return a;
     }
 
