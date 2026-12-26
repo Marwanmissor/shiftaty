@@ -41,8 +41,13 @@ public class PrevHasRosterTest {
 
     @Test public void aDayLastMonthIsOfferedAndCopied() {
         MainActivity a = app();
+        // the same weekday as today, so the copy has a day of this period to land on: a fixed third day of last
+        // month landed on whatever weekday it landed on, and on the last day of a period there was nothing left to
+        // copy into and the line was correctly empty
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         Calendar prev = PeriodCalc.start(a.today(), a.startDay(), -1);
-        prev.add(Calendar.DAY_OF_MONTH, 3);
+        Calendar prevEnd = PeriodCalc.end(prev);
+        while (!prev.after(prevEnd) && prev.get(Calendar.DAY_OF_WEEK) != wd) prev.add(Calendar.DAY_OF_MONTH, 1);
         List<int[]> l = new ArrayList<>();
         l.add(new int[]{0, 0, 0});
         a.saveShifts(a.key(prev), l);

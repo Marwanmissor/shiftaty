@@ -14,6 +14,24 @@ import org.robolectric.annotation.GraphicsMode;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class StatsShotTest {
 
+    /**
+     * The clock the counts are read against, pinned to the last minute of today.
+     *
+     * Left to the real clock, a run between midnight and the start of his shift counted that shift as not begun, so
+     * the screen printed one shift fewer than the period holds - on the 1st of a month, every time. The screen and the
+     * model were both right and both smaller; the fixture is what changed with the hour.
+     */
+    @org.junit.Before public void pinTheClock() {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.set(java.util.Calendar.HOUR_OF_DAY, 23); c.set(java.util.Calendar.MINUTE, 59);
+        c.set(java.util.Calendar.SECOND, 0); c.set(java.util.Calendar.MILLISECOND, 0);
+        PeriodAgg.NOW = c.getTimeInMillis();
+    }
+
+    @org.junit.After public void unpinTheClock() {
+        PeriodAgg.NOW = 0;
+    }
+
     /** The block is gone, and the four counts it alone carried are in the attendance card instead. */
     @Test public void theCycleDetailsBlockIsGoneAndItsShiftCountsMoved() {
         MainActivity a = ShotTest.open("ar-rEG", UiKit.THEME_LIGHT, true);
