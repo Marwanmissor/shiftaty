@@ -17,11 +17,12 @@ final class LayoutSpec {
      * How a hospital's progress is drawn. Six shapes the user named, and one of mine.
      *
      * RING is the one the app has now: a ring on every hospital's row. BARS puts a full-width track under each row.
-     * PAIR_SIDE, PAIR_STACK and PAIR_CENTER show both hospitals' rings together, side by side, one above the other, or
+     * PAIR_SIDE and PAIR_CENTER show both hospitals' rings together, side by side or as two half rings. The stacked
+     * pair was tried and dropped: he called it ugly, so the shape is gone rather than restyled.
      * centred in the card. COMPACT is a small badge. SEGMENTS is mine: a block per shift in the roster, filled as he
      * attends them, so the count is read without a number.
      */
-    enum MeterStyle { RING, BARS, PAIR_SIDE, PAIR_STACK, PAIR_CENTER, COMPACT, SEGMENTS }
+    enum MeterStyle { RING, BARS, PAIR_SIDE, PAIR_CENTER, COMPACT, SEGMENTS }
 
     final int id;
     final SurfaceMode surface;
