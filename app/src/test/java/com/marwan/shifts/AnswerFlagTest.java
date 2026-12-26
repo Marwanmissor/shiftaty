@@ -235,6 +235,10 @@ public class AnswerFlagTest {
     }
 
     @Test public void theReviewDropsAnAnsweredShiftAndKeepsAnUnansweredOne() {
+        // the review reads the period he is in, and on the 1st that period's second day is still ahead of him, so the
+        // case asserted one shift where it had painted two. The finished month has every day behind the clock, which
+        // is what ScenarioTest does for the same reason (month-start sweep, 26 December).
+        a.periodOffset = -1;
         Calendar d1 = (Calendar) a.periodStart().clone();
         Calendar d2 = (Calendar) d1.clone();
         d2.add(Calendar.DAY_OF_MONTH, 1);
