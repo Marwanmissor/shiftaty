@@ -231,9 +231,16 @@ class TodayScreen extends Screen {
             LinearLayout cell = new LinearLayout(a);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%", "");
-            ring.arcColor = sk().acc;
-            cell.addView(ring, new LinearLayout.LayoutParams(dp(52), dp(52)));
+            if (UiKit.METER == LayoutSpec.MeterStyle.PAIR_CENTER) {
+                // a half ring over a shared baseline: the same figure, a shape that is not a ring beside another ring
+                cell.addView(new HospitalMeter.Gauge(a, at.roster > 0 ? at.attended / at.roster : 0,
+                                a.numLoc(at.percent()) + "%", sk().acc, MainActivity.al(0x22, sk().acc), sk().txt, 7),
+                        new LinearLayout.LayoutParams(dp(66), dp(40)));
+            } else {
+                Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%", "");
+                ring.arcColor = sk().acc;
+                cell.addView(ring, new LinearLayout.LayoutParams(dp(52), dp(52)));
+            }
             // no name under the ring: the rows underneath name each hospital, and a name twice on one card reads as
             // two hospitals
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
