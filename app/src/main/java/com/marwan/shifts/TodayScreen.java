@@ -116,6 +116,7 @@ class TodayScreen extends Screen {
     LinearLayout perHospital(PeriodAgg g, int step, int ringDp, String ringHint) {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
+        if (pairMeter()) col.addView(pairBlock(g), new LinearLayout.LayoutParams(-1, -2));
         // one row per record: a hospital and its second track count apart (his decision, 23 Dec)
         List<Integer> hs = a.records();
         // a ring per record, as long as the roster holds the four hospitals it is allowed (reviewer M13): the count
@@ -166,19 +167,84 @@ class TodayScreen extends Screen {
             text.setGravity(Gravity.END);
             r.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
             if (rings && at.hasRoster()) {
-                Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%",
-                        hs.size() == 1 ? ringHint : "");
-                // the arc is the app's, not the hospital's, so it takes the app's accent in every language: the
-                // hardcoded blue was a third hue beside a teal sheet
-                ring.arcColor = sk().acc;
-                // a roster of two or more gets a ring that leaves the summary its own height: 72dp per hospital
-                // pushed the last line of the day under the floating bar in both languages
+                // the arrangement decides what rides beside the row: a ring, a badge, or nothing where the shape is
+                // drawn full width under it
                 int d = hs.size() == 1 ? ringDp : 52;
-                r.addView(ring, new LinearLayout.LayoutParams(dp(d), dp(d)));
+                switch (UiKit.METER) {
+                    case COMPACT:
+                        r.addView(HospitalMeter.badge(a, at));
+                        break;
+                    case BARS:
+                    case SEGMENTS:
+                    case PAIR_SIDE:
+                    case PAIR_STACK:
+                    case PAIR_CENTER:
+                        break;   // drawn under the row, or together above the rows
+                    default:
+                        Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%",
+                                hs.size() == 1 ? ringHint : "");
+                        // the arc is the app's, not the hospital's, so it takes the app's accent in every language:
+                        // the hardcoded blue was a third hue beside a teal sheet
+                        ring.arcColor = sk().acc;
+                        r.addView(ring, new LinearLayout.LayoutParams(dp(d), dp(d)));
+                }
             }
             col.addView(r, new LinearLayout.LayoutParams(-1, -2));
+            if (rings && at.hasRoster() && (UiKit.METER == LayoutSpec.MeterStyle.BARS
+                    || UiKit.METER == LayoutSpec.MeterStyle.SEGMENTS)) {
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(6));
+                blp.topMargin = dp(5);
+                View meter = UiKit.METER == LayoutSpec.MeterStyle.BARS
+                        ? new HospitalMeter.Bar(a, at.roster > 0 ? at.attended / at.roster : 0, sk().acc,
+                            MainActivity.al(0x22, sk().acc), 6)
+                        : new HospitalMeter.Strip(a, (int) Math.round(at.attended), (int) Math.round(at.roster),
+                            sk().acc, MainActivity.al(0x22, sk().acc), 6);
+                col.addView(meter, blp);
+            }
         }
         return col;
+    }
+
+    /** True for the three arrangements that draw both hospitals' rings together. */
+    boolean pairMeter() {
+        return UiKit.METER == LayoutSpec.MeterStyle.PAIR_SIDE
+                || UiKit.METER == LayoutSpec.MeterStyle.PAIR_STACK
+                || UiKit.METER == LayoutSpec.MeterStyle.PAIR_CENTER;
+    }
+
+    /**
+     * Both hospitals' rings in one shape, above the rows: side by side, one above the other, or centred in the card.
+     * The rows underneath keep the names and the figures, so the ring is a shape and never the only place a number
+     * lives.
+     */
+    LinearLayout pairBlock(PeriodAgg g) {
+        LinearLayout pair = new LinearLayout(a);
+        pair.setOrientation(UiKit.METER == LayoutSpec.MeterStyle.PAIR_STACK
+                ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        // centred means centred on both axes; the stacked one is centred across the card so the two rings sit on one
+        // line above each other rather than hugging the edge
+        pair.setGravity(UiKit.METER == LayoutSpec.MeterStyle.PAIR_CENTER
+                ? Gravity.CENTER : Gravity.CENTER_HORIZONTAL);
+        for (int h : a.records()) {
+            Attendance at = attendanceAt(g, h);
+            if (!at.hasRoster()) continue;
+            LinearLayout cell = new LinearLayout(a);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%", "");
+            ring.arcColor = sk().acc;
+            cell.addView(ring, new LinearLayout.LayoutParams(dp(52), dp(52)));
+            // no name under the ring: the rows underneath name each hospital, and a name twice on one card reads as
+            // two hospitals
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            clp.setMarginEnd(dp(10));
+            clp.setMarginStart(dp(10));
+            pair.addView(cell, clp);
+        }
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
+        plp.bottomMargin = dp(6);
+        pair.setLayoutParams(plp);
+        return pair;
     }
 
     /** The block the four directions share: the per-hospital rows, one ring each. */
