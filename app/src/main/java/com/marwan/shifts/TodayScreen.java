@@ -85,8 +85,10 @@ class TodayScreen extends Screen {
         // stated height clipped the word at a large font scale, and this is the one row that must never do that
         ch.setMinHeight(dp(Ctrl.on() ? Math.round(Ctrl.pillHeight() * 0.82f) : 0));
         ch.setPadding(dp(6), dp(Ctrl.on() ? 4 : 7), dp(6), dp(Ctrl.on() ? 4 : 7));
-        ch.setBackground(Ctrl.on() ? Ctrl.pillBg(on, sel) : sel ? Glass.solidBox(14, on, 0, 0)
-                : Glass.solidBox(14, 0, UiKit.al(0x30, sk().muted), 1));
+        // the status chips are the look's pills, not a fixed 14: they were the last round thing on a sharp look's
+        // Today screen
+        ch.setBackground(Ctrl.on() ? Ctrl.pillBg(on, sel) : sel ? Glass.solidBox(sk().m.radiusPill, on, 0, 0)
+                : Glass.solidBox(sk().m.radiusPill, 0, UiKit.al(0x30, sk().muted), 1));
         // one line, always: a label that wrapped would make one chip taller than its neighbours and the grid ragged,
         // so at the largest font scale the word gives up a point of size instead of the grid giving up its shape
         ch.setMaxLines(1);

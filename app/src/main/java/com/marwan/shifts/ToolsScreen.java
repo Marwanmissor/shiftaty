@@ -137,7 +137,7 @@ class ToolsScreen extends Screen {
         t.setOrientation(LinearLayout.VERTICAL);
         // the sheet's tool is a flat card with a hairline, not a floating pane
         t.setBackground(sk().m.flat ? a.box(sk().card, sk().line, sk().m.radius)
-                                     : Glass.surface(26, color, 0.55f));
+                                     : Glass.surface(sk().m.radius, color, 0.55f));
         t.setPadding(dp(14), dp(14), dp(14), dp(14));
         // start, not centre: the sheet puts the icon and the title on the reading edge in both languages
         t.setGravity(Gravity.START);

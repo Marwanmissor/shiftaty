@@ -52,7 +52,8 @@ class SettingsScreen {
     Drawable cardBg() {
         GradientDrawable g = new GradientDrawable();
         g.setColor(sk().card);
-        g.setCornerRadius(dp(18));
+        // the board's card is the look's card, like every other card on every screen
+        g.setCornerRadius(dp(sk().m.radius));
         a.edge(g, 1, sk().line);
         return g;
     }

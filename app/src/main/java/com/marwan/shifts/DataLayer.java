@@ -1125,7 +1125,7 @@ abstract class DataLayer extends UiKit {
         if (undoBar != null) { fl.removeView(undoBar); undoBar = null; }
         final LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setBackground(Glass.surface(26, sk().cyan, 1f));
+        b.setBackground(Glass.surface(sk().m.radius, sk().cyan, 1f));
         b.setPaddingRelative(dp(18), dp(8), dp(8), dp(8));
         b.addView(tv(msg, 14, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
         TextView u = pill(Loc.s(R.string.s24), sk().cyan, true);

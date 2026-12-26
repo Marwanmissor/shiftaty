@@ -825,7 +825,7 @@ class CalendarScreen extends Screen {
                     c.addView(a.cellText(MainActivity.ar(a.hids().indexOf(x[1]) + 1), 10, ink, false));
             }
         } else {
-            c.setBackground(Glass.surface(16, sk().cyan, 0.35f));
+            c.setBackground(Glass.surface(cellPill(), sk().cyan, 0.35f));
             c.setPadding(dp(3), dp(4), dp(3), dp(3));
             // a day with a shift at each hospital has to fit the same cell height as a day with one: the number
             // and two codes are set at sizes that add up inside it, instead of splitting the height by weight and
