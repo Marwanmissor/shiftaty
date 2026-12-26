@@ -804,7 +804,7 @@
   <string name="roster_del_title">"Are you sure you want to delete roster «%1$s»?"</string>
   <string name="roster_del_has">"It holds: %1$s"</string>
   <string name="roster_del_shifts">"%1$s shifts are recorded in it"</string>
-  <string name="roster_del_gone">"This data will be gone"</string>
+  <string name="roster_del_gone">"What goes: the roster and its name. The hospitals stay and move to another roster."</string>
   <string name="roster_del_again">"Delete it for sure?"</string>
   <string name="roster_del_stay">"The hospitals and their days stay on the phone."</string>
   <string name="roster_del_shared">"%1$s stays in %2$s as well."</string>
@@ -824,4 +824,5 @@
   <string name="pray_test_title">"Test alert"</string>
   <string name="pray_test_body">"If this arrived on time, the alarm works with the phone locked"</string>
   <string name="pray_test_booked">"The test alert is booked for one minute from now"</string>
+  <string name="roster_del_min">"One roster is the minimum"</string>
 </resources>

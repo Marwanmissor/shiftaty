@@ -804,7 +804,7 @@
   <string name="roster_del_title">"متأكد عايز تحذف روستر «%1$s»؟"</string>
   <string name="roster_del_has">"فيه: %1$s"</string>
   <string name="roster_del_shifts">"وفيه %1$s شيفت مسجّل"</string>
-  <string name="roster_del_gone">"البيانات دي هتطير"</string>
+  <string name="roster_del_gone">"اللي بيروح: الروستر واسمه. المستشفيات بتفضل وبتنزل روستر تاني."</string>
   <string name="roster_del_again">"عايز تحذفها أكيد؟"</string>
   <string name="roster_del_stay">"المستشفيات وبياناتها والأيام بتفضل على الموبايل."</string>
   <string name="roster_del_shared">"%1$s لسه في %2$s كمان."</string>
@@ -824,4 +824,5 @@
   <string name="pray_test_title">"تنبيه تجريبي"</string>
   <string name="pray_test_body">"لو وصلتك دي في وقتها، المنبه بيشتغل والموبايل مقفول"</string>
   <string name="pray_test_booked">"التنبيه التجريبي اتحجز بعد دقيقة"</string>
+  <string name="roster_del_min">"أقل حاجة عدد الروستر هو واحد"</string>
 </resources>

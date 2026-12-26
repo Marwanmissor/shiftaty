@@ -44,4 +44,12 @@ public class RosterSheetShotTest {
         o.close();
         System.out.println("ROSTERSHOT done");
     }
+
+    /** One roster left: the delete is disabled and the sheet says why. */
+    @Test public void theSheetWithOneRoster() throws Exception {
+        MainActivity a = ShotTest.open("ar-rEG", UiKit.THEME_LIGHT, true);
+        ShotTest.seed(a);
+        a.rosterMenu();
+        DlgShotsTest.shotDialog((android.app.AlertDialog) ShadowDialog.getLatestDialog(), "roster-sheet-one-ar");
+    }
 }
