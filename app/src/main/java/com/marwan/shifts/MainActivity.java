@@ -1372,25 +1372,33 @@ public class MainActivity extends DialogLayer {
      * roster it still says which one, and it is still the way in to the list.
      */
     View rosterBar() {
+        // the name and, under it, the one line that says the name can be pressed: he asked for both on the screen
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackground(Glass.faint(12));
+        // no capsule: the roster's name is a line of text on the page, centred, and the shape it takes comes from
+        // the preset rather than from a chip drawn here (his voice note, 26 December)
+        bar.setGravity(Gravity.CENTER);
+        bar.setBackground(null);
         bar.setPadding(dp(12), dp(6), dp(12), dp(6));
         // one name and nothing before it: «الروستر» in front of «روستر ١» said the same word twice, and beside the
         // calendar's own header it made three (his screenshot, 24 December)
-        TextView name = tv(rosterName(activeRoster()) + "  \u25BE", UiKit.T_SMALL, sk().acc, true);
-        bar.addView(name, new LinearLayout.LayoutParams(-2, -2));
+        TextView name = tv(rosterName(activeRoster()) + "  \u25BE", UiKit.T_BODY, sk().acc, true);
+        name.setGravity(Gravity.CENTER);
+        bar.addView(name, new LinearLayout.LayoutParams(-1, -2));
         bar.setMinimumHeight(dp(36));
         bar.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
-        bar.setOnClickListener(v -> rosterMenu());
+        block.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        // the press is the whole block, name and hint together: the hint is not a target of its own
+        block.setOnClickListener(v -> rosterMenu());
         // a long press is the roster itself, not the list: rename it or delete it (his voice note, 24 December)
-        bar.setOnLongClickListener(v -> { rosterActions(); return true; });
-        pressFx(bar);
+        block.setOnLongClickListener(v -> { rosterActions(); return true; });
+        pressFx(block);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
         blp.topMargin = dp(6);
-        bar.setLayoutParams(blp);
-        return bar;
+        block.setLayoutParams(blp);
+        return block;
     }
 
     /** The switcher: the roster in front of him with ▾; nothing at all while there is only one roster. */
@@ -1399,7 +1407,7 @@ public class MainActivity extends DialogLayer {
         TextView t = tv(rosterName(activeRoster()) + "  \u25BE", 14, sk().acc, true);
         t.setPadding(dp(16), dp(10), dp(16), dp(4));
         t.setMinHeight(dp(44));
-        t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        t.setGravity(Gravity.CENTER);
         t.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
         t.setOnClickListener(v -> rosterMenu());
         t.setOnLongClickListener(v -> { rosterActions(); return true; });
@@ -1443,8 +1451,11 @@ public class MainActivity extends DialogLayer {
      * What a long press on the roster opens: its own two actions. Kept apart from the switcher, which is about which
      * roster is on screen; this is about the roster itself (his voice note, 24 December).
      */
-    void rosterActions() {
-        final int cur = activeRoster();
+    void rosterActions() { rosterActions(activeRoster()); }
+
+    /** The same actions for a named roster, which is what a long press inside the sheet asks for. */
+    void rosterActions(final int which) {
+        final int cur = which;
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         box.addView(tv(rosterName(cur), 17, sk().txt, true));
@@ -1578,9 +1589,19 @@ public class MainActivity extends DialogLayer {
             // the count is hospitals, not records: one hospital with two tracks read «٢ مستشفى»
             int n = 0;
             for (int h : allHids()) if (!isTrack(h) && inRoster(h, r)) n++;
-            TextView row = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + hospitalsWord(n),
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView label = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + hospitalsWord(n),
                     15, r == cur ? sk().acc : sk().txt, r == cur);
-            row.setPadding(dp(4), dp(12), dp(4), dp(12));
+            label.setPadding(dp(4), dp(12), dp(4), dp(12));
+            row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+            // the delete sits on the row itself: the sheet had no way to remove a roster at all, which is why three
+            // of them stayed on his phone (his screenshot, 26 December)
+            // a row action is one word: the dialog's own sentence is the confirm button's words, not a row's
+            TextView del = tv(Loc.s(R.string.roster_del_short), 14, sk().mag, true);
+            del.setPadding(dp(8), dp(12), dp(4), dp(12));
+            del.setOnClickListener(v -> { dlg.dismiss(); confirmDeleteRoster(r); });
+            row.addView(del);
             row.setOnClickListener(v -> {
                 dlg.dismiss();
                 if (r == cur) return;
@@ -1588,6 +1609,7 @@ public class MainActivity extends DialogLayer {
                 animNext = true; render();
                 android.widget.Toast.makeText(this, Loc.f(R.string.roster_now, rosterName(r)), android.widget.Toast.LENGTH_SHORT).show();
             });
+            row.setOnLongClickListener(v -> { dlg.dismiss(); rosterActions(r); return true; });
             box.addView(row);
         }
         // the add row is the last row of the list, and at the cap it stops being a row and becomes the sentence
@@ -1606,6 +1628,11 @@ public class MainActivity extends DialogLayer {
         rn.setPadding(dp(4), dp(12), dp(4), dp(12));
         rn.setOnClickListener(v -> { dlg.dismiss(); renameRoster(cur); });
         box.addView(rn);
+        // the one line that says a row can be held: it lives here, in the sheet, not on Today (his correction)
+        TextView hint = tv(Loc.s(R.string.roster_hint), 12, sk().muted, false);
+        hint.setPadding(dp(4), dp(2), dp(4), dp(10));
+        Loc.direction(hint);
+        box.addView(hint);
         dlg.show();
     }
 
