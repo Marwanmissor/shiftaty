@@ -21,6 +21,7 @@ import org.robolectric.annotation.Config;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "w411dp-h891dp-xxhdpi")
 public class UnitCountTest {
+    @org.junit.Rule public final org.junit.rules.TestRule noLeak = TestClock.noLeak();
     @org.junit.After public void realClockAgain() { TestClock.real(); }
     @org.junit.Before public void stillClock() { TestClock.pin(TestClock.LATE_MONTH); }
 

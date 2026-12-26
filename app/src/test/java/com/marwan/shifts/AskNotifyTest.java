@@ -28,6 +28,7 @@ public class AskNotifyTest {
     private MainActivity a;
 
     @Before public void fresh() {
+        TestClock.assertRealClock();
         RosterDb.reset();
         a = Robolectric.buildActivity(MainActivity.class).setup().get();
         Shadows.shadowOf(a.getApplication()).grantPermissions("android.permission.POST_NOTIFICATIONS");

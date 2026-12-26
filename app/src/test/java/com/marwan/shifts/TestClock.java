@@ -32,4 +32,33 @@ final class TestClock {
     static void pin(long instant) { PeriodAgg.NOW = instant; }
 
     static void real() { PeriodAgg.NOW = 0; }
+
+    /**
+     * A leak that announces itself. A held date is a static, so a class that pins one and does not clear it freezes
+     * the clock for whatever runs next in the same JVM - which is how a shift on «today» came to count as not begun
+     * in a class that pins nothing. This fails the test that leaked, by name, instead of the test after it.
+     */
+    static org.junit.rules.TestRule noLeak() {
+        return (base, desc) -> new org.junit.runners.model.Statement() {
+            @Override public void evaluate() throws Throwable {
+                long before = PeriodAgg.NOW;
+                try {
+                    base.evaluate();
+                } finally {
+                    long left = PeriodAgg.NOW;
+                    PeriodAgg.NOW = before;
+                    if (left != 0 && left != before)
+                        throw new AssertionError(desc.getMethodName() + " ended with the clock still pinned at "
+                                + left + "; clear it in @After or with a try/finally");
+                }
+            }
+        };
+    }
+
+    /** For a class that pins nothing: if the clock arrives held, say so here rather than fail an hour later. */
+    static void assertRealClock() {
+        if (PeriodAgg.NOW != 0)
+            throw new AssertionError("this test needs the real clock but arrived with it pinned at " + PeriodAgg.NOW
+                    + ": some earlier test left the seam set");
+    }
 }

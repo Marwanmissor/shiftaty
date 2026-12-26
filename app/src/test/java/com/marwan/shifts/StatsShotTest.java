@@ -13,6 +13,7 @@ import org.robolectric.annotation.GraphicsMode;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class StatsShotTest {
+    @org.junit.Rule public final org.junit.rules.TestRule noLeak = TestClock.noLeak();
 
     /**
      * The clock the counts are read against, pinned to the last minute of today.
