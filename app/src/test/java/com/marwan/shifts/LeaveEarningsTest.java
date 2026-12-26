@@ -16,6 +16,9 @@ import static org.junit.Assert.assertEquals;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class LeaveEarningsTest {
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.MID_MONTH); }
+
 
     /** One shift worked and one taken as leave, at 400 a shift of twelve hours. */
     @Test public void aShiftTakenAsLeaveIsNotPaid() {

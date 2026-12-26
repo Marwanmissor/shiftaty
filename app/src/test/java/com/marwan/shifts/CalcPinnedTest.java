@@ -23,6 +23,8 @@ import static org.junit.Assert.assertEquals;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
 public class CalcPinnedTest {
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+
 
     private MainActivity a;
 
@@ -30,7 +32,8 @@ public class CalcPinnedTest {
      * The roster file outlives the activity and the test class, so another class's days would land in this one's
      * hospitals and change the figures. Every case starts from an empty file.
      */
-    @Before public void fresh() { RosterDb.reset(); }
+    @Before public void fresh() {
+        TestClock.pin(TestClock.LATE_MONTH); RosterDb.reset(); }
 
     private MainActivity app() {
         if (a == null) {
