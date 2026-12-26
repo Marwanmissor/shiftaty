@@ -97,7 +97,7 @@ class CalendarScreen extends Screen {
                 sum.setGravity(Gravity.CENTER);
                 int ph = a.dp(12), pv = a.dp(6);
                 sum.setPadding(ph, pv, ph, pv);
-                sum.setBackground(a.box(a.al(0x24, sk().amber), a.al(0x55, sk().amber), sk().m.radiusPill));
+                sum.setBackground(a.box(a.al(0x24, sk().amber), a.al(0x55, sk().amber), Ctrl.CORNER));
                 Loc.direction(sum);
                 LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
                 sp.gravity = Gravity.START;
@@ -137,7 +137,7 @@ class CalendarScreen extends Screen {
                 // outlines, and that flag is off, so the pill came out as bare centred text in every frame
                 android.graphics.drawable.GradientDrawable pb = new android.graphics.drawable.GradientDrawable();
                 pb.setColor(android.graphics.Color.TRANSPARENT);
-                pb.setCornerRadius(dp(sk().m.radiusPill));
+                pb.setCornerRadius(dp(Ctrl.CORNER));
                 pb.setStroke(Math.max(1, dp(1)), a.al(0x88, sk().cyan));
                 prev.setBackground(pb);
                 // a preview he can edit before it is written, not an instant copy: the popup is the month itself
@@ -467,12 +467,12 @@ class CalendarScreen extends Screen {
                 UiKit.inkOnSolid(UiKit.solid(sk().cyan)), true);
         go.setGravity(Gravity.CENTER);
         go.setPadding(dp(10), dp(9), dp(10), dp(9));
-        go.setBackground(sk().m.flat ? a.box(UiKit.solid(sk().cyan), 0, sk().m.radiusPill) : Glass.accent(12, sk().cyan));
+        go.setBackground(sk().m.flat ? a.box(UiKit.solid(sk().cyan), 0, Ctrl.CORNER) : Glass.accent(12, sk().cyan));
         go.setOnClickListener(v -> patternSheet(r, mk, ps));
         TextView no = a.tv(Loc.s(R.string.pat_not_now), UiKit.T_MICRO, sk().muted, true);
         no.setGravity(Gravity.CENTER);
         no.setPadding(dp(10), dp(9), dp(10), dp(9));
-        no.setBackground(sk().m.flat ? a.box(android.graphics.Color.TRANSPARENT, sk().line, sk().m.radiusPill) : a.chipOff());
+        no.setBackground(sk().m.flat ? a.box(android.graphics.Color.TRANSPARENT, sk().line, Ctrl.CORNER) : a.chipOff());
         no.setOnClickListener(v -> { a.sp.edit().putString("patDismissMonth", mk).apply(); a.render(); });
         btns.addView(go, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -638,7 +638,7 @@ class CalendarScreen extends Screen {
     void selectionBar() {
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackground(Glass.surface(28, UiKit.solid(sk().cyan), 1f));
+        bar.setBackground(Glass.surface(Ctrl.CORNER, UiKit.solid(sk().cyan), 1f));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
         TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) + " " + Loc.plural(a.selected.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), sk().cyan, true);
         add.setOnClickListener(v -> { if (a.selected.isEmpty()) return; a.bulkDialog(); });

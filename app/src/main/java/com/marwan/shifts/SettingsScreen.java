@@ -1520,7 +1520,8 @@ class SettingsScreen {
         LinearLayout seg = new LinearLayout(a);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(sk().s2);
-        bg.setCornerRadius(dp(10));
+        // the segmented control takes the app's corner, and the chosen side a step inside it
+        bg.setCornerRadius(dp(Ctrl.CORNER));
         a.edge(bg, 1, sk().line);
         seg.setBackground(bg);
         seg.setPadding(dp(3), dp(3), dp(3), dp(3));
@@ -1537,7 +1538,7 @@ class SettingsScreen {
             if (on) {
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(sk().card);
-                g.setCornerRadius(dp(8));
+                g.setCornerRadius(dp(Math.max(2, Ctrl.CORNER - 2)));
                 a.edge(g, 1, sk().line);
                 t.setBackground(g);
             }
@@ -2087,7 +2088,8 @@ class SettingsScreen {
         LinearLayout seg = new LinearLayout(a);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(sk().s2);
-        bg.setCornerRadius(dp(10));
+        // the segmented control takes the app's corner, and the chosen side a step inside it
+        bg.setCornerRadius(dp(Ctrl.CORNER));
         a.edge(bg, 1, sk().line);
         seg.setBackground(bg);
         seg.setPadding(dp(3), dp(3), dp(3), dp(3));
@@ -2113,7 +2115,7 @@ class SettingsScreen {
             if (on) {
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(sk().card);
-                g.setCornerRadius(dp(8));
+                g.setCornerRadius(dp(Math.max(2, Ctrl.CORNER - 2)));
                 a.edge(g, 1, sk().line);
                 t.setBackground(g);
             }
