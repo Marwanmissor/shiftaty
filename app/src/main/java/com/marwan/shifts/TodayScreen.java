@@ -131,19 +131,7 @@ class TodayScreen extends Screen {
             if (i > 0) r.setPadding(0, dp(4), 0, 0);
             LinearLayout text = new LinearLayout(a);
             text.setOrientation(LinearLayout.VERTICAL);
-            // the work type, when there is one to tell, rides beside the short name on the same line
-            String typeTag = a.typeTag(h);
-            if (typeTag == null) {
-                text.addView(f(a.hospNameShort(h), UiKit.T_MICRO, sk().muted, false));
-            } else {
-                LinearLayout nl = new LinearLayout(a);
-                nl.setGravity(Gravity.CENTER_VERTICAL);
-                nl.addView(f(a.shortBesideTag(h), UiKit.T_MICRO, sk().muted, false));
-                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
-                tp.setMarginStart(dp(5));
-                nl.addView(a.tagView(typeTag), tp);
-                text.addView(nl);
-            }
+            text.addView(hospitalLabel(h));
             // the line now carries up to four figures, so it takes the step below the headline size: at the headline
             // size it broke inside its own tail and left «١٥» alone on a line under «باقي ٦ من»
             // an empty roster is said once, in the block that carries the way out of it: every hospital row repeating
@@ -204,6 +192,25 @@ class TodayScreen extends Screen {
         return col;
     }
 
+    /**
+     * The hospital's own name, with the work type beside it when there is one to tell: one function for the row and for
+     * the ring that has no row of its own beside it, so the two can never say different things about the same hospital.
+     */
+    LinearLayout hospitalLabel(int h) {
+        LinearLayout nl = new LinearLayout(a);
+        nl.setGravity(Gravity.CENTER_VERTICAL);
+        String typeTag = a.typeTag(h);
+        if (typeTag == null) {
+            nl.addView(f(a.hospNameShort(h), UiKit.T_MICRO, sk().muted, false));
+            return nl;
+        }
+        nl.addView(f(a.shortBesideTag(h), UiKit.T_MICRO, sk().muted, false));
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+        tp.setMarginStart(dp(5));
+        nl.addView(a.tagView(typeTag), tp);
+        return nl;
+    }
+
     /** True for the three arrangements that draw both hospitals' rings together. */
     boolean pairMeter() {
         return UiKit.METER == LayoutSpec.MeterStyle.PAIR_SIDE
@@ -240,8 +247,11 @@ class TodayScreen extends Screen {
                 ring.arcColor = sk().acc;
                 cell.addView(ring, new LinearLayout.LayoutParams(dp(52), dp(52)));
             }
-            // no name under the ring: the rows underneath name each hospital, and a name twice on one card reads as
-            // two hospitals
+            // the ring carries the hospital's name: away from the rows, a pair of rings with only percentages on them
+            // made him ask which one was which (his note, 26 December). One label function, the row's own.
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
+            nlp.topMargin = dp(3);
+            cell.addView(hospitalLabel(h), nlp);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
             clp.setMarginEnd(dp(10));
             clp.setMarginStart(dp(10));
