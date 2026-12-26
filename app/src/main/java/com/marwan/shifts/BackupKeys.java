@@ -23,6 +23,11 @@ final class BackupKeys {
         // askShift is the shift question's switch: without it a restore leaves the question on whatever the new
         // phone held, which is not the answer he gave (his rule, 21 Dec)
         if (k.matches("remind|remindPre|remind1h|staticBg|ht_hours|askShift|themeSel")) return 'b';
+        // the two markers that say the look has already been moved onto the six. Without them a restore on a new
+        // phone runs the migrations again over values that are already in the new numbering: the black palette
+        // falls back to glass and the compact badge turns into the centred pair, which he would read as the app
+        // changing his shape by itself
+        if (k.matches("themeFam6|metSix")) return 'b';
         // the small tools keep one string each under an x_ name: the tasbih counter, the last dhikr he was reading,
         // the last place in the Quran, and whatever a later tool adds. Only x_tasbih used to be carried, so a
         // restore on a new phone lost his reading places without a word; a key this file carries is a key the
