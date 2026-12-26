@@ -298,6 +298,36 @@ final class Sync {
         } catch (Throwable t) { return false; }
     }
 
+    /** The three states an update can be in, and the only three: none, offered, and downloaded and ready. */
+    static final int UPD_NONE = 0, UPD_AVAILABLE = 1, UPD_READY = 2;
+
+    /** The build actually running, read from the package manager at the moment it is asked: the one value that cannot be stale. */
+    static String runningName(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }
+        catch (Throwable t) { return BuildConfig.VERSION_NAME; }
+    }
+
+    static long runningUpdated(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime; }
+        catch (Throwable t) { return 0; }
+    }
+
+    /**
+     * The state of the update, decided from the release on offer, the build running right now, and the file on disk -
+     * never from a stored flag, and never from a version read at launch.
+     *
+     * The sheet and the settings card used to answer this separately: the card asked the file, the sheet asked only
+     * whether a newer release had been found, so after he had already downloaded it the sheet asked him to download
+     * it again (his report, 26 December). One rule, asked by both.
+     */
+    static int state(Context c) { return state(c, sp(c), runningName(c), runningUpdated(c)); }
+
+    static int state(Context c, SharedPreferences sp, String running, long updated) {
+        String tag = sp.getString(A_TAG, "");
+        if (tag.length() == 0 || !Version.newer(tag, running)) return UPD_NONE;
+        return readyHere(c, updated) ? UPD_READY : UPD_AVAILABLE;
+    }
+
     /**
      * Where the checked file lives, the same place the tapped download puts it: the app's own folder, not the cache.
      * A cache the system can empty at any moment is not a file that is still there when he comes back to install it.
@@ -481,8 +511,12 @@ final class Sync {
     /** True once, right after a download that stopped to ask for the install permission. */
     static boolean takeAskedInstall() { boolean v = askedInstall; askedInstall = false; return v; }
 
-    private static boolean downloadAndInstall0(final MainActivity a) {
+    static boolean downloadAndInstall0(final MainActivity a) {   // package-private: the test runs the guard itself
         askedInstall = false;
+        // the file for this release is already on the phone: it goes to the installer, and nothing is downloaded a
+        // second time. Every caller comes through here, so the sheet's own button cannot start a fresh download over
+        // a file that is already waiting (his report, 26 December)
+        if (state(a) == UPD_READY) return install(a, readyFile(a));
         final SharedPreferences sp = a.sp;
         final String url = sp.getString(A_APK, "");
         if (url.length() == 0) return false;

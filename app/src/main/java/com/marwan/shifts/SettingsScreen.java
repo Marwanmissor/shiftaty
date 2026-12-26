@@ -146,7 +146,7 @@ class SettingsScreen {
             return c;
         }
         // the file is already on the phone for this release: the card offers the install, not a second download
-        final boolean ready = found && Sync.readyHere(a);
+        final boolean ready = Sync.state(a) == Sync.UPD_READY;
         String state;
         int col;
         if (ready) { state = Loc.s(R.string.upd_ready_title); col = sk().green; }

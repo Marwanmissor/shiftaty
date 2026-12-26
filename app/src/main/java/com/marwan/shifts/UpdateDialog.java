@@ -39,10 +39,10 @@ final class UpdateDialog {
      * once more, because the record was cleared on a worker thread after the question had already been put.
      */
     static boolean wanted(MainActivity a) {
-        if (!a.sp.getBoolean(Sync.A_FOUND, false)) return false;
+        // the state, not the stored answer: a release at or below the build running now is not an offer, and a
+        // release already downloaded is still an offer - one he can take without downloading it again
+        if (Sync.state(a) == Sync.UPD_NONE) return false;
         String tag = a.sp.getString(Sync.A_TAG, "");
-        if (tag.length() == 0) return false;
-        if (!Version.newer(tag, BuildConfig.VERSION_NAME)) return false;
         return !tag.equals(a.sp.getString(SKIP, ""));
     }
 
@@ -114,8 +114,16 @@ final class UpdateDialog {
         now.setGravity(Gravity.CENTER);
         now.setMinimumHeight(a.dp(Ctrl.on() ? Ctrl.actionHeight() : 48));
         now.setBackground(Ctrl.on() ? Ctrl.primary(sk.acc) : Glass.solidBox(16, UiKit.solid(sk.acc), 0, 0));
-        now.addView(a.tv(Loc.s(R.string.upd_now), UiKit.T_BODY, ink, true));
-        now.setOnClickListener(v -> start(a, sheet));
+        // a file already downloaded is installed from here: the sheet offered the download again for as long as a
+        // newer release existed, whatever was on the phone (his report, 26 December)
+        final boolean ready = Sync.state(a) == Sync.UPD_READY;
+        now.addView(a.tv(Loc.s(ready ? R.string.upd_install_now : R.string.upd_now), UiKit.T_BODY, ink, true));
+        now.setOnClickListener(v -> {
+            if (Sync.state(a) == Sync.UPD_READY) {
+                dlg.dismiss();
+                if (!Sync.install(a, Sync.readyFile(a))) Sync.openPage(a);
+            } else start(a, sheet);
+        });
         a.pressFx(now);
         box.addView(now, new LinearLayout.LayoutParams(-1, -2));
         sheet.now = now;
