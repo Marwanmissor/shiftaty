@@ -204,9 +204,10 @@ final class Ctrl {
     static Drawable segLens(int colour) {
         int fill = UiKit.solid(colour);
         switch (LANG) {
-            case TONAL: return box(UiKit.al(0x33, fill), 12);
+            case TONAL: return box(UiKit.al(0x33, fill), Math.max(2, CORNER - 2));
             case COMPACT: return new Underline(fill, Glass.dp(2.5f));
-            default: return box(fill, 12);
+            // the chosen cell of a segmented control takes the same corner as everything else, a step inside its track
+            default: return box(fill, Math.max(2, CORNER - 2));
         }
     }
     static int segInk(int colour, boolean selected) {
