@@ -28,7 +28,7 @@ final class Presets {
             new Preset("زمردي", UiKit.THEME_EMERALD, 1, LayoutSpec.MeterStyle.PAIR_SIDE),
             new Preset("حجر رملي", UiKit.THEME_SANDSTONE, 1, LayoutSpec.MeterStyle.COMPACT),
             new Preset("زيتون", UiKit.THEME_CLINICAL, 0, LayoutSpec.MeterStyle.PAIR_CENTER),
-            new Preset("أسود نقي", UiKit.THEME_AMOLED, 3, LayoutSpec.MeterStyle.PAIR_STACK),
+            new Preset("أسود نقي", UiKit.THEME_AMOLED, 3, LayoutSpec.MeterStyle.RING),
             new Preset("شرايط", UiKit.THEME_PAPER, 2, LayoutSpec.MeterStyle.SEGMENTS),
     };
 

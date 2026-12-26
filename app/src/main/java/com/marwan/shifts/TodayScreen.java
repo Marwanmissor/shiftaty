@@ -177,7 +177,6 @@ class TodayScreen extends Screen {
                     case BARS:
                     case SEGMENTS:
                     case PAIR_SIDE:
-                    case PAIR_STACK:
                     case PAIR_CENTER:
                         break;   // drawn under the row, or together above the rows
                     default:
@@ -208,7 +207,6 @@ class TodayScreen extends Screen {
     /** True for the three arrangements that draw both hospitals' rings together. */
     boolean pairMeter() {
         return UiKit.METER == LayoutSpec.MeterStyle.PAIR_SIDE
-                || UiKit.METER == LayoutSpec.MeterStyle.PAIR_STACK
                 || UiKit.METER == LayoutSpec.MeterStyle.PAIR_CENTER;
     }
 
@@ -221,8 +219,7 @@ class TodayScreen extends Screen {
         LinearLayout pair = new LinearLayout(a);
         // the fit test measures this block on the laid-out page, so it is found by name rather than by shape
         pair.setTag("pairMeter");
-        pair.setOrientation(UiKit.METER == LayoutSpec.MeterStyle.PAIR_STACK
-                ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        pair.setOrientation(LinearLayout.HORIZONTAL);
         // centred means centred on both axes; the stacked one is centred across the card so the two rings sit on one
         // line above each other rather than hugging the edge
         pair.setGravity(UiKit.METER == LayoutSpec.MeterStyle.PAIR_CENTER

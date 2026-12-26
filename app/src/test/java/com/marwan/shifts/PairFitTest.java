@@ -19,7 +19,7 @@ import org.robolectric.annotation.GraphicsMode;
 import java.time.Duration;
 
 /**
- * The two pair shapes that are not the side pair, measured at the default preset's own ladder (25/17/14/12/10) rather
+ * The centred pair, measured at the default preset's own ladder (25/17/14/12/10) rather
  * than at the smaller one the app shipped with. Type that grows on the default look is exactly what can push the block
  * into the rows underneath it, so this measures the laid-out page: each shape's own cells stay inside it, the rows
  * below start after it ends, and no line in it was given less height than its font needs.
@@ -56,9 +56,9 @@ public class PairFitTest {
         return n;
     }
 
-    @Test public void bothNewPairShapesFitTheDefaultLadder() throws Exception {
+    @Test public void theCentredPairFitsTheDefaultLadder() throws Exception {
         for (LayoutSpec.MeterStyle style : new LayoutSpec.MeterStyle[]{
-                LayoutSpec.MeterStyle.PAIR_STACK, LayoutSpec.MeterStyle.PAIR_CENTER}) {
+                LayoutSpec.MeterStyle.PAIR_CENTER}) {
             check(style);
         }
     }
