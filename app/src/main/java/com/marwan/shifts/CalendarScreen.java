@@ -13,6 +13,15 @@ import java.util.List;
 /** Tab 2: the month grid. Actual roster or wishes, selection mode, hospital filter. */
 class CalendarScreen extends Screen {
 
+    /**
+     * The corner a day cell is drawn with, read from the look itself. Every look has its own shape, so Ink's month is
+     * square and Emerald's is soft; before this the cell was 16dp in all six, which is why the months looked the same
+     * shape in every theme however different the cards around them were.
+     */
+    static int cellCorner() { return UiKit.skin().m.radiusSmall; }
+    /** The wider corner the cell's surface and its ring take, from the same look. */
+    static int cellPill() { return UiKit.skin().m.radiusPill; }
+
     /** The look resolved when the theme was applied: this screen reads it, never a static field of its own. */
     UiKit.Skin sk() { return UiKit.skin(); }
     CalendarScreen(MainActivity a) { super(a); }
@@ -774,7 +783,7 @@ class CalendarScreen extends Screen {
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         if (l.size() <= 1) {
             int ink = l.isEmpty() ? (isToday ? MainActivity.txtOn(sk().cyan) : (past ? sk().muted : sk().txt)) : a.inkOf(l.get(0));
-            android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(16, sk().amber, 0f) : Glass.faint(16)) : Glass.accent(16, a.fillOf(l.get(0)));
+            android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(cellPill(), sk().amber, 0f) : Glass.faint(cellPill())) : Glass.accent(cellPill(), a.fillOf(l.get(0)));
             // on the sheet themes a day is a pale tint with its own hairline, and today is the dashed one: the
             // colour marks the cell instead of flooding it, which is what keeps a month readable at a glance
             // a rest cell has no colour of its own, so it is tinted from the muted ink: tinted from the header
@@ -784,7 +793,7 @@ class CalendarScreen extends Screen {
                 int sc = l.isEmpty() ? sk().muted : rest ? sk().muted : a.fillOf(l.get(0));
                 // the tint is the day's own colour and the ring is the theme's accent, which is how the sheets mark
                 // today on every direction
-                bg = isToday ? a.todayCell(sc, UiKit.rr(14)) : a.tinted(sc, UiKit.rr(14), false);
+                bg = isToday ? a.todayCell(sc, cellCorner()) : a.tinted(sc, cellCorner(), false);
                 if (!l.isEmpty()) ink = sk().txt;
             }
             // a preview is a month of what would be written, not a month of blank cells: an empty day carries no
@@ -869,10 +878,10 @@ class CalendarScreen extends Screen {
             cp2.topMargin = dp(1);
             c.addView(codes, cp2);
         }
-        if (sel) c.setBackground(ringed(c.getBackground(), sk().txt, UiKit.rr(16), 2));
+        if (sel) c.setBackground(ringed(c.getBackground(), sk().txt, cellPill(), 2));
         // on the sheet themes today is the dashed hairline and nothing else: a solid ring on top of it marks the
         // same day twice, and a faded past day is not what the sheet draws either
-        else if (isToday && !sk().m.flat) c.setBackground(ringed(c.getBackground(), sk().cyan, UiKit.rr(16), 2));
+        else if (isToday && !sk().m.flat) c.setBackground(ringed(c.getBackground(), sk().cyan, cellPill(), 2));
         a.pressFx(c);
         if (past && !sel && !sk().m.flat) c.setAlpha(0.62f);
         if (isToday) {

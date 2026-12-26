@@ -59,7 +59,7 @@ class TodayScreen extends Screen {
         LinearLayout p = new LinearLayout(a);
         p.setOrientation(LinearLayout.VERTICAL);
         p.setGravity(Gravity.CENTER);
-        p.setBackground(Glass.faint(14));
+        p.setBackground(Glass.faint(sk().m.radiusPill));
         p.setPadding(dp(4), dp(8), dp(4), dp(8));
         p.addView(a.tv(v + " " + Loc.s(R.string.tod_shift), UiKit.T_SMALL, sk().txt, true));
         TextView t = a.tv(cap, UiKit.T_MICRO, sk().muted, false);

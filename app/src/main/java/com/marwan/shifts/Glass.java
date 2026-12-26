@@ -232,7 +232,9 @@ final class Glass {
         return d;
     }
     /** Very faint glass for empty calendar cells and list rows. */
-    static Drawable faint(int radiusDp) { return new Surface(dp(UiKit.corner(radiusDp)), sk().frost, 0f); }
+    /** A faint panel takes the caller's radius like every other surface: the floor here was the last thing keeping a
+     *  sharp look's month grid as round as a soft one's. */
+    static Drawable faint(int radiusDp) { return new Surface(dp(radiusDp), sk().frost, 0f); }
 
     // ---------- tab bar with a lens you can drag ----------
     /**
