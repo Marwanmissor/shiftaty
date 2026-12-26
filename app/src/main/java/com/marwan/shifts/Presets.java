@@ -4,9 +4,9 @@ package com.marwan.shifts;
  * The presets the picker offers: a pairing of a palette, a layout and a meter arrangement, so two presets are never
  * the same shape in a different colour.
  *
- * Six are the arrangements the user named. The seventh is mine: a strip of segments, one per shift in the roster,
- * filled as he attends them - the only one of the seven that says how much is left without printing a number. It
- * takes the paper palette and the ruled layout so it does not repeat another preset's shape.
+ * Six looks, one per arrangement he named: rings, bars, the side pair, compact, the centred pair, and the strip of
+ * segments - the last one says how much is left without printing a number. The black variant and high contrast are
+ * palettes, not looks: they are not cards here, and a phone on one of them keeps the shape it already has.
  */
 final class Presets {
 
@@ -29,14 +29,19 @@ final class Presets {
             new Preset("زمردي", UiKit.THEME_EMERALD, 1, LayoutSpec.MeterStyle.PAIR_SIDE, 12),
             new Preset("حجر رملي", UiKit.THEME_SANDSTONE, 1, LayoutSpec.MeterStyle.COMPACT, 4),
             new Preset("زيتون", UiKit.THEME_CLINICAL, 0, LayoutSpec.MeterStyle.PAIR_CENTER, 14),
-            new Preset("أسود نقي", UiKit.THEME_AMOLED, 3, LayoutSpec.MeterStyle.RING, 0),
             new Preset("شرايط", UiKit.THEME_PAPER, 2, LayoutSpec.MeterStyle.SEGMENTS, 8),
     };
 
-    /** The preset the phone is on, by its palette and its shape, or the first when nothing matches. */
+    /**
+     * The preset the phone is on, by its palette and its shape. A phone on a palette that is not one of the six - the
+     * black variant, high contrast - keeps its shape and takes that shape's corner, rather than being moved onto the
+     * first look's shape because its palette has no card.
+     */
     static Preset current(int family, Shape shape) {
         for (Preset p : ALL)
             if (Selection.familyOf(p.theme) == family && p.layout == shape.layout && p.meter == shape.meter) return p;
+        for (Preset p : ALL)
+            if (p.layout == shape.layout && p.meter == shape.meter) return p;
         return ALL[0];
     }
 
