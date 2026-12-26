@@ -1920,6 +1920,13 @@ class SettingsScreen {
         c.addView(modeSegment(cur));
         root.addView(c, fullLp());
 
+        LinearLayout shape = card();
+        shape.addView(head(Glyphs.PALETTE, Loc.s(R.string.preset_label), null, sk().muted));
+        LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(-1, -2);
+        shlp.topMargin = dp(8);
+        shape.addView(PresetPicker.grid(a), shlp);
+        root.addView(shape, fullLp());
+
         LinearLayout more = card();
         final boolean[] sbg = {a.sp.getBoolean("staticBg", false)};
         more.addView(a.switchRow(Loc.s(R.string.s65), sbg, () -> {

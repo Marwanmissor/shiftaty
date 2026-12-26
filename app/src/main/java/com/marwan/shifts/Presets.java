@@ -34,8 +34,9 @@ final class Presets {
 
     /** Applies the shape half of a preset. The palette is the activity's own theme, set when it is opened. */
     static void applyShape(MainActivity a, Preset p) {
-        UiKit.LAYOUT = p.layout;
-        UiKit.METER = p.meter;
+        Shape shape = new Shape(p.layout, p.meter);
+        shape.apply();
+        shape.save(a.sp);
         UiKit.applyTheme(a, p.theme);
     }
 }

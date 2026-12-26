@@ -33,7 +33,10 @@ final class PresetPicker {
 
     static View card(MainActivity a, Presets.Preset p, int index) {
         int[] sw = UiKit.swatch(p.theme);
-        boolean on = UiKit.METER == p.meter && UiKit.LAYOUT == p.layout;
+        // the mark is what is stored, not what this run happens to have drawn
+        Shape cur = Shape.of(a);
+        boolean on = cur.meter == p.meter && cur.layout == p.layout
+                && Selection.familyOf(p.theme) == Selection.of(a).family;
 
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -63,6 +66,13 @@ final class PresetPicker {
         nlp.topMargin = a.dp(7);
         c.addView(name, nlp);
         c.setTag("preset-" + index);
+        c.setOnClickListener(v -> {
+            new Selection(Selection.familyOf(p.theme), Selection.of(a).mode).save(a.sp);
+            Presets.applyShape(a, p);
+            a.animNext = false;
+            a.applySelection();
+        });
+        a.pressFx(c);
         return c;
     }
 

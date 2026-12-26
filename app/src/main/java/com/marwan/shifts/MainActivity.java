@@ -162,6 +162,8 @@ public class MainActivity extends DialogLayer {
         cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
         applyTheme(this, Selection.of(this).id(this));
+        // the shape is saved like the palette is, so the screens draw what he chose and the picker marks it
+        Shape.of(this).apply();
         ex = new Extras(this);
         qk = new Quick(this, ex);
         screens = new Screen[]{new TodayScreen(this), new CalendarScreen(this), new InsightsScreen(this), new ToolsScreen(this)};
