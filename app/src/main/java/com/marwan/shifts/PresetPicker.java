@@ -7,19 +7,19 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The seven presets as pictures: one card each, drawn on the preset's own ground, in its own card colour, with the
+ * The six presets as pictures: one card each, drawn on the preset's own ground, in its own card colour, with the
  * shape it really draws - the same rings, gauges, bars and strips the Today screen builds, at a smaller size. A name
  * and a colour swatch would tell him nothing about the difference between the side pair and the centred pair, which is
  * the whole point of the presets.
  *
- * The card he is on carries a check and the word for it, so a man upgrading sees that his look is one of the seven and
+ * The card he is on carries a check and the word for it, so a man upgrading sees that his look is one of the six and
  * not something he loses.
  */
 final class PresetPicker {
 
     private PresetPicker() {}
 
-    /** The seven cards, in the order Presets.ALL keeps them. */
+    /** The six cards, in the order Presets.ALL keeps them. */
     static View grid(MainActivity a) {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
