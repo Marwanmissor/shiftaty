@@ -79,7 +79,9 @@ public class RosterDeleteTest {
         String hospitals = Loc.f(R.string.roster_del_has, "").trim();
         assertTrue("it names the hospitals inside: " + body, body.contains("الجوي"));
         assertTrue("it counts the shifts it holds: " + body, body.contains("شيفت مسجّل"));
-        assertTrue("it says the data goes: " + body, body.contains(Loc.s(R.string.roster_del_gone)));
+        assertTrue("it says what goes, and that the hospitals stay: " + body,
+                body.contains(Loc.s(R.string.roster_del_gone)));
+        assertFalse("it does not claim the data is lost: " + body, body.contains("هتطير"));
         assertTrue("and asks him once more: " + body, body.contains(Loc.s(R.string.roster_del_again)));
         int atHosp = body.indexOf("الجوي");
         int atShifts = body.indexOf("شيفت مسجّل");

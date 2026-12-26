@@ -1602,7 +1602,13 @@ public class MainActivity extends DialogLayer {
             // a row action is one word: the dialog's own sentence is the confirm button's words, not a row's
             TextView del = tv(Loc.s(R.string.roster_del_short), 14, sk().mag, true);
             del.setPadding(dp(8), dp(12), dp(4), dp(12));
-            del.setOnClickListener(v -> { dlg.dismiss(); confirmDeleteRoster(r); });
+            if (rosters().size() > 1) {
+                del.setOnClickListener(v -> { dlg.dismiss(); confirmDeleteRoster(r); });
+            } else {
+                // disabled, not hidden: a control that disappears leaves him wondering where it went
+                del.setAlpha(0.38f);
+                del.setEnabled(false);
+            }
             row.addView(del);
             row.setOnClickListener(v -> {
                 dlg.dismiss();
@@ -1630,6 +1636,12 @@ public class MainActivity extends DialogLayer {
         rn.setPadding(dp(4), dp(12), dp(4), dp(12));
         rn.setOnClickListener(v -> { dlg.dismiss(); renameRoster(cur); });
         box.addView(rn);
+        if (rosters().size() <= 1) {
+            TextView min = tv(Loc.s(R.string.roster_del_min), 12, sk().muted, false);
+            min.setPadding(dp(4), dp(2), dp(4), dp(2));
+            Loc.direction(min);
+            box.addView(min);
+        }
         // the one line that says a row can be held: it lives here, in the sheet, not on Today (his correction)
         TextView hint = tv(Loc.s(R.string.roster_hint), 12, sk().muted, false);
         hint.setPadding(dp(4), dp(2), dp(4), dp(10));
