@@ -31,11 +31,19 @@ final class UpdateDialog {
     /** The release he put off. A newer one has a different tag, so it asks again. */
     static final String SKIP = "updSkip";
 
-    /** True when there is a newer release he has not put off yet. */
+    /**
+     * True when there is a newer release he has not put off yet.
+     *
+     * The running build has the last word, not the stored answer: an offer for the build already on the phone is not
+     * an offer, whatever the record says. He updated, opened the app, and was asked about the update he had just taken
+     * once more, because the record was cleared on a worker thread after the question had already been put.
+     */
     static boolean wanted(MainActivity a) {
         if (!a.sp.getBoolean(Sync.A_FOUND, false)) return false;
         String tag = a.sp.getString(Sync.A_TAG, "");
-        return tag.length() > 0 && !tag.equals(a.sp.getString(SKIP, ""));
+        if (tag.length() == 0) return false;
+        if (!Version.newer(tag, BuildConfig.VERSION_NAME)) return false;
+        return !tag.equals(a.sp.getString(SKIP, ""));
     }
 
     /** Set while the question is waiting for whatever else is on screen to finish asking. */

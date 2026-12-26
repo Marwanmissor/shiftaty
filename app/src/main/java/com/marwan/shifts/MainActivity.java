@@ -180,6 +180,7 @@ public class MainActivity extends DialogLayer {
 
         // restore / open state
         if (getIntent().getBooleanExtra("req", false)) { tab = TAB_CAL; calReq = true; calOff = 1; }
+        if (getIntent().getBooleanExtra("upd_card", false)) { getIntent().removeExtra("upd_card"); showUpdateCard(); }
         // launched from a widget row: that day's sheet, once the screens exist
         if (b != null) {
             tab = Math.max(0, Math.min(3, b.getInt("tab", tab)));
@@ -284,6 +285,13 @@ public class MainActivity extends DialogLayer {
         // to lift instead
         // the restore notice is a dialog too, so it waits for the gate like every other one: it used to be shown
         // right after the cover went up and sat on top of it (the third review, item 5)
+        // a build different from the one that made the last check: the stored answer is about another version, and it
+        // is dropped here, before the question can be asked. It used to be dropped on the worker thread below, after
+        // the prompt had already gone up, so the first open after an update asked him about the update he had taken.
+        final boolean newBuild;
+        boolean changed = false;
+        try { changed = Sync.runningVersionChanged(sp); } catch (Throwable ignored) {}
+        newBuild = changed;
         lock.afterUnlock(() -> {
             HospitalChooser.maybeShow(this);
             UpdateDialog.maybeShow(this);
@@ -302,8 +310,6 @@ public class MainActivity extends DialogLayer {
         WORK.execute(() -> {
             // a build different from the one that made the last check means the stored answer is about another
             // version: it is dropped and the check runs now, whatever the four-hour rule says
-            boolean newBuild = false;
-            try { newBuild = Sync.runningVersionChanged(sp); } catch (Throwable ignored) {}
             if (!newBuild && !Sync.due(appc)) return;
             try { Sync.run(appc); } catch (Throwable ignored) {}
             // the check has just said whether there is a newer release: the question is asked as soon as it lands,
@@ -1241,6 +1247,24 @@ public class MainActivity extends DialogLayer {
         b.setOnClickListener(v -> addHospital());
         pressFx(b);
         return b;
+    }
+
+    /**
+     * The announced release opened the app: الإعدادات on the board, scrolled to the update card, with «نزّل» in front
+     * of him. The note used to open the release page in a browser, which is not where he takes an update from.
+     */
+    void showUpdateCard() {
+        openSettings();
+        if (sv == null || settings == null) return;
+        final View card = settings.updCardView;
+        if (card == null) return;
+        sv.post(() -> {
+            int y = 0;
+            View c = card;
+            View stop = sv.getChildCount() > 0 ? sv.getChildAt(0) : sv;
+            while (c != null && c != stop) { y += c.getTop(); Object up = c.getParent(); c = up instanceof View ? (View) up : null; }
+            sv.smoothScrollTo(0, Math.max(0, y - dp(8)));
+        });
     }
 
     /**
