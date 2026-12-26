@@ -632,6 +632,8 @@ final class Glass {
         double done, planned; int tg; boolean req; String label, sub; float prog = 1f, pulse = 0f;
         /** Arc colour when the caller wants a plain one instead of the theme sweep. 0 keeps the sweep. */
         int arcColor = 0;
+        /** Ink and track for a ring drawn inside another palette's card, as the preset picker does. 0 keeps the skin's. */
+        int inkColor = 0, trackColor = 0;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
         ValueAnimator pulseAnim;
@@ -665,7 +667,8 @@ final class Glass {
             r.set(pad, pad, w - pad, h - pad);
             int main = req ? sk().mag : sk().green, alt = req ? sk().aur3 : sk().cyan;
             p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(sw);
-            p.setColor(al(UiKit.LIGHT ? 0x18 : 0x1F, UiKit.LIGHT ? 0x000000 : 0xFFFFFF));
+            p.setColor(trackColor != 0 ? trackColor
+                    : al(UiKit.LIGHT ? 0x18 : 0x1F, UiKit.LIGHT ? 0x000000 : 0xFFFFFF));
             cv.drawArc(r, 0, 360, false, p);
             float tt = Math.max(1, tg);
             float pa = (float) Math.min(1.0, planned / tt) * 360f * prog, da = (float) Math.min(1.0, (req ? planned : done) / tt) * 360f * prog;
@@ -691,7 +694,7 @@ final class Glass {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFFFFFFF); cv.drawCircle(hx, hy, sw * 0.32f, p);
             }
-            t.setColor(sk().txt); t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setColor(inkColor != 0 ? inkColor : sk().txt); t.setTypeface(Typeface.DEFAULT_BOLD);
             // the figure inside the ring is on the app's scale like every other figure: the numeral step, and never
             // more than the ring's own width allows. A small ring keeps the micro step it already drew at; the big
             // one-hospital ring used to draw its number a fifth of its own width, which came out larger than the
