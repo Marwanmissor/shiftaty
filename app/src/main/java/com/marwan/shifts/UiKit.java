@@ -771,6 +771,9 @@ abstract class UiKit extends Activity {
      */
     static volatile Skin SKIN;
 
+    /** The layout on screen: PANEL until Selection carries the one he picked. */
+    static volatile int LAYOUT = 0;
+
     static Skin skin() { return SKIN; }
 
     /**
@@ -821,10 +824,12 @@ abstract class UiKit extends Activity {
         LIGHT = s.light;
         AMOLED = s.amoled;
         RTL = s.rtl;
-        // One scale for the whole app, the same in every look. The looks keep their own dimensions and colours, but
-        // a screen that mixes sizes is the thing he rejects, so the steps are named once here: after the first pass
-        // he said the type was still too big, so the ladder comes down another step and stops at a 10sp caption.
-        T_MICRO = 10; T_SMALL = 11; T_BODY = 12; T_TITLE = 15; T_DISPLAY = 20; T_NUM = 15;
+        // The ladder comes from the layout, not from a literal and not from the family: one scale for the whole app
+        // at any moment, so no screen can mix sizes, and the layout he picked is the thing that decides it. The
+        // layout is PANEL until Selection carries his choice (92, work order of 26 December).
+        LayoutSpec lay = LayoutSpec.at(LAYOUT);
+        T_MICRO = lay.micro; T_SMALL = lay.small; T_BODY = lay.body; T_TITLE = lay.title; T_DISPLAY = lay.display;
+        T_NUM = lay.title;
         CUR = t;
         for (int i = 0; i < ST_COL.length; i++) ST_COL[i] = s.stCol[i];
     }
