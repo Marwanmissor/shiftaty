@@ -24,14 +24,10 @@ import static org.junit.Assert.assertTrue;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
 public class AskNotifyTest {
-    @org.junit.After public void realClockAgain() { TestClock.real(); }
 
     private MainActivity a;
 
     @Before public void fresh() {
-        // the date is held still like every other test that reads the clock: this one asks whether a shift that
-        // begins at midnight counts as attended, and it must give that answer at any hour of any day
-        TestClock.pin(TestClock.MID_MONTH);
         RosterDb.reset();
         a = Robolectric.buildActivity(MainActivity.class).setup().get();
         Shadows.shadowOf(a.getApplication()).grantPermissions("android.permission.POST_NOTIFICATIONS");
