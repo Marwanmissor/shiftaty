@@ -83,6 +83,46 @@ final class HospitalMeter {
         private float dp(float v) { return v * getResources().getDisplayMetrics().density; }
     }
 
+    /**
+     * A half ring: the same percentage as the full ring, drawn as a gauge over a shared baseline. It is the shape the
+     * centred pair uses, because two full rings side by side read as one screen with the colour changed - a half ring
+     * does not, even in one colour.
+     */
+    static final class Gauge extends View {
+        final double frac;
+        final String label;
+        final int fill, track, ink;
+        final float stroke;
+        Gauge(Context c, double frac, String label, int fill, int track, int ink, float strokeDp) {
+            super(c);
+            this.frac = Math.max(0, Math.min(1, frac));
+            this.label = label;
+            this.fill = fill;
+            this.track = track;
+            this.ink = ink;
+            this.stroke = strokeDp;
+        }
+        @Override protected void onDraw(Canvas cv) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(dp(stroke));
+            float inset = dp(stroke) / 2f + dp(1);
+            RectF r = new RectF(inset, inset, getWidth() - inset, getHeight() - inset);
+            p.setColor(track);
+            cv.drawArc(r, 180, 180, false, p);
+            p.setColor(fill);
+            cv.drawArc(r, 180, (float) (180 * frac), false, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(ink);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(dp(13));
+            p.setFakeBoldText(true);
+            cv.drawText(label, getWidth() / 2f, getHeight() - dp(4), p);
+        }
+        private float dp(float v) { return v * getResources().getDisplayMetrics().density; }
+    }
+
     /** The compact badge: the two figures in one small block, beside the row. */
     static View badge(MainActivity a, Attendance at) {
         String t = at.hasRoster() ? DataLayer.attendedOf(at) : "—";
