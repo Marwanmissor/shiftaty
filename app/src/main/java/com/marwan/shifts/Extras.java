@@ -973,6 +973,28 @@ class Extras {
         return bm;
     }
 
+    /**
+     * The week's own figures for the story, from the same aggregation the PDF card prints: summing each shift's
+     * length was neither the roster count nor what he attended, so one week read 3 where the card said 1 of 4 (R-17).
+     *
+     * The plan counts the roster it holds and the actual week prints the card's own attended line - and each reads
+     * its own layer. The plan story used to aggregate the actual roster, so a picture headed «وضع الخطة» carried
+     * the figures of the roster he is living (Gemini, 90).
+     */
+    String storyWeekLine(int off, boolean req) {
+        Calendar ws = weekStart(off), we = (Calendar) ws.clone(); we.add(Calendar.DAY_OF_MONTH, 6);
+        PeriodAgg wg = PeriodAgg.of(a, ws, we, a.today(), req ? "r_" : "d_");
+        StringBuilder wk = new StringBuilder();
+        for (int h : a.records()) {
+            Attendance at = Attendance.of(a, wg, h);
+            if (!at.hasRoster()) continue;
+            if (wk.length() > 0) wk.append(" \u00B7 ");
+            wk.append(a.hospNameShort(h)).append(' ')
+              .append(req ? DataLayer.shiftsCount(at.roster) : DataLayer.attendedLine(at));
+        }
+        return Loc.f(R.string.k59, wk.length() > 0 ? wk.toString() : DataLayer.shiftsCount(0)) + " \u00B7 " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual);
+    }
+
     Bitmap storyBitmap(int off, boolean req, float scale) {
         int W = 1080, H = 1920;
         Bitmap bm = Bitmap.createBitmap((int) (W * scale), (int) (H * scale), Bitmap.Config.ARGB_8888);
@@ -1053,16 +1075,7 @@ class Extras {
         // the week's own figures, from the same aggregation the PDF card prints: summing each shift's length was
         // neither the roster count nor what he attended, so one week read 3 where the card said 1 of 4 (R-17).
         // The plan counts the roster it holds; the actual week prints the card's own attended line.
-        PeriodAgg wg = PeriodAgg.of(a, ws, we, td);
-        StringBuilder wk = new StringBuilder();
-        for (int h : a.records()) {
-            Attendance at = Attendance.of(a, wg, h);
-            if (!at.hasRoster()) continue;
-            if (wk.length() > 0) wk.append(" \u00B7 ");
-            wk.append(a.hospNameShort(h)).append(' ')
-              .append(req ? DataLayer.shiftsCount(at.roster) : DataLayer.attendedLine(at));
-        }
-        a.fitText(cv, p, Loc.f(R.string.k59, wk.length() > 0 ? wk.toString() : DataLayer.shiftsCount(0)) + " \u00B7 " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual), W / 2, 1750, 900, 44);
+        a.fitText(cv, p, storyWeekLine(off, req), W / 2, 1750, 900, 44);
         p.setColor(MainActivity.al(0xAA, sk().muted)); p.setFakeBoldText(false);
         a.fitText(cv, p,Loc.s(R.string.k58), W / 2, 1830, 400, 32);
         return bm;
