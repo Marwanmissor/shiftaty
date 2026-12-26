@@ -224,7 +224,9 @@ final class Glass {
     static Drawable solidBox(int radiusDp, int fill, int stroke, int strokeDp) {
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setColor(fill);
-        d.setCornerRadius(dp(UiKit.soft(radiusDp)));
+        // the radius is the caller's, not a floor: SOFT_RADIUS turned every chip into a capsule whatever it asked
+        // for, which is the shape he asked to be rid of (his pick, 26 December)
+        d.setCornerRadius(dp(radiusDp));
         if (stroke != 0 && UiKit.OUTLINES) d.setStroke(Math.max(1, dp(strokeDp)), stroke);
         return d;
     }

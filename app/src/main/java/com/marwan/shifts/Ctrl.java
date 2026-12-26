@@ -44,6 +44,12 @@ final class Ctrl {
 
     static final String[] NAME = {"shipping", "solid", "tonal", "outline", "compact", "squircle"};
 
+    /**
+     * The corner he picked, in one place for the control and the chip: 6dp. The whole app reads it through radius()
+     * and chipRadius(), so a chip, a button, a field and a switch cannot disagree.
+     */
+    static final int CORNER = 6;
+
     // his pick: the Structured Squircle at 14dp. SHIPPING is still one edit away, and every seam reads this field
     static int LANG = SQUIRCLE;
 
@@ -55,7 +61,7 @@ final class Ctrl {
      * a capsule - the shape he asked to be rid of (24 December). 16 keeps a control a rounded rectangle at every
      * height the app draws one, and stays under the card's own step so the two do not read as the same thing.
      */
-    static int radius() { return RADIUS_CTL >= 0 ? RADIUS_CTL : LANG == COMPACT ? 8 : 16; }
+    static int radius() { return RADIUS_CTL >= 0 ? RADIUS_CTL : LANG == COMPACT ? 8 : CORNER; }
 
     /**
      * The corner the shot test draws a candidate at, so three chip and button shapes can be put side by side before one
@@ -67,7 +73,7 @@ final class Ctrl {
      * its height, which reads as the capsule he asked to be rid of; 12 keeps a chip a rounded rectangle at every
      * height the app draws one (24 December).
      */
-    static int chipRadius() { return RADIUS_CHIP >= 0 ? RADIUS_CHIP : LANG == COMPACT ? 8 : 12; }
+    static int chipRadius() { return RADIUS_CHIP >= 0 ? RADIUS_CHIP : LANG == COMPACT ? 8 : CORNER; }
     static int pillHeight() { return LANG == COMPACT ? 40 : LANG == SQUIRCLE ? 44 : 48; }
     static int pillPadH() { return LANG == COMPACT ? 9 : 11; }
     static int pillPadV() { return LANG == COMPACT ? 5 : 6; }
