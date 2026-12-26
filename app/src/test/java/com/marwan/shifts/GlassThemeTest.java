@@ -69,11 +69,21 @@ public class GlassThemeTest {
         assertEquals(0, Selection.read(sp).family);
     }
 
-    @Test public void noThemeDrawsASharpCorner() {
+    /**
+     * Every theme draws the corner its own metrics name. This used to assert a 14dp floor in every direction; he has
+     * since asked for each theme to have its own shape, so the floor is gone and the assertion is that the corners
+     * come from the theme, not from one number shared by all of them.
+     */
+    @Test public void everyThemeDrawsItsOwnCorner() {
+        java.util.Set<Integer> cards = new java.util.HashSet<>(), pills = new java.util.HashSet<>();
         for (int t = 0; t < UiKit.themeCount(); t++) {
             UiKit.applyTheme(RuntimeEnvironment.getApplication(), t);
-            assertTrue("theme " + t + " keeps the corner floor", UiKit.corner(0) >= 14);
-            assertTrue("and a card is softer than a cell", UiKit.soft(0) >= UiKit.corner(0));
+            int card = UiKit.themeAt(t).m.radius, pill = UiKit.themeAt(t).m.radiusPill;
+            assertTrue("theme " + t + " has a card corner", card >= 0);
+            assertTrue("theme " + t + " has a pill corner", pill >= 0);
+            cards.add(card); pills.add(pill);
         }
+        assertTrue("the themes differ in card shape: " + cards, cards.size() >= 4);
+        assertTrue("and in pill shape: " + pills, pills.size() >= 4);
     }
 }

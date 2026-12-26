@@ -744,7 +744,9 @@ final class Glass {
                 // a flat direction prints a flat bar; the gradient belongs to the glass looks
                 if (sk().m.flat) { p.setShader(null); p.setColor(color); }
                 else p.setShader(new LinearGradient(0, r.top, 0, r.bottom, mixWhite(color, 0.25f), deeper(color, 0.8f), Shader.TileMode.CLAMP));
-                float br = UiKit.rr(0) == 0 ? 0 : bw / 2.4f; c.drawRoundRect(r, br, br, p);
+                // the bar's end is the look's own corner, capped so a bar stays a bar: the old test asked whether
+                // the app's corner was zero through a floored helper, so every look drew the same rounded end
+                float br = Math.min(bw / 2.4f, dp(sk().m.radiusPill)); c.drawRoundRect(r, br, br, p);
                 p.setShader(null);
                 if (v[i] > 0) {
                     t.setColor(sk().txt); t.setTextSize(dp(11)); t.setTypeface(Typeface.DEFAULT_BOLD);

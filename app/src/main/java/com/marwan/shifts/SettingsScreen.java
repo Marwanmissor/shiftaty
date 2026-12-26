@@ -842,7 +842,7 @@ class SettingsScreen {
         GradientDrawable g = new GradientDrawable();
         g.setColor(sk().accSoft);
         // a chip is a pill like the tags elsewhere, not a nine-dp corner (his voice note, 24 December)
-        g.setCornerRadius(dp(UiKit.corner(9)));
+        g.setCornerRadius(dp(sk().m.radiusPill));
         v.setBackground(g);
         v.setPadding(dp(9), dp(5), dp(9), dp(5));
         if (tap != null) { v.setOnClickListener(x -> tap.run()); a.pressFx(v); }
@@ -1444,7 +1444,7 @@ class SettingsScreen {
             // the merged theme's accent comes from the wallpaper and can be pale: a fill takes the value its ink
             // needs, which is the rule every other button in the app already follows
             g.setColor(UiKit.merged(UiKit.CUR) ? UiKit.solid(sk().acc) : sk().acc);
-            g.setCornerRadius(dp(UiKit.corner(12)));
+            g.setCornerRadius(dp(sk().m.radiusPill));
             save.setBackground(g);
             save.setPadding(dp(8), dp(12), dp(8), dp(12));
         }
@@ -2020,7 +2020,7 @@ class SettingsScreen {
         c.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(p[0]);
-        bg.setCornerRadius(dp(UiKit.soft(20)));
+        bg.setCornerRadius(dp(UiKit.themeAt(id).m.radius));
         c.setBackground(bg);
         a.edge(bg, on ? 2 : 1, on ? p[2] : UiKit.al(0x38, p[3]));
         c.setPadding(dp(9), dp(9), dp(9), dp(10));
@@ -2029,7 +2029,7 @@ class SettingsScreen {
         mini.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable mb = new GradientDrawable();
         mb.setColor(p[1]);
-        mb.setCornerRadius(dp(UiKit.corner(14)));
+        mb.setCornerRadius(dp(UiKit.themeAt(id).m.radiusSmall));
         mini.setBackground(mb);
         mini.setPadding(dp(7), dp(7), dp(7), dp(7));
         View pill = new View(a);
