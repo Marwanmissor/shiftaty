@@ -497,7 +497,7 @@ abstract class DialogLayer extends ExportLayer {
             // a light wash, not a solid red: the sentence is long, and dark type on a strong red is unreadable
             android.graphics.drawable.GradientDrawable wbg = new android.graphics.drawable.GradientDrawable();
             wbg.setColor(0x1AFF5470);
-            wbg.setCornerRadius(dp(12));
+            wbg.setCornerRadius(dp(sk().m.radiusSmall));
             edge(wbg, 1, 0x33FF5470);
             warnBox.setBackground(wbg);
             warnBox.setPadding(dp(10), dp(8), dp(10), dp(8));

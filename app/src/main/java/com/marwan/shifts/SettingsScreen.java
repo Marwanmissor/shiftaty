@@ -91,7 +91,7 @@ class SettingsScreen {
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         GradientDrawable g = new GradientDrawable();
         g.setColor(sk().accSoft);
-        g.setCornerRadius(dp(8));
+        g.setCornerRadius(dp(sk().m.radiusSmall));
         box.setBackground(g);
         box.addView(new Glyphs.Icon(a, glyph, sk().acc), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
         row.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
@@ -535,13 +535,13 @@ class SettingsScreen {
         if (primary) {
             GradientDrawable g = new GradientDrawable();
             g.setColor(sk().acc);
-            g.setCornerRadius(dp(11));
+            g.setCornerRadius(dp(sk().m.radiusPill));
             b.setBackground(g);
         } else {
             GradientDrawable g = new GradientDrawable();
             // with the hairline gone the second action is told apart by its surface, not by a line round nothing
             g.setColor(sk().s2);
-            g.setCornerRadius(dp(11));
+            g.setCornerRadius(dp(sk().m.radiusPill));
             a.edge(g, 1, sk().line);
             b.setBackground(g);
         }
@@ -574,7 +574,7 @@ class SettingsScreen {
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         GradientDrawable g = new GradientDrawable();
         g.setColor(sk().s2);
-        g.setCornerRadius(dp(11));
+        g.setCornerRadius(dp(sk().m.radiusSmall));
         a.edge(g, 1, sk().line);
         box.setBackground(g);
         Glyphs.Icon ic = new Glyphs.Icon(a, Glyphs.BACK, sk().ink2);
@@ -967,7 +967,7 @@ class SettingsScreen {
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         GradientDrawable g = new GradientDrawable();
         g.setColor(sk().accSoft);
-        g.setCornerRadius(dp(8));
+        g.setCornerRadius(dp(sk().m.radiusSmall));
         box.setBackground(g);
         box.addView(new Glyphs.Icon(a, Glyphs.BUILDING, sk().acc), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
         h.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
@@ -1071,7 +1071,7 @@ class SettingsScreen {
         // every hospital sits on its own surface, not just the one being edited
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(selected ? sk().card : UiKit.blend(sk().bg, sk().card, 0.55f));
-        bg.setCornerRadius(dp(12));
+        bg.setCornerRadius(dp(sk().m.radiusSmall));
         a.edge(bg, 1, selected ? sk().acc : MainActivity.al(0x33, sk().line));
         row.setBackground(bg);
         View rail = new View(a);
@@ -1207,7 +1207,7 @@ class SettingsScreen {
         GradientDrawable g = new GradientDrawable();
         // 6dp on a 22dp tile: the corner is visibly square on a swatch, and the ring sits inside it. A control's own
         // 14dp would round a tile this small into the circle the decision rules out
-        g.setCornerRadius(dp(6));
+        g.setCornerRadius(Math.min(6, dp(sk().m.radiusSmall)));
         return g;
     }
 
