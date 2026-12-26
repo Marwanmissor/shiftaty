@@ -631,7 +631,7 @@ final class RosterDb extends SQLiteOpenHelper {
             Cursor c = db.rawQuery("SELECT s1.date FROM shifts s1 JOIN shifts s2 ON s1.layer=s2.layer AND s1.date=s2.date AND s1.kind=s2.kind WHERE s1.hosp=? AND s2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
             try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
             if (clash == null) {
-                c = db.rawQuery("SELECT n1.date FROM notes n1 JOIN notes n2 ON n1.date=n2.date AND n1.kind=n2.kind WHERE n1.hosp=? AND n2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
+                c = db.rawQuery("SELECT n1.date FROM notes n1 JOIN notes n2 ON n1.layer=n2.layer AND n1.date=n2.date AND n1.kind=n2.kind WHERE n1.hosp=? AND n2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
                 try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
             }
             if (clash != null) return clash;
