@@ -457,7 +457,13 @@ class Extras {
         final TextView dt = a.pill(dlabel(dc), sk().cyan, false);
         dt.setOnClickListener(v -> {
             Calendar q = parseKey(date[0]);
-            new android.app.DatePickerDialog(a, (vw, y, m, dd) -> { date[0] = MainActivity.key(y, m, dd); dt.setText(dlabel(parseKey(date[0]))); }, q.get(Calendar.YEAR), q.get(Calendar.MONTH), q.get(Calendar.DAY_OF_MONTH)).show();
+            // registered before it is shown: a picker is a window of its own, and the lock closes what Dlg knows about.
+            // Untracked, it stayed on screen over the cover exactly as the photo viewer did before 6e1dfe9
+            android.app.DatePickerDialog pick = new android.app.DatePickerDialog(a,
+                    (vw, y, m, dd) -> { date[0] = MainActivity.key(y, m, dd); dt.setText(dlabel(parseKey(date[0]))); },
+                    q.get(Calendar.YEAR), q.get(Calendar.MONTH), q.get(Calendar.DAY_OF_MONTH));
+            Dlg.track(pick);
+            pick.show();
         });
         box.addView(dt, top(6));
         p0.setOnClickListener(v -> { dir[0] = 0; a.setPillOn(p0, sk().cyan, true); a.setPillOn(p1, sk().mag, false); });
