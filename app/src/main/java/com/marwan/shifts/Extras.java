@@ -1495,15 +1495,19 @@ class Extras {
     static List<int[]> fillDay(List<int[]> dest, int kind, int hosp) {
         List<int[]> out = new ArrayList<>();
         if (ShiftStore.off(kind)) { out.add(new int[]{kind, 0, 0}); return out; }
+        // a shift he has already said something about is not overwritten by a copy, and the rest of the day still
+        // goes in: returning here dropped every entry after it, so a day with an answered shift for one hospital and
+        // a shift for another lost the second hospital's shift and its note (Gemini on 03c92bb, 26 December)
+        boolean kept = false;
         for (int[] x : dest) {
             // a rest is not a second shift: it goes when the day is filled, whatever hospital the new shift names.
             // It used to stay beside the new shift whenever the hospital's id was not 0, because a rest is stored
             // against hospital 0 and the old test was «is this another hospital's shift».
             if (ShiftStore.off(x[0])) continue;
             if (x[1] != hosp) out.add(x);
-            else if (copyRecorded(x)) { out.add(x); return out; }
+            else if (copyRecorded(x)) { out.add(x); kept = true; }
         }
-        out.add(new int[]{kind, hosp, 0});
+        if (!kept) out.add(new int[]{kind, hosp, 0});
         return out;
     }
 
