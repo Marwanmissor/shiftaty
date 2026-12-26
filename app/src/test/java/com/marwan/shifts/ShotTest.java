@@ -128,6 +128,11 @@ public class ShotTest {
         Context app = RuntimeEnvironment.getApplication();
         // the store goes with the prefs: a render starts from an empty roster the way it starts from empty settings,
         // so nothing it draws can be a row another test left behind (the shape of bug that bit ControlLangFitTest)
+        // a worker a previous test left running can write into the roster after the wipe, and then this test reads a
+        // stranger's days: wait for the queue to drain before wiping, so the wipe is the last write before this
+        // activity starts (UpcomingShiftNotCountedTest read ten night shifts that way, in company only)
+        try { DataLayer.WORK.submit(() -> { }).get(5, java.util.concurrent.TimeUnit.SECONDS); }
+        catch (Throwable ignored) {}
         RosterDb.wipeForTest(app);
         // a wipe that did not happen hands this test another test's roster, and the red it produces names the wrong
         // suspect: ask the file, and fail here with the number instead
