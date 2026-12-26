@@ -71,9 +71,10 @@ public class ReleaseMinifyTest {
 
     @Test public void theVersionIsTheOneHeNamed() throws Exception {
         String s = read(moduleFile("build.gradle"));
-        // 87 is beta9: the update cold start, the alarm icon, the connectivity job, the awaker's brand table and the
-        // viewer's rotation. 86 was beta8, the update card's dead end and the stale offer it kept after an install.
-        assertTrue("versionCode 87", s.contains("versionCode 87"));
-        assertTrue("versionName 5.0.0-beta9", s.contains("versionName '5.0.0-beta9'"));
+        // 88 is beta10: the typed letter that duplicated a digit, the date picker that outlived the lock, and the
+        // clock-flip sweep. 87 was beta9: the update cold start, the alarm icon, the connectivity job, the awaker's
+        // brand table and the viewer's rotation.
+        assertTrue("versionCode 88", s.contains("versionCode 88"));
+        assertTrue("versionName 5.0.0-beta10", s.contains("versionName '5.0.0-beta10'"));
     }
 }
