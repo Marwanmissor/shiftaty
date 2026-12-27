@@ -144,6 +144,11 @@ class TodayScreen extends Screen {
             if (big != null) {
             big.setTypeface(Fonts.title());
             big.setIncludeFontPadding(false);
+            // the ink of this line is taller than the font's own line box: with the font padding off, the descenders of
+            // «باقي» and «فاضي» were drawn past the bottom of the view and clipped there, 2px on the two hospital lines
+            // and 6px on the empty-roster line at the largest font (measured 27 December). Two dp gives the ink its room
+            // without moving anything a smaller font can see
+            big.setPadding(0, 0, 0, dp(2));
             // the figure opens the sheet that names the days behind it: a number he cannot trace is one he has to
             // take on trust
             final int hh = h;
@@ -204,7 +209,7 @@ class TodayScreen extends Screen {
         nl.setGravity(Gravity.CENTER_VERTICAL);
         String typeTag = a.typeTag(h);
         if (typeTag == null) {
-            nl.addView(f(a.hospNameShort(h), UiKit.T_MICRO, sk().muted, false));
+            nl.addView(f(a.displayName(h), UiKit.T_MICRO, sk().muted, false));
             return nl;
         }
         nl.addView(f(a.shortBesideTag(h), UiKit.T_MICRO, sk().muted, false));
