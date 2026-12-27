@@ -519,7 +519,7 @@ final class QuranReader {
             // applies to it.
             t.setTextSize(19);
             t.setTypeface(Fonts.basmala());
-            t.setTextDirection(View.TEXT_DIRECTION_RTL);
+            Loc.rtlRun(t);   // scripture: right to left in an English interface too
             t.setGravity(Gravity.START);
             t.setLineSpacing(a.dp(7), 1f);
             r.addView(t);
