@@ -71,12 +71,15 @@ public class ReleaseMinifyTest {
 
     @Test public void theVersionIsTheOneHeNamed() throws Exception {
         String s = read(moduleFile("build.gradle"));
-        // 93 is beta15: the empty-roster question instead of a skip, the day-by-day panel with its way back, and
+        // 94 is beta16: the calendar card's names whole at the largest font (the shared short name, two lines, and
+        // the attended line under them), the ink check un-ignored, one writer for the app's direction with its two
+        // declared exceptions, and the back arrow, the hospital list and the first-run thread fixed from his frames.
+        // 93 was beta15: the empty-roster question instead of a skip, the day-by-day panel with its way back, and
         // the day cells' whole-dp fit so a larger font never gives smaller numbers. 92 was beta14: every look has its own shape, the look page is one list of six, a saved shape and a restored
         // backup keep their look, the ring counts leave as attended, the card names the day it is about, and the late
         // prayer alert posts instead of being dropped. 91 was beta13: the three-state update rule, the install from
         // the ready note, and the P2 list behind it.
-        assertTrue("versionCode 93", s.contains("versionCode 93"));
-        assertTrue("versionName 5.0.0-beta15", s.contains("versionName '5.0.0-beta15'"));
+        assertTrue("versionCode 94", s.contains("versionCode 94"));
+        assertTrue("versionName 5.0.0-beta16", s.contains("versionName '5.0.0-beta16'"));
     }
 }
