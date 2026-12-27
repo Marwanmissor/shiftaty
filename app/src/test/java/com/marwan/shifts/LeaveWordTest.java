@@ -30,11 +30,9 @@ public class LeaveWordTest {
 
     @Test public void arabic() {
         open("ar");
-        assertEquals("one", "إجازة", TodayScreen.leaveWord(1));
-        assertEquals("two takes the dual, with no number in front of it", "إجازتين", TodayScreen.leaveWord(2));
-        assertTrue("three to ten take the plural: " + TodayScreen.leaveWord(3),
-                TodayScreen.leaveWord(3).contains("إجازات"));
-        assertEquals("eleven and over take the singular again", "١١ إجازة", TodayScreen.leaveWord(11));
+        assertEquals("one leave day carries no number, as in the frame he approved", "إجازة", TodayScreen.leaveWord(1));
+        assertEquals("two keep the form the app has today", "٢ إجازة", TodayScreen.leaveWord(2));
+        assertEquals("eleven", "١١ إجازة", TodayScreen.leaveWord(11));
     }
 
     /** The whole phrase, every count: one shift, one leave day, two, and more, in both languages. */
@@ -49,7 +47,7 @@ public class LeaveWordTest {
         open("ar");
         assertEquals("one shift in Arabic carries no number", "شيفت", TodayScreen.weekPhrase(1, 0));
         assertEquals("one leave day", "إجازة", TodayScreen.weekPhrase(0, 1));
-        assertEquals("two", "شيفتين وإجازتين", TodayScreen.weekPhrase(2, 2));
-        assertTrue("both, three and up: " + TodayScreen.weekPhrase(3, 4), TodayScreen.weekPhrase(3, 4).contains("إجازات"));
+        assertEquals("two", "شيفتين و٢ إجازة", TodayScreen.weekPhrase(2, 2));
+        assertTrue("both, three and up: " + TodayScreen.weekPhrase(3, 4), TodayScreen.weekPhrase(3, 4).contains("إجازة"));
     }
 }

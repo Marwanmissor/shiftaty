@@ -1209,8 +1209,6 @@ class TodayScreen extends Screen {
 
     static String leaveWord(int n) {
         if (n == 1) return Loc.en ? Loc.f(R.string.leave_day_1, "1") : Loc.s(R.string.leave_day_1);
-        if (n == 2 && !Loc.en) return Loc.s(R.string.leave_day_2);
-        if (n >= 3 && n <= 10 && !Loc.en) return Loc.f(R.string.leave_day_few, MainActivity.ar(n));
         return Loc.f(R.string.leave_days, MainActivity.ar(n));
     }
 }
