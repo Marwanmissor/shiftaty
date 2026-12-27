@@ -375,11 +375,7 @@ class SetupScreen extends Screen {
         add.setGravity(Gravity.CENTER);
         int aph = dp(18), apv = dp(9);
         add.setPadding(aph, apv, aph, apv);
-        android.graphics.drawable.GradientDrawable apb = new android.graphics.drawable.GradientDrawable();
-        apb.setColor(android.graphics.Color.TRANSPARENT);
-        apb.setCornerRadius(dp(sk().m.radiusPill));
-        apb.setStroke(Math.max(1, dp(1)), UiKit.al(0x88, sk().cyan));
-        add.setBackground(apb);
+        add.setBackground(a.softBox(android.graphics.Color.TRANSPARENT, UiKit.al(0x88, sk().cyan)));
         add.setOnClickListener(v -> addHospital());
         a.pressFx(add);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-2, -2);

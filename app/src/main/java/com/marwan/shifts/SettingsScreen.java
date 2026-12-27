@@ -533,17 +533,10 @@ class SettingsScreen {
         b.setMinHeight(dp(33));
         b.setPadding(dp(12), dp(8), dp(12), dp(8));
         if (primary) {
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(sk().acc);
-            g.setCornerRadius(dp(sk().m.radiusPill));
-            b.setBackground(g);
+            b.setBackground(a.softBox(sk().acc, 0));
         } else {
-            GradientDrawable g = new GradientDrawable();
             // with the hairline gone the second action is told apart by its surface, not by a line round nothing
-            g.setColor(sk().s2);
-            g.setCornerRadius(dp(sk().m.radiusPill));
-            a.edge(g, 1, sk().line);
-            b.setBackground(g);
+            b.setBackground(a.softBox(sk().s2, sk().line));
         }
         if (run != null) { b.setOnClickListener(v -> run.run()); a.pressFx(b); }
         return b;
@@ -851,11 +844,8 @@ class SettingsScreen {
     /** The current value as a chip, and a tap that changes it. */
     View chip(String t, Runnable tap) {
         TextView v = txt(t, UiKit.T_MICRO, sk().accInk, true);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(sk().accSoft);
-        // a chip is a pill like the tags elsewhere, not a nine-dp corner (his voice note, 24 December)
-        g.setCornerRadius(dp(sk().m.radiusPill));
-        v.setBackground(g);
+        // a chip takes the look's own corner, capped so it can never end in a half circle (his rule, 27 December)
+        v.setBackground(a.softBox(sk().accSoft, 0));
         v.setPadding(dp(9), dp(5), dp(9), dp(5));
         if (tap != null) { v.setOnClickListener(x -> tap.run()); a.pressFx(v); }
         return v;
@@ -1452,12 +1442,9 @@ class SettingsScreen {
             save.setBackground(Ctrl.primary(sk().acc));
             save.setPadding(dp(8), dp(Ctrl.actionPadV()), dp(8), dp(Ctrl.actionPadV()));
         } else {
-            GradientDrawable g = new GradientDrawable();
             // the merged theme's accent comes from the wallpaper and can be pale: a fill takes the value its ink
             // needs, which is the rule every other button in the app already follows
-            g.setColor(UiKit.merged(UiKit.CUR) ? UiKit.solid(sk().acc) : sk().acc);
-            g.setCornerRadius(dp(sk().m.radiusPill));
-            save.setBackground(g);
+            save.setBackground(a.softBox(UiKit.merged(UiKit.CUR) ? UiKit.solid(sk().acc) : sk().acc, 0));
             save.setPadding(dp(8), dp(12), dp(8), dp(12));
         }
         save.setOnClickListener(v -> {

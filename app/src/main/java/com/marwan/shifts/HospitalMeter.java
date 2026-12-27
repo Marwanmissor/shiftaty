@@ -33,7 +33,7 @@ final class HospitalMeter {
         @Override protected void onDraw(Canvas cv) {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             float hh = Math.min(getHeight(), dp(h));
-            float r = hh / 2f;
+            float r = Math.min(Glass.dp(UiKit.skin().m.radius), Math.max(Glass.dp(1), hh * 0.3f));
             p.setColor(track);
             cv.drawRoundRect(new RectF(0, 0, getWidth(), hh), r, r, p);
             p.setColor(fill);
@@ -64,7 +64,7 @@ final class HospitalMeter {
             float gap = dp(3);
             int n = total > 0 && total <= 24 ? total : 0;
             if (n == 0) {   // too many to draw as blocks: one track, filled by the fraction
-                float r = hh / 2f;
+                float r = Math.min(Glass.dp(UiKit.skin().m.radius), Math.max(Glass.dp(1), hh * 0.3f));
                 p.setColor(rest);
                 cv.drawRoundRect(new RectF(0, 0, getWidth(), hh), r, r, p);
                 p.setColor(fill);
@@ -73,7 +73,7 @@ final class HospitalMeter {
                 return;
             }
             float w = (getWidth() - gap * (n - 1)) / n;
-            float r = Math.min(hh / 2f, w / 2f);
+            float r = Math.min(Math.min(Glass.dp(UiKit.skin().m.radius), Math.max(Glass.dp(1), hh * 0.3f)), w * 0.3f);
             for (int i = 0; i < n; i++) {
                 float x = i * (w + gap);
                 p.setColor(i < done ? fill : rest);
