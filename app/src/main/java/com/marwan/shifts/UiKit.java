@@ -35,6 +35,8 @@ abstract class UiKit extends Activity {
     static final String[] ST_MARK = {" ▲", " ◷", " ✕", " ▽", " ⊘"};
     /** The mark for a shift that is on time: the one state the grid draws in its own colour and no other mark. */
     static final String ST_ON_MARK = "✓";
+    /** The switch track: a capsule on purpose, the platform's own shape. Named so the shape checks can exempt it. */
+    static final String TAG_SWITCH = "switch";
     static final int[] ST_COL = {0xFF4DB38A, 0xFFD9A441, 0xFFD9605E, 0xFFB69CEB, 0xFF9AA3B2};
     /** "حضر بدري • مشي تمام" for a shift's status mask. */
     static String stText(int st) {
@@ -1708,6 +1710,7 @@ abstract class UiKit extends Activity {
         kp.setMargins(dp(2), 0, dp(2), 0);
         track.addView(knob, kp);
         track.setBackground(st[0] ? (Ctrl.on() ? Ctrl.trackBg(skin().green, true) : Glass.accent(11, solid(skin().green))) : trackOff());
+        track.setTag(TAG_SWITCH);   // the platform's own switch shape, which he ruled stays: the shape checks skip it
         if (Ctrl.on()) kg.setColor(Ctrl.knobInk(skin().green, st[0]));
         row.addView(track, new LinearLayout.LayoutParams(dp(Ctrl.on() ? Ctrl.trackW() : 40), dp(Ctrl.on() ? Ctrl.trackH() : 22)));
         row.setOnClickListener(v -> {
