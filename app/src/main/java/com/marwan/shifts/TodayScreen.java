@@ -1089,9 +1089,7 @@ class TodayScreen extends Screen {
             if (dayLeave) leave++;
         }
         if (shifts == 0 && leave == 0) return null;
-        String part = shifts > 0 && leave > 0
-                ? Loc.f(R.string.clash_hm, DataLayer.shiftsCount(shifts), leaveWord(leave))
-                : shifts > 0 ? DataLayer.shiftsCount(shifts) : leaveWord(leave);
+        String part = weekPhrase(shifts, leave);
         TextView t = f(Loc.f(R.string.today_changed, part), UiKit.T_MICRO, sk().muted, false);
         t.setPadding(0, dp(4), 0, 0);
         return t;
@@ -1203,6 +1201,11 @@ class TodayScreen extends Screen {
      * A count of leave days as one phrase: one leave day is not "1 leave days", and Arabic's dual and plural are not
      * the singular with a number in front of it. The count decides the word, the way the shifts' count does.
      */
+    static String weekPhrase(int shifts, int leave) {
+        if (shifts > 0 && leave > 0) return Loc.f(R.string.clash_hm, DataLayer.shiftsCount(shifts), leaveWord(leave));
+        return shifts > 0 ? DataLayer.shiftsCount(shifts) : leaveWord(leave);
+    }
+
     static String leaveWord(int n) {
         if (n == 1) return Loc.en ? Loc.f(R.string.leave_day_1, "1") : Loc.s(R.string.leave_day_1);
         if (n == 2 && !Loc.en) return Loc.s(R.string.leave_day_2);
