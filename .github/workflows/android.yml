@@ -6,6 +6,12 @@ on:
     branches: [main, ctrl-lang-squircle, beta6]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # the first of every month: a month boundary is where a date-bomb test fails, and 24 of them broke yesterday with
+    # nothing scheduled to run on the day that made them fail. One line, so the class of defect is caught forever
+    # without anyone remembering it.
+    - cron: '17 4 1 * *'
+
 permissions:
   contents: read
 jobs:

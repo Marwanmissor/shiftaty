@@ -43,6 +43,8 @@ public class CardFrameTest {
 
     @Test @Config(fontScale = 0.85f) public void theCardAtTheSmallestFont() throws Exception { shot(0.85f); }
 
+    @Test @Config(fontScale = 1.0f) public void theCardAtTheDefaultFont() throws Exception { shot(1.0f); }
+
     private void shot(float scale) throws Exception {
         {
             RosterDb.wipeForTest(RuntimeEnvironment.getApplication());
@@ -77,7 +79,7 @@ public class CardFrameTest {
             Bitmap crop = Bitmap.createBitmap(full, x, y, cw, ch);
             File dir = new File(System.getProperty("shots.dir", "/tmp/shots"));
             dir.mkdirs();
-            String name = "card-" + (scale == 1.3f ? "1.3" : "0.85") + ".png";
+            String name = "card-" + (scale == 1.3f ? "1.3" : scale == 0.85f ? "0.85" : "1.0") + ".png";
             FileOutputStream o = new FileOutputStream(new File(dir, name));
             crop.compress(Bitmap.CompressFormat.PNG, 100, o);
             o.close();
