@@ -840,13 +840,29 @@ class CalendarScreen extends Screen {
             float[] share = shares(n);
             int cx = (getPaddingLeft() + w - getPaddingRight()) / 2;
             int cy = (getPaddingTop() + w - getPaddingBottom()) / 2;
-            int y = cy - r + vIn;
+            // the lines are centred on the circle, not stacked from its top: started at the top, the day number sat
+            // where the circle is narrowest, its box was the chord there, and at the largest font it gave up size until
+            // it hit the floor - the number read at 6sp in a cell three times its width (his screenshot, 27 December).
+            // Centred, the number sits in the widest band, where the chord is the diameter.
+            int[] hs = new int[n];
+            int total = 0;
+            int used0 = 0;
+            for (int i = 0; i < n; i++) {
+                hs[i] = i == n - 1 ? Math.max(1, avail - used0)
+                        : Math.max(1, Math.round(avail * share[Math.min(i, share.length - 1)]));
+                used0 += hs[i];
+                total += hs[i];
+            }
+            int y = cy - (total + gap() * (n - 1)) / 2;
             int used = 0;
             for (int i = 0; i < n; i++) {
-                int h = i == n - 1 ? Math.max(1, avail - used)
-                        : Math.max(1, Math.round(avail * share[Math.min(i, share.length - 1)]));
+                int h = hs[i];
                 used += h;
-                double dy = Math.max(Math.abs(y - cy), Math.abs(y + h - cy));
+                // the chord is measured at the middle of the line's band, not at its worst edge: a line's ink sits
+                // centred in its box, so the widest place its words reach is the band's own middle. Measured at the
+                // edge, the two markers of a two-shift day were given the chord near the bottom of the circle, the row
+                // squeezed the first marker to its padding, and its letter disappeared (the dark 1.3 frame, day 7).
+                double dy = Math.abs(y + h / 2 - cy);
                 double half = Math.sqrt(Math.max(0, (double) r * r - dy * dy));
                 int lw = Math.max(1, (int) Math.floor(2 * half) - Glass.dp(1));
                 out[i] = new int[]{cx - lw / 2, y, cx + lw / 2, y + h};
@@ -864,8 +880,19 @@ class CalendarScreen extends Screen {
             setMeasuredDimension(w, w);
         }
 
-        /** The size each line was given, before the cell ever took any of it away. */
+        /**
+         * The size each line was given, before the cell ever took any of it away. Recorded as the line is added, not
+         * on the first fit: a line measured once before it reached this cell - a platform autosize step, a first pass
+         * at a narrower width - had already given up size by then, and the cell took that smaller number as the size
+         * it was meant to draw at, so the day number settled at 36px where the type scale asks for 66 (the 1.3 frames,
+         * 27 December).
+         */
         private final java.util.Map<View, Float> given = new java.util.WeakHashMap<>();
+
+        @Override public void addView(View child, int index, android.view.ViewGroup.LayoutParams p) {
+            if (child instanceof TextView) given.put(child, ((TextView) child).getTextSize());
+            super.addView(child, index, p);
+        }
 
         /**
          * A line gives up size until its own ink sits in its box. The platform's shrink-to-fit measures the box a line
@@ -904,11 +931,17 @@ class CalendarScreen extends Screen {
                     MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
         }
 
-        /** Whether the line's own ink sits inside the box at this size: the advance width, and the font's own span. */
+        /**
+         * Whether the line's own ink sits inside the box at this size: the advance width, and the glyphs' own bounds -
+         * the ink, not the font's line box. The line box carries the font's leading above and below, about a third of
+         * the size again, and a line was giving that leading away before it gave away anything anyone can see: the day
+         * number at the largest font stopped at 36px where the box held 57px of real ink (his frames, 27 December).
+         */
         private boolean inkFits(android.text.TextPaint p, String s, float px, int w, int h) {
             p.setTextSize(px);
-            android.graphics.Paint.FontMetricsInt fm = p.getFontMetricsInt();
-            return p.measureText(s) <= w && (fm.descent - fm.ascent) <= h;
+            android.graphics.Rect b = new android.graphics.Rect();
+            p.getTextBounds(s, 0, s.length(), b);
+            return p.measureText(s) <= w && b.height() <= h;
         }
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
             int w = r - l;
@@ -999,9 +1032,12 @@ class CalendarScreen extends Screen {
             // a day with a shift at each hospital has to fit the same cell height as a day with one: the number
             // and two codes are set at sizes that add up inside it, instead of splitting the height by weight and
             // letting the second code spill out of the cell
-            TextView num = a.cellText(dn, 13, isToday ? MainActivity.txtOn(sk().cyan) : sk().txt, true);
-            if (android.os.Build.VERSION.SDK_INT >= 26)
-                num.setAutoSizeTextTypeUniformWithConfiguration(8, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            // one sizer for the cell, not two: the platform's autosize was cutting this line down to its own floor
+            // before the cell's fit ever saw it, so at the largest font the day number drew smaller than the two
+            // markers under it (the dark 1.3 frame, day 7). The cell's fit is the only thing that decides a size here.
+            // the day number is the same size in every cell: at 13 it drew smaller than the two markers under it in
+            // the largest font (11.5sp against 15.4sp on a one-shift day), and the cell's fit decides what it can hold
+            TextView num = a.cellText(dn, 17, isToday ? MainActivity.txtOn(sk().cyan) : sk().txt, true);
             if (clash) Loc.direction(num);
             // the number takes the top of the square and the code the bottom, so each line has a height to fit into
             c.addView(num, new LinearLayout.LayoutParams(-1, 0, 1f));
