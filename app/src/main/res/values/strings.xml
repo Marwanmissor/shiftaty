@@ -812,6 +812,9 @@
   <string name="colour_taken_by">"Taken by %1$s"</string>
   <string name="colour_locked_line">"Locked, already worn in this roster: %1$s"</string>
   <string name="look_advanced">"Advanced colours"</string>
+  <string name="badge_yesterday">"Yesterday's shift"</string>
+  <string name="today_is_fmt">"Today %1$s · %2$s"</string>
+  <string name="today_nothing">"nothing on"</string>
   <string name="preset_label">"Shape"</string>
   <string name="roster_hint">"Long press the roster to rename or delete it"</string>
   <string name="roster_del_short">"Delete"</string>
