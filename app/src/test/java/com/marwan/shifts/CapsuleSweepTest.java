@@ -75,6 +75,20 @@ public class CapsuleSweepTest {
         }
     }
 
+    private void save(String name, MainActivity a) {
+        try {
+            View d = a.getWindow().getDecorView();
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(d.getWidth(), d.getHeight(),
+                    android.graphics.Bitmap.Config.ARGB_8888);
+            d.draw(new android.graphics.Canvas(b));
+            java.io.File dir = new java.io.File("/tmp/shots");
+            dir.mkdirs();
+            java.io.FileOutputStream o = new java.io.FileOutputStream(new java.io.File(dir, name + ".png"));
+            b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+            o.close();
+        } catch (Exception e) { System.out.println("SAVE FAILED " + e); }
+    }
+
     private void fit(MainActivity a) {
         View d = a.getWindow().getDecorView();
         int w = a.getResources().getDisplayMetrics().widthPixels;
@@ -100,6 +114,21 @@ public class CapsuleSweepTest {
             fit(a);
             walk("tab" + tab, a.getWindow().getDecorView(), out);
         }
+        // the calendar with days picked: the selection bar, its chips and the hospital rows only draw then
+        a.tab = 1;
+        a.selMode = true;
+        a.selected.clear();
+        java.util.Calendar c0 = (java.util.Calendar) a.periodStart().clone();
+        for (int i = 0; i < 4; i++) { a.selected.add(a.key(c0)); c0.add(java.util.Calendar.DAY_OF_MONTH, 2); }
+        a.render();
+        idle();
+        fit(a);
+        walk("calendar with a selection", a.getWindow().getDecorView(), out);
+        save("cal-selection", a);
+        a.selMode = false;
+        a.render();
+        idle();
+        fit(a);
         a.openSettings();
         idle();
         fit(a);
