@@ -71,7 +71,8 @@ public class ReleaseMinifyTest {
 
     @Test public void theVersionIsTheOneHeNamed() throws Exception {
         String s = read(moduleFile("build.gradle"));
-        // 95 is beta17: the day cell's lines measured by their own ink so the day number and the code under it fill
+        // 96 is beta18: the adhkar reminders (fixed hours, their own switch and channel, the book's own words, one
+        // cursor), and the guard that the hospital's attended figure is read in one place. 95 was beta17: the day cell's lines measured by their own ink so the day number and the code under it fill
         // the cell at the largest font, a two-shift day drawn as two compact markers instead of a split capsule, and
         // the bottom bar floating with an edge on each side. 94 was beta16: the calendar card's names whole at the
         // largest font (the shared short name, two lines, and
@@ -82,7 +83,7 @@ public class ReleaseMinifyTest {
         // backup keep their look, the ring counts leave as attended, the card names the day it is about, and the late
         // prayer alert posts instead of being dropped. 91 was beta13: the three-state update rule, the install from
         // the ready note, and the P2 list behind it.
-        assertTrue("versionCode 95", s.contains("versionCode 95"));
-        assertTrue("versionName 5.0.0-beta17", s.contains("versionName '5.0.0-beta17'"));
+        assertTrue("versionCode 96", s.contains("versionCode 96"));
+        assertTrue("versionName 5.0.0-beta18", s.contains("versionName '5.0.0-beta18'"));
     }
 }

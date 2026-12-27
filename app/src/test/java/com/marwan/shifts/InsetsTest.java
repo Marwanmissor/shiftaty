@@ -105,6 +105,23 @@ public class InsetsTest {
         assertEquals(GESTURE + a.dp(14), tabBottom(a));
     }
 
+    /**
+     * The bar keeps an edge on each side: it is not the full width of the glass, so the page shows past both its
+     * ends and it reads as one thing lying over the screen (his note, 27 December: «اعمل حواف البار الي تحت»).
+     */
+    @Test public void theBarKeepsAnEdgeOnEachSide() {
+        MainActivity a = ShotTest.open("ar-rEG", 1);
+        ShotTest.seed(a);
+        dispatch(a, STATUS, 0, GESTURE, 0, 0);
+        int screen = a.getResources().getDisplayMetrics().widthPixels;
+        android.widget.FrameLayout.LayoutParams tl =
+                (android.widget.FrameLayout.LayoutParams) a.tabBar.getLayoutParams();
+        assertEquals("the bar is the width it keeps its edges by",
+                Math.min(a.dp(340), screen - a.dp(56)), tl.width);
+        assertTrue("and it is narrower than the glass, " + tl.width + " of " + screen, tl.width <= screen - a.dp(56));
+        assertTrue("so there is an edge on each side, " + tl.width + " of " + screen, screen - tl.width >= a.dp(40));
+    }
+
     @Test public void everyTabClearsTheBars() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
             String lang = loc.startsWith("ar") ? "ar" : "en";
