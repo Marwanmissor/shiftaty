@@ -1153,10 +1153,13 @@ abstract class DialogLayer extends ExportLayer {
     java.util.LinkedHashMap<String, int[]> customChosen;
     /** The day whose choices are open in the panel, or null while the same-for-all pair is being set. */
     String customEditing;
+    /** Whether the same-for-all pair is being edited: its choices open only when he taps one of its boxes. */
+    boolean customPickingAll;
 
     void customDialog() {
         customChosen = null;
         customEditing = null;
+        customPickingAll = false;
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         buildCustom(box, dlg);
@@ -1204,8 +1207,16 @@ abstract class DialogLayer extends ExportLayer {
         badge.setGravity(Gravity.CENTER);
         badge.setBackground(new Glass.Soft(sk().hdr, 0, 0));
         badge.setPadding(dp(8), dp(5), dp(8), dp(5));
-        badge.addView(tv(ar(ld.getDayOfMonth()), 15, sk().txt, true));
-        badge.addView(tv(DAYS_SHORT[wd], 11, sk().muted, false));
+        // both lines take the badge's whole width and sit on its centre: left to themselves they packed to one edge
+        // and the number and the weekday ended up on opposite sides of the box.
+        TextView dnum = tv(ar(ld.getDayOfMonth()), 15, sk().txt, true);
+        dnum.setGravity(Gravity.CENTER);
+        dnum.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        badge.addView(dnum);
+        TextView dwd = tv(DAYS_SHORT[wd], 11, sk().muted, false);
+        dwd.setGravity(Gravity.CENTER);
+        dwd.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        badge.addView(dwd);
         row.addView(badge, new LinearLayout.LayoutParams(dp(58), -2));
         boolean isOff = off(pr[0]);
         TextView h = cdBox(isOff ? "\u2014" : hospName(pr[1]), !isOff);
@@ -1240,17 +1251,17 @@ abstract class DialogLayer extends ExportLayer {
         int[] first = customChosen.isEmpty() ? new int[]{selKind, selHosp} : customChosen.values().iterator().next();
         boolean anyOff = off(first[0]);
         TextView ah = cdBox(anyOff ? "\u2014" : hospName(first[1]), !anyOff);
-        ah.setOnClickListener(v -> { selKind = first[0]; selHosp = first[1]; customEditing = null; rerun.run(); });
+        ah.setOnClickListener(v -> { selKind = first[0]; selHosp = first[1]; customEditing = null; customPickingAll = true; rerun.run(); });
         LinearLayout.LayoutParams ahlp = new LinearLayout.LayoutParams(0, -2, 1);
         ahlp.setMarginStart(dp(8));
         all.addView(ah, ahlp);
         TextView ash = cdBox(kindLbl(first), true);
-        ash.setOnClickListener(v -> { selKind = first[0]; selHosp = first[1]; customEditing = null; rerun.run(); });
+        ash.setOnClickListener(v -> { selKind = first[0]; selHosp = first[1]; customEditing = null; customPickingAll = true; rerun.run(); });
         LinearLayout.LayoutParams aslp = new LinearLayout.LayoutParams(dp(78), -2);
         aslp.setMarginStart(dp(6));
         all.addView(ash, aslp);
-        box.addView(all);
-        if (customEditing == null) pickers(box, rerun);
+        box.addView(all, new LinearLayout.LayoutParams(-1, -2));
+        if (customEditing == null && customPickingAll) pickers(box, rerun);
         LinearLayout rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
         for (String k : new ArrayList<>(customChosen.keySet())) {
