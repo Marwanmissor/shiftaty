@@ -86,6 +86,37 @@ public class CellSquareFitTest {
 
     private MainActivity a;
 
+    /**
+     * The card holds the grid evenly: the same air above and below, and every row the same height, so a short last row
+     * does not leave the grid floating high in a card taller than it needs.
+     */
+    @Test public void theCardHoldsTheGridEvenly() {
+        for (float scale : new float[]{0.85f, 1.3f}) {
+            MainActivity a = open("ar-rEG", scale);
+            java.util.List<View> rows = new ArrayList<>();
+            findCard(a.root, rows);
+            assertTrue("the grid rows are on the page", rows.size() >= 4);
+            ViewGroup card = (ViewGroup) rows.get(0).getParent();
+            assertEquals("the card's air above and below is the same at " + scale,
+                    card.getPaddingTop(), card.getPaddingBottom());
+            int h0 = rows.get(0).getHeight();
+            for (View r : rows)
+                assertEquals("every row is the same height at " + scale, h0, r.getHeight());
+        }
+    }
+
+    private void findCard(View v, java.util.List<View> rows) {
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            int squares = 0;
+            for (int i = 0; i < g.getChildCount(); i++)
+                if (g.getChildAt(i) instanceof ViewGroup
+                        && g.getChildAt(i).getClass().getSimpleName().equals("SquareCell")) squares++;
+            if (squares >= 5) rows.add(g);
+            for (int i = 0; i < g.getChildCount(); i++) findCard(g.getChildAt(i), rows);
+        }
+    }
+
     @Test public void squareAndFittingInArabicAtThreeScales() {
         for (float scale : new float[]{0.85f, 1f, 1.3f}) {
             a = open("ar-rEG", scale);

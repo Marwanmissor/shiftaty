@@ -693,7 +693,8 @@ class CalendarScreen extends Screen {
      */
     LinearLayout monthCard(Calendar ps, Calendar pe, Calendar td) {
     LinearLayout cal = a.card(0);
-    cal.setPadding(dp(8), dp(12), dp(8), dp(10));
+    // the same air above the header and below the last row: the card wraps the grid, it does not float it
+    cal.setPadding(dp(8), dp(12), dp(8), dp(12));
     LinearLayout hdr = new LinearLayout(a);
     for (int i = 0; i < 7; i++) {
         // the sheet names the days in full over the grid; the single letters stay on the glass themes, which
@@ -720,7 +721,8 @@ class CalendarScreen extends Screen {
     while (idx < days.size()) {
         LinearLayout row = new LinearLayout(a);
         for (int col = 0; col < 7; col++, idx++) {
-            if (idx < 0 || idx >= days.size()) row.addView(new View(a), cellLp());
+            // an empty slot is a square cell with nothing in it, so a short last row is the same height as the rest
+            if (idx < 0 || idx >= days.size()) row.addView(new SquareCell(a), cellLp());
             else {
                 View cell = cell(days.get(idx), td);
                 row.addView(cell, cellLp());
