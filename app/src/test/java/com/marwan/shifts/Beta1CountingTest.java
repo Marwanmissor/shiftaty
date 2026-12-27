@@ -90,7 +90,9 @@ public class Beta1CountingTest {
         Attendance at = Attendance.of(a, g, 0);
         assertEquals("one night and one X attended", 3.0, at.attended, 1e-9);
         assertEquals("plus the absence, the leave shift and the night ahead", 6.0, at.roster, 1e-9);
-        assertEquals("half of the roster", 50, at.percent());
+        // his decision of 27 December: the ring counts leave as attended, the way the remaining line always did. Three
+        // attended and one night taken as leave of six is four of six, not half.
+        assertEquals("attended and the leave together, of the roster", 67, at.percent());
         assertEquals("sixty hours at twelve is a target of five, and six covers it", 1, at.coverage());
         assertEquals(1.0, at.gap(), 1e-9);
         assertEquals("the other hospital has nothing rostered", 0.0, Attendance.of(a, g, 1).roster, 1e-9);
