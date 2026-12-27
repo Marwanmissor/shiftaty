@@ -112,7 +112,7 @@ public class SquircleShotTest {
         org.junit.Assert.assertEquals("the chip takes the same corner as the control", Ctrl.radius(), Ctrl.chipRadius());
         for (Presets.Preset p : Presets.ALL) {
             Ctrl.corner(p.corner);
-            org.junit.Assert.assertTrue(p.name + " is a rounded rectangle, not a capsule",
+            org.junit.Assert.assertTrue(p.name() + " is a rounded rectangle, not a capsule",
                     Ctrl.radius() * 2 < Ctrl.pillHeight());
         }
         Ctrl.corner(6);

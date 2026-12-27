@@ -14,11 +14,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 /**
- * A leave he has to make up stays in the shortfall.
+ * A leave he has to make up comes off the roster, so the shortfall grows by it.
  *
- * His example: a target of 17, a roster of 15, and one of those days a leave he owes. The app used to take the leave
- * off what the target expects, so it said one short; the day is still owed, so it is two short. Every surface prints
- * the same line through the same call, so Today, the statistics, the calendar and the PDF move together.
+ * His example, and the rule his release plan chose: a target of 17, a roster of 15, and one of those days a leave he
+ * owes. The owed day does not cover the target, so the roster that counts is fourteen and he is three short. The line
+ * on every surface reads through the same call, so Today, the statistics, the calendar and the PDF move together.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
@@ -53,16 +53,17 @@ public class MakeUpShortfallTest {
         return Attendance.of(a, PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today()), 0);
     }
 
-    @Test public void aLeaveHeOwesStaysInTheShortfall() {
+    @Test public void aLeaveHeOwesComesOffTheRosterSoTheShortfallGrows() {
         MainActivity a = app();
         seed(a, true);
         Attendance at = at(a);
         assertEquals("the roster is fifteen", 15.0, at.roster, 0.0001);
         assertEquals("one of them is a leave he owes", 1.0, at.deducted, 0.0001);
         assertEquals("the target still expects all seventeen", 17.0, at.expects(), 0.0001);
-        assertEquals("so he is two short, not one", 2.0, at.gap(), 0.0001);
+        assertEquals("the owed day does not cover the target: fourteen", 14.0, at.effectiveRoster(), 0.0001);
+        assertEquals("so he is three short, not two", 3.0, at.gap(), 0.0001);
         String line = DataLayer.coverageLine(at);
-        assertTrue("and the line says two: " + line, line.contains(DataLayer.shiftsCount(2)));
+        assertTrue("and the line says three: " + line, line.contains(DataLayer.shiftsCount(3)));
     }
 
     /** With nothing owed, the figures are exactly what they were: the change only moves a case that has a make-up. */

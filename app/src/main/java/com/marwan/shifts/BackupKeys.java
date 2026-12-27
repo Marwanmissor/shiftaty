@@ -27,7 +27,7 @@ final class BackupKeys {
         // phone runs the migrations again over values that are already in the new numbering: the black palette
         // falls back to glass and the compact badge turns into the centred pair, which he would read as the app
         // changing his shape by itself
-        if (k.matches("themeFam6|metSix")) return 'b';
+        if (k.matches("themeFam6|metSix|laySix")) return 'b';
         // the small tools keep one string each under an x_ name: the tasbih counter, the last dhikr he was reading,
         // the last place in the Quran, and whatever a later tool adds. Only x_tasbih used to be carried, so a
         // restore on a new phone lost his reading places without a word; a key this file carries is a key the

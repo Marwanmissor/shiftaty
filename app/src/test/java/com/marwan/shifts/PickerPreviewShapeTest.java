@@ -48,7 +48,7 @@ public class PickerPreviewShapeTest {
         for (Presets.Preset p : Presets.ALL) {
             UiKit.applyTheme(a, p.theme);
             int want = Math.min(8, UiKit.themeAt(p.theme).m.radiusPill);
-            assertEquals("the preview pill is the preset's, capped at 8: " + p.name, want, PresetPicker.previewPill(p));
+            assertEquals("the preview pill is the preset's, capped at 8: " + p.name(), want, PresetPicker.previewPill(p));
             shapes.add(want);
         }
         assertTrue("the cards do not all preview one shape: " + shapes, shapes.size() >= 2);

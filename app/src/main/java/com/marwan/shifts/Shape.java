@@ -32,9 +32,12 @@ final class Shape {
 
     /** The marker that says the saved arrangement has been moved onto the six once. */
     private static final String K_SIX = "metSix";
+    /** The marker that says the saved layout has been moved onto the six identities once. */
+    private static final String K_LAYOUT_SIX = "laySix";
 
     static Shape read(SharedPreferences sp) {
         migrateSix(sp);
+        migrateLayouts(sp);
         LayoutSpec.MeterStyle[] all = LayoutSpec.MeterStyle.values();
         int m = sp.getInt(K_METER, 0);
         return new Shape(sp.getInt(K_LAYOUT, 0), all[Math.max(0, Math.min(all.length - 1, m))]);
@@ -55,10 +58,25 @@ final class Shape {
         sp.edit().putInt(K_METER, now).putBoolean(K_SIX, true).apply();
     }
 
+    /**
+     * The layouts were four and they are six, in another order. A saved ordinal means a different page now - what was
+     * CARDS is the third identity and what was EDITORIAL the second - so the four move once, by this table, and the
+     * two identities that were added are never reached by an old save. His release plan asked for the move to be
+     * deliberate: a saved layout has to land on the page it was, not on the page that took its number.
+     */
+    static void migrateLayouts(SharedPreferences sp) {
+        if (sp.getBoolean(K_LAYOUT_SIX, false)) return;
+        int[] onto = {0, 2, 1, 3};   // PANEL, CARDS, EDITORIAL, LEDGER -> PANEL, CARDS, EDITORIAL, COMPACT
+        int was = sp.getInt(K_LAYOUT, 0);
+        int now = was >= 0 && was < onto.length ? onto[was] : 0;
+        sp.edit().putInt(K_LAYOUT, now).putBoolean(K_LAYOUT_SIX, true).apply();
+    }
+
     void save(SharedPreferences sp) {
-        // the marker goes with it: a shape written by this version is already in the six, so reading it back must not
+        // the markers go with it: a shape written by this version is already in the six, so reading it back must not
         // move it again
-        sp.edit().putInt(K_LAYOUT, layout).putInt(K_METER, meter.ordinal()).putBoolean(K_SIX, true).apply();
+        sp.edit().putInt(K_LAYOUT, layout).putInt(K_METER, meter.ordinal())
+                .putBoolean(K_SIX, true).putBoolean(K_LAYOUT_SIX, true).apply();
     }
 
     /** Puts this shape where the screens read it. */

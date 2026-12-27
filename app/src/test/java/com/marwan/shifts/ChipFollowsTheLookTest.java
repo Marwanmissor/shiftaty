@@ -34,7 +34,7 @@ public class ChipFollowsTheLookTest {
         java.util.Set<Integer> corners = new java.util.HashSet<>();
         for (Presets.Preset p : Presets.ALL) {
             Presets.applyShape(a, p);
-            assertEquals("the chip's corner is the look's: " + p.name, p.corner, Ctrl.chipRadius());
+            assertEquals("the chip's corner is the look's: " + p.name(), p.corner, Ctrl.chipRadius());
             corners.add(Ctrl.chipRadius());
         }
         assertTrue("the looks do not share one chip: " + corners, corners.size() >= 4);
@@ -44,7 +44,7 @@ public class ChipFollowsTheLookTest {
     @Test public void aPaletteWithNoCardKeepsItsChipShape() {
         for (Presets.Preset p : Presets.ALL) {
             Ctrl.corner(Presets.current(Selection.familyOf(UiKit.THEME_AMOLED), new Shape(p.layout, p.meter)).corner);
-            assertEquals("the black palette keeps the shape's chip: " + p.name, p.corner, Ctrl.chipRadius());
+            assertEquals("the black palette keeps the shape's chip: " + p.name(), p.corner, Ctrl.chipRadius());
         }
         Ctrl.corner(6);
     }

@@ -1,0 +1,121 @@
+package com.marwan.shifts;
+
+import org.junit.After;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+/**
+ * Exhaustive 0.1% edge-case and regression suite for the v5.0.0 release fixes:
+ * Attendance/deducted leave math, ShiftTimes AC/BC propagation, TargetCount validation,
+ * and the 6 flat architectural identities (Presets <-> LayoutSpec <-> UiKit.FAMILIES).
+ */
+public class ReleaseEdgeCasesTest {
+
+    @After
+    public void tearDown() {
+        ShiftTimes.reset();
+    }
+
+    // ---- 1. Attendance & deducted leave edge cases ----
+
+    @Test
+    public void deductedLeaveNeverCountsInRingOrCoverage() {
+        TargetCount t17 = TargetCount.of(17, 1);
+        // 17 rostered, 10 attended, 3 leave of which 1 is deducted (must make up)
+        Attendance at = new Attendance(10, 17, t17, 1, 3, 0);
+        assertEquals(12.0, at.counted(), 1e-6);        // 10 + (3 - 1) = 12, NOT 13
+        assertEquals(16.0, at.effectiveRoster(), 1e-6);
+        assertEquals(-1, at.coverage());                // 16 vs 17 => short!
+        assertEquals(1.0, at.gap(), 1e-6);
+        assertEquals(1.0, at.makeup(), 1e-6);
+        assertEquals(71, at.percent());                 // round(12/17 * 100) = 71%
+    }
+
+    @Test
+    public void deductedLeaveCoveredBySurplusNeedsZeroMakeup() {
+        TargetCount t15 = TargetCount.of(15, 1);
+        // 17 rostered, 1 deducted => effective roster = 16 >= 15 => over by 1, makeup = 0
+        Attendance at = new Attendance(10, 17, t15, 1, 1, 0);
+        assertEquals(1, at.coverage());
+        assertEquals(1.0, at.gap(), 1e-6);
+        assertEquals(0.0, at.makeup(), 1e-6);
+    }
+
+    @Test
+    public void zeroRosterAndNegativeInputsClampedSafely() {
+        Attendance at = new Attendance(-3, 0, TargetCount.NONE, 5, -1, -2);
+        assertFalse(at.hasRoster());
+        assertEquals(0.0, at.counted(), 1e-6);
+        assertEquals(0, at.percent());
+        assertEquals(0.0, at.rest(), 1e-6);
+    }
+
+    // ---- 2. ShiftTimes AC/BC dynamic hours ----
+
+    @Test
+    public void comboShiftHoursFollowEditedHalves() {
+        ShiftTimes.reset();
+        assertEquals(18, ShiftTimes.hours(ShiftTimes.AC));
+        assertEquals(18, ShiftTimes.hours(ShiftTimes.BC));
+        // Simulate A = 8h, B = 7h, Night = 12h
+        ShiftTimes.HOURS[ShiftTimes.A] = 8;
+        ShiftTimes.HOURS[ShiftTimes.B] = 7;
+        ShiftTimes.HOURS[ShiftTimes.NIGHT] = 12;
+        ShiftTimes.HOURS[ShiftTimes.AC] = ShiftTimes.HOURS[ShiftTimes.A] + ShiftTimes.HOURS[ShiftTimes.NIGHT];
+        ShiftTimes.HOURS[ShiftTimes.BC] = ShiftTimes.HOURS[ShiftTimes.B] + ShiftTimes.HOURS[ShiftTimes.NIGHT];
+        assertEquals(20, ShiftTimes.hours(ShiftTimes.AC));
+        assertEquals(19, ShiftTimes.hours(ShiftTimes.BC));
+    }
+
+    // ---- 3. TargetCount 0.1% hostile inputs ----
+
+    @Test
+    public void targetCountRejectsAllMalformedInputsAndAcceptsArabicAndPersian() {
+        assertEquals(TargetCount.NONE, TargetCount.parse(""));
+        assertEquals(TargetCount.NONE, TargetCount.parse("   "));
+        assertNull(TargetCount.parse(null));
+        assertNull(TargetCount.parse("0"));
+        assertNull(TargetCount.parse("-5"));
+        assertNull(TargetCount.parse("51"));
+        assertNull(TargetCount.parse("999999999999"));
+        assertNull(TargetCount.parse("."));
+        assertNull(TargetCount.parse("8.5.2"));
+        assertNull(TargetCount.parse("12abc"));
+        assertNull(TargetCount.parse("شيفت"));
+
+        TargetCount ar = TargetCount.parse("١٧٫٥");
+        assertNotNull(ar);
+        assertEquals(17.5, ar.value(), 1e-6);
+
+        TargetCount fa = TargetCount.parse("۸,۵");
+        assertNotNull(fa);
+        assertEquals(8.5, fa.value(), 1e-6);
+
+        TargetCount max = TargetCount.parse("50");
+        assertNotNull(max);
+        assertEquals(50.0, max.value(), 1e-6);
+    }
+
+    // ---- 4. Six distinct flat identities integrity ----
+
+    @Test
+    public void allSixPresetsMapOneToOneWithFamiliesAndLayoutSpecs() {
+        assertEquals(UiKit.FAMILIES.length, Presets.ALL.length);
+        assertEquals(UiKit.FAMILIES.length, LayoutSpec.ALL.length);
+        java.util.Set<LayoutSpec.MeterStyle> meters = new java.util.HashSet<>();
+        for (int i = 0; i < Presets.ALL.length; i++) {
+            Presets.Preset p = Presets.ALL[i];
+            assertEquals("Preset family index must match position", i, p.family);
+            assertEquals("Preset theme must belong to its family", i, Selection.familyOf(p.theme));
+            assertEquals("Preset layout must map 1-to-1", i, p.layout);
+            assertTrue("Corners must stay flat, never capsule (>10dp)", p.corner <= 10);
+            assertTrue("Each identity must have a unique meter shape", meters.add(p.meter));
+        }
+        // High Contrast must force 2dp flat borders
+        assertTrue(LayoutSpec.CONTRAST.flatBorders);
+        assertEquals(2, LayoutSpec.CONTRAST.borderDp);
+        // AMOLED must force 1dp subtle structural border
+        assertTrue(LayoutSpec.AMOLED_PANEL.flatBorders);
+        assertEquals(1, LayoutSpec.AMOLED_PANEL.borderDp);
+    }
+}

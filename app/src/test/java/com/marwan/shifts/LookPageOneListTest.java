@@ -68,7 +68,7 @@ public class LookPageOneListTest {
         List<String> all = new ArrayList<>();
         texts(root, all);
         for (Presets.Preset p : Presets.ALL)
-            assertTrue("the page lists " + p.name, all.contains(p.name));
+            assertTrue("the page lists " + p.name(), all.contains(p.name()));
         assertEquals("six looks on the page", 6, Presets.ALL.length);
     }
 }

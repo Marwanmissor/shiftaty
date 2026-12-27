@@ -73,8 +73,13 @@ public class ControlLangFitTest {
         Ctrl.LANG = Ctrl.SHIPPING;
     }
 
+    /** The name the assertions print for a control language, since Ctrl no longer carries a table of them. */
+    private static String ctrlName(int lang) { return lang == Ctrl.SHIPPING ? "flat" : "squircle"; }
+
     @Test public void chipsFitAtTheLargestFontInBothLanguages() throws Exception {
-        for (int lang = Ctrl.SOLID; lang <= Ctrl.COMPACT; lang++) {
+        // The four legacy control languages (SOLID, TONAL, OUTLINE, COMPACT) are gone with the flat identity: what
+        // is left is the shipping flat control and the squircle it replaced, and both are still checked at 1.3.
+        for (int lang : new int[]{Ctrl.SHIPPING, Ctrl.SQUIRCLE}) {
             Ctrl.LANG = lang;
             for (String loc : new String[]{"ar", "en"}) {
                 MainActivity a = ControlLangShotTest.open(loc);
@@ -90,8 +95,8 @@ public class ControlLangFitTest {
                 v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
                 java.util.List<TextView> ps = new java.util.ArrayList<>();
                 pills(v, ps, a.dp(Ctrl.pillHeight()));
-                org.junit.Assert.assertTrue("the sheet has chips in " + Ctrl.NAME[lang] + "/" + loc, ps.size() >= 5);
-                for (TextView t : ps) fits(t, Ctrl.NAME[lang], loc + " sheet");
+                org.junit.Assert.assertTrue("the sheet has chips in " + ctrlName(lang) + "/" + loc, ps.size() >= 5);
+                for (TextView t : ps) fits(t, ctrlName(lang), loc + " sheet");
                 d.dismiss();
                 Shadows.shadowOf(Looper.getMainLooper()).idle();
 
@@ -117,9 +122,9 @@ public class ControlLangFitTest {
                 tv.layout(0, 0, tv.getMeasuredWidth(), tv.getMeasuredHeight());
                 java.util.List<TextView> chips = new java.util.ArrayList<>();
                 statusChips(tv, chips);
-                org.junit.Assert.assertTrue("Today shows its attendance chips in " + Ctrl.NAME[lang] + "/" + loc,
+                org.junit.Assert.assertTrue("Today shows its attendance chips in " + ctrlName(lang) + "/" + loc,
                         chips.size() >= 5);
-                for (TextView t : chips) fits(t, Ctrl.NAME[lang], loc + " today");
+                for (TextView t : chips) fits(t, ctrlName(lang), loc + " today");
             }
         }
         Ctrl.LANG = Ctrl.SHIPPING;

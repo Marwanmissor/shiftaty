@@ -117,6 +117,7 @@
   <string name="k53">"Day"</string>
   <string name="tod_leave">"Leave"</string>
   <string name="tod_absent">"Absent"</string>
+  <string name="tod_owed">"of which make-up"</string>
   <string name="tod_running">"Running now"</string>
   <string name="tod_ends_at">"ends"</string>
   <string name="tod_starts_at">"starts"</string>
