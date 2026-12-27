@@ -23,6 +23,9 @@ import java.util.Calendar;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class AskOnSaveTest {
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+    @org.junit.Rule public final org.junit.rules.TestRule noLeak = TestClock.noLeak();
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.MID_MONTH); }
 
     private static boolean askBooked(MainActivity a) {
         ShadowAlarmManager am = Shadows.shadowOf((AlarmManager) a.getSystemService(Context.ALARM_SERVICE));

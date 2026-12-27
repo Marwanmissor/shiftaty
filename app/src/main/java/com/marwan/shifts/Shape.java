@@ -56,7 +56,9 @@ final class Shape {
     }
 
     void save(SharedPreferences sp) {
-        sp.edit().putInt(K_LAYOUT, layout).putInt(K_METER, meter.ordinal()).apply();
+        // the marker goes with it: a shape written by this version is already in the six, so reading it back must not
+        // move it again
+        sp.edit().putInt(K_LAYOUT, layout).putInt(K_METER, meter.ordinal()).putBoolean(K_SIX, true).apply();
     }
 
     /** Puts this shape where the screens read it. */

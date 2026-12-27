@@ -186,7 +186,7 @@ public class Reminder extends BroadcastReceiver {
             int[] leads = a_leadList(sp);
             // the alert he actually has switched on: its own lead when he has one, otherwise the default hour
             int lead = leads.length > 0 ? leads[0] : 60;
-            long at = System.currentTimeMillis() + 60000L;
+            long at = PeriodAgg.now() + 60000L;
             Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRE)
                 .putExtra("k", MainActivity.key(Calendar.getInstance()))
                 .putExtra("kind", 0).putExtra("h", 0).putExtra("lead", lead)
@@ -234,7 +234,7 @@ public class Reminder extends BroadcastReceiver {
         // a time already gone is never booked: AlarmManager fires a past AlarmClockInfo at once, which is how a
         // prayer could surface fifty minutes after its minute. A minute of slack keeps a booking made on the minute
         // itself, and nothing is lost that was worth telling him.
-        if (at <= System.currentTimeMillis() - 60_000L) return;
+        if (at <= PeriodAgg.now() - 60_000L) return;
         if (exactOk(ctx)) {
             // setAlarmClock is the only booking Doze does not defer: an exact alarm that allows idle time can still be
             // held back to the next maintenance window, which is how a prayer arrived after the prayer. It costs a
@@ -263,7 +263,7 @@ public class Reminder extends BroadcastReceiver {
         c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
         // a minute of slack, not zero: the system can wake the alarm a fraction of a second early, and an alarm
         // whose time has "not come" was booked again for tomorrow and fired twice (the fifth review, item 3)
-        if (c.getTimeInMillis() <= System.currentTimeMillis() + 60000L) c.add(Calendar.DAY_OF_MONTH, 1);
+        if (c.getTimeInMillis() <= PeriodAgg.now() + 60000L) c.add(Calendar.DAY_OF_MONTH, 1);
         return c.getTimeInMillis();
     }
 
@@ -348,7 +348,7 @@ public class Reminder extends BroadcastReceiver {
             // switch he had turned on booked nothing at all unless the other one was on too
             final int[] leads = a_leadList(sp);
             if (leads.length > 0) {
-                long now = System.currentTimeMillis();
+                long now = PeriodAgg.now();
                 Calendar c = Calendar.getInstance();
                 c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
                 int count = 0;
@@ -470,7 +470,7 @@ public class Reminder extends BroadcastReceiver {
                 return;
             }
             java.util.Map<String, String[]> cache = PrayerCache.days(sp);
-            long now = System.currentTimeMillis();
+            long now = PeriodAgg.now();
             Calendar day = cairoDay(0);
             for (int d = 0; d < 3; d++, day.add(Calendar.DAY_OF_MONTH, 1)) {
                 String key = PrayerCache.key(day);
@@ -565,7 +565,7 @@ public class Reminder extends BroadcastReceiver {
         if (am == null) return;
         PendingIntent pi = pi(ctx, 991, new Intent(ctx, Reminder.class).setAction(ACT_TEST), PendingIntent.FLAG_UPDATE_CURRENT);
         am.cancel(pi);
-        setAt(ctx, System.currentTimeMillis() + seconds * 1000L, pi);
+        setAt(ctx, PeriodAgg.now() + seconds * 1000L, pi);
     }
 
     static boolean canNotify(Context ctx) {
@@ -653,8 +653,11 @@ public class Reminder extends BroadcastReceiver {
             SharedPreferences sp = sp(ctx);
             if (!sp.getBoolean("askShift", true)) return;
             boolean[] act = ShiftStore.activeOf(sp.getString("hids", "0"));
-            long now = System.currentTimeMillis();
+            long now = PeriodAgg.now();
+            // the nine days start at the clock's own today, not the wall clock's: with the two apart, a held date booked
+            // nothing because the loop walked a different nine days from the ones the shift was written in
             Calendar c = Calendar.getInstance();
+            c.setTimeInMillis(now);
             int count = 0;
             for (int day = 0; day < 9 && count < 60; day++, c.add(Calendar.DAY_OF_MONTH, 1)) {
                 String key = MainActivity.key(c);
@@ -838,12 +841,12 @@ public class Reminder extends BroadcastReceiver {
         if (booked <= 0L) booked = expectedPrayer(sp, in.getStringExtra("day"), idx, pre);
         // a late alert is posted, not dropped: silence reads as "the app forgot", and the twenty-minute guard threw
         // away an alert the system had held (his Isha alert, 26 December: 18:25 posted at 18:43)
-        long late = System.currentTimeMillis() - booked;
+        long late = PeriodAgg.now() - booked;
         // three hours is my call: past that the day has moved on and this morning's prayer is noise, not news
         if (booked > 0L && late > 3 * 60 * 60 * 1000L) return true;   // the caller books the coming prayers
         String[] t = PrayerCache.day(sp, in.getStringExtra("day"));
         if (t == null || idx >= t.length) return false;
-        notifyPrayer(ctx, idx, pre, t[idx], stalePrayer(booked, System.currentTimeMillis()));
+        notifyPrayer(ctx, idx, pre, t[idx], stalePrayer(booked, PeriodAgg.now()));
         return false;
     }
 
