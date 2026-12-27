@@ -325,8 +325,7 @@ public class ShiftWidget extends AppWidgetProvider {
         // the widget states its own direction from the app's language, the way the calendar's codes row does: the
         // launcher hands a widget the phone's direction, so an app running in Arabic on an English phone drew the
         // whole card backwards - the hospital first and today last
-        rv.setInt(R.id.w_root, "setLayoutDirection",
-                Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        rv.setInt(R.id.w_root, "setLayoutDirection", Loc.direction());
         // the card is painted before anything can return early: the lock and the read error used to return above the
         // colouring, and widget_bg is white, so a locked or broken widget was a white block on an AMOLED screen
         // (the third review, item 7)
