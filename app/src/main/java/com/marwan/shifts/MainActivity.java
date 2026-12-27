@@ -227,9 +227,13 @@ public class MainActivity extends DialogLayer {
         sv.getViewTreeObserver().addOnScrollChangedListener(() -> driftFor(sv.getScrollY()));
         tabBar = new Glass.TabBar(this, tabLabels(), tab, i -> goTab(i));
         tabBar.onReselect = () -> { if (sv != null) sv.smoothScrollTo(0, 0); };
-        int tw = Math.min(dp(400), getResources().getDisplayMetrics().widthPixels - dp(32));
+        // the bar floats with an edge on each side and above the bottom: it is not the full width of the glass, so
+        // the page shows past both its ends and it reads as one thing lying over the screen (his note, 27 December:
+        // «اعمل حواف البار الي تحت»). Its own surface stays transparent - no card, no border, no outline - and the
+        // rounded block behind the open tab is the corner the bar is read by.
+        int tw = Math.min(dp(340), getResources().getDisplayMetrics().widthPixels - dp(56));
         android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(tw, dp(68), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        tl.bottomMargin = dp(14);
+        tl.bottomMargin = dp(18);
         fl.addView(tabBar, tl);
         fl.setOnApplyWindowInsetsListener((v, ins) -> {
             int top, bottom, side;
@@ -666,7 +670,7 @@ public class MainActivity extends DialogLayer {
         syncBarSpace();
         if (tabBar != null && tabBar.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
             android.widget.FrameLayout.LayoutParams tl = (android.widget.FrameLayout.LayoutParams) tabBar.getLayoutParams();
-            tl.bottomMargin = insetBottom + dp(14);
+            tl.bottomMargin = insetBottom + dp(18);
             tabBar.setLayoutParams(tl);
         }
     }

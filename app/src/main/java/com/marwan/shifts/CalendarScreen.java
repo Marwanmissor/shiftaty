@@ -927,6 +927,10 @@ class CalendarScreen extends Screen {
                 }
                 t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px);
             }
+            // measured twice: the first pass builds the line layout at the size just set, and a view measured once at
+            // a new size keeps the layout it came in with, which then draws a line taller than the box it was given
+            ch.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
             ch.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
         }
@@ -941,7 +945,18 @@ class CalendarScreen extends Screen {
             p.setTextSize(px);
             android.graphics.Rect b = new android.graphics.Rect();
             p.getTextBounds(s, 0, s.length(), b);
-            return p.measureText(s) <= w && b.height() <= h;
+            if (p.measureText(s) > w) return false;
+            // the line box is centred in the view, and the ink sits inside that box at the font's own ascent: a line
+            // whose ink is shorter than the box can still hang below it when the box is taller than the view, which is
+            // what a page check found at the largest font - the ink ended 9px under a 57px view. Both edges are asked
+            // both: the line box the view lays the text into has to fit the box it is given, or a line can sit partly
+            // outside a view it "fits" - the page check found the ink 9px under a 57px view that way - and the ink
+            // itself has to sit inside it once the box is centred
+            android.graphics.Paint.FontMetricsInt fm = p.getFontMetricsInt();
+            int line = fm.bottom - fm.top;
+            if (line > h) return false;
+            int inkTop = (h - line) / 2 - fm.top + b.top;
+            return inkTop >= 0 && inkTop + b.height() <= h;
         }
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
             int w = r - l;
