@@ -1967,19 +1967,25 @@ class SettingsScreen {
         final Selection cur = Selection.of(a);
         // the cards sit on the page's own ground and not inside a card of the page's own colour: a white look on a
         // white card is a card that is not there, which is what the day frame showed for High Contrast
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
-        glp.topMargin = dp(8);
-        root.addView(lookGrid(cur), glp);
         LinearLayout c = card();
         c.addView(modeSegment(cur));
         root.addView(c, fullLp());
 
+        // one list, not a palette grid above a template section: his decision of 26 December is that a theme and its
+        // shape are one thing, so the six looks are the page and a palette on its own lives under advanced colours
         LinearLayout shape = card();
         shape.addView(head(Glyphs.PALETTE, Loc.s(R.string.preset_label), null, sk().muted));
         LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(-1, -2);
         shlp.topMargin = dp(8);
         shape.addView(PresetPicker.grid(a), shlp);
         root.addView(shape, fullLp());
+
+        LinearLayout adv = card();
+        adv.addView(head(Glyphs.PALETTE, Loc.s(R.string.look_advanced), null, sk().muted));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
+        glp.topMargin = dp(8);
+        adv.addView(lookGrid(cur), glp);
+        root.addView(adv, fullLp());
 
         LinearLayout more = card();
         final boolean[] sbg = {a.sp.getBoolean("staticBg", false)};

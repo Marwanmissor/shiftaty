@@ -77,6 +77,13 @@ final class PresetPicker {
     }
 
     /** The preset's card, small: its shape, then the rows under it, in its own colours. */
+    /**
+     * The corner a card's preview pills are drawn with: the preset's own pill corner, capped at 8 so a miniature stays
+     * a miniature. A sharp look's card preview was as round as a soft one's, which is the one place he compares two
+     * looks side by side.
+     */
+    static int previewPill(Presets.Preset p) { return Math.min(8, UiKit.themeAt(p.theme).m.radiusPill); }
+
     static View preview(MainActivity a, Presets.Preset p, int[] sw) {
         LinearLayout mini = new LinearLayout(a);
         mini.setOrientation(LinearLayout.VERTICAL);
@@ -118,8 +125,10 @@ final class PresetPicker {
                         new LinearLayout.LayoutParams(0, a.dp(9), 0.85f));
                 break;
             default:
-                shape.addView(pill(a, a.numLoc(3) + " من " + a.numLoc(11), fill, Glass.solidBox(8, UiKit.al(0x22, fill), 0, 0)));
-                shape.addView(pill(a, a.numLoc(5) + " من " + a.numLoc(11), fill, Glass.solidBox(8, UiKit.al(0x22, fill), 0, 0)));
+                shape.addView(pill(a, a.numLoc(3) + " من " + a.numLoc(11), fill,
+                        Glass.solidBox(previewPill(p), UiKit.al(0x22, fill), 0, 0)));
+                shape.addView(pill(a, a.numLoc(5) + " من " + a.numLoc(11), fill,
+                        Glass.solidBox(previewPill(p), UiKit.al(0x22, fill), 0, 0)));
         }
         mini.addView(shape, new LinearLayout.LayoutParams(-1, 0, 1));
         mini.addView(bar(a, sw[3], 0xE6), rowLp(a, 5));
