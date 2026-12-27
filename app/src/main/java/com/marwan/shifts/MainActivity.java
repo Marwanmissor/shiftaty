@@ -207,9 +207,9 @@ public class MainActivity extends DialogLayer {
         // language he picks in settings is a configuration override, and the phone's own language can still be the
         // one the window resolves its direction from; forcing it on the root makes every view built under it follow
         // the app's language and never the phone's
-        int dir = Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR;
-        fl.setLayoutDirection(dir);
-        getWindow().getDecorView().setLayoutDirection(dir);
+        // the one place the direction is set, and it is set on the window: every view under it inherits (Loc)
+        Loc.applyDirection(fl);
+        Loc.applyDirection(getWindow().getDecorView());
         fl.setBackgroundColor(sk().bg);
         aurora = new AuroraView(this);
         fl.addView(aurora, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -797,7 +797,7 @@ public class MainActivity extends DialogLayer {
         Loc.attach(this);
         applyTheme(this, Selection.of(this).id(this));
         Glass.D = getResources().getDisplayMetrics().density;
-        if (fl != null) fl.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(fl);
         if (tabBar != null) tabBar.setLabels(tabLabels());
         bars(getWindow());
         getWindow().setBackgroundDrawable(new ColorDrawable(sk().bg));
