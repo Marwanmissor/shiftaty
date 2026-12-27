@@ -29,6 +29,17 @@ final class Loc {
     static volatile boolean rtl = false;
 
     /**
+     * The one place the layout direction is set: on the window's own root, once, from the language that was resolved
+     * above. Every view under it inherits, so no screen decides a direction of its own - that is what the tangle of
+     * per-screen calls was, and this is the single source it becomes.
+     */
+    static void applyDirection(android.view.View root) {
+        if (root == null) return;
+        int dir = rtl ? android.view.View.LAYOUT_DIRECTION_RTL : android.view.View.LAYOUT_DIRECTION_LTR;
+        if (root.getLayoutDirection() != dir) root.setLayoutDirection(dir);
+    }
+
+    /**
      * A figure as it is written for him: the app's own digits, and a decimal isolated as one left-to-right run.
      *
      * The isolation lives here rather than at each call site because a decimal inside an Arabic sentence is
