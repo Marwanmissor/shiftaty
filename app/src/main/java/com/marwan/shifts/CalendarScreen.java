@@ -325,12 +325,20 @@ class CalendarScreen extends Screen {
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(7), dp(7));
             dlp.setMarginEnd(dp(5));
             top.addView(dot, dlp);
-            // a hospital name is never cut with dots: it gives up a point of size instead
-            TextView nm = a.tv(a.hospName(h), UiKit.T_MICRO, sk().txt, true);
-            nm.setMaxLines(1);
-            nm.setEllipsize(null);
+            // a hospital name is never cut, with dots or without: it gives up a point of size instead, and when a
+            // point is not enough it takes the second line. One line and no ellipsis is how the card read
+            // «المستشفى الجوي» on 27 December with «التخصصي» clipped away - the layout had broken the name in two and
+            // the view kept one line's height, so the second line was drawn outside the card and lost
+            // the name Today draws, not the registered one: one hospital has one name in the app, and the long
+            // registered name is what made this card the only place a name could not fit. It stays in the editor
+            TextView nm = a.tv(a.displayName(h), UiKit.T_MICRO, sk().txt, true);
+            // the size comes first and the line cap after it: the auto-size configuration resets the line count, so a
+            // cap set before it was thrown away and the name broke into three lines in a view measured for two
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 nm.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            // two lines is the room a card has, and a third is there so a name is never cut: the card grows instead
+            nm.setMaxLines(3);
+            nm.setEllipsize(null);
             top.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
             // the roster photo for the month this card shows, not only for the month of today: filled in the accent
             // when a photo exists, muted when it does not, so an empty one is not a surprise gallery
@@ -376,9 +384,12 @@ class CalendarScreen extends Screen {
             // «من» says which number is which: a bare «٧ / ٢١» reads either way round in Arabic
             TextView fig = a.tv(at.hasRoster() ? DataLayer.attendedLine(at) : Loc.s(R.string.att_empty),
                     UiKit.T_MICRO, sk().muted, true);
-            fig.setMaxLines(1);
+            // the same order as the name above: the auto-size configuration resets the line count, so a cap set before
+            // it is thrown away and the second line is laid out past the view's own height, where the progress track
+            // drawn after it covers the words (English lost «roster» that way at the largest font)
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 fig.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            fig.setMaxLines(2);
             fig.setPadding(0, dp(5), 0, 0);
             c.addView(fig);
             LinearLayout track = new LinearLayout(a);

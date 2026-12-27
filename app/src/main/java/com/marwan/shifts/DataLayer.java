@@ -1271,6 +1271,13 @@ abstract class DataLayer extends UiKit {
         if (typeTag(h) == null || !nameIsTypeWord(h)) return hospName(h);
         return hospNameBase(isTrack(h) ? parentOf(h) : h);
     }
+    /**
+     * The name a compact surface draws for a record: the short name, not the registered one. Today and the calendar's
+     * hospital card both read this, so the two can never name one hospital twice - the card used to carry the full
+     * registered name and Today the short one, and the long name was the only thing that could not fit the card.
+     * A record with a work type keeps its type word: the card has no tag view beside the name to carry it.
+     */
+    String displayName(int h) { return typeTag(h) == null ? hospNameShort(h) : shortBesideTag(h); }
     /** The shortened form of {@link #nameBesideTag}, for the lines that have one row of room. */
     String shortBesideTag(int h) {
         if (typeTag(h) == null || !nameIsTypeWord(h)) return hospNameShort(h);
