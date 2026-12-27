@@ -759,6 +759,38 @@ class CalendarScreen extends Screen {
     Runnable pvRedraw;
     boolean previewing() { return pv != null; }
 
+    /**
+     * A day cell that is always a square: its height is its own width, whatever the font scale does to the row. At 1.3
+     * the cell used to grow to 56dp x fontScale while its width stayed a seventh of the grid, so the circle it draws at
+     * the default size became a vertical pill. The two lines inside share the square and give up size instead.
+     */
+    static class SquareCell extends LinearLayout {
+        SquareCell(android.content.Context c) { super(c); }
+        /** The share of the square the day number takes; the rest belongs to the line under it. */
+        private int topShare(int side) { return getChildCount() == 2 ? Math.round(side * 0.58f) : side; }
+        @Override protected void onMeasure(int wSpec, int hSpec) {
+            // first for the width the column gives, then each line into its own share of the square: a measured height
+            // is what lets a line give up a point of size instead of being pushed out of the cell
+            super.onMeasure(wSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int w = getMeasuredWidth();
+            int top = topShare(w);
+            if (getChildCount() == 2) {
+                measureChild(getChildAt(0), MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(top, MeasureSpec.EXACTLY));
+                measureChild(getChildAt(1), MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(w - top, MeasureSpec.EXACTLY));
+            }
+            setMeasuredDimension(w, w);
+        }
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            int w = r - l, top = topShare(w);
+            if (getChildCount() == 2) {
+                getChildAt(0).layout(0, 0, w, top);
+                getChildAt(1).layout(0, top, w, w);
+            } else super.onLayout(changed, l, t, r, b);
+        }
+    }
+
     LinearLayout.LayoutParams cellLp() {
         // 56 dp holds the number and the code at the default size only: the cell grows with the system font (B-5)
         float fs = fontScale();
@@ -785,7 +817,7 @@ class CalendarScreen extends Screen {
         boolean sel = a.selected.contains(k);
         boolean past = d.before(td) && !isToday;
         int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        LinearLayout c = new LinearLayout(a);
+        LinearLayout c = new SquareCell(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         if (l.size() <= 1) {
@@ -823,8 +855,13 @@ class CalendarScreen extends Screen {
                 // an answered shift with nothing wrong with it is drawn in the green the day screen gives
                 // «في الميعاد»: on time has no glyph of its own, and without this the month could not tell it from a
                 // shift he had never touched. The five marks keep their own colours and the counts do not change.
-                c.addView(a.cellText(a.kindLbl(x), 13,
-                        sk().m.flat ? (rest ? a.readableOn(sk().muted) : a.answeredOnTime(x) ? a.readableOn(sk().green) : a.scText(x)) : ink, true));
+                TextView code = a.cellText(a.kindLbl(x), 13,
+                        sk().m.flat ? (rest ? a.readableOn(sk().muted) : a.answeredOnTime(x) ? a.readableOn(sk().green) : a.scText(x)) : ink, true);
+                if (android.os.Build.VERSION.SDK_INT >= 26)
+                    code.setAutoSizeTextTypeUniformWithConfiguration(7, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+                // the second line takes half the square, like the number above it: sharing it keeps both, and a line
+                // that does not fit gives up a point of size rather than disappearing (his rule, 27 December)
+                c.addView(code, new LinearLayout.LayoutParams(-1, 0, 1f));
                 // the third line is the hospital's number, which the code's own colour already carries: with the
                 // phone's text turned up it was the line that got cut to a sliver at the cell's edge, so it is the
                 // one that gives way — the day and its code stay whole at every scale
@@ -838,8 +875,11 @@ class CalendarScreen extends Screen {
             // and two codes are set at sizes that add up inside it, instead of splitting the height by weight and
             // letting the second code spill out of the cell
             TextView num = a.cellText(dn, 13, isToday ? MainActivity.txtOn(sk().cyan) : sk().txt, true);
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                num.setAutoSizeTextTypeUniformWithConfiguration(8, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             if (clash) Loc.direction(num);
-            c.addView(num, new LinearLayout.LayoutParams(-1, -2));
+            // the number takes the top of the square and the code the bottom, so each line has a height to fit into
+            c.addView(num, new LinearLayout.LayoutParams(-1, 0, 1f));
             int shown2 = Math.min(2, l.size()), more = l.size() - shown2;
             // two shifts share one line, and each carries its own hospital's colour and its own letter (his voice
             // note of 24 December): the mark glyph is what made each chip wider than the cell could give it, so the
@@ -881,9 +921,7 @@ class CalendarScreen extends Screen {
                 pl.setMarginStart(dp(2));
                 codes.addView(pm, pl);
             }
-            LinearLayout.LayoutParams cp2 = new LinearLayout.LayoutParams(-1, -2);
-            cp2.topMargin = dp(1);
-            c.addView(codes, cp2);
+            c.addView(codes, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
         if (sel) c.setBackground(ringed(c.getBackground(), sk().txt, cellPill(), 2));
         // on the sheet themes today is the dashed hairline and nothing else: a solid ring on top of it marks the
