@@ -686,6 +686,17 @@ class CalendarScreen extends Screen {
     /** The phone's own text scale, never below 1: the cell and what it holds are sized from it. */
     float fontScale() { return Math.max(1f, a.getResources().getConfiguration().fontScale); }
 
+    /** The phone's own scale, not floored: the grid needs to know when the text is being read larger than usual. */
+    float rawScale() { return a.getResources().getConfiguration().fontScale; }
+
+    /**
+     * The air between two cells, and the card's air at its sides. Seven columns have to hold two lines of text, and at
+     * a larger font the width is worth more to the circles than the gaps are: the space between the cells is given up
+     * first, then the card's own side padding, so the diameter grows instead of the words shrinking.
+     */
+    int cellGap() { return rawScale() >= 1.2f ? dp(1) : dp(2); }
+    int cardSide() { return rawScale() >= 1.2f ? dp(4) : dp(8); }
+
     /**
      * The month grid: the weekday row over a cell per day, with the geometry, colours and type scale the calendar
      * screen draws. The copy preview draws this same card instead of a grid of its own, so a preview cannot look like
@@ -694,7 +705,7 @@ class CalendarScreen extends Screen {
     LinearLayout monthCard(Calendar ps, Calendar pe, Calendar td) {
     LinearLayout cal = a.card(0);
     // the same air above the header and below the last row: the card wraps the grid, it does not float it
-    cal.setPadding(dp(8), dp(12), dp(8), dp(12));
+    cal.setPadding(cardSide(), dp(12), cardSide(), dp(12));
     LinearLayout hdr = new LinearLayout(a);
     for (int i = 0; i < 7; i++) {
         // the sheet names the days in full over the grid; the single letters stay on the glass themes, which
@@ -709,7 +720,7 @@ class CalendarScreen extends Screen {
         t.setGravity(Gravity.CENTER);
         // the same margins the day cells use, or the weekday row and the grid sit on two different grids
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
-        hp.setMargins(dp(2), dp(2), dp(2), dp(6));
+        hp.setMargins(cellGap(), dp(2), cellGap(), dp(6));
         hdr.addView(t, hp);
     }
     cal.addView(hdr);
@@ -801,38 +812,98 @@ class CalendarScreen extends Screen {
             if (n >= 3) return new float[]{0.42f, 0.36f, 0.22f};
             return new float[]{1f};
         }
-        @Override protected void onMeasure(int wSpec, int hSpec) {
-            // first for the width the column gives, then each line into its own share of the square inside the circle:
-            // a measured height is what lets a line give up a point of size instead of being pushed out of the cell
-            super.onMeasure(wSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-            int w = getMeasuredWidth(), u = usable(w), n = getChildCount();
-            if (n > 0) {
-                float[] share = shares(n);
-                int left = u - gap() * (Math.min(n, share.length) - 1);
-                for (int i = 0; i < n; i++) {
-                    int h = Math.max(1, Math.round(left * share[Math.min(i, share.length - 1)]));
-                    measureInto(getChildAt(i), u, h);
-                }
+        /**
+         * Each line's box, from the circle's centre: a line sits at its own height in the circle, so it may be as wide
+         * as the circle is at that height, which near the middle is the full diameter and at the edges is nothing. The
+         * inscribed square was too strict - it gave every line the width of the narrowest place in the circle, and at
+         * 1.3 that made the day number smaller than it is at the default font, which is the opposite of what a larger
+         * font is for.
+         */
+        private int[][] boxes(int w) {
+            int n = getChildCount();
+            int[][] out = new int[n][4];
+            if (n == 0) return out;
+            int d = circle(w), r = d / 2;
+            int vIn = Math.round(d * 0.08f);
+            int avail = Math.max(n, d - 2 * vIn - gap() * (n - 1));
+            float[] share = shares(n);
+            int cx = (getPaddingLeft() + w - getPaddingRight()) / 2;
+            int cy = (getPaddingTop() + w - getPaddingBottom()) / 2;
+            int y = cy - r + vIn;
+            int used = 0;
+            for (int i = 0; i < n; i++) {
+                int h = i == n - 1 ? Math.max(1, avail - used)
+                        : Math.max(1, Math.round(avail * share[Math.min(i, share.length - 1)]));
+                used += h;
+                double dy = Math.max(Math.abs(y - cy), Math.abs(y + h - cy));
+                double half = Math.sqrt(Math.max(0, (double) r * r - dy * dy));
+                int lw = Math.max(1, (int) Math.floor(2 * half) - Glass.dp(1));
+                out[i] = new int[]{cx - lw / 2, y, cx + lw / 2, y + h};
+                y += h + gap();
             }
+            return out;
+        }
+        @Override protected void onMeasure(int wSpec, int hSpec) {
+            // first for the width the column gives, then each line into its own box inside the circle: a measured
+            // height is what lets a line give up a point of size instead of being pushed out of the cell
+            super.onMeasure(wSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int w = getMeasuredWidth();
+            int[][] box = boxes(w);
+            for (int i = 0; i < box.length; i++) fit(getChildAt(i), box[i][2] - box[i][0], box[i][3] - box[i][1]);
             setMeasuredDimension(w, w);
         }
-        private void measureInto(View ch, int w, int h) {
+
+        /** The size each line was given, before the cell ever took any of it away. */
+        private final java.util.Map<View, Float> given = new java.util.WeakHashMap<>();
+
+        /**
+         * A line gives up size until its own ink sits in its box. The platform's shrink-to-fit measures the box a line
+         * is laid into, not the ink, and at the default font it took the code all the way to its floor - so the code
+         * was smaller at 1.0 than at 0.85, which is the one thing a larger font must never do.
+         */
+        private void fit(View ch, int w, int h) {
+            if (ch instanceof TextView) {
+                TextView t = (TextView) ch;
+                Float was = given.get(t);
+                if (was == null) { was = t.getTextSize(); given.put(t, was); }
+                String s = String.valueOf(t.getText());
+                android.text.TextPaint p = t.getPaint();
+                // the intended size, on a whole dp like every size this cell hands out: 0.85 of the design size is not
+                // a whole dp, so a line that kept it read a point larger than the same line at the default font, whose
+                // size was cut down to the same whole dp by the search below. One grid for both, and the smaller font
+                // can no longer come out ahead of the larger one.
+                float floor = Glass.dp(6);
+                float px = Math.max(floor, (float) Math.floor(was / Glass.dp(1)) * Glass.dp(1));
+                if (!inkFits(p, s, px, w, h)) {
+                    // the largest size that fits, not a step down until something does: the answer depends on the box
+                    // alone, so the same box always gives the same size and a bigger box always gives a bigger one -
+                    // a larger font can then never come back with smaller words
+                    float lo = floor, hi = was;
+                    for (int i = 0; i < 22; i++) {
+                        float mid = (lo + hi) / 2f;
+                        if (inkFits(p, s, mid, w, h)) lo = mid; else hi = mid;
+                    }
+                    // and on a whole dp: a box a pixel wider must not come back with a point more of type, or a
+                    // larger font can lose a pixel to rounding and read smaller than the one below it
+                    px = Math.max(floor, (float) Math.floor(lo / Glass.dp(1)) * Glass.dp(1));
+                }
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px);
+            }
             ch.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
         }
+
+        /** Whether the line's own ink sits inside the box at this size: the advance width, and the font's own span. */
+        private boolean inkFits(android.text.TextPaint p, String s, float px, int w, int h) {
+            p.setTextSize(px);
+            android.graphics.Paint.FontMetricsInt fm = p.getFontMetricsInt();
+            return p.measureText(s) <= w && (fm.descent - fm.ascent) <= h;
+        }
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            int w = r - l, u = usable(w), n = getChildCount();
-            if (n == 0) { super.onLayout(changed, l, t, r, b); return; }
-            int sum = gap() * (n - 1);
-            for (int i = 0; i < n; i++) sum += getChildAt(i).getMeasuredHeight();
-            int cx = (getPaddingLeft() + w - getPaddingRight()) / 2;
-            int cy = (getPaddingTop() + w - getPaddingBottom()) / 2;
-            int x0 = Math.round(cx - u / 2f), y = Math.max(0, Math.round(cy - sum / 2f));
-            for (int i = 0; i < n; i++) {
-                View ch = getChildAt(i);
-                ch.layout(x0, y, x0 + u, y + ch.getMeasuredHeight());
-                y += ch.getMeasuredHeight() + gap();
-            }
+            int w = r - l;
+            if (getChildCount() == 0) { super.onLayout(changed, l, t, r, b); return; }
+            int[][] box = boxes(w);
+            for (int i = 0; i < box.length; i++) getChildAt(i).layout(box[i][0], box[i][1], box[i][2], box[i][3]);
         }
     }
 
@@ -840,7 +911,7 @@ class CalendarScreen extends Screen {
         // 56 dp holds the number and the code at the default size only: the cell grows with the system font (B-5)
         float fs = fontScale();
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Math.round(dp(56) * fs), 1);
-        p.setMargins(dp(2), dp(2), dp(2), dp(2));
+        p.setMargins(cellGap(), dp(2), cellGap(), dp(2));
         return p;
     }
 
@@ -886,10 +957,6 @@ class CalendarScreen extends Screen {
             c.setBackground(bg);
             c.setPadding(dp(1), dp(7), dp(1), dp(2));
             TextView dn1 = a.cellText(dn, 17, ink, true);
-            // the number gives up size the way the code under it does: at 1.3 the two lines cannot both keep their
-            // size inside the circle, and a number that is cut is worse than a number that is a point smaller
-            if (android.os.Build.VERSION.SDK_INT >= 26)
-                dn1.setAutoSizeTextTypeUniformWithConfiguration(8, 17, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             if (clash) Loc.direction(dn1);
             c.addView(dn1);
             // a day with no record is blank on the sheet: printing «Off» under it says he is off on a day nothing
@@ -906,8 +973,6 @@ class CalendarScreen extends Screen {
                 // shift he had never touched. The five marks keep their own colours and the counts do not change.
                 TextView code = a.cellText(a.kindLbl(x), 13,
                         sk().m.flat ? (rest ? a.readableOn(sk().muted) : a.answeredOnTime(x) ? a.readableOn(sk().green) : a.scText(x)) : ink, true);
-                if (android.os.Build.VERSION.SDK_INT >= 26)
-                    code.setAutoSizeTextTypeUniformWithConfiguration(7, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
                 // the second line takes half the square, like the number above it: sharing it keeps both, and a line
                 // that does not fit gives up a point of size rather than disappearing (his rule, 27 December)
                 c.addView(code, new LinearLayout.LayoutParams(-1, 0, 1f));
