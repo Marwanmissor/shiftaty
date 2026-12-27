@@ -93,7 +93,7 @@ public class MainActivity extends DialogLayer {
             java.util.Locale l = new java.util.Locale(ar ? "ar" : "en", ar ? "EG" : "US");
             android.content.res.Configuration c = new android.content.res.Configuration(base.getResources().getConfiguration());
             c.setLocale(l);
-            c.setLayoutDirection(l);
+            Loc.applyLanguageDirection(c, l);
             return base.createConfigurationContext(c);
         } catch (Exception e) { return base; }
     }
