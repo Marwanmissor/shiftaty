@@ -93,6 +93,7 @@ abstract class Screen {
         // padding and the gap between them, never from the glyph, so no approved screen changes by a pixel
         Hit.fatFinger(a, ctl, 48);
         row.addView(ctl);
+        a.drift = row;          // the one view the column's scroll drifts and fades
         return row;
     }
 

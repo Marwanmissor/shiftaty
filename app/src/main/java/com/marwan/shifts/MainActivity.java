@@ -224,14 +224,7 @@ public class MainActivity extends DialogLayer {
         sv.addView(root, new ViewGroup.LayoutParams(-1, -2));
         fl.addView(sv, new android.widget.FrameLayout.LayoutParams(-1, -1));
         // the big title drifts up and fades as you scroll
-        sv.getViewTreeObserver().addOnScrollChangedListener(() -> {
-            if (root.getChildCount() == 0) return;
-            View h = root.getChildAt(0);
-            int y = sv.getScrollY();
-            if (y <= 0) { h.setTranslationY(0); h.setAlpha(1f); return; }
-            h.setTranslationY(y * 0.35f);
-            h.setAlpha(Math.max(0f, 1f - y / (float) dp(130)));
-        });
+        sv.getViewTreeObserver().addOnScrollChangedListener(() -> driftFor(sv.getScrollY()));
         tabBar = new Glass.TabBar(this, tabLabels(), tab, i -> goTab(i));
         tabBar.onReselect = () -> { if (sv != null) sv.smoothScrollTo(0, 0); };
         int tw = Math.min(dp(400), getResources().getDisplayMetrics().widthPixels - dp(32));
@@ -625,6 +618,20 @@ public class MainActivity extends DialogLayer {
     }
 
     /** Height the docked tab bar takes at the bottom, so the scrolling column ends above it instead of under it. */
+    /**
+     * The view the column's scroll drifts up and fades: the screen's own big title, named by the builder that makes it,
+     * and nothing when the screen has none. It used to be the column's first child, which on the first run is the
+     * whole four-screen page: a scroll of 130dp faded the hospital form to nothing and left him on empty glass (his
+     * video, 27 December). A guess about what a child is has no business driving what a scroll does to it.
+     */
+    View drift;
+    void driftFor(int y) {
+        View h = drift;
+        if (h == null) return;
+        if (y <= 0) { h.setTranslationY(0); h.setAlpha(1f); return; }
+        h.setTranslationY(y * 0.35f);
+        h.setAlpha(Math.max(0f, 1f - y / (float) dp(130)));
+    }
     int barSpace() { return dp(68) + dp(14); }
     /** A little air under the last row, so nothing ends flush against the floating bar. */
     int barGap() { return dp(24); }
@@ -1340,6 +1347,7 @@ public class MainActivity extends DialogLayer {
         if (overlay != null) { fl.removeView(overlay); overlay = null; }
         overlayAnim = !hadOverlay;
         root.removeAllViews();
+        drift = null;          // each screen names its own title below, so a scroll cannot carry the last one over
         Calendar td = today();
         renderedDay = key(td);
         Calendar ps = periodStart(), pe = periodEnd();
