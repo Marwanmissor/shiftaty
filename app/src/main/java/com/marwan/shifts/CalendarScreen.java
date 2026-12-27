@@ -778,8 +778,16 @@ class CalendarScreen extends Screen {
         private int inset() { return Glass.dp(5); }
         /** The fixed air between the number and the line under it, which does not shrink with the share. */
         private int gap() { return Glass.dp(2); }
-        /** The circle's diameter: the cell's square less the air its stroke needs. */
-        private int circle(int side) { return Math.max(1, side - 2 * inset()); }
+        /**
+         * The circle's diameter: the background is drawn inside the cell's own padding (a dp at the sides, seven above
+         * and two below), so the circle is the shorter of the padded box's two sides, and it is not centred on the
+         * cell - the content is centred on the circle, not on the square around it.
+         */
+        private int circle(int side) {
+            int w = side - getPaddingLeft() - getPaddingRight();
+            int h = side - getPaddingTop() - getPaddingBottom();
+            return Math.max(1, Math.min(w, h));
+        }
         /**
          * The square that fits inside the circle, its side the diameter over the root of two. A line laid to the
          * cell's own edges leaves the circle at the corners - at 1.3 that cut the descent of «Off» and put the foot of
@@ -817,7 +825,9 @@ class CalendarScreen extends Screen {
             if (n == 0) { super.onLayout(changed, l, t, r, b); return; }
             int sum = gap() * (n - 1);
             for (int i = 0; i < n; i++) sum += getChildAt(i).getMeasuredHeight();
-            int x0 = Math.round((w - u) / 2f), y = Math.max(0, Math.round((w - sum) / 2f));
+            int cx = (getPaddingLeft() + w - getPaddingRight()) / 2;
+            int cy = (getPaddingTop() + w - getPaddingBottom()) / 2;
+            int x0 = Math.round(cx - u / 2f), y = Math.max(0, Math.round(cy - sum / 2f));
             for (int i = 0; i < n; i++) {
                 View ch = getChildAt(i);
                 ch.layout(x0, y, x0 + u, y + ch.getMeasuredHeight());
