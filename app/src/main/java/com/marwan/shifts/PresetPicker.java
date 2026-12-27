@@ -125,10 +125,12 @@ final class PresetPicker {
                         new LinearLayout.LayoutParams(0, a.dp(9), 0.85f));
                 break;
             default:
+                // the miniature takes the capped shape: at the largest font a mini is taller than it is wide, and half
+                // its height drew a pill inside a card that is itself a preview (his rule, 27 December)
                 shape.addView(pill(a, a.numLoc(3) + " من " + a.numLoc(11), fill,
-                        Glass.solidBox(previewPill(p), UiKit.al(0x22, fill), 0, 0)));
+                        new Glass.Soft(UiKit.al(0x22, fill), 0, 0)));
                 shape.addView(pill(a, a.numLoc(5) + " من " + a.numLoc(11), fill,
-                        Glass.solidBox(previewPill(p), UiKit.al(0x22, fill), 0, 0)));
+                        new Glass.Soft(UiKit.al(0x22, fill), 0, 0)));
         }
         mini.addView(shape, new LinearLayout.LayoutParams(-1, 0, 1));
         mini.addView(bar(a, sw[3], 0xE6), rowLp(a, 5));

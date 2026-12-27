@@ -175,7 +175,9 @@ final class Glass {
          * calendar's marked day is one (his rule, 27 December).
          */
         float cornerFor(float w, float h) {
-            return Math.abs(w - h) < 1f ? Math.min(r, h / 2f) : Math.min(r, h * 0.3f);
+            // a circle is only a circle while the box is actually square: at the largest font a day cell grows taller
+            // than it is wide, and half the short side then draws a vertical pill (his frame, 27 December)
+            return Math.abs(w - h) < 1f ? Math.min(r, h / 2f) : Math.min(r, Math.min(w, h) * 0.3f);
         }
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(ColorFilter f) {}
@@ -228,7 +230,9 @@ final class Glass {
          * calendar's marked day is one (his rule, 27 December).
          */
         float cornerFor(float w, float h) {
-            return Math.abs(w - h) < 1f ? Math.min(r, h / 2f) : Math.min(r, h * 0.3f);
+            // the short side, not the height: a day cell at the largest font is taller than it is wide, and capping by
+            // the height still left its corner at two thirds of half - a pill to the eye (his frame, 27 December)
+            return Math.abs(w - h) < 1f ? Math.min(r, h / 2f) : Math.min(r, Math.min(w, h) * 0.3f);
         }
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(ColorFilter f) {}
@@ -270,7 +274,7 @@ final class Glass {
         /** The corner this fill draws at: the look's own, capped well under half so no box can end in a half circle. */
         float cornerFor(float w, float h) {
             return Math.abs(w - h) < 1f ? Math.min(dp(sk().m.radius), h / 2f)
-                    : Math.min(dp(sk().m.radius), Math.max(dp(1), h * 0.3f));
+                    : Math.min(dp(sk().m.radius), Math.max(dp(1), Math.min(w, h) * 0.3f));
         }
         @Override public void draw(Canvas c) {
             float r = cornerFor(rf.width(), rf.height());

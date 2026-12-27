@@ -922,6 +922,7 @@ class SettingsScreen {
             // the track is a fill: it carries the value its white thumb needs, not the lifted text accent
             g.setColor(state[0] ? UiKit.solid(sk().acc) : sk().line);
             track.setBackground(g);
+            track.setTag(UiKit.TAG_SWITCH);   // the platform's switch shape, which he ruled stays
             android.widget.FrameLayout.LayoutParams tp = (android.widget.FrameLayout.LayoutParams) thumb.getLayoutParams();
             boolean thumbAtEnd = state[0] != Loc.rtl;   // on: the far end of the pill, whichever way it reads
             tp.gravity = (thumbAtEnd ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
@@ -2036,10 +2037,8 @@ class SettingsScreen {
         mini.setBackground(mb);
         mini.setPadding(dp(7), dp(7), dp(7), dp(7));
         View pill = new View(a);
-        GradientDrawable pb = new GradientDrawable();
-        pb.setColor(p[2]);
-        pb.setCornerRadius(dp(3));
-        pill.setBackground(pb);
+        // the accent pill inside the miniature: six dp tall with a three-dp corner was half its height at every font
+        pill.setBackground(new Glass.Soft(p[2], 0, 0));
         mini.addView(pill, new LinearLayout.LayoutParams(dp(26), dp(6)));
         mini.addView(bar(p[3], 0xFF), barLp(7));
         mini.addView(bar(p[4], 0x99), barLp(5));
