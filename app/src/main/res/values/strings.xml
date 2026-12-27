@@ -714,7 +714,6 @@
   <string name="custom_open">"Custom, day by day"</string>
   <string name="custom_title">"Custom, %1$s%2$s"</string>
   <string name="custom_hint">"Set each day its own hospital and shift"</string>
-  <string name="custom_all">"Same for all"</string>
   <string name="custom_save">"Save %1$s%2$s"</string>
   <string name="setup_empty_title">"No days added"</string>
   <string name="setup_empty_body">"You have not added any day to the roster. Do you want to continue?"</string>

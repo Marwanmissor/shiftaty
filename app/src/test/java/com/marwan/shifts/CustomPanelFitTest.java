@@ -2,6 +2,7 @@ package com.marwan.shifts;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.AlertDialog;
@@ -130,30 +131,46 @@ public class CustomPanelFitTest {
         assertEquals("five day badges were on screen", 5, badges);
     }
 
-    /** The same-for-all boxes stand on the rows' columns exactly. */
-    @Test public void theSameForAllSharesTheRowColumns() {
+    /** No same-for-all row at the top, and a way back to the multi-day screen that saves nothing. */
+    @Test public void thePanelOpensOnTheDaysAndHasAWayBack() {
         AlertDialog p = open("en");
-        LinearLayout allLine = null, firstRow = null;
-        for (View v : tree(p.getWindow().getDecorView())) {
-            if (!(v instanceof LinearLayout)) continue;
-            LinearLayout l = (LinearLayout) v;
-            if (l.getOrientation() != LinearLayout.HORIZONTAL || l.getChildCount() != 3) continue;
-            boolean twoBoxes = (l.getChildAt(1) instanceof TextView) && (l.getChildAt(2) instanceof TextView);
-            if (!twoBoxes) continue;
-            View head = l.getChildAt(0);
-            if (head instanceof LinearLayout && ((LinearLayout) head).getChildCount() == 2) {
-                if (firstRow == null) firstRow = l;   // the day badge, then its two boxes
-            } else if (!(head instanceof TextView)) {
-                allLine = l;                          // the blank day column, then its two boxes
-            }
+        View decor = p.getWindow().getDecorView();
+        for (View v : tree(decor)) {
+            if (!(v instanceof TextView)) continue;
+            String t = String.valueOf(((TextView) v).getText());
+            assertFalse("the same-for-all label is still on the panel: «" + t + "»", t.equals("Same for all"));
+            assertFalse("a same-for-all label in Arabic is still there: «" + t + "»", t.equals("كلهم زي بعض"));
         }
-        assertNotNull("the same-for-all line is up", allLine);
-        assertNotNull("a day row is up", firstRow);
-        for (int i = 1; i < 3; i++) {
-            View a = allLine.getChildAt(i), b = firstRow.getChildAt(i);
-            assertEquals("box " + i + " left edge", b.getLeft(), a.getLeft());
-            assertEquals("box " + i + " width", b.getWidth(), a.getWidth());
-        }
+        TextView back = null;
+        for (View v : tree(decor))
+            if (v instanceof TextView && String.valueOf(((TextView) v).getText()).contains("Back")) back = (TextView) v;
+        assertNotNull("the panel carries a way back", back);
+        // in English the reading side is the left edge; getGravity() hands back the resolved side, not START
+        assertEquals("and it sits on the reading side", Gravity.LEFT, back.getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK);
+        int before = p.getWindow().getDecorView().getWidth();
+        back.performClick();
+        idle();
+        AlertDialog bulk = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertNotNull("the multi-day sheet is back", bulk);
+        assertTrue("it is a different dialog from the panel", bulk != p);
+        assertNotNull("and the days he picked are still picked",
+                findText(bulk.getWindow().getDecorView(), Loc.s(R.string.s48)));
+        assertEquals("the panel did not save anything", 0, RosterDb.countForTest(RuntimeEnvironment.getApplication()));
+        // and in Arabic the same control sits on the right
+        AlertDialog q = open("ar");
+        TextView backAr = null;
+        for (View v : tree(q.getWindow().getDecorView()))
+            if (v instanceof TextView && String.valueOf(((TextView) v).getText()).contains(Loc.s(R.string.setup_back)))
+                backAr = (TextView) v;
+        assertNotNull("the Arabic panel carries the way back", backAr);
+        assertEquals("on the right in Arabic", Gravity.RIGHT, backAr.getGravity() & Gravity.HORIZONTAL_GRAVITY_MASK);
+    }
+
+    private String findText(View v, String prefix) {
+        for (View x : tree(v))
+            if (x instanceof TextView && String.valueOf(((TextView) x).getText()).startsWith(prefix))
+                return String.valueOf(((TextView) x).getText());
+        return null;
     }
 
     /** One number: the header's count is the number of day rows actually in the list, and the save's matches it. */
