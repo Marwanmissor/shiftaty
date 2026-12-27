@@ -165,10 +165,8 @@ class SetupScreen extends Screen {
         marks.setPadding(0, dp(8), 0, dp(4));
         for (int i = 0; i < STEPS; i++) {
             View mark = new View(a);
-            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-            d.setCornerRadius(dp(2));
-            d.setColor(i <= step ? UiKit.solid(sk().cyan) : sk().line);
-            mark.setBackground(d);
+            // a three-dp mark: the corner comes from the capped shape, so nothing here hands in half a height
+            mark.setBackground(new Glass.Soft(i <= step ? UiKit.solid(sk().cyan) : sk().line, 0, 0));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(3), 1);
             lp.setMarginEnd(dp(4));
             marks.addView(mark, lp);

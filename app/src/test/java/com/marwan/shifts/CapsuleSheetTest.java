@@ -89,6 +89,12 @@ public class CapsuleSheetTest {
     /** The file that draws this element, read off the class that builds it. */
     private static String source(View v) {
         String cls = v.getClass().getSimpleName();
+        // the chain of parents, so the next reader can find the builder without hunting: the sweep names the view, not
+        // the line, and a view class alone sent me looking for a corner in three files
+        StringBuilder chain = new StringBuilder();
+        for (View p = v; p != null && chain.length() < 90; p = p.getParent() instanceof View ? (View) p.getParent() : null)
+            chain.append(chain.length() == 0 ? "" : " < ").append(p.getClass().getSimpleName());
+        System.out.println("CHAIN " + chain);
         if (cls.contains("FrameLayout")) return "Screen.java iconBtnGlyph / iconChip";
         if (v instanceof android.widget.LinearLayout) return "SettingsScreen.java look page preview row";
         if (v instanceof TextView) return "SetupScreen.java:461 / PresetPicker.java:85 corner chip";

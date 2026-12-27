@@ -187,10 +187,9 @@ final class PresetPicker {
 
     static View bar(MainActivity a, int color, int alpha) {
         View v = new View(a);
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(UiKit.al(alpha, color));
-        d.setCornerRadius(a.dp(3));
-        v.setBackground(d);
+        // the sample bar is five dp tall, so a three-dp corner was half its height and the bar came out as a capsule.
+        // The capped shape reads the box as it draws, so the preview shows the look's corner and never a pill.
+        v.setBackground(new Glass.Soft(UiKit.al(alpha, color), 0, 0));
         return v;
     }
 
