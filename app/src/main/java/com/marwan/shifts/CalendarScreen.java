@@ -21,6 +21,12 @@ class CalendarScreen extends Screen {
     static int cellCorner() { return UiKit.skin().m.radiusSmall; }
     /** The wider corner the cell's surface and its ring take, from the same look. */
     static int cellPill() { return UiKit.skin().m.radiusPill; }
+    /**
+     * A day cell's corner: half its own side, which makes it a circle while the cell is a square - and the cell is
+     * always a square now. His rule of 27 December: a marked day is a circle, at every font. The capped shapes read
+     * this as "as round as the box allows", so a cell that could not be square still cannot become a pill.
+     */
+    static final int DAY_R = 999;
 
     /** The look resolved when the theme was applied: this screen reads it, never a static field of its own. */
     UiKit.Skin sk() { return UiKit.skin(); }
@@ -766,27 +772,39 @@ class CalendarScreen extends Screen {
      */
     static class SquareCell extends LinearLayout {
         SquareCell(android.content.Context c) { super(c); }
-        /** The share of the square the day number takes; the rest belongs to the line under it. */
-        private int topShare(int side) { return getChildCount() == 2 ? Math.round(side * 0.58f) : side; }
+        /** The air between the ring's stroke and the words: the stroke is 2dp, and a word on the stroke reads as cut. */
+        private int inset() { return Glass.dp(5); }
+        /** The fixed air between the number and the line under it, which does not shrink with the share. */
+        private int gap() { return Glass.dp(2); }
+        private int inner(int side) { return Math.max(1, side - 2 * inset()); }
+        private int topShare(int side) {
+            if (getChildCount() != 2) return inner(side);
+            return Math.round((inner(side) - gap()) * 0.58f);
+        }
         @Override protected void onMeasure(int wSpec, int hSpec) {
-            // first for the width the column gives, then each line into its own share of the square: a measured height
-            // is what lets a line give up a point of size instead of being pushed out of the cell
+            // first for the width the column gives, then each line into its own share of the inside of the ring: a
+            // measured height is what lets a line give up a point of size instead of being pushed out of the cell
             super.onMeasure(wSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
             int w = getMeasuredWidth();
-            int top = topShare(w);
+            int in = inner(w), top = topShare(w);
             if (getChildCount() == 2) {
-                measureChild(getChildAt(0), MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                measureChild(getChildAt(0), MeasureSpec.makeMeasureSpec(in, MeasureSpec.EXACTLY),
                         MeasureSpec.makeMeasureSpec(top, MeasureSpec.EXACTLY));
-                measureChild(getChildAt(1), MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
-                        MeasureSpec.makeMeasureSpec(w - top, MeasureSpec.EXACTLY));
+                measureChild(getChildAt(1), MeasureSpec.makeMeasureSpec(in, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(in - top - gap(), MeasureSpec.EXACTLY));
+            } else if (getChildCount() == 1) {
+                measureChild(getChildAt(0), MeasureSpec.makeMeasureSpec(in, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(in, MeasureSpec.EXACTLY));
             }
             setMeasuredDimension(w, w);
         }
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-            int w = r - l, top = topShare(w);
+            int w = r - l, in = inner(w), top = topShare(w), pad = inset();
             if (getChildCount() == 2) {
-                getChildAt(0).layout(0, 0, w, top);
-                getChildAt(1).layout(0, top, w, w);
+                getChildAt(0).layout(pad, pad, pad + in, pad + top);
+                getChildAt(1).layout(pad, pad + top + gap(), pad + in, pad + in);
+            } else if (getChildCount() == 1) {
+                getChildAt(0).layout(pad, pad, pad + in, pad + in);
             } else super.onLayout(changed, l, t, r, b);
         }
     }
@@ -822,7 +840,7 @@ class CalendarScreen extends Screen {
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         if (l.size() <= 1) {
             int ink = l.isEmpty() ? (isToday ? MainActivity.txtOn(sk().cyan) : (past ? sk().muted : sk().txt)) : a.inkOf(l.get(0));
-            android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(cellPill(), sk().amber, 0f) : Glass.faint(cellPill())) : Glass.accent(cellPill(), a.fillOf(l.get(0)));
+            android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(DAY_R, sk().amber, 0f) : Glass.faint(DAY_R)) : Glass.accent(DAY_R, a.fillOf(l.get(0)));
             // on the sheet themes a day is a pale tint with its own hairline, and today is the dashed one: the
             // colour marks the cell instead of flooding it, which is what keeps a month readable at a glance
             // a rest cell has no colour of its own, so it is tinted from the muted ink: tinted from the header
@@ -832,7 +850,7 @@ class CalendarScreen extends Screen {
                 int sc = l.isEmpty() ? sk().muted : rest ? sk().muted : a.fillOf(l.get(0));
                 // the tint is the day's own colour and the ring is the theme's accent, which is how the sheets mark
                 // today on every direction
-                bg = isToday ? a.todayCell(sc, cellCorner()) : a.tinted(sc, cellCorner(), false);
+                bg = isToday ? a.todayCell(sc, DAY_R) : a.tinted(sc, DAY_R, false);
                 if (!l.isEmpty()) ink = sk().txt;
             }
             // a preview is a month of what would be written, not a month of blank cells: an empty day carries no
@@ -869,7 +887,7 @@ class CalendarScreen extends Screen {
                     c.addView(a.cellText(MainActivity.ar(a.hids().indexOf(x[1]) + 1), 10, ink, false));
             }
         } else {
-            c.setBackground(Glass.surface(cellPill(), sk().cyan, 0.35f));
+            c.setBackground(Glass.surface(DAY_R, sk().cyan, 0.35f));
             c.setPadding(dp(3), dp(4), dp(3), dp(3));
             // a day with a shift at each hospital has to fit the same cell height as a day with one: the number
             // and two codes are set at sizes that add up inside it, instead of splitting the height by weight and
@@ -923,10 +941,10 @@ class CalendarScreen extends Screen {
             }
             c.addView(codes, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
-        if (sel) c.setBackground(ringed(c.getBackground(), sk().txt, cellPill(), 2));
+        if (sel) c.setBackground(ringed(c.getBackground(), sk().txt, DAY_R, 2));
         // on the sheet themes today is the dashed hairline and nothing else: a solid ring on top of it marks the
         // same day twice, and a faded past day is not what the sheet draws either
-        else if (isToday && !sk().m.flat) c.setBackground(ringed(c.getBackground(), sk().cyan, cellPill(), 2));
+        else if (isToday && !sk().m.flat) c.setBackground(ringed(c.getBackground(), sk().cyan, DAY_R, 2));
         a.pressFx(c);
         if (past && !sel && !sk().m.flat) c.setAlpha(0.62f);
         if (isToday) {

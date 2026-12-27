@@ -226,7 +226,9 @@ abstract class Screen {
 
     /** Wraps a background with a coloured ring (selected / today). */
     Drawable ringed(Drawable bg, int color, int radiusDp, int widthDp) {
-        GradientDrawable ring = new GradientDrawable();
+        // the ring takes the capped shape, so on a square cell it is the same circle the fill draws instead of a
+        // rounded square sitting on a circle (his 4x look at the frame, 27 December)
+        GradientDrawable ring = new Glass.Capped(0.3f);
         ring.setColor(Color.TRANSPARENT);
         ring.setCornerRadius(dp(radiusDp));
         ring.setStroke(dp(widthDp), color);

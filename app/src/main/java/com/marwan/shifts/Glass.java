@@ -269,9 +269,11 @@ final class Glass {
         @Override public void setCornerRadius(float r) { asked = r; super.setCornerRadius(r); }
         @Override protected void onBoundsChange(android.graphics.Rect b) {
             if (asked > 0) {
-                float cap = Math.min(b.width(), b.height()) * share;
-                if (asked > cap) super.setCornerRadius(cap);
-                else super.setCornerRadius(asked);
+                // a square box keeps its circle (a marked day is one), an elongated box is capped by its short side -
+                // the same rule the glass surfaces follow, so a cell's fill and its ring cannot be two shapes
+                boolean square = Math.abs(b.width() - b.height()) <= 1;
+                float cap = square ? b.height() / 2f : Math.min(b.width(), b.height()) * share;
+                super.setCornerRadius(Math.min(asked, cap));
             }
             super.onBoundsChange(b);
         }
