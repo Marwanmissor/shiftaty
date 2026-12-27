@@ -210,22 +210,12 @@ class SetupScreen extends Screen {
         next.setGravity(Gravity.CENTER);
         next.setBackground(a.btn(nextFill));
         next.setPadding(dp(10), dp(14), dp(10), dp(14));
-        // an empty month does not stop the flow: it warns, and it puts the way past it beside the button. He is the
-        // one who decides to start with an empty month, and the warning is the part he must not miss
-        final boolean warns = step == 2 && daysSet()[0] == 0;
-        final TextView skip = a.tv(Loc.s(R.string.setup_skip), UiKit.T_BODY, sk().cyan, true);
-        skip.setGravity(Gravity.CENTER);
-        skip.setPadding(dp(10), dp(14), dp(10), dp(14));
-        // skipping the month goes on to the alerts step, not out of the flow: ending the first run here was the
-        // one place to set the alerts and the shift question, and it was never shown (Claude's finding 8)
-        skip.setOnClickListener(v -> go(step + 1));
-        a.pressFx(skip);
-        skip.setVisibility(warns ? View.VISIBLE : View.GONE);
-        if (warns) { f.addView(skip); showMonthNote(); }
+        // the skip is gone: a quiet way past the roster beside the button let an empty roster through as if he had
+        // chosen it. «التالي» with no day added now asks him first (his words, 27 December)
         next.setOnClickListener(v -> {
             if (step == STEPS - 1) { finish(); return; }
             if (step == 1 && !saveHospital()) return;
-            if (step == 2 && daysSet()[0] == 0) { showMonthNote(); return; }
+            if (step == 2 && daysSet()[0] == 0) { askEmptyRoster(step); return; }
             go(step + 1);
         });
         a.pressFx(next);
@@ -233,6 +223,44 @@ class SetupScreen extends Screen {
         lp.setMarginStart(dp(8));
         f.addView(next, lp);
         return f;
+    }
+
+    /**
+     * An empty roster does not pass quietly. «التالي» on the roster step with no day added asks him first: continue
+     * takes him on, and going back leaves him on the roster step with nothing completed, so he can add his shifts.
+     * The skip that used to sit beside the button is gone - it made the same choice for him without asking.
+     */
+    void askEmptyRoster(final int step) {
+        final LinearLayout box = a.dialogBox();
+        box.addView(a.tv(Loc.s(R.string.setup_empty_title), UiKit.T_BODY, sk().txt, true));
+        TextView body = a.tv(Loc.s(R.string.setup_empty_body), UiKit.T_SMALL, sk().muted, false);
+        body.setPadding(0, dp(6), 0, dp(14));
+        box.addView(body);
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
+        TextView back = a.tv(Loc.s(R.string.setup_empty_back), UiKit.T_BODY, sk().cyan, true);
+        back.setGravity(Gravity.CENTER);
+        back.setPadding(dp(10), dp(14), dp(10), dp(14));
+        // back closes the question and stops there: the roster step stays as he left it, with nothing saved and
+        // nothing completed, which is what lets him add the days he came for
+        back.setOnClickListener(v -> self[0].dismiss());
+        a.pressFx(back);
+        row.addView(back, new LinearLayout.LayoutParams(0, -2, 1));
+        int fill = UiKit.solid(sk().cyan);
+        TextView cont = a.tv(Loc.s(R.string.setup_empty_continue), UiKit.T_BODY, a.btnInk(fill), true);
+        cont.setGravity(Gravity.CENTER);
+        cont.setBackground(a.btn(fill));
+        cont.setPadding(dp(10), dp(14), dp(10), dp(14));
+        cont.setOnClickListener(v -> { self[0].dismiss(); go(step + 1); });
+        a.pressFx(cont);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMarginStart(dp(8));
+        row.addView(cont, lp);
+        box.addView(row);
+        android.app.AlertDialog dlg = a.styled(box);
+        self[0] = dlg;
+        dlg.show();
     }
 
     void go(int step) {

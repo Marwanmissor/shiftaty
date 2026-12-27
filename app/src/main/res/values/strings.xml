@@ -712,6 +712,10 @@
   <string name="adjust_unit_default">"not in the file, so 12 hours is used"</string>
   <string name="setup_step_of">"Step %1$s of %2$s"</string>
   <string name="setup_back">"Back"</string>
+  <string name="setup_empty_title">"No days added"</string>
+  <string name="setup_empty_body">"You have not added any day to the roster. Do you want to continue?"</string>
+  <string name="setup_empty_continue">"Continue"</string>
+  <string name="setup_empty_back">"Go back"</string>
   <string name="setup_next">"Next"</string>
   <string name="setup_save">"Save and start"</string>
   <string name="setup_hosp_title">"Your hospital"</string>
