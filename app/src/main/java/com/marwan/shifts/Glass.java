@@ -258,6 +258,26 @@ final class Glass {
     static int trackCorner() { return sk().m.flat && UiKit.squared() ? 0 : Math.min(22, sk().m.radius); }
 
     /**
+     * A gradient box whose corner is clamped to a share of its own short side as it is laid out. A GradientDrawable
+     * takes one radius and keeps it whatever the box does, so a cell that grows taller at the largest font turned its
+     * circle into a vertical pill; this one asks the box each time it is laid out.
+     */
+    static class Capped extends android.graphics.drawable.GradientDrawable {
+        final float share;
+        float asked = -1;
+        Capped(float share) { this.share = share; }
+        @Override public void setCornerRadius(float r) { asked = r; super.setCornerRadius(r); }
+        @Override protected void onBoundsChange(android.graphics.Rect b) {
+            if (asked > 0) {
+                float cap = Math.min(b.width(), b.height()) * share;
+                if (asked > cap) super.setCornerRadius(cap);
+                else super.setCornerRadius(asked);
+            }
+            super.onBoundsChange(b);
+        }
+    }
+
+    /**
      * A fill whose corner is the look's own and can never reach half the height of what it is drawn on. His definition,
      * 27 December: a capsule is an element whose ends are half circles, and he wants none of them on a surface, a row,
      * a button or a chip. The corner is read from the box as it is drawn, so no site can hand in a radius that turns a
