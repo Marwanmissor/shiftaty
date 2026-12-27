@@ -55,11 +55,14 @@ public class DlgShotsTest {
         return false;
     }
 
-    static void shotDialog(AlertDialog d, String name) throws Exception {
+    static void shotDialog(AlertDialog d, String name) throws Exception { shotDialog(d, name, false); }
+
+    /** A sheet that fills the window: measured at the window's width instead of at what its content asks for. */
+    static void shotDialog(AlertDialog d, String name, boolean fullWidth) throws Exception {
         assertNotNull("a dialog was shown: " + name, d);
         View v = d.getWindow().getDecorView();
         int w = 1080, h = 2200;
-        v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.AT_MOST),
+        v.measure(View.MeasureSpec.makeMeasureSpec(w, fullWidth ? View.MeasureSpec.EXACTLY : View.MeasureSpec.AT_MOST),
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
         v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
         int vw = Math.max(1, v.getMeasuredWidth()), vh = Math.max(1, v.getMeasuredHeight());

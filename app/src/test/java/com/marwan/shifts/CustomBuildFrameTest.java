@@ -43,16 +43,19 @@ public class CustomBuildFrameTest {
         return null;
     }
 
-    private void shot(String lang, String name) throws Exception {
+    private void shot(String lang, int theme, String name) throws Exception {
         RosterDb.wipeForTest(RuntimeEnvironment.getApplication());
         Sync.OFF = true;
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.sp.edit().clear()
                 .putString("lang", lang)
+                .putInt("themeFam", 0).putInt("themeMode", theme)
+                .putBoolean("themeSel", true).putBoolean("themeFam6", true)
                 .putString("hids", "0,1").putString("h0", "صيدناوي").putInt("htu_0", 12).putString("hrs0", "1")
                 .putString("h1", "الجوي").putInt("htu_1", 12).putString("hrs1", "1")
                 .putInt("roster", 1).commit();
         a.hidsC = null;
+        MainActivity.applyTheme(a, Selection.of(a).id(a));
         Loc.attach(a);
         a.tab = 1;
         a.render();
@@ -79,7 +82,11 @@ public class CustomBuildFrameTest {
         DlgShotsTest.shotDialog(panel, name);
     }
 
-    @Test public void arabic() throws Exception { shot("ar", "custom-build-ar"); }
+    @Test public void arabic() throws Exception { shot("ar", 1, "custom-build-ar"); }
 
-    @Test public void english() throws Exception { shot("en", "custom-build-en"); }
+    @Test public void english() throws Exception { shot("en", 1, "custom-build-en"); }
+
+    @Test public void arabicDark() throws Exception { shot("ar", 2, "custom-build-ar-dark"); }
+
+    @Test public void englishDark() throws Exception { shot("en", 2, "custom-build-en-dark"); }
 }

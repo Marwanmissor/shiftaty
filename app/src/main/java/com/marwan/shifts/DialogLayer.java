@@ -1139,14 +1139,15 @@ abstract class DialogLayer extends ExportLayer {
             selected.clear(); selMode = false; dlg.dismiss(); render();
             showUndo(Loc.s(R.string.s50) + ar(tk.size()) + UiKit.dayWord(tk.size()), () -> restoreSnap(snap, tk));
         });
-        box.addView(add, ap);
-        // and the way to set them one by one, under the default path and quieter than it: the same days, each with
-        // its own hospital and its own shift
-        TextView custom = tv(Loc.s(R.string.custom_open), 15, sk().cyan, true);
-        custom.setGravity(Gravity.CENTER);
-        custom.setPadding(dp(8), dp(12), dp(8), dp(4));
+        // the way to set them one by one: a quiet line in the band the sheet already leaves empty between the shift
+        // grid and the save, on the reading side of the sheet - right in Arabic, left in English. It is not a button
+        // and it takes no room from anything above it: the sheet's own layout is untouched.
+        TextView custom = tv(Loc.s(R.string.custom_open), 14, sk().cyan, false);
+        custom.setGravity(Gravity.START);
+        custom.setPadding(dp(2), dp(10), dp(2), dp(6));
         custom.setOnClickListener(v -> { customDialog(); dlg.dismiss(); });
         box.addView(custom);
+        box.addView(add, ap);
     }
     // ---------- the custom panel: one row per selected day, each with its own hospital and shift ----------
     /** Each selected day's own pair while the panel is open: {kind, hospital}. Null while it is closed. */

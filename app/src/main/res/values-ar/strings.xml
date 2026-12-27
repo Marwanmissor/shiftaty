@@ -712,7 +712,7 @@
   <string name="adjust_unit_default">"مش موجود في الملف، فبيتحسب ١٢ ساعة"</string>
   <string name="setup_step_of">"خطوة %1$s من %2$s"</string>
   <string name="setup_back">"رجوع"</string>
-  <string name="custom_open">"تخصيص"</string>
+  <string name="custom_open">"تخصيص يوم بيوم"</string>
   <string name="custom_title">"تخصيص %1$s%2$s"</string>
   <string name="custom_hint">"حدد لكل يوم مستشفاه وشيفته"</string>
   <string name="custom_all">"كلهم زي بعض"</string>
