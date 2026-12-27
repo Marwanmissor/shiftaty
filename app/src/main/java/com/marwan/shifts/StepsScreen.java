@@ -105,7 +105,7 @@ class StepsScreen extends Screen {
         row.setGravity(Gravity.CENTER_VERTICAL);
         // the disc goes on the reading edge in both languages: the column above is laid out by the activity, and a
         // row built here takes its direction from its own view rather than inheriting one
-        row.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(row);
         row.setPadding(dp(10), dp(9), dp(10), dp(9));
         row.setMinimumHeight(dp(52));
         // only the step he is on is tinted: three tinted cards read as a settings list, one does not
@@ -194,7 +194,7 @@ class StepsScreen extends Screen {
     /** A line that starts on the reading edge: gravity alone left the Arabic headline centred between two right-aligned lines. */
     void edge(TextView v) {
         v.setGravity((Loc.rtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-        v.setTextDirection(Loc.rtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_LTR);
+        Loc.applyTextDirection(v);
         v.setTextAlignment(View.TEXT_ALIGNMENT_GRAVITY);
     }
 

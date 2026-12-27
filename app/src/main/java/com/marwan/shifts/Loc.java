@@ -60,6 +60,15 @@ final class Loc {
         v.setTag(R.id.direction_exception, "ltr");
     }
 
+    /**
+     * The app's text direction on a view that has to state its own - alignment that follows the language rather than a
+     * run that is the exception. Not marked: nothing about it is an exception.
+     */
+    static void applyTextDirection(android.widget.TextView v) {
+        if (v == null) return;
+        v.setTextDirection(rtl ? android.view.View.TEXT_DIRECTION_RTL : android.view.View.TEXT_DIRECTION_LTR);
+    }
+
     /** A run that stays right to left in both languages: scripture. Same marker, same rule as {@link #ltrRun}. */
     static void rtlRun(android.view.View v) {
         if (v == null) return;

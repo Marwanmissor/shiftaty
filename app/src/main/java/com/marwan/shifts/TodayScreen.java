@@ -351,7 +351,7 @@ class TodayScreen extends Screen {
         times.setOrientation(LinearLayout.HORIZONTAL);
         // the range is laid out in the reading direction, so the eye meets the start first: forced LTR, Arabic read
         // «٢٠:٠٠ – ٠٨:٠٠» and the shift looked like it ended before it began. Each time keeps its own LTR run
-        times.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(times);
         times.setGravity(Gravity.CENTER_VERTICAL);
         times.addView(clock(a, hhmm(ShiftStore.START_MIN[s[0]])));
         times.addView(clock(a, "–"));
@@ -648,8 +648,7 @@ class TodayScreen extends Screen {
     /** One clock value in a box that is left to right both in layout and in text. */
     TextView clock(MainActivity a, String t) {
         TextView v = f(t, UiKit.T_BODY, sk().muted, true);
-        v.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        v.setTextDirection(View.TEXT_DIRECTION_LTR);
+        Loc.ltrRun(v);   // a clock reads left to right in both languages
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setMaxLines(1);
         v.setIncludeFontPadding(false);

@@ -1015,7 +1015,7 @@ class CalendarScreen extends Screen {
             // the halves' order is stated here and not inherited: the row used to take its direction from whatever
             // parent it happened to be attached to, and two render paths produced the same day with the hospitals on
             // opposite sides. The corners are drawn from UiKit.RTL already, so the order is drawn from it too.
-            codes.setLayoutDirection(UiKit.RTL ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            Loc.applyDirection(codes);
             for (int q = 0; q < shown2; q++) {
                 int[] x = l.get(q);
                 TextView h2 = a.cellText(MainActivity.KIND_NAME[x[0]], 9, a.inkOf(x), true);
