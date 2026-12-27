@@ -82,6 +82,39 @@ public class RosterDeletePickTest {
         row.performClick();
     }
 
+
+    /**
+     * The box on a row: the same size whether it is ticked or not, and air between it and the name. As typed glyphs
+     * the two states came from the font and the gap went to the outside edge, so the box sat hard against the name.
+     */
+    @Test public void theBoxKeepsItsSizeAndItsDistance() {
+        MainActivity a = open();
+        a.confirmDeleteRoster(2);
+        AlertDialog dlg = sheet(a);
+        View decor = dlg.getWindow().getDecorView();
+        View row = rowFor(decor, a.hospName(0));
+        assertNotNull("the sheet lists " + a.hospName(0), row);
+        row.measure(View.MeasureSpec.makeMeasureSpec(a.dp(300), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        row.layout(0, 0, row.getMeasuredWidth(), row.getMeasuredHeight());
+        View box = ((ViewGroup) row).getChildAt(0);
+        View name = ((ViewGroup) row).getChildAt(1);
+        assertTrue("the box is drawn, not a font glyph", box instanceof UiKit.TickBox);
+        int w0 = box.getMeasuredWidth(), h0 = box.getMeasuredHeight();
+        assertEquals("the box is square", w0, h0);
+        int gap = Math.max(name.getLeft() - box.getRight(), box.getLeft() - name.getRight());
+        assertTrue("air between the box and the name: " + gap + "px, wanted " + a.dp(8), gap >= a.dp(8));
+        tick(a, dlg, a.hospName(0));
+        assertTrue("the box reads as ticked", ((UiKit.TickBox) box).on);
+        row.measure(View.MeasureSpec.makeMeasureSpec(a.dp(300), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        row.layout(0, 0, row.getMeasuredWidth(), row.getMeasuredHeight());
+        assertEquals("the same width ticked", w0, box.getMeasuredWidth());
+        assertEquals("the same height ticked", h0, box.getMeasuredHeight());
+        int gap2 = Math.max(name.getLeft() - box.getRight(), box.getLeft() - name.getRight());
+        assertEquals("and the same distance from the name", gap, gap2);
+    }
+
     @Test public void tickOneGoesAndTheOtherMoves() {
         MainActivity a = open();
         a.confirmDeleteRoster(2);

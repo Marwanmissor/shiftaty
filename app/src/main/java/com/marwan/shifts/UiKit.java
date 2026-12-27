@@ -4,7 +4,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -1449,6 +1452,46 @@ abstract class UiKit extends Activity {
         l.setBackground(sheet(32));
         l.setPadding(dp(18), dp(16), dp(18), dp(16));
         return l;
+    }
+    /**
+     * A tick box drawn rather than typed. The empty box and the ticked one are font glyphs, and the font draws them at
+     * different sizes and weights: on this build the empty one measured 31x41 and the ticked one a different square, so
+     * a row changed shape as he ticked it, and the empty one started in the accent while a box ticked twice came back
+     * muted. One square, the look's own corner, two states.
+     */
+    class TickBox extends View {
+        boolean on;
+        TickBox() { super(UiKit.this); }
+        @Override protected void onMeasure(int w, int h) {
+            int s = dp(21);
+            setMeasuredDimension(s, s);
+        }
+        @Override protected void onDraw(Canvas c) {
+            float s = Math.min(getWidth(), getHeight());
+            float in = Math.max((float) dp(2), s * 0.07f);
+            float rad = Math.min((float) dp(Ctrl.on() ? Ctrl.CORNER : 6), (s - 2 * in) / 2f);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            if (on) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(skin().mag);
+                c.drawRoundRect(in, in, s - in, s - in, rad, rad, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max((float) dp(2), s * 0.11f));
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeJoin(Paint.Join.ROUND);
+                p.setColor(btnInk(skin().mag));
+                Path t = new Path();
+                t.moveTo(s * 0.28f, s * 0.52f);
+                t.lineTo(s * 0.44f, s * 0.68f);
+                t.lineTo(s * 0.73f, s * 0.35f);
+                c.drawPath(t, p);
+            } else {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max((float) dp(1), s * 0.075f));
+                p.setColor(skin().muted);
+                c.drawRoundRect(in, in, s - in, s - in, rad, rad, p);
+            }
+        }
     }
     /** Fully opaque, matte sheet background: nothing behind it shows through. */
     android.graphics.drawable.Drawable sheet(int radiusDp) {
