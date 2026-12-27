@@ -242,7 +242,6 @@
   <string name="cov_short">"الهدف %2$s وحاطط %1$s · ناقص %3$s"</string>
   <string name="cov_exact">"مظبوط على التارجت (%1$s). ولا شعرة زيادة."</string>
   <string name="cov_none">"مفيش تارجت متحدد"</string>
-  <string name="cov_tag">"جدول"</string>
   <string name="att_rest">"باقي %1$s من %2$s"</string>
   <string name="att_empty">"الروستر لسه فاضي — يلا نبدأ."</string>
   <string name="att_no_roster">"مفيش روستر"</string>
