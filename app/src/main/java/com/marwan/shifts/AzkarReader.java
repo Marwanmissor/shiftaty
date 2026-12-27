@@ -109,7 +109,7 @@ final class AzkarReader {
         root = a.dialogBox();
         root.setBackgroundColor(sk().bg);
         root.setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(10));
-        root.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(root);
         host = new LinearLayout(a);
         host.setOrientation(LinearLayout.VERTICAL);
         root.addView(host, new LinearLayout.LayoutParams(-1, -1));

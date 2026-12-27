@@ -35,8 +35,37 @@ final class Loc {
      */
     static void applyDirection(android.view.View root) {
         if (root == null) return;
-        int dir = rtl ? android.view.View.LAYOUT_DIRECTION_RTL : android.view.View.LAYOUT_DIRECTION_LTR;
+        int dir = direction();
         if (root.getLayoutDirection() != dir) root.setLayoutDirection(dir);
+    }
+
+    /**
+     * The app's layout direction as a value, for the callers that cannot take a view at all: the widget hands its
+     * direction to a RemoteViews id, and it used to write its own ternary to say so.
+     */
+    static int direction() {
+        return rtl ? android.view.View.LAYOUT_DIRECTION_RTL : android.view.View.LAYOUT_DIRECTION_LTR;
+    }
+
+    /**
+     * A run that stays left to right in both languages: a clock, a figure, a chevron the bidi pass would mirror.
+     *
+     * The marker is left on this one view and on no other, so the direction test treats exactly it as the exception and
+     * never the subtree under it: a call near the top of a screen must not exempt the screen.
+     */
+    static void ltrRun(android.view.View v) {
+        if (v == null) return;
+        v.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_LTR);
+        v.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
+        v.setTag(R.id.direction_exception, "ltr");
+    }
+
+    /** A run that stays right to left in both languages: scripture. Same marker, same rule as {@link #ltrRun}. */
+    static void rtlRun(android.view.View v) {
+        if (v == null) return;
+        v.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+        v.setTextDirection(android.view.View.TEXT_DIRECTION_RTL);
+        v.setTag(R.id.direction_exception, "rtl");
     }
 
     /**

@@ -76,7 +76,7 @@ class MushafInstall {
     /** The screen itself. It is built once and then only its lines change while the pages arrive. */
     LinearLayout view() {
         LinearLayout box = a.dialogBox();
-        box.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(box);
         TextView t = a.tv(Loc.s(R.string.mushaf_title), UiKit.T_TITLE, UiKit.skin().txt, true);
         box.addView(t);
         TextView what = a.tv(Loc.s(R.string.mushaf_what), UiKit.T_SMALL, UiKit.skin().txt, false);
