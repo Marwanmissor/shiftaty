@@ -408,7 +408,7 @@ class TodayScreen extends Screen {
 
     /** The next shift in hand: the one running now, else the next to start, else the next inside the period. */
     int[] nextShift(Calendar td) {
-        final long now = System.currentTimeMillis();
+        final long now = PeriodAgg.now();
         int[] carried = carriedOver(td);
         if (carried != null) return carried;
         int[] soon = null;
@@ -434,7 +434,7 @@ class TodayScreen extends Screen {
 
     /** Yesterday's shift still running now, a night that crossed midnight; null when there is none. */
     int[] carriedOver(Calendar td) {
-        final long now = System.currentTimeMillis();
+        final long now = PeriodAgg.now();
         Calendar y = yesterday(td);
         for (int[] s : work(y))
             if (at(y, ShiftStore.START_MIN[s[0]]) <= now && now < endAt(y, s)) return s;
@@ -451,7 +451,7 @@ class TodayScreen extends Screen {
     Calendar nextShiftDay(Calendar td) {
         int[] s = nextShift(td);
         if (s == null) return td;
-        final long now = System.currentTimeMillis();
+        final long now = PeriodAgg.now();
         if (carriedOver(td) != null) return yesterday(td);
         for (int[] x : work(td))
             if (at(td, ShiftStore.START_MIN[x[0]]) <= now && now < endAt(td, x)) return td;
@@ -623,7 +623,7 @@ class TodayScreen extends Screen {
         final Runnable[] tick = new Runnable[1];
         tick[0] = () -> {
             if (!t.isAttachedToWindow()) return;
-            long left = zeroAt > 0 ? zeroAt - System.currentTimeMillis() : Long.MAX_VALUE;
+            long left = zeroAt > 0 ? zeroAt - PeriodAgg.now() : Long.MAX_VALUE;
             if (zeroAt > 0 && left <= 0) {
                 // the moment passed: the card's whole state is wrong now, not just the digits
                 try { a.render(); } catch (Throwable ignored) {}
@@ -632,7 +632,7 @@ class TodayScreen extends Screen {
             t.setText(f.get());
             t.postDelayed(tick[0], left < 120000 ? 1000 : 30000);
         };
-        t.postDelayed(tick[0], zeroAt > 0 && zeroAt - System.currentTimeMillis() < 120000 ? 1000 : 30000);
+        t.postDelayed(tick[0], zeroAt > 0 && zeroAt - PeriodAgg.now() < 120000 ? 1000 : 30000);
     }
 
     /** Milliseconds of `minutes` past midnight of day d (may pass 1440 for a shift that runs into the next morning). */
@@ -783,6 +783,11 @@ class TodayScreen extends Screen {
         return shiftBlock(sh, day, td, MainActivity.key(day).equals(MainActivity.key(td)));
     }
 
+    /** True when this block is yesterday's night that is still running: it is named for the day it started. */
+    static boolean carriedBlock(Calendar day, Calendar td) {
+        return MainActivity.key(day).equals(MainActivity.key(yesterday(td)));
+    }
+
     /** {@code today} carries the type scale: today's shift is the largest thing on the screen, the next two smaller. */
     View shiftBlock(int[] sh, Calendar day, Calendar td, boolean today) {
         LinearLayout c = new LinearLayout(a);
@@ -798,9 +803,12 @@ class TodayScreen extends Screen {
         // the mark he asked for: one word that says at a glance this is today's shift, the one he is in right now, or
         // a day he took as leave or was absent from. It rides on the row's own line, so it costs the screen no height
         // and neither the row nor the chips below it moves by a pixel; a line of its own would have pushed both down
-        if (today) {
-            long now = System.currentTimeMillis();
-            TextView badge = f(badgeWord(sh, day, now), UiKit.T_MICRO, sk().bg, true);
+        if (today || carriedBlock(day, td)) {
+            long now = PeriodAgg.now();
+            // a night that began yesterday is named for the day it started: on his screen it read «شيفت النهاردة»
+            // while it belonged to Saturday and today was a leave day, so the card told him the wrong day
+            String word = carriedBlock(day, td) && !today ? Loc.s(R.string.badge_yesterday) : badgeWord(sh, day, now);
+            TextView badge = f(word, UiKit.T_MICRO, sk().bg, true);
             badge.setBackground(a.box(badgeInk(sh, day, now), 0, sk().m.radiusPill));
             badge.setPadding(dp(7), dp(1), dp(7), dp(1));
             badge.setIncludeFontPadding(false);
@@ -840,7 +848,7 @@ class TodayScreen extends Screen {
         // it runs. Without it the line only redrew every thirty seconds and the card could sit at 00:00 through the
         // start, or keep counting a shift that had ended (the beta4 work order, item 8)
         final long startAt = at(day, ShiftStore.START_MIN[sh[0]]), endAt2 = endAt(day, sh);
-        final long nowAt = System.currentTimeMillis();
+        final long nowAt = PeriodAgg.now();
         live(head, () -> countdown(sh, day), nowAt < startAt ? startAt : nowAt <= endAt2 ? endAt2 : 0L);
         // the answers are about a shift that has begun: before its start there is nothing to answer, and the block
         // shows the time and the hospital and nothing else. They stay for a while after it ends, so a late mark is
@@ -886,7 +894,7 @@ class TodayScreen extends Screen {
 
     /** True once the shift has started, and until six hours after it ends. */
     boolean open(int[] s, Calendar day) {
-        long now = System.currentTimeMillis();
+        long now = PeriodAgg.now();
         long st = at(day, ShiftStore.START_MIN[s[0]]), en = endAt(day, s);
         return now >= st && now <= en + 6 * 3600000L;
     }
@@ -898,10 +906,35 @@ class TodayScreen extends Screen {
         return MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH));
     }
 
+    /**
+     * «النهاردة الأحد · إجازة»: what today itself holds, on its own line. An overnight shift that began yesterday is
+     * named for yesterday, so without this line nothing on the screen says what today is - his report of 27 December,
+     * where the card was all about Saturday's shift and today was a leave day.
+     */
+    View todayStatus(Calendar td) {
+        int wd = (td.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        String holds;
+        java.util.List<int[]> sl = a.shiftsOn(MainActivity.key(td));
+        int[] own = null;
+        for (int[] x : sl) if (!MainActivity.off(x[0]) || own == null) { own = x; if (!MainActivity.off(x[0])) break; }
+        if (own == null) holds = Loc.s(R.string.today_nothing);
+        else {
+            int st = own.length > 2 ? own[2] : 0;
+            holds = ShiftStore.isLeave(st) ? Loc.s(R.string.word_leave)
+                    : ShiftStore.isAbsent(st) ? Loc.s(R.string.word_absent)
+                    : MainActivity.KIND_NAME[own[0]];
+        }
+        TextView v = f(Loc.f(R.string.today_is_fmt, MainActivity.DAYS[wd], holds), UiKit.T_MICRO, sk().muted, false);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(0, dp(2), 0, dp(2));
+        return v;
+    }
+
     void buildPanel(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
 
         root.addView(headBlock(td, false));
+        root.addView(todayStatus(td));
 
         // the roster bar: under the date and above the summary card, exactly where he put it
         root.addView(a.rosterBar());
