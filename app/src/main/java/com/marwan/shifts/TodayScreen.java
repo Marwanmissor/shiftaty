@@ -150,7 +150,8 @@ class TodayScreen extends Screen {
             big.setOnClickListener(v -> a.numberDetail(hh));
             text.addView(big);
             }
-            TextView cov = f(Loc.s(R.string.cov_tag) + " \u00b7 " + DataLayer.coverageLine(at), UiKit.T_MICRO,
+            // no field-name prefix: the line under the figure says what it has to say and nothing in front of it
+            TextView cov = f(DataLayer.coverageLine(at), UiKit.T_MICRO,
                     DataLayer.coverageColor(at), false);
             cov.setOnClickListener(v -> a.targetDialog(h));
             text.addView(cov);
