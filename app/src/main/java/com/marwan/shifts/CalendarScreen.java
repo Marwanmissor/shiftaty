@@ -1021,13 +1021,13 @@ class CalendarScreen extends Screen {
                 TextView h2 = a.cellText(MainActivity.KIND_NAME[x[0]], 9, a.inkOf(x), true);
                 // one block split down the middle: the two halves meet, and only the outer corners are rounded, so a
                 // day with two shifts reads as one day with two, not as two chips that happen to sit together
+                // a compact rounded square per shift, not two halves of one capsule: he rejected the capsule on
+                // 22 December and approved these markers, and two halves read as one control split in two rather
+                // than as two shifts on one day (his screenshot of 27 December, the pill on day 7)
                 android.graphics.drawable.GradientDrawable half = new android.graphics.drawable.GradientDrawable();
                 half.setColor(a.answeredOnTime(x) ? sk().green : a.fillOf(x));
-                float rr = dp(6);
-                // the first half is the one on the reading side: right in Arabic, left in English
-                boolean leftHalf = (q == 0) != UiKit.RTL;
-                half.setCornerRadii(leftHalf ? new float[]{rr, rr, 0, 0, 0, 0, rr, rr}
-                        : new float[]{0, 0, rr, rr, rr, rr, 0, 0});
+                float rr = dp(5);
+                half.setCornerRadii(new float[]{rr, rr, rr, rr, rr, rr, rr, rr});
                 h2.setBackground(half);
                 h2.setPadding(dp(3), dp(1), dp(3), dp(1));
                 h2.setMaxLines(1);
@@ -1037,6 +1037,7 @@ class CalendarScreen extends Screen {
                 // a chip is as wide as its own letter and no wider: with weight 1 the two of them took the whole
                 // row and the count beside them was pushed into the cell's edge
                 LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-2, -2);
+                if (q > 0) hp.setMarginStart(dp(2));
                 codes.addView(h2, hp);
             }
             if (more > 0) {
