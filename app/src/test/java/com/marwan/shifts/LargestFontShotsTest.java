@@ -78,4 +78,20 @@ public class LargestFontShotsTest {
         ShotTest.shot(a, "cal-en-1.0");
         TestClock.real();
     }
+
+    @Test public void settingsArabic() throws Exception {
+        MainActivity a = open("ar-rEG", false);
+        a.openSettings();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        ShotTest.shot(a, "settings-ar");
+        TestClock.real();
+    }
+
+    @Test public void settingsEnglish() throws Exception {
+        MainActivity a = open("en", false);
+        a.openSettings();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        ShotTest.shot(a, "settings-en");
+        TestClock.real();
+    }
 }
