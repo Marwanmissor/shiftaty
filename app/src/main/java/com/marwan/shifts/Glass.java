@@ -156,15 +156,26 @@ final class Glass {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
             rf.set(b.left + sw / 2, b.top + sw / 2, b.right - sw / 2, b.bottom - sw / 2);
-            c.drawRoundRect(rf, r, r, pf);
-            c.drawRoundRect(rf, r, r, pc);
-            c.drawRoundRect(rf, r, r, pgf);
+            // the corner is the look's own, capped under half the box: a glass surface can no longer come out as a
+            // capsule because the caller passed a radius taller than the thing it draws (his rule, 27 December)
+            float rr = cornerFor(b.width(), b.height());
+            c.drawRoundRect(rf, rr, rr, pf);
+            c.drawRoundRect(rf, rr, rr, pc);
+            c.drawRoundRect(rf, rr, rr, pgf);
             // the rim and the top highlight are this drawable's own strokes, and they were drawn without asking the
             // switch: the calendar's day cells, its date bar and its chips kept their border after the shape pass
             if (UiKit.OUTLINES) {
-                c.drawRoundRect(rf, r, r, pr);
-                c.drawRoundRect(rf, r, r, pg);
+                c.drawRoundRect(rf, rr, rr, pr);
+                c.drawRoundRect(rf, rr, rr, pg);
             }
+        }
+        /**
+         * The corner this surface draws at: the look's own, capped under half the height so an elongated box can never
+         * end in a half circle - and left alone when the box is square, because a circle is a shape of its own and the
+         * calendar's marked day is one (his rule, 27 December).
+         */
+        float cornerFor(float w, float h) {
+            return Math.abs(w - h) < 1f ? Math.min(r, h / 2f) : Math.min(r, h * 0.3f);
         }
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(ColorFilter f) {}
@@ -201,14 +212,23 @@ final class Glass {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
             rf.set(b.left + sw / 2, b.top + sw / 2, b.right - sw / 2, b.bottom - sw / 2);
-            c.drawRoundRect(rf, r, r, pf);
-            if (!flatFill) c.drawRoundRect(rf, r, r, pgl);
+            float rr = cornerFor(b.width(), b.height());
+            c.drawRoundRect(rf, rr, rr, pf);
+            if (!flatFill) c.drawRoundRect(rf, rr, rr, pgl);
             // the rim and the bottom shadow are strokes of this drawable's own: they ask the switch too, or a
             // selected chip keeps the border the shape pass was meant to take off
             if (UiKit.OUTLINES) {
-                c.drawRoundRect(rf, r, r, ps);
-                c.drawRoundRect(rf, r, r, pr);
+                c.drawRoundRect(rf, rr, rr, ps);
+                c.drawRoundRect(rf, rr, rr, pr);
             }
+        }
+        /**
+         * The corner this surface draws at: the look's own, capped under half the height so an elongated box can never
+         * end in a half circle - and left alone when the box is square, because a circle is a shape of its own and the
+         * calendar's marked day is one (his rule, 27 December).
+         */
+        float cornerFor(float w, float h) {
+            return Math.abs(w - h) < 1f ? Math.min(r, h / 2f) : Math.min(r, h * 0.3f);
         }
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(ColorFilter f) {}
@@ -247,10 +267,13 @@ final class Glass {
             this.fill = fill; this.stroke = stroke; this.strokeDp = strokeDp;
             p.setStyle(Paint.Style.FILL);
         }
-        /** The corner this fill draws at this height: the look's own, capped well under half. */
-        float cornerFor(float h) { return Math.min(dp(sk().m.radius), Math.max(dp(1), h * 0.3f)); }
+        /** The corner this fill draws at: the look's own, capped well under half so no box can end in a half circle. */
+        float cornerFor(float w, float h) {
+            return Math.abs(w - h) < 1f ? Math.min(dp(sk().m.radius), h / 2f)
+                    : Math.min(dp(sk().m.radius), Math.max(dp(1), h * 0.3f));
+        }
         @Override public void draw(Canvas c) {
-            float r = cornerFor(rf.height());
+            float r = cornerFor(rf.width(), rf.height());
             p.setStyle(Paint.Style.FILL);
             p.setColor(fill);
             c.drawRoundRect(rf, r, r, p);
@@ -779,7 +802,7 @@ final class Glass {
                 else p.setShader(new LinearGradient(0, r.top, 0, r.bottom, mixWhite(color, 0.25f), deeper(color, 0.8f), Shader.TileMode.CLAMP));
                 // the bar's end is the look's own corner, capped so a bar stays a bar: the old test asked whether
                 // the app's corner was zero through a floored helper, so every look drew the same rounded end
-                float br = Math.min(bw / 2.4f, dp(sk().m.radiusPill)); c.drawRoundRect(r, br, br, p);
+                float br = Math.min(bw * 0.3f, dp(sk().m.radius)); c.drawRoundRect(r, br, br, p);
                 p.setShader(null);
                 if (v[i] > 0) {
                     t.setColor(sk().txt); t.setTextSize(dp(11)); t.setTypeface(Typeface.DEFAULT_BOLD);

@@ -37,9 +37,9 @@ public class CapsuleSweepTest {
             if (rr != null && rr.length > 0) return Math.max(rr[0], Math.max(rr[1], rr[2]));
             return g.getCornerRadius();
         }
-        if (d instanceof Glass.Surface) return ((Glass.Surface) d).r;
-        if (d instanceof Glass.Accent) return ((Glass.Accent) d).r;
-        if (d instanceof Glass.Soft) return ((Glass.Soft) d).cornerFor(v.getHeight());
+        if (d instanceof Glass.Surface) return ((Glass.Surface) d).cornerFor(v.getWidth(), v.getHeight());
+        if (d instanceof Glass.Accent) return ((Glass.Accent) d).cornerFor(v.getWidth(), v.getHeight());
+        if (d instanceof Glass.Soft) return ((Glass.Soft) d).cornerFor(v.getWidth(), v.getHeight());
         return -1;
     }
 

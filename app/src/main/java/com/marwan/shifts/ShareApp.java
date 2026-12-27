@@ -92,10 +92,7 @@ class ShareApp {
         LinearLayout row = new LinearLayout(a);
         TextView copy = a.tv(Loc.s(R.string.sh_copy), 13, sk().onAcc, true);
         copy.setGravity(Gravity.CENTER);
-        GradientDrawable cg = new GradientDrawable();
-        cg.setColor(sk().acc);
-        cg.setCornerRadius(dp(sk().m.radiusPill));
-        copy.setBackground(cg);
+        copy.setBackground(a.softBox(sk().acc, 0));
         copy.setPadding(dp(8), dp(12), dp(8), dp(12));
         copy.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -105,11 +102,7 @@ class ShareApp {
         a.pressFx(copy);
         TextView send = a.tv(Loc.s(R.string.sh_send), 13, sk().txt, true);
         send.setGravity(Gravity.CENTER);
-        GradientDrawable sg = new GradientDrawable();
-        sg.setColor(Color.TRANSPARENT);
-        sg.setCornerRadius(dp(sk().m.radiusPill));
-        sg.setStroke(dp(1), sk().line);
-        send.setBackground(sg);
+        send.setBackground(a.softBox(Color.TRANSPARENT, sk().line));
         send.setPadding(dp(8), dp(12), dp(8), dp(12));
         send.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_SEND);
