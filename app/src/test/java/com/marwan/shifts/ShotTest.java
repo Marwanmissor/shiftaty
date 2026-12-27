@@ -116,6 +116,21 @@ public class ShotTest {
         }
     }
 
+    /** The look a render asks for as the model the picker writes, so the screen is built in it from the start. */
+    private static int LOOK_FAMILY = -1, LOOK_MODE = 0;
+
+    /**
+     * A frame in a named look: the family and the day/night side are written as the picker writes them, before the
+     * activity is built, so every screen is created in that look. The old `theme` key cannot say this - a look the
+     * eight families do not hold lands on the app's own family following the phone, and a render's phone is always
+     * on the day side, which is how a frame asked for dark came out pale.
+     */
+    static MainActivity openLook(String locale, int family, int mode) {
+        LOOK_FAMILY = family;
+        LOOK_MODE = mode;
+        try { return open(locale, UiKit.THEME_LIGHT, true); } finally { LOOK_FAMILY = -1; }
+    }
+
     static MainActivity open(String locale, int theme) { return open(locale, theme, false); }
 
     static MainActivity open(String locale, int theme, boolean names) {
@@ -142,6 +157,9 @@ public class ShotTest {
         android.content.SharedPreferences.Editor ed = app.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit()
                 .clear()
                 .putInt("theme", theme).putBoolean("sbg", true).putBoolean("themeIds", true);
+        if (LOOK_FAMILY >= 0)
+            ed.putBoolean("themeSel", true).putBoolean("themeFam6", true)
+              .putInt("themeFam", LOOK_FAMILY).putInt("themeMode", LOOK_MODE);
         if (names) {
             // his two hospitals plus a third one he made up, all typed in Arabic only
             ed.putString("hids", "0,1,2")
@@ -159,6 +177,21 @@ public class ShotTest {
         return a;
     }
 
+    /** Every day cell on the page, in draw order: the frames are checked against what the cells actually set. */
+    static java.util.List<View> allCells(View v) {
+        java.util.List<View> out = new java.util.ArrayList<>();
+        collectCells(v, out);
+        return out;
+    }
+
+    private static void collectCells(View v, java.util.List<View> out) {
+        if (v instanceof android.view.ViewGroup && v.getClass().getSimpleName().equals("SquareCell")) { out.add(v); return; }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectCells(g.getChildAt(i), out);
+        }
+    }
+
     static android.widget.ScrollView findScroll(View v) {
         if (v instanceof android.widget.ScrollView) return (android.widget.ScrollView) v;
         if (v instanceof android.view.ViewGroup) {
@@ -171,7 +204,13 @@ public class ShotTest {
         return null;
     }
 
-    static void shot(MainActivity a, String name) throws Exception {
+    static void shot(MainActivity a, String name) throws Exception { shotAfter(a, name, null); }
+
+    /**
+     * A frame with a step of its own between the layout and the draw - a scroll, a tap - because a frame that renders
+     * again after the step draws the screen from the top and says nothing about what the step did.
+     */
+    static void shotAfter(MainActivity a, String name, Runnable step) throws Exception {
         a.tabBar.setSelected(a.tab, false);
         a.render();
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));
@@ -181,6 +220,13 @@ public class ShotTest {
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
+        if (step != null) {
+            step.run();
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+            v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            v.layout(0, 0, w, h);
+        }
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         v.draw(new Canvas(b));
         FileOutputStream o = new FileOutputStream(new File(outDir(), name + ".png"));
