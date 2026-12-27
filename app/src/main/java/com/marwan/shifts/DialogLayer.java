@@ -1238,7 +1238,10 @@ abstract class DialogLayer extends ExportLayer {
             for (String k : selected) customChosen.put(k, new int[]{selKind, off(selKind) ? 0 : selHosp});
         }
         final Runnable rerun = () -> { writeEditing(); buildCustom(outer, dlg); };
-        box.addView(tv(Loc.f(R.string.custom_title, ar(selected.size()), UiKit.dayWord(selected.size())), 19, sk().cyan, true));
+        // the count is the list's own: the header, the save and the rows all read one number, so a row cannot appear
+        // that neither of them knows about.
+        final int dayCount = customChosen.size();
+        box.addView(tv(Loc.f(R.string.custom_title, ar(dayCount), UiKit.dayWord(dayCount)), 19, sk().cyan, true));
         TextView hint = tv(Loc.s(R.string.custom_hint), 13, sk().muted, false);
         hint.setPadding(0, dp(4), 0, dp(10));
         box.addView(hint);
@@ -1261,6 +1264,11 @@ abstract class DialogLayer extends ExportLayer {
         aslp.setMarginStart(dp(6));
         all.addView(ash, aslp);
         box.addView(all, new LinearLayout.LayoutParams(-1, -2));
+        View rule = new View(this);
+        rule.setBackgroundColor(sk().line);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
+        rlp.bottomMargin = dp(6);
+        box.addView(rule, rlp);
         if (customEditing == null && customPickingAll) pickers(box, rerun);
         LinearLayout rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
@@ -1273,7 +1281,7 @@ abstract class DialogLayer extends ExportLayer {
         sc.addView(rows);
         box.addView(sc, new LinearLayout.LayoutParams(-1, dp(300)));
         // the save is outside the scroll, so a long list scrolls under a save that does not move
-        TextView save = tv(Loc.f(R.string.custom_save, ar(customChosen.size()), UiKit.dayWord(customChosen.size())), 17, btnInk(sk().cyan), true);
+        TextView save = tv(Loc.f(R.string.custom_save, ar(dayCount), UiKit.dayWord(dayCount)), 17, btnInk(sk().cyan), true);
         save.setGravity(Gravity.CENTER);
         save.setBackground(btn(sk().cyan));
         save.setPadding(dp(8), dp(14), dp(8), dp(14));

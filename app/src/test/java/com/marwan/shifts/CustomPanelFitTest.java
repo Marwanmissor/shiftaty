@@ -155,4 +155,44 @@ public class CustomPanelFitTest {
             assertEquals("box " + i + " width", b.getWidth(), a.getWidth());
         }
     }
+
+    /** One number: the header's count is the number of day rows actually in the list, and the save's matches it. */
+    @Test public void theCountIsTheListItself() {
+        for (String lang : new String[]{"en", "ar"}) {
+            AlertDialog p = open(lang);
+            int rows = 0;
+            String title = null, save = null;
+            for (View v : tree(p.getWindow().getDecorView())) {
+                if (!(v instanceof TextView)) continue;
+                String t = String.valueOf(((TextView) v).getText());
+                if (t.startsWith(Loc.s(R.string.custom_title).split("%")[0])) title = t;
+                if (t.startsWith(Loc.s(R.string.custom_save).split("%")[0])) save = t;
+            }
+            for (View v : tree(p.getWindow().getDecorView())) {
+                if (!(v instanceof LinearLayout)) continue;
+                LinearLayout l = (LinearLayout) v;
+                if (l.getOrientation() != LinearLayout.HORIZONTAL || l.getChildCount() != 3) continue;
+                View head = l.getChildAt(0);
+                if (head instanceof LinearLayout && ((LinearLayout) head).getChildCount() == 2) rows++;
+            }
+            assertNotNull(lang + ": the header is up", title);
+            assertNotNull(lang + ": the save is up", save);
+            assertEquals(lang + ": header count is not the rows in the list (\"" + title + "\", " + rows + " rows)",
+                    rows, firstNumber(title));
+            assertEquals(lang + ": save count is not the rows in the list (\"" + save + "\", " + rows + " rows)",
+                    rows, firstNumber(save));
+            assertEquals(lang + ": the panel opens with five days selected", 5, rows);
+        }
+    }
+
+    private int firstNumber(String s) {
+        StringBuilder d = new StringBuilder();
+        for (char c : s.toCharArray()) {
+            if (c >= '0' && c <= '9') d.append(c);
+            else if (c >= '\u0660' && c <= '\u0669') d.append((char) ('0' + c - '\u0660'));
+            else if (d.length() > 0) break;
+        }
+        assertTrue("no count in \"" + s + "\"", d.length() > 0);
+        return Integer.parseInt(d.toString());
+    }
 }
