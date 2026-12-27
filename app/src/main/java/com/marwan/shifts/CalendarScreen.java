@@ -645,7 +645,12 @@ class CalendarScreen extends Screen {
             }).setNegativeButton(Loc.s(R.string.s8), null).show();
     }
 
-    /** Floating glass bar above the tab bar while days are selected. */
+    /**
+     * The bar that carries what a selection can do. It is a view the host places: in the app it floats above the tab
+     * bar, and on the first run it goes into the page's own column above the footer, because a floating bar over a
+     * page that has a footer under it rides on the Back / Skip / Next row (his screenshot, 27 December).
+     */
+    View selBar;
     void selectionBar() {
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -667,6 +672,8 @@ class CalendarScreen extends Screen {
             a.showUndo(Loc.s(R.string.s12) + MainActivity.ar(days0.size()) + " " + Loc.plural(days0.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), () -> a.restoreSnap(snap, days0));
         });
         bar.addView(add, a.weight()); bar.addView(del, a.weight());
+        selBar = bar;
+        if (a.inSetup) return;      // the first run puts it in the page, above its footer
         a.setOverlay(bar, 98);
     }
 

@@ -70,10 +70,14 @@ class SetupScreen extends Screen {
         // the body takes the height of what is in it, not the rest of the glass: a weighted body left a band of
         // nothing between the last control and the button under it (his recording, 24 December)
         page.addView(body, new LinearLayout.LayoutParams(-1, -2));
+        if (a.calendar != null) a.calendar.selBar = null;   // the calendar is reused: no bar from the last render
         if (step == 0) introStep(body);
         else if (step == 1) hospitalStep(body);
         else if (step == 2) rosterStep(body);
         else settingsStep(body);
+        // the selection bar sits in the page's own column, directly above the footer: a floating bar over a page that
+        // has a footer under it rode on the Back / Skip / Next row and covered the hint line (his screenshot, 27 Dec)
+        if (a.calendar != null && a.calendar.selBar != null) page.addView(a.calendar.selBar);
         if (step > 0) page.addView(footer(step));   // the intro carries its own one button
         root.addView(page, new LinearLayout.LayoutParams(-1, -2));
     }
