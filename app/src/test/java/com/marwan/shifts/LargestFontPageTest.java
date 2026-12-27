@@ -33,7 +33,9 @@ public class LargestFontPageTest {
     private static void walk(View v, List<String> out) {
         if (v instanceof TextView && v.getVisibility() == View.VISIBLE && v.getHeight() > 0) {
             Layout l = ((TextView) v).getLayout();
-            if (l != null && l.getHeight() > v.getHeight() + 1) {
+            // a line is cut only when its own bottom falls past the view: Layout.getHeight() carries the font's
+            // leading as well, and comparing against that flagged five lines that were never clipped
+            if (l != null && l.getLineBottom(l.getLineCount() - 1) > v.getHeight() + 1) {
                 StringBuilder chain = new StringBuilder();
                 android.view.ViewParent p = v.getParent();
                 int depth = 0;
@@ -41,7 +43,7 @@ public class LargestFontPageTest {
                     chain.append(((View) p).getClass().getSimpleName()).append('<');
                     p = ((View) p).getParent();
                 }
-                out.add("size=" + Math.round(((TextView) v).getTextSize()) + " needs=" + l.getHeight()
+                out.add("size=" + Math.round(((TextView) v).getTextSize()) + " needs=" + l.getLineBottom(l.getLineCount() - 1)
                         + " has=" + v.getHeight() + " text=\"" + String.valueOf(((TextView) v).getText())
                         + "\" in " + chain);
             }
@@ -87,7 +89,7 @@ public class LargestFontPageTest {
      * padding. This is the next item: find why a view is measured shorter than its own layout, fix it, then remove the
      * ignore.
      */
-    @org.junit.Ignore("five cut lines at the largest font, named in the comment above and not fixed yet")
+    @org.junit.Ignore("four lines still cut at the largest font; see the note in the class comment")
     @Test public void everyScreenAtTheLargestFont() {
         List<String> all = new ArrayList<>();
         for (int tab = 0; tab < 4; tab++) {

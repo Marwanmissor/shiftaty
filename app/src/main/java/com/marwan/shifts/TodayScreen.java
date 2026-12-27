@@ -283,6 +283,9 @@ class TodayScreen extends Screen {
         hlp.setMarginEnd(dp(4));
         row.addView(hint, hlp);
         TextView moon = f("\u263E", UiKit.T_TITLE, sk().muted, false);
+        // a glyph in a 28dp box, sized in dp and not in sp: at the largest font the step grew the moon to 63px in a
+        // 50px box and its ink ran out of the box it is centred in. An icon is not text and does not take the text scale
+        moon.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 20);
         UiKit.centreInk(moon);   // one glyph in a fixed box: the same defect as a numeral in a disc
         moon.setContentDescription(Loc.s(R.string.awake_hint));
         moon.setOnClickListener(v -> a.switchTheme(!a.LIGHT));
