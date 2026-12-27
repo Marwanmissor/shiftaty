@@ -315,7 +315,7 @@ final class AzkarReader {
             h = new DhikrRow();
             h.t = a.tv("", 18, sk().txt, false);
             h.t.setTypeface(Fonts.basmala());
-            h.t.setTextDirection(View.TEXT_DIRECTION_RTL);
+            Loc.rtlRun(h.t);   // scripture: right to left in an English interface too
             h.t.setGravity(Gravity.START);
             h.t.setLineSpacing(a.dp(6), 1f);
             r.addView(h.t);
