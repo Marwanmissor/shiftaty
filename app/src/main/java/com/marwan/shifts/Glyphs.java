@@ -234,8 +234,15 @@ final class Glyphs {
                     break;
                 }
                 case BACK: {
+                    // the way back points out of the screen in the language's own direction: right in Arabic, left in
+                    // English. It was drawn pointing right in both, which reads as a forward arrow on an English back
+                    // control, and the settings header was the one control on that screen that did not flip
                     path.reset();
-                    path.moveTo(9 * u, 5.5f * u); path.lineTo(15.5f * u, 12 * u); path.lineTo(9 * u, 18.5f * u);
+                    if (Loc.rtl) {
+                        path.moveTo(9 * u, 5.5f * u); path.lineTo(15.5f * u, 12 * u); path.lineTo(9 * u, 18.5f * u);
+                    } else {
+                        path.moveTo(15.5f * u, 5.5f * u); path.lineTo(9 * u, 12 * u); path.lineTo(15.5f * u, 18.5f * u);
+                    }
                     cv.drawPath(path, p);
                     break;
                 }

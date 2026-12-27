@@ -151,7 +151,11 @@ class StepsScreen extends Screen {
         Column() {
             super(a);
             setWillNotDraw(false);
-            paint.setColor(sk().line);
+            // the thread sits on a page gradient whose two ends are far apart in luminance, and a rule-coloured line
+            // had no contrast against the warmer end: measured 27 December, the line read 214,222,232 against a
+            // background of 218,221,230 in the Arabic column - the same colour twice. A third of the ink colour keeps
+            // it separated from both ends without becoming a second border
+            paint.setColor(UiKit.al(0x80, sk().txt));
             paint.setStrokeWidth(dp(2));
         }
 

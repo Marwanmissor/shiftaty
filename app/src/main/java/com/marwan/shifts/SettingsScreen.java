@@ -285,7 +285,9 @@ class SettingsScreen {
         value.setText(leads.length == 0 ? Loc.s(R.string.lead_off) : Loc.f(R.string.lead_list_count, UiKit.ar(leads.length)));
         value.setPaddingRelative(a.dp(10), 0, 0, 0);
         title.addView(value);
-        TextView chev = a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false);
+        // the row's way forward: the same arrow the other rows carry, and pinned so the bidi pass cannot mirror it
+        TextView chev = a.tv(Loc.rtl ? "\u2039" : "\u203a", 20, sk().muted, false);
+        Loc.ltrRun(chev);
         chev.setPaddingRelative(a.dp(6), 0, 0, 0);
         title.addView(chev);
         title.setOnClickListener(v -> showLeadPicker(save));
@@ -628,7 +630,8 @@ class SettingsScreen {
             if (i > 0) hs.append(" \u00b7 ");
             int h = ids.get(i);
             TargetCount t = a.target(h);
-            hs.append(a.hospName(h));
+            // a hospital's name does not break: an English line broke "El Rehma Hospital" after "El"
+            hs.append(a.hospName(h).replace(' ', '\u00a0'));
             if (t.isSet()) hs.append(" (").append(DataLayer.shiftsCount(t.value())).append(")");
         }
         if (ids.isEmpty()) hs.append(Loc.s(R.string.sb_no_hosp));
