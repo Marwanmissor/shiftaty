@@ -71,11 +71,11 @@ public class ReleaseMinifyTest {
 
     @Test public void theVersionIsTheOneHeNamed() throws Exception {
         String s = read(moduleFile("build.gradle"));
-        // 91 is beta13: one three-state rule for the update read from the phone when it is asked (the sheet offers
-        // «سطّب» for a file already downloaded instead of downloading it again), the install from the ready note
-        // waiting for the lock, and the P2 list behind it. 90 was beta12: the motion and haptics layer, the Egyptian
-        // copy pass, the update question that no longer reappears, and the last six date bombs out of the suite.
-        assertTrue("versionCode 91", s.contains("versionCode 91"));
-        assertTrue("versionName 5.0.0-beta13", s.contains("versionName '5.0.0-beta13'"));
+        // 92 is beta14: every look has its own shape, the look page is one list of six, a saved shape and a restored
+        // backup keep their look, the ring counts leave as attended, the card names the day it is about, and the late
+        // prayer alert posts instead of being dropped. 91 was beta13: the three-state update rule, the install from
+        // the ready note, and the P2 list behind it.
+        assertTrue("versionCode 92", s.contains("versionCode 92"));
+        assertTrue("versionName 5.0.0-beta14", s.contains("versionName '5.0.0-beta14'"));
     }
 }
