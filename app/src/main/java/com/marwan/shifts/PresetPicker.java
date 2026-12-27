@@ -54,7 +54,7 @@ final class PresetPicker {
 
         LinearLayout name = new LinearLayout(a);
         name.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = a.tv(p.name, UiKit.T_SMALL, sw[3], on);
+        TextView t = a.tv(p.name(), UiKit.T_SMALL, sw[3], on);
         name.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (on) {
             // a check, not words: the words sat on top of the preset's own name in the first render

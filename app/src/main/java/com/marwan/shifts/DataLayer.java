@@ -768,8 +768,15 @@ abstract class DataLayer extends UiKit {
         // each word and its figure are one unbreakable run, so a card too narrow for the whole line breaks between
         // the segments and never leaves «١٥» alone on a line under «باقي ٦ من»
         StringBuilder b = new StringBuilder();
+        // The owed day is its own segment. It is leave the ring does not count (Attendance.counted), so leaving it
+        // inside the leave figure made the parts add up to the roster while the ring counted one fewer: the card said
+        // «حضرت ٩ · إجازة ٣ · باقي ٣ من ١٥» and the ring said 11 of 15. Split out, the leave shown is the leave the
+        // ring counted, the owed day is named, and attended + leave + owed + absence + rest is the roster exactly.
+        double owed = Math.min(at.deducted, at.leave);
+        double countedLeave = Math.max(0, at.leave - owed);
         b.append(nb(Loc.s(R.string.k44), unitNum(at.attended)));
-        if (at.leave > 0) b.append("  ·  ").append(nb(Loc.s(R.string.tod_leave), unitNum(at.leave)));
+        if (countedLeave > 0) b.append("  ·  ").append(nb(Loc.s(R.string.tod_leave), unitNum(countedLeave)));
+        if (owed > 0) b.append("  ·  ").append(nb(Loc.s(R.string.tod_owed), unitNum(owed)));
         if (at.absent > 0) b.append("  ·  ").append(nb(Loc.s(R.string.tod_absent), unitNum(at.absent)));
         b.append("  ·  ").append(Loc.f(R.string.att_rest, unitNum(at.rest()), unitNum(at.roster)).replace(' ', '\u00A0'));
         return b.toString();

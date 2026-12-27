@@ -3,59 +3,72 @@ package com.marwan.shifts;
 import android.content.Context;
 import android.os.Build;
 import android.os.PowerManager;
+import android.provider.Settings;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Interpolator;
+import android.view.animation.PathInterpolator;
 
 /**
- * One place for how the app moves and how it answers a touch.
- *
- * Two rules, and both are his: the motion has to feel like the app is alive under the finger, and it must never cost
- * a theme its character or a phone its battery. So everything animated reads {@link #animScale}, which is zero for the
- * themes that must not glow - AMOLED and the two high-contrast ones - and for a phone in power save, and one
- * everywhere else. A zero scale is not a smaller animation: it is no animation, and the control appears in its final
- * state.
- *
- * The haptics are here for the same reason: four kinds, one rule each, with the API 30 constants and the fallbacks
- * below it. A control that answers every touch the same way stops being information.
+ * Unified, crisp, zero-jank motion and haptic system.
+ * Respects AMOLED/High-Contrast themes, Power Save mode, and system Reduced Motion (ANIMATOR_DURATION_SCALE = 0).
  */
 final class MotionFx {
     private MotionFx() {}
 
-    /** 1 when motion is wanted, 0 when it is not. Never anything in between. */
+    /** Standard Material-3-grade snappy durations (ms). */
+    static final int PRESS_DOWN = 65;
+    static final int PRESS_UP = 170;
+    static final int FAST = 150;
+    static final int NORMAL = 220;
+    static final int SHEET = 240;
+    static final int STAGGER = 28;
+    static final int MAX_STAGGER = 140;
+
+    /** Crisp emphasized-decelerate curve: fast response, smooth settle, zero sloppy wobble. */
+    static final Interpolator EASE_OUT = new PathInterpolator(0.05f, 0.7f, 0.1f, 1.0f);
+    /** Crisp exit curve. */
+    static final Interpolator EASE_IN = new PathInterpolator(0.3f, 0.0f, 0.8f, 0.15f);
+    /** Standard in-place morph curve (tabs, segments, indicators). */
+    static final Interpolator STANDARD = new PathInterpolator(0.2f, 0.0f, 0.0f, 1.0f);
+
+    /** 1 when motion is allowed, 0 when off (AMOLED, High Contrast, Power Save, or system Reduced Motion). */
     static float animScale(Context c) {
         try {
             UiKit.Skin sk = UiKit.skin();
             if (sk != null && (sk.amoled || sk.theme == UiKit.THEME_HIGH_CONTRAST
                     || sk.theme == UiKit.THEME_HIGH_CONTRAST_NIGHT)) return 0f;
         } catch (Throwable ignored) {}
-        try {
-            if (c != null) {
+        if (c != null) {
+            try {
                 PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
                 if (pm != null && pm.isPowerSaveMode()) return 0f;
-            }
-        } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {}
+            try {
+                float sys = Settings.Global.getFloat(c.getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f);
+                if (sys == 0f) return 0f;
+            } catch (Throwable ignored) {}
+        }
         return 1f;
     }
 
     static boolean on(Context c) { return animScale(c) > 0f; }
 
-    /** A duration in the units this phone wants: the real one, or one millisecond when motion is off. */
     static int ms(Context c, int normal) { return Math.max(1, Math.round(normal * animScale(c))); }
 
-    // ---------- the four answers ----------
-    /** A plain touch: a calendar cell, a tab, a chip, a switch, a sheet opening. */
+    // ---------- haptics ----------
     static void tap(View v) { haptic(v, HapticFeedbackConstants.CLOCK_TICK); }
-    /** Something was saved, taken or sent: a shift, a backup, a restore, an install. */
+
     static void confirm(View v) {
         haptic(v, Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY);
     }
-    /** Something was refused: a letter in a number field, a duplicate name, a clash, a delete. */
+
     static void reject(View v) {
         haptic(v, Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS);
     }
-    /** A long press that has done something: the roster's action, a selection. */
+
     static void longPress(View v) { haptic(v, HapticFeedbackConstants.LONG_PRESS); }
 
     private static void haptic(View v, int kind) {
@@ -63,49 +76,86 @@ final class MotionFx {
         try { v.performHapticFeedback(kind); } catch (Throwable ignored) {}
     }
 
-    /** A refused entry: the phone says no and the field says where, once. */
+    /** Refused input: reject haptic + tight horizontal shake. */
     static void refuse(View v) {
         reject(v);
         shake(v);
     }
 
-    /** The field wobbles once to the side and back. Nothing at all when motion is off. */
     static void shake(final View v) {
-        if (v == null) return;
+        if (v == null || !on(v.getContext())) return;
         final float d;
-        try { d = 8f * v.getResources().getDisplayMetrics().density / 3f; } catch (Throwable t) { return; }
-        if (!on(v.getContext())) return;
+        try { d = 6f * v.getResources().getDisplayMetrics().density; } catch (Throwable t) { return; }
         try {
             v.animate().cancel();
             v.setTranslationX(-d);
-            v.animate().translationX(d).setDuration(60).setInterpolator(new DecelerateInterpolator())
-                    .withEndAction(() -> {
-                        v.animate().translationX(0f).setDuration(90).setInterpolator(new DecelerateInterpolator()).start();
-                    }).start();
+            v.animate().translationX(d).setDuration(55).setInterpolator(new DecelerateInterpolator())
+                    .withEndAction(() -> v.animate().translationX(-d * 0.45f).setDuration(45)
+                            .withEndAction(() -> v.animate().translationX(0f).setDuration(55).start()).start())
+                    .start();
         } catch (Throwable ignored) {}
     }
 
+    /** Subtle, crisp card entrance: short 14dp rise + fade, capped stagger so tall pages never lag. */
+    static void enter(final View v, int delayMs) {
+        if (v == null) return;
+        v.animate().cancel();
+        float targetAlpha = v.getAlpha();
+        if (targetAlpha <= 0f) targetAlpha = 1f;
+        if (!on(v.getContext())) {
+            v.setAlpha(targetAlpha);
+            v.setTranslationY(0f);
+            v.setScaleX(1f);
+            v.setScaleY(1f);
+            return;
+        }
+        int clampedDelay = Math.min(MAX_STAGGER, Math.max(0, delayMs));
+        v.setAlpha(0f);
+        v.setTranslationY(Glass.dp(14));
+        v.setScaleX(0.985f);
+        v.setScaleY(0.985f);
+        v.animate().alpha(targetAlpha).translationY(0f).scaleX(1f).scaleY(1f)
+                .setStartDelay(clampedDelay).setDuration(NORMAL).setInterpolator(EASE_OUT)
+                .withLayer().start();
+    }
+
+    /** Crisp sheet rise-in without excessive overshoot. */
+    static void sheetIn(final View v) {
+        if (v == null) return;
+        v.animate().cancel();
+        if (!on(v.getContext())) {
+            v.setAlpha(1f);
+            v.setTranslationY(0f);
+            return;
+        }
+        v.setAlpha(0f);
+        v.post(() -> {
+            float dy = Math.min(Glass.dp(96), Math.max(Glass.dp(36), v.getHeight() * 0.25f));
+            v.setTranslationY(dy);
+            v.animate().alpha(1f).translationY(0f).setDuration(SHEET).setInterpolator(EASE_OUT)
+                    .withLayer().start();
+        });
+    }
+
     /**
-     * Press feedback: shrinks a little under the finger, springs back when it lifts, and does not consume the touch.
-     * The same function every control in the app goes through, so a button, a chip, a day cell and a tile all answer
-     * the same way.
+     * Press feedback checked dynamically at touch time so switching to AMOLED or Power Save applies immediately.
      */
     static void press(final View v) {
         if (v == null) return;
-        final float scale = animScale(v.getContext()) > 0f ? 0.96f : 1f;
         v.setOnTouchListener((x, e) -> {
             int a = e.getActionMasked();
             if (a == MotionEvent.ACTION_DOWN) {
                 tap(v);
-                if (scale < 1f) {
+                if (on(v.getContext())) {
                     v.animate().cancel();
-                    v.animate().scaleX(scale).scaleY(scale).setDuration(90)
-                            .setInterpolator(new DecelerateInterpolator()).start();
+                    v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(PRESS_DOWN)
+                            .setInterpolator(EASE_OUT).start();
                 }
             } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-                if (scale < 1f) {
+                if (v.getScaleX() != 1f || v.getScaleY() != 1f) {
                     v.animate().cancel();
-                    v.animate().scaleX(1f).scaleY(1f).setDuration(460).setInterpolator(Glass.SPRING).start();
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(PRESS_UP)
+                            .setInterpolator(EASE_OUT).start();
                 }
             }
             return false;

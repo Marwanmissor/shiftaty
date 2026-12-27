@@ -40,7 +40,7 @@ public class LookCardShapeTest {
             View card = PresetPicker.card(a, p, i);
             GradientDrawable bg = (GradientDrawable) card.getBackground();
             float want = a.dp(UiKit.themeAt(p.theme).m.radius);
-            assertEquals("the card's corner is its look's: " + p.name, want, bg.getCornerRadius(), 0.51f);
+            assertEquals("the card's corner is its look's: " + p.name(), want, bg.getCornerRadius(), 0.51f);
             seen.add(bg.getCornerRadius());
         }
         assertTrue("the cards differ in shape, not only in colour: " + seen, seen.size() >= 4);

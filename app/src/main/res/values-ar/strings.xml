@@ -117,6 +117,7 @@
   <string name="k53">"اليوم"</string>
   <string name="tod_leave">"إجازة"</string>
   <string name="tod_absent">"غياب"</string>
+  <string name="tod_owed">"منها تعويض"</string>
   <string name="tod_running">"شغال دلوقتي"</string>
   <string name="tod_ends_at">"بيخلص"</string>
   <string name="tod_starts_at">"بيبدأ"</string>
