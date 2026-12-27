@@ -712,6 +712,10 @@
   <string name="adjust_unit_default">"مش موجود في الملف، فبيتحسب ١٢ ساعة"</string>
   <string name="setup_step_of">"خطوة %1$s من %2$s"</string>
   <string name="setup_back">"رجوع"</string>
+  <string name="setup_empty_title">"مفيش أيام"</string>
+  <string name="setup_empty_body">"ما ضفتش أي يوم في الروستر. تحب تكمل؟"</string>
+  <string name="setup_empty_continue">"كمّل"</string>
+  <string name="setup_empty_back">"ارجع"</string>
   <string name="setup_next">"التالي"</string>
   <string name="setup_save">"احفظ وابدأ"</string>
   <string name="setup_hosp_title">"مستشفاك"</string>
