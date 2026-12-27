@@ -758,8 +758,6 @@
   <string name="clash_hm">"%1$s and %2$s"</string>
   <string name="today_changed">"Last 7 days: %1$s"</string>
   <string name="leave_day_1">"%1$s leave day"</string>
-  <string name="leave_day_2">"leave days"</string>
-  <string name="leave_day_few">"leave days"</string>
   <string name="leave_days">"%1$s leave days"</string>
   <string name="tools_more">"More tools"</string>
   <string name="num_detail_title">"Where the figure comes from"</string>
