@@ -717,7 +717,6 @@
   <string name="custom_hint">"حدد لكل يوم مستشفاه وشيفته"</string>
   <string name="custom_all">"كلهم زي بعض"</string>
   <string name="custom_save">"حفظ %1$s%2$s"</string>
-  <string name="custom_day">"أي يوم؟"</string>
   <string name="setup_empty_title">"مفيش أيام"</string>
   <string name="setup_empty_body">"ما ضفتش أي يوم في الروستر. تحب تكمل؟"</string>
   <string name="setup_empty_continue">"كمّل"</string>

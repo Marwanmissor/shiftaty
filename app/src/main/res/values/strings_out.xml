@@ -14,6 +14,5 @@
   <string name="export_share">"Share"</string>
   <string name="setup_target_hint">"For example 17"</string>
   <string name="setup_month_needed">"Add the month's shifts: the app opens on this month. If you would rather not, tap Skip"</string>
-  <string name="setup_skip">"Skip"</string>
   <string name="nav_today">"Today"</string>
 </resources>
