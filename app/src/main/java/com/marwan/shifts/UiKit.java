@@ -1099,10 +1099,12 @@ abstract class UiKit extends Activity {
     android.graphics.drawable.Drawable todayCell(int tint, int radiusDp) {
         int ring = skin().cyan;
         boolean gap = contrast(ring, blend(skin().card, tint, 0.12f)) < 3.0;
-        GradientDrawable fill = new GradientDrawable();
+        // a capped box, not a fixed radius: at the largest font the cell is taller than it is wide and a fixed corner
+        // turned its circle into a vertical pill (his frame, 27 December)
+        GradientDrawable fill = new Glass.Capped(0.3f);
         fill.setColor(al(0x1E, tint));
         fill.setCornerRadius(dp(radiusDp));
-        GradientDrawable line = new GradientDrawable();
+        GradientDrawable line = new Glass.Capped(0.3f);
         line.setColor(0);
         line.setCornerRadius(dp(radiusDp));
         line.setStroke(Math.max(1, dp(M.rule)), al(0xCC, ring), dp(4), dp(3));
@@ -1129,7 +1131,7 @@ abstract class UiKit extends Activity {
         return d;
     }
     GradientDrawable tinted(int colour, int radiusDp, boolean dashed) {
-        GradientDrawable g = new GradientDrawable();
+        GradientDrawable g = new Glass.Capped(0.3f);   // the corner follows the box, so a tall cell is not a pill
         g.setColor(al(0x1E, colour));
         g.setCornerRadius(dp(radiusDp));
         if (dashed) g.setStroke(Math.max(1, dp(M.rule)), al(0xCC, colour), dp(4), dp(3));
