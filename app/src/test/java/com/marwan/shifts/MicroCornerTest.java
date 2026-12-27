@@ -54,9 +54,11 @@ public class MicroCornerTest {
             float back = cornerOf(s.backButton());
             assertEquals("the back button is the look's small corner", a.dp(m.radiusSmall), back, 0.51f);
             android.graphics.drawable.Drawable outline = a.outline();
-            assertTrue("the export sheet's second action carries its own surface", outline instanceof GradientDrawable);
-            float secondary = ((GradientDrawable) outline).getCornerRadius();
-            assertEquals("the export sheet's second action is the look's pill", a.dp(m.radiusPill), secondary, 0.51f);
+            assertTrue("the export sheet's second action carries its own surface", outline instanceof Glass.Soft);
+            // the look's own corner, capped at 30% of the box: a short action is never a pill (his rule, 27 December)
+            float secondary = ((Glass.Soft) outline).cornerFor(a.dp(200), a.dp(44));
+            float want = Math.min(a.dp(m.radius), a.dp(44) * 0.3f);
+            assertEquals("the export sheet's second action is the look's corner, capped", want, secondary, 1.51f);
             shapes.add(back + "/" + secondary);
         }
         assertTrue("the looks do not share one small shape: " + shapes, shapes.size() >= 2);

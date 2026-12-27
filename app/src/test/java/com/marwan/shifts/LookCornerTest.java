@@ -51,10 +51,17 @@ public class LookCornerTest {
         for (int t = 0; t < 14; t++) {
             UiKit.applyTheme(RuntimeEnvironment.getApplication(), t);
             TextView chip = (TextView) s.chip("تعاقد", null);
-            float r = ((GradientDrawable) chip.getBackground()).getCornerRadius();
-            float want = density() * UiKit.themeAt(t).m.radiusPill;
-            assertEquals("theme " + t + " rounds the chip to its own corner", want, r, 1.5f);
-            seen.add(want);
+            // the chip is the capped shape now (his rule of 27 December: nothing ends in a half circle). On a square box
+            // it keeps the look's own corner; on a short one the box caps it.
+            assertTrue("theme " + t + " draws the chip with the capped shape", chip.getBackground() instanceof Glass.Soft);
+            Glass.Soft bg = (Glass.Soft) chip.getBackground();
+            float square = bg.cornerFor(density() * 60, density() * 60);
+            float shortBox = bg.cornerFor(density() * 60, density() * 30);
+            assertEquals("theme " + t + " keeps its own corner on a square chip",
+                    Math.min(density() * UiKit.themeAt(t).m.radius, density() * 30), square, 1.5f);
+            assertEquals("theme " + t + " is capped by a short chip",
+                    Math.min(density() * UiKit.themeAt(t).m.radius, density() * 9), shortBox, 1.5f);
+            seen.add(square);
         }
         assertTrue("the looks do not share one chip shape: " + seen, seen.size() >= 3);
     }
