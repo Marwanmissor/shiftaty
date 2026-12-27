@@ -58,7 +58,7 @@ final class MushafIndex {
             } else {
                 row = new LinearLayout(a);
                 // the surah's number sits at the reading edge, with the name, the way the index of a mushaf is set
-                row.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+                Loc.applyDirection(row);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(a.dp(12), a.dp(10), a.dp(12), a.dp(10));
                 lead = a.tv("", 13, sk().acc, true);
@@ -108,7 +108,7 @@ final class MushafIndex {
         root = a.dialogBox();
         root.setBackgroundColor(sk().bg);
         root.setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(10));
-        root.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(root);
 
         TextView title = a.tv(Loc.s(R.string.mushaf_index), 16, sk().txt, true);
         title.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);

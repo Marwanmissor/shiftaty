@@ -155,7 +155,7 @@ final class QuranReader {
         root.setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(10));
         // the sheet follows the app's language, not whatever direction the dialog window happens to resolve:
         // in Arabic the surah number sits on the reading edge and the credit starts from the right
-        root.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(root);
         host = new LinearLayout(a);
         host.setOrientation(LinearLayout.VERTICAL);
         root.addView(host, new LinearLayout.LayoutParams(-1, -1));
@@ -210,7 +210,7 @@ final class QuranReader {
         pageBody = new LinearLayout(a);
         pageBody.setOrientation(LinearLayout.VERTICAL);
         pageBody.setPadding(a.dp(12), a.dp(6), a.dp(12), a.dp(6));
-        pageBody.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(pageBody);
         page = new android.widget.FrameLayout(a);
         // the body scrolls: an ayah taller than the screen (2:282 on a small phone at a large font) is taller than
         // any page can be, and before this its end was cut off with nothing to say so. A page that fits does not

@@ -2182,7 +2182,7 @@ class SettingsScreen {
     /** The About sheet's contents, as one view, so the render test can draw it without a window. */
     LinearLayout aboutView() {
         LinearLayout box = a.dialogBox();
-        box.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(box);
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = txt(Loc.s(R.string.about_title), UiKit.T_TITLE, sk().txt, true);

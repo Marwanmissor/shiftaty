@@ -144,7 +144,7 @@ final class PhotoViewer {
         dock.setOrientation(LinearLayout.HORIZONTAL);
         // the dock follows the app's direction: in an RTL layout the rightmost control is where the thumb lands
         // first, and that is rotate, never delete
-        dock.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(dock);
         dock.setGravity(Gravity.CENTER_VERTICAL);
         bottom.addView(dock, new LinearLayout.LayoutParams(-1, -2));
         dock.addView(tool(a, R.string.photo_rotate, () -> a.work(() -> RosterPhoto.rotate90(f), r -> {
