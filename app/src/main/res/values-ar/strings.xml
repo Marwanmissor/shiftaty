@@ -493,6 +493,11 @@
   <string name="pray_asr">"العصر"</string>
   <string name="pray_maghrib">"المغرب"</string>
   <string name="pray_isha">"العشاء"</string>
+  <string name="ch_azkar">"الأذكار"</string>
+  <string name="az_morning">"أذكار الصباح"</string>
+  <string name="az_evening">"أذكار المساء"</string>
+  <string name="az_from">"من حصن المسلم"</string>
+  <string name="az_set">"أذكار الصباح والمساء"</string>
   <string name="ch_prayer">"مواقيت الصلاة"</string>
   <string name="ch_update">"التحديثات"</string>
   <string name="upd_title">"التحديثات"</string>

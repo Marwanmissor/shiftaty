@@ -1,6 +1,7 @@
 package com.marwan.shifts;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.text.SpannableStringBuilder;
@@ -72,6 +73,13 @@ final class AzkarReader {
                 return false;
             }
         }
+    }
+
+    /** The book, read if it has not been yet: the reminder needs it without a reader on screen. */
+    static List<Azkar.Chapter> chaptersNow(Context c) {
+        if (!loaded()) loadNow(c.getAssets());
+        List<Azkar.Chapter> l = CACHED_CHAPTERS;
+        return l == null ? new java.util.ArrayList<Azkar.Chapter>() : l;
     }
 
     /** Forgets the book, for a test that has to see the cold path. */

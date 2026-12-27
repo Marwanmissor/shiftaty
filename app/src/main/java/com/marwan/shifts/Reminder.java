@@ -339,6 +339,9 @@ public class Reminder extends BroadcastReceiver {
     static synchronized void reschedule(Context ctx, boolean force) {
         try {
             SharedPreferences sp = sp(ctx);
+            // the adhkar reminders are booked on the same pass as everything else: a reboot, an update or a clock
+            // change re-books them with it, and the switch being off takes the bookings away
+            try { AzkarNotif.schedule(ctx, sp); } catch (Throwable ignored) {}
             MainActivity.applyTimes(sp);   // start times he edited in Settings
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             StringBuilder codes = new StringBuilder();
@@ -877,6 +880,12 @@ public class Reminder extends BroadcastReceiver {
 
     /** Shows a notification, and says whether it was shown: a refused permission is not a sent reminder. */
     static boolean notifyMsg(Context ctx, String chan, String chanName, int id, String title, String text, boolean openReq) {
+        return notifyOpen(ctx, chan, chanName, id, title, text,
+                new Intent(ctx, MainActivity.class).putExtra("req", openReq));
+    }
+
+    /** The same notification, opening what the caller names instead of a tab: the adhkar reminder opens the reader. */
+    static boolean notifyOpen(Context ctx, String chan, String chanName, int id, String title, String text, Intent open) {
         if (!canNotify(ctx)) {
             // the alarm fired and nothing will be shown: both call sites used to drop this answer on the floor, so a
             // refused notification permission left no trace anywhere that a reminder had been lost
@@ -891,7 +900,6 @@ public class Reminder extends BroadcastReceiver {
                 nm.createNotificationChannel(new NotificationChannel(chan, chanName, NotificationManager.IMPORTANCE_HIGH));
                 b = new Notification.Builder(ctx, chan);
             } else b = new Notification.Builder(ctx);
-            Intent open = new Intent(ctx, MainActivity.class).putExtra("req", openReq);
             PendingIntent po = PendingIntent.getActivity(ctx, 100 + id % 1000, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(po);
@@ -1023,6 +1031,14 @@ public class Reminder extends BroadcastReceiver {
                 try { schedulePrayers(ctx); } catch (Throwable ignored) {}
                 try { scheduleMidnight(ctx); } catch (Throwable ignored) {}
             }, WAKE_MS, "midnight");
+            return;
+        }
+        if (AzkarNotif.ACT.equals(a)) {
+            // the adhkar reminder: show the dhikr that is due, move the one cursor on, and book the next days again
+            final int slot = in.getIntExtra("slot", AzkarTimes.MORNING);
+            inBackground(this, ctx, () -> {
+                try { AzkarNotif.post(ctx, sp(ctx), slot); } catch (Throwable ignored) {}
+            }, WAKE_MS, "azkar");
             return;
         }
         if (ACT_SYNC.equals(a)) {
