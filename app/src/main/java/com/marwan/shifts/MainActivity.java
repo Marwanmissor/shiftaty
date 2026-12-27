@@ -1510,14 +1510,18 @@ public class MainActivity extends DialogLayer {
             final LinearLayout row = new LinearLayout(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(4), dp(10), dp(4), dp(10));
-            final TextView mark = tv("\u2610", 18, sk().mag, true);
-            mark.setPadding(0, 0, dp(10), 0);
-            row.addView(mark);
+            row.setMinimumHeight(dp(48));   // a finger's 48, not the 41 the box and its padding came to
+            // the gap belongs between the box and the name: the padding it used to carry landed on the outer edge in
+            // RTL, so the box sat hard against the name
+            final TickBox mark = new TickBox();
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+            mlp.setMarginEnd(dp(12));
+            row.addView(mark, mlp);
             row.addView(tv(hospName(h), 15, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
             row.setOnClickListener(v -> {
                 ticked[h] = !ticked[h];
-                mark.setText(ticked[h] ? "\u2611" : "\u2610");
-                mark.setTextColor(ticked[h] ? sk().mag : sk().muted);
+                mark.on = ticked[h];
+                mark.invalidate();
                 if (repaint[0] != null) repaint[0].run();
             });
             pressFx(row);
