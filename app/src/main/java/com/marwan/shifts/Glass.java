@@ -380,27 +380,16 @@ final class Glass {
          *  It is asked at draw time: a theme switched in place hands the same bar a different shape. */
         boolean square() { return UiKit.squared(); }
         android.graphics.drawable.Drawable bar() {
-            if (!sk().m.flat) {
-                if (!sk().m.bordered) {
-                    // the glass alone let the page read through the bar: a row's digits sat legible beside the tab
-                    // labels. A scrim under it turns whatever passes beneath into a soft shape - and under Liquid
-                    // Glass the scrim is lighter than it was, because he asked to see the ground through the glass;
-                    // it is still heavy enough that a number passing beneath does not read as a tab's label.
-                    int scrim = UiKit.glass(UiKit.CUR) ? 0xCC : 0xEC;
-                    return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                            solidBox(barCorner(), al(scrim, sk().card), 0, 0),
-                            surface(barCorner(), UiKit.solid(sk().cyan), 0.75f)});
-                }
-                return solidBox(barCorner(), sk().card, sk().line, Math.max(1, sk().m.rule));
-            }
-            // a flat direction keeps its bar flat: paper, one rule, and the direction's own corner
-            return solidBox(barCorner(), sk().card, sk().line, Math.max(1, sk().m.rule));
+            // His rule, said again on 27 December: the bar is transparent - no card, no glass, no scrim, no layer.
+            // Content passes under it and the icons carry themselves on every theme. What stood here was a capsule of
+            // glass with a scrim under it, and it is gone rather than restyled.
+            return null;
         }
-
         /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */
         android.graphics.drawable.Drawable lensDrawable() {
-            return sk().m.flat ? solidBox(lensCorner(), sk().accSoft, 0, 0)
-                    : surface(lensCorner(), UiKit.solid(sk().cyan), 0.2f);
+            // the open tab is marked by a soft accent block at the look's own corner, not a glass capsule: the gloss
+            // under the label was the bright white that washed the icon and the word out (his video, 27 December)
+            return solidBox(lensCorner(), sk().accSoft, 0, 0);
         }
         void refresh() {
             setBackground(bar());
