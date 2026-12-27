@@ -936,7 +936,9 @@ class TodayScreen extends Screen {
     void buildPanel(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
 
-        root.addView(headBlock(td, false));
+        LinearLayout head = headBlock(td, false);
+        root.addView(head);
+        a.drift = head;         // the one view the column's scroll drifts and fades
         root.addView(todayStatus(td));
 
         // the roster bar: under the date and above the summary card, exactly where he put it

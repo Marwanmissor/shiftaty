@@ -568,6 +568,7 @@ class SettingsScreen {
         cl.setMarginStart(dp(10));
         row.addView(col, cl);
         root.addView(row);
+        a.drift = row;          // the one view the column's scroll drifts and fades
     }
 
     View backButton() {
