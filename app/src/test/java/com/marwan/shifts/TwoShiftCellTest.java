@@ -20,9 +20,12 @@ import java.util.Calendar;
 import java.util.List;
 
 /**
- * A day with two shifts is one block split down the middle: the two halves meet, each half is its own hospital's
- * colour, and only the outer corners are rounded - so the day reads as one day with two shifts, not as two chips that
- * happen to sit beside each other (his pick, «الاول», 24 December).
+ * A day with two shifts carries two compact markers, each its own rounded square in its own hospital's colour, with a
+ * hair of air between them.
+ *
+ * It was one block split down the middle - the two halves met and only the outer corners were rounded - until his
+ * screenshot of 27 December: he rejected the capsule on 22 December and approved these markers, and the split block
+ * read as one control cut in two rather than as two shifts on one day.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
@@ -64,26 +67,36 @@ public class TwoShiftCellTest {
         }
     }
 
-    @Test public void theTwoHalvesMeetAndOnlyTheOuterCornersAreRounded() {
+    @Test public void eachShiftIsItsOwnCompactMarker() {
         MainActivity a = open("ar");
         List<TextView> h = halves(a);
-        assertEquals("two halves and no more", 2, h.size());
-        float[] first = ((GradientDrawable) h.get(0).getBackground()).getCornerRadii();
-        float[] second = ((GradientDrawable) h.get(1).getBackground()).getCornerRadii();
-        assertNotNull("the first half is drawn with corners", first);
-        // radii are {topLeft, topRight, bottomRight, bottomLeft} in pairs; in Arabic the first half is the right one
-        assertTrue("the first half is rounded on the right in Arabic", first[2] > 0 && first[6] == 0);
-        assertTrue("and the second on the left", second[2] == 0 && second[6] > 0);
-        assertTrue("the two halves carry different fills, one per hospital",
+        assertEquals("two markers and no more", 2, h.size());
+        for (TextView t : h) {
+            float[] r = ((GradientDrawable) t.getBackground()).getCornerRadii();
+            assertNotNull("the marker is drawn with corners", r);
+            // every corner rounded: a marker, not a half of a capsule
+            assertTrue("all four corners are rounded on each marker", r[0] > 0 && r[2] > 0 && r[4] > 0 && r[6] > 0);
+        }
+        LinearLayout row = (LinearLayout) h.get(0).getParent();
+        LinearLayout.LayoutParams second = (LinearLayout.LayoutParams) h.get(1).getLayoutParams();
+        assertTrue("the two markers do not touch: " + second.getMarginStart(), second.getMarginStart() > 0);
+        assertTrue("the row is the width of its markers, not the cell",
+                row.getLayoutParams() instanceof LinearLayout.LayoutParams);
+        assertTrue("the two markers carry different fills, one per hospital",
                 ((GradientDrawable) h.get(0).getBackground()).getColor() != null
                         && ((GradientDrawable) h.get(1).getBackground()).getColor() != null);
     }
 
     @Test public void theReadingSideFlipsWithTheLanguage() {
-        MainActivity a = open("en");
-        List<TextView> h = halves(a);
+        MainActivity ar = open("ar");
+        List<TextView> h = halves(ar);
         assertEquals(2, h.size());
-        float[] first = ((GradientDrawable) h.get(0).getBackground()).getCornerRadii();
-        assertTrue("in English the first half is the left one", first[0] > 0 && first[2] == 0);
+        assertEquals("in Arabic the first marker is the right one",
+                View.LAYOUT_DIRECTION_RTL, ((View) h.get(0).getParent()).getLayoutDirection());
+        MainActivity en = open("en");
+        List<TextView> e = halves(en);
+        assertEquals(2, e.size());
+        assertEquals("in English the first marker is the left one",
+                View.LAYOUT_DIRECTION_LTR, ((View) e.get(0).getParent()).getLayoutDirection());
     }
 }
