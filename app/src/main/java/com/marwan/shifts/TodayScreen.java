@@ -812,7 +812,7 @@ class TodayScreen extends Screen {
             // while it belonged to Saturday and today was a leave day, so the card told him the wrong day
             String word = carriedBlock(day, td) && !today ? Loc.s(R.string.badge_yesterday) : badgeWord(sh, day, now);
             TextView badge = f(word, UiKit.T_MICRO, sk().bg, true);
-            badge.setBackground(a.box(badgeInk(sh, day, now), 0, sk().m.radiusPill));
+            badge.setBackground(a.softBox(badgeInk(sh, day, now), 0));
             badge.setPadding(dp(7), dp(1), dp(7), dp(1));
             badge.setIncludeFontPadding(false);
             badge.setMaxLines(1);
@@ -999,11 +999,7 @@ class TodayScreen extends Screen {
                     go.setGravity(Gravity.CENTER);
                     int ph = dp(18), pv = dp(9);
                     go.setPadding(ph, pv, ph, pv);
-                    android.graphics.drawable.GradientDrawable gb = new android.graphics.drawable.GradientDrawable();
-                    gb.setColor(android.graphics.Color.TRANSPARENT);
-                    gb.setCornerRadius(dp(sk().m.radiusPill));
-                    gb.setStroke(Math.max(1, dp(1)), UiKit.al(0x88, sk().acc));
-                    go.setBackground(gb);
+                    go.setBackground(a.softBox(android.graphics.Color.TRANSPARENT, UiKit.al(0x88, sk().acc)));
                     go.setOnClickListener(v -> {
                         a.animNext = true;
                         a.reqMode = false;

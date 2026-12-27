@@ -378,14 +378,14 @@ class CalendarScreen extends Screen {
             LinearLayout track = new LinearLayout(a);
             // the unfilled part of the measure is a pale track, not the rule colour: a black remainder reads as the
             // filled part on a direction whose rules are ink
-            track.setBackground(a.box(UiKit.al(0x26, sk().txt), 0, sk().m.radiusPill));
+            track.setBackground(a.softBox(UiKit.al(0x26, sk().txt), 0));
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, dp(5));
             tlp.topMargin = dp(8);
             track.setLayoutParams(tlp);
             double ratio = at.percent() / 100.0;
             if (ratio > 0) {
                 View fill = new View(a);
-                fill.setBackground(a.box(a.hospColor(h), 0, sk().m.radiusPill));
+                fill.setBackground(a.softBox(a.hospColor(h), 0));
                 track.addView(fill, new LinearLayout.LayoutParams(0, -1, (float) ratio));
                 track.addView(new View(a), new LinearLayout.LayoutParams(0, -1, (float) Math.max(0.001, 1 - ratio)));
             }

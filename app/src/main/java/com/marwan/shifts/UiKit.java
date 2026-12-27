@@ -968,6 +968,14 @@ abstract class UiKit extends Activity {
         if (OUTLINES) g.setStroke(Math.max(1, dp(widthDp)), color);
     }
 
+    /**
+     * A surface at the look's own corner that can never end in a half circle, whatever its height: the one shape a
+     * chip, a badge, a row button and a track take now (his rule, 27 December).
+     */
+    android.graphics.drawable.Drawable softBox(int fill, int stroke) {
+        return new Glass.Soft(fill, stroke, stroke == 0 || !OUTLINES ? 0 : dp(1));
+    }
+
     GradientDrawable box(int fill, int stroke, int radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill); g.setCornerRadius(dp(radiusDp));

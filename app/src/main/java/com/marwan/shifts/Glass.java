@@ -233,6 +233,40 @@ final class Glass {
     /** The segment's track: the look's corner, capped so the track stays a track. */
     static int trackCorner() { return sk().m.flat && UiKit.squared() ? 0 : Math.min(22, sk().m.radius); }
 
+    /**
+     * A fill whose corner is the look's own and can never reach half the height of what it is drawn on. His definition,
+     * 27 December: a capsule is an element whose ends are half circles, and he wants none of them on a surface, a row,
+     * a button or a chip. The corner is read from the box as it is drawn, so no site can hand in a radius that turns a
+     * five-dp track into a pill, and a long row still takes the look's own scale.
+     */
+    static class Soft extends Drawable {
+        final int fill, stroke, strokeDp;
+        final RectF rf = new RectF();
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Soft(int fill, int stroke, int strokeDp) {
+            this.fill = fill; this.stroke = stroke; this.strokeDp = strokeDp;
+            p.setStyle(Paint.Style.FILL);
+        }
+        /** The corner this fill draws at this height: the look's own, capped well under half. */
+        float cornerFor(float h) { return Math.min(dp(sk().m.radius), Math.max(dp(1), h * 0.3f)); }
+        @Override public void draw(Canvas c) {
+            float r = cornerFor(rf.height());
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(fill);
+            c.drawRoundRect(rf, r, r, p);
+            if (strokeDp > 0) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(strokeDp);
+                p.setColor(stroke);
+                c.drawRoundRect(rf, r, r, p);
+            }
+        }
+        @Override protected void onBoundsChange(android.graphics.Rect b) { rf.set(b); }
+        @Override public void setAlpha(int alpha) { p.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { p.setColorFilter(cf); invalidateSelf(); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     static Drawable solidBox(int radiusDp, int fill, int stroke, int strokeDp) {
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setColor(fill);

@@ -30,7 +30,7 @@ public class CapsuleSweepTest {
     private static void idle() { Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(2)); }
 
     /** The corner radius a drawable was built with, or -1 when this is not a rounded box we can read. */
-    private static float radiusOf(Drawable d) {
+    private static float radiusOf(Drawable d, View v) {
         if (d instanceof GradientDrawable) {
             GradientDrawable g = (GradientDrawable) d;
             float[] rr = g.getCornerRadii();
@@ -39,6 +39,7 @@ public class CapsuleSweepTest {
         }
         if (d instanceof Glass.Surface) return ((Glass.Surface) d).r;
         if (d instanceof Glass.Accent) return ((Glass.Accent) d).r;
+        if (d instanceof Glass.Soft) return ((Glass.Soft) d).cornerFor(v.getHeight());
         return -1;
     }
 
@@ -54,7 +55,7 @@ public class CapsuleSweepTest {
     private MainActivity a;
     private void walk(String screen, View v, Map<String, String> out) {
         Drawable bg = v.getBackground();
-        float r = bg == null ? -1 : radiusOf(bg);
+        float r = bg == null ? -1 : radiusOf(bg, v);
         int h = v.getHeight(), w = v.getWidth();
         if (r > 0 && h > 0 && w > 0) {
             // a capsule: the corner reaches half the short side. 0.85 leaves a 6dp corner on a 20dp chip alone.
