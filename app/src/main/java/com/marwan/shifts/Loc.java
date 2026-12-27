@@ -48,6 +48,15 @@ final class Loc {
     }
 
     /**
+     * The direction the app's language gives a configuration: a locale carries its own direction with it, and a
+     * context created from a configuration that kept the phone's direction drew an Arabic app left to right.
+     */
+    static void applyLanguageDirection(android.content.res.Configuration c, java.util.Locale l) {
+        if (c == null || l == null) return;
+        c.setLayoutDirection(l);
+    }
+
+    /**
      * A run that stays left to right in both languages: a clock, a figure, a chevron the bidi pass would mirror.
      *
      * The marker is left on this one view and on no other, so the direction test treats exactly it as the exception and
