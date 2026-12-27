@@ -50,12 +50,10 @@ class SettingsScreen {
     }
 
     Drawable cardBg() {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(sk().card);
-        // the board's card is the look's card, like every other card on every screen
-        g.setCornerRadius(dp(sk().m.radius));
-        a.edge(g, 1, sk().line);
-        return g;
+        // the board's card is the look's card, like every other card on every screen - and the capped shape, because a
+        // short card at the full 26dp read as a capsule: the direction picker on the look page is 61dp tall, so its
+        // ends were half circles in everything but the arithmetic (his video, 27 December)
+        return new Glass.Soft(sk().card, sk().line, UiKit.OUTLINES ? dp(1) : 0);
     }
 
     LinearLayout card() {
