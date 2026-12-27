@@ -70,8 +70,22 @@ final class Attendance {
 
     boolean hasRoster() { return roster > EPS; }
 
-    /** Attended over roster as a whole percent; an empty roster has no percentage (never a division by zero). */
-    int percent() { return hasRoster() ? (int) Math.round(100.0 * Math.min(attended, roster) / roster) : 0; }
+    /**
+     * The shifts that count towards the target: attended and leave together. His decision of 27 December, on his own
+     * screen: Sednaoui read «حضرت ٩ · إجازة ٣ · باقي ٣ من ١٥» with the ring at 60%. The remaining line already counted
+     * the leave (9+3=12, three left), so the ring was the only place that did not - his rule is that if leave is not
+     * deducted from the target, it counts in this counter as though he attended it.
+     */
+    double counted() { return attended + leave; }
+
+    /**
+     * The ring's number and every percentage that follows it: the shifts that count, against the target, and against
+     * the roster when no target is set. One function, so the ring, the calendar's ratio and the insights line cannot
+     * disagree about the same figures.
+     */
+    int percent() {
+        return roster > EPS ? (int) Math.round(100.0 * Math.min(counted(), roster) / roster) : 0;
+    }
 
     /** 1 the roster carries more than the target, 0 exactly the target, -1 fewer. Only asked when a target is set. */
     /**
