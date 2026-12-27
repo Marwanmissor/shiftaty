@@ -1140,7 +1140,160 @@ abstract class DialogLayer extends ExportLayer {
             showUndo(Loc.s(R.string.s50) + ar(tk.size()) + UiKit.dayWord(tk.size()), () -> restoreSnap(snap, tk));
         });
         box.addView(add, ap);
+        // and the way to set them one by one, under the default path and quieter than it: the same days, each with
+        // its own hospital and its own shift
+        TextView custom = tv(Loc.s(R.string.custom_open), 15, sk().cyan, true);
+        custom.setGravity(Gravity.CENTER);
+        custom.setPadding(dp(8), dp(12), dp(8), dp(4));
+        custom.setOnClickListener(v -> { customDialog(); dlg.dismiss(); });
+        box.addView(custom);
     }
+    // ---------- the custom panel: one row per selected day, each with its own hospital and shift ----------
+    /** Each selected day's own pair while the panel is open: {kind, hospital}. Null while it is closed. */
+    java.util.LinkedHashMap<String, int[]> customChosen;
+    /** The day whose choices are open in the panel, or null while the same-for-all pair is being set. */
+    String customEditing;
+
+    void customDialog() {
+        customChosen = null;
+        customEditing = null;
+        final LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        buildCustom(box, dlg);
+        dlg.show();
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
+    }
+
+    void buildCustom(final LinearLayout outer, final AlertDialog dlg) {
+        final LinearLayout sheet = dialogBox();
+        sheet.setBackground(null);
+        sheet.setPadding(0, 0, 0, 0);
+        fillCustom(outer, sheet, dlg);
+        outer.removeAllViews();
+        outer.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** The pair the pickers are holding goes back to the line it was opened from: all the days, or the one. */
+    private void writeEditing() {
+        if (customChosen == null) return;
+        int[] pair = new int[]{selKind, off(selKind) ? 0 : selHosp};
+        if (customEditing == null) for (String k : customChosen.keySet()) customChosen.put(k, pair);
+        else if (customChosen.containsKey(customEditing)) customChosen.put(customEditing, pair);
+    }
+
+    /** A box in the panel: the chosen one is the accent, the other is quiet, and both carry a chevron. */
+    TextView cdBox(String text, boolean on) {
+        TextView t = tv(text + "  \u25BE", 14, on ? btnInk(sk().cyan) : sk().txt, true);
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(1);
+        t.setBackground(new Glass.Soft(UiKit.solid(on ? sk().cyan : sk().hdr), 0, 0));
+        t.setPadding(dp(10), dp(9), dp(10), dp(9));
+        return t;
+    }
+
+    /** The day's own line: its number and weekday, then its hospital and its shift. The day column is not a choice. */
+    LinearLayout cdRow(final String k, final Runnable rerun) {
+        int[] pr = customChosen.get(k);
+        java.time.LocalDate ld = java.time.LocalDate.parse(k);
+        int wd = (ld.getDayOfWeek().getValue() + 1) % 7;
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(5), 0, dp(5));
+        LinearLayout badge = new LinearLayout(this);
+        badge.setOrientation(LinearLayout.VERTICAL);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(new Glass.Soft(sk().hdr, 0, 0));
+        badge.setPadding(dp(8), dp(5), dp(8), dp(5));
+        badge.addView(tv(ar(ld.getDayOfMonth()), 15, sk().txt, true));
+        badge.addView(tv(DAYS_SHORT[wd], 11, sk().muted, false));
+        row.addView(badge, new LinearLayout.LayoutParams(dp(58), -2));
+        boolean isOff = off(pr[0]);
+        TextView h = cdBox(isOff ? "\u2014" : hospName(pr[1]), !isOff);
+        h.setOnClickListener(v -> { selKind = pr[0]; selHosp = pr[1]; customEditing = k; rerun.run(); });
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(0, -2, 1);
+        hlp.setMarginStart(dp(8));
+        row.addView(h, hlp);
+        TextView sh = cdBox(kindLbl(pr), true);
+        sh.setOnClickListener(v -> { selKind = pr[0]; selHosp = pr[1]; customEditing = k; rerun.run(); });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(78), -2);
+        slp.setMarginStart(dp(6));
+        row.addView(sh, slp);
+        return row;
+    }
+
+    void fillCustom(final LinearLayout outer, final LinearLayout box, final AlertDialog dlg) {
+        if (customChosen == null) {
+            customChosen = new java.util.LinkedHashMap<>();
+            for (String k : selected) customChosen.put(k, new int[]{selKind, off(selKind) ? 0 : selHosp});
+        }
+        final Runnable rerun = () -> { writeEditing(); buildCustom(outer, dlg); };
+        box.addView(tv(Loc.f(R.string.custom_title, ar(selected.size()), UiKit.dayWord(selected.size())), 19, sk().cyan, true));
+        TextView hint = tv(Loc.s(R.string.custom_hint), 13, sk().muted, false);
+        hint.setPadding(0, dp(4), 0, dp(10));
+        box.addView(hint);
+        // the same-for-all pair: its label on a line of its own, then boxes on the rows' own columns
+        box.addView(tv(Loc.s(R.string.custom_all), 12, sk().txt, true));
+        LinearLayout all = new LinearLayout(this);
+        all.setGravity(Gravity.CENTER_VERTICAL);
+        all.setPadding(0, dp(5), 0, dp(8));
+        all.addView(new View(this), new LinearLayout.LayoutParams(dp(58), -2));
+        int[] first = customChosen.isEmpty() ? new int[]{selKind, selHosp} : customChosen.values().iterator().next();
+        boolean anyOff = off(first[0]);
+        TextView ah = cdBox(anyOff ? "\u2014" : hospName(first[1]), !anyOff);
+        ah.setOnClickListener(v -> { selKind = first[0]; selHosp = first[1]; customEditing = null; rerun.run(); });
+        LinearLayout.LayoutParams ahlp = new LinearLayout.LayoutParams(0, -2, 1);
+        ahlp.setMarginStart(dp(8));
+        all.addView(ah, ahlp);
+        TextView ash = cdBox(kindLbl(first), true);
+        ash.setOnClickListener(v -> { selKind = first[0]; selHosp = first[1]; customEditing = null; rerun.run(); });
+        LinearLayout.LayoutParams aslp = new LinearLayout.LayoutParams(dp(78), -2);
+        aslp.setMarginStart(dp(6));
+        all.addView(ash, aslp);
+        box.addView(all);
+        if (customEditing == null) pickers(box, rerun);
+        LinearLayout rows = new LinearLayout(this);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        for (String k : new ArrayList<>(customChosen.keySet())) {
+            rows.addView(cdRow(k, rerun));
+            if (k.equals(customEditing)) pickers(rows, rerun);
+        }
+        android.widget.ScrollView sc = new android.widget.ScrollView(this);
+        sc.setVerticalScrollBarEnabled(false);
+        sc.addView(rows);
+        box.addView(sc, new LinearLayout.LayoutParams(-1, dp(300)));
+        // the save is outside the scroll, so a long list scrolls under a save that does not move
+        TextView save = tv(Loc.f(R.string.custom_save, ar(customChosen.size()), UiKit.dayWord(customChosen.size())), 17, btnInk(sk().cyan), true);
+        save.setGravity(Gravity.CENTER);
+        save.setBackground(btn(sk().cyan));
+        save.setPadding(dp(8), dp(14), dp(8), dp(14));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = dp(12);
+        save.setOnClickListener(v -> {
+            writeEditing();
+            final java.util.LinkedHashMap<String, int[]> plan = new java.util.LinkedHashMap<>(customChosen);
+            final List<String> tk = new ArrayList<>(plan.keySet());
+            final java.util.LinkedHashMap<String, String> snap = snapDays(tk);
+            beginBatch();
+            try {
+                for (String kk : tk) {
+                    int[] pr = plan.get(kk);
+                    List<int[]> ll = shiftsOn(kk);
+                    putShift(kk, ll, pr[0], pr[1]);
+                    saveShifts(kk, ll, false);
+                }
+            } catch (RuntimeException bx) { batchFail(); throw bx; } finally { endBatch(); }
+            syncOut();
+            customChosen = null;
+            customEditing = null;
+            selected.clear();
+            selMode = false;
+            dlg.dismiss();
+            render();
+            showUndo(Loc.s(R.string.s50) + ar(tk.size()) + UiKit.dayWord(tk.size()), () -> restoreSnap(snap, tk));
+        });
+        box.addView(save, sp);
+    }
+
     java.util.Map<Integer, String> tName = new java.util.HashMap<>();
     java.util.Map<Integer, String> tNameEn = new java.util.HashMap<>();
     java.util.Map<Integer, Integer> tColor = new java.util.HashMap<>();
