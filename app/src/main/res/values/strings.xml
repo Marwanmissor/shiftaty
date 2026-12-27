@@ -815,6 +815,9 @@
   <string name="badge_yesterday">"Yesterday's shift"</string>
   <string name="today_is_fmt">"Today %1$s · %2$s"</string>
   <string name="today_nothing">"nothing on"</string>
+  <string name="roster_del_pick">"Tick the ones that go with the roster. The rest move to the other roster."</string>
+  <string name="roster_del_counts">"%1$s deleted · %2$s moved"</string>
+  <string name="roster_del_none_ticked">"Nothing ticked: every hospital moves to the other roster."</string>
   <string name="preset_label">"Shape"</string>
   <string name="roster_hint">"Long press the roster to rename or delete it"</string>
   <string name="roster_del_short">"Delete"</string>

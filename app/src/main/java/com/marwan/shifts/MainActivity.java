@@ -1490,52 +1490,61 @@ public class MainActivity extends DialogLayer {
             android.widget.Toast.makeText(this, Loc.s(R.string.roster_del_last), android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
-        final int fallback = firstRosterOtherThan(r);
-        final List<Integer> homeless = canDeleteRoster(r) ? new ArrayList<>() : homelessIn(r);
-        if (!homeless.isEmpty()) {
-            // they do not fit, so they are named one by one and only an explicit yes takes them with the roster.
-            // Nothing is dropped to make room, and nothing leaves without this screen (his rule, 26 December)
-            StringBuilder names = new StringBuilder();
-            for (int h : homeless) {
-                if (names.length() > 0) names.append(Loc.en ? ", " : "\u060C ");
-                names.append(hospName(h));
-            }
-            LinearLayout full = dialogBox();
-            final AlertDialog stop = styled(full);
-            full.addView(tv(Loc.f(R.string.roster_del_full_title, rosterName(r)), 17, sk().txt, true));
-            TextView why = tv(Loc.f(R.string.roster_del_full, rosterName(fallback),
-                    MainActivity.ar(DataLayer.MAX_PER_ROSTER), MainActivity.ar(homeless.size()), names.toString()),
-                    14, sk().muted, false);
-            why.setPadding(0, dp(8), 0, dp(4));
-            Loc.direction(why);
-            full.addView(why);
-            TextView ok = tv(Loc.s(R.string.roster_del_close), 16, btnInk(sk().mag), true);
-            ok.setGravity(Gravity.CENTER);
-            ok.setBackground(btn(sk().mag));
-            ok.setPadding(dp(8), dp(12), dp(8), dp(12));
-            ok.setOnClickListener(v -> { stop.dismiss(); deleteRosterWith(r, homeless); });
-            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
-            olp.topMargin = dp(12);
-            full.addView(ok, olp);
-            TextView keep = tv(Loc.s(R.string.copy_prev_cancel), 15, sk().txt, false);
-            keep.setGravity(Gravity.CENTER);
-            keep.setPadding(dp(8), dp(12), dp(8), dp(6));
-            keep.setOnClickListener(v -> stop.dismiss());
-            full.addView(keep);
-            stop.show();
-            return;
-        }
+        // his rule of 27 December, replacing the fixed outcome: he ticks the hospitals that go with the roster, and the
+        // ones he leaves unticked move to the roster that remains. The boxes start unticked, so the safe outcome -
+        // every hospital survives - is what a stray tap gets.
+        final List<Integer> inside = new ArrayList<>();
+        for (int h : allHids()) if (!isTrack(h) && inRoster(h, r)) inside.add(h);
+        final boolean[] ticked = new boolean[DataLayer.MAX_IDS];
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.f(R.string.roster_del_title, rosterName(r)), 17, sk().txt, true));
-        TextView b = tv(rosterDeleteBody(r), 14, sk().muted, false);
-        b.setPadding(0, dp(8), 0, dp(4));
-        Loc.direction(b);
-        box.addView(b);
+        TextView why = tv(Loc.s(R.string.roster_del_pick), 13, sk().muted, false);
+        why.setPadding(0, dp(6), 0, dp(8));
+        Loc.direction(why);
+        box.addView(why);
+        final TextView counts = tv("", 14, sk().txt, true);
+        counts.setPadding(0, dp(8), 0, 0);
+        final Runnable[] repaint = new Runnable[1];
+        for (final int h : inside) {
+            final LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(4), dp(10), dp(4), dp(10));
+            final TextView mark = tv("\u2610", 18, sk().mag, true);
+            mark.setPadding(0, 0, dp(10), 0);
+            row.addView(mark);
+            row.addView(tv(hospName(h), 15, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
+            row.setOnClickListener(v -> {
+                ticked[h] = !ticked[h];
+                mark.setText(ticked[h] ? "\u2611" : "\u2610");
+                mark.setTextColor(ticked[h] ? sk().mag : sk().muted);
+                if (repaint[0] != null) repaint[0].run();
+            });
+            pressFx(row);
+            box.addView(row);
+        }
+        repaint[0] = () -> {
+            int gone = 0, moved = 0;
+            for (int h : inside) { if (ticked[h]) gone++; else moved++; }
+            counts.setText(moved == inside.size() ? Loc.s(R.string.roster_del_none_ticked)
+                    : Loc.f(R.string.roster_del_counts, MainActivity.ar(gone), MainActivity.ar(moved)));
+            Loc.direction(counts);
+        };
+        repaint[0].run();
+        box.addView(counts);
         TextView go = tv(Loc.s(R.string.roster_delete), 16, btnInk(sk().mag), true);
         go.setGravity(Gravity.CENTER); go.setBackground(btn(sk().mag)); go.setPadding(dp(8), dp(12), dp(8), dp(12));
-        go.setOnClickListener(v -> { dlg.dismiss(); deleteRoster(r); });
-        // the safe answer is the one a stray tap gets: outside the sheet, or the back key, cancels and deletes nothing
+        go.setOnClickListener(v -> {
+            List<Integer> gone = new ArrayList<>(), moving = new ArrayList<>();
+            for (int h : inside) { if (ticked[h]) gone.add(h); else moving.add(h); }
+            dlg.dismiss();
+            if (!fitsInto(firstRosterOtherThan(r), moving)) {
+                // his other rule stands: nothing is dropped to make room, and nothing leaves without a screen that says so
+                warnDoesNotFit(r, gone, moving);
+                return;
+            }
+            deleteRosterWith(r, gone);
+        });
         dlg.setCanceledOnTouchOutside(true);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2); gl.topMargin = dp(12);
         box.addView(go, gl);
@@ -1545,6 +1554,50 @@ public class MainActivity extends DialogLayer {
         keep.setOnClickListener(v -> dlg.dismiss());
         box.addView(keep);
         dlg.show();
+    }
+
+    /** Whether these hospitals would fit in a roster: the ones already there count against its four. */
+    boolean fitsInto(int roster, List<Integer> moving) {
+        int already = 0;
+        for (int h : allHids()) {
+            if (isTrack(h)) continue;
+            if (moving.contains(Integer.valueOf(h))) continue;
+            if (rostersOf(h).contains(Integer.valueOf(roster))) already++;
+        }
+        return already + moving.size() <= DataLayer.MAX_PER_ROSTER;
+    }
+
+    /** The screen that says the unticked hospitals do not fit, naming them, before anything is deleted. */
+    void warnDoesNotFit(final int r, final List<Integer> gone, final List<Integer> moving) {
+        final int fallback = firstRosterOtherThan(r);
+        StringBuilder names = new StringBuilder();
+        for (int h : moving) {
+            if (names.length() > 0) names.append(Loc.en ? ", " : "\u060C ");
+            names.append(hospName(h));
+        }
+        LinearLayout full = dialogBox();
+        final AlertDialog stop = styled(full);
+        full.addView(tv(Loc.f(R.string.roster_del_full_title, rosterName(r)), 17, sk().txt, true));
+        TextView why = tv(Loc.f(R.string.roster_del_full, rosterName(fallback),
+                MainActivity.ar(DataLayer.MAX_PER_ROSTER), MainActivity.ar(moving.size()), names.toString()),
+                14, sk().muted, false);
+        why.setPadding(0, dp(8), 0, dp(4));
+        Loc.direction(why);
+        full.addView(why);
+        TextView ok = tv(Loc.s(R.string.roster_del_close), 16, btnInk(sk().mag), true);
+        ok.setGravity(Gravity.CENTER);
+        ok.setBackground(btn(sk().mag));
+        ok.setPadding(dp(8), dp(12), dp(8), dp(12));
+        ok.setOnClickListener(v -> { stop.dismiss(); deleteRosterWith(r, gone); });
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
+        olp.topMargin = dp(12);
+        full.addView(ok, olp);
+        TextView keep = tv(Loc.s(R.string.copy_prev_cancel), 15, sk().txt, false);
+        keep.setGravity(Gravity.CENTER);
+        keep.setPadding(dp(8), dp(12), dp(8), dp(6));
+        keep.setOnClickListener(v -> stop.dismiss());
+        full.addView(keep);
+        stop.show();
     }
 
     /**

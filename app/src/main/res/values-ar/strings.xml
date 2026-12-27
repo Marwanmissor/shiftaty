@@ -815,6 +815,9 @@
   <string name="badge_yesterday">"شيفت أمس"</string>
   <string name="today_is_fmt">"النهاردة %1$s · %2$s"</string>
   <string name="today_nothing">"مفيش شيفت"</string>
+  <string name="roster_del_pick">"علّم على اللي يتحذف مع الروستر. اللي مش هتعلم عليه هينتقل للروستر التاني."</string>
+  <string name="roster_del_counts">"هيتحذف %1$s · هينتقل %2$s"</string>
+  <string name="roster_del_none_ticked">"مفيش حاجة متعلمة: كل المستشفيات هتنتقل للروستر التاني."</string>
   <string name="preset_label">"القالب"</string>
   <string name="roster_hint">"دوسة طويلة على الروستر لتغيير الاسم أو حذف الروستر"</string>
   <string name="roster_del_short">"حذف"</string>
