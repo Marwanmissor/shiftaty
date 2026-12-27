@@ -853,7 +853,7 @@ class SettingsScreen {
     View chevron() {
         // the glyph the bidi pass would mirror, so it is pinned: it points out of the row in either language
         TextView v = txt(Loc.rtl ? "\u2039" : "\u203a", UiKit.T_TITLE, sk().muted, false);
-        v.setTextDirection(View.TEXT_DIRECTION_LTR);
+        Loc.ltrRun(v);   // the chevron points out of the row in either language, so bidi may not mirror it
         v.setPaddingRelative(dp(6), 0, dp(2), 0);
         return v;
     }
@@ -863,7 +863,7 @@ class SettingsScreen {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         // the dots read in the same order as the names in the line above them, in either language
-        row.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(row);
         // one dot per record, and a count for the rest: a roster of four hospitals with tracks has more than four
         // records, and the dots used to stop at four while the names above them did not
         int dots = Math.min(ids.size(), 4);
