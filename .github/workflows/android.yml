@@ -85,6 +85,8 @@ jobs:
           --tests "com.marwan.shifts.*Pinned*"
           --tests "com.marwan.shifts.UnitCountTest"
           --tests "com.marwan.shifts.NumberDetailTest"
+          --tests "com.marwan.shifts.TodayEmptyShiftsTest"
+          --tests "com.marwan.shifts.WidgetAfterCacheTest"
       - name: Keep the test report
         if: always()
         uses: actions/upload-artifact@v4
