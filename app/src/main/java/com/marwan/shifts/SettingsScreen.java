@@ -679,6 +679,21 @@ class SettingsScreen {
 
         c.addView(rowLine());
 
+        // the adhkar reminders, on their own switch and their own channel: silencing them leaves the prayer alerts on
+        final boolean[] azk = {AzkarNotif.on(a.sp)};
+        c.addView(sheetRow(Glyphs.DOC, Loc.s(R.string.az_set),
+                azk[0] ? Loc.s(R.string.st_at_adhan) : Loc.s(R.string.sb_off),
+                toggle(azk[0], on -> {
+                    azk[0] = on;
+                    a.sp.edit().putBoolean(AzkarNotif.ON, on).apply();
+                    AzkarNotif.schedule(a, a.sp);
+                    a.animNext = false;
+                    a.render();
+                }),
+                null));
+
+        c.addView(rowLine());
+
         final boolean[] pray = {a.sp.getBoolean("prayOn", true)};
         // no city caption here: nothing in the app ever writes a city preference, so the caption could only ever be
         // blank, and Today already names the city and the method under the prayer times. If a city setting is ever

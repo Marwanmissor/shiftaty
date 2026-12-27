@@ -176,6 +176,14 @@ public class MainActivity extends DialogLayer {
         migrateRates();              // earnings rates are per shift only from Beta 1
         cleanSeededEnglishNames();   // no fixed hospital names: drop the two v4.2.2 prefilled ones, once
         applyTimes(sp);              // shift start times and hours come from settings, not constants
+        // the adhkar reminder opens the reader at the dhikr it showed: the cursor it advanced is the reader's own place
+        if (getIntent().getBooleanExtra("azkar", false)) {
+            String at = getIntent().getStringExtra("azkar_pos");
+            getIntent().removeExtra("azkar");
+            getIntent().removeExtra("azkar_pos");
+            if (at != null) sp.edit().putString(Azkar.POS_KEY, at).apply();
+            getWindow().getDecorView().post(() -> new AzkarReader(this).open());
+        }
         final String fromWidget = getIntent().getStringExtra("day");
         if (fromWidget != null) getWindow().getDecorView().post(() -> { android.content.Intent i = new android.content.Intent(); i.putExtra("day", fromWidget); openDayFromIntent(i); });
 

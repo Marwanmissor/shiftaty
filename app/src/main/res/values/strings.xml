@@ -493,6 +493,11 @@
   <string name="pray_asr">"Asr"</string>
   <string name="pray_maghrib">"Maghrib"</string>
   <string name="pray_isha">"Isha"</string>
+  <string name="ch_azkar">"Adhkar"</string>
+  <string name="az_morning">"Morning adhkar"</string>
+  <string name="az_evening">"Evening adhkar"</string>
+  <string name="az_from">"From Hisn al-Muslim"</string>
+  <string name="az_set">"Morning and evening adhkar"</string>
   <string name="ch_prayer">"Prayer times"</string>
   <string name="ch_update">"Updates"</string>
   <string name="upd_title">"Updates"</string>
