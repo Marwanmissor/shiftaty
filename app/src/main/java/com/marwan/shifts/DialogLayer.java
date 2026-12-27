@@ -1154,13 +1154,10 @@ abstract class DialogLayer extends ExportLayer {
     java.util.LinkedHashMap<String, int[]> customChosen;
     /** The day whose choices are open in the panel, or null while the same-for-all pair is being set. */
     String customEditing;
-    /** Whether the same-for-all pair is being edited: its choices open only when he taps one of its boxes. */
-    boolean customPickingAll;
 
     void customDialog() {
         customChosen = null;
         customEditing = null;
-        customPickingAll = false;
         final LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         buildCustom(box, dlg);
@@ -1242,35 +1239,20 @@ abstract class DialogLayer extends ExportLayer {
         // the count is the list's own: the header, the save and the rows all read one number, so a row cannot appear
         // that neither of them knows about.
         final int dayCount = customChosen.size();
+        // the way back to the multi-day screen, on the reading side above the title: it closes this panel and saves
+        // nothing, so the days he picked are still picked when the sheet comes back
+        TextView back = tv((Loc.rtl ? "\u2192 " : "\u2190 ") + Loc.s(R.string.setup_back), 13, sk().muted, false);
+        // the side is named outright: inside a dialog the resolved START can still come back as the left edge
+        back.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
+        back.setPadding(dp(2), 0, dp(2), dp(8));
+        back.setOnClickListener(v -> { customChosen = null; customEditing = null; dlg.dismiss(); bulkDialog(); });
+        box.addView(back);
         box.addView(tv(Loc.f(R.string.custom_title, ar(dayCount), UiKit.dayWord(dayCount)), 19, sk().cyan, true));
         TextView hint = tv(Loc.s(R.string.custom_hint), 13, sk().muted, false);
         hint.setPadding(0, dp(4), 0, dp(10));
         box.addView(hint);
-        // the same-for-all pair: its label on a line of its own, then boxes on the rows' own columns
-        box.addView(tv(Loc.s(R.string.custom_all), 12, sk().txt, true));
-        LinearLayout all = new LinearLayout(this);
-        all.setGravity(Gravity.CENTER_VERTICAL);
-        all.setPadding(0, dp(5), 0, dp(8));
-        all.addView(new View(this), new LinearLayout.LayoutParams(dp(58), -2));
-        int[] first = customChosen.isEmpty() ? new int[]{selKind, selHosp} : customChosen.values().iterator().next();
-        boolean anyOff = off(first[0]);
-        TextView ah = cdBox(anyOff ? "\u2014" : hospName(first[1]), !anyOff);
-        ah.setOnClickListener(v -> { selKind = first[0]; selHosp = first[1]; customEditing = null; customPickingAll = true; rerun.run(); });
-        LinearLayout.LayoutParams ahlp = new LinearLayout.LayoutParams(0, -2, 1);
-        ahlp.setMarginStart(dp(8));
-        all.addView(ah, ahlp);
-        TextView ash = cdBox(kindLbl(first), true);
-        ash.setOnClickListener(v -> { selKind = first[0]; selHosp = first[1]; customEditing = null; customPickingAll = true; rerun.run(); });
-        LinearLayout.LayoutParams aslp = new LinearLayout.LayoutParams(dp(78), -2);
-        aslp.setMarginStart(dp(6));
-        all.addView(ash, aslp);
-        box.addView(all, new LinearLayout.LayoutParams(-1, -2));
-        View rule = new View(this);
-        rule.setBackgroundColor(sk().line);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, Math.max(1, dp(1)));
-        rlp.bottomMargin = dp(6);
-        box.addView(rule, rlp);
-        if (customEditing == null && customPickingAll) pickers(box, rerun);
+        // no same-for-all row: the rows below already carry the values, and a second way to set them was a second
+        // thing to keep true (his words, 27 December). The panel opens straight onto the days.
         LinearLayout rows = new LinearLayout(this);
         rows.setOrientation(LinearLayout.VERTICAL);
         for (String k : new ArrayList<>(customChosen.keySet())) {
