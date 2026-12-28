@@ -140,6 +140,10 @@ final class Ctrl {
         GradientDrawable tile = new Glass.Capped(0.3f);
         tile.setColor(colour);
         tile.setCornerRadius(Glass.dp(tileR));
+        // a black square on a true-black look is a square you cannot see: it carries its own hairline, always, not
+        // only when it is the chosen one
+        if (((colour >> 16) & 0xFF) < 0x28 && ((colour >> 8) & 0xFF) < 0x28 && (colour & 0xFF) < 0x28)
+            tile.setStroke(Math.max(1, Glass.dp(1)), UiKit.skin().line);
         if (!selected) return tile;
         GradientDrawable ring = new Glass.Capped(0.3f);
         ring.setColor(0);

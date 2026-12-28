@@ -1057,6 +1057,8 @@ abstract class UiKit extends Activity {
     TextView tvRaw(String t, float sp, int color, boolean bold) {
         TextView v = new TextView(this);
         v.setText(t); v.setTextSize(sp); v.setTextColor(color); v.setTypeface(Fonts.ui(bold));
+        // the high-contrast look is read at a distance and its lines need air: every text it draws gets 2dp more
+        if (CUR == THEME_HIGH_CONTRAST || CUR == THEME_HIGH_CONTRAST_NIGHT) v.setLineSpacing(dp(2), 1f);
         return v;
     }
 
@@ -1064,6 +1066,7 @@ abstract class UiKit extends Activity {
         TextView v = new TextView(this);
         v.setText(t); v.setTextSize(step(size)); v.setTextColor(color);
         v.setTypeface(Fonts.ui(bold));
+        if (CUR == THEME_HIGH_CONTRAST || CUR == THEME_HIGH_CONTRAST_NIGHT) v.setLineSpacing(dp(2), 1f);
         return v;
     }
     /** A hospital name, never truncated: it gives up a point of size before it gives up a letter. */

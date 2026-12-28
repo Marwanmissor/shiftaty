@@ -194,6 +194,10 @@ class TodayScreen extends Screen {
                             MainActivity.al(0x22, sk().acc), 6)
                         : new HospitalMeter.Strip(a, (int) Math.round(at.attended), (int) Math.round(at.roster),
                             sk().acc, MainActivity.al(0x22, sk().acc), 6);
+                // the meter says what it shows, in the hospital's own name: a bar with no words is nothing to a
+                // screen reader, and the row it sits under carries the name only as a drawing
+                meter.setContentDescription(a.hospNameShort(h) + ": "
+                        + DataLayer.numLoc(at.attended) + " / " + DataLayer.numLoc(at.roster));
                 col.addView(meter, blp);
             }
         }
@@ -558,7 +562,9 @@ class TodayScreen extends Screen {
         head.addView(hr);
         int wd = (td.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         head.addView(f(MainActivity.DAYS[wd] + " " + MainActivity.ar(td.get(Calendar.DAY_OF_MONTH)) + " "
-                + MainActivity.MONTHS[td.get(Calendar.MONTH)] + "  ·  " + Hijri.label(td),
+                // one space each side of the dot: the double space read as a missing word in Arabic, where the two
+                // halves of the date are already separated by the month's own space
+                + MainActivity.MONTHS[td.get(Calendar.MONTH)] + " \u00b7 " + Hijri.label(td),
                 UiKit.T_MICRO, sk().muted, false));
         return head;
     }
