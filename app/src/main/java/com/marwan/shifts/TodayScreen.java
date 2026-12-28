@@ -396,30 +396,58 @@ class TodayScreen extends Screen {
         last.setLayoutParams(lp);
     }
 
-    /** The next shift in hand: the one running now, else the next to start, else the next inside the period. */
-    int[] nextShift(Calendar td) {
+    /** A shift and the day it belongs to: the two things the card needs together, and always from one answer. */
+    static final class ShiftRef {
+        final int[] shift;
+        final Calendar day;
+        ShiftRef(int[] shift, Calendar day) { this.shift = shift; this.day = day; }
+    }
+
+    /**
+     * The next shift in hand and the day it falls on: the one running now (a night that began yesterday included),
+     * else the next to start today, else the next one inside the period.
+     *
+     * It was two searches, nextShift and nextShiftDay, and the second walked the first one's work again to answer a
+     * question the first already knew - which is how the two could disagree about a night that crossed midnight. One
+     * answer, one day (the sealed plan's findNextShift item).
+     */
+    ShiftRef findNextShift(Calendar td) {
         final long now = PeriodAgg.now();
         int[] carried = carriedOver(td);
-        if (carried != null) return carried;
+        if (carried != null) return new ShiftRef(carried, yesterday(td));
+        // running now, then the first to start today
         int[] soon = null;
         long best = Long.MAX_VALUE;
         for (int[] s : work(td)) {
             long st = at(td, ShiftStore.START_MIN[s[0]]);
-            if (st <= now && now < endAt(td, s)) return s;
+            if (st <= now && now < endAt(td, s)) return new ShiftRef(s, td);
             if (st > now && st < best) { best = st; soon = s; }
         }
-        if (soon != null) return soon;
+        if (soon != null) return new ShiftRef(soon, td);
         Calendar d = (Calendar) td.clone();
         for (int i = 0; i < 40; i++) {
             d.add(Calendar.DAY_OF_MONTH, 1);
             long b2 = Long.MAX_VALUE;
+            int[] pick = null;
             for (int[] s : work(d)) {
                 long st = at(d, ShiftStore.START_MIN[s[0]]);
-                if (st > now && st < b2) { b2 = st; soon = s; }
+                if (st > now && st < b2) { b2 = st; pick = s; }
             }
-            if (soon != null) return soon;
+            if (pick != null) return new ShiftRef(pick, (Calendar) d.clone());
         }
         return null;
+    }
+
+    /** The next shift alone, for the callers that only ask what it is. */
+    int[] nextShift(Calendar td) {
+        ShiftRef r = findNextShift(td);
+        return r == null ? null : r.shift;
+    }
+
+    /** The day the next shift falls on, from the same answer. */
+    Calendar nextShiftDay(Calendar td) {
+        ShiftRef r = findNextShift(td);
+        return r == null ? td : r.day;
     }
 
     /** Yesterday's shift still running now, a night that crossed midnight; null when there is none. */
@@ -435,24 +463,6 @@ class TodayScreen extends Screen {
         Calendar y = (Calendar) td.clone();
         y.add(Calendar.DAY_OF_MONTH, -1);
         return y;
-    }
-
-    /** The day the next shift falls on. */
-    Calendar nextShiftDay(Calendar td) {
-        int[] s = nextShift(td);
-        if (s == null) return td;
-        final long now = PeriodAgg.now();
-        if (carriedOver(td) != null) return yesterday(td);
-        for (int[] x : work(td))
-            if (at(td, ShiftStore.START_MIN[x[0]]) <= now && now < endAt(td, x)) return td;
-        Calendar d = (Calendar) td.clone();
-        for (int i = 0; i < 40; i++) {
-            for (int[] x : work(d)) {
-                if (x[0] == s[0] && x[1] == s[1] && at(d, ShiftStore.START_MIN[x[0]]) > now) return d;
-            }
-            d.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        return td;
     }
 
     /** When the shift ends: a night shift runs past midnight, so its end lands on the following day. */
