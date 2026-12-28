@@ -885,7 +885,10 @@ abstract class DialogLayer extends ExportLayer {
                 java.util.List<int[]> rows = ShiftStore.parseAll(e.getValue());
                 java.util.Set<String> seen = new java.util.HashSet<>();
                 for (int[] x : rows) {
-                    if (!live.contains(x[1])) orphans++;
+                    // Off is not work at a hospital: an Off day keeps the last hospital he touched, so a hospital
+                    // that has left the roster leaves Off days pointing at nothing, and calling that an orphan is a
+                    // false alarm about valid rest days (the sealed plan's dataCheck item)
+                    if (!off(x[0]) && !live.contains(x[1])) orphans++;
                     if (!seen.add(x[0] + ":" + x[1])) dupes++;
                 }
             }
