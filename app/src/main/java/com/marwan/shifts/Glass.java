@@ -809,7 +809,8 @@ final class Glass {
         void growIn(long delay) {
             prog = 0f;
             ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
-            va.setDuration(900); va.setStartDelay(delay); va.setInterpolator(SPRING);
+            // the app's own ease-out: a bar that grows with a spring overshoots its value and reads as more than it is
+            va.setDuration(900); va.setStartDelay(delay); va.setInterpolator(MotionFx.EASE_OUT);
             va.addUpdateListener(a -> { prog = (Float) a.getAnimatedValue(); invalidate(); });
             va.start();
         }
@@ -825,18 +826,18 @@ final class Glass {
                 float bh = (float) (v[i] / max) * (bottom - top) * Math.max(0f, prog);
                 bh = Math.max(bh, v[i] > 0 ? dp(6) * Math.min(1f, Math.max(0f, prog)) : 0);
                 r.set(cx - bw / 2, bottom - bh, cx + bw / 2, bottom);
-                // a flat direction prints a flat bar; the gradient belongs to the glass looks
-                if (sk().m.flat) { p.setShader(null); p.setColor(color); }
-                else p.setShader(new LinearGradient(0, r.top, 0, r.bottom, mixWhite(color, 0.25f), deeper(color, 0.8f), Shader.TileMode.CLAMP));
+                // a flat bar in every look: a gradient built inside onDraw is a shader allocated on every frame, and
+                // the sealed plan's flat pass takes the gloss off the bars as it takes it off every other surface
+                p.setShader(null); p.setColor(color);
                 // the bar's end is the look's own corner, capped so a bar stays a bar: the old test asked whether
                 // the app's corner was zero through a floored helper, so every look drew the same rounded end
                 float br = Math.min(bw * 0.3f, dp(sk().m.radius)); c.drawRoundRect(r, br, br, p);
                 p.setShader(null);
                 if (v[i] > 0) {
-                    t.setColor(sk().txt); t.setTextSize(dp(11)); t.setTypeface(Typeface.DEFAULT_BOLD);
+                    t.setColor(sk().txt); t.setTextSize(dp(11)); t.setTypeface(Fonts.ui(true));
                     c.drawText(UiKit.hrs(v[i]), cx, Math.max(dp(12), bottom - bh - dp(5)), t);
                 }
-                t.setColor(sk().muted); t.setTextSize(dp(10)); t.setTypeface(Typeface.DEFAULT);
+                t.setColor(sk().muted); t.setTextSize(dp(10)); t.setTypeface(Fonts.ui(false));
                 c.drawText(lab[i], cx, h - dp(3), t);
             }
         }
