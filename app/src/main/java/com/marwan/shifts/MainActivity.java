@@ -1441,7 +1441,9 @@ public class MainActivity extends DialogLayer {
         // calendar's own header it made three (his screenshot, 24 December)
         TextView name = tv(rosterName(activeRoster()) + "  \u25BE", UiKit.T_BODY, sk().acc, true);
         name.setGravity(Gravity.CENTER);
-        bar.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        // the name takes what is left beside the button, not the whole row: with MATCH_PARENT plus a 40dp sibling the
+        // row measured wider than its parent and the name was drawn outside it (SetupScreensMeasuredTest, step 2)
+        bar.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
         // the way in is on the screen: a long press alone is a gesture nobody finds, so the roster's own actions sit
         // behind a visible "⋯" at the trailing end of the row
         TextView more = tv("\u22EF", UiKit.T_TITLE, sk().acc, true);
