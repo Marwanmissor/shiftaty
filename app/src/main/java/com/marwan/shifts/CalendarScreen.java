@@ -212,12 +212,38 @@ class CalendarScreen extends Screen {
         box.addView(sc, new LinearLayout.LayoutParams(-1, a.dp(320)));
         final RosterSearch search = new RosterSearch(a);
         final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
+        // One search per pause, not one per keystroke. The walk reads three months of roster, and it ran on the
+        // screen thread on every letter: typing a name started it five or six times and the sheet stuttered.
+        final android.os.Handler debounce = new android.os.Handler(android.os.Looper.getMainLooper());
+        final Runnable[] pending = new Runnable[1];
         q.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s2, int b, int c, int d) {}
             public void onTextChanged(CharSequence s2, int b, int c, int d) {}
             public void afterTextChanged(android.text.Editable e) {
+                final String text = e.toString();
+                if (pending[0] != null) debounce.removeCallbacks(pending[0]);
+                pending[0] = () -> DataLayer.WORK.execute(() -> {
+                    final java.util.List<RosterSearch.Hit> found = search.find(text);
+                    a.runOnUiThread(() -> {
+                        // the field moved on while the walk was running: this answer belongs to a query he has left
+                        if (!text.contentEquals(q.getText())) return;
+                        showHits(found, out, search, self);
+                    });
+                });
+                debounce.postDelayed(pending[0], 180);
+            }
+        });
+        self[0] = a.styled(box);
+        // the sheet was built and never shown: the search button on the calendar did nothing at all, which is why
+        // the list's limit and its results were never seen by anyone (reviewer item 8)
+        self[0].show();
+        q.requestFocus();
+    }
+
+    /** The results under the field: the days that match, the note that the list is capped, and the tap that opens one. */
+    void showHits(java.util.List<RosterSearch.Hit> hits, LinearLayout out, RosterSearch search,
+                  final android.app.AlertDialog[] self) {
                 out.removeAllViews();
-                java.util.List<RosterSearch.Hit> hits = search.find(e.toString());
                 if (hits.isEmpty()) {
                     TextView none = a.tv(Loc.s(R.string.search_none), UiKit.T_SMALL, sk().muted, false);
                     none.setPadding(a.dp(4), a.dp(10), a.dp(4), a.dp(10));
@@ -247,13 +273,6 @@ class CalendarScreen extends Screen {
                     out.addView(row);
                     out.addView(rowLine());
                 }
-            }
-        });
-        self[0] = a.styled(box);
-        // the sheet was built and never shown: the search button on the calendar did nothing at all, which is why
-        // the list's limit and its results were never seen by anyone (reviewer item 8)
-        self[0].show();
-        q.requestFocus();
     }
 
     /** The hairline between two results, the same rule the lists use. */
