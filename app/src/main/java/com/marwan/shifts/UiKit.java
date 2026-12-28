@@ -845,12 +845,24 @@ abstract class UiKit extends Activity {
         // the border is the look's own unless a guard decides one is needed to keep a card readable
         int guardBorderDp = 0;
         int cardBorderDp = spec.borderDp;
+        // the ink the lines are drawn with, which a guard may have to deepen before a line reads on this palette
+        int line = x[7];
         if (t == THEME_HIGH_CONTRAST || t == THEME_HIGH_CONTRAST_NIGHT) {
-            if (m.micro < 12 || m.small < 14)
-                m = new Metrics(Math.max(12, m.micro), Math.max(14, m.small), m.body, m.title, m.display, m.num,
+            // the file's floors, on the look and on the skin's own Metrics, from the one set of numbers in LayoutSpec
+            spec = spec.contrastSafe();
+            cardBorderDp = spec.borderDp;
+            guardBorderDp = spec.borderDp;
+            if (m.micro < LayoutSpec.HC_MICRO || m.small < LayoutSpec.HC_SMALL)
+                m = new Metrics(Math.max(LayoutSpec.HC_MICRO, m.micro), Math.max(LayoutSpec.HC_SMALL, m.small),
+                        m.body, m.title, m.display, m.num,
                         m.lineMul, m.radius, m.radiusSmall, m.radiusPill, m.gutter, m.cardPad, m.cardPadY,
                         m.cardGap, m.sectionGap, m.rule, m.rules, m.bordered, m.flat);
+            // a divider has to be a line in this look: the file asks for 3.0:1 on the ground and on the card, so a
+            // palette whose hairline falls short has it deepened toward its own ink until it holds on both
+            line = readable(line, x[0], x[5], 3.0);
+            line = readable(line, x[1], x[5], 3.0);
         }
+        if (line != x[7]) { x = x.clone(); x[7] = line; }
         return new Skin(t, x, m, th.light, th.amoled, rtl, amberTxt, greenTxt, acc, accSoft, accInk,
                 th.onAcc, s2, ink2, st, spec, cardBorderDp, guardBorderDp);
     }

@@ -132,6 +132,29 @@ final class LayoutSpec {
     /** The two looks that carry structural borders, named for the callers that ask about them. */
     static final LayoutSpec AMOLED_PANEL = ALL[DEFAULT], CONTRAST = ALL[5];
 
+    /**
+     * The floors the file of 26 December gives the high-contrast guard (work order 90, section 4). They are named here
+     * once because two readers hold them: the look's own steps and the skin's Metrics. The file's small floor is 13;
+     * this one is 14, because the batch-2 guard already held 14 and a step above a floor is not a fault.
+     */
+    static final int HC_MICRO = 12, HC_SMALL = 14, HC_BODY = 15, HC_NAV_ICON = 24, HC_BORDER_DP = 2;
+    static final float HC_LINE_MUL = 1.25f;
+
+    /**
+     * The same look with the high-contrast floors applied, whatever look he picked: body at least 15, small at least
+     * 14, micro at least 12, a nav icon at least 24dp, a line at least 1.25, a 2dp border and the bar docked flat. The
+     * guard lives here because these are the look's own numbers; it is called once, from UiKit.skinFor, so no screen
+     * has to know the palette is the loud one.
+     */
+    LayoutSpec contrastSafe() {
+        int mi = Math.max(HC_MICRO, micro), sm = Math.max(HC_SMALL, small), bo = Math.max(HC_BODY, body);
+        int ti = Math.max(title, bo), di = Math.max(display, ti);
+        return new LayoutSpec(id, surface, NavBarMode.DOCKED_FLAT, meter,
+                new int[]{mi, sm, bo, ti, di}, Math.max(HC_LINE_MUL, lineMul),
+                cardRadius, chipRadius, ctrlRadius, gutter, padX, padY, cardGap, sectionGap,
+                navHeight, Math.max(HC_NAV_ICON, navIcon), true, HC_BORDER_DP);
+    }
+
     static LayoutSpec at(int i) { return i >= 0 && i < ALL.length ? ALL[i] : ALL[DEFAULT]; }
 
     /** The architecture of a family, kept for the callers that ask by family: a family draws the default look. */
