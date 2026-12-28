@@ -819,9 +819,11 @@ class CalendarScreen extends Screen {
      * What the marks in the cells mean, one line under the grid: the same five states the day sheet offers, each in
      * its own colour, so a reader who was not told can read the month without tapping it.
      */
-    LinearLayout marksKey() {
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER);
+    View marksKey() {
+        // The six entries wrap onto a second line when the width runs out. In one row that neither wrapped nor
+        // scrolled, the last entry was squeezed until the phrase broke inside itself: «في» on one line and «الميعا»
+        // «د» on the next, which reads as a different word. A whole entry on the next line is the honest layout.
+        FlowRow row = new FlowRow(a, dp(6));
         for (int i = 0; i < UiKit.ST_MARK.length; i++) {
             TextView t = a.tv(UiKit.ST_MARK[i].trim() + " " + UiKit.ST_NAME[i], 10, sk().stCol[i], false);
             t.setPadding(dp(4), dp(8), dp(4), 0);

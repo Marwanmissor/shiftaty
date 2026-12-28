@@ -26,14 +26,14 @@ public class LegendShotTest {
     @Test public void theLegendFitsInOneRow() throws Exception {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
         a.settings = new SettingsScreen(a);
-        LinearLayout key = new CalendarScreen(a).marksKey();
+        View key = new CalendarScreen(a).marksKey();
         int w = a.dialogWidth(0.94f);
         key.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.AT_MOST));
         key.layout(0, 0, key.getMeasuredWidth(), key.getMeasuredHeight());
-        assertTrue("six entries", key.getChildCount() == UiKit.ST_MARK.length + 1);
+        assertTrue("six entries", ((android.view.ViewGroup) key).getChildCount() == UiKit.ST_MARK.length + 1);
         // one row means every entry sits on the same baseline band: a wrapped line would double the height
-        int oneLine = key.getChildAt(0).getMeasuredHeight();
+        int oneLine = ((android.view.ViewGroup) key).getChildAt(0).getMeasuredHeight();
         assertTrue("the legend stays one row: " + key.getMeasuredHeight() + " vs " + oneLine,
                 key.getMeasuredHeight() <= oneLine + a.dp(12));
         Bitmap b = Bitmap.createBitmap(Math.max(1, key.getMeasuredWidth()), Math.max(1, key.getMeasuredHeight()),

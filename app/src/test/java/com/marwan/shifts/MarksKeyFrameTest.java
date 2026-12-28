@@ -43,14 +43,16 @@ public class MarksKeyFrameTest {
         page.setBackgroundColor(0xFFFFFFFF);
         page.setPadding(a.dp(12), a.dp(12), a.dp(12), a.dp(12));
 
-        page.addView(caption(a, "دلوقتي - سطر واحد (خط ١.٣)"));
-        page.addView(new CalendarScreen(a).marksKey());
+        // the row as it was: one line that neither wrapped nor scrolled
+        page.addView(caption(a, "قبل - سطر واحد (خط ١.٣)"));
+        LinearLayout before = new LinearLayout(a);
+        before.setGravity(Gravity.CENTER);
+        for (int i = 0; i < UiKit.ST_MARK.length; i++) before.addView(entry(a, UiKit.ST_MARK[i].trim() + " " + UiKit.ST_NAME[i], UiKit.ST_COL[i]));
+        before.addView(entry(a, UiKit.ST_ON_MARK + " " + Loc.s(R.string.lead_on_time), 0xFF4DB38A));
+        page.addView(before);
 
-        page.addView(caption(a, "مقترح - بيلف على سطرين (خط ١.٣)"));
-        FlowRow flow = new FlowRow(a, a.dp(6));
-        for (int i = 0; i < UiKit.ST_MARK.length; i++) flow.addView(entry(a, UiKit.ST_MARK[i].trim() + " " + UiKit.ST_NAME[i], UiKit.ST_COL[i]));
-        flow.addView(entry(a, UiKit.ST_ON_MARK + " " + Loc.s(R.string.lead_on_time), 0xFF4DB38A));
-        page.addView(flow);
+        page.addView(caption(a, "بعد - بيلف على سطرين (خط ١.٣)"));
+        page.addView(new CalendarScreen(a).marksKey());
 
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
         int w = 1080;
