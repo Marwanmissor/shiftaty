@@ -107,9 +107,15 @@ final class Hit extends TouchDelegate {
         }
     }
 
+    /** A finger's own size, and the floor the safe-corners guard holds whatever the look asks for. */
+    static final int FINGER_DP = 48;
+
     private static void apply(Context ctx, ViewGroup row, int sizeDp) {
         if (row == null || row.getWidth() <= 0 || row.getChildCount() == 0) return;
-        final int want = Math.round(sizeDp * ctx.getResources().getDisplayMetrics().density);
+        // the safe-corners guard (work order 90, section 4, fourth guard): a compressed look asks for a smaller
+        // target, and the finger does not get smaller because the layout did. Nothing below 48dp is ever laid out,
+        // whichever look is on screen - the picture keeps its size, the room around it does not shrink.
+        final int want = Math.round(Math.max(FINGER_DP, sizeDp) * ctx.getResources().getDisplayMetrics().density);
         List<View> targets = new ArrayList<>();
         List<Rect> areas = new ArrayList<>();
         for (int i = 0; i < row.getChildCount(); i++) {
