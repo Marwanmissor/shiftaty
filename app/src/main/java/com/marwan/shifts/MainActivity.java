@@ -1056,6 +1056,24 @@ public class MainActivity extends DialogLayer {
         if (root == null) return;
         if (i.getBooleanExtra("req", false)) openWishes();
         openDayFromIntent(i);
+        // an adhkar reminder and the update card arrive through here as well, not only through onCreate: tapping the
+        // notification while the app was alive used to do nothing at all. Both wait for the lock, like the day sheet.
+        if (i.getBooleanExtra("azkar", false)) {
+            final String at = i.getStringExtra("azkar_pos");
+            i.removeExtra("azkar");
+            i.removeExtra("azkar_pos");
+            Runnable open = () -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (at != null) sp.edit().putString(Azkar.POS_KEY, at).apply();
+                new AzkarReader(this).open();
+            };
+            if (lock != null && (lock.showing() || !lock.isOpen() || !resumed)) lock.afterUnlock(open); else open.run();
+        }
+        if (i.getBooleanExtra("upd_card", false)) {
+            i.removeExtra("upd_card");
+            Runnable card = () -> { if (!isFinishing() && !isDestroyed()) showUpdateCard(); };
+            if (lock != null && (lock.showing() || !lock.isOpen() || !resumed)) lock.afterUnlock(card); else card.run();
+        }
         installReadyWhenUnlocked();
     }
 
