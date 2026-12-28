@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The tag a run carries when it is a declared direction exception: ltrRun or rtlRun sets it, and the direction
+         test reads it. An id, not a plain tag, so it cannot collide with the tags the screens use for their own data. -->
+    <item name="direction_exception" type="id" />
+</resources>

@@ -129,22 +129,24 @@ public class ThemeTest {
         // is translated where the setting is read, and the table itself stays positional
         android.content.SharedPreferences sp = org.robolectric.RuntimeEnvironment.getApplication()
                 .getSharedPreferences("theme-migration", 0);
-        // 4.2's 10 is a look the eight families do not hold: it lands on the app's own family, following the phone
+        // 4.2's 10 is a look the eight families do not hold. The rule this replaces was "it lands on the app's own
+        // family, Liquid Glass"; the sealed release plan names AMOLED as the default, so a dropped look lands there,
+        // following the phone, which is what it did before.
         sp.edit().clear().putInt("theme", 10).commit();
         Selection s = Selection.read(sp);
-        assertEquals("a look no family holds lands on the app's own", 0, s.family);
+        assertEquals("a look no family holds lands on the plan's default", Selection.AMOLED_FAMILY, s.family);
         assertEquals("and follows the phone, which is what it did before", Selection.FOLLOW, s.mode);
         // 7 and 6 are looks the eight families no longer offer either
         sp.edit().clear().putInt("theme", 7).commit();
-        assertEquals(0, Selection.read(sp).family);
+        assertEquals(Selection.AMOLED_FAMILY, Selection.read(sp).family);
         sp.edit().clear().putInt("theme", 6).commit();
-        assertEquals(0, Selection.read(sp).family);
-        // Timetable is one of the four looks the six families dropped: a phone that stored it lands on the app's own
+        assertEquals(Selection.AMOLED_FAMILY, Selection.read(sp).family);
+        // Timetable is one of the four looks the six families dropped: a phone that stored it lands on the default
         // family, the same as the other dropped looks, and keeps the side it was on
         sp.edit().clear().putInt("theme", 16).commit();
-        assertEquals("Timetable", 0, Selection.read(sp).family);
+        assertEquals("Timetable", Selection.AMOLED_FAMILY, Selection.read(sp).family);
         sp.edit().clear().putInt("theme", 17).commit();
-        assertEquals(0, Selection.read(sp).family);
+        assertEquals(Selection.AMOLED_FAMILY, Selection.read(sp).family);
         // a look a family still holds keeps the side it was on: Ink's night side
         sp.edit().clear().putInt("theme", UiKit.THEME_INK_NIGHT).commit();
         assertEquals("a night side stays the night side", Selection.NIGHT, Selection.read(sp).mode);

@@ -148,7 +148,18 @@ abstract class DialogLayer extends ExportLayer {
 
     /** The quick sheet's body, drawn again on every tap: the sheet keeps nothing the activity does not. */
     void buildQuick(final LinearLayout box, final Calendar d, final String k, final AlertDialog dlg, final int[] state) {
+        // rebuilt into a sheet of its own and swapped in at the end: a throw in the middle of a rebuild used to
+        // leave the dialog showing an empty box with the scrim still up
+        final LinearLayout sheet = dialogBox();
+        sheet.setBackground(null);
+        sheet.setPadding(0, 0, 0, 0);
+        fillQuick(box, sheet, d, k, dlg, state);
         box.removeAllViews();
+        box.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** The quick sheet's body. Nothing here touches the shown dialog until it is complete. */
+    void fillQuick(final LinearLayout outer, final LinearLayout box, final Calendar d, final String k, final AlertDialog dlg, final int[] state) {
         int dow = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         LinearLayout hd = new LinearLayout(this);
         hd.setGravity(Gravity.CENTER_VERTICAL);
@@ -175,7 +186,7 @@ abstract class DialogLayer extends ExportLayer {
                     TextView p = sheetChip("\u25cf " + hospName(fi), parentOf(state[1]) == fi, hospColor(fi));
                     p.setEllipsize(null);
                     p.setTextSize(Math.min(T_MICRO, fitSize(p.getText().toString(), half)));
-                    p.setOnClickListener(v -> { state[1] = fi; buildQuick(box, d, k, dlg, state); });
+                    p.setOnClickListener(v -> { state[1] = fi; buildQuick(outer, d, k, dlg, state); });
                     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
                     lp.setMargins(dp(4), 0, dp(4), 0);
                     hr.addView(p, lp);
@@ -197,7 +208,7 @@ abstract class DialogLayer extends ExportLayer {
                 p.setTextSize(T_BODY);
                 p.setMinimumHeight(dp(54));
                 p.setGravity(Gravity.CENTER);
-                p.setOnClickListener(v -> { state[0] = state[0] == fi ? -1 : fi; buildQuick(box, d, k, dlg, state); });
+                p.setOnClickListener(v -> { state[0] = state[0] == fi ? -1 : fi; buildQuick(outer, d, k, dlg, state); });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
                 lp.setMargins(dp(4), dp(4), dp(4), dp(4));
                 kr.addView(p, lp);
@@ -486,7 +497,7 @@ abstract class DialogLayer extends ExportLayer {
             // a light wash, not a solid red: the sentence is long, and dark type on a strong red is unreadable
             android.graphics.drawable.GradientDrawable wbg = new android.graphics.drawable.GradientDrawable();
             wbg.setColor(0x1AFF5470);
-            wbg.setCornerRadius(dp(12));
+            wbg.setCornerRadius(dp(sk().m.radiusSmall));
             edge(wbg, 1, 0x33FF5470);
             warnBox.setBackground(wbg);
             warnBox.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -570,6 +581,15 @@ abstract class DialogLayer extends ExportLayer {
             }
             box.addView(kr);
         }
+        // the hours belong to the type, and the type is what he is choosing here: the line under the codes states the
+        // span of the chosen one, so switching N to A to BC moves the time with the choice (his recording, item 3).
+        // The day's own shifts keep their own spans on their own rows below.
+        if (!off(selKind) && ShiftTimes.timed(selKind)) {
+            TextView pick = tv(KIND_NAME[selKind] + " \u00b7 " + span(selKind), T_SMALL, sk().muted, true);
+            pick.setPadding(0, dp(8), 0, 0);
+            pick.setContentDescription(Loc.s(R.string.day_time) + KIND_NAME[selKind]);
+            box.addView(pick);
+        }
 
         // every shift on the day gets its own line, its delete, and for a work shift its own marks and nap card, so a
         // second shift at another hospital is marked on its own and never through the first one's chips
@@ -624,7 +644,7 @@ abstract class DialogLayer extends ExportLayer {
             }
             box.addView(mr);
             // a shift that has begun and that nobody has answered yet: the sheet says so in the same word Today uses
-            if (ShiftStore.unknown(s0, System.currentTimeMillis(), TodayScreen.at(d, ShiftStore.START_MIN[s0[0]])))
+            if (ShiftStore.unknown(s0, PeriodAgg.now(), TodayScreen.at(d, ShiftStore.START_MIN[s0[0]])))
                 box.addView(tv(Loc.s(R.string.st_unsure), T_MICRO, sk().muted, false));
             // the two options a leave day carries, inline under the shift and on no other screen: does he have to
             // make the day up, or is it counted in the target
@@ -697,7 +717,7 @@ abstract class DialogLayer extends ExportLayer {
         if (android.os.Build.VERSION.SDK_INT >= 26)
             v.setAutoSizeTextTypeUniformWithConfiguration(8, T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         v.setBackground(Ctrl.on() ? Ctrl.pillBg(colour, on)
-                : on ? tinted(colour, M.radiusPill, false) : box(0x00000000, sk().line, M.radiusPill));
+                : on ? tinted(colour, Ctrl.CORNER, false) : box(0x00000000, sk().line, Ctrl.CORNER));
         return v;
     }
 
@@ -753,7 +773,10 @@ abstract class DialogLayer extends ExportLayer {
             LinearLayout hr = new LinearLayout(this);
             // selHosp may be a track record: the pill that stays lit is its hospital
             List<Integer> hs1 = hospitals();
-            if (!hs1.contains(parentOf(selHosp))) selHosp = hs1.get(0);
+            // no hospital at all is a state the app can be in (a fresh install, or every record on another roster),
+            // and hs1.get(0) on it threw: the sheet had already been emptied for the rebuild, so what was left was a
+            // scrim with nothing under it and no way out
+            if (!hs1.isEmpty() && !hs1.contains(parentOf(selHosp))) selHosp = hs1.get(0);
             LinearLayout hr2 = null;
             for (int q = 0; q < hs1.size(); q++) {
                 final int fi = hs1.get(q);
@@ -913,8 +936,11 @@ abstract class DialogLayer extends ExportLayer {
             for (int[] s : shiftsOn(key)) {
                 if (s.length < 2 || off(s[0])) continue;
                 int st = s.length > 2 ? s[2] : 0;
-                // «في الميعاد» is an answer with no mark on it: the flag is what keeps that shift out of this list
-                if (!ShiftStore.any(st) && !ShiftStore.answered(s)) unanswered[s[1]]++;
+                // «في الميعاد» is an answer with no mark on it: the flag is what keeps that shift out of this list.
+                // Whether a shift is unanswered is ShiftStore.unknown, the same rule Today shows on the row: this
+                // list counted today's shift from midnight while Today waited for it to begin, so the two screens
+                // disagreed about the same shift on the same day.
+                if (ShiftStore.unknown(s, PeriodAgg.now(), TodayScreen.at(c, ShiftStore.START_MIN[s[0]]))) unanswered[s[1]]++;
                 else if (ShiftStore.has(st, ShiftStore.ST_DEDUCT) && note(key, s).trim().length() == 0) noReason[s[1]]++;
             }
             c.add(Calendar.DAY_OF_MONTH, 1);
@@ -981,7 +1007,17 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     void buildStatus(final LinearLayout box, final Calendar d, final String k, final int si, final AlertDialog dlg) {
+        // the same swap-in as the other sheets: the shown dialog is only touched once the body is complete
+        final LinearLayout sheet = dialogBox();
+        sheet.setBackground(null);
+        sheet.setPadding(0, 0, 0, 0);
+        fillStatus(box, sheet, d, k, si, dlg);
         box.removeAllViews();
+        box.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** The status sheet's body. Nothing here touches the shown dialog until it is complete. */
+    void fillStatus(final LinearLayout outer, final LinearLayout box, final Calendar d, final String k, final int si, final AlertDialog dlg) {
         List<int[]> l = shiftsOn(k);
         if (si < 0 || si >= l.size()) { dlg.dismiss(); return; }
         int[] s0 = l.get(si);
@@ -1012,7 +1048,7 @@ abstract class DialogLayer extends ExportLayer {
                             new int[]{x[0], x[1], next, x.length > 3 ? x[3] : -1}, ShiftStore.leaveFlagOf(x)), true));
                     saveShifts(k, ll);
                     render();
-                    buildStatus(box, d, k, si, dlg);
+                    buildStatus(outer, d, k, si, dlg);
                 });
                 row.addView(p, weight());
             }
@@ -1070,9 +1106,20 @@ abstract class DialogLayer extends ExportLayer {
         dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
     }
     void buildBulk(final LinearLayout box, final AlertDialog dlg) {
+        // built into a sheet of its own and swapped in at the end: a rebuild that throws used to leave the dialog
+        // showing an empty box with the scrim still up, which is a screen he cannot get out of
+        final LinearLayout sheet = dialogBox();
+        sheet.setBackground(null);
+        sheet.setPadding(0, 0, 0, 0);
+        fillBulk(box, sheet, dlg);
         box.removeAllViews();
+        box.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** The bulk sheet's body. Nothing here touches the shown dialog until it is complete. */
+    void fillBulk(final LinearLayout outer, final LinearLayout box, final AlertDialog dlg) {
         box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + UiKit.dayWord(selected.size()), 19, sk().cyan, true));
-        pickers(box, new Runnable() { public void run() { buildBulk(box, dlg); } });
+        pickers(box, new Runnable() { public void run() { buildBulk(outer, dlg); } });
         TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + UiKit.dayWord(selected.size()), 17, btnInk(sk().cyan), true);
         add.setGravity(Gravity.CENTER);
         add.setBackground(btn(sk().cyan));
@@ -1092,8 +1139,163 @@ abstract class DialogLayer extends ExportLayer {
             selected.clear(); selMode = false; dlg.dismiss(); render();
             showUndo(Loc.s(R.string.s50) + ar(tk.size()) + UiKit.dayWord(tk.size()), () -> restoreSnap(snap, tk));
         });
+        // the way to set them one by one: a quiet line in the band the sheet already leaves empty between the shift
+        // grid and the save, on the reading side of the sheet - right in Arabic, left in English. It is not a button
+        // and it takes no room from anything above it: the sheet's own layout is untouched.
+        TextView custom = tv(Loc.s(R.string.custom_open), 14, sk().cyan, false);
+        custom.setGravity(Gravity.START);
+        custom.setPadding(dp(2), dp(10), dp(2), dp(6));
+        custom.setOnClickListener(v -> { customDialog(); dlg.dismiss(); });
+        box.addView(custom);
         box.addView(add, ap);
     }
+    // ---------- the custom panel: one row per selected day, each with its own hospital and shift ----------
+    /** Each selected day's own pair while the panel is open: {kind, hospital}. Null while it is closed. */
+    java.util.LinkedHashMap<String, int[]> customChosen;
+    /** The day whose choices are open in the panel, or null while the same-for-all pair is being set. */
+    String customEditing;
+
+    void customDialog() {
+        customChosen = null;
+        customEditing = null;
+        final LinearLayout box = dialogBox();
+        final AlertDialog dlg = styled(box);
+        buildCustom(box, dlg);
+        dlg.show();
+        dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
+    }
+
+    void buildCustom(final LinearLayout outer, final AlertDialog dlg) {
+        final LinearLayout sheet = dialogBox();
+        sheet.setBackground(null);
+        sheet.setPadding(0, 0, 0, 0);
+        fillCustom(outer, sheet, dlg);
+        outer.removeAllViews();
+        outer.addView(sheet, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** The pair the pickers are holding goes back to the line it was opened from: all the days, or the one. */
+    private void writeEditing() {
+        if (customChosen == null) return;
+        int[] pair = new int[]{selKind, off(selKind) ? 0 : selHosp};
+        if (customEditing == null) for (String k : customChosen.keySet()) customChosen.put(k, pair);
+        else if (customChosen.containsKey(customEditing)) customChosen.put(customEditing, pair);
+    }
+
+    /** A box in the panel: the chosen one is the accent, the other is quiet, and both carry a chevron. */
+    TextView cdBox(String text, boolean on) {
+        TextView t = tv(text + "  \u25BE", 14, on ? btnInk(sk().cyan) : sk().txt, true);
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(1);
+        t.setBackground(new Glass.Soft(UiKit.solid(on ? sk().cyan : sk().hdr), 0, 0));
+        t.setPadding(dp(10), dp(9), dp(10), dp(9));
+        return t;
+    }
+
+    /** The day's own line: its number and weekday, then its hospital and its shift. The day column is not a choice. */
+    LinearLayout cdRow(final String k, final Runnable rerun) {
+        int[] pr = customChosen.get(k);
+        java.time.LocalDate ld = java.time.LocalDate.parse(k);
+        int wd = (ld.getDayOfWeek().getValue() + 1) % 7;
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(5), 0, dp(5));
+        LinearLayout badge = new LinearLayout(this);
+        badge.setOrientation(LinearLayout.VERTICAL);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(new Glass.Soft(sk().hdr, 0, 0));
+        badge.setPadding(dp(8), dp(5), dp(8), dp(5));
+        // both lines take the badge's whole width and sit on its centre: left to themselves they packed to one edge
+        // and the number and the weekday ended up on opposite sides of the box.
+        TextView dnum = tv(ar(ld.getDayOfMonth()), 15, sk().txt, true);
+        dnum.setGravity(Gravity.CENTER);
+        dnum.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        badge.addView(dnum);
+        TextView dwd = tv(DAYS_SHORT[wd], 11, sk().muted, false);
+        dwd.setGravity(Gravity.CENTER);
+        dwd.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        badge.addView(dwd);
+        row.addView(badge, new LinearLayout.LayoutParams(dp(58), -2));
+        boolean isOff = off(pr[0]);
+        TextView h = cdBox(isOff ? "\u2014" : hospName(pr[1]), !isOff);
+        h.setOnClickListener(v -> { selKind = pr[0]; selHosp = pr[1]; customEditing = k; rerun.run(); });
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(0, -2, 1);
+        hlp.setMarginStart(dp(8));
+        row.addView(h, hlp);
+        TextView sh = cdBox(kindLbl(pr), true);
+        sh.setOnClickListener(v -> { selKind = pr[0]; selHosp = pr[1]; customEditing = k; rerun.run(); });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(dp(78), -2);
+        slp.setMarginStart(dp(6));
+        row.addView(sh, slp);
+        return row;
+    }
+
+    void fillCustom(final LinearLayout outer, final LinearLayout box, final AlertDialog dlg) {
+        if (customChosen == null) {
+            customChosen = new java.util.LinkedHashMap<>();
+            for (String k : selected) customChosen.put(k, new int[]{selKind, off(selKind) ? 0 : selHosp});
+        }
+        final Runnable rerun = () -> { writeEditing(); buildCustom(outer, dlg); };
+        // the count is the list's own: the header, the save and the rows all read one number, so a row cannot appear
+        // that neither of them knows about.
+        final int dayCount = customChosen.size();
+        // the way back to the multi-day screen, on the reading side above the title: it closes this panel and saves
+        // nothing, so the days he picked are still picked when the sheet comes back
+        TextView back = tv((Loc.rtl ? "\u2192 " : "\u2190 ") + Loc.s(R.string.setup_back), 13, sk().muted, false);
+        // the side is named outright: inside a dialog the resolved START can still come back as the left edge
+        back.setGravity(Loc.rtl ? Gravity.RIGHT : Gravity.LEFT);
+        back.setPadding(dp(2), 0, dp(2), dp(8));
+        back.setOnClickListener(v -> { customChosen = null; customEditing = null; dlg.dismiss(); bulkDialog(); });
+        box.addView(back);
+        box.addView(tv(Loc.f(R.string.custom_title, ar(dayCount), UiKit.dayWord(dayCount)), 19, sk().cyan, true));
+        TextView hint = tv(Loc.s(R.string.custom_hint), 13, sk().muted, false);
+        hint.setPadding(0, dp(4), 0, dp(10));
+        box.addView(hint);
+        // no same-for-all row: the rows below already carry the values, and a second way to set them was a second
+        // thing to keep true (his words, 27 December). The panel opens straight onto the days.
+        LinearLayout rows = new LinearLayout(this);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        for (String k : new ArrayList<>(customChosen.keySet())) {
+            rows.addView(cdRow(k, rerun));
+            if (k.equals(customEditing)) pickers(rows, rerun);
+        }
+        android.widget.ScrollView sc = new android.widget.ScrollView(this);
+        sc.setVerticalScrollBarEnabled(false);
+        sc.addView(rows);
+        box.addView(sc, new LinearLayout.LayoutParams(-1, dp(300)));
+        // the save is outside the scroll, so a long list scrolls under a save that does not move
+        TextView save = tv(Loc.f(R.string.custom_save, ar(dayCount), UiKit.dayWord(dayCount)), 17, btnInk(sk().cyan), true);
+        save.setGravity(Gravity.CENTER);
+        save.setBackground(btn(sk().cyan));
+        save.setPadding(dp(8), dp(14), dp(8), dp(14));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = dp(12);
+        save.setOnClickListener(v -> {
+            writeEditing();
+            final java.util.LinkedHashMap<String, int[]> plan = new java.util.LinkedHashMap<>(customChosen);
+            final List<String> tk = new ArrayList<>(plan.keySet());
+            final java.util.LinkedHashMap<String, String> snap = snapDays(tk);
+            beginBatch();
+            try {
+                for (String kk : tk) {
+                    int[] pr = plan.get(kk);
+                    List<int[]> ll = shiftsOn(kk);
+                    putShift(kk, ll, pr[0], pr[1]);
+                    saveShifts(kk, ll, false);
+                }
+            } catch (RuntimeException bx) { batchFail(); throw bx; } finally { endBatch(); }
+            syncOut();
+            customChosen = null;
+            customEditing = null;
+            selected.clear();
+            selMode = false;
+            dlg.dismiss();
+            render();
+            showUndo(Loc.s(R.string.s50) + ar(tk.size()) + UiKit.dayWord(tk.size()), () -> restoreSnap(snap, tk));
+        });
+        box.addView(save, sp);
+    }
+
     java.util.Map<Integer, String> tName = new java.util.HashMap<>();
     java.util.Map<Integer, String> tNameEn = new java.util.HashMap<>();
     java.util.Map<Integer, Integer> tColor = new java.util.HashMap<>();

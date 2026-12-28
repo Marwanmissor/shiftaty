@@ -74,7 +74,7 @@ public class ControlLangShotTest {
     /** One language, one activity, three pictures: Today, the add-hospital sheet, the day sheet over Today. */
     void run(int lang) throws Exception {
         Ctrl.LANG = lang;
-        String n = "ctrl-" + lang + "-" + Ctrl.NAME[lang];
+        String n = "ctrl-" + lang + "-" + (lang == Ctrl.SHIPPING ? "flat" : "squircle");
         MainActivity a = open("ar");
         ShotTest.seed(a);
         ShotTest.workToday(a);
@@ -122,10 +122,10 @@ public class ControlLangShotTest {
         Ctrl.LANG = Ctrl.SHIPPING;
     }
 
-    @Test public void solid() throws Exception { run(Ctrl.SOLID); }
-    @Test public void tonal() throws Exception { run(Ctrl.TONAL); }
-    @Test public void outline() throws Exception { run(Ctrl.OUTLINE); }
-    @Test public void compact() throws Exception { run(Ctrl.COMPACT); }
+    // The four legacy control languages were removed with the flat identity: the shipping control is flat, and the
+    // squircle is kept as the frame it replaced, so the two pictures that still mean something are these two.
+    @Test public void flat() throws Exception { run(Ctrl.SHIPPING); }
+    @Test public void squircle() throws Exception { run(Ctrl.SQUIRCLE); }
     /**
      * The Today screen he approves the look on before a build: his two hospitals, a month behind the figures, and a
      * shift that has begun. Two frames, because at one hour a begun shift is either answered or it is not: the first

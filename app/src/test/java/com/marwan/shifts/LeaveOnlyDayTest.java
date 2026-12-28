@@ -38,6 +38,6 @@ public class LeaveOnlyDayTest {
         android.widget.TextView line = new TodayScreen(a).changedLine(a.today());
         assertNotNull("the week's line is drawn", line);
         String text = line.getText().toString();
-        assertTrue("and it says there was leave: «" + text + "»", text.contains(Loc.f(R.string.leave_days, MainActivity.ar(1))));
+        assertTrue("and it says there was leave: «" + text + "»", text.contains(TodayScreen.leaveWord(1)));
     }
 }

@@ -36,7 +36,7 @@ public class Reminder extends BroadcastReceiver {
     static final int[] ASK_LABELS = {R.string.ask_ontime, R.string.st_late, R.string.st_absent};
     /** The question goes out half an hour before the shift starts: at the start itself it is swiped away unread. */
     static final long ASK_LEAD_MS = 30 * 60000L;
-    static final String ACT_PRAYER = ACT + "PRAYER", ACT_SYNC = ACT + "SYNC";
+    static final String ACT_PRAYER = ACT + "PRAYER", ACT_SYNC = ACT + "SYNC", ACT_TEST = ACT + "TEST";
     /** The codes of the prayer alarms currently booked, so the next pass can clear the old ones. */
     static final String PRAY_CODES = "pray_codes";
     /** Half an hour before the prayer, which is the pre-adhan reminder. */
@@ -186,7 +186,7 @@ public class Reminder extends BroadcastReceiver {
             int[] leads = a_leadList(sp);
             // the alert he actually has switched on: its own lead when he has one, otherwise the default hour
             int lead = leads.length > 0 ? leads[0] : 60;
-            long at = System.currentTimeMillis() + 60000L;
+            long at = PeriodAgg.now() + 60000L;
             Intent in = new Intent(ctx, Reminder.class).setAction(ACT_PRE)
                 .putExtra("k", MainActivity.key(Calendar.getInstance()))
                 .putExtra("kind", 0).putExtra("h", 0).putExtra("lead", lead)
@@ -195,12 +195,63 @@ public class Reminder extends BroadcastReceiver {
         } catch (Throwable ignored) { }
     }
 
+    /** The code of the pending intent the system's alarm icon opens the app with: never an alert's own code. */
+    static final int SHOW_CODE = 987650000;
+
+    /** How late a prayer alert may arrive before it is dropped rather than posted: the order's twenty minutes. */
+    static final long PRAY_STALE_MS = 20 * 60 * 1000L;
+
+    /**
+     * The time a prayer alert was meant to be for, worked out from its day and the cached times. Used when the intent
+     * carries no time of its own, so no booking escapes the staleness guard. Zero when the day or the time is unknown,
+     * which is the one case the guard cannot judge.
+     */
+    static long expectedPrayer(SharedPreferences sp, String dayKey, int idx, boolean pre) {
+        if (dayKey == null || idx < 0) return 0L;
+        String[] parts = dayKey.split("-");
+        if (parts.length != 3) return 0L;
+        try {
+            String[] t = PrayerCache.day(sp, dayKey);
+            if (t == null || idx >= t.length) return 0L;
+            int m = Prayer.min(t[idx]);
+            if (m < 0) return 0L;
+            Calendar day = Calendar.getInstance(CAIRO);
+            day.clear();
+            day.set(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]) - 1, Integer.parseInt(parts[2]));
+            long at = prayerAt(day, m).getTimeInMillis();
+            return pre ? at - PRAY_PRE_MS : at;
+        } catch (Throwable ignored) { return 0L; }
+    }
+
+    /** Whether an alert booked for this minute is too late to say anything useful. A booking of zero is not checked. */
+    static boolean stalePrayer(long booked, long now) {
+        return booked > 0 && now - booked > PRAY_STALE_MS;
+    }
+
     static void setAt(Context ctx, long at, PendingIntent p) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
+        // a time already gone is never booked: AlarmManager fires a past AlarmClockInfo at once, which is how a
+        // prayer could surface fifty minutes after its minute. A minute of slack keeps a booking made on the minute
+        // itself, and nothing is lost that was worth telling him.
+        if (at <= PeriodAgg.now() - 60_000L) return;
         if (exactOk(ctx)) {
-            if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-            else am.setExact(AlarmManager.RTC_WAKEUP, at, p);
+            // setAlarmClock is the only booking Doze does not defer: an exact alarm that allows idle time can still be
+            // held back to the next maintenance window, which is how a prayer arrived after the prayer. It costs a
+            // small alarm icon in the status bar, and the app refused it once for that icon; an alert on its minute
+            // is worth the icon, and the icon also tells him the alarm is armed.
+            // the icon in the status bar and on the lock screen opens the app: an activity intent, not the broadcast
+            // this used to build, which nothing answers, so tapping the alarm did nothing at all (Gemini, 25 December)
+            PendingIntent show = PendingIntent.getActivity(ctx, SHOW_CODE, new Intent(ctx, MainActivity.class),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            try {
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), p);
+            } catch (SecurityException refused) {
+                // the grant can be taken back between the check and the booking, and a receiver that throws here
+                // would post nothing at all: an inexact alert that arrives is better than an exception
+                if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+                else am.set(AlarmManager.RTC_WAKEUP, at, p);
+            }
         } else if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
         else am.set(AlarmManager.RTC_WAKEUP, at, p);
     }
@@ -212,7 +263,7 @@ public class Reminder extends BroadcastReceiver {
         c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
         // a minute of slack, not zero: the system can wake the alarm a fraction of a second early, and an alarm
         // whose time has "not come" was booked again for tomorrow and fired twice (the fifth review, item 3)
-        if (c.getTimeInMillis() <= System.currentTimeMillis() + 60000L) c.add(Calendar.DAY_OF_MONTH, 1);
+        if (c.getTimeInMillis() <= PeriodAgg.now() + 60000L) c.add(Calendar.DAY_OF_MONTH, 1);
         return c.getTimeInMillis();
     }
 
@@ -240,11 +291,35 @@ public class Reminder extends BroadcastReceiver {
         setAt(ctx, nextAt(20, 0), pi);
     }
 
+    /**
+     * A booking for work the user does not see: the daily pass, the midnight tick and the sync. These stay on the
+     * exact-allow-while-idle path, because they must not put an alarm icon in his status bar for a job he never
+     * asked to see (the beta6 order).
+     */
+    static void setQuiet(Context ctx, long at, PendingIntent p) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        // the same fallback the alerts take: an exact booking throws where the exact-alarm answer is missing, and a
+        // silent job that throws books nothing at all
+        if (exactOk(ctx)) {
+            try {
+                if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+                else am.setExact(AlarmManager.RTC_WAKEUP, at, p);
+                return;
+            } catch (Throwable t) {
+                // the answer said exact was allowed and the system refused anyway: an alarm that throws here books
+                // nothing at all, so it falls through to the inexact booking rather than to silence
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+        else am.set(AlarmManager.RTC_WAKEUP, at, p);
+    }
+
     static void scheduleDaily(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = pi(ctx, 9, new Intent(ctx, Reminder.class).setAction(ACT_DAILY), PendingIntent.FLAG_UPDATE_CURRENT);
-        setAt(ctx, nextAt(10, 0), pi);
+        setQuiet(ctx, nextAt(10, 0), pi);
     }
 
     // refresh the widget a few minutes after midnight so "today" rolls over
@@ -252,7 +327,7 @@ public class Reminder extends BroadcastReceiver {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         PendingIntent pi = pi(ctx, 11, new Intent(ctx, Reminder.class).setAction(ACT_MIDNIGHT), PendingIntent.FLAG_UPDATE_CURRENT);
-        setAt(ctx, nextAt(0, 5), pi);
+        setQuiet(ctx, nextAt(0, 5), pi);
     }
 
     // reminders 12h before each upcoming shift (next 9 days)
@@ -264,6 +339,9 @@ public class Reminder extends BroadcastReceiver {
     static synchronized void reschedule(Context ctx, boolean force) {
         try {
             SharedPreferences sp = sp(ctx);
+            // the adhkar reminders are booked on the same pass as everything else: a reboot, an update or a clock
+            // change re-books them with it, and the switch being off takes the bookings away
+            try { AzkarNotif.schedule(ctx, sp); } catch (Throwable ignored) {}
             MainActivity.applyTimes(sp);   // start times he edited in Settings
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             StringBuilder codes = new StringBuilder();
@@ -273,7 +351,7 @@ public class Reminder extends BroadcastReceiver {
             // switch he had turned on booked nothing at all unless the other one was on too
             final int[] leads = a_leadList(sp);
             if (leads.length > 0) {
-                long now = System.currentTimeMillis();
+                long now = PeriodAgg.now();
                 Calendar c = Calendar.getInstance();
                 c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
                 int count = 0;
@@ -337,8 +415,11 @@ public class Reminder extends BroadcastReceiver {
                 } catch (Throwable ignored) {}
             }
             sp.edit().putString("pre_codes", codes.toString()).apply();
-            // the pass finished: only now does its signature stand for the alarms that are actually booked
-            if (sig != null) sp.edit().putString("alarmSig", sig).apply();
+            // the pass finished: only now does its signature stand for the alarms that are actually booked. With no
+            // alert switched on there is no pass to remember - a signature stored for an empty list made the next
+            // save read "already booked" and skip the days that a switch he turned back on needed
+            if (sig != null && leads.length > 0) sp.edit().putString("alarmSig", sig).apply();
+            else if (leads.length == 0) sp.edit().remove("alarmSig").apply();
         } catch (Throwable ignored) {}
     }
 
@@ -365,9 +446,21 @@ public class Reminder extends BroadcastReceiver {
         return day;
     }
 
-    static synchronized void schedulePrayers(Context ctx) {
+    static void schedulePrayers(Context ctx) {
+        SharedPreferences sp;
+        try { sp = sp(ctx); } catch (Throwable locked) { return; }
+        // the same slice, kept where a phone that has not been unlocked since it started can still read it
+        PrayerMirror.save(ctx, sp);
+        schedulePrayers(ctx, sp);
+    }
+
+    /**
+     * Books from a given preference set: the app's own, or the device-protected copy the receiver reads before the
+     * first unlock after a restart. One booking rule for both, so a locked phone books exactly what an open one does.
+     */
+    static synchronized void schedulePrayers(Context ctx, SharedPreferences sp) {
         try {
-            SharedPreferences sp = sp(ctx);
+            if (sp == null) return;
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             StringBuilder codes = new StringBuilder();
@@ -376,10 +469,11 @@ public class Reminder extends BroadcastReceiver {
                 // switched off: the prayer alarms already booked must go too, not only the record of them
                 cancelBooked(ctx, am, sp.getString(PRAY_CODES, ""), ACT_PRAYER, booked);
                 sp.edit().putString(PRAY_CODES, "").apply();
+                PrayerMirror.save(ctx, sp);   // the copy the receiver reads before the first unlock
                 return;
             }
             java.util.Map<String, String[]> cache = PrayerCache.days(sp);
-            long now = System.currentTimeMillis();
+            long now = PeriodAgg.now();
             Calendar day = cairoDay(0);
             for (int d = 0; d < 3; d++, day.add(Calendar.DAY_OF_MONTH, 1)) {
                 String key = PrayerCache.key(day);
@@ -397,7 +491,7 @@ public class Reminder extends BroadcastReceiver {
                     if (at > now) {
                         int code = 3000 + d * 20 + i * 2;
                         try {
-                            setAt(ctx, at, pi(ctx, code, new Intent(in).putExtra("pre", false), PendingIntent.FLAG_UPDATE_CURRENT));
+                            setAt(ctx, at, pi(ctx, code, new Intent(in).putExtra("pre", false).putExtra("at", at), PendingIntent.FLAG_UPDATE_CURRENT));
                             booked.add(code);
                             if (codes.length() > 0) codes.append(',');
                             codes.append(code);
@@ -406,7 +500,7 @@ public class Reminder extends BroadcastReceiver {
                     if (prayPre(sp, i) && at - PRAY_PRE_MS > now) {
                         int code = 3001 + d * 20 + i * 2;
                         try {
-                            setAt(ctx, at - PRAY_PRE_MS, pi(ctx, code, new Intent(in).putExtra("pre", true), PendingIntent.FLAG_UPDATE_CURRENT));
+                            setAt(ctx, at - PRAY_PRE_MS, pi(ctx, code, new Intent(in).putExtra("pre", true).putExtra("at", at - PRAY_PRE_MS), PendingIntent.FLAG_UPDATE_CURRENT));
                             booked.add(code);
                             if (codes.length() > 0) codes.append(',');
                             codes.append(code);
@@ -417,6 +511,9 @@ public class Reminder extends BroadcastReceiver {
             // the old bookings go only after the new ones are in place
             cancelBooked(ctx, am, sp.getString(PRAY_CODES, ""), ACT_PRAYER, booked);
             sp.edit().putString(PRAY_CODES, codes.toString()).apply();
+            // and the device-protected copy carries the same codes: it is what the receiver reads after a restart
+            // before anything else runs, and it was holding the previous pass's list
+            PrayerMirror.save(ctx, sp);
         } catch (Throwable ignored) {}
     }
 
@@ -439,11 +536,41 @@ public class Reminder extends BroadcastReceiver {
         if (am == null) return;
         for (int k = 0; k < Sync.HOURS.length; k++) {
             PendingIntent pi = pi(ctx, 12 + k, new Intent(ctx, Reminder.class).setAction(ACT_SYNC), PendingIntent.FLAG_UPDATE_CURRENT);
-            setAt(ctx, nextAt(Sync.HOURS[k], 0), pi);
+            setQuiet(ctx, nextAt(Sync.HOURS[k], 0), pi);
         }
     }
 
     /** True when a notification will actually be shown: the permission on API 33, and his own switch on top. */
+    /**
+     * Why a prayer alert may not arrive on its minute, or 0 when nothing is in the way: the prayer channel switched
+     * off in the phone's own settings, or the exact-alarm permission missing, which drops every booking onto the
+     * inexact path that Doze may hold for twenty minutes. The settings row says which one it is.
+     */
+    static int prayerWarning(Context ctx) {
+        try {
+            if (!canNotify(ctx)) return R.string.pray_chan_off;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                NotificationChannel ch = nm == null ? null : nm.getNotificationChannel("prayer");
+                if (ch != null && ch.getImportance() == NotificationManager.IMPORTANCE_NONE) return R.string.pray_chan_off;
+            }
+            if (!exactOk(ctx)) return R.string.pray_exact_off;
+        } catch (Throwable ignored) {}
+        return 0;
+    }
+
+    /**
+     * A test alert a minute out, booked through the same alarm path a prayer takes - the same exactness, the same
+     * receiver, the same channel - so what he sees tonight is the real thing and not a notification posted by hand.
+     */
+    static void testAlertIn(Context ctx, int seconds) {
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent pi = pi(ctx, 991, new Intent(ctx, Reminder.class).setAction(ACT_TEST), PendingIntent.FLAG_UPDATE_CURRENT);
+        am.cancel(pi);
+        setAt(ctx, PeriodAgg.now() + seconds * 1000L, pi);
+    }
+
     static boolean canNotify(Context ctx) {
         try {
             if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) return false;
@@ -529,8 +656,11 @@ public class Reminder extends BroadcastReceiver {
             SharedPreferences sp = sp(ctx);
             if (!sp.getBoolean("askShift", true)) return;
             boolean[] act = ShiftStore.activeOf(sp.getString("hids", "0"));
-            long now = System.currentTimeMillis();
+            long now = PeriodAgg.now();
+            // the nine days start at the clock's own today, not the wall clock's: with the two apart, a held date booked
+            // nothing because the loop walked a different nine days from the ones the shift was written in
             Calendar c = Calendar.getInstance();
+            c.setTimeInMillis(now);
             int count = 0;
             for (int day = 0; day < 9 && count < 60; day++, c.add(Calendar.DAY_OF_MONTH, 1)) {
                 String key = MainActivity.key(c);
@@ -696,12 +826,45 @@ public class Reminder extends BroadcastReceiver {
         } catch (Throwable ignored) {}
     }
 
+    /**
+     * One prayer alarm, read through whichever preference set can be read: the app's own, or the device-protected
+     * copy when the phone is locked. Both paths judge lateness and drop a stale alert the same way.
+     */
+    static boolean pray(Context ctx, SharedPreferences sp, Intent in) {
+        if (sp == null || in == null) return false;
+        int idx = in.getIntExtra("idx", -1);
+        boolean pre = in.getBooleanExtra("pre", false);
+        if (idx < 0 || idx > 4 || !sp.getBoolean("prayOn", true) || !prayOn(sp, idx)) return false;
+        if (pre && !prayPre(sp, idx)) return false;
+        // a phone that was off, or an alarm the system held, must not tell him to pray after the prayer: more than
+        // twenty minutes late and the alert is dropped, and the coming prayers are booked instead
+        long booked = in.getLongExtra("at", 0L);
+        // a booking from a build that did not put the time on the intent has no time to judge, and the guard below
+        // let it through: the time it was meant for is worked out again from the day and the cache
+        if (booked <= 0L) booked = expectedPrayer(sp, in.getStringExtra("day"), idx, pre);
+        // a late alert is posted, not dropped: silence reads as "the app forgot", and the twenty-minute guard threw
+        // away an alert the system had held (his Isha alert, 26 December: 18:25 posted at 18:43)
+        long late = PeriodAgg.now() - booked;
+        // three hours is my call: past that the day has moved on and this morning's prayer is noise, not news
+        if (booked > 0L && late > 3 * 60 * 60 * 1000L) return true;   // the caller books the coming prayers
+        String[] t = PrayerCache.day(sp, in.getStringExtra("day"));
+        if (t == null || idx >= t.length) return false;
+        notifyPrayer(ctx, idx, pre, t[idx], stalePrayer(booked, PeriodAgg.now()));
+        return false;
+    }
+
     static void notifyPrayer(Context ctx, int idx, boolean pre, String time) {
+        notifyPrayer(ctx, idx, pre, time, false);
+    }
+
+    /** The same, saying so when the alert arrived late rather than pretending it is on time. */
+    static void notifyPrayer(Context ctx, int idx, boolean pre, String time, boolean late) {
         String name = Loc.s(prayerName(idx));
         String when = Prayer.fmt12(time, !Loc.en);
         if (!Loc.en) when = Extras.arDigits(when);
         String title = pre ? Loc.s(R.string.pray_pre_title) : Loc.s(R.string.pray_title);
         String text = pre ? Loc.f(R.string.pray_pre_line, name, when) : Loc.f(R.string.pray_now_line, name, when);
+        if (late) text = text + " · " + Loc.s(R.string.pray_late);
         notifyMsg(ctx, "prayer", Loc.s(R.string.ch_prayer), 700 + idx, title, text, false);
     }
 
@@ -717,6 +880,12 @@ public class Reminder extends BroadcastReceiver {
 
     /** Shows a notification, and says whether it was shown: a refused permission is not a sent reminder. */
     static boolean notifyMsg(Context ctx, String chan, String chanName, int id, String title, String text, boolean openReq) {
+        return notifyOpen(ctx, chan, chanName, id, title, text,
+                new Intent(ctx, MainActivity.class).putExtra("req", openReq));
+    }
+
+    /** The same notification, opening what the caller names instead of a tab: the adhkar reminder opens the reader. */
+    static boolean notifyOpen(Context ctx, String chan, String chanName, int id, String title, String text, Intent open) {
         if (!canNotify(ctx)) {
             // the alarm fired and nothing will be shown: both call sites used to drop this answer on the floor, so a
             // refused notification permission left no trace anywhere that a reminder had been lost
@@ -731,7 +900,6 @@ public class Reminder extends BroadcastReceiver {
                 nm.createNotificationChannel(new NotificationChannel(chan, chanName, NotificationManager.IMPORTANCE_HIGH));
                 b = new Notification.Builder(ctx, chan);
             } else b = new Notification.Builder(ctx);
-            Intent open = new Intent(ctx, MainActivity.class).putExtra("req", openReq);
             PendingIntent po = PendingIntent.getActivity(ctx, 100 + id % 1000, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(po);
@@ -816,9 +984,34 @@ public class Reminder extends BroadcastReceiver {
     @Override
     public void onReceive(final Context ctx, Intent in) {
         Loc.attach(ctx);   // reminders fire in their own process too
+        String a = in.getAction();
+        // the test alert is booked and delivered like a prayer alert, and says nothing about the roster
+        if (ACT_TEST.equals(a)) {
+            notifyMsg(ctx, "prayer", Loc.s(R.string.ch_prayer), 991, Loc.s(R.string.pray_test_title),
+                    Loc.s(R.string.pray_test_body), false);
+            return;
+        }
+        // Before the first unlock after a restart, only the device-protected copy can be read: the app's own
+        // preferences throw. The prayer alerts are the ones that must still work then, so they are booked from that
+        // copy and a prayer alarm that fires on a locked phone still rings. Everything else waits for the unlock,
+        // which delivers BOOT_COMPLETED and books the whole set from the full store.
+        if (PrayerMirror.locked(ctx)) {
+            final SharedPreferences dp = PrayerMirror.dp(ctx);
+            if (dp == null) return;
+            if (Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(a) || Intent.ACTION_BOOT_COMPLETED.equals(a)) {
+                inBackground(this, ctx, () -> schedulePrayers(ctx, dp), 2 * WAKE_MS, "locked-boot");
+                return;
+            }
+            if (ACT_PRAYER.equals(a)) {
+                if (pray(ctx, dp, in)) {
+                    inBackground(this, ctx, () -> { try { schedulePrayers(ctx, dp); } catch (Throwable ignored) {} },
+                            WAKE_MS, "prayer-late");
+                }
+            }
+            return;
+        }
         final SharedPreferences sp = sp(ctx);
         MainActivity.applyTimes(sp);
-        String a = in.getAction();
         // Android 13 tells the app the moment the exact-alarm answer changes, and every alarm booked under the
         // old answer is still inexact. This goes through the same compare-and-rebook the app uses on open, so
         // the remembered answer is updated here instead of going stale until the next time he opens the app.
@@ -840,6 +1033,14 @@ public class Reminder extends BroadcastReceiver {
             }, WAKE_MS, "midnight");
             return;
         }
+        if (AzkarNotif.ACT.equals(a)) {
+            // the adhkar reminder: show the dhikr that is due, move the one cursor on, and book the next days again
+            final int slot = in.getIntExtra("slot", AzkarTimes.MORNING);
+            inBackground(this, ctx, () -> {
+                try { AzkarNotif.post(ctx, sp(ctx), slot); } catch (Throwable ignored) {}
+            }, WAKE_MS, "azkar");
+            return;
+        }
         if (ACT_SYNC.equals(a)) {
             inBackground(this, ctx, () -> {
                 try { Sync.run(ctx); } catch (Throwable ignored) {}
@@ -848,13 +1049,10 @@ public class Reminder extends BroadcastReceiver {
             return;
         }
         if (ACT_PRAYER.equals(a)) {
-            int idx = in.getIntExtra("idx", -1);
-            boolean pre = in.getBooleanExtra("pre", false);
-            if (idx < 0 || idx > 4 || !sp.getBoolean("prayOn", true) || !prayOn(sp, idx)) return;
-            if (pre && !prayPre(sp, idx)) return;
-            String[] t = PrayerCache.day(sp, in.getStringExtra("day"));
-            if (t == null || idx >= t.length) return;
-            notifyPrayer(ctx, idx, pre, t[idx]);
+            if (pray(ctx, sp, in)) {
+                inBackground(this, ctx, () -> { try { schedulePrayers(ctx, sp); } catch (Throwable ignored) {} },
+                        WAKE_MS, "prayer-late");
+            }
             return;
         }
         if (ACT_ASK.equals(a)) {

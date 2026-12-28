@@ -56,21 +56,11 @@ final class Glass {
     static final Spring SPRING = new Spring(6.5f, 1.4f);
     static final Spring SOFT = new Spring(8f, 0.9f);
 
-    /** Press feedback: shrinks on touch, springs back on release. Does not consume the touch. */
-    static void press(final View v) {
-        v.setOnTouchListener((x, e) -> {
-            int a = e.getActionMasked();
-            if (a == MotionEvent.ACTION_DOWN) {
-                v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
-                v.animate().cancel();
-                v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90).setInterpolator(new DecelerateInterpolator()).start();
-            } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-                v.animate().cancel();
-                v.animate().scaleX(1f).scaleY(1f).setDuration(460).setInterpolator(SPRING).start();
-            }
-            return false;
-        });
-    }
+    /**
+     * Press feedback: shrinks on touch, springs back on release, and does not consume the touch. The rule lives in
+     * MotionFx now, so a phone in power save and the themes that must not glow answer the finger without moving.
+     */
+    static void press(final View v) { MotionFx.press(v); }
 
     /** Rise-and-settle entrance used for cards and rows. */
     static void enter(View v, int delay) {
@@ -82,6 +72,11 @@ final class Glass {
         v.animate().cancel();
         float a0 = v.getAlpha();
         if (a0 <= 0f) a0 = 1f;
+        // no motion: the view appears in its final state instead of being animated into it
+        if (!MotionFx.on(v.getContext())) {
+            v.setAlpha(a0); v.setTranslationY(0f); v.setScaleX(1f); v.setScaleY(1f);
+            return;
+        }
         v.setAlpha(0f); v.setTranslationY(dp(28)); v.setScaleX(0.95f); v.setScaleY(0.95f);
         v.animate().alpha(a0).translationY(0).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(620).setInterpolator(SPRING).withLayer().start();
     }
@@ -161,15 +156,28 @@ final class Glass {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
             rf.set(b.left + sw / 2, b.top + sw / 2, b.right - sw / 2, b.bottom - sw / 2);
-            c.drawRoundRect(rf, r, r, pf);
-            c.drawRoundRect(rf, r, r, pc);
-            c.drawRoundRect(rf, r, r, pgf);
+            // the corner is the look's own, capped under half the box: a glass surface can no longer come out as a
+            // capsule because the caller passed a radius taller than the thing it draws (his rule, 27 December)
+            float rr = cornerFor(b.width(), b.height());
+            c.drawRoundRect(rf, rr, rr, pf);
+            c.drawRoundRect(rf, rr, rr, pc);
+            c.drawRoundRect(rf, rr, rr, pgf);
             // the rim and the top highlight are this drawable's own strokes, and they were drawn without asking the
             // switch: the calendar's day cells, its date bar and its chips kept their border after the shape pass
             if (UiKit.OUTLINES) {
-                c.drawRoundRect(rf, r, r, pr);
-                c.drawRoundRect(rf, r, r, pg);
+                c.drawRoundRect(rf, rr, rr, pr);
+                c.drawRoundRect(rf, rr, rr, pg);
             }
+        }
+        /**
+         * The corner this surface draws at: the look's own, capped under half the height so an elongated box can never
+         * end in a half circle - and left alone when the box is square, because a circle is a shape of its own and the
+         * calendar's marked day is one (his rule, 27 December).
+         */
+        float cornerFor(float w, float h) {
+            // a circle is only a circle while the box is actually square: at the largest font a day cell grows taller
+            // than it is wide, and half the short side then draws a vertical pill (his frame, 27 December)
+            return Math.abs(w - h) < 1f ? Math.min(r, h / 2f) : Math.min(r, Math.min(w, h) * 0.3f);
         }
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(ColorFilter f) {}
@@ -206,14 +214,25 @@ final class Glass {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
             rf.set(b.left + sw / 2, b.top + sw / 2, b.right - sw / 2, b.bottom - sw / 2);
-            c.drawRoundRect(rf, r, r, pf);
-            if (!flatFill) c.drawRoundRect(rf, r, r, pgl);
+            float rr = cornerFor(b.width(), b.height());
+            c.drawRoundRect(rf, rr, rr, pf);
+            if (!flatFill) c.drawRoundRect(rf, rr, rr, pgl);
             // the rim and the bottom shadow are strokes of this drawable's own: they ask the switch too, or a
             // selected chip keeps the border the shape pass was meant to take off
             if (UiKit.OUTLINES) {
-                c.drawRoundRect(rf, r, r, ps);
-                c.drawRoundRect(rf, r, r, pr);
+                c.drawRoundRect(rf, rr, rr, ps);
+                c.drawRoundRect(rf, rr, rr, pr);
             }
+        }
+        /**
+         * The corner this surface draws at: the look's own, capped under half the height so an elongated box can never
+         * end in a half circle - and left alone when the box is square, because a circle is a shape of its own and the
+         * calendar's marked day is one (his rule, 27 December).
+         */
+        float cornerFor(float w, float h) {
+            // the short side, not the height: a day cell at the largest font is taller than it is wide, and capping by
+            // the height still left its corner at two thirds of half - a pill to the eye (his frame, 27 December)
+            return Math.abs(w - h) < 1f ? Math.min(r, h / 2f) : Math.min(r, Math.min(w, h) * 0.3f);
         }
         @Override public void setAlpha(int a) {}
         @Override public void setColorFilter(ColorFilter f) {}
@@ -221,20 +240,101 @@ final class Glass {
     }
 
     static Drawable surface(int radiusDp, int accent, float strength) {
-        return new Surface(dp(UiKit.corner(radiusDp)), accent, strength);
+        // the caller's radius, not a floor: the floor is what kept every control a capsule after its corner was set
+        return new Surface(dp(radiusDp), accent, strength);
     }
-    static Drawable accent(int radiusDp, int color) { return new Accent(dp(UiKit.corner(radiusDp)), color); }
+    static Drawable accent(int radiusDp, int color) { return new Accent(dp(radiusDp), color); }
 
     /** A plain panel: one fill, one rule, no gradient and no rim. A flat direction draws every surface this way. */
+    /**
+     * The bar's corner, one rule for every path that draws it: the look's own, capped so a wide bar cannot become a
+     * capsule. The glass path used to pass a fixed 18 while the flat path read the look, so five of the six looks
+     * drew the same bar.
+     */
+    static int barCorner() { return sk().m.flat && UiKit.squared() ? 0 : Math.min(18, sk().m.radius); }
+    /** The open tab's block inside the bar: the look's corner, capped tighter because the block is smaller. */
+    static int lensCorner() { return Math.min(14, sk().m.radius); }
+    /** The segment's track: the look's corner, capped so the track stays a track. */
+    static int trackCorner() { return sk().m.flat && UiKit.squared() ? 0 : Math.min(22, sk().m.radius); }
+
+    /**
+     * A gradient box whose corner is clamped to a share of its own short side as it is laid out. A GradientDrawable
+     * takes one radius and keeps it whatever the box does, so a cell that grows taller at the largest font turned its
+     * circle into a vertical pill; this one asks the box each time it is laid out.
+     */
+    static class Capped extends android.graphics.drawable.GradientDrawable {
+        final float share;
+        float asked = -1;
+        Capped(float share) { this.share = share; }
+        @Override public void setCornerRadius(float r) { asked = r; super.setCornerRadius(r); }
+        /** The corner it will draw on a box of this size: what a test must read, since the drawn one is the capped one. */
+        float cornerFor(float w, float h) {
+            if (asked <= 0) return 0;
+            boolean square = Math.abs(w - h) <= 1;
+            return Math.min(asked, square ? h / 2f : Math.min(w, h) * share);
+        }
+        @Override protected void onBoundsChange(android.graphics.Rect b) {
+            if (asked > 0) {
+                // a square box keeps its circle (a marked day is one), an elongated box is capped by its short side -
+                // the same rule the glass surfaces follow, so a cell's fill and its ring cannot be two shapes
+                boolean square = Math.abs(b.width() - b.height()) <= 1;
+                float cap = square ? b.height() / 2f : Math.min(b.width(), b.height()) * share;
+                super.setCornerRadius(Math.min(asked, cap));
+            }
+            super.onBoundsChange(b);
+        }
+    }
+
+    /**
+     * A fill whose corner is the look's own and can never reach half the height of what it is drawn on. His definition,
+     * 27 December: a capsule is an element whose ends are half circles, and he wants none of them on a surface, a row,
+     * a button or a chip. The corner is read from the box as it is drawn, so no site can hand in a radius that turns a
+     * five-dp track into a pill, and a long row still takes the look's own scale.
+     */
+    static class Soft extends Drawable {
+        final int fill, stroke, strokeDp;
+        final RectF rf = new RectF();
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Soft(int fill, int stroke, int strokeDp) {
+            this.fill = fill; this.stroke = stroke; this.strokeDp = strokeDp;
+            p.setStyle(Paint.Style.FILL);
+        }
+        /** The corner this fill draws at: the look's own, capped well under half so no box can end in a half circle. */
+        float cornerFor(float w, float h) {
+            return Math.abs(w - h) < 1f ? Math.min(dp(sk().m.radius), h / 2f)
+                    : Math.min(dp(sk().m.radius), Math.max(dp(1), Math.min(w, h) * 0.3f));
+        }
+        @Override public void draw(Canvas c) {
+            float r = cornerFor(rf.width(), rf.height());
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(fill);
+            c.drawRoundRect(rf, r, r, p);
+            if (strokeDp > 0) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(strokeDp);
+                p.setColor(stroke);
+                c.drawRoundRect(rf, r, r, p);
+            }
+        }
+        @Override protected void onBoundsChange(android.graphics.Rect b) { rf.set(b); }
+        @Override public void setAlpha(int alpha) { p.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(android.graphics.ColorFilter cf) { p.setColorFilter(cf); invalidateSelf(); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     static Drawable solidBox(int radiusDp, int fill, int stroke, int strokeDp) {
         android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
         d.setColor(fill);
-        d.setCornerRadius(dp(UiKit.soft(radiusDp)));
+        // the radius is the caller's, not a floor: SOFT_RADIUS turned every chip into a capsule whatever it asked
+        // for, which is the shape he asked to be rid of (his pick, 26 December)
+        d.setCornerRadius(dp(radiusDp));
         if (stroke != 0 && UiKit.OUTLINES) d.setStroke(Math.max(1, dp(strokeDp)), stroke);
         return d;
     }
     /** Very faint glass for empty calendar cells and list rows. */
-    static Drawable faint(int radiusDp) { return new Surface(dp(UiKit.corner(radiusDp)), sk().frost, 0f); }
+    /** A faint panel takes the caller's radius like every other surface: the floor here was the last thing keeping a
+     *  sharp look's month grid as round as a soft one's. */
+    static Drawable faint(int radiusDp) { return new Surface(dp(radiusDp), sk().frost, 0f); }
 
     // ---------- tab bar with a lens you can drag ----------
     /**
@@ -243,18 +343,22 @@ final class Glass {
      */
     static final class TabsA11y extends AccessibilityNodeProvider {
         interface Src { int sel(); void pick(int i); }
-        private final View host; private final String[] labels; private final Src src;
+        /** Which end the host draws its first label on. The bar is right-to-left in both languages; a segment follows
+         * the language. Asked on every call, because a language switch redraws these views without rebuilding them. */
+        interface Dir { boolean firstOnRight(); }
+        private final View host; private final String[] labels; private final Src src; private final Dir dir;
 
-        TabsA11y(View host, String[] labels, Src src) { this.host = host; this.labels = labels; this.src = src; }
+        TabsA11y(View host, String[] labels, Src src, Dir dir) {
+            this.host = host; this.labels = labels; this.src = src; this.dir = dir;
+        }
 
         private android.graphics.Rect bounds(int i) {
             int w = host.getWidth(), h = host.getHeight(), n = labels.length;
             float tw = w / (float) n;
-            // the focus box follows the bar: first tab on the right in Arabic, on the left in English. Hard-coding the
-            // right-to-left order put TalkBack's rectangle on the wrong tab for an English reader.
-            // the bar does not mirror, so neither does the focus box: the same tab is in the same place in both
-            // languages, and TalkBack's rectangle has to be on the tab that is actually drawn there
-            int left = Math.round(w - (i + 1) * tw);
+            // the focus box follows what the host actually draws. One rectangle served both: the bar's order was
+            // hard-coded right-to-left, which is right for the bar in both languages and wrong for a segment, which
+            // mirrors with the language - in English TalkBack's rectangle sat on the other cell (Gemini, 90)
+            int left = dir.firstOnRight() ? Math.round(w - (i + 1) * tw) : Math.round(i * tw);
             int right = Math.round(left + tw);
             return new android.graphics.Rect(left, 0, right, h);
         }
@@ -318,7 +422,7 @@ final class Glass {
             final TabsA11y a11y = new TabsA11y(this, labels, new TabsA11y.Src() {
                 @Override public int sel() { return sel; }
                 @Override public void pick(int i) { choose(i); }
-            });
+            }, () -> true);   // the bar does not mirror: its first tab is on the right in both languages
             setAccessibilityDelegate(new AccessibilityDelegate() {
                 @Override public AccessibilityNodeProvider getAccessibilityNodeProvider(View h) { return a11y; }
             });
@@ -365,28 +469,16 @@ final class Glass {
          *  It is asked at draw time: a theme switched in place hands the same bar a different shape. */
         boolean square() { return UiKit.squared(); }
         android.graphics.drawable.Drawable bar() {
-            if (!sk().m.flat) {
-                if (!sk().m.bordered) {
-                    // the glass alone let the page read through the bar: a row's digits sat legible beside the tab
-                    // labels. A scrim under it turns whatever passes beneath into a soft shape - and under Liquid
-                    // Glass the scrim is lighter than it was, because he asked to see the ground through the glass;
-                    // it is still heavy enough that a number passing beneath does not read as a tab's label.
-                    int scrim = UiKit.glass(UiKit.CUR) ? 0x8A : 0xEC;
-                    return new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                            solidBox(18, al(scrim, sk().card), 0, 0),
-                            surface(18, UiKit.solid(sk().cyan), 0.75f)});
-                }
-                return solidBox(18, sk().card, sk().line, Math.max(1, sk().m.rule));
-            }
-            // a flat direction keeps its bar flat: paper, one rule, and the direction's own corner
-            return solidBox(square() ? 0 : Math.min(18, sk().m.radius), sk().card, sk().line,
-                    Math.max(1, sk().m.rule));
+            // His rule, said again on 27 December: the bar is transparent - no card, no glass, no scrim, no layer.
+            // Content passes under it and the icons carry themselves on every theme. What stood here was a capsule of
+            // glass with a scrim under it, and it is gone rather than restyled.
+            return null;
         }
-
         /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */
         android.graphics.drawable.Drawable lensDrawable() {
-            return sk().m.flat ? solidBox(Math.min(14, sk().m.radius), sk().accSoft, 0, 0)
-                    : surface(14, UiKit.solid(sk().cyan), 0.2f);
+            // the open tab is marked by a soft accent block at the look's own corner, not a glass capsule: the gloss
+            // under the label was the bright white that washed the icon and the word out (his video, 27 December)
+            return solidBox(lensCorner(), sk().accSoft, 0, 0);
         }
         void refresh() {
             setBackground(bar());
@@ -553,13 +645,13 @@ final class Glass {
             this.labels = labels; this.colors = colors; this.n = labels.length; this.sel = sel; this.cb = cb;
             tp.setTextAlign(Paint.Align.CENTER); tp.setTextSize(dp(14)); tp.setTypeface(Fonts.ui(true));
             if (Ctrl.on()) setBackground(Ctrl.segTrack());
-            else if (sk().m.flat) setBackground(solidBox(square() ? 0 : Math.min(22, sk().m.radius), sk().card,
+            else if (sk().m.flat) setBackground(solidBox(trackCorner(), sk().card,
                     sk().line, Math.max(1, sk().m.rule)));
-            else setBackground(surface(22, sk().cyan, 0.45f));
+            else setBackground(surface(trackCorner(), sk().cyan, 0.45f));
             final TabsA11y a11y = new TabsA11y(this, labels, new TabsA11y.Src() {
                 @Override public int sel() { return sel; }
                 @Override public void pick(int i) { choose(i); }
-            });
+            }, () -> UiKit.RTL);   // the same rule cx() draws by, read live so a language switch moves the box too
             setAccessibilityDelegate(new AccessibilityDelegate() {
                 @Override public AccessibilityNodeProvider getAccessibilityNodeProvider(View h) { return a11y; }
             });
@@ -633,6 +725,8 @@ final class Glass {
         double done, planned; int tg; boolean req; String label, sub; float prog = 1f, pulse = 0f;
         /** Arc colour when the caller wants a plain one instead of the theme sweep. 0 keeps the sweep. */
         int arcColor = 0;
+        /** Ink and track for a ring drawn inside another palette's card, as the preset picker does. 0 keeps the skin's. */
+        int inkColor = 0, trackColor = 0;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
         ValueAnimator pulseAnim;
@@ -666,7 +760,8 @@ final class Glass {
             r.set(pad, pad, w - pad, h - pad);
             int main = req ? sk().mag : sk().green, alt = req ? sk().aur3 : sk().cyan;
             p.setShader(null); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(sw);
-            p.setColor(al(UiKit.LIGHT ? 0x18 : 0x1F, UiKit.LIGHT ? 0x000000 : 0xFFFFFF));
+            p.setColor(trackColor != 0 ? trackColor
+                    : al(UiKit.LIGHT ? 0x18 : 0x1F, UiKit.LIGHT ? 0x000000 : 0xFFFFFF));
             cv.drawArc(r, 0, 360, false, p);
             float tt = Math.max(1, tg);
             float pa = (float) Math.min(1.0, planned / tt) * 360f * prog, da = (float) Math.min(1.0, (req ? planned : done) / tt) * 360f * prog;
@@ -692,7 +787,7 @@ final class Glass {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFFFFFFF); cv.drawCircle(hx, hy, sw * 0.32f, p);
             }
-            t.setColor(sk().txt); t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setColor(inkColor != 0 ? inkColor : sk().txt); t.setTypeface(Typeface.DEFAULT_BOLD);
             // the figure inside the ring is on the app's scale like every other figure: the numeral step, and never
             // more than the ring's own width allows. A small ring keeps the micro step it already drew at; the big
             // one-hospital ring used to draw its number a fifth of its own width, which came out larger than the
@@ -737,7 +832,9 @@ final class Glass {
                 // a flat direction prints a flat bar; the gradient belongs to the glass looks
                 if (sk().m.flat) { p.setShader(null); p.setColor(color); }
                 else p.setShader(new LinearGradient(0, r.top, 0, r.bottom, mixWhite(color, 0.25f), deeper(color, 0.8f), Shader.TileMode.CLAMP));
-                float br = UiKit.rr(0) == 0 ? 0 : bw / 2.4f; c.drawRoundRect(r, br, br, p);
+                // the bar's end is the look's own corner, capped so a bar stays a bar: the old test asked whether
+                // the app's corner was zero through a floored helper, so every look drew the same rounded end
+                float br = Math.min(bw * 0.3f, dp(sk().m.radius)); c.drawRoundRect(r, br, br, p);
                 p.setShader(null);
                 if (v[i] > 0) {
                     t.setColor(sk().txt); t.setTextSize(dp(11)); t.setTypeface(Typeface.DEFAULT_BOLD);

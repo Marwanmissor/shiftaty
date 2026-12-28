@@ -49,8 +49,21 @@ public class ReleaseMinifyTest {
         File r = moduleFile("proguard-rules.pro");
         assertTrue("the rules file exists: " + r.getAbsolutePath(), r.isFile());
         String s = read(r);
-        for (String c : new String[]{"MainActivity", "FileProv", "ShiftWidget", "Reminder", "SheetFragment"})
+        for (String c : new String[]{"MainActivity", "FileProv", "ShiftWidget", "Reminder", "SheetFragment", "NetJob"})
             assertTrue("the rules keep " + c, s.contains("class com.marwan.shifts." + c + " {"));
+        // every fragment in the source, not a list somebody has to remember to add to: the platform builds a fragment
+        // back from its saved state by name, so one that is renamed is a crash on the way back from a rotation
+        File src = new File(moduleFile("proguard-rules.pro").getParentFile(), "src/main/java/com/marwan/shifts");
+        File[] all = src.listFiles();
+        int fragments = 0;
+        for (File f : all == null ? new File[0] : all) {
+            String body = read(f);
+            if (!body.contains("extends Fragment") && !body.contains("extends android.app.Fragment")) continue;
+            fragments++;
+            String cls = f.getName().replace(".java", "");
+            assertTrue("the rules keep the fragment " + cls, s.contains("com.marwan.shifts." + cls + " {"));
+        }
+        assertTrue("and there is at least one fragment to check", fragments > 0);
         assertTrue("and the test probe is not a warning", s.contains("-dontwarn org.robolectric.**"));
         assertTrue("the sheet the platform re-creates by name keeps its constructor",
                 s.contains("-keep public class com.marwan.shifts.SheetFragment { public <init>(); }"));
@@ -58,8 +71,19 @@ public class ReleaseMinifyTest {
 
     @Test public void theVersionIsTheOneHeNamed() throws Exception {
         String s = read(moduleFile("build.gradle"));
-        // 83 is beta5: the reader work moved the version on from beta4's 82, and 81 was the number before that
-        assertTrue("versionCode 83", s.contains("versionCode 83"));
-        assertTrue("versionName 5.0.0-beta5", s.contains("versionName '5.0.0-beta5'"));
+        // 96 is beta18: the adhkar reminders (fixed hours, their own switch and channel, the book's own words, one
+        // cursor), and the guard that the hospital's attended figure is read in one place. 95 was beta17: the day cell's lines measured by their own ink so the day number and the code under it fill
+        // the cell at the largest font, a two-shift day drawn as two compact markers instead of a split capsule, and
+        // the bottom bar floating with an edge on each side. 94 was beta16: the calendar card's names whole at the
+        // largest font (the shared short name, two lines, and
+        // the attended line under them), the ink check un-ignored, one writer for the app's direction with its two
+        // declared exceptions, and the back arrow, the hospital list and the first-run thread fixed from his frames.
+        // 93 was beta15: the empty-roster question instead of a skip, the day-by-day panel with its way back, and
+        // the day cells' whole-dp fit so a larger font never gives smaller numbers. 92 was beta14: every look has its own shape, the look page is one list of six, a saved shape and a restored
+        // backup keep their look, the ring counts leave as attended, the card names the day it is about, and the late
+        // prayer alert posts instead of being dropped. 91 was beta13: the three-state update rule, the install from
+        // the ready note, and the P2 list behind it.
+        assertTrue("versionCode 96", s.contains("versionCode 96"));
+        assertTrue("versionName 5.0.0-beta18", s.contains("versionName '5.0.0-beta18'"));
     }
 }

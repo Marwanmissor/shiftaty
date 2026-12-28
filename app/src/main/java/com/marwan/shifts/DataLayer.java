@@ -768,8 +768,15 @@ abstract class DataLayer extends UiKit {
         // each word and its figure are one unbreakable run, so a card too narrow for the whole line breaks between
         // the segments and never leaves «١٥» alone on a line under «باقي ٦ من»
         StringBuilder b = new StringBuilder();
+        // The owed day is its own segment. It is leave the ring does not count (Attendance.counted), so leaving it
+        // inside the leave figure made the parts add up to the roster while the ring counted one fewer: the card said
+        // «حضرت ٩ · إجازة ٣ · باقي ٣ من ١٥» and the ring said 11 of 15. Split out, the leave shown is the leave the
+        // ring counted, the owed day is named, and attended + leave + owed + absence + rest is the roster exactly.
+        double owed = Math.min(at.deducted, at.leave);
+        double countedLeave = Math.max(0, at.leave - owed);
         b.append(nb(Loc.s(R.string.k44), unitNum(at.attended)));
-        if (at.leave > 0) b.append("  ·  ").append(nb(Loc.s(R.string.tod_leave), unitNum(at.leave)));
+        if (countedLeave > 0) b.append("  ·  ").append(nb(Loc.s(R.string.tod_leave), unitNum(countedLeave)));
+        if (owed > 0) b.append("  ·  ").append(nb(Loc.s(R.string.tod_owed), unitNum(owed)));
         if (at.absent > 0) b.append("  ·  ").append(nb(Loc.s(R.string.tod_absent), unitNum(at.absent)));
         b.append("  ·  ").append(Loc.f(R.string.att_rest, unitNum(at.rest()), unitNum(at.roster)).replace(' ', '\u00A0'));
         return b.toString();
@@ -1125,7 +1132,7 @@ abstract class DataLayer extends UiKit {
         if (undoBar != null) { fl.removeView(undoBar); undoBar = null; }
         final LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER_VERTICAL);
-        b.setBackground(Glass.surface(26, sk().cyan, 1f));
+        b.setBackground(Glass.surface(sk().m.radius, sk().cyan, 1f));
         b.setPaddingRelative(dp(18), dp(8), dp(8), dp(8));
         b.addView(tv(msg, 14, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
         TextView u = pill(Loc.s(R.string.s24), sk().cyan, true);
@@ -1186,6 +1193,9 @@ abstract class DataLayer extends UiKit {
     }
     Calendar today() {
         Calendar c = Calendar.getInstance();
+        // one clock for the whole app: the seam PeriodAgg already reads decides what «today» is, so a test can hold a
+        // date still instead of passing on some days of the month and failing on others
+        if (PeriodAgg.NOW != 0) c.setTimeInMillis(PeriodAgg.NOW);
         c.set(Calendar.HOUR_OF_DAY, 0); c.set(Calendar.MINUTE, 0); c.set(Calendar.SECOND, 0); c.set(Calendar.MILLISECOND, 0);
         return c;
     }
@@ -1268,6 +1278,13 @@ abstract class DataLayer extends UiKit {
         if (typeTag(h) == null || !nameIsTypeWord(h)) return hospName(h);
         return hospNameBase(isTrack(h) ? parentOf(h) : h);
     }
+    /**
+     * The name a compact surface draws for a record: the short name, not the registered one. Today and the calendar's
+     * hospital card both read this, so the two can never name one hospital twice - the card used to carry the full
+     * registered name and Today the short one, and the long name was the only thing that could not fit the card.
+     * A record with a work type keeps its type word: the card has no tag view beside the name to carry it.
+     */
+    String displayName(int h) { return typeTag(h) == null ? hospNameShort(h) : shortBesideTag(h); }
     /** The shortened form of {@link #nameBesideTag}, for the lines that have one row of room. */
     String shortBesideTag(int h) {
         if (typeTag(h) == null || !nameIsTypeWord(h)) return hospNameShort(h);

@@ -61,6 +61,22 @@ final class MushafFetch {
         return f.isFile() && f.length() >= MIN_BYTES;
     }
 
+    /**
+     * Drops the `.part` files a stopped run leaves behind. Nothing reads them - a page counts only when the whole name
+     * is there, and the writer renames a page into place only once it is complete - so this is housekeeping rather
+     * than correctness: the disk should not carry a hundred megabytes of half pages after a cancel.
+     */
+    static int dropParts(File dir) {
+        if (dir == null) return 0;
+        File[] all = dir.listFiles();
+        if (all == null) return 0;
+        int n = 0;
+        for (File f : all) {
+            if (f.getName().endsWith(".part") && f.delete()) n++;
+        }
+        return n;
+    }
+
     /** The pages still to fetch, in order. The whole plan is worked out before anything is asked for. */
     static int[] missing(File dir) {
         List<Integer> out = new ArrayList<>();
@@ -80,21 +96,39 @@ final class MushafFetch {
         byte[] get(int page) throws IOException;
     }
 
-    /** The published set over the network, with a timeout so a dead connection cannot hold a worker for ever. */
+    /** The same page on the fallback host. */
+    static String fallbackUrl(int page) { return FALLBACK + Mushaf.name(page); }
+
+    /**
+     * The published set over the network, with a timeout so a dead connection cannot hold a worker for ever.
+     *
+     * The project's own host first, the repository's raw host second: {@link #FALLBACK} was declared and never asked,
+     * so a host that stopped serving the set meant a download that failed with nothing behind it (Gemini, 90).
+     */
     static Source http() {
-        return page -> {
-            HttpURLConnection c = (HttpURLConnection) new URL(url(page)).openConnection();
-            try {
-                c.setConnectTimeout(Net.TIMEOUT_MS);
-                c.setReadTimeout(Net.TIMEOUT_MS * 3);
-                c.setRequestProperty("Accept", "image/webp,image/*");
-                int code = c.getResponseCode();
-                if (code != 200) throw new IOException("HTTP " + code);
-                try (InputStream in = c.getInputStream()) { return readAll(in); }
-            } finally {
-                c.disconnect();
-            }
-        };
+        return page -> fetch(page,
+                address -> {
+                    HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
+                    try {
+                        c.setConnectTimeout(Net.TIMEOUT_MS);
+                        c.setReadTimeout(Net.TIMEOUT_MS * 3);
+                        c.setRequestProperty("Accept", "image/webp,image/*");
+                        int code = c.getResponseCode();
+                        if (code != 200) throw new IOException("HTTP " + code);
+                        try (InputStream in = c.getInputStream()) { return readAll(in); }
+                    } finally {
+                        c.disconnect();
+                    }
+                });
+    }
+
+    /** One address, read whole. */
+    interface Get { byte[] from(String address) throws IOException; }
+
+    /** A page from the first address that answers: the fallback is asked only when the first one throws. */
+    static byte[] fetch(int page, Get get) throws IOException {
+        try { return get.from(url(page)); }
+        catch (IOException first) { return get.from(fallbackUrl(page)); }
     }
 
     static byte[] readAll(InputStream in) throws IOException {
@@ -169,7 +203,9 @@ final class MushafFetch {
         for (Thread th : pool) {
             try { th.join(); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
         }
-        if (stop.get()) return;
+        // stopped: the writers are joined, so nothing is mid-write, and the half pages go here rather than from the
+        // screen's thread while they were still writing them
+        if (stop.get()) { dropParts(dir); return; }
         synchronized (lock) {
             if (error[0] != null) { watch.failed(error[0]); return; }
         }

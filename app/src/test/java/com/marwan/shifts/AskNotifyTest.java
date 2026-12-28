@@ -24,10 +24,13 @@ import static org.junit.Assert.assertTrue;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
 public class AskNotifyTest {
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+    @org.junit.Rule public final org.junit.rules.TestRule noLeak = TestClock.noLeak();
 
     private MainActivity a;
 
     @Before public void fresh() {
+        TestClock.pin(TestClock.MID_MONTH);
         RosterDb.reset();
         a = Robolectric.buildActivity(MainActivity.class).setup().get();
         Shadows.shadowOf(a.getApplication()).grantPermissions("android.permission.POST_NOTIFICATIONS");

@@ -45,17 +45,21 @@ public class DefaultThemeMigrationTest {
     @Test public void aStoredIdThatNoLongerExistsDrawsTheDefault() {
         for (int legacy : new int[]{0, 1, 99}) {
             openLegacy(legacy);
-            // the default is the app's own family, which is Liquid Glass since the six families: the merged look was
-            // its own row before that and is not the default any more
+            // The rule this replaces was "the default is the app's own family, Liquid Glass". The sealed release plan
+            // names the default look as AMOLED (#5, index 4), so a stored id that no longer exists falls back to that
+            // family's palette instead of to Liquid Glass.
             org.junit.Assert.assertTrue("a stored id " + legacy + " draws the default, not nothing: " + UiKit.CUR,
-                    UiKit.CUR == UiKit.FAMILIES[0].day || UiKit.CUR == UiKit.FAMILIES[0].night);
+                    UiKit.CUR == UiKit.FAMILIES[Selection.AMOLED_FAMILY].day
+                            || UiKit.CUR == UiKit.FAMILIES[Selection.AMOLED_FAMILY].night);
         }
     }
 
     @Test public void aStoredFamilyPastTheEndDrawsTheDefault() {
         openFamily(99, Selection.NIGHT);
+        // the same rule as above: past the end of the family list draws the plan's default, AMOLED
         org.junit.Assert.assertTrue("a family 99 draws the default: " + UiKit.CUR,
-                UiKit.CUR == UiKit.FAMILIES[0].day || UiKit.CUR == UiKit.FAMILIES[0].night);
+                UiKit.CUR == UiKit.FAMILIES[Selection.AMOLED_FAMILY].day
+                        || UiKit.CUR == UiKit.FAMILIES[Selection.AMOLED_FAMILY].night);
     }
 
     @Test public void everyOtherFamilyKeepsItsOwnLook() {

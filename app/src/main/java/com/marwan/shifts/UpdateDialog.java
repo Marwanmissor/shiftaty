@@ -31,11 +31,19 @@ final class UpdateDialog {
     /** The release he put off. A newer one has a different tag, so it asks again. */
     static final String SKIP = "updSkip";
 
-    /** True when there is a newer release he has not put off yet. */
+    /**
+     * True when there is a newer release he has not put off yet.
+     *
+     * The running build has the last word, not the stored answer: an offer for the build already on the phone is not
+     * an offer, whatever the record says. He updated, opened the app, and was asked about the update he had just taken
+     * once more, because the record was cleared on a worker thread after the question had already been put.
+     */
     static boolean wanted(MainActivity a) {
-        if (!a.sp.getBoolean(Sync.A_FOUND, false)) return false;
+        // the state, not the stored answer: a release at or below the build running now is not an offer, and a
+        // release already downloaded is still an offer - one he can take without downloading it again
+        if (Sync.state(a) == Sync.UPD_NONE) return false;
         String tag = a.sp.getString(Sync.A_TAG, "");
-        return tag.length() > 0 && !tag.equals(a.sp.getString(SKIP, ""));
+        return !tag.equals(a.sp.getString(SKIP, ""));
     }
 
     /** Set while the question is waiting for whatever else is on screen to finish asking. */
@@ -57,7 +65,13 @@ final class UpdateDialog {
             // runnables until it is, and the question is asked from the very start of the screen
             try {
                 new android.os.Handler(android.os.Looper.getMainLooper())
-                        .postDelayed(() -> { queued = false; ask(a, tries + 1); }, 1200);
+                        .postDelayed(() -> {
+                            queued = false;
+                            // the screen can be gone by the time the turn comes: asking on a finished activity put a
+                            // sheet on a window that no longer exists
+                            if (a.isFinishing() || a.isDestroyed()) return;
+                            ask(a, tries + 1);
+                        }, 1200);
             } catch (Throwable t) { queued = false; }
             return;
         }
@@ -106,8 +120,16 @@ final class UpdateDialog {
         now.setGravity(Gravity.CENTER);
         now.setMinimumHeight(a.dp(Ctrl.on() ? Ctrl.actionHeight() : 48));
         now.setBackground(Ctrl.on() ? Ctrl.primary(sk.acc) : Glass.solidBox(16, UiKit.solid(sk.acc), 0, 0));
-        now.addView(a.tv(Loc.s(R.string.upd_now), UiKit.T_BODY, ink, true));
-        now.setOnClickListener(v -> start(a, sheet));
+        // a file already downloaded is installed from here: the sheet offered the download again for as long as a
+        // newer release existed, whatever was on the phone (his report, 26 December)
+        final boolean ready = Sync.state(a) == Sync.UPD_READY;
+        now.addView(a.tv(Loc.s(ready ? R.string.upd_install_now : R.string.upd_now), UiKit.T_BODY, ink, true));
+        now.setOnClickListener(v -> {
+            if (Sync.state(a) == Sync.UPD_READY) {
+                dlg.dismiss();
+                if (!Sync.install(a, Sync.readyFile(a))) Sync.openPage(a);
+            } else start(a, sheet);
+        });
         a.pressFx(now);
         box.addView(now, new LinearLayout.LayoutParams(-1, -2));
         sheet.now = now;

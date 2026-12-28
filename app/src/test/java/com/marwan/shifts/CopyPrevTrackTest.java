@@ -39,12 +39,18 @@ public class CopyPrevTrackTest {
         return a;
     }
 
-    private static Calendar fourthTuesday(MainActivity a) {
+    /**
+     * The fourth day of today's weekday in the previous period. Today's weekday and not Tuesday by name: on the last
+     * days of a month the current period has no Tuesday left to come, so the set the copy should fill is empty and the
+     * fixture proves nothing.
+     */
+    private static Calendar fourthWeekday(MainActivity a) {
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), pe = PeriodCalc.end(ps);
         Calendar c = (Calendar) ps.clone();
         int seen = 0;
         while (!c.after(pe)) {
-            if (c.get(Calendar.DAY_OF_WEEK) == Calendar.TUESDAY && ++seen == 4) return (Calendar) c.clone();
+            if (c.get(Calendar.DAY_OF_WEEK) == wd && ++seen == 4) return (Calendar) c.clone();
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
         return null;
@@ -52,9 +58,10 @@ public class CopyPrevTrackTest {
 
     @Test public void aTrackThatHeldLastMonthsShiftsIsOfferedAndItsDaysCopy() {
         MainActivity a = withTrack();
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         assertEquals("the fixture really has a track", 1, a.trackOf(0));
-        Calendar src = fourthTuesday(a);
-        assertTrue("the month before has four Tuesdays", src != null);
+        Calendar src = fourthWeekday(a);
+        assertTrue("the month before has four of today's weekday", src != null);
         // last month's night was filed under the track, not under the hospital
         a.db().putRaw("d_" + MainActivity.key(src),
                 ShiftStore.encode(Arrays.asList(new int[][]{{1, 1, 0, 0}})));
@@ -66,7 +73,7 @@ public class CopyPrevTrackTest {
         assertFalse("and its own days come with it", mine.isEmpty());
         for (CopyPrev.Pair p : mine) {
             assertEquals("every copied shift stays on the track", 1, p.shifts.get(0)[1]);
-            assertEquals("and lands on the same weekday", Calendar.TUESDAY, p.dst.get(Calendar.DAY_OF_WEEK));
+            assertEquals("and lands on the same weekday", wd, p.dst.get(Calendar.DAY_OF_WEEK));
         }
     }
 

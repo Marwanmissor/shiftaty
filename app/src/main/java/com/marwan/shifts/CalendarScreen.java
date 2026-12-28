@@ -13,6 +13,21 @@ import java.util.List;
 /** Tab 2: the month grid. Actual roster or wishes, selection mode, hospital filter. */
 class CalendarScreen extends Screen {
 
+    /**
+     * The corner a day cell is drawn with, read from the look itself. Every look has its own shape, so Ink's month is
+     * square and Emerald's is soft; before this the cell was 16dp in all six, which is why the months looked the same
+     * shape in every theme however different the cards around them were.
+     */
+    static int cellCorner() { return UiKit.skin().m.radiusSmall; }
+    /** The wider corner the cell's surface and its ring take, from the same look. */
+    static int cellPill() { return UiKit.skin().m.radiusPill; }
+    /**
+     * A day cell's corner: half its own side, which makes it a circle while the cell is a square - and the cell is
+     * always a square now. His rule of 27 December: a marked day is a circle, at every font. The capped shapes read
+     * this as "as round as the box allows", so a cell that could not be square still cannot become a pill.
+     */
+    static final int DAY_R = 999;
+
     /** The look resolved when the theme was applied: this screen reads it, never a static field of its own. */
     UiKit.Skin sk() { return UiKit.skin(); }
     CalendarScreen(MainActivity a) { super(a); }
@@ -97,7 +112,7 @@ class CalendarScreen extends Screen {
                 sum.setGravity(Gravity.CENTER);
                 int ph = a.dp(12), pv = a.dp(6);
                 sum.setPadding(ph, pv, ph, pv);
-                sum.setBackground(a.box(a.al(0x24, sk().amber), a.al(0x55, sk().amber), sk().m.radiusPill));
+                sum.setBackground(a.box(a.al(0x24, sk().amber), a.al(0x55, sk().amber), Ctrl.CORNER));
                 Loc.direction(sum);
                 LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-2, -2);
                 sp.gravity = Gravity.START;
@@ -106,11 +121,17 @@ class CalendarScreen extends Screen {
                 root.addView(sum, sp);
             }
         }
-        root.addView(monthCard(ps, pe, td));
-        // on the first run's roster step there is no roster yet, so a key to the shift states explains marks he has
-        // not made: the legend is the calendar's furniture, not the step's
-        if (!a.inSetup) root.addView(marksKey());
-        // «انسخ روستر الشهر اللي فات» sits on the calendar itself, where the roster is, not only behind the tools tile
+        // the hint explains what a tap and a long press do on the grid, so it stands above the grid rather than under
+        // it: as the last line of the page it came to rest behind the floating bar and had to be scrolled for
+        // (measured on 26 December: its bottom at 2607 against the bar's top at 2427)
+        if (!a.inSetup) {
+            TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, sk().muted, false);
+            hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(6), 0, dp(8));
+            root.addView(hint);
+        }
+        // «انسخ روستر الشهر اللي فات» sits above the grid, not under it: as the last row of the page it came to rest
+        // behind the floating bar at the top of the page (his frame, 26 December), and a control half under a bar
+        // reads as broken however far the page scrolls
         // - but not on the first run's roster step, which draws this same calendar and has no last month to copy
         if (!a.reqMode && !a.inSetup) {
             // with nothing to copy the line says so, in the same place: a control that looks live and does nothing
@@ -129,7 +150,7 @@ class CalendarScreen extends Screen {
                 // outlines, and that flag is off, so the pill came out as bare centred text in every frame
                 android.graphics.drawable.GradientDrawable pb = new android.graphics.drawable.GradientDrawable();
                 pb.setColor(android.graphics.Color.TRANSPARENT);
-                pb.setCornerRadius(dp(sk().m.radiusPill));
+                pb.setCornerRadius(dp(Ctrl.CORNER));
                 pb.setStroke(Math.max(1, dp(1)), a.al(0x88, sk().cyan));
                 prev.setBackground(pb);
                 // a preview he can edit before it is written, not an instant copy: the popup is the month itself
@@ -146,20 +167,18 @@ class CalendarScreen extends Screen {
             }
         }
 
+        root.addView(monthCard(ps, pe, td));
+        // on the first run's roster step there is no roster yet, so a key to the shift states explains marks he has
+        // not made: the legend is the calendar's furniture, not the step's
+        if (!a.inSetup) root.addView(marksKey());
         // the hospital chips row is gone: the three cards above it already carry the same names with the same
         // colour dots, so it repeated them, and it pushed the grid's last row past the fold. Hiding a hospital from
         // the grid is still stored (hfilt) and still read here; its toggle moved to the card's own name.
-        // the swipe hint points at the months either side; on the setup step there is nowhere else to go
-        if (!a.inSetup) {
-            TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, sk().muted, false);
-            hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(10), 0, 0);
-            root.addView(hint);
-        }
-        if (a.selMode) {
-            // the bar floats from 98 dp to about 158 dp above the edge and the page ends at 90 dp: leave it room (B-7)
-            root.addView(new View(a), new LinearLayout.LayoutParams(-1, dp(76)));
-            selectionBar();
-        }
+        // the bar floats from 98 dp to about 158 dp above the edge and the page ends at 90 dp: leave it room in every
+        // mode, not only while days are selected. Without this the copy line came to rest behind the bar - measured
+        // at 2424..2507 against the bar's top at 2427 (his frame, 26 December)
+        root.addView(new View(a), new LinearLayout.LayoutParams(-1, dp(76)));
+        if (a.selMode) selectionBar();
     }
 
     /**
@@ -306,12 +325,20 @@ class CalendarScreen extends Screen {
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(7), dp(7));
             dlp.setMarginEnd(dp(5));
             top.addView(dot, dlp);
-            // a hospital name is never cut with dots: it gives up a point of size instead
-            TextView nm = a.tv(a.hospName(h), UiKit.T_MICRO, sk().txt, true);
-            nm.setMaxLines(1);
-            nm.setEllipsize(null);
+            // a hospital name is never cut, with dots or without: it gives up a point of size instead, and when a
+            // point is not enough it takes the second line. One line and no ellipsis is how the card read
+            // «المستشفى الجوي» on 27 December with «التخصصي» clipped away - the layout had broken the name in two and
+            // the view kept one line's height, so the second line was drawn outside the card and lost
+            // the name Today draws, not the registered one: one hospital has one name in the app, and the long
+            // registered name is what made this card the only place a name could not fit. It stays in the editor
+            TextView nm = a.tv(a.displayName(h), UiKit.T_MICRO, sk().txt, true);
+            // the size comes first and the line cap after it: the auto-size configuration resets the line count, so a
+            // cap set before it was thrown away and the name broke into three lines in a view measured for two
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 nm.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            // two lines is the room a card has, and a third is there so a name is never cut: the card grows instead
+            nm.setMaxLines(3);
+            nm.setEllipsize(null);
             top.addView(nm, new LinearLayout.LayoutParams(0, -2, 1));
             // the roster photo for the month this card shows, not only for the month of today: filled in the accent
             // when a photo exists, muted when it does not, so an empty one is not a surprise gallery
@@ -357,22 +384,25 @@ class CalendarScreen extends Screen {
             // «من» says which number is which: a bare «٧ / ٢١» reads either way round in Arabic
             TextView fig = a.tv(at.hasRoster() ? DataLayer.attendedLine(at) : Loc.s(R.string.att_empty),
                     UiKit.T_MICRO, sk().muted, true);
-            fig.setMaxLines(1);
+            // the same order as the name above: the auto-size configuration resets the line count, so a cap set before
+            // it is thrown away and the second line is laid out past the view's own height, where the progress track
+            // drawn after it covers the words (English lost «roster» that way at the largest font)
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 fig.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            fig.setMaxLines(2);
             fig.setPadding(0, dp(5), 0, 0);
             c.addView(fig);
             LinearLayout track = new LinearLayout(a);
             // the unfilled part of the measure is a pale track, not the rule colour: a black remainder reads as the
             // filled part on a direction whose rules are ink
-            track.setBackground(a.box(UiKit.al(0x26, sk().txt), 0, sk().m.radiusPill));
+            track.setBackground(a.softBox(UiKit.al(0x26, sk().txt), 0));
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, dp(5));
             tlp.topMargin = dp(8);
             track.setLayoutParams(tlp);
             double ratio = at.percent() / 100.0;
             if (ratio > 0) {
                 View fill = new View(a);
-                fill.setBackground(a.box(a.hospColor(h), 0, sk().m.radiusPill));
+                fill.setBackground(a.softBox(a.hospColor(h), 0));
                 track.addView(fill, new LinearLayout.LayoutParams(0, -1, (float) ratio));
                 track.addView(new View(a), new LinearLayout.LayoutParams(0, -1, (float) Math.max(0.001, 1 - ratio)));
             }
@@ -465,12 +495,12 @@ class CalendarScreen extends Screen {
                 UiKit.inkOnSolid(UiKit.solid(sk().cyan)), true);
         go.setGravity(Gravity.CENTER);
         go.setPadding(dp(10), dp(9), dp(10), dp(9));
-        go.setBackground(sk().m.flat ? a.box(UiKit.solid(sk().cyan), 0, sk().m.radiusPill) : Glass.accent(12, sk().cyan));
+        go.setBackground(sk().m.flat ? a.box(UiKit.solid(sk().cyan), 0, Ctrl.CORNER) : Glass.accent(12, sk().cyan));
         go.setOnClickListener(v -> patternSheet(r, mk, ps));
         TextView no = a.tv(Loc.s(R.string.pat_not_now), UiKit.T_MICRO, sk().muted, true);
         no.setGravity(Gravity.CENTER);
         no.setPadding(dp(10), dp(9), dp(10), dp(9));
-        no.setBackground(sk().m.flat ? a.box(android.graphics.Color.TRANSPARENT, sk().line, sk().m.radiusPill) : a.chipOff());
+        no.setBackground(sk().m.flat ? a.box(android.graphics.Color.TRANSPARENT, sk().line, Ctrl.CORNER) : a.chipOff());
         no.setOnClickListener(v -> { a.sp.edit().putString("patDismissMonth", mk).apply(); a.render(); });
         btns.addView(go, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -632,11 +662,16 @@ class CalendarScreen extends Screen {
             }).setNegativeButton(Loc.s(R.string.s8), null).show();
     }
 
-    /** Floating glass bar above the tab bar while days are selected. */
+    /**
+     * The bar that carries what a selection can do. It is a view the host places: in the app it floats above the tab
+     * bar, and on the first run it goes into the page's own column above the footer, because a floating bar over a
+     * page that has a footer under it rides on the Back / Skip / Next row (his screenshot, 27 December).
+     */
+    View selBar;
     void selectionBar() {
         LinearLayout bar = new LinearLayout(a);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackground(Glass.surface(28, UiKit.solid(sk().cyan), 1f));
+        bar.setBackground(Glass.surface(Ctrl.CORNER, UiKit.solid(sk().cyan), 1f));
         bar.setPadding(dp(8), dp(8), dp(8), dp(8));
         TextView add = a.pill(Loc.s(R.string.s9) + MainActivity.ar(a.selected.size()) + " " + Loc.plural(a.selected.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), sk().cyan, true);
         add.setOnClickListener(v -> { if (a.selected.isEmpty()) return; a.bulkDialog(); });
@@ -654,11 +689,24 @@ class CalendarScreen extends Screen {
             a.showUndo(Loc.s(R.string.s12) + MainActivity.ar(days0.size()) + " " + Loc.plural(days0.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many), () -> a.restoreSnap(snap, days0));
         });
         bar.addView(add, a.weight()); bar.addView(del, a.weight());
+        selBar = bar;
+        if (a.inSetup) return;      // the first run puts it in the page, above its footer
         a.setOverlay(bar, 98);
     }
 
     /** The phone's own text scale, never below 1: the cell and what it holds are sized from it. */
     float fontScale() { return Math.max(1f, a.getResources().getConfiguration().fontScale); }
+
+    /** The phone's own scale, not floored: the grid needs to know when the text is being read larger than usual. */
+    float rawScale() { return a.getResources().getConfiguration().fontScale; }
+
+    /**
+     * The air between two cells, and the card's air at its sides. Seven columns have to hold two lines of text, and at
+     * a larger font the width is worth more to the circles than the gaps are: the space between the cells is given up
+     * first, then the card's own side padding, so the diameter grows instead of the words shrinking.
+     */
+    int cellGap() { return rawScale() >= 1.2f ? dp(1) : dp(2); }
+    int cardSide() { return rawScale() >= 1.2f ? dp(4) : dp(8); }
 
     /**
      * The month grid: the weekday row over a cell per day, with the geometry, colours and type scale the calendar
@@ -667,7 +715,8 @@ class CalendarScreen extends Screen {
      */
     LinearLayout monthCard(Calendar ps, Calendar pe, Calendar td) {
     LinearLayout cal = a.card(0);
-    cal.setPadding(dp(8), dp(12), dp(8), dp(10));
+    // the same air above the header and below the last row: the card wraps the grid, it does not float it
+    cal.setPadding(cardSide(), dp(12), cardSide(), dp(12));
     LinearLayout hdr = new LinearLayout(a);
     for (int i = 0; i < 7; i++) {
         // the sheet names the days in full over the grid; the single letters stay on the glass themes, which
@@ -682,7 +731,7 @@ class CalendarScreen extends Screen {
         t.setGravity(Gravity.CENTER);
         // the same margins the day cells use, or the weekday row and the grid sit on two different grids
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(0, -2, 1);
-        hp.setMargins(dp(2), dp(2), dp(2), dp(6));
+        hp.setMargins(cellGap(), dp(2), cellGap(), dp(6));
         hdr.addView(t, hp);
     }
     cal.addView(hdr);
@@ -694,7 +743,8 @@ class CalendarScreen extends Screen {
     while (idx < days.size()) {
         LinearLayout row = new LinearLayout(a);
         for (int col = 0; col < 7; col++, idx++) {
-            if (idx < 0 || idx >= days.size()) row.addView(new View(a), cellLp());
+            // an empty slot is a square cell with nothing in it, so a short last row is the same height as the rest
+            if (idx < 0 || idx >= days.size()) row.addView(new SquareCell(a), cellLp());
             else {
                 View cell = cell(days.get(idx), td);
                 row.addView(cell, cellLp());
@@ -739,11 +789,188 @@ class CalendarScreen extends Screen {
     Runnable pvRedraw;
     boolean previewing() { return pv != null; }
 
+    /**
+     * A day cell that is always a square: its height is its own width, whatever the font scale does to the row. At 1.3
+     * the cell used to grow to 56dp x fontScale while its width stayed a seventh of the grid, so the circle it draws at
+     * the default size became a vertical pill. The two lines inside share the square and give up size instead.
+     */
+    static class SquareCell extends LinearLayout {
+        SquareCell(android.content.Context c) { super(c); }
+        /** The air between the ring's stroke and the words: the stroke is 2dp, and a word on the stroke reads as cut. */
+        private int inset() { return Glass.dp(5); }
+        /** The fixed air between the number and the line under it, which does not shrink with the share. */
+        private int gap() { return Glass.dp(2); }
+        /**
+         * The circle's diameter: the background is drawn inside the cell's own padding (a dp at the sides, seven above
+         * and two below), so the circle is the shorter of the padded box's two sides, and it is not centred on the
+         * cell - the content is centred on the circle, not on the square around it.
+         */
+        private int circle(int side) {
+            int w = side - getPaddingLeft() - getPaddingRight();
+            int h = side - getPaddingTop() - getPaddingBottom();
+            return Math.max(1, Math.min(w, h));
+        }
+        /**
+         * The square that fits inside the circle, its side the diameter over the root of two. A line laid to the
+         * cell's own edges leaves the circle at the corners - at 1.3 that cut the descent of «Off» and put the foot of
+         * «D» outside the circle on the left - so every line is laid inside this square, where its box cannot leave the
+         * circle whatever the line says. The lines then give up size until each one's own ink fits its box.
+         */
+        private int usable(int side) { return Math.max(1, Math.round(circle(side) * 0.7071f)); }
+        /** The shares of the usable square, top to bottom: the number leads, and a third line gets the least. */
+        private float[] shares(int n) {
+            if (n == 2) return new float[]{0.58f, 0.42f};
+            if (n >= 3) return new float[]{0.42f, 0.36f, 0.22f};
+            return new float[]{1f};
+        }
+        /**
+         * Each line's box, from the circle's centre: a line sits at its own height in the circle, so it may be as wide
+         * as the circle is at that height, which near the middle is the full diameter and at the edges is nothing. The
+         * inscribed square was too strict - it gave every line the width of the narrowest place in the circle, and at
+         * 1.3 that made the day number smaller than it is at the default font, which is the opposite of what a larger
+         * font is for.
+         */
+        private int[][] boxes(int w) {
+            int n = getChildCount();
+            int[][] out = new int[n][4];
+            if (n == 0) return out;
+            int d = circle(w), r = d / 2;
+            int vIn = Math.round(d * 0.08f);
+            int avail = Math.max(n, d - 2 * vIn - gap() * (n - 1));
+            float[] share = shares(n);
+            int cx = (getPaddingLeft() + w - getPaddingRight()) / 2;
+            int cy = (getPaddingTop() + w - getPaddingBottom()) / 2;
+            // the lines are centred on the circle, not stacked from its top: started at the top, the day number sat
+            // where the circle is narrowest, its box was the chord there, and at the largest font it gave up size until
+            // it hit the floor - the number read at 6sp in a cell three times its width (his screenshot, 27 December).
+            // Centred, the number sits in the widest band, where the chord is the diameter.
+            int[] hs = new int[n];
+            int total = 0;
+            int used0 = 0;
+            for (int i = 0; i < n; i++) {
+                hs[i] = i == n - 1 ? Math.max(1, avail - used0)
+                        : Math.max(1, Math.round(avail * share[Math.min(i, share.length - 1)]));
+                used0 += hs[i];
+                total += hs[i];
+            }
+            int y = cy - (total + gap() * (n - 1)) / 2;
+            int used = 0;
+            for (int i = 0; i < n; i++) {
+                int h = hs[i];
+                used += h;
+                // the chord is measured at the middle of the line's band, not at its worst edge: a line's ink sits
+                // centred in its box, so the widest place its words reach is the band's own middle. Measured at the
+                // edge, the two markers of a two-shift day were given the chord near the bottom of the circle, the row
+                // squeezed the first marker to its padding, and its letter disappeared (the dark 1.3 frame, day 7).
+                double dy = Math.abs(y + h / 2 - cy);
+                double half = Math.sqrt(Math.max(0, (double) r * r - dy * dy));
+                int lw = Math.max(1, (int) Math.floor(2 * half) - Glass.dp(1));
+                out[i] = new int[]{cx - lw / 2, y, cx + lw / 2, y + h};
+                y += h + gap();
+            }
+            return out;
+        }
+        @Override protected void onMeasure(int wSpec, int hSpec) {
+            // first for the width the column gives, then each line into its own box inside the circle: a measured
+            // height is what lets a line give up a point of size instead of being pushed out of the cell
+            super.onMeasure(wSpec, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            int w = getMeasuredWidth();
+            int[][] box = boxes(w);
+            for (int i = 0; i < box.length; i++) fit(getChildAt(i), box[i][2] - box[i][0], box[i][3] - box[i][1]);
+            setMeasuredDimension(w, w);
+        }
+
+        /**
+         * The size each line was given, before the cell ever took any of it away. Recorded as the line is added, not
+         * on the first fit: a line measured once before it reached this cell - a platform autosize step, a first pass
+         * at a narrower width - had already given up size by then, and the cell took that smaller number as the size
+         * it was meant to draw at, so the day number settled at 36px where the type scale asks for 66 (the 1.3 frames,
+         * 27 December).
+         */
+        private final java.util.Map<View, Float> given = new java.util.WeakHashMap<>();
+
+        @Override public void addView(View child, int index, android.view.ViewGroup.LayoutParams p) {
+            if (child instanceof TextView) given.put(child, ((TextView) child).getTextSize());
+            super.addView(child, index, p);
+        }
+
+        /**
+         * A line gives up size until its own ink sits in its box. The platform's shrink-to-fit measures the box a line
+         * is laid into, not the ink, and at the default font it took the code all the way to its floor - so the code
+         * was smaller at 1.0 than at 0.85, which is the one thing a larger font must never do.
+         */
+        private void fit(View ch, int w, int h) {
+            if (ch instanceof TextView) {
+                TextView t = (TextView) ch;
+                Float was = given.get(t);
+                if (was == null) { was = t.getTextSize(); given.put(t, was); }
+                String s = String.valueOf(t.getText());
+                android.text.TextPaint p = t.getPaint();
+                // the intended size, on a whole dp like every size this cell hands out: 0.85 of the design size is not
+                // a whole dp, so a line that kept it read a point larger than the same line at the default font, whose
+                // size was cut down to the same whole dp by the search below. One grid for both, and the smaller font
+                // can no longer come out ahead of the larger one.
+                float floor = Glass.dp(6);
+                float px = Math.max(floor, (float) Math.floor(was / Glass.dp(1)) * Glass.dp(1));
+                if (!inkFits(p, s, px, w, h)) {
+                    // the largest size that fits, not a step down until something does: the answer depends on the box
+                    // alone, so the same box always gives the same size and a bigger box always gives a bigger one -
+                    // a larger font can then never come back with smaller words
+                    float lo = floor, hi = was;
+                    for (int i = 0; i < 22; i++) {
+                        float mid = (lo + hi) / 2f;
+                        if (inkFits(p, s, mid, w, h)) lo = mid; else hi = mid;
+                    }
+                    // and on a whole dp: a box a pixel wider must not come back with a point more of type, or a
+                    // larger font can lose a pixel to rounding and read smaller than the one below it
+                    px = Math.max(floor, (float) Math.floor(lo / Glass.dp(1)) * Glass.dp(1));
+                }
+                t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px);
+            }
+            // measured twice: the first pass builds the line layout at the size just set, and a view measured once at
+            // a new size keeps the layout it came in with, which then draws a line taller than the box it was given
+            ch.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+            ch.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+        }
+
+        /**
+         * Whether the line's own ink sits inside the box at this size: the advance width, and the glyphs' own bounds -
+         * the ink, not the font's line box. The line box carries the font's leading above and below, about a third of
+         * the size again, and a line was giving that leading away before it gave away anything anyone can see: the day
+         * number at the largest font stopped at 36px where the box held 57px of real ink (his frames, 27 December).
+         */
+        private boolean inkFits(android.text.TextPaint p, String s, float px, int w, int h) {
+            p.setTextSize(px);
+            android.graphics.Rect b = new android.graphics.Rect();
+            p.getTextBounds(s, 0, s.length(), b);
+            if (p.measureText(s) > w) return false;
+            // the line box is centred in the view, and the ink sits inside that box at the font's own ascent: a line
+            // whose ink is shorter than the box can still hang below it when the box is taller than the view, which is
+            // what a page check found at the largest font - the ink ended 9px under a 57px view. Both edges are asked
+            // both: the line box the view lays the text into has to fit the box it is given, or a line can sit partly
+            // outside a view it "fits" - the page check found the ink 9px under a 57px view that way - and the ink
+            // itself has to sit inside it once the box is centred
+            android.graphics.Paint.FontMetricsInt fm = p.getFontMetricsInt();
+            int line = fm.bottom - fm.top;
+            if (line > h) return false;
+            int inkTop = (h - line) / 2 - fm.top + b.top;
+            return inkTop >= 0 && inkTop + b.height() <= h;
+        }
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            int w = r - l;
+            if (getChildCount() == 0) { super.onLayout(changed, l, t, r, b); return; }
+            int[][] box = boxes(w);
+            for (int i = 0; i < box.length; i++) getChildAt(i).layout(box[i][0], box[i][1], box[i][2], box[i][3]);
+        }
+    }
+
     LinearLayout.LayoutParams cellLp() {
         // 56 dp holds the number and the code at the default size only: the cell grows with the system font (B-5)
         float fs = fontScale();
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Math.round(dp(56) * fs), 1);
-        p.setMargins(dp(2), dp(2), dp(2), dp(2));
+        p.setMargins(cellGap(), dp(2), cellGap(), dp(2));
         return p;
     }
 
@@ -765,12 +992,12 @@ class CalendarScreen extends Screen {
         boolean sel = a.selected.contains(k);
         boolean past = d.before(td) && !isToday;
         int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        LinearLayout c = new LinearLayout(a);
+        LinearLayout c = new SquareCell(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         if (l.size() <= 1) {
             int ink = l.isEmpty() ? (isToday ? MainActivity.txtOn(sk().cyan) : (past ? sk().muted : sk().txt)) : a.inkOf(l.get(0));
-            android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(16, sk().amber, 0f) : Glass.faint(16)) : Glass.accent(16, a.fillOf(l.get(0)));
+            android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(DAY_R, sk().amber, 0f) : Glass.faint(DAY_R)) : Glass.accent(DAY_R, a.fillOf(l.get(0)));
             // on the sheet themes a day is a pale tint with its own hairline, and today is the dashed one: the
             // colour marks the cell instead of flooding it, which is what keeps a month readable at a glance
             // a rest cell has no colour of its own, so it is tinted from the muted ink: tinted from the header
@@ -780,7 +1007,7 @@ class CalendarScreen extends Screen {
                 int sc = l.isEmpty() ? sk().muted : rest ? sk().muted : a.fillOf(l.get(0));
                 // the tint is the day's own colour and the ring is the theme's accent, which is how the sheets mark
                 // today on every direction
-                bg = isToday ? a.todayCell(sc, UiKit.rr(14)) : a.tinted(sc, UiKit.rr(14), false);
+                bg = isToday ? a.todayCell(sc, DAY_R) : a.tinted(sc, DAY_R, false);
                 if (!l.isEmpty()) ink = sk().txt;
             }
             // a preview is a month of what would be written, not a month of blank cells: an empty day carries no
@@ -803,8 +1030,11 @@ class CalendarScreen extends Screen {
                 // an answered shift with nothing wrong with it is drawn in the green the day screen gives
                 // «في الميعاد»: on time has no glyph of its own, and without this the month could not tell it from a
                 // shift he had never touched. The five marks keep their own colours and the counts do not change.
-                c.addView(a.cellText(a.kindLbl(x), 13,
-                        sk().m.flat ? (rest ? a.readableOn(sk().muted) : a.answeredOnTime(x) ? a.readableOn(sk().green) : a.scText(x)) : ink, true));
+                TextView code = a.cellText(a.kindLbl(x), 13,
+                        sk().m.flat ? (rest ? a.readableOn(sk().muted) : a.answeredOnTime(x) ? a.readableOn(sk().green) : a.scText(x)) : ink, true);
+                // the second line takes half the square, like the number above it: sharing it keeps both, and a line
+                // that does not fit gives up a point of size rather than disappearing (his rule, 27 December)
+                c.addView(code, new LinearLayout.LayoutParams(-1, 0, 1f));
                 // the third line is the hospital's number, which the code's own colour already carries: with the
                 // phone's text turned up it was the line that got cut to a sliver at the cell's edge, so it is the
                 // one that gives way — the day and its code stay whole at every scale
@@ -812,14 +1042,20 @@ class CalendarScreen extends Screen {
                     c.addView(a.cellText(MainActivity.ar(a.hids().indexOf(x[1]) + 1), 10, ink, false));
             }
         } else {
-            c.setBackground(Glass.surface(16, sk().cyan, 0.35f));
+            c.setBackground(Glass.surface(DAY_R, sk().cyan, 0.35f));
             c.setPadding(dp(3), dp(4), dp(3), dp(3));
             // a day with a shift at each hospital has to fit the same cell height as a day with one: the number
             // and two codes are set at sizes that add up inside it, instead of splitting the height by weight and
             // letting the second code spill out of the cell
-            TextView num = a.cellText(dn, 13, isToday ? MainActivity.txtOn(sk().cyan) : sk().txt, true);
+            // one sizer for the cell, not two: the platform's autosize was cutting this line down to its own floor
+            // before the cell's fit ever saw it, so at the largest font the day number drew smaller than the two
+            // markers under it (the dark 1.3 frame, day 7). The cell's fit is the only thing that decides a size here.
+            // the day number is the same size in every cell: at 13 it drew smaller than the two markers under it in
+            // the largest font (11.5sp against 15.4sp on a one-shift day), and the cell's fit decides what it can hold
+            TextView num = a.cellText(dn, 17, isToday ? MainActivity.txtOn(sk().cyan) : sk().txt, true);
             if (clash) Loc.direction(num);
-            c.addView(num, new LinearLayout.LayoutParams(-1, -2));
+            // the number takes the top of the square and the code the bottom, so each line has a height to fit into
+            c.addView(num, new LinearLayout.LayoutParams(-1, 0, 1f));
             int shown2 = Math.min(2, l.size()), more = l.size() - shown2;
             // two shifts share one line, and each carries its own hospital's colour and its own letter (his voice
             // note of 24 December): the mark glyph is what made each chip wider than the cell could give it, so the
@@ -830,19 +1066,19 @@ class CalendarScreen extends Screen {
             // the halves' order is stated here and not inherited: the row used to take its direction from whatever
             // parent it happened to be attached to, and two render paths produced the same day with the hospitals on
             // opposite sides. The corners are drawn from UiKit.RTL already, so the order is drawn from it too.
-            codes.setLayoutDirection(UiKit.RTL ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            Loc.applyDirection(codes);
             for (int q = 0; q < shown2; q++) {
                 int[] x = l.get(q);
                 TextView h2 = a.cellText(MainActivity.KIND_NAME[x[0]], 9, a.inkOf(x), true);
                 // one block split down the middle: the two halves meet, and only the outer corners are rounded, so a
                 // day with two shifts reads as one day with two, not as two chips that happen to sit together
+                // a compact rounded square per shift, not two halves of one capsule: he rejected the capsule on
+                // 22 December and approved these markers, and two halves read as one control split in two rather
+                // than as two shifts on one day (his screenshot of 27 December, the pill on day 7)
                 android.graphics.drawable.GradientDrawable half = new android.graphics.drawable.GradientDrawable();
                 half.setColor(a.answeredOnTime(x) ? sk().green : a.fillOf(x));
-                float rr = dp(6);
-                // the first half is the one on the reading side: right in Arabic, left in English
-                boolean leftHalf = (q == 0) != UiKit.RTL;
-                half.setCornerRadii(leftHalf ? new float[]{rr, rr, 0, 0, 0, 0, rr, rr}
-                        : new float[]{0, 0, rr, rr, rr, rr, 0, 0});
+                float rr = dp(5);
+                half.setCornerRadii(new float[]{rr, rr, rr, rr, rr, rr, rr, rr});
                 h2.setBackground(half);
                 h2.setPadding(dp(3), dp(1), dp(3), dp(1));
                 h2.setMaxLines(1);
@@ -852,6 +1088,7 @@ class CalendarScreen extends Screen {
                 // a chip is as wide as its own letter and no wider: with weight 1 the two of them took the whole
                 // row and the count beside them was pushed into the cell's edge
                 LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-2, -2);
+                if (q > 0) hp.setMarginStart(dp(2));
                 codes.addView(h2, hp);
             }
             if (more > 0) {
@@ -861,14 +1098,12 @@ class CalendarScreen extends Screen {
                 pl.setMarginStart(dp(2));
                 codes.addView(pm, pl);
             }
-            LinearLayout.LayoutParams cp2 = new LinearLayout.LayoutParams(-1, -2);
-            cp2.topMargin = dp(1);
-            c.addView(codes, cp2);
+            c.addView(codes, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
-        if (sel) c.setBackground(ringed(c.getBackground(), sk().txt, UiKit.rr(16), 2));
+        if (sel) c.setBackground(ringed(c.getBackground(), sk().txt, DAY_R, 2));
         // on the sheet themes today is the dashed hairline and nothing else: a solid ring on top of it marks the
         // same day twice, and a faded past day is not what the sheet draws either
-        else if (isToday && !sk().m.flat) c.setBackground(ringed(c.getBackground(), sk().cyan, UiKit.rr(16), 2));
+        else if (isToday && !sk().m.flat) c.setBackground(ringed(c.getBackground(), sk().cyan, DAY_R, 2));
         a.pressFx(c);
         if (past && !sel && !sk().m.flat) c.setAlpha(0.62f);
         if (isToday) {

@@ -47,13 +47,14 @@ public class WidgetTapTest {
     @Test public void everyRowAndTheWholeWidgetAreTappable() {
         Context ctx = RuntimeEnvironment.getApplication();
         int[] layouts = {R.layout.widget, R.layout.widget_m, R.layout.widget_l, R.layout.widget_xs};
+        // read once, not once per layout: the day the rows carry is the day the loop compares against
+        String today = MainActivity.key(Calendar.getInstance());
         for (int layout : layouts) {
             android.widget.RemoteViews rv = ShiftWidget.render(ctx, ShiftWidget.load(ctx), layout);
             PendingIntent root = click(rv, R.id.w_root);
             assertNotNull("the whole widget opens the app: layout " + layout, root);
             assertEquals("today's row opens today: layout " + layout,
-                    MainActivity.key(Calendar.getInstance()),
-                    Shadows.shadowOf(click(rv, R.id.w_rowbg0)).getSavedIntent().getStringExtra("day"));
+                    today, Shadows.shadowOf(click(rv, R.id.w_rowbg0)).getSavedIntent().getStringExtra("day"));
         }
     }
 

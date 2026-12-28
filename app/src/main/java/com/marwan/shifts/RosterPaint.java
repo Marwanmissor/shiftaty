@@ -108,7 +108,15 @@ final class RosterPaint {
         // the cards are the ticked hospitals, in hospital order: taking them from the roster on screen printed the
         // active roster's cards even when the export was for another roster
         java.util.List<Integer> cardHospitals = new java.util.ArrayList<>();
-        if (only != null) { for (int h : only) cardHospitals.add(h); java.util.Collections.sort(cardHospitals); }
+        if (only != null) {
+            // the grid keeps a second track's shifts when its parent is ticked (the filter above reads parentOf), so
+            // the cards have to carry that track too: without it the track's shifts were in the calendar and in
+            // neither the cards, the colour key nor the WhatsApp summary (Gemini on 03c92bb, 26 December)
+            java.util.Set<Integer> want = new java.util.HashSet<>();
+            for (int h : only) { want.add(h); want.addAll(a.tracksOf(h)); }
+            cardHospitals.addAll(want);
+            java.util.Collections.sort(cardHospitals);
+        }
         else cardHospitals.addAll(a.records());
         for (int h : cardHospitals) {
             Card cd = new Card();

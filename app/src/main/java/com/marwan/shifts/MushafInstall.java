@@ -26,11 +26,19 @@ class MushafInstall {
     final File dir;
     /** The source of the bytes: the published set in the app, a fake in a test. */
     final MushafFetch.Source src;
-    final AtomicBoolean stop = new AtomicBoolean(false);
+    /**
+     * The stop flag of the run that is going now. A new run gets a new one, so a cancel followed by a start cannot
+     * hand the twelve threads of the first run the second run's flag and let them go on writing (Gemini on a6e7511,
+     * 25 December).
+     */
+    AtomicBoolean stop = new AtomicBoolean(false);
+    /** Which run is the current one: a finished thread from an older run has nothing to say about this one. */
+    final java.util.concurrent.atomic.AtomicInteger generation = new java.util.concurrent.atomic.AtomicInteger(0);
 
     TextView line, sub;
     View go, cancel;
-    boolean running;
+    /** Written by the download thread and read by the screen: without volatile the screen could read a stale false. */
+    volatile boolean running;
     /** Called when the book is whole: the reader opens on the pages that just arrived. */
     Runnable onDone;
     /** The size the set occupies, measured: 101,853,588 bytes over the 604 pages. */
@@ -68,7 +76,7 @@ class MushafInstall {
     /** The screen itself. It is built once and then only its lines change while the pages arrive. */
     LinearLayout view() {
         LinearLayout box = a.dialogBox();
-        box.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(box);
         TextView t = a.tv(Loc.s(R.string.mushaf_title), UiKit.T_TITLE, UiKit.skin().txt, true);
         box.addView(t);
         TextView what = a.tv(Loc.s(R.string.mushaf_what), UiKit.T_SMALL, UiKit.skin().txt, false);
@@ -90,7 +98,12 @@ class MushafInstall {
         row.addView(go, new LinearLayout.LayoutParams(0, -2, 1));
         cancel = a.pill(Loc.s(R.string.mushaf_cancel), UiKit.skin().acc, false);
         cancel.setOnClickListener(v -> {
+            // stop this run only, and leave the sheet able to start again. onDone stays: the sheet is still open, so a
+            // retry that finishes must still open the mushaf. The half pages are dropped by the fetch itself, once its
+            // own threads have stopped writing them - deleting them here would race those writers on the UI thread.
             stop.set(true);
+            running = false;
+            go.setEnabled(true);
             line.setText(Loc.s(R.string.mushaf_cancelled));
         });
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
@@ -112,45 +125,76 @@ class MushafInstall {
     /** The pinned sizes and hashes, one line per page, in the app's assets. */
     static final String PINS_ASSET = "mushaf-pages.txt";
 
-    /** Puts the screen up, and remembers what to do when the book is whole. */
+    /**
+     * Puts the screen up, and remembers what to do when the book is whole.
+     *
+     * The sheet keeps no reference to itself before this, so closing it left the download running, left `running`
+     * true so a second start could not begin, and still fired what it was told to do when the book was whole: the
+     * reader opened over whatever he had moved to. Dismissing now stops the run, clears the flag, and forgets the
+     * follow-up.
+     */
     void show(Runnable whenDone) {
         onDone = whenDone;
-        a.styled(view()).show();
+        android.app.AlertDialog dlg = a.styled(view());
+        dlg.setOnDismissListener(x -> {
+            stop.set(true);     // the run drops its own parts once its threads stop
+            running = false;
+            onDone = null;
+            line = null;
+            go = null;
+            cancel = null;
+        });
+        dlg.show();
+    }
+
+    /**
+     * A run begins: a new generation and a stop flag of its own. Cancel raises this run's flag and nothing else, so a
+     * cancel followed by a start leaves the older run's threads stopped instead of reviving them on the new flag.
+     */
+    AtomicBoolean beginRun() {
+        generation.incrementAndGet();
+        AtomicBoolean halt = new AtomicBoolean(false);
+        stop = halt;
+        running = true;
+        return halt;
     }
 
     /** Starts, or carries on from what is already there: the plan is worked out from the disk every time. */
     void start() {
         if (running) return;
-        running = true;
-        stop.set(false);
+        final AtomicBoolean halt = beginRun();
+        final int mine = generation.get();
         int inHand = Mushaf.PAGES - MushafFetch.missing(dir).length;
         line.setText(progressLine(inHand, Mushaf.PAGES, leftBytes(inHand)));
         final MushafPins pins = pins();
         Thread th = new Thread(() -> MushafFetch.run(dir, src, pins, new MushafFetch.Watch() {
             @Override public void progress(final int have, final int total) {
                 a.runOnUiThread(() -> {
-                    if (line == null) return;
+                    // a thread of an older run, or one that was stopped, has nothing to write over the sheet
+                    if (line == null || mine != generation.get() || halt.get()) return;
                     line.setText(progressLine(have, total, leftBytes(have)));
                 });
             }
             @Override public void failed(final String why) {
+                if (mine != generation.get()) return;
                 running = false;
                 a.runOnUiThread(() -> {
-                    if (line == null) return;
+                    if (line == null || mine != generation.get()) return;
                     line.setText(why);
                     go.setEnabled(true);
                 });
             }
             @Override public void done() {
+                if (mine != generation.get()) return;
                 running = false;
                 a.runOnUiThread(() -> {
-                    if (line == null) return;
+                    if (line == null || mine != generation.get()) return;
                     line.setText(Loc.s(R.string.mushaf_done));
                     go.setEnabled(true);
                     if (onDone != null) onDone.run();
                 });
             }
-        }, stop), "mushaf-fetch");
+        }, halt), "mushaf-fetch");
         th.setDaemon(true);
         th.start();
     }

@@ -1,6 +1,7 @@
 package com.marwan.shifts;
 
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.text.SpannableStringBuilder;
@@ -74,6 +75,13 @@ final class AzkarReader {
         }
     }
 
+    /** The book, read if it has not been yet: the reminder needs it without a reader on screen. */
+    static List<Azkar.Chapter> chaptersNow(Context c) {
+        if (!loaded()) loadNow(c.getAssets());
+        List<Azkar.Chapter> l = CACHED_CHAPTERS;
+        return l == null ? new java.util.ArrayList<Azkar.Chapter>() : l;
+    }
+
     /** Forgets the book, for a test that has to see the cold path. */
     static void clearCacheForTest() {
         synchronized (LOAD) { CACHED_CHAPTERS = null; }
@@ -109,7 +117,7 @@ final class AzkarReader {
         root = a.dialogBox();
         root.setBackgroundColor(sk().bg);
         root.setPadding(a.dp(14), a.dp(12), a.dp(14), a.dp(10));
-        root.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(root);
         host = new LinearLayout(a);
         host.setOrientation(LinearLayout.VERTICAL);
         root.addView(host, new LinearLayout.LayoutParams(-1, -1));
@@ -315,7 +323,7 @@ final class AzkarReader {
             h = new DhikrRow();
             h.t = a.tv("", 18, sk().txt, false);
             h.t.setTypeface(Fonts.basmala());
-            h.t.setTextDirection(View.TEXT_DIRECTION_RTL);
+            Loc.rtlRun(h.t);   // scripture: right to left in an English interface too
             h.t.setGravity(Gravity.START);
             h.t.setLineSpacing(a.dp(6), 1f);
             r.addView(h.t);

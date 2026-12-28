@@ -44,6 +44,9 @@ public class MainActivity extends DialogLayer {
     long backAt = 0;
     Object backCb;
 
+    /** Whether this activity is in front. A day asked for before onResume must wait for it. */
+    boolean resumed;
+
     /** What the lock needs to know across a rotation: whether this visit is already unlocked. */
     @Override public Object onRetainNonConfigurationInstance() {
         return lock != null && lock.isOpen() ? Boolean.TRUE : null;
@@ -51,16 +54,20 @@ public class MainActivity extends DialogLayer {
 
     @Override protected void onPause() {
         super.onPause();
+        resumed = false;
         if (aurora != null) aurora.stop();
         // an unlock belongs to the visit it happened in: leaving ends it, so coming back asks again
         if (lock != null) lock.onPause();
     }
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
         // every return to the app, not only a cold start: that is what a lock is for
         if (lock != null) lock.show();
         // a progress overlay must never survive a trip out to the share sheet and back
         closeBusy();
+        // the ready notification brought him here: the file is checked and the installer is next
+        installReadyWhenUnlocked();
         if (aurora != null) aurora.start();
         // the day changed while the app was in the background
         if (root != null && renderedDay.length() > 0 && !renderedDay.equals(key(today()))) render();
@@ -86,7 +93,7 @@ public class MainActivity extends DialogLayer {
             java.util.Locale l = new java.util.Locale(ar ? "ar" : "en", ar ? "EG" : "US");
             android.content.res.Configuration c = new android.content.res.Configuration(base.getResources().getConfiguration());
             c.setLocale(l);
-            c.setLayoutDirection(l);
+            Loc.applyLanguageDirection(c, l);
             return base.createConfigurationContext(c);
         } catch (Exception e) { return base; }
     }
@@ -154,6 +161,12 @@ public class MainActivity extends DialogLayer {
         }
         cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
+        // the shape goes first: the type ladder and the corners are read while the theme is applied, so a look
+        // applied after it drew the previous look's sizes for one frame
+        Shape shapeNow = Shape.of(this);
+        shapeNow.apply();
+        Presets.Preset look = Presets.current(Selection.of(this).family, shapeNow);
+        Ctrl.corners(look.corner, look.ctrlCorner);
         applyTheme(this, Selection.of(this).id(this));
         ex = new Extras(this);
         qk = new Quick(this, ex);
@@ -165,6 +178,14 @@ public class MainActivity extends DialogLayer {
         migrateRates();              // earnings rates are per shift only from Beta 1
         cleanSeededEnglishNames();   // no fixed hospital names: drop the two v4.2.2 prefilled ones, once
         applyTimes(sp);              // shift start times and hours come from settings, not constants
+        // the adhkar reminder opens the reader at the dhikr it showed: the cursor it advanced is the reader's own place
+        if (getIntent().getBooleanExtra("azkar", false)) {
+            String at = getIntent().getStringExtra("azkar_pos");
+            getIntent().removeExtra("azkar");
+            getIntent().removeExtra("azkar_pos");
+            if (at != null) sp.edit().putString(Azkar.POS_KEY, at).apply();
+            getWindow().getDecorView().post(() -> new AzkarReader(this).open());
+        }
         final String fromWidget = getIntent().getStringExtra("day");
         if (fromWidget != null) getWindow().getDecorView().post(() -> { android.content.Intent i = new android.content.Intent(); i.putExtra("day", fromWidget); openDayFromIntent(i); });
 
@@ -173,6 +194,7 @@ public class MainActivity extends DialogLayer {
 
         // restore / open state
         if (getIntent().getBooleanExtra("req", false)) { tab = TAB_CAL; calReq = true; calOff = 1; }
+        if (getIntent().getBooleanExtra("upd_card", false)) { getIntent().removeExtra("upd_card"); showUpdateCard(); }
         // launched from a widget row: that day's sheet, once the screens exist
         if (b != null) {
             tab = Math.max(0, Math.min(3, b.getInt("tab", tab)));
@@ -195,9 +217,9 @@ public class MainActivity extends DialogLayer {
         // language he picks in settings is a configuration override, and the phone's own language can still be the
         // one the window resolves its direction from; forcing it on the root makes every view built under it follow
         // the app's language and never the phone's
-        int dir = Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR;
-        fl.setLayoutDirection(dir);
-        getWindow().getDecorView().setLayoutDirection(dir);
+        // the one place the direction is set, and it is set on the window: every view under it inherits (Loc)
+        Loc.applyDirection(fl);
+        Loc.applyDirection(getWindow().getDecorView());
         fl.setBackgroundColor(sk().bg);
         aurora = new AuroraView(this);
         fl.addView(aurora, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -212,17 +234,14 @@ public class MainActivity extends DialogLayer {
         sv.addView(root, new ViewGroup.LayoutParams(-1, -2));
         fl.addView(sv, new android.widget.FrameLayout.LayoutParams(-1, -1));
         // the big title drifts up and fades as you scroll
-        sv.getViewTreeObserver().addOnScrollChangedListener(() -> {
-            if (root.getChildCount() == 0) return;
-            View h = root.getChildAt(0);
-            int y = sv.getScrollY();
-            if (y <= 0) { h.setTranslationY(0); h.setAlpha(1f); return; }
-            h.setTranslationY(y * 0.35f);
-            h.setAlpha(Math.max(0f, 1f - y / (float) dp(130)));
-        });
+        sv.getViewTreeObserver().addOnScrollChangedListener(() -> driftFor(sv.getScrollY()));
         tabBar = new Glass.TabBar(this, tabLabels(), tab, i -> goTab(i));
         tabBar.onReselect = () -> { if (sv != null) sv.smoothScrollTo(0, 0); };
-        int tw = Math.min(dp(400), getResources().getDisplayMetrics().widthPixels - dp(32));
+        // the bar floats with an edge on each side: it is not the full width of the glass, so the page shows past both
+        // its ends and it reads as one thing lying over the screen (his note, 27 December: «اعمل حواف البار الي تحت»).
+        // Its own surface stays transparent - no card, no border, no outline - and the rounded block behind the open
+        // tab is the corner the bar is read by. Its distance from the bottom is unchanged.
+        int tw = Math.min(dp(340), getResources().getDisplayMetrics().widthPixels - dp(56));
         android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(tw, dp(68), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         tl.bottomMargin = dp(14);
         fl.addView(tabBar, tl);
@@ -251,12 +270,20 @@ public class MainActivity extends DialogLayer {
         fl.requestApplyInsets();
 
         java.io.File exd = new java.io.File(getCacheDir(), "export");
+        // a phone that downloaded the update on the build before this one keeps it: the file moves out of the cache
+        // rather than being offered again as a second download
+        Store.migrate(new java.io.File(exd, "shiftaty-update.apk"), Sync.readyFile(this));
         java.io.File[] oldF = exd.listFiles();
-        if (oldF != null) for (java.io.File f0 : oldF)
+        if (oldF != null) for (java.io.File f0 : oldF) {
+            // the update file lives in this folder and is NOT the clean-up's to take: a build downloaded yesterday and
+            // installed from the notification today was deleted out from under the install. Sync decides for it.
+            if ("shiftaty-update.apk".equals(f0.getName())) continue;
             if (f0.getName().endsWith(".tmp") || System.currentTimeMillis() - f0.lastModified() > 86400000L) f0.delete();
-        // the update file is spent the moment the build it carries is running: the process that downloaded it is gone
-        // by then, so the clean-up is here, on the first launch of the new version, and not after the install
-        new java.io.File(exd, "shiftaty-update.apk").delete();
+        }
+        // the update file is spent the moment the build it carries is running, but a cold start from the ready
+        // notification is also an onCreate: deleting it here took away the file that notification was about, before
+        // onResume could install it. Sync decides, and never while an install is waiting on it (Gemini, 25 December)
+        Sync.dropSpentUpdate(this, getIntent() != null && getIntent().getBooleanExtra("install_ready", false));
         listenForBack();
         render();
         // the lock, if he turned it on, goes over everything before he can see or touch anything
@@ -269,6 +296,13 @@ public class MainActivity extends DialogLayer {
         // to lift instead
         // the restore notice is a dialog too, so it waits for the gate like every other one: it used to be shown
         // right after the cover went up and sat on top of it (the third review, item 5)
+        // a build different from the one that made the last check: the stored answer is about another version, and it
+        // is dropped here, before the question can be asked. It used to be dropped on the worker thread below, after
+        // the prompt had already gone up, so the first open after an update asked him about the update he had taken.
+        final boolean newBuild;
+        boolean changed = false;
+        try { changed = Sync.runningVersionChanged(sp); } catch (Throwable ignored) {}
+        newBuild = changed;
         lock.afterUnlock(() -> {
             HospitalChooser.maybeShow(this);
             UpdateDialog.maybeShow(this);
@@ -285,7 +319,9 @@ public class MainActivity extends DialogLayer {
         });
         // the twice a day trip to the network: the release check and the prayer month, off the main thread
         WORK.execute(() -> {
-            if (!Sync.due(appc)) return;
+            // a build different from the one that made the last check means the stored answer is about another
+            // version: it is dropped and the check runs now, whatever the four-hour rule says
+            if (!newBuild && !Sync.due(appc)) return;
             try { Sync.run(appc); } catch (Throwable ignored) {}
             // the check has just said whether there is a newer release: the question is asked as soon as it lands,
             // not on the next open
@@ -310,7 +346,11 @@ public class MainActivity extends DialogLayer {
      */
     boolean offerAwake() {
         try {
-            if (Awake.exempt(this) || sp.getBoolean("battAsked", false)) return false;
+            // the offer used to be spent for the life of the install: one dismissal and the app never asked again,
+            // while Android goes on throttling it. It is offered once per open while the exemption is still missing,
+            // so a man who dismisses it today is asked again tomorrow and never twice in one run.
+            if (Awake.exempt(this) || battAskedNow) return false;
+            battAskedNow = true;
             LinearLayout box = dialogBox();
             final AlertDialog dlg = styled(box);
             box.addView(tv(Loc.s(R.string.batt_row), 19, sk().cyan, true));
@@ -429,7 +469,14 @@ public class MainActivity extends DialogLayer {
             final boolean toLight = !LIGHT;
             tgb.flip(toLight);
             v.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
-            v.postDelayed(() -> { if (isFinishing() || isDestroyed()) return; switchTheme(toLight); }, 200);
+            // the switch is delayed so the icon's flip is seen first, and the delay is why it has to be cancellable:
+            // a rebuild inside those 200 ms used to let the callback land on a screen that had moved on, and it
+            // wrote DAY or NIGHT into the selection - the segment moved on its own (videos 6 and 7)
+            themeTask = () -> { themeTask = null; if (isFinishing() || isDestroyed()) return; switchTheme(toLight); };
+            // posted on the scroll view, which is the view render() cancels on: posting it on the toggle and cancelling
+            // on another view meant the cancel never found the callback, so a rebuild inside the window let it land
+            // on the rebuilt screen (Gemini on 54dffa4, 25 December)
+            sv.postDelayed(themeTask, 200);
         });
         return tgb;
     }
@@ -585,9 +632,23 @@ public class MainActivity extends DialogLayer {
     }
 
     /** Height the docked tab bar takes at the bottom, so the scrolling column ends above it instead of under it. */
+    /**
+     * The view the column's scroll drifts up and fades: the screen's own big title, named by the builder that makes it,
+     * and nothing when the screen has none. It used to be the column's first child, which on the first run is the
+     * whole four-screen page: a scroll of 130dp faded the hospital form to nothing and left him on empty glass (his
+     * video, 27 December). A guess about what a child is has no business driving what a scroll does to it.
+     */
+    View drift;
+    void driftFor(int y) {
+        View h = drift;
+        if (h == null) return;
+        if (y <= 0) { h.setTranslationY(0); h.setAlpha(1f); return; }
+        h.setTranslationY(y * 0.35f);
+        h.setAlpha(Math.max(0f, 1f - y / (float) dp(130)));
+    }
     int barSpace() { return dp(68) + dp(14); }
     /** A little air under the last row, so nothing ends flush against the floating bar. */
-    int barGap() { return dp(8); }
+    int barGap() { return dp(24); }
     /**
      * The tab bar floats over the page rather than sitting under it as a section of its own: the column runs to the
      * bottom of the window and the page carries the room the capsule takes, so a card passes under the glass while
@@ -603,7 +664,14 @@ public class MainActivity extends DialogLayer {
         }
         if (root == null) return;
         int side = Math.max(dp(M.gutter), (getResources().getDisplayMetrics().widthPixels - dp(840)) / 2);
-        root.setPadding(side + insetSide, insetTop + dp(10), side + insetSide, barSpace() + barGap());
+        // the room for the status bar is a margin on the scrolling column, not padding inside it: with padding the
+        // content scrolled up into the clock and the battery, with a margin it stops under the bar and the aurora
+        // still runs edge to edge behind it
+        if (sv != null && sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
+            android.widget.FrameLayout.LayoutParams vl = (android.widget.FrameLayout.LayoutParams) sv.getLayoutParams();
+            if (vl.topMargin != insetTop) { vl.topMargin = insetTop; sv.setLayoutParams(vl); }
+        }
+        root.setPadding(side + insetSide, dp(8), side + insetSide, barSpace() + barGap());
     }
     void applyInsets() {
         if (root == null) return;
@@ -686,6 +754,16 @@ public class MainActivity extends DialogLayer {
             setupPage.cancelRoster();
             return true;
         }
+        // the first run: back goes a step back, and on the first step it does nothing at all. It used to fall
+        // through every branch below to the "press again to leave" toast, on a screen where leaving would abandon
+        // the setup he is halfway through (his recording, item 7). It comes after the roster branch on purpose: a roster
+        // being built from inside the app sets this flag too, and back there must cancel the page, not step it back
+        if (sp.getBoolean(SetupScreen.K_RUNNING, false)) {
+            if (setupPage == null) setupPage = new SetupScreen(this);
+            int step = sp.getInt(SetupScreen.K_STEP, 0);
+            if (step > 0) setupPage.go(step - 1);
+            return true;
+        }
         // a field is validated when it loses focus, and a page torn down with the focus still in it never runs that:
         // the refusal was set on a view removed in the same pass, so a half-typed target stayed unsaid and the old
         // number survived. The focus is dropped here, while the field is still on the screen, so the refusal lands
@@ -733,13 +811,16 @@ public class MainActivity extends DialogLayer {
         Loc.attach(this);
         applyTheme(this, Selection.of(this).id(this));
         Glass.D = getResources().getDisplayMetrics().density;
-        if (fl != null) fl.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(fl);
         if (tabBar != null) tabBar.setLabels(tabLabels());
         bars(getWindow());
         getWindow().setBackgroundDrawable(new ColorDrawable(sk().bg));
         if (fl != null) fl.setBackgroundColor(sk().bg);
         if (aurora != null) aurora.stop();
         animNext = true;
+        // and the activity is built again, because every string and every measurement on it was read from the
+        // resources of the language it was created with: nothing short of a new activity changes them all
+        recreate();
         render();
         if (aurora != null) aurora.start();
         WORK.execute(() -> {
@@ -858,7 +939,8 @@ public class MainActivity extends DialogLayer {
     String backupLine() {
         long last = lastBackupAt();
         String when = last <= 0 ? Loc.s(R.string.sb_never) : dayLabel(last);
-        String where = sp.getBoolean("autoBackup", false) ? Loc.s(R.string.sb_drive) : Loc.s(R.string.sb_manual);
+        String where = sp.getBoolean("autoBackup", false) ? Loc.s(R.string.sb_drive)
+                : (ExportLayer.newest(this) != null ? Loc.s(R.string.sb_folder) : Loc.s(R.string.sb_manual));
         return Loc.f(R.string.sb_backup_sub, where, when);
     }
 
@@ -905,7 +987,23 @@ public class MainActivity extends DialogLayer {
     }
     /** Switch tab with a slide-and-fade; the lens on the tab bar and the background blobs move with it. */
     void goTab(final int t) {
-        if (t == tab || sv == null) return;
+        if (sv == null) return;
+        // the tab he is already on is the way out of an open board: returning here left the board open and the tab
+        // reading as dead (his videos of build 83). Nothing else about the same-tab tap changes.
+        if (t == tab) {
+            if (settingsOpen) {
+                settingsOpen = false;
+                // the tap is a way out of the board, not a step into it: the entry it pushed stayed on the stack, so
+                // the next Back press popped it and closed a board that was already closed - a press that did nothing
+                // visible and could not arm the exit (Gemini on 54dffa4, 25 December)
+                nav.clear();
+                exitArmedAt = 0;
+                if (tabBar != null) tabBar.setVisibility(View.VISIBLE);
+                animNext = true;
+                render();
+            }
+            return;
+        }
         if (settingsOpen) { settingsOpen = false; if (tabBar != null) tabBar.setVisibility(View.VISIBLE); }
         nav.clear(); exitArmedAt = 0;   // the tabs are peers: leaving one drops whatever was open on it
         final int dir = t > tab ? 1 : -1;
@@ -951,6 +1049,7 @@ public class MainActivity extends DialogLayer {
         if (root == null) return;
         if (i.getBooleanExtra("req", false)) openWishes();
         openDayFromIntent(i);
+        installReadyWhenUnlocked();
     }
 
     /**
@@ -983,7 +1082,13 @@ public class MainActivity extends DialogLayer {
             // while the lock was up appeared above the gate, roster and all. It waits for the unlock like every other
             // question the app asks while it opens.
             Runnable open = () -> dayDialog(d);
-            if (lock != null && AppLock.up(this)) lock.afterUnlock(open); else open.run();
+            // Two conditions, and the day opens once, when both hold. The cover must be down - the live state, not
+            // the preference: with the lock on but already lifted the day used to wait for the next unlock, so a
+            // widget row or the insights discount row did nothing until he left the app. And the activity must be in
+            // front: a widget tap arrives through onNewIntent before onResume, and opening the sheet there put it up
+            // only for the lock's own dismissAll to close it a moment later.
+            boolean locked = AppLock.up(this);
+            if (lock != null && locked && (lock.showing() || !lock.isOpen() || !resumed)) lock.afterUnlock(open); else open.run();
         } catch (Throwable ignored) {}
     }
     @Override public void onBackPressed() { backPressed(); }
@@ -1031,12 +1136,24 @@ public class MainActivity extends DialogLayer {
 
     // ---------- updates ----------
 
-    /** True while a check or a download is running, so the card can say so and the button cannot be pressed twice. */
+    /** True while a check is running, so the card can say so and the buttons stay inert. */
     volatile boolean updChecking;
+
+    /** True while the update file is coming down. A download is not a check: the card draws a bar for this one. */
+    volatile boolean updDownloading;
+
+    /** The last figure the card was drawn for, so a redraw happens when the number changes and not per chunk. */
+    private volatile int updShown = Integer.MIN_VALUE;
+
+    /** True when the card may start the download: a release on offer, and nothing already running. */
+    boolean canDownload() {
+        return sp.getBoolean(Sync.A_FOUND, false) && !updChecking && !updDownloading;
+    }
 
     /** Asks GitHub for the newest release off the main thread, then redraws the card with what came back. */
     void checkUpdates() {
-        if (updChecking) return;
+        // not while the file is coming down: the answer would replace the release the download is for
+        if (updChecking || updDownloading) return;
         updChecking = true;
         render();
         WORK.execute(() -> {
@@ -1048,15 +1165,35 @@ public class MainActivity extends DialogLayer {
 
     /** Downloads the release on file and hands it to Android's installer; the release page when that fails. */
     void installUpdate() {
-        if (updChecking) return;
-        updChecking = true;
+        if (!canDownload()) return;
+        // its own flag, not the check's: the card said «بيدور…» the moment he pressed «نزّل», so the tap looked like a
+        // check and the only sign of the file was a sheet he had not opened
+        updDownloading = true;
+        updShown = Integer.MIN_VALUE;
         render();
+        // the tests' switch: no test may reach the network (Sync.OFF is the same one the checks use)
+        if (Sync.OFF) return;
+        Sync.UPD_TICK = this::onUpdProgress;
         // the download runs on a thread of its own inside Sync, and the card is drawn again when the answer lands
         Sync.downloadAndInstall(this, ok -> {
-            updChecking = false;
+            Sync.UPD_TICK = null;
+            updDownloading = false;
             if (!ok && !Sync.takeAskedInstall()) Sync.openPage(this);
             render();
         });
+    }
+
+    /**
+     * Draws the card again when the figure moved. The download reports every chunk, and rebuilding the whole screen a
+     * thousand times for a file would make the bar stutter: one redraw per percent, and quarter megabytes when the
+     * server sent no length at all.
+     */
+    void onUpdProgress() {
+        int pct = Sync.UPD_PCT;
+        int key = pct >= 0 ? pct : (int) (Sync.UPD_DONE / 262144L);
+        if (key == updShown) return;
+        updShown = key;
+        runOnUiThread(this::render);
     }
 
     /**
@@ -1137,8 +1274,78 @@ public class MainActivity extends DialogLayer {
         return b;
     }
 
+    /**
+     * The announced release opened the app: الإعدادات on the board, scrolled to the update card, with «نزّل» in front
+     * of him. The note used to open the release page in a browser, which is not where he takes an update from.
+     */
+    void showUpdateCard() {
+        openSettings();
+        if (sv == null || settings == null) return;
+        final View card = settings.updCardView;
+        if (card == null) return;
+        sv.post(() -> {
+            int y = 0;
+            View c = card;
+            View stop = sv.getChildCount() > 0 ? sv.getChildAt(0) : sv;
+            while (c != null && c != stop) { y += c.getTop(); Object up = c.getParent(); c = up instanceof View ? (View) up : null; }
+            sv.smoothScrollTo(0, Math.max(0, y - dp(8)));
+        });
+    }
+
+    /**
+     * The ready notification opened the app: the checked file is on the phone, so this hands it to the installer
+     * straight away - one tap, and the tap was the notification.
+     */
+    /**
+     * The ready notification brought him here, and the installer is the next thing - unless the lock is up.
+     *
+     * Android's installer and its install-permission screen are windows of their own, so opening them from onResume
+     * put them on top of the cover he had not passed yet: the update was being installed with the app still locked
+     * behind it. The install waits for the unlock now, the same way every other question does.
+     */
+    void installReadyWhenUnlocked() {
+        if (lock != null && AppLock.up(this) && lock.showing()) {
+            lock.afterUnlock(this::maybeInstallReady);
+            return;
+        }
+        maybeInstallReady();
+    }
+
+    void maybeInstallReady() {
+        try {
+            if (!getIntent().getBooleanExtra("install_ready", false)) return;
+            java.io.File f = Sync.readyFile(this);
+            if (!f.isFile()) { getIntent().removeExtra("install_ready"); Sync.clearReady(this); return; }
+            if (android.os.Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                // the extra stays: he is on his way to the phone's settings and comes back to finish this install.
+                // Removing it first meant the return found nothing to do and the update was silently dropped.
+                // The settings trip is offered once per visit, so refusing it does not bounce him there again.
+                if (!installPermAsked) {
+                    installPermAsked = true;
+                    try {
+                        startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                android.net.Uri.parse("package:" + getPackageName())));
+                    } catch (Throwable ignored) {}
+                }
+                return;
+            }
+            getIntent().removeExtra("install_ready");
+            if (Sync.install(this, f)) Sync.clearReady(this);
+        } catch (Throwable ignored) {}
+    }
+
+    /** Whether the install-permission settings screen has already been opened for this ready file. */
+    private boolean installPermAsked;
+
+    /** Whether the battery offer has already been made in this run of the app. */
+    private boolean battAskedNow;
+
+    /** The delayed theme switch, kept so a rebuild can cancel it before it lands on a screen that has moved on. */
+    private Runnable themeTask;
+
     // ---------- render ----------
     void render() {
+        if (themeTask != null) { sv.removeCallbacks(themeTask); themeTask = null; }
         if (root == null) return;
         // a fresh install has no hospital and nothing to count, so it opens on the start page: one headline, one
         // action. The tab bar goes with it, because every tab behind it would be an empty screen.
@@ -1154,6 +1361,7 @@ public class MainActivity extends DialogLayer {
         if (overlay != null) { fl.removeView(overlay); overlay = null; }
         overlayAnim = !hadOverlay;
         root.removeAllViews();
+        drift = null;          // each screen names its own title below, so a scroll cannot carry the last one over
         Calendar td = today();
         renderedDay = key(td);
         Calendar ps = periodStart(), pe = periodEnd();
@@ -1188,25 +1396,33 @@ public class MainActivity extends DialogLayer {
      * roster it still says which one, and it is still the way in to the list.
      */
     View rosterBar() {
+        // the name and, under it, the one line that says the name can be pressed: he asked for both on the screen
+        LinearLayout block = new LinearLayout(this);
+        block.setOrientation(LinearLayout.VERTICAL);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackground(Glass.faint(12));
+        // no capsule: the roster's name is a line of text on the page, centred, and the shape it takes comes from
+        // the preset rather than from a chip drawn here (his voice note, 26 December)
+        bar.setGravity(Gravity.CENTER);
+        bar.setBackground(null);
         bar.setPadding(dp(12), dp(6), dp(12), dp(6));
         // one name and nothing before it: «الروستر» in front of «روستر ١» said the same word twice, and beside the
         // calendar's own header it made three (his screenshot, 24 December)
-        TextView name = tv(rosterName(activeRoster()) + "  \u25BE", UiKit.T_SMALL, sk().acc, true);
-        bar.addView(name, new LinearLayout.LayoutParams(-2, -2));
+        TextView name = tv(rosterName(activeRoster()) + "  \u25BE", UiKit.T_BODY, sk().acc, true);
+        name.setGravity(Gravity.CENTER);
+        bar.addView(name, new LinearLayout.LayoutParams(-1, -2));
         bar.setMinimumHeight(dp(36));
         bar.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
-        bar.setOnClickListener(v -> rosterMenu());
+        block.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        // the press is the whole block, name and hint together: the hint is not a target of its own
+        block.setOnClickListener(v -> rosterMenu());
         // a long press is the roster itself, not the list: rename it or delete it (his voice note, 24 December)
-        bar.setOnLongClickListener(v -> { rosterActions(); return true; });
-        pressFx(bar);
+        block.setOnLongClickListener(v -> { rosterActions(); return true; });
+        pressFx(block);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
         blp.topMargin = dp(6);
-        bar.setLayoutParams(blp);
-        return bar;
+        block.setLayoutParams(blp);
+        return block;
     }
 
     /** The switcher: the roster in front of him with ▾; nothing at all while there is only one roster. */
@@ -1215,7 +1431,7 @@ public class MainActivity extends DialogLayer {
         TextView t = tv(rosterName(activeRoster()) + "  \u25BE", 14, sk().acc, true);
         t.setPadding(dp(16), dp(10), dp(16), dp(4));
         t.setMinHeight(dp(44));
-        t.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        t.setGravity(Gravity.CENTER);
         t.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
         t.setOnClickListener(v -> rosterMenu());
         t.setOnLongClickListener(v -> { rosterActions(); return true; });
@@ -1259,8 +1475,11 @@ public class MainActivity extends DialogLayer {
      * What a long press on the roster opens: its own two actions. Kept apart from the switcher, which is about which
      * roster is on screen; this is about the roster itself (his voice note, 24 December).
      */
-    void rosterActions() {
-        final int cur = activeRoster();
+    void rosterActions() { rosterActions(activeRoster()); }
+
+    /** The same actions for a named roster, which is what a long press inside the sheet asks for. */
+    void rosterActions(final int which) {
+        final int cur = which;
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         box.addView(tv(rosterName(cur), 17, sk().txt, true));
@@ -1293,17 +1512,66 @@ public class MainActivity extends DialogLayer {
             android.widget.Toast.makeText(this, Loc.s(R.string.roster_del_last), android.widget.Toast.LENGTH_SHORT).show();
             return;
         }
-        final int fallback = firstRosterOtherThan(r);
+        // his rule of 27 December, replacing the fixed outcome: he ticks the hospitals that go with the roster, and the
+        // ones he leaves unticked move to the roster that remains. The boxes start unticked, so the safe outcome -
+        // every hospital survives - is what a stray tap gets.
+        final List<Integer> inside = new ArrayList<>();
+        for (int h : allHids()) if (!isTrack(h) && inRoster(h, r)) inside.add(h);
+        final boolean[] ticked = new boolean[DataLayer.MAX_IDS];
         LinearLayout box = dialogBox();
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.f(R.string.roster_del_title, rosterName(r)), 17, sk().txt, true));
-        TextView b = tv(rosterDeleteBody(r), 14, sk().muted, false);
-        b.setPadding(0, dp(8), 0, dp(4));
-        Loc.direction(b);
-        box.addView(b);
+        TextView why = tv(Loc.s(R.string.roster_del_pick), 13, sk().muted, false);
+        why.setPadding(0, dp(6), 0, dp(8));
+        Loc.direction(why);
+        box.addView(why);
+        final TextView counts = tv("", 14, sk().txt, true);
+        counts.setPadding(0, dp(8), 0, 0);
+        final Runnable[] repaint = new Runnable[1];
+        for (final int h : inside) {
+            final LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(4), dp(10), dp(4), dp(10));
+            row.setMinimumHeight(dp(48));   // a finger's 48, not the 41 the box and its padding came to
+            // the gap belongs between the box and the name: the padding it used to carry landed on the outer edge in
+            // RTL, so the box sat hard against the name
+            final TickBox mark = new TickBox();
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+            mlp.setMarginEnd(dp(12));
+            row.addView(mark, mlp);
+            row.addView(tv(hospName(h), 15, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
+            row.setOnClickListener(v -> {
+                ticked[h] = !ticked[h];
+                mark.on = ticked[h];
+                mark.invalidate();
+                if (repaint[0] != null) repaint[0].run();
+            });
+            pressFx(row);
+            box.addView(row);
+        }
+        repaint[0] = () -> {
+            int gone = 0, moved = 0;
+            for (int h : inside) { if (ticked[h]) gone++; else moved++; }
+            counts.setText(moved == inside.size() ? Loc.s(R.string.roster_del_none_ticked)
+                    : Loc.f(R.string.roster_del_counts, MainActivity.ar(gone), MainActivity.ar(moved)));
+            Loc.direction(counts);
+        };
+        repaint[0].run();
+        box.addView(counts);
         TextView go = tv(Loc.s(R.string.roster_delete), 16, btnInk(sk().mag), true);
         go.setGravity(Gravity.CENTER); go.setBackground(btn(sk().mag)); go.setPadding(dp(8), dp(12), dp(8), dp(12));
-        go.setOnClickListener(v -> { dlg.dismiss(); deleteRoster(r); });
+        go.setOnClickListener(v -> {
+            List<Integer> gone = new ArrayList<>(), moving = new ArrayList<>();
+            for (int h : inside) { if (ticked[h]) gone.add(h); else moving.add(h); }
+            dlg.dismiss();
+            if (!fitsInto(firstRosterOtherThan(r), moving)) {
+                // his other rule stands: nothing is dropped to make room, and nothing leaves without a screen that says so
+                warnDoesNotFit(r, gone, moving);
+                return;
+            }
+            deleteRosterWith(r, gone);
+        });
+        dlg.setCanceledOnTouchOutside(true);
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-1, -2); gl.topMargin = dp(12);
         box.addView(go, gl);
         TextView keep = tv(Loc.s(R.string.copy_prev_cancel), 15, sk().txt, false);
@@ -1312,6 +1580,50 @@ public class MainActivity extends DialogLayer {
         keep.setOnClickListener(v -> dlg.dismiss());
         box.addView(keep);
         dlg.show();
+    }
+
+    /** Whether these hospitals would fit in a roster: the ones already there count against its four. */
+    boolean fitsInto(int roster, List<Integer> moving) {
+        int already = 0;
+        for (int h : allHids()) {
+            if (isTrack(h)) continue;
+            if (moving.contains(Integer.valueOf(h))) continue;
+            if (rostersOf(h).contains(Integer.valueOf(roster))) already++;
+        }
+        return already + moving.size() <= DataLayer.MAX_PER_ROSTER;
+    }
+
+    /** The screen that says the unticked hospitals do not fit, naming them, before anything is deleted. */
+    void warnDoesNotFit(final int r, final List<Integer> gone, final List<Integer> moving) {
+        final int fallback = firstRosterOtherThan(r);
+        StringBuilder names = new StringBuilder();
+        for (int h : moving) {
+            if (names.length() > 0) names.append(Loc.en ? ", " : "\u060C ");
+            names.append(hospName(h));
+        }
+        LinearLayout full = dialogBox();
+        final AlertDialog stop = styled(full);
+        full.addView(tv(Loc.f(R.string.roster_del_full_title, rosterName(r)), 17, sk().txt, true));
+        TextView why = tv(Loc.f(R.string.roster_del_full, rosterName(fallback),
+                MainActivity.ar(DataLayer.MAX_PER_ROSTER), MainActivity.ar(moving.size()), names.toString()),
+                14, sk().muted, false);
+        why.setPadding(0, dp(8), 0, dp(4));
+        Loc.direction(why);
+        full.addView(why);
+        TextView ok = tv(Loc.s(R.string.roster_del_close), 16, btnInk(sk().mag), true);
+        ok.setGravity(Gravity.CENTER);
+        ok.setBackground(btn(sk().mag));
+        ok.setPadding(dp(8), dp(12), dp(8), dp(12));
+        ok.setOnClickListener(v -> { stop.dismiss(); deleteRosterWith(r, gone); });
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
+        olp.topMargin = dp(12);
+        full.addView(ok, olp);
+        TextView keep = tv(Loc.s(R.string.copy_prev_cancel), 15, sk().txt, false);
+        keep.setGravity(Gravity.CENTER);
+        keep.setPadding(dp(8), dp(12), dp(8), dp(6));
+        keep.setOnClickListener(v -> stop.dismiss());
+        full.addView(keep);
+        stop.show();
     }
 
     /**
@@ -1333,13 +1645,13 @@ public class MainActivity extends DialogLayer {
             for (int o : rostersOf(h)) if (o != r) elsewhere = true;
             if (elsewhere) shared.add(h); else moving.add(h);
         }
+        // his own words, in his own order, and nothing shorter (his message, 26 December): the hospitals by name, the
+        // shifts it holds, then the two lines that say what he is about to do
         StringBuilder body = new StringBuilder();
         body.append(Loc.f(R.string.roster_del_has, names.toString()));
-        if (shifts > 0) body.append(" ").append(Loc.f(R.string.roster_del_shifts, DataLayer.numLoc(shifts)));
-        body.append("\n\n").append(Loc.s(R.string.roster_del_what)).append(" ");
-        body.append(Loc.s(R.string.roster_del_stay));
-        if (!shared.isEmpty()) body.append("\n").append(Loc.f(R.string.roster_del_shared, hospList(shared), rosterName(fallback)));
-        if (!moving.isEmpty()) body.append("\n").append(Loc.f(R.string.roster_del_moved, hospList(moving), rosterName(fallback)));
+        if (shifts > 0) body.append("\n").append(Loc.f(R.string.roster_del_shifts, DataLayer.numLoc(shifts)));
+        body.append("\n\n").append(Loc.s(R.string.roster_del_gone));
+        body.append("\n").append(Loc.s(R.string.roster_del_again));
         return body.toString();
     }
 
@@ -1364,6 +1676,61 @@ public class MainActivity extends DialogLayer {
      * left rather than being orphaned - a hospital with no roster fell back to roster 1 silently, which is the same
      * outcome said out loud. No day is touched: the days belong to the hospitals, and they stay.
      */
+    /**
+     * Whether a roster can go without losing a hospital: a roster holds four, so the hospitals that live only in this
+     * one must fit in the roster they move to. Dropping a hospital to make room is the one outcome he would never
+     * forgive, so the answer is no rather than a smaller move (his rule, 26 December).
+     */
+    boolean canDeleteRoster(int r) {
+        if (rosters().size() <= 1) return false;
+        int fallback = firstRosterOtherThan(r);
+        if (fallback <= 0) return false;
+        // the roster they land in counts every hospital it already holds, not only the ones this roster shares
+        int alreadyThere = 0, moving = 0;
+        for (int h : allHids()) {
+            if (isTrack(h)) continue;
+            List<Integer> m = rostersOf(h);
+            if (m.contains(Integer.valueOf(fallback))) alreadyThere++;
+            if (m.size() == 1 && m.contains(Integer.valueOf(r))) moving++;
+        }
+        return alreadyThere + moving <= DataLayer.MAX_PER_ROSTER;
+    }
+
+    /** The hospitals that live only in this roster and would find no room in the one that remains. */
+    List<Integer> homelessIn(int r) {
+        List<Integer> out = new ArrayList<>();
+        if (canDeleteRoster(r)) return out;   // they fit, so nothing is homeless
+        int fallback = firstRosterOtherThan(r);
+        for (int h : allHids()) {
+            if (isTrack(h)) continue;
+            List<Integer> m = rostersOf(h);
+            if (m.size() == 1 && m.contains(Integer.valueOf(r)) && !m.contains(Integer.valueOf(fallback)))
+                out.add(h);
+        }
+        return out;
+    }
+
+    /** The delete he confirmed twice: the hospitals that do not fit go with the roster, their days included. */
+    void deleteRosterWith(int r, List<Integer> hospitals) {
+        for (int h : hospitals) {
+            int track = trackOf(h);
+            if (track >= 0) deleteHospital(track);
+            deleteHospital(h);
+        }
+        deleteRoster(r);
+    }
+
+    /** How many hospitals the move would add to the roster they land in, for the sentence that names them. */
+    int movingInto(int r) {
+        int fallback = firstRosterOtherThan(r), n = 0;
+        for (int h : allHids()) {
+            if (isTrack(h)) continue;
+            List<Integer> m = rostersOf(h);
+            if (m.size() == 1 && m.contains(Integer.valueOf(r)) && !m.contains(Integer.valueOf(fallback))) n++;
+        }
+        return n;
+    }
+
     void deleteRoster(int r) {
         if (rosters().size() <= 1) return;
         final int fallback = firstRosterOtherThan(r);
@@ -1394,9 +1761,25 @@ public class MainActivity extends DialogLayer {
             // the count is hospitals, not records: one hospital with two tracks read «٢ مستشفى»
             int n = 0;
             for (int h : allHids()) if (!isTrack(h) && inRoster(h, r)) n++;
-            TextView row = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + hospitalsWord(n),
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView label = tv((r == cur ? "\u25CF " : "\u25CB ") + rosterName(r) + "  \u00B7  " + hospitalsWord(n),
                     15, r == cur ? sk().acc : sk().txt, r == cur);
-            row.setPadding(dp(4), dp(12), dp(4), dp(12));
+            label.setPadding(dp(4), dp(12), dp(4), dp(12));
+            row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+            // the delete sits on the row itself: the sheet had no way to remove a roster at all, which is why three
+            // of them stayed on his phone (his screenshot, 26 December)
+            // a row action is one word: the dialog's own sentence is the confirm button's words, not a row's
+            TextView del = tv(Loc.s(R.string.roster_del_short), 14, sk().mag, true);
+            del.setPadding(dp(8), dp(12), dp(4), dp(12));
+            if (rosters().size() > 1) {
+                del.setOnClickListener(v -> { dlg.dismiss(); confirmDeleteRoster(r); });
+            } else {
+                // disabled, not hidden: a control that disappears leaves him wondering where it went
+                del.setAlpha(0.38f);
+                del.setEnabled(false);
+            }
+            row.addView(del);
             row.setOnClickListener(v -> {
                 dlg.dismiss();
                 if (r == cur) return;
@@ -1404,6 +1787,7 @@ public class MainActivity extends DialogLayer {
                 animNext = true; render();
                 android.widget.Toast.makeText(this, Loc.f(R.string.roster_now, rosterName(r)), android.widget.Toast.LENGTH_SHORT).show();
             });
+            row.setOnLongClickListener(v -> { dlg.dismiss(); rosterActions(r); return true; });
             box.addView(row);
         }
         // the add row is the last row of the list, and at the cap it stops being a row and becomes the sentence
@@ -1422,6 +1806,17 @@ public class MainActivity extends DialogLayer {
         rn.setPadding(dp(4), dp(12), dp(4), dp(12));
         rn.setOnClickListener(v -> { dlg.dismiss(); renameRoster(cur); });
         box.addView(rn);
+        if (rosters().size() <= 1) {
+            TextView min = tv(Loc.s(R.string.roster_del_min), 12, sk().muted, false);
+            min.setPadding(dp(4), dp(2), dp(4), dp(2));
+            Loc.direction(min);
+            box.addView(min);
+        }
+        // the one line that says a row can be held: it lives here, in the sheet, not on Today (his correction)
+        TextView hint = tv(Loc.s(R.string.roster_hint), 12, sk().muted, false);
+        hint.setPadding(dp(4), dp(2), dp(4), dp(10));
+        Loc.direction(hint);
+        box.addView(hint);
         dlg.show();
     }
 

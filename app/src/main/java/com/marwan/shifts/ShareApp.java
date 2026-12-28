@@ -69,7 +69,7 @@ class ShareApp {
         android.widget.FrameLayout plate = new android.widget.FrameLayout(a);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.WHITE);
-        bg.setCornerRadius(dp(18));
+        bg.setCornerRadius(dp(sk().m.radius));
         plate.setBackground(bg);
         int side = Math.min(dp(230), a.getResources().getDisplayMetrics().widthPixels - dp(90));
         Code code = new Code(a);
@@ -92,10 +92,7 @@ class ShareApp {
         LinearLayout row = new LinearLayout(a);
         TextView copy = a.tv(Loc.s(R.string.sh_copy), 13, sk().onAcc, true);
         copy.setGravity(Gravity.CENTER);
-        GradientDrawable cg = new GradientDrawable();
-        cg.setColor(sk().acc);
-        cg.setCornerRadius(dp(14));
-        copy.setBackground(cg);
+        copy.setBackground(a.softBox(sk().acc, 0));
         copy.setPadding(dp(8), dp(12), dp(8), dp(12));
         copy.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -105,11 +102,7 @@ class ShareApp {
         a.pressFx(copy);
         TextView send = a.tv(Loc.s(R.string.sh_send), 13, sk().txt, true);
         send.setGravity(Gravity.CENTER);
-        GradientDrawable sg = new GradientDrawable();
-        sg.setColor(Color.TRANSPARENT);
-        sg.setCornerRadius(dp(14));
-        sg.setStroke(dp(1), sk().line);
-        send.setBackground(sg);
+        send.setBackground(a.softBox(Color.TRANSPARENT, sk().line));
         send.setPadding(dp(8), dp(12), dp(8), dp(12));
         send.setOnClickListener(v -> {
             Intent i = new Intent(Intent.ACTION_SEND);

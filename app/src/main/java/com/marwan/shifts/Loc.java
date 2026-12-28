@@ -21,8 +21,70 @@ final class Loc {
     static volatile Resources res;
     /** True when the app is running in English (any non-Arabic phone language falls back to English). */
     static volatile boolean en = false;
-    /** True when the layout is right to left (Arabic). */
-    static volatile boolean rtl = true;
+    /**
+     * True when the layout is right to left (Arabic). The default follows the system's own direction - left to right
+     * - until attach() reads the app's language: defaulting to Arabic made a context that had not attached yet report
+     * a right-to-left layout, which is how an English UI could draw its direction from a guess.
+     */
+    static volatile boolean rtl = false;
+
+    /**
+     * The one place the layout direction is set: on the window's own root, once, from the language that was resolved
+     * above. Every view under it inherits, so no screen decides a direction of its own - that is what the tangle of
+     * per-screen calls was, and this is the single source it becomes.
+     */
+    static void applyDirection(android.view.View root) {
+        if (root == null) return;
+        int dir = direction();
+        if (root.getLayoutDirection() != dir) root.setLayoutDirection(dir);
+    }
+
+    /**
+     * The app's layout direction as a value, for the callers that cannot take a view at all: the widget hands its
+     * direction to a RemoteViews id, and it used to write its own ternary to say so.
+     */
+    static int direction() {
+        return rtl ? android.view.View.LAYOUT_DIRECTION_RTL : android.view.View.LAYOUT_DIRECTION_LTR;
+    }
+
+    /**
+     * The direction the app's language gives a configuration: a locale carries its own direction with it, and a
+     * context created from a configuration that kept the phone's direction drew an Arabic app left to right.
+     */
+    static void applyLanguageDirection(android.content.res.Configuration c, java.util.Locale l) {
+        if (c == null || l == null) return;
+        c.setLayoutDirection(l);
+    }
+
+    /**
+     * A run that stays left to right in both languages: a clock, a figure, a chevron the bidi pass would mirror.
+     *
+     * The marker is left on this one view and on no other, so the direction test treats exactly it as the exception and
+     * never the subtree under it: a call near the top of a screen must not exempt the screen.
+     */
+    static void ltrRun(android.view.View v) {
+        if (v == null) return;
+        v.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_LTR);
+        v.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
+        v.setTag(R.id.direction_exception, "ltr");
+    }
+
+    /**
+     * The app's text direction on a view that has to state its own - alignment that follows the language rather than a
+     * run that is the exception. Not marked: nothing about it is an exception.
+     */
+    static void applyTextDirection(android.widget.TextView v) {
+        if (v == null) return;
+        v.setTextDirection(rtl ? android.view.View.TEXT_DIRECTION_RTL : android.view.View.TEXT_DIRECTION_LTR);
+    }
+
+    /** A run that stays right to left in both languages: scripture. Same marker, same rule as {@link #ltrRun}. */
+    static void rtlRun(android.view.View v) {
+        if (v == null) return;
+        v.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+        v.setTextDirection(android.view.View.TEXT_DIRECTION_RTL);
+        v.setTag(R.id.direction_exception, "rtl");
+    }
 
     /**
      * A figure as it is written for him: the app's own digits, and a decimal isolated as one left-to-right run.

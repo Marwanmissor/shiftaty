@@ -53,6 +53,29 @@ final class RosterDb extends SQLiteOpenHelper {
         DataLayer.clearCaches();
     }
 
+    /**
+     * How many rows the roster database holds, for the harness to check that a wipe happened.
+     *
+     * deleteDatabase answers false, silently, when another handle still holds the file, so a test can inherit the
+     * previous test's roster and fail in a way that looks like a defect in the code under test (26 December: ten
+     * night shifts from another test made UpcomingShiftNotCountedTest red in the suite and green alone).
+     */
+    static int countForTest(Context c) {
+        android.database.sqlite.SQLiteDatabase db = null;
+        android.database.Cursor cur = null;
+        try {
+            db = android.database.sqlite.SQLiteDatabase.openDatabase(c.getDatabasePath(NAME).getPath(), null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY);
+            cur = db.rawQuery("SELECT (SELECT COUNT(*) FROM shifts) + (SELECT COUNT(*) FROM notes)", null);
+            return cur.moveToFirst() ? cur.getInt(0) : 0;
+        } catch (Throwable t) {
+            return 0;   // no file at all: nothing survived
+        } finally {
+            try { if (cur != null) cur.close(); } catch (Throwable ignored) {}
+            try { if (db != null) db.close(); } catch (Throwable ignored) {}
+        }
+    }
+
     private static boolean underTest() {
         try {
             return Class.forName("org.robolectric.Robolectric") != null;
@@ -402,8 +425,10 @@ final class RosterDb extends SQLiteOpenHelper {
             else {
                 if ((st & ShiftStore.ST_ABSENT) != 0) seen[2] = (seen[2] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
                 else if ((seen[2] & ShiftStore.ST_ABSENT) == 0) seen[2] |= st;
-                seen[3] = nap;
-                seen[4] = makeUp;
+                // a row that says nothing about the nap or the make-up does not take them away from the row that
+                // did: folding two spellings of one shift dropped both marks whenever the later one was bare
+                if (nap >= 0) seen[3] = nap;
+                if (makeUp != 0) seen[4] = makeUp;
                 seen[5] |= ans;
             }
         }
@@ -430,7 +455,9 @@ final class RosterDb extends SQLiteOpenHelper {
             if (!ShiftStore.off(s[0])) seen[0] = s[0];
             if ((st & ShiftStore.ST_ABSENT) != 0) seen[2] = (seen[2] & ~ShiftStore.ST_LEAVE) | ShiftStore.ST_ABSENT;
             else if ((seen[2] & ShiftStore.ST_ABSENT) == 0) seen[2] |= st;
-            seen[3] = nap; seen[4] = makeUp; seen[5] |= ans;
+            if (nap >= 0) seen[3] = nap;
+            if (makeUp != 0) seen[4] = makeUp;
+            seen[5] |= ans;
         }
         return ShiftStore.encode(new ArrayList<>(one.values()));
     }
@@ -627,7 +654,7 @@ final class RosterDb extends SQLiteOpenHelper {
             Cursor c = db.rawQuery("SELECT s1.date FROM shifts s1 JOIN shifts s2 ON s1.layer=s2.layer AND s1.date=s2.date AND s1.kind=s2.kind WHERE s1.hosp=? AND s2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
             try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
             if (clash == null) {
-                c = db.rawQuery("SELECT n1.date FROM notes n1 JOIN notes n2 ON n1.date=n2.date AND n1.kind=n2.kind WHERE n1.hosp=? AND n2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
+                c = db.rawQuery("SELECT n1.date FROM notes n1 JOIN notes n2 ON n1.layer=n2.layer AND n1.date=n2.date AND n1.kind=n2.kind WHERE n1.hosp=? AND n2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
                 try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
             }
             if (clash != null) return clash;

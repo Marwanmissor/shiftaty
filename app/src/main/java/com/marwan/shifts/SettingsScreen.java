@@ -50,11 +50,10 @@ class SettingsScreen {
     }
 
     Drawable cardBg() {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(sk().card);
-        g.setCornerRadius(dp(18));
-        a.edge(g, 1, sk().line);
-        return g;
+        // the board's card is the look's card, like every other card on every screen - and the capped shape, because a
+        // short card at the full 26dp read as a capsule: the direction picker on the look page is 61dp tall, so its
+        // ends were half circles in everything but the arithmetic (his video, 27 December)
+        return new Glass.Soft(sk().card, sk().line, UiKit.OUTLINES ? dp(1) : 0);
     }
 
     LinearLayout card() {
@@ -90,7 +89,7 @@ class SettingsScreen {
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         GradientDrawable g = new GradientDrawable();
         g.setColor(sk().accSoft);
-        g.setCornerRadius(dp(8));
+        g.setCornerRadius(dp(sk().m.radiusSmall));
         box.setBackground(g);
         box.addView(new Glyphs.Icon(a, glyph, sk().acc), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
         row.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
@@ -121,8 +120,12 @@ class SettingsScreen {
      * التحديثات: the version running, what the last check found, and the one button that acts on it. Nothing here
      * talks to the network on the main thread, and nothing installs anything without him tapping.
      */
+    /** The update card as it was last drawn, so a notification can open the app on it. */
+    View updCardView;
+
     LinearLayout updateCard() {
         LinearLayout c = card();
+        updCardView = c;
         final boolean err = a.sp.getBoolean(Sync.A_ERR, false);
         final boolean found = a.sp.getBoolean(Sync.A_FOUND, false);
         final long at = a.sp.getLong(Sync.A_AT, 0);
@@ -141,9 +144,12 @@ class SettingsScreen {
             c.addView(hint);
             return c;
         }
+        // the file is already on the phone for this release: the card offers the install, not a second download
+        final boolean ready = Sync.state(a) == Sync.UPD_READY;
         String state;
         int col;
-        if (found && tag.length() > 0) { state = Loc.f(R.string.upd_available, Version.plain(tag)); col = sk().green; }
+        if (ready) { state = Loc.s(R.string.upd_ready_title); col = sk().green; }
+        else if (found && tag.length() > 0) { state = Loc.f(R.string.upd_available, Version.plain(tag)); col = sk().green; }
         else if (err) { state = Loc.s(R.string.upd_offline); col = sk().amber; }
         else if (at > 0) { state = Loc.s(R.string.upd_latest); col = sk().green; }
         else { state = Loc.s(R.string.upd_checking); col = sk().muted; }
@@ -170,15 +176,58 @@ class SettingsScreen {
         }
         LinearLayout br = new LinearLayout(a);
         br.setPadding(0, dp(10), 0, 0);
-        TextView go = a.pill(a.updChecking ? Loc.s(R.string.upd_checking) : Loc.s(found ? R.string.upd_download : R.string.upd_check),
-                found ? sk().green : sk().cyan, true);
-        go.setMinimumHeight(dp(38));
-        go.setOnClickListener(v -> {
-            if (a.updChecking) return;
-            if (found) a.installUpdate(); else a.checkUpdates();
-        });
-        br.addView(go, a.weight());
+        // the check is always a check. It used to become «نزّل» the moment a release was found, so once a build was
+        // offered there was no way to ask again and a newer one could never be discovered: he sat on a build that
+        // offered him beta6 while beta7 was already published, with nothing to tap.
+        if (ready) {
+            TextView go = a.pill(Loc.s(R.string.upd_install_now), sk().green, true);
+            go.setMinimumHeight(dp(38));
+            go.setOnClickListener(v -> {
+                MotionFx.confirm(v);
+                if (!Sync.install(a, Sync.readyFile(a))) Sync.openPage(a);
+            });
+            LinearLayout.LayoutParams glp = a.weight();
+            glp.rightMargin = dp(8);
+            br.addView(go, glp);
+        } else if (found) {
+            TextView dl = a.pill(Loc.s(R.string.upd_download), sk().green, true);
+            dl.setMinimumHeight(dp(38));
+            dl.setOnClickListener(v -> { if (a.canDownload()) a.installUpdate(); });
+            // while the file is coming down both buttons are there but inert: the bar below says what is happening,
+            // and a second tap would only find the download already running
+            dl.setAlpha(a.updDownloading ? 0.45f : 1f);
+            LinearLayout.LayoutParams dlp = a.weight();
+            dlp.rightMargin = dp(8);
+            br.addView(dl, dlp);
+        }
+        int checkLabel = a.updChecking ? R.string.upd_checking : (found ? R.string.upd_recheck : R.string.upd_check);
+        TextView chk = a.pill(Loc.s(checkLabel), sk().cyan, true);
+        chk.setMinimumHeight(dp(38));
+        chk.setOnClickListener(v -> { if (!a.updChecking && !a.updDownloading) a.checkUpdates(); });
+        chk.setAlpha(a.updDownloading ? 0.45f : 1f);
+        br.addView(chk, a.weight());
         c.addView(br);
+        // the bar, directly under the two buttons and from the first frame of the tap: a determinate track when the
+        // file said how big it is, and a spinner that still says "downloading" when it did not
+        if (a.updDownloading) {
+            int pct = Sync.UPD_PCT;
+            android.widget.ProgressBar pb = new android.widget.ProgressBar(a, null,
+                    android.R.attr.progressBarStyleHorizontal);
+            pb.setMax(100);
+            if (pct >= 0) { pb.setIndeterminate(false); pb.setProgress(pct); }
+            else pb.setIndeterminate(true);
+            pb.setProgressTintList(android.content.res.ColorStateList.valueOf(sk().green));
+            pb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(sk().line));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(6));
+            blp.topMargin = dp(10);
+            c.addView(pb, blp);
+            String line = pct >= 0
+                    ? Loc.f(R.string.upd_dl_pct, a.numLoc(pct))
+                    : Loc.f(R.string.upd_dl_mb, a.numLoc(Math.round(Sync.UPD_DONE / 10485.76) / 100.0));
+            TextView pt = txt(line, 10.5f, sk().muted, false);
+            pt.setPadding(dp(2), dp(6), dp(2), 0);
+            c.addView(pt);
+        }
         TextView lc = txt(Loc.f(R.string.upd_last_check, when(at)), 10.5f, sk().muted, false);
         lc.setPadding(dp(2), dp(7), dp(2), 0);
         c.addView(lc);
@@ -236,7 +285,9 @@ class SettingsScreen {
         value.setText(leads.length == 0 ? Loc.s(R.string.lead_off) : Loc.f(R.string.lead_list_count, UiKit.ar(leads.length)));
         value.setPaddingRelative(a.dp(10), 0, 0, 0);
         title.addView(value);
-        TextView chev = a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false);
+        // the row's way forward: the same arrow the other rows carry, and pinned so the bidi pass cannot mirror it
+        TextView chev = a.tv(Loc.rtl ? "\u2039" : "\u203a", 20, sk().muted, false);
+        Loc.ltrRun(chev);
         chev.setPaddingRelative(a.dp(6), 0, 0, 0);
         title.addView(chev);
         title.setOnClickListener(v -> showLeadPicker(save));
@@ -482,17 +533,10 @@ class SettingsScreen {
         b.setMinHeight(dp(33));
         b.setPadding(dp(12), dp(8), dp(12), dp(8));
         if (primary) {
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(sk().acc);
-            g.setCornerRadius(dp(11));
-            b.setBackground(g);
+            b.setBackground(a.softBox(sk().acc, 0));
         } else {
-            GradientDrawable g = new GradientDrawable();
             // with the hairline gone the second action is told apart by its surface, not by a line round nothing
-            g.setColor(sk().s2);
-            g.setCornerRadius(dp(11));
-            a.edge(g, 1, sk().line);
-            b.setBackground(g);
+            b.setBackground(a.softBox(sk().s2, sk().line));
         }
         if (run != null) { b.setOnClickListener(v -> run.run()); a.pressFx(b); }
         return b;
@@ -517,13 +561,14 @@ class SettingsScreen {
         cl.setMarginStart(dp(10));
         row.addView(col, cl);
         root.addView(row);
+        a.drift = row;          // the one view the column's scroll drifts and fades
     }
 
     View backButton() {
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         GradientDrawable g = new GradientDrawable();
         g.setColor(sk().s2);
-        g.setCornerRadius(dp(11));
+        g.setCornerRadius(dp(sk().m.radiusSmall));
         a.edge(g, 1, sk().line);
         box.setBackground(g);
         Glyphs.Icon ic = new Glyphs.Icon(a, Glyphs.BACK, sk().ink2);
@@ -585,7 +630,8 @@ class SettingsScreen {
             if (i > 0) hs.append(" \u00b7 ");
             int h = ids.get(i);
             TargetCount t = a.target(h);
-            hs.append(a.hospName(h));
+            // a hospital's name does not break: an English line broke "El Rehma Hospital" after "El"
+            hs.append(a.hospName(h).replace(' ', '\u00a0'));
             if (t.isSet()) hs.append(" (").append(DataLayer.shiftsCount(t.value())).append(")");
         }
         if (ids.isEmpty()) hs.append(Loc.s(R.string.sb_no_hosp));
@@ -633,6 +679,21 @@ class SettingsScreen {
 
         c.addView(rowLine());
 
+        // the adhkar reminders, on their own switch and their own channel: silencing them leaves the prayer alerts on
+        final boolean[] azk = {AzkarNotif.on(a.sp)};
+        c.addView(sheetRow(Glyphs.DOC, Loc.s(R.string.az_set),
+                azk[0] ? Loc.s(R.string.st_at_adhan) : Loc.s(R.string.sb_off),
+                toggle(azk[0], on -> {
+                    azk[0] = on;
+                    a.sp.edit().putBoolean(AzkarNotif.ON, on).apply();
+                    AzkarNotif.schedule(a, a.sp);
+                    a.animNext = false;
+                    a.render();
+                }),
+                null));
+
+        c.addView(rowLine());
+
         final boolean[] pray = {a.sp.getBoolean("prayOn", true)};
         // no city caption here: nothing in the app ever writes a city preference, so the caption could only ever be
         // blank, and Today already names the city and the method under the prayer times. If a city setting is ever
@@ -647,6 +708,33 @@ class SettingsScreen {
                     a.render();
                 }),
                 () -> openPage(PAGE_ALERTS)));
+
+        // the two things that make a prayer alert late or silent, on the row that owns them, with the way to each
+        int warn = pray[0] ? Reminder.prayerWarning(a) : 0;
+        if (warn != 0) {
+            TextView w = a.tv(Loc.s(warn), UiKit.T_MICRO,
+                    UiKit.readable(Extras.RED, sk().card, sk().txt, 4.5), false);
+            w.setPadding(dp(4), dp(6), dp(4), dp(6));
+            Loc.direction(w);
+            final int which = warn;
+            w.setOnClickListener(v -> {
+                if (which == R.string.pray_exact_off) Awake.askExact(a);
+                else openChannelSettings("prayer");
+            });
+            c.addView(w);
+        }
+        if (pray[0]) {
+            TextView test = a.tv(Loc.s(R.string.pray_test_in), UiKit.T_SMALL, sk().acc, true);
+            test.setGravity(Gravity.CENTER);
+            test.setPadding(dp(8), dp(12), dp(8), dp(6));
+            test.setOnClickListener(v -> {
+                Reminder.testAlertIn(a, 60);
+                android.widget.Toast.makeText(a, Loc.s(R.string.pray_test_booked),
+                        android.widget.Toast.LENGTH_SHORT).show();
+            });
+            a.pressFx(test);
+            c.addView(test);
+        }
 
         root.addView(c, fullLp());
 
@@ -713,12 +801,15 @@ class SettingsScreen {
     LinearLayout sheetRow(int glyph, String title, String sub, View control, Runnable tap) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(2), dp(12), dp(2), dp(12));
+        // the row's height is the look's own spacing: a ruled look breathes wider than a compact one, which is the
+        // same metric its cards use, so a list cannot be taller in one look than in another for no reason
+        int padY = Math.max(6, sk().m.cardPadY);
+        row.setPadding(dp(2), dp(padY), dp(2), dp(padY));
         if (glyph >= 0) {
             android.widget.FrameLayout box = new android.widget.FrameLayout(a);
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(UiKit.al(0x14, sk().txt));
-            bg.setCornerRadius(dp(10));
+            bg.setCornerRadius(dp(sk().m.radiusSmall));
             a.edge(bg, 1, UiKit.al(0x22, sk().txt));
             box.setBackground(bg);
             box.addView(new Glyphs.Icon(a, glyph, sk().acc),
@@ -751,22 +842,26 @@ class SettingsScreen {
         return row;
     }
 
-    /** The hairline between two rows of the list. */
+    /**
+     * The hairline between two rows of the list, in the look's own rule: a ruled look draws the line its metrics name,
+     * and a flat look separates rows with space instead - the flag was on the metrics all along and nothing read it.
+     */
     View rowLine() {
         View v = new View(a);
+        if (!sk().m.rules) {
+            v.setLayoutParams(new LinearLayout.LayoutParams(-1, 0));
+            return v;
+        }
         v.setBackgroundColor(sk().line);
-        v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(sk().m.rule))));
         return v;
     }
 
     /** The current value as a chip, and a tap that changes it. */
     View chip(String t, Runnable tap) {
         TextView v = txt(t, UiKit.T_MICRO, sk().accInk, true);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(sk().accSoft);
-        // a chip is a pill like the tags elsewhere, not a nine-dp corner (his voice note, 24 December)
-        g.setCornerRadius(dp(UiKit.corner(9)));
-        v.setBackground(g);
+        // a chip takes the look's own corner, capped so it can never end in a half circle (his rule, 27 December)
+        v.setBackground(a.softBox(sk().accSoft, 0));
         v.setPadding(dp(9), dp(5), dp(9), dp(5));
         if (tap != null) { v.setOnClickListener(x -> tap.run()); a.pressFx(v); }
         return v;
@@ -776,7 +871,7 @@ class SettingsScreen {
     View chevron() {
         // the glyph the bidi pass would mirror, so it is pinned: it points out of the row in either language
         TextView v = txt(Loc.rtl ? "\u2039" : "\u203a", UiKit.T_TITLE, sk().muted, false);
-        v.setTextDirection(View.TEXT_DIRECTION_LTR);
+        Loc.ltrRun(v);   // the chevron points out of the row in either language, so bidi may not mirror it
         v.setPaddingRelative(dp(6), 0, dp(2), 0);
         return v;
     }
@@ -786,7 +881,7 @@ class SettingsScreen {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         // the dots read in the same order as the names in the line above them, in either language
-        row.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(row);
         // one dot per record, and a count for the rest: a roster of four hospitals with tracks has more than four
         // records, and the dots used to stop at four while the names above them did not
         int dots = Math.min(ids.size(), 4);
@@ -813,6 +908,21 @@ class SettingsScreen {
      * The sheet's switch, drawn rather than themed: a 40x22 pill with a white thumb that sits at the far end when it
      * is on, at the reading edge when it is off. The platform widget measures badly in the render and mirrors itself.
      */
+    /** The phone's own page for one notification channel: the only place a blocked channel can be turned back on. */
+    void openChannelSettings(String chan) {
+        try {
+            a.startActivity(new Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, a.getPackageName())
+                    .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, chan)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable t) {
+            try {
+                a.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + a.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable ignored) {}
+        }
+    }
+
     View toggle(boolean on, BoolCb set) {
         final boolean[] state = {on};
         final android.widget.FrameLayout pill = new android.widget.FrameLayout(a);
@@ -830,6 +940,7 @@ class SettingsScreen {
             // the track is a fill: it carries the value its white thumb needs, not the lifted text accent
             g.setColor(state[0] ? UiKit.solid(sk().acc) : sk().line);
             track.setBackground(g);
+            track.setTag(UiKit.TAG_SWITCH);   // the platform's switch shape, which he ruled stays
             android.widget.FrameLayout.LayoutParams tp = (android.widget.FrameLayout.LayoutParams) thumb.getLayoutParams();
             boolean thumbAtEnd = state[0] != Loc.rtl;   // on: the far end of the pill, whichever way it reads
             tp.gravity = (thumbAtEnd ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
@@ -864,7 +975,7 @@ class SettingsScreen {
         android.widget.FrameLayout box = new android.widget.FrameLayout(a);
         GradientDrawable g = new GradientDrawable();
         g.setColor(sk().accSoft);
-        g.setCornerRadius(dp(8));
+        g.setCornerRadius(dp(sk().m.radiusSmall));
         box.setBackground(g);
         box.addView(new Glyphs.Icon(a, Glyphs.BUILDING, sk().acc), new android.widget.FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
         h.addView(box, new LinearLayout.LayoutParams(dp(24), dp(24)));
@@ -898,37 +1009,66 @@ class SettingsScreen {
             lab.setPadding(dp(2), dp(2), dp(2), dp(6));
             c.addView(lab);
             LinearLayout dots = new LinearLayout(a);
+            StringBuilder locked = new StringBuilder();
             for (final int col : a.PALETTE) {
                 final boolean on = a.hospColorRaw(sel) == col;
-                android.widget.FrameLayout wrap = new android.widget.FrameLayout(a);
-                View dot = new View(a);
-                GradientDrawable d = new GradientDrawable();
-                d.setShape(GradientDrawable.OVAL);
-                d.setColor(col);
-                dot.setBackground(d);
-                android.widget.FrameLayout.LayoutParams dlp = new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER);
-                wrap.addView(dot, dlp);
-                if (on) {
-                    GradientDrawable ring = new GradientDrawable();
-                    ring.setShape(GradientDrawable.OVAL);
-                    ring.setColor(Color.TRANSPARENT);
-                    ring.setStroke(dp(1), sk().txt);
-                    View rv = new View(a);
-                    rv.setBackground(ring);
-                    wrap.addView(rv, new android.widget.FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+                // a colour another hospital of this roster already wears is shown locked and dimmed, and the line
+                // under the row says whose it is: the editor offered all ten as free and let him pick one that was
+                // taken, so the calendar had two hospitals in one colour (his recordings, video 3, item 4). The
+                // first run's step already did this; this is the same rule, read from the same function.
+                final int owner = a.colourOwner(col, a.rosterOf(sel), sel);
+                android.widget.FrameLayout wrap = colourChip(col, sel, on, owner);
+                if (owner >= 0) {
+                    if (locked.length() > 0) locked.append(Loc.listSep());
+                    locked.append(a.hospName(owner));
                 }
-                wrap.setOnClickListener(v -> {
-                    a.sp.edit().putInt("hc" + sel, col).apply();
-                    a.animNext = false;
-                    a.render();
-                });
-                a.pressFx(wrap);
                 LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(0, dp(22), 1);
                 dots.addView(wrap, wl);
             }
             c.addView(dots);
+            if (locked.length() > 0) {
+                TextView lk = txt(Loc.f(R.string.colour_locked_line, locked.toString()), 10.5f, sk().muted, false);
+                lk.setPadding(dp(2), dp(2), dp(2), dp(2));
+                Loc.direction(lk);
+                c.addView(lk);
+            }
         }
         return c;
+    }
+
+    /**
+     * One colour chip of the hospital editor. A colour that belongs to another hospital of this roster comes back
+     * dimmed, with no tap and with the owner's name on it; a free one takes the tap.
+     */
+    android.widget.FrameLayout colourChip(final int col, final int sel, final boolean on, final int owner) {
+        android.widget.FrameLayout wrap = new android.widget.FrameLayout(a);
+        View dot = new View(a);
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(col);
+        dot.setBackground(d);
+        wrap.addView(dot, new android.widget.FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
+        if (on) {
+            GradientDrawable ring = new GradientDrawable();
+            ring.setShape(GradientDrawable.OVAL);
+            ring.setColor(Color.TRANSPARENT);
+            ring.setStroke(dp(1), sk().txt);
+            View rv = new View(a);
+            rv.setBackground(ring);
+            wrap.addView(rv, new android.widget.FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        }
+        if (owner >= 0) {
+            dot.setAlpha(0.32f);
+            wrap.setContentDescription(Loc.f(R.string.colour_taken_by, a.hospName(owner)));
+            return wrap;
+        }
+        wrap.setOnClickListener(v -> {
+            a.sp.edit().putInt("hc" + sel, col).apply();
+            a.animNext = false;
+            a.render();
+        });
+        a.pressFx(wrap);
+        return wrap;
     }
 
     View hospRow(final int hid, final boolean deletable) {
@@ -939,7 +1079,7 @@ class SettingsScreen {
         // every hospital sits on its own surface, not just the one being edited
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(selected ? sk().card : UiKit.blend(sk().bg, sk().card, 0.55f));
-        bg.setCornerRadius(dp(12));
+        bg.setCornerRadius(dp(sk().m.radiusSmall));
         a.edge(bg, 1, selected ? sk().acc : MainActivity.al(0x33, sk().line));
         row.setBackground(bg);
         View rail = new View(a);
@@ -1075,7 +1215,7 @@ class SettingsScreen {
         GradientDrawable g = new GradientDrawable();
         // 6dp on a 22dp tile: the corner is visibly square on a swatch, and the ring sits inside it. A control's own
         // 14dp would round a tile this small into the circle the decision rules out
-        g.setCornerRadius(dp(6));
+        g.setCornerRadius(Math.min(6, dp(sk().m.radiusSmall)));
         return g;
     }
 
@@ -1319,12 +1459,9 @@ class SettingsScreen {
             save.setBackground(Ctrl.primary(sk().acc));
             save.setPadding(dp(8), dp(Ctrl.actionPadV()), dp(8), dp(Ctrl.actionPadV()));
         } else {
-            GradientDrawable g = new GradientDrawable();
             // the merged theme's accent comes from the wallpaper and can be pale: a fill takes the value its ink
             // needs, which is the rule every other button in the app already follows
-            g.setColor(UiKit.merged(UiKit.CUR) ? UiKit.solid(sk().acc) : sk().acc);
-            g.setCornerRadius(dp(UiKit.corner(12)));
-            save.setBackground(g);
+            save.setBackground(a.softBox(UiKit.merged(UiKit.CUR) ? UiKit.solid(sk().acc) : sk().acc, 0));
             save.setPadding(dp(8), dp(12), dp(8), dp(12));
         }
         save.setOnClickListener(v -> {
@@ -1399,7 +1536,8 @@ class SettingsScreen {
         LinearLayout seg = new LinearLayout(a);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(sk().s2);
-        bg.setCornerRadius(dp(10));
+        // the segmented control takes the app's corner, and the chosen side a step inside it
+        bg.setCornerRadius(dp(Ctrl.CORNER));
         a.edge(bg, 1, sk().line);
         seg.setBackground(bg);
         seg.setPadding(dp(3), dp(3), dp(3), dp(3));
@@ -1416,7 +1554,7 @@ class SettingsScreen {
             if (on) {
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(sk().card);
-                g.setCornerRadius(dp(8));
+                g.setCornerRadius(dp(Math.max(2, Ctrl.CORNER - 2)));
                 a.edge(g, 1, sk().line);
                 t.setBackground(g);
             }
@@ -1805,7 +1943,7 @@ class SettingsScreen {
         if (on) {
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(sk().accSoft);
-            bg.setCornerRadius(dp(10));
+            bg.setCornerRadius(dp(sk().m.radiusSmall));
             row.setBackground(bg);
         }
         int[] prev = UiKit.previewOf(t == UiKit.FOLLOW_SYSTEM ? Selection.of(a).id(a) : t);
@@ -1834,12 +1972,25 @@ class SettingsScreen {
         final Selection cur = Selection.of(a);
         // the cards sit on the page's own ground and not inside a card of the page's own colour: a white look on a
         // white card is a card that is not there, which is what the day frame showed for High Contrast
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
-        glp.topMargin = dp(8);
-        root.addView(lookGrid(cur), glp);
         LinearLayout c = card();
         c.addView(modeSegment(cur));
         root.addView(c, fullLp());
+
+        // one list, not a palette grid above a template section: his decision of 26 December is that a theme and its
+        // shape are one thing, so the six looks are the page and a palette on its own lives under advanced colours
+        LinearLayout shape = card();
+        shape.addView(head(Glyphs.PALETTE, Loc.s(R.string.preset_label), null, sk().muted));
+        LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(-1, -2);
+        shlp.topMargin = dp(8);
+        shape.addView(PresetPicker.grid(a), shlp);
+        root.addView(shape, fullLp());
+
+        LinearLayout adv = card();
+        adv.addView(head(Glyphs.PALETTE, Loc.s(R.string.look_advanced), null, sk().muted));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
+        glp.topMargin = dp(8);
+        adv.addView(lookGrid(cur), glp);
+        root.addView(adv, fullLp());
 
         LinearLayout more = card();
         final boolean[] sbg = {a.sp.getBoolean("staticBg", false)};
@@ -1891,7 +2042,7 @@ class SettingsScreen {
         c.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(p[0]);
-        bg.setCornerRadius(dp(UiKit.soft(20)));
+        bg.setCornerRadius(dp(UiKit.themeAt(id).m.radius));
         c.setBackground(bg);
         a.edge(bg, on ? 2 : 1, on ? p[2] : UiKit.al(0x38, p[3]));
         c.setPadding(dp(9), dp(9), dp(9), dp(10));
@@ -1900,14 +2051,12 @@ class SettingsScreen {
         mini.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable mb = new GradientDrawable();
         mb.setColor(p[1]);
-        mb.setCornerRadius(dp(UiKit.corner(14)));
+        mb.setCornerRadius(dp(UiKit.themeAt(id).m.radiusSmall));
         mini.setBackground(mb);
         mini.setPadding(dp(7), dp(7), dp(7), dp(7));
         View pill = new View(a);
-        GradientDrawable pb = new GradientDrawable();
-        pb.setColor(p[2]);
-        pb.setCornerRadius(dp(3));
-        pill.setBackground(pb);
+        // the accent pill inside the miniature: six dp tall with a three-dp corner was half its height at every font
+        pill.setBackground(new Glass.Soft(p[2], 0, 0));
         mini.addView(pill, new LinearLayout.LayoutParams(dp(26), dp(6)));
         mini.addView(bar(p[3], 0xFF), barLp(7));
         mini.addView(bar(p[4], 0x99), barLp(5));
@@ -1959,15 +2108,26 @@ class SettingsScreen {
         LinearLayout seg = new LinearLayout(a);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(sk().s2);
-        bg.setCornerRadius(dp(10));
+        // the segmented control takes the app's corner, and the chosen side a step inside it
+        bg.setCornerRadius(dp(Ctrl.CORNER));
         a.edge(bg, 1, sk().line);
         seg.setBackground(bg);
         seg.setPadding(dp(3), dp(3), dp(3), dp(3));
-        final int[] modes = {Selection.DAY, Selection.NIGHT, Selection.FOLLOW};
-        final int[] names = {R.string.mode_day, R.string.mode_night, R.string.mode_follow};
+        // a family with one side - AMOLED, whose day and night are the same black - has no day to switch to, and the
+        // segment offered one anyway: tapping «نهار» saved a side that drew the same screen, so the control did
+        // nothing (Gemini on 54dffa4, 25 December)
+        boolean twoSides = UiKit.FAMILIES[cur.family].day != UiKit.FAMILIES[cur.family].night;
+        final int[] modes = twoSides
+                ? new int[]{Selection.DAY, Selection.NIGHT, Selection.FOLLOW}
+                : new int[]{Selection.NIGHT, Selection.FOLLOW};
+        final int[] names = twoSides
+                ? new int[]{R.string.mode_day, R.string.mode_night, R.string.mode_follow}
+                : new int[]{R.string.mode_night, R.string.mode_follow};
+        // a family with one side that was left on DAY shows that side as the one it is on, rather than showing none
+        int shown = (!twoSides && cur.mode == Selection.DAY) ? Selection.NIGHT : cur.mode;
         for (int i = 0; i < modes.length; i++) {
             final int mode = modes[i];
-            boolean on = cur.mode == mode;
+            boolean on = shown == mode;
             TextView t = txt(Loc.s(names[i]), UiKit.T_MICRO, on ? sk().txt : sk().muted, on);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, dp(7), 0, dp(7));
@@ -1975,7 +2135,7 @@ class SettingsScreen {
             if (on) {
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(sk().card);
-                g.setCornerRadius(dp(8));
+                g.setCornerRadius(dp(Math.max(2, Ctrl.CORNER - 2)));
                 a.edge(g, 1, sk().line);
                 t.setBackground(g);
             }
@@ -1996,14 +2156,26 @@ class SettingsScreen {
         TextView sub = txt(a.backupLine(), 10.5f, sk().muted, false);
         sub.setPadding(0, dp(4), 0, dp(6));
         c.addView(sub);
+        // the two he presses: a copy into the app's own folder, and the newest copy in that folder found for him.
+        // No picker, no choosing a file, no steps.
         LinearLayout row = new LinearLayout(a);
         row.setPadding(0, dp(4), 0, 0);
-        row.addView(button(Loc.s(R.string.sb_save_now), true, a::backup), a.weight());
-        TextView restore = button(Loc.s(R.string.sb_restore), false, a::pickBackup);
+        row.addView(button(Loc.s(R.string.sb_save_now), true, a::saveToFolder), a.weight());
+        TextView restore = button(Loc.s(R.string.sb_restore), false, a::restoreNewest);
         LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, -2, 1);
         rl.setMarginStart(dp(6));
         row.addView(restore, rl);
         c.addView(row);
+        // the two that leave the phone: the share copy that survives an uninstall, and a file from another phone.
+        // Neither is removed, and neither is in the way of the two above.
+        TextView share = button(Loc.s(R.string.sb_share), false, a::backup);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+        sl.topMargin = dp(8);
+        c.addView(share, sl);
+        TextView fromFile = button(Loc.s(R.string.sb_restore_file), false, a::pickBackup);
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-1, -2);
+        fl.topMargin = dp(8);
+        c.addView(fromFile, fl);
         root.addView(c, fullLp());
 
         LinearLayout auto = card();
@@ -2028,7 +2200,7 @@ class SettingsScreen {
     /** The About sheet's contents, as one view, so the render test can draw it without a window. */
     LinearLayout aboutView() {
         LinearLayout box = a.dialogBox();
-        box.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(box);
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         TextView t = txt(Loc.s(R.string.about_title), UiKit.T_TITLE, sk().txt, true);

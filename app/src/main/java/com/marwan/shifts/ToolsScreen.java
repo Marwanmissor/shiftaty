@@ -47,7 +47,7 @@ class ToolsScreen extends Screen {
                   tile(Glyphs.GEAR,Loc.s(R.string.k76),Loc.s(R.string.sb_tile_sub), sk().acc, () -> a.openSettings()));
         section(root, R.string.tools_sec_backup, 7, tile(Glyphs.SAVE,Loc.s(R.string.k102),Loc.s(R.string.k103), sk().acc, () -> a.backup()),
                   tile(Glyphs.PALETTE,Loc.s(R.string.k104),Loc.s(R.string.k105), sk().acc, () -> a.openPage(SettingsScreen.PAGE_LOOK)));
-        section(root, R.string.tools_sec_quran, 9, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), sk().acc, () -> MushafOpen.open(a)),
+        section(root, R.string.tools_sec_quran, 8, tile(Glyphs.BOOK,Loc.s(R.string.tools_quran),Loc.s(R.string.tools_quran_sub), sk().acc, () -> MushafOpen.open(a)),
                   tile(Glyphs.DOC,Loc.s(R.string.tools_azkar),Loc.s(R.string.tools_azkar_sub), sk().acc, () -> new AzkarReader(a).open()),
                   tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), sk().acc, () -> new Tasbih(a).open()));
         root.addView(lastBackupCard());
@@ -99,7 +99,7 @@ class ToolsScreen extends Screen {
                 UiKit.inkOnSolid(UiKit.solid(sk().cyan)), true);
         go.setGravity(Gravity.CENTER);
         go.setPadding(dp(11), dp(7), dp(11), dp(7));
-        go.setBackground(sk().m.flat ? a.box(UiKit.solid(sk().cyan), 0, sk().m.radiusPill) : Glass.accent(12, sk().cyan));
+        go.setBackground(sk().m.flat ? a.box(UiKit.solid(sk().cyan), 0, Ctrl.CORNER) : Glass.accent(12, sk().cyan));
         go.setOnClickListener(v -> a.backup());
         a.pressFx(go);
         top.addView(go);
@@ -137,7 +137,7 @@ class ToolsScreen extends Screen {
         t.setOrientation(LinearLayout.VERTICAL);
         // the sheet's tool is a flat card with a hairline, not a floating pane
         t.setBackground(sk().m.flat ? a.box(sk().card, sk().line, sk().m.radius)
-                                     : Glass.surface(26, color, 0.55f));
+                                     : Glass.surface(sk().m.radius, color, 0.55f));
         t.setPadding(dp(14), dp(14), dp(14), dp(14));
         // start, not centre: the sheet puts the icon and the title on the reading edge in both languages
         t.setGravity(Gravity.START);

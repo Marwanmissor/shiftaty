@@ -93,6 +93,7 @@ abstract class Screen {
         // padding and the gap between them, never from the glyph, so no approved screen changes by a pixel
         Hit.fatFinger(a, ctl, 48);
         row.addView(ctl);
+        a.drift = row;          // the one view the column's scroll drifts and fades
         return row;
     }
 
@@ -153,7 +154,7 @@ abstract class Screen {
     TextView iconBtn(String glyph, String desc, View.OnClickListener c) {
         TextView v = a.tv(glyph, 20, sk().txt, false);
         v.setGravity(Gravity.CENTER);
-        v.setBackground(Glass.surface(23, sk().cyan, 0.5f));
+        v.setBackground(Glass.surface(sk().m.radius, sk().cyan, 0.5f));
         v.setContentDescription(desc);
         v.setOnClickListener(c);
         a.pressFx(v);
@@ -206,7 +207,7 @@ abstract class Screen {
     View periodNav(Calendar ps, Calendar pe) {
         LinearLayout nav = new LinearLayout(a);
         nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.setBackground(Glass.surface(UiKit.rr(26), sk().cyan, 0.45f));
+        nav.setBackground(Glass.surface(Ctrl.CORNER, sk().cyan, 0.45f));
         nav.setPadding(dp(4), 0, dp(4), 0);
         TextView pv = a.tv("‹", 30, sk().cyan, true), nx = a.tv("›", 30, sk().cyan, true);
         for (TextView x : new TextView[]{pv, nx}) { x.setGravity(Gravity.CENTER); x.setMinimumHeight(dp(52)); x.setMinimumWidth(dp(52)); a.pressFx(x); }
@@ -225,7 +226,9 @@ abstract class Screen {
 
     /** Wraps a background with a coloured ring (selected / today). */
     Drawable ringed(Drawable bg, int color, int radiusDp, int widthDp) {
-        GradientDrawable ring = new GradientDrawable();
+        // the ring takes the capped shape, so on a square cell it is the same circle the fill draws instead of a
+        // rounded square sitting on a circle (his 4x look at the frame, 27 December)
+        GradientDrawable ring = new Glass.Capped(0.3f);
         ring.setColor(Color.TRANSPARENT);
         ring.setCornerRadius(dp(radiusDp));
         ring.setStroke(dp(widthDp), color);

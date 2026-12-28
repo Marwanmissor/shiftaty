@@ -63,7 +63,13 @@ public class ShiftWidget extends AppWidgetProvider {
     }
 
     /** Rebuilds every widget on the home screen. Safe from any thread: the build itself is queued. */
-    static void refresh(Context ctx) { post(ctx.getApplicationContext(), null); }
+    /** How many times the widget has been asked to redraw. A test seam, like PeriodAgg.NOW, and nothing reads it. */
+    static volatile int refreshes;
+
+    static void refresh(Context ctx) {
+        refreshes++;
+        post(ctx.getApplicationContext(), null);
+    }
 
     /** The action that redraws the widget at the moment its next-prayer line goes stale. */
     static String tickAction(Context ctx) { return ctx.getPackageName() + ".WIDGET_TICK"; }
@@ -178,15 +184,33 @@ public class ShiftWidget extends AppWidgetProvider {
         } catch (Throwable t) { return -1; }
     }
 
-    /** The layout a widget's height asks for: one line a row, the hospital under it, or the large type. */
+    /** The layout a widget's size asks for: one line a row, the hospital under it, or the large type. */
     static int layoutFor(AppWidgetManager m, int id) {
         Bundle o = m.getAppWidgetOptions(id);
-        int h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
-        return pick(h);
+        if (o == null) return pick(0, 0);
+        return pick(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0),
+                o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0));
     }
 
-    /** The layout for a cell {@code hDp} tall: four sizes, and the smallest still shows today and opens it. */
-    static int pick(int hDp) {
+    /**
+     * How wide the three row layouts need to be: the day, the shift code and the shift's own text share one line, and
+     * under this the text column is squeezed to an ellipsis that says nothing. The widget's own four-cell width is
+     * 250dp and a launcher will drag it down to 110dp, so this is a size he can actually make.
+     */
+    static final int ROW_MIN_W = 180;
+
+    /**
+     * The layout for a cell {@code wDp} wide and {@code hDp} tall: four sizes, and the smallest still shows today and
+     * opens it.
+     *
+     * The height alone used to choose, so a widget dragged to two cells wide and four tall kept a row built for four
+     * cells and printed the shift's text as an ellipsis. Width decides first, because a row that cannot fit its three
+     * pieces is the one thing no height can fix; below {@link #ROW_MIN_W} the widget shows today alone, which is the
+     * one row that fits what it has. A launcher that reports no size at all (0) keeps the height-only choice it
+     * always had, rather than being dropped to the smallest layout on a guess.
+     */
+    static int pick(int hDp, int wDp) {
+        if (wDp > 0 && wDp < ROW_MIN_W) return R.layout.widget_xs;
         return hDp >= 220 ? R.layout.widget_l : hDp >= 150 ? R.layout.widget_m : hDp >= 110 ? R.layout.widget : R.layout.widget_xs;
     }
 
@@ -301,8 +325,7 @@ public class ShiftWidget extends AppWidgetProvider {
         // the widget states its own direction from the app's language, the way the calendar's codes row does: the
         // launcher hands a widget the phone's direction, so an app running in Arabic on an English phone drew the
         // whole card backwards - the hospital first and today last
-        rv.setInt(R.id.w_root, "setLayoutDirection",
-                Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        rv.setInt(R.id.w_root, "setLayoutDirection", Loc.direction());
         // the card is painted before anything can return early: the lock and the read error used to return above the
         // colouring, and widget_bg is white, so a locked or broken widget was a white block on an AMOLED screen
         // (the third review, item 7)

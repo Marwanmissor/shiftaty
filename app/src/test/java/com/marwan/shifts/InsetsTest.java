@@ -77,7 +77,11 @@ public class InsetsTest {
         ShotTest.seed(a);
         dispatch(a, STATUS, 0, GESTURE, 0, 0);
 
-        assertEquals("title clears the status bar", STATUS + a.dp(10), a.root.getPaddingTop());
+        // the room for the status bar is the scrolling column's top margin now: as padding inside it, the content
+        // scrolled up over the clock (his videos of build 83)
+        assertEquals("title clears the status bar", STATUS, a.sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams
+                ? ((android.widget.FrameLayout.LayoutParams) a.sv.getLayoutParams()).topMargin : -1);
+        assertEquals("and the page keeps its own small inset", a.dp(8), a.root.getPaddingTop());
         assertEquals("tab bar sits above the gesture handle", GESTURE + a.dp(14), tabBottom(a));
         assertEquals("the scrolling column runs to the bottom of the window", GESTURE, columnBottom(a));
 
@@ -101,6 +105,23 @@ public class InsetsTest {
         assertEquals(GESTURE + a.dp(14), tabBottom(a));
     }
 
+    /**
+     * The bar keeps an edge on each side: it is not the full width of the glass, so the page shows past both its
+     * ends and it reads as one thing lying over the screen (his note, 27 December: «اعمل حواف البار الي تحت»).
+     */
+    @Test public void theBarKeepsAnEdgeOnEachSide() {
+        MainActivity a = ShotTest.open("ar-rEG", 1);
+        ShotTest.seed(a);
+        dispatch(a, STATUS, 0, GESTURE, 0, 0);
+        int screen = a.getResources().getDisplayMetrics().widthPixels;
+        android.widget.FrameLayout.LayoutParams tl =
+                (android.widget.FrameLayout.LayoutParams) a.tabBar.getLayoutParams();
+        assertEquals("the bar is the width it keeps its edges by",
+                Math.min(a.dp(340), screen - a.dp(56)), tl.width);
+        assertTrue("and it is narrower than the glass, " + tl.width + " of " + screen, tl.width <= screen - a.dp(56));
+        assertTrue("so there is an edge on each side, " + tl.width + " of " + screen, screen - tl.width >= a.dp(40));
+    }
+
     @Test public void everyTabClearsTheBars() throws Exception {
         for (String loc : new String[]{"ar-rEG", "en-rUS"}) {
             String lang = loc.startsWith("ar") ? "ar" : "en";
@@ -112,7 +133,8 @@ public class InsetsTest {
                 a.render();
                 Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2));
                 dispatch(a, STATUS, 0, GESTURE, 0, 0);
-                assertEquals("tab " + t + " keeps the title clear", STATUS + a.dp(10), a.root.getPaddingTop());
+                assertEquals("tab " + t + " keeps the title clear", STATUS,
+                        ((android.widget.FrameLayout.LayoutParams) a.sv.getLayoutParams()).topMargin);
                 assertEquals("tab " + t + " keeps the bar clear", GESTURE + a.dp(14), tabBottom(a));
                 ShotTest.shot(a, "insets-tab" + t + "-" + lang + "-light");
             }

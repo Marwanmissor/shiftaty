@@ -23,6 +23,20 @@ final class Sync {
     static final String A_AT = "updAt", A_TAG = "updTag", A_NAME = "updName", A_BODY = "updBod",
             A_APK = "updApk", A_PAGE = "updPage", A_SIZE = "updSize", A_FOUND = "updFound",
             A_ERR = "updErr", A_NOTIFIED = "updNotified", A_FILE = "updFile";
+    /**
+     * A_SKIP says a check was due and could not run because there was no network: the catch-up below is what makes
+     * the check happen the moment the phone has a connection again instead of waiting for the next scheduled slot.
+     * A_TRY is when that catch-up last ran, so a phone flapping between networks cannot turn it into a loop.
+     */
+    // the key names must not collide with the dialog's own: "updSkip" is UpdateDialog's put-off release, a string,
+    // and writing a boolean under it made every later read of it throw a ClassCastException
+    static final String A_SKIP = "updSkipped", A_TRY = "updTry";
+    /** The build that made the last check, so a different build can tell that the answer is about another version. */
+    static final String A_VER = "updVer";
+    /** A catch-up runs at most this often, however many times the network comes and goes. */
+    static final long CATCHUP_GAP_MS = 15 * 60 * 1000L;
+    /** A successful check younger than this needs no catch-up: the answer is already there and nothing has changed. */
+    static final long CATCHUP_RECENT_MS = 60 * 60 * 1000L;
     /** The hours the check runs at, local time, morning and evening. */
     static final int[] HOURS = {8, 20};
     static final String CH_PRAYER = "prayer", CH_UPDATE = "update";
@@ -68,9 +82,17 @@ final class Sync {
         if (!RUNNING.compareAndSet(false, true)) return;
         try {
             SharedPreferences sp = sp(c);
+            if (OFF) return;   // the tests' own switch: no test may reach the network
             if (!Net.online(c)) {
-                // no connection is not a check that happened: A_AT stays where it was, so the next opening retries
-                sp.edit().putBoolean(A_ERR, true).apply();
+                // no connection is not a check that happened, and it is not an error either: A_AT stays where it was
+                // so the next opening retries, and the debt is recorded so the check runs when the network returns.
+                // Only a build that asks owes a check: the fresh edition's release is another app, so it books
+                // nothing - but the prayer months below are not that build's to skip, and an earlier version of this
+                // guard returned before them and left a fresh copy without prayer times at all.
+                if (Update.selfUpdates()) {
+                    sp.edit().putBoolean(A_SKIP, true).apply();
+                    NetJob.schedule(c);   // and the one job that will pay the debt when the network comes back
+                }
                 return;
             }
             check0(c, sp, true);
@@ -93,26 +115,304 @@ final class Sync {
 
     /** The release check. Returns true when the newest release is newer than the one running. */
     private static boolean check0(Context c, SharedPreferences sp, boolean notify) {
+        if (OFF) return false;   // the test switch: no test may reach the network
         // a build with its own package id never asks: the release is another app, and the install guard would
         // refuse its file after the card had promised an update
         if (!Update.selfUpdates()) return false;
+        // offline is a quiet skip, not an error state: nothing was asked and nothing failed, and the catch-up owes
+        // the check once the phone has a connection again
+        if (!Net.online(c)) {
+            sp.edit().putBoolean(A_SKIP, true).apply();
+            NetJob.schedule(c);      // a debt is owed: book the one job that will pay it when the network is back
+            return false;
+        }
         Update.Info i = Update.parse(Net.get(Update.api()));
         if (i == null) {
             // nothing came back, so nothing was checked: writing A_AT here made the app wait four hours after a
-            // failed call before it tried again
-            sp.edit().putBoolean(A_ERR, true).apply();
+            // failed call before it tried again. A call that was made and failed is a real error, and it also leaves
+            // the debt so a network that comes back gets one more try
+            sp.edit().putBoolean(A_ERR, true).putBoolean(A_SKIP, true).apply();
+            NetJob.schedule(c);      // a call that failed leaves the debt, and the job that pays it
             return false;
         }
-        boolean found = Update.isNewer(i, BuildConfig.VERSION_NAME);
-        sp.edit().putLong(A_AT, System.currentTimeMillis()).putBoolean(A_ERR, false).putBoolean(A_FOUND, found)
+        // a release whose tag is ahead but that carries no APK is not an update he can take: announcing it would
+        // promise a file and then have nothing to hand the installer
+        boolean found = Update.isNewer(i, BuildConfig.VERSION_NAME) && i.apkUrl.length() > 0;
+        sp.edit().putString(A_VER, BuildConfig.VERSION_NAME)
+          .putLong(A_AT, System.currentTimeMillis()).putBoolean(A_ERR, false).putBoolean(A_SKIP, false)
+          .putBoolean(A_FOUND, found)
           .putString(A_TAG, i.tag).putString(A_NAME, i.name).putString(A_BODY, i.summary())
           .putString(A_APK, i.apkUrl).putString(A_PAGE, i.pageUrl).putLong(A_SIZE, i.size).apply();
+        // the call came back, so whatever was owed is paid: nothing is left for the catch-up job to wake up for. If
+        // this check is the job itself, NetJob.cancel does nothing and jobFinished ends it.
+        NetJob.cancel(c);
         // the tag is remembered only when the notification was really shown: a refused permission must not cost him
         // the notice for this release forever
         if (found && notify && !i.tag.equals(sp.getString(A_NOTIFIED, ""))) {
             if (notifyUpdate(c, i)) sp.edit().putString(A_NOTIFIED, i.tag).apply();
         }
+        // and on Wi-Fi it fetches the file itself, so the notification can say the build is ready rather than
+        // "there is a new version somewhere"
+        if (found && notify) try { autoFetch(c); } catch (Throwable ignored) {}
         return found;
+    }
+
+    /**
+     * True when a different build is running from the one that made the last check. The answer that check left is
+     * about another version, so it is dropped: the card used to go on offering the build he had just installed until
+     * the next scheduled check, which the four-hour rule could put hours away.
+     */
+    static boolean runningVersionChanged(SharedPreferences sp) {
+        String seen = sp.getString(A_VER, "");
+        if (seen.equals(BuildConfig.VERSION_NAME)) return false;
+        sp.edit().putString(A_VER, BuildConfig.VERSION_NAME)
+          .putBoolean(A_FOUND, false).putString(A_TAG, "").putString(A_BODY, "")
+          .putString(A_APK, "").putString(A_PAGE, "").putLong(A_SIZE, 0)
+          .remove(A_READY).remove(A_READY_TAG).apply();
+        return true;
+    }
+
+    /**
+     * The catch-up: a check that could not run for lack of network goes as soon as there is one. One run per
+     * connection gain at most, nothing at all when the last answer is recent and was successful, and nothing while
+     * the phone is still offline, so a phone flapping between networks cannot become a poll.
+     */
+    static boolean catchUp(Context c, SharedPreferences sp) {
+        return catchUp(c, sp, System.currentTimeMillis(), Net.online(c));
+    }
+
+    /** The same, with the clock and the connection passed in, so the rule can be tested without either. */
+    static boolean catchUp(Context c, SharedPreferences sp, long now, boolean online) {
+        if (!catchUpDue(sp, now, online)) return false;
+        // the debt is cleared before the check runs: a network that flaps must not buy a second attempt
+        sp.edit().putBoolean(A_SKIP, false).putLong(A_TRY, now).apply();
+        // the job is NOT cancelled here: this runs inside NetJob.onStartJob, and asking the system to cancel the job
+        // that is running it takes the wakelock back before the check has done anything. jobFinished ends it, and the
+        // pending job is taken away by whichever check pays the debt outside it (Sync.check0 -> NetJob.cancel).
+        check(c, sp, true);
+        return true;
+    }
+
+    /**
+     * The decision on its own, so it can be read and tested without a network: is a catch-up owed and worth running
+     * now? A debt is what the last check left behind when it could not run.
+     */
+    static boolean catchUpDue(SharedPreferences sp, long now, boolean online) {
+        if (!Update.selfUpdates()) return false;
+        if (!sp.getBoolean(A_SKIP, false)) return false;       // nothing was owed
+        if (!online) return false;                             // still offline: stay quiet and keep the debt
+        long lastOk = sp.getLong(A_AT, 0L);
+        if (lastOk > 0 && now - lastOk < CATCHUP_RECENT_MS) {
+            // a recent successful check already answered the question; the debt is stale, not worth a call
+            sp.edit().putBoolean(A_SKIP, false).apply();
+            return false;
+        }
+        return now - sp.getLong(A_TRY, 0L) >= CATCHUP_GAP_MS;
+    }
+
+    // ---------- the quiet download ----------
+    /** The notification that says a checked build is on the phone, and the preferences that remember it. */
+    static final int READY_ID = 9102;
+    static final String A_READY = "updReady", A_READY_TAG = "updReadyTag";
+
+    /** True when the phone is on Wi-Fi: the automatic download never spends his mobile data. */
+    static boolean onWifi(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager)
+                    c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            android.net.NetworkInfo ni = cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected() && ni.getType() == android.net.ConnectivityManager.TYPE_WIFI;
+        } catch (Throwable t) { return false; }
+    }
+
+    /**
+     * Whether the scheduled check should fetch the file it found on its own: only on Wi-Fi, only when there is a
+     * release to fetch, and never twice for the same tag.
+     */
+    static boolean autoFetchAllowed(Context c, SharedPreferences sp) {
+        if (!Update.selfUpdates()) return false;
+        String tag = sp.getString(A_TAG, "");
+        if (tag.length() == 0) return false;
+        if (tag.equals(sp.getString(A_READY_TAG, "")) && readyFile(c).isFile()) return false;
+        return onWifi(c);
+    }
+
+    /**
+     * Deletes the downloaded update once it is spent, and never while it is the thing waiting to be installed.
+     *
+     * The file used to be deleted on every onCreate, on the reasoning that the build it carries is the one running by
+     * then. A cold start from the ready notification is also an onCreate, so that delete took away the very file the
+     * notification was about, before onResume could hand it to the installer: the install was cancelled silently
+     * (Gemini on 54dffa4, 25 December). It goes now only when the phone was updated after the file arrived (the
+     * build it carries is running, so it is spent), or when it is a day old and nothing is waiting on it.
+     */
+    static void dropSpentUpdate(Context c, boolean installPending) {
+        try {
+            long updated = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime;
+            dropSpentUpdate(c, installPending, updated);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * The same decision with the install time handed in.
+     *
+     * Robolectric reports no lastUpdateTime at all (it is zero), so the case this rule exists for - a file the phone
+     * has already installed - could not be run and sat behind an assume that skipped it. The rule is the same code;
+     * only the clock comes from the caller.
+     */
+    static void dropSpentUpdate(Context c, boolean installPending, long updated) {
+        try {
+            File f = readyFile(c);
+            if (!f.isFile()) return;
+            SharedPreferences sp = sp(c);
+            boolean waiting = sp.getString(A_READY_TAG, "").length() > 0;
+            boolean spent = f.lastModified() < updated;
+            boolean stale = !waiting && System.currentTimeMillis() - f.lastModified() > 86400000L;
+            if (installPending || !(spent || stale)) return;
+            if (f.delete()) { sp.edit().remove(A_READY).remove(A_READY_TAG).apply(); clearReady(c); }
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * True when the card can offer the install itself: the file is on the phone, it is the file for the release on
+     * offer, and it is not the build already running. One rule for the card and for the ready notification, so the
+     * two cannot disagree about whether there is something to install.
+     */
+    static boolean readyHere(Context c) {
+        long updated = 0;
+        try { updated = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime; }
+        catch (Throwable ignored) {}
+        return readyHere(c, updated);
+    }
+
+    /** The same question with the install time handed in, because Robolectric reports no lastUpdateTime at all. */
+    static boolean readyHere(Context c, long updated) {
+        try {
+            File f = readyFile(c);
+            if (!f.isFile() || f.length() == 0) return false;
+            SharedPreferences sp = sp(c);
+            String tag = sp.getString(A_TAG, "");
+            if (tag.length() == 0 || !tag.equals(sp.getString(A_READY_TAG, ""))) return false;
+            return f.lastModified() >= updated;
+        } catch (Throwable t) { return false; }
+    }
+
+    /** The three states an update can be in, and the only three: none, offered, and downloaded and ready. */
+    static final int UPD_NONE = 0, UPD_AVAILABLE = 1, UPD_READY = 2;
+
+    /** The build actually running, read from the package manager at the moment it is asked: the one value that cannot be stale. */
+    static String runningName(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; }
+        catch (Throwable t) { return BuildConfig.VERSION_NAME; }
+    }
+
+    static long runningUpdated(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).lastUpdateTime; }
+        catch (Throwable t) { return 0; }
+    }
+
+    /**
+     * The state of the update, decided from the release on offer, the build running right now, and the file on disk -
+     * never from a stored flag, and never from a version read at launch.
+     *
+     * The sheet and the settings card used to answer this separately: the card asked the file, the sheet asked only
+     * whether a newer release had been found, so after he had already downloaded it the sheet asked him to download
+     * it again (his report, 26 December). One rule, asked by both.
+     */
+    static int state(Context c) { return state(c, sp(c), runningName(c), runningUpdated(c)); }
+
+    static int state(Context c, SharedPreferences sp, String running, long updated) {
+        String tag = sp.getString(A_TAG, "");
+        if (tag.length() == 0 || !Version.newer(tag, running)) return UPD_NONE;
+        return readyHere(c, updated) ? UPD_READY : UPD_AVAILABLE;
+    }
+
+    /**
+     * Where the checked file lives, the same place the tapped download puts it: the app's own folder, not the cache.
+     * A cache the system can empty at any moment is not a file that is still there when he comes back to install it.
+     */
+    static File readyFile(Context c) {
+        return new File(Store.update(c), "shiftaty-update.apk");
+    }
+
+    /**
+     * Fetches the release the check found, without a tap, and leaves a notification that opens the installer. Every
+     * failure deletes the partial file and takes any ready notification away, so nothing on the phone offers to
+     * install a file that is not there.
+     *
+     * It runs on the caller's thread and starts none of its own: it used to spawn a thread and return, so the
+     * broadcast that asked for it finished, released its wakelock and let the process be frozen while the download
+     * was still running (Gemini on 54dffa4). Every caller is already off the main thread - the sync receiver's own
+     * thread with a wakelock held, and the app's worker on open.
+     */
+    static void autoFetch(final Context c) {
+        final Context app = c.getApplicationContext();
+        final SharedPreferences sp = sp(app);
+        if (!autoFetchAllowed(app, sp)) return;
+        // the same lock the tapped download takes. Without it an automatic fetch and a tap could write the same file,
+        // and each deletes it before writing: one of them ended up with the other's half file (Gemini on 54dffa4)
+        if (!INSTALLING.compareAndSet(false, true)) return;
+        try {
+            final String tag = sp.getString(A_TAG, "");
+            final String url = sp.getString(A_APK, "");
+            boolean ok = false;
+            try {
+                if (url.length() > 0 && updateUrlAllowed(url)) {
+                    File out = readyFile(app);
+                    try { if (out.exists()) out.delete(); } catch (Throwable ignored) {}
+                    long n = Net.download(url, out, null, Sync::updateUrlAllowed);
+                    if (n > 0 && out.isFile() && out.length() > 0) {
+                        android.content.pm.PackageInfo pi = app.getPackageManager()
+                                .getPackageArchiveInfo(out.getAbsolutePath(), signerFlags());
+                        ok = refusal(app, pi) == null;
+                    }
+                    if (!ok) try { out.delete(); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+            if (ok) {
+                sp.edit().putString(A_READY, readyFile(app).getAbsolutePath())
+                  .putString(A_READY_TAG, tag).apply();
+                notifyReady(app, tag);
+            } else {
+                sp.edit().remove(A_READY).remove(A_READY_TAG).apply();
+                clearReady(app);
+            }
+        } finally { INSTALLING.set(false); }
+    }
+
+    /** A quiet note that the file is down and checked: tapping it goes straight to the installer. */
+    static boolean notifyReady(Context c, String tag) {
+        try {
+            if (!Reminder.canNotify(c)) return false;
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return false;
+            // one update, one notification: this one says the file is ready, so the earlier "there is a new version"
+            // notice is taken away instead of standing beside it (Gemini on 54dffa4)
+            try { nm.cancel(9101); } catch (Throwable ignored) {}
+            Loc.attach(c);
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = new NotificationChannel(CH_UPDATE, Loc.s(R.string.ch_update), NotificationManager.IMPORTANCE_LOW);
+                ch.setShowBadge(false);
+                nm.createNotificationChannel(ch);
+            }
+            Intent in = new Intent(c, MainActivity.class).putExtra("install_ready", true);
+            in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent pi = PendingIntent.getActivity(c, READY_ID, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH_UPDATE) : new Notification.Builder(c);
+            b.setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle(Loc.s(R.string.upd_ready_title))
+             .setContentText(Loc.f(R.string.upd_ready_line, Version.plain(tag))).setAutoCancel(true).setContentIntent(pi);
+            nm.notify(READY_ID, b.build());
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+
+    /** Takes the ready notification away, so nothing on the phone points at a file that is gone. */
+    static void clearReady(Context c) {
+        try {
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(READY_ID);
+        } catch (Throwable ignored) {}
     }
 
     /** One month of prayer times, only when it is not already stored. */
@@ -121,9 +421,21 @@ final class Sync {
         if (PrayerCache.covers(sp, month)) return true;
         LinkedHashMap<String, String[]> m = Prayer.parseMonth(Net.get(PrayerCache.url(month)));
         if (m.isEmpty()) return false;
-        PrayerCache.save(sp, month, m);
-        Reminder.schedulePrayers(c);
+        applyMonth(c, sp, month, m);
         return true;
+    }
+
+    /**
+     * A month of times that arrived: stored, the alarms booked from it, and the widget redrawn.
+     *
+     * The widget's next-prayer line is a clock reading taken out of this cache, and it kept the old figure until its
+     * own tick: on 25 December the widget said 14:45 for Asr while the Today screen said 14:43, same phone, same
+     * cache. One function does everything a new month changes, so a caller cannot remember two of the three.
+     */
+    static void applyMonth(Context c, SharedPreferences sp, String month, LinkedHashMap<String, String[]> m) {
+        PrayerCache.save(sp, month, m);
+        try { Reminder.schedulePrayers(c); } catch (Throwable ignored) {}
+        try { ShiftWidget.refresh(c); } catch (Throwable ignored) {}
     }
 
     /** A quiet note that a new release is on GitHub. The settings button stays the explicit path. */
@@ -140,7 +452,9 @@ final class Sync {
                 ch.setShowBadge(false);
                 nm.createNotificationChannel(ch);
             }
-            Intent in = new Intent(Intent.ACTION_VIEW, Uri.parse(i.pageUrl));
+            // the app, on the update card, ready to download: the browser's release page is not where he takes an
+            // update from, and the ready note is the one that hands the file to the installer
+            Intent in = new Intent(c, MainActivity.class).putExtra("upd_card", true);
             in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             PendingIntent pi = PendingIntent.getActivity(c, 9101, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH_UPDATE) : new Notification.Builder(c);
@@ -197,8 +511,12 @@ final class Sync {
     /** True once, right after a download that stopped to ask for the install permission. */
     static boolean takeAskedInstall() { boolean v = askedInstall; askedInstall = false; return v; }
 
-    private static boolean downloadAndInstall0(final MainActivity a) {
+    static boolean downloadAndInstall0(final MainActivity a) {   // package-private: the test runs the guard itself
         askedInstall = false;
+        // the file for this release is already on the phone: it goes to the installer, and nothing is downloaded a
+        // second time. Every caller comes through here, so the sheet's own button cannot start a fresh download over
+        // a file that is already waiting (his report, 26 December)
+        if (state(a) == UPD_READY) return install(a, readyFile(a));
         final SharedPreferences sp = a.sp;
         final String url = sp.getString(A_APK, "");
         if (url.length() == 0) return false;
@@ -218,9 +536,7 @@ final class Sync {
             askedInstall = true;
             return false;
         }
-        File dir = new File(a.getCacheDir(), "export");
-        dir.mkdirs();
-        final File out = new File(dir, "shiftaty-update.apk");
+        final File out = readyFile(a);
         try { if (out.exists()) out.delete(); } catch (Throwable ignored) {}
         UPD_DONE = 0; UPD_LEN = 0; UPD_PCT = 0;
         long n = Net.download(url, out, (done, len) -> {
@@ -249,7 +565,11 @@ final class Sync {
                 return false;
             }
         } catch (Throwable t) { return false; }
-        sp.edit().putString(A_FILE, out.getAbsolutePath()).apply();
+        // the file is recorded the same way the quiet fetch records it: he presses download, leaves the app, comes
+        // back, and the card offers the install instead of a second download
+        sp.edit().putString(A_FILE, out.getAbsolutePath())
+          .putString(A_READY, out.getAbsolutePath())
+          .putString(A_READY_TAG, sp.getString(A_TAG, "")).apply();
         return install(a, out);
     }
 
@@ -298,7 +618,7 @@ final class Sync {
      * True when the downloaded file carries the same signing certificate as the app that is running. A file signed
      * with another key installs as a different app or not at all, so it is never the update he is waiting for.
      */
-    static boolean sameSigner(MainActivity a, android.content.pm.PackageInfo archive) {
+    static boolean sameSigner(Context a, android.content.pm.PackageInfo archive) {
         try {
             android.content.pm.PackageManager pm = a.getPackageManager();
             return sameCerts(certs(pm.getPackageInfo(a.getPackageName(), signerFlags())), certs(archive));
@@ -309,7 +629,7 @@ final class Sync {
      * Why a downloaded file is not an update this app may install, or null when it is one. The order is the guard:
      * the name of the app, then the version, then the key. Nothing reaches the installer until all three pass.
      */
-    static String refusal(MainActivity a, android.content.pm.PackageInfo archive) {
+    static String refusal(Context a, android.content.pm.PackageInfo archive) {
         if (archive == null || !a.getPackageName().equals(archive.packageName)) return "package";
         long code = Build.VERSION.SDK_INT >= 28 ? archive.getLongVersionCode() : archive.versionCode;
         if (code <= BuildConfig.VERSION_CODE) return "old";

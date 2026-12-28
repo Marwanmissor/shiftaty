@@ -4,7 +4,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -32,6 +35,8 @@ abstract class UiKit extends Activity {
     static final String[] ST_MARK = {" ▲", " ◷", " ✕", " ▽", " ⊘"};
     /** The mark for a shift that is on time: the one state the grid draws in its own colour and no other mark. */
     static final String ST_ON_MARK = "✓";
+    /** The switch track: a capsule on purpose, the platform's own shape. Named so the shape checks can exempt it. */
+    static final String TAG_SWITCH = "switch";
     static final int[] ST_COL = {0xFF4DB38A, 0xFFD9A441, 0xFFD9605E, 0xFFB69CEB, 0xFF9AA3B2};
     /** "حضر بدري • مشي تمام" for a shift's status mask. */
     static String stText(int st) {
@@ -194,6 +199,9 @@ abstract class UiKit extends Activity {
         final float lineMul;
         final int radius, radiusSmall, radiusPill;
         final int gutter, cardPad, cardPadY, cardGap, sectionGap, rule;
+        /** rules: this look separates rows with a hairline; flat: it draws no glass.
+         *  bordered is deliberately unused and stays that way: he asked for no outlines around cells, cards or chips in
+         *  any theme, and OUTLINES above is the one switch that keeps them off. Do not wire it up without his word. */
         final boolean rules, bordered, flat;
         Metrics(int micro, int small, int body, int title, int display, float lineMul,
                 int radius, int radiusSmall, int radiusPill, int gutter, int cardPad, int cardPadY,
@@ -623,7 +631,10 @@ abstract class UiKit extends Activity {
     static int kept(int t) {
         t = norm(t);
         if (isChoice(t)) return t;
-        return themeAt(t).light ? FAMILIES[0].day : FAMILIES[0].night;
+        // the plan's default family, AMOLED, not the first row: a phone whose look is gone opens where a fresh
+        // install opens, and family 0 is Liquid Glass
+        Family def = FAMILIES[Selection.AMOLED_FAMILY];
+        return themeAt(t).light ? def.day : def.night;
     }
 
     /** The ids the picker offers, in order: what the row grid draws, read from the rows themselves. */
@@ -733,6 +744,8 @@ abstract class UiKit extends Activity {
      * of being written as hexes in the control code, where a second copy could drift from this one.
      */
     static final int OFF_FILL_LIGHT = 0xFFE4E8EE, OFF_FILL_DARK = 0xFF1B2534;
+    /** The two wells a control sits in on the true-black look: a field's ground, and the ground of a chip that is off. */
+    static final int WELL_AMOLED = 0xFF171A21, WELL_AMOLED_OFF = 0xFF14161B;
     static final int TRACK_GREY_LIGHT = 0xFFC7CEDA, TRACK_GREY_DARK = 0xFF2B3748;
     static final int THUMB = 0xFFFFFFFF;
     static final int PANEL_LIGHT = 0xFFFFFFFF, PANEL_DARK = 0xFF141518, PANEL_DEEP_DARK = 0xFF101114;
@@ -771,6 +784,11 @@ abstract class UiKit extends Activity {
      */
     static volatile Skin SKIN;
 
+    /** The layout on screen: PANEL until Selection carries the one he picked. */
+    static volatile int LAYOUT = 0;
+    /** The meter arrangement on screen, by the same rule. */
+    static volatile LayoutSpec.MeterStyle METER = LayoutSpec.MeterStyle.RING;
+
     static Skin skin() { return SKIN; }
 
     /**
@@ -782,7 +800,9 @@ abstract class UiKit extends Activity {
     static Skin skinFor(Context ctx, int t) {
         Theme th = themeAt(t);
         int[] x = palette(ctx, t);
-        boolean rtl = ctx.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        // the app's own language decides the direction: the context can still carry the language the activity was
+        // created with, which is how an English screen came out with Arabic layout
+        boolean rtl = Loc.rtl;
         // ink only: a status colour drawn as a label is text, and amber on every light theme was 3.07:1 while
         // green was 3.94:1. The fills keep the colour the theme was drawn with.
         int amberTxt = readable(x[12], x[0], x[5], 4.5);
@@ -819,10 +839,12 @@ abstract class UiKit extends Activity {
         LIGHT = s.light;
         AMOLED = s.amoled;
         RTL = s.rtl;
-        // One scale for the whole app, the same in every look. The looks keep their own dimensions and colours, but
-        // a screen that mixes sizes is the thing he rejects, so the steps are named once here: after the first pass
-        // he said the type was still too big, so the ladder comes down another step and stops at a 10sp caption.
-        T_MICRO = 10; T_SMALL = 11; T_BODY = 12; T_TITLE = 15; T_DISPLAY = 20; T_NUM = 15;
+        // The ladder comes from the layout, not from a literal and not from the family: one scale for the whole app
+        // at any moment, so no screen can mix sizes, and the layout he picked is the thing that decides it. The
+        // layout is PANEL until Selection carries his choice (92, work order of 26 December).
+        LayoutSpec lay = LayoutSpec.at(LAYOUT);
+        T_MICRO = lay.micro; T_SMALL = lay.small; T_BODY = lay.body; T_TITLE = lay.title; T_DISPLAY = lay.display;
+        T_NUM = lay.title;
         CUR = t;
         for (int i = 0; i < ST_COL.length; i++) ST_COL[i] = s.stCol[i];
     }
@@ -938,19 +960,8 @@ abstract class UiKit extends Activity {
     static final boolean OUTLINES = false;
 
     /** The softest corner anything takes: a card, a sheet, a field or a control is never sharper than this. */
-    static final int SOFT_RADIUS = 20;
-    /**
-     * The smallest corner anything in the app is drawn with, in every theme (his voice note, 24 December: «عدل الحواف
-     * الحاده في كل الثيمات»).
-     *
-     * The flat directions were drawn square by design - squared() clamped every radius to the theme's own 0 or 2 - and
-     * the month grid's cells went through that clamp, so the biggest surface on the screen was the sharpest. One floor
-     * for all of them: a card keeps the radius its direction asks for, and nothing is drawn sharper than this.
-     */
-    static final int RADIUS_FLOOR = 14;
-    static int soft(int radiusDp) { return Math.max(radiusDp, SOFT_RADIUS); }
-    /** The radius a surface is actually drawn with: what was asked for, or the floor, whichever is larger. */
-    static int corner(int radiusDp) { return Math.max(radiusDp, RADIUS_FLOOR); }
+    /** Every corner in the app is now the look's own: the two floors that used to raise a small request (14 and 20)
+     *  are gone, because they made a chip the same shape in all six looks. A caller asks for the corner it wants. */
 
     // ---------- ui helpers ----------
     int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
@@ -964,9 +975,17 @@ abstract class UiKit extends Activity {
         if (OUTLINES) g.setStroke(Math.max(1, dp(widthDp)), color);
     }
 
+    /**
+     * A surface at the look's own corner that can never end in a half circle, whatever its height: the one shape a
+     * chip, a badge, a row button and a track take now (his rule, 27 December).
+     */
+    android.graphics.drawable.Drawable softBox(int fill, int stroke) {
+        return new Glass.Soft(fill, stroke, stroke == 0 || !OUTLINES ? 0 : dp(1));
+    }
+
     GradientDrawable box(int fill, int stroke, int radiusDp) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(fill); g.setCornerRadius(dp(soft(radiusDp)));
+        g.setColor(fill); g.setCornerRadius(dp(radiusDp));
         if (stroke != 0 && OUTLINES) g.setStroke(dp(1), stroke);
         return g;
     }
@@ -1042,9 +1061,9 @@ abstract class UiKit extends Activity {
         v.setPadding(dp(5), dp(1), dp(5), dp(2));
         GradientDrawable g = new GradientDrawable();
         g.setColor(skin().accSoft);
-        // a tag is a pill like every other small surface: at four dp it kept the sharp corner the whole app was
-        // asked to lose (his voice note, 24 December), and it is the shape the shift chips already use
-        g.setCornerRadius(dp(corner(4)));
+        // a tag is a pill like every other small surface, and the pill is the look's own: four dp here plus the old
+        // floor meant every theme's tag was the same shape, which is what he asked to stop
+        g.setCornerRadius(dp(M.radiusPill));
         v.setBackground(g);
         return v;
     }
@@ -1055,7 +1074,7 @@ abstract class UiKit extends Activity {
         // asks for a colour now gets it, and a card that asks for none keeps exactly what it had before.
         // a card keeps an edge only where a caller asked for one by colour, and only while outlines are on
         int edge = OUTLINES ? (stroke != 0 ? stroke : (M.bordered ? skin().line : 0)) : 0;
-        l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(soft(M.radius), skin().cyan, 0.55f));
+        l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
         l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(M.cardGap);
@@ -1085,10 +1104,12 @@ abstract class UiKit extends Activity {
     android.graphics.drawable.Drawable todayCell(int tint, int radiusDp) {
         int ring = skin().cyan;
         boolean gap = contrast(ring, blend(skin().card, tint, 0.12f)) < 3.0;
-        GradientDrawable fill = new GradientDrawable();
+        // a capped box, not a fixed radius: at the largest font the cell is taller than it is wide and a fixed corner
+        // turned its circle into a vertical pill (his frame, 27 December)
+        GradientDrawable fill = new Glass.Capped(0.3f);
         fill.setColor(al(0x1E, tint));
         fill.setCornerRadius(dp(radiusDp));
-        GradientDrawable line = new GradientDrawable();
+        GradientDrawable line = new Glass.Capped(0.3f);
         line.setColor(0);
         line.setCornerRadius(dp(radiusDp));
         line.setStroke(Math.max(1, dp(M.rule)), al(0xCC, ring), dp(4), dp(3));
@@ -1115,7 +1136,7 @@ abstract class UiKit extends Activity {
         return d;
     }
     GradientDrawable tinted(int colour, int radiusDp, boolean dashed) {
-        GradientDrawable g = new GradientDrawable();
+        GradientDrawable g = new Glass.Capped(0.3f);   // the corner follows the box, so a tall cell is not a pill
         g.setColor(al(0x1E, colour));
         g.setCornerRadius(dp(radiusDp));
         if (dashed) g.setStroke(Math.max(1, dp(M.rule)), al(0xCC, colour), dp(4), dp(3));
@@ -1169,7 +1190,6 @@ abstract class UiKit extends Activity {
     /** No theme is drawn square any more: the floor is the same in all of them. */
     static boolean squared() { return false; }
 
-    static int rr(int glassRadius) { return corner(glassRadius); }
     /** A chip: a pill at the theme's own radius, filled flat on the sheet themes and glassy on the old six. */
     TextView chip(String t, int fill, int ink, boolean bold) {
         TextView v = tv(t, T_MICRO, ink, bold);
@@ -1409,6 +1429,21 @@ abstract class UiKit extends Activity {
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED;
         w.setAttributes(lp);
         final View dv = dsv;
+        // the keyboard's own inset, not the resize flag: from targetSdk 35 the system ignores SOFT_INPUT_ADJUST_RESIZE
+        // for a window that does not consume WindowInsets.Type.ime(), so a field could sit under the keyboard with the
+        // sheet never moving (his videos of build 83)
+        dsv.setOnApplyWindowInsetsListener((v2, ins) -> {
+            int bottom;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                bottom = Math.max(ins.getInsets(android.view.WindowInsets.Type.ime()).bottom,
+                        ins.getInsets(android.view.WindowInsets.Type.systemBars()).bottom);
+            } else {
+                bottom = ins.getSystemWindowInsetBottom();
+            }
+            if (v2.getPaddingBottom() != bottom)
+                v2.setPadding(v2.getPaddingLeft(), v2.getPaddingTop(), v2.getPaddingRight(), bottom);
+            return ins;
+        });
         dlg.setOnShowListener(x -> {
             blurFx(dlg, true);
             dv.setAlpha(0f);
@@ -1435,11 +1470,51 @@ abstract class UiKit extends Activity {
         l.setPadding(dp(18), dp(16), dp(18), dp(16));
         return l;
     }
+    /**
+     * A tick box drawn rather than typed. The empty box and the ticked one are font glyphs, and the font draws them at
+     * different sizes and weights: on this build the empty one measured 31x41 and the ticked one a different square, so
+     * a row changed shape as he ticked it, and the empty one started in the accent while a box ticked twice came back
+     * muted. One square, the look's own corner, two states.
+     */
+    class TickBox extends View {
+        boolean on;
+        TickBox() { super(UiKit.this); }
+        @Override protected void onMeasure(int w, int h) {
+            int s = dp(21);
+            setMeasuredDimension(s, s);
+        }
+        @Override protected void onDraw(Canvas c) {
+            float s = Math.min(getWidth(), getHeight());
+            float in = Math.max((float) dp(2), s * 0.07f);
+            float rad = Math.min((float) dp(Ctrl.on() ? Ctrl.CORNER : 6), (s - 2 * in) / 2f);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            if (on) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(skin().mag);
+                c.drawRoundRect(in, in, s - in, s - in, rad, rad, p);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max((float) dp(2), s * 0.11f));
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeJoin(Paint.Join.ROUND);
+                p.setColor(btnInk(skin().mag));
+                Path t = new Path();
+                t.moveTo(s * 0.28f, s * 0.52f);
+                t.lineTo(s * 0.44f, s * 0.68f);
+                t.lineTo(s * 0.73f, s * 0.35f);
+                c.drawPath(t, p);
+            } else {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max((float) dp(1), s * 0.075f));
+                p.setColor(skin().muted);
+                c.drawRoundRect(in, in, s - in, s - in, rad, rad, p);
+            }
+        }
+    }
     /** Fully opaque, matte sheet background: nothing behind it shows through. */
     android.graphics.drawable.Drawable sheet(int radiusDp) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(skin().card);
-        g.setCornerRadius(dp(soft(radiusDp)));
+        g.setCornerRadius(dp(radiusDp));
         if (OUTLINES) g.setStroke(dp(1), skin().line);
         return g;
     }
@@ -1571,17 +1646,25 @@ abstract class UiKit extends Activity {
             for (int i = start; i < end; i++) {
                 char ch = source.charAt(i);
                 // the digits in what he pasted stay: "12abc" leaves 12, it does not empty the field
-                boolean mark = fraction && (ch == '.' || ch == ',' || ch == '\u066B' || ch == '\u066C');
+                boolean mark = fraction && (ch == '.' || ch == ',' || '\u066B' == ch || '\u066C' == ch);
                 if (Character.isDigit(ch) || mark) keep.append(ch);
                 else refused = true;
             }
+            // TextView.setText hands the filter an empty destination - the whole value is being replaced - while a
+            // finger or a paste arrives as an insertion into the text that is there. The two need different answers:
+            // a refused replacement puts the old value back, a refused insertion inserts nothing at all. Recording
+            // only the characters that came in made the second case put the last digit back in instead
+            // (Gemini on 03c92bb, 26 December).
+            boolean whole = dest.length() == 0;
+            String after = whole ? keep.toString()
+                    : dest.subSequence(0, dstart) + keep.toString() + dest.subSequence(dend, dest.length());
             if (!refused) {
-                if (keep.length() > 0) last[0] = keep.toString();
+                last[0] = after;
                 return null;
             }
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> refuse(e, Loc.s(R.string.num_only)));
-            if (keep.length() == 0 && last[0].length() > 0) return last[0];
-            if (keep.length() > 0) last[0] = keep.toString();
+            if (keep.length() == 0) return whole && last[0].length() > 0 ? last[0] : "";
+            last[0] = after;
             return keep.toString();
         };
     }
@@ -1592,6 +1675,8 @@ abstract class UiKit extends Activity {
      */
     boolean refuse(EditText e, String why) {
         if (e == null) return false;
+        // the phone says no and the field says where: one answer, from one place, for every save path that refuses
+        MotionFx.refuse(e);
         e.setError(why);
         e.requestFocus();
         showIme(e);
@@ -1632,6 +1717,7 @@ abstract class UiKit extends Activity {
         kp.setMargins(dp(2), 0, dp(2), 0);
         track.addView(knob, kp);
         track.setBackground(st[0] ? (Ctrl.on() ? Ctrl.trackBg(skin().green, true) : Glass.accent(11, solid(skin().green))) : trackOff());
+        track.setTag(TAG_SWITCH);   // the platform's own switch shape, which he ruled stays: the shape checks skip it
         if (Ctrl.on()) kg.setColor(Ctrl.knobInk(skin().green, st[0]));
         row.addView(track, new LinearLayout.LayoutParams(dp(Ctrl.on() ? Ctrl.trackW() : 40), dp(Ctrl.on() ? Ctrl.trackH() : 22)));
         row.setOnClickListener(v -> {

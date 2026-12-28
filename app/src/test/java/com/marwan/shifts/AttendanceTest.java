@@ -8,6 +8,7 @@ import static org.junit.Assert.*;
  * roster, coverage compares the roster with the target, and neither is a count of what is left.
  */
 public class AttendanceTest {
+    @org.junit.Before public void realClockPlease() { TestClock.assertRealClock(); }
 
     @Test public void sevenOfTwentyOneWithTargetSeventeen() {
         Attendance a = new Attendance(7, 21, TargetCount.of(17, 1));

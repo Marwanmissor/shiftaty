@@ -27,7 +27,9 @@ public class TodayRingsTest {
     private static MainActivity app(String hids, String tracks) {
         RosterDb.reset();
         Sync.OFF = true;
-        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
+        // the rings are the meter of the look: look #1 Calm Glass draws a ring per record, and the plan's default look
+        // AMOLED draws bars, so this fixture names the ring look instead of relying on the default
+        MainActivity a = ShotTest.openShape("ar", UiKit.THEME_LIGHT, 0);
         a.sp.edit().clear().putString("hids", hids).putInt("roster", 1).commit();
         for (String x : hids.split(",")) {
             int h = ShiftStore.idOf(x.charAt(0));

@@ -71,23 +71,33 @@ public class FamilyKeepsVariantTest {
         assertEquals(UiKit.FAMILIES[0].day, Selection.of(a).id(a));
     }
 
-    @Test public void thePickerDrawsOneCardPerFamily() {
+    /**
+     * The rule this replaces was "the picker draws one card per family", six. The sealed release plan makes twenty
+     * looks and the picker draws one card per look, so the count follows the table.
+     */
+    @Test public void thePickerDrawsOneCardPerLook() {
         MainActivity a = open();
         android.widget.LinearLayout root = new android.widget.LinearLayout(a);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
         a.settings = new SettingsScreen(a);
         a.settings.lookPage(root);
-        // the grid of cards and the side: sixteen rows became six cards and one control (phase 3). The cards sit on
-        // the page's own ground, so a white look is a card and not a hole, and the page's name lives in the top bar
-        android.widget.LinearLayout grid = (android.widget.LinearLayout) root.getChildAt(0);
-        android.widget.LinearLayout card = (android.widget.LinearLayout) root.getChildAt(1);
+        // the page is one list since his decision of 26 December: the side first, then the looks, then the
+        // palettes on their own under advanced colours. The family grid still draws one card per family, inside that
+        // last section, so a palette is reachable without being one of the twenty looks.
+        android.widget.LinearLayout side = (android.widget.LinearLayout) root.getChildAt(0);
+        assertEquals("the side is one control, not a row per side", 3,
+                ((android.widget.LinearLayout) side.getChildAt(0)).getChildCount());
+        android.widget.LinearLayout looks = (android.widget.LinearLayout) root.getChildAt(1);
+        android.widget.LinearLayout lookList = (android.widget.LinearLayout) looks.getChildAt(1);
+        assertEquals("the twenty looks are one list", Presets.ALL.length, lookList.getChildCount());
+        android.widget.LinearLayout advanced = (android.widget.LinearLayout) root.getChildAt(2);
+        android.widget.LinearLayout grid = (android.widget.LinearLayout) advanced.getChildAt(1);
         assertEquals("two to a row", 3, grid.getChildCount());
         int cards = 0;
         for (int i = 0; i < grid.getChildCount(); i++)
             cards += ((android.widget.LinearLayout) grid.getChildAt(i)).getChildCount();
         assertEquals("one card per family and no more", UiKit.FAMILIES.length, cards);
         assertEquals("six families", 6, UiKit.FAMILIES.length);
-        assertEquals("and the side is one control, not a row per side", 3, ((android.widget.LinearLayout) card.getChildAt(0)).getChildCount());
     }
 
     /**

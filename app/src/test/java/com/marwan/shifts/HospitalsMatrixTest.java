@@ -121,7 +121,12 @@ public class HospitalsMatrixTest {
             // a row that is short of room names the hospital the way the app shortens it, so either form counts
             String full = a.hospName(i), shortName = a.hospNameShort(i);
             boolean found = false;
-            for (String s : texts) if (s.contains(full) || (shortName.length() > 1 && s.contains(shortName))) { found = true; break; }
+            // a row that lists several hospitals joins each name with non-breaking spaces so it cannot break inside
+            // one, and a non-breaking space is the same name: the check reads the words, not the space character
+            for (String raw : texts) {
+                String s = raw.replace('\u00a0', ' ');
+                if (s.contains(full) || (shortName.length() > 1 && s.contains(shortName))) { found = true; break; }
+            }
             assertTrue(where + " names " + full + " with " + n + " hospitals: " + texts, found);
         }
     }

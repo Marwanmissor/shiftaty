@@ -10,6 +10,7 @@ import android.graphics.Matrix;
 import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
+import android.widget.Toast;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -114,10 +115,23 @@ final class RosterPhoto {
         pendingHospital = hospital;
         pendingMonth = month;
         rememberPick(a, hospital, month);
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("image/*");
-        a.startActivityForResult(i, REQ_PICK);
+        // Android 13 and up has the system's own photo grid, which shows the pictures rather than a list of files;
+        // the document picker stays the fallback for an older phone and for one with no gallery app to answer
+        Intent i = null;
+        if (Build.VERSION.SDK_INT >= 33) {
+            i = new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*");
+            try {
+                if (i.resolveActivity(a.getPackageManager()) == null) i = null;
+            } catch (Throwable none) { i = null; }
+        }
+        if (i != null) {
+            try { a.startActivityForResult(i, REQ_PICK); return; }
+            catch (android.content.ActivityNotFoundException no) { /* fall through to the document picker */ }
+        }
+        Intent d = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        d.addCategory(Intent.CATEGORY_OPENABLE);
+        d.setType("image/*");
+        a.startActivityForResult(d, REQ_PICK);
     }
 
     /** Called from MainActivity.onActivityResult for REQ_PICK. The decode runs off the main thread. */
@@ -136,7 +150,52 @@ final class RosterPhoto {
         final Uri uri = data.getData();
         final int fh = h;
         final String fm = m;
-        a.work(() -> save(a, uri, fh, fm), r -> open(a, fh, fm));
+        // the badge goes from «صورة +» to «صورة ✓» before the viewer opens, so the calendar and the settings show
+        // the new photo the moment he comes back to them rather than on the next visit
+        a.work(() -> save(a, uri, fh, fm), r -> { a.animNext = false; a.render(); open(a, fh, fm); });
+    }
+
+    /** Turns the photo a quarter turn clockwise, in place, atomically: a half-written file is no photo at all. */
+    static boolean rotate90(File f) {
+        if (f == null || !f.isFile()) return false;
+        File tmp = new File(f.getParentFile(), f.getName() + ".tmp");
+        try {
+            Bitmap src = BitmapFactory.decodeFile(f.getPath());
+            if (src == null) return false;
+            Matrix m = new Matrix();
+            m.postRotate(90);
+            Bitmap out = Bitmap.createBitmap(src, 0, 0, src.getWidth(), src.getHeight(), m, true);
+            if (out != src) src.recycle();
+            try (FileOutputStream o = new FileOutputStream(tmp)) {
+                if (!out.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, o)) return false;
+            }
+            out.recycle();
+            return tmp.renameTo(f) || (f.delete() && tmp.renameTo(f));
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            if (tmp.exists() && !tmp.equals(f)) tmp.delete();
+        }
+    }
+
+    /** Copies the photo somewhere the file provider can hand out, and opens the share sheet with it. */
+    static void share(MainActivity a, int hospital, String month, File f) {
+        try {
+            File dir = new File(a.getCacheDir(), "export");
+            dir.mkdirs();
+            File out = new File(dir, "roster-photo-" + hospital + "-" + month + ".jpg");
+            try (InputStream in = new java.io.FileInputStream(f); OutputStream os = new FileOutputStream(out)) {
+                byte[] buf = new byte[64 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+            }
+            android.net.Uri u = android.net.Uri.parse("content://" + a.getPackageName() + ".files/" + out.getName());
+            Intent send = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            a.startActivity(Intent.createChooser(send, Loc.s(R.string.photo_share)));
+        } catch (Throwable t) {
+            Toast.makeText(a, Loc.s(R.string.photo_save_failed), Toast.LENGTH_SHORT).show();
+        }
     }
 
     /**
@@ -354,15 +413,27 @@ final class RosterPhoto {
             int n = Integer.parseInt(m.group(1));
             int id = ShiftStore.idOf(n < 10 ? (char) ('0' + n) : (char) ('a' + n - 10));
             if (id < 0 || !keep.contains(id)) continue;
+            // copied, never moved: the staging tree is thrown away when a restore fails, and a moved photo went with
+            // it - the rollback put back a tree that no longer held the hospitals the file never spoke about
             File to = new File(nw, f.getName());
-            if (!f.renameTo(to)) {
-                try (java.io.InputStream in = new java.io.FileInputStream(f);
-                     java.io.OutputStream out = new java.io.FileOutputStream(to)) {
-                    byte[] buf = new byte[8192];
-                    int r;
-                    while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
-                }
-            }
+            try (java.io.InputStream in = new java.io.FileInputStream(f)) { copyInto(in, to); }
+        }
+    }
+
+    /**
+     * One file copied into the staging tree, and nothing left of it if the copy does not finish: a half-written jpg
+     * that stays behind is a photo the swap would install as a hospital's - a file cut in the middle, on a hospital
+     * the backup never spoke about (Gemini, 90).
+     */
+    static void copyInto(java.io.InputStream in, File to) throws IOException {
+        boolean done = false;
+        try (java.io.OutputStream out = new java.io.FileOutputStream(to)) {
+            byte[] buf = new byte[8192];
+            int r;
+            while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+            done = true;
+        } finally {
+            if (!done) to.delete();
         }
     }
 

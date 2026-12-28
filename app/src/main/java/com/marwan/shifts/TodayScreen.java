@@ -59,7 +59,7 @@ class TodayScreen extends Screen {
         LinearLayout p = new LinearLayout(a);
         p.setOrientation(LinearLayout.VERTICAL);
         p.setGravity(Gravity.CENTER);
-        p.setBackground(Glass.faint(14));
+        p.setBackground(Glass.faint(sk().m.radiusPill));
         p.setPadding(dp(4), dp(8), dp(4), dp(8));
         p.addView(a.tv(v + " " + Loc.s(R.string.tod_shift), UiKit.T_SMALL, sk().txt, true));
         TextView t = a.tv(cap, UiKit.T_MICRO, sk().muted, false);
@@ -85,8 +85,10 @@ class TodayScreen extends Screen {
         // stated height clipped the word at a large font scale, and this is the one row that must never do that
         ch.setMinHeight(dp(Ctrl.on() ? Math.round(Ctrl.pillHeight() * 0.82f) : 0));
         ch.setPadding(dp(6), dp(Ctrl.on() ? 4 : 7), dp(6), dp(Ctrl.on() ? 4 : 7));
-        ch.setBackground(Ctrl.on() ? Ctrl.pillBg(on, sel) : sel ? Glass.solidBox(14, on, 0, 0)
-                : Glass.solidBox(14, 0, UiKit.al(0x30, sk().muted), 1));
+        // the status chips are the look's pills, not a fixed 14: they were the last round thing on a sharp look's
+        // Today screen
+        ch.setBackground(Ctrl.on() ? Ctrl.pillBg(on, sel) : sel ? Glass.solidBox(sk().m.radiusPill, on, 0, 0)
+                : Glass.solidBox(sk().m.radiusPill, 0, UiKit.al(0x30, sk().muted), 1));
         // one line, always: a label that wrapped would make one chip taller than its neighbours and the grid ragged,
         // so at the largest font scale the word gives up a point of size instead of the grid giving up its shape
         ch.setMaxLines(1);
@@ -116,6 +118,7 @@ class TodayScreen extends Screen {
     LinearLayout perHospital(PeriodAgg g, int step, int ringDp, String ringHint) {
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
+        if (pairMeter()) col.addView(pairBlock(g), new LinearLayout.LayoutParams(-1, -2));
         // one row per record: a hospital and its second track count apart (his decision, 23 Dec)
         List<Integer> hs = a.records();
         // a ring per record, as long as the roster holds the four hospitals it is allowed (reviewer M13): the count
@@ -130,62 +133,149 @@ class TodayScreen extends Screen {
             if (i > 0) r.setPadding(0, dp(4), 0, 0);
             LinearLayout text = new LinearLayout(a);
             text.setOrientation(LinearLayout.VERTICAL);
-            // the work type, when there is one to tell, rides beside the short name on the same line
-            String typeTag = a.typeTag(h);
-            if (typeTag == null) {
-                text.addView(f(a.hospNameShort(h), F_MICRO, sk().muted, false));
-            } else {
-                LinearLayout nl = new LinearLayout(a);
-                nl.setGravity(Gravity.CENTER_VERTICAL);
-                nl.addView(f(a.shortBesideTag(h), F_MICRO, sk().muted, false));
-                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
-                tp.setMarginStart(dp(5));
-                nl.addView(a.tagView(typeTag), tp);
-                text.addView(nl);
-            }
+            text.addView(hospitalLabel(h));
             // the line now carries up to four figures, so it takes the step below the headline size: at the headline
             // size it broke inside its own tail and left «١٥» alone on a line under «باقي ٦ من»
             // an empty roster is said once, in the block that carries the way out of it: every hospital row repeating
             // «لسه مفيش شيفتات في الروستر» read as a defect even though each copy was true (his note, 24 December)
             TextView big = a.rosterHasNoShifts() ? null
                     : f(at.hasRoster() ? DataLayer.attendedSplitLine(at) : Loc.s(R.string.att_empty),
-                    at.hasRoster() ? Math.min(step, F_TITLE) : F_BODY, sk().txt, true);
+                    at.hasRoster() ? Math.min(step, UiKit.T_TITLE) : UiKit.T_BODY, sk().txt, true);
             if (big != null) {
             big.setTypeface(Fonts.title());
             big.setIncludeFontPadding(false);
+            // the ink of this line is taller than the font's own line box: with the font padding off, the descenders of
+            // «باقي» and «فاضي» were drawn past the bottom of the view and clipped there, 2px on the two hospital lines
+            // and 6px on the empty-roster line at the largest font (measured 27 December). Two dp gives the ink its room
+            // without moving anything a smaller font can see
+            big.setPadding(0, 0, 0, dp(2));
             // the figure opens the sheet that names the days behind it: a number he cannot trace is one he has to
             // take on trust
             final int hh = h;
             big.setOnClickListener(v -> a.numberDetail(hh));
             text.addView(big);
             }
-            TextView cov = f(Loc.s(R.string.cov_tag) + " \u00b7 " + DataLayer.coverageLine(at), F_MICRO,
+            // no field-name prefix: the line under the figure says what it has to say and nothing in front of it
+            TextView cov = f(DataLayer.coverageLine(at), UiKit.T_MICRO,
                     DataLayer.coverageColor(at), false);
             cov.setOnClickListener(v -> a.targetDialog(h));
             text.addView(cov);
             text.setGravity(Gravity.END);
             r.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
             if (rings && at.hasRoster()) {
-                Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%",
-                        hs.size() == 1 ? ringHint : "");
-                // the arc is the app's, not the hospital's, so it takes the app's accent in every language: the
-                // hardcoded blue was a third hue beside a teal sheet
-                ring.arcColor = sk().acc;
-                // a roster of two or more gets a ring that leaves the summary its own height: 72dp per hospital
-                // pushed the last line of the day under the floating bar in both languages
+                // the arrangement decides what rides beside the row: a ring, a badge, or nothing where the shape is
+                // drawn full width under it
                 int d = hs.size() == 1 ? ringDp : 52;
-                r.addView(ring, new LinearLayout.LayoutParams(dp(d), dp(d)));
+                switch (UiKit.METER) {
+                    case COMPACT:
+                        r.addView(HospitalMeter.badge(a, at));
+                        break;
+                    case BARS:
+                    case SEGMENTS:
+                    case PAIR_SIDE:
+                    case PAIR_CENTER:
+                        break;   // drawn under the row, or together above the rows
+                    default:
+                        Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%",
+                                hs.size() == 1 ? ringHint : "");
+                        // the arc is the app's, not the hospital's, so it takes the app's accent in every language:
+                        // the hardcoded blue was a third hue beside a teal sheet
+                        ring.arcColor = sk().acc;
+                        r.addView(ring, new LinearLayout.LayoutParams(dp(d), dp(d)));
+                }
             }
             col.addView(r, new LinearLayout.LayoutParams(-1, -2));
+            if (rings && at.hasRoster() && (UiKit.METER == LayoutSpec.MeterStyle.BARS
+                    || UiKit.METER == LayoutSpec.MeterStyle.SEGMENTS)) {
+                LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(6));
+                blp.topMargin = dp(5);
+                View meter = UiKit.METER == LayoutSpec.MeterStyle.BARS
+                        ? new HospitalMeter.Bar(a, at.roster > 0 ? at.attended / at.roster : 0, sk().acc,
+                            MainActivity.al(0x22, sk().acc), 6)
+                        : new HospitalMeter.Strip(a, (int) Math.round(at.attended), (int) Math.round(at.roster),
+                            sk().acc, MainActivity.al(0x22, sk().acc), 6);
+                col.addView(meter, blp);
+            }
         }
         return col;
+    }
+
+    /**
+     * The hospital's own name, with the work type beside it when there is one to tell: one function for the row and for
+     * the ring that has no row of its own beside it, so the two can never say different things about the same hospital.
+     */
+    LinearLayout hospitalLabel(int h) {
+        LinearLayout nl = new LinearLayout(a);
+        nl.setGravity(Gravity.CENTER_VERTICAL);
+        String typeTag = a.typeTag(h);
+        if (typeTag == null) {
+            nl.addView(f(a.displayName(h), UiKit.T_MICRO, sk().muted, false));
+            return nl;
+        }
+        nl.addView(f(a.shortBesideTag(h), UiKit.T_MICRO, sk().muted, false));
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-2, -2);
+        tp.setMarginStart(dp(5));
+        nl.addView(a.tagView(typeTag), tp);
+        return nl;
+    }
+
+    /** True for the three arrangements that draw both hospitals' rings together. */
+    boolean pairMeter() {
+        return UiKit.METER == LayoutSpec.MeterStyle.PAIR_SIDE
+                || UiKit.METER == LayoutSpec.MeterStyle.PAIR_CENTER;
+    }
+
+    /**
+     * Both hospitals' rings in one shape, above the rows: side by side, one above the other, or centred in the card.
+     * The rows underneath keep the names and the figures, so the ring is a shape and never the only place a number
+     * lives.
+     */
+    LinearLayout pairBlock(PeriodAgg g) {
+        LinearLayout pair = new LinearLayout(a);
+        // the fit test measures this block on the laid-out page, so it is found by name rather than by shape
+        pair.setTag("pairMeter");
+        pair.setOrientation(LinearLayout.HORIZONTAL);
+        // centred means centred on both axes; the stacked one is centred across the card so the two rings sit on one
+        // line above each other rather than hugging the edge
+        pair.setGravity(UiKit.METER == LayoutSpec.MeterStyle.PAIR_CENTER
+                ? Gravity.CENTER : Gravity.CENTER_HORIZONTAL);
+        for (int h : a.records()) {
+            Attendance at = attendanceAt(g, h);
+            if (!at.hasRoster()) continue;
+            LinearLayout cell = new LinearLayout(a);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            if (UiKit.METER == LayoutSpec.MeterStyle.PAIR_CENTER) {
+                // a half ring over a shared baseline: the same figure, a shape that is not a ring beside another ring
+                cell.addView(new HospitalMeter.Gauge(a, at.roster > 0 ? at.attended / at.roster : 0,
+                                a.numLoc(at.percent()) + "%", sk().acc, MainActivity.al(0x22, sk().acc), sk().txt, 7),
+                        new LinearLayout.LayoutParams(dp(66), dp(40)));
+            } else {
+                Glass.Ring ring = new Glass.Ring(a, at.percent(), 0, 100, false, a.numLoc(at.percent()) + "%", "");
+                ring.arcColor = sk().acc;
+                cell.addView(ring, new LinearLayout.LayoutParams(dp(52), dp(52)));
+            }
+            // the ring carries the hospital's name: away from the rows, a pair of rings with only percentages on them
+            // made him ask which one was which (his note, 26 December). One label function, the row's own.
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
+            nlp.topMargin = dp(3);
+            cell.addView(hospitalLabel(h), nlp);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            clp.setMarginEnd(dp(10));
+            clp.setMarginStart(dp(10));
+            pair.addView(cell, clp);
+        }
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
+        plp.bottomMargin = dp(6);
+        pair.setLayoutParams(plp);
+        return pair;
     }
 
     /** The block the four directions share: the per-hospital rows, one ring each. */
     LinearLayout heroRow(PeriodAgg g, int ringDp, String ringHint) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(perHospital(g, a.hids().size() == 1 ? F_HERO : F_TITLE, ringDp, ringHint),
+        row.addView(perHospital(g, a.hids().size() == 1 ? UiKit.T_DISPLAY : UiKit.T_TITLE, ringDp, ringHint),
                 new LinearLayout.LayoutParams(0, -2, 1));
         return row;
     }
@@ -194,11 +284,14 @@ class TodayScreen extends Screen {
     View moonBlock() {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView hint = f(Loc.s(R.string.awake_hint), F_MICRO, sk().muted, false);
+        TextView hint = f(Loc.s(R.string.awake_hint), UiKit.T_MICRO, sk().muted, false);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-2, -2);
         hlp.setMarginEnd(dp(4));
         row.addView(hint, hlp);
-        TextView moon = f("\u263E", F_TITLE, sk().muted, false);
+        TextView moon = f("\u263E", UiKit.T_TITLE, sk().muted, false);
+        // a glyph in a 28dp box, sized in dp and not in sp: at the largest font the step grew the moon to 63px in a
+        // 50px box and its ink ran out of the box it is centred in. An icon is not text and does not take the text scale
+        moon.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 20);
         UiKit.centreInk(moon);   // one glyph in a fixed box: the same defect as a numeral in a disc
         moon.setContentDescription(Loc.s(R.string.awake_hint));
         moon.setOnClickListener(v -> a.switchTheme(!a.LIGHT));
@@ -219,15 +312,19 @@ class TodayScreen extends Screen {
      * One type scale for the day screen: four steps, two weights. Nothing on this screen is set at a size that is
      * not one of these four, and nothing is set in a weight other than regular or semibold.
      *
-     *   F_HERO  24sp  semibold  the one number the screen is about (the ring draws its own figure inside itself)
-     *   F_TITLE 15sp  semibold  the screen title, a card's title, the basmala's step in its own face
-     *   F_BODY  12sp  both      every row: labels, values, chips, shift names, prayer names and times
-     *   F_MICRO 10sp  both      the dates under the title, week letters and codes, captions, the quiet lines
+     *   UiKit.T_DISPLAY  24sp  semibold  the one number the screen is about (the ring draws its own figure inside itself)
+     *   UiKit.T_TITLE 15sp  semibold  the screen title, a card's title, the basmala's step in its own face
+     *   UiKit.T_BODY  12sp  both      every row: labels, values, chips, shift names, prayer names and times
+     *   UiKit.T_MICRO 10sp  both      the dates under the title, week letters and codes, captions, the quiet lines
      *
      * A line that only worked at some other size was fixed rather than given a size: the caption under the number
-     * is one line at F_MICRO because it is a caption, not because 13sp happened to fit.
+     * is one line at UiKit.T_MICRO because it is a caption, not because 13sp happened to fit.
      */
-    static final int F_HERO = UiKit.T_HERO, F_TITLE = UiKit.T_TITLE, F_BODY = UiKit.T_BODY, F_MICRO = UiKit.T_MICRO;
+    // the four steps written out here, not read from UiKit at class-initialisation time: reading them made this
+    // screen's initialiser run UiKit's, which builds the whole Metrics table, and a class initialiser that reaches
+    // that far is fragile wherever it runs - it worked on a phone only because something else had got there first.
+    // The values are the same scale; TodayScaleTest fails if the two ever drift apart, so the rule still lives in
+    // one place in fact even though it is written in two.
 
     /** The scale's two weights: regular, and semibold. */
     TextView f(String t, int step, int colour, boolean semi) {
@@ -254,7 +351,7 @@ class TodayScreen extends Screen {
         times.setOrientation(LinearLayout.HORIZONTAL);
         // the range is laid out in the reading direction, so the eye meets the start first: forced LTR, Arabic read
         // «٢٠:٠٠ – ٠٨:٠٠» and the shift looked like it ended before it began. Each time keeps its own LTR run
-        times.setLayoutDirection(Loc.rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        Loc.applyDirection(times);
         times.setGravity(Gravity.CENTER_VERTICAL);
         times.addView(clock(a, hhmm(ShiftStore.START_MIN[s[0]])));
         times.addView(clock(a, "–"));
@@ -279,7 +376,7 @@ class TodayScreen extends Screen {
         chips.setPadding(0, dp(4), 0, 0);
         // the shift has begun and nothing has been said about it: the row says that much instead of showing
         // «في الميعاد» lit, which claimed an answer he had never given
-        if (unanswered(s, day)) chips.addView(f(Loc.s(R.string.st_unsure), F_MICRO, sk().muted, false));
+        if (unanswered(s, day)) chips.addView(f(Loc.s(R.string.st_unsure), UiKit.T_MICRO, sk().muted, false));
         LinearLayout r1 = new LinearLayout(a);
         // «في الميعاد» comes first and is lit when nothing is marked, because on time is the absence of a mark: the
         // same five answers, reading the same, as the notification that asks him at the shift's start
@@ -320,7 +417,7 @@ class TodayScreen extends Screen {
 
     /** The next shift in hand: the one running now, else the next to start, else the next inside the period. */
     int[] nextShift(Calendar td) {
-        final long now = System.currentTimeMillis();
+        final long now = PeriodAgg.now();
         int[] carried = carriedOver(td);
         if (carried != null) return carried;
         int[] soon = null;
@@ -346,7 +443,7 @@ class TodayScreen extends Screen {
 
     /** Yesterday's shift still running now, a night that crossed midnight; null when there is none. */
     int[] carriedOver(Calendar td) {
-        final long now = System.currentTimeMillis();
+        final long now = PeriodAgg.now();
         Calendar y = yesterday(td);
         for (int[] s : work(y))
             if (at(y, ShiftStore.START_MIN[s[0]]) <= now && now < endAt(y, s)) return s;
@@ -363,7 +460,7 @@ class TodayScreen extends Screen {
     Calendar nextShiftDay(Calendar td) {
         int[] s = nextShift(td);
         if (s == null) return td;
-        final long now = System.currentTimeMillis();
+        final long now = PeriodAgg.now();
         if (carriedOver(td) != null) return yesterday(td);
         for (int[] x : work(td))
             if (at(td, ShiftStore.START_MIN[x[0]]) <= now && now < endAt(td, x)) return td;
@@ -437,7 +534,7 @@ class TodayScreen extends Screen {
         if (tinted) head.setBackground(Glass.solidBox(0, UiKit.al(0x14, sk().txt), 0, 0));
         // the basmala is the same Arabic line with its full tashkeel in both languages - it is not a greeting to
         // translate - so it is set at the same size too, or the two builds show the same words as two different things
-        TextView bs = f(Loc.s(R.string.bismillah), F_BODY, sk().muted, false);
+        TextView bs = f(Loc.s(R.string.bismillah), UiKit.T_BODY, sk().muted, false);
         // the same face in both builds: Scheherazade New is the one that carries this line's tashkeel
         bs.setTypeface(Fonts.basmala());
         bs.setIncludeFontPadding(false);
@@ -453,13 +550,13 @@ class TodayScreen extends Screen {
         // that carries its own side bearing and English "Still up?" does not, which printed "Still up?Today"
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1);
         tlp.setMarginEnd(dp(6));
-        hr.addView(f(Loc.s(R.string.nav_today), F_TITLE, sk().txt, true), tlp);
+        hr.addView(f(Loc.s(R.string.nav_today), UiKit.T_TITLE, sk().txt, true), tlp);
         hr.addView(moonBlock());
         head.addView(hr);
         int wd = (td.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         head.addView(f(MainActivity.DAYS[wd] + " " + MainActivity.ar(td.get(Calendar.DAY_OF_MONTH)) + " "
                 + MainActivity.MONTHS[td.get(Calendar.MONTH)] + "  ·  " + Hijri.label(td),
-                F_MICRO, sk().muted, false));
+                UiKit.T_MICRO, sk().muted, false));
         return head;
     }
 
@@ -486,11 +583,11 @@ class TodayScreen extends Screen {
             LinearLayout cell = new LinearLayout(a);
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
-            TextView letter = f(dayLetter(wd), F_MICRO, sk().muted, false);
+            TextView letter = f(dayLetter(wd), UiKit.T_MICRO, sk().muted, false);
             letter.setGravity(Gravity.CENTER);
             letter.setIncludeFontPadding(false);
             cell.addView(letter);
-            TextView code = f(w.isEmpty() ? "\u2014" : kindCode(w.get(0)[0]), F_BODY,
+            TextView code = f(w.isEmpty() ? "\u2014" : kindCode(w.get(0)[0]), UiKit.T_BODY,
                     w.isEmpty() ? sk().muted : sk().txt, true);
             code.setGravity(Gravity.CENTER);
             code.setIncludeFontPadding(false);
@@ -535,7 +632,7 @@ class TodayScreen extends Screen {
         final Runnable[] tick = new Runnable[1];
         tick[0] = () -> {
             if (!t.isAttachedToWindow()) return;
-            long left = zeroAt > 0 ? zeroAt - System.currentTimeMillis() : Long.MAX_VALUE;
+            long left = zeroAt > 0 ? zeroAt - PeriodAgg.now() : Long.MAX_VALUE;
             if (zeroAt > 0 && left <= 0) {
                 // the moment passed: the card's whole state is wrong now, not just the digits
                 try { a.render(); } catch (Throwable ignored) {}
@@ -544,15 +641,14 @@ class TodayScreen extends Screen {
             t.setText(f.get());
             t.postDelayed(tick[0], left < 120000 ? 1000 : 30000);
         };
-        t.postDelayed(tick[0], zeroAt > 0 && zeroAt - System.currentTimeMillis() < 120000 ? 1000 : 30000);
+        t.postDelayed(tick[0], zeroAt > 0 && zeroAt - PeriodAgg.now() < 120000 ? 1000 : 30000);
     }
 
     /** Milliseconds of `minutes` past midnight of day d (may pass 1440 for a shift that runs into the next morning). */
     /** One clock value in a box that is left to right both in layout and in text. */
     TextView clock(MainActivity a, String t) {
-        TextView v = f(t, F_BODY, sk().muted, true);
-        v.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        v.setTextDirection(View.TEXT_DIRECTION_LTR);
+        TextView v = f(t, UiKit.T_BODY, sk().muted, true);
+        Loc.ltrRun(v);   // a clock reads left to right in both languages
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setMaxLines(1);
         v.setIncludeFontPadding(false);
@@ -632,7 +728,7 @@ class TodayScreen extends Screen {
     }
 
     /** A day row where the caption sits above the shift, so a long Arabic day name never wraps mid-line. */
-    View dayLine2(String cap, int[] s) { return dayLine2(cap, java.util.Collections.singletonList(s), F_BODY); }
+    View dayLine2(String cap, int[] s) { return dayLine2(cap, java.util.Collections.singletonList(s), UiKit.T_BODY); }
 
     /**
      * The next days under today's shift: each one a step smaller, so the scale itself says which day is today.
@@ -647,7 +743,7 @@ class TodayScreen extends Screen {
         r.setPadding(0, dp(8), 0, 0);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(f(cap, F_MICRO, sk().muted, false));
+        col.addView(f(cap, UiKit.T_MICRO, sk().muted, false));
         String line = kindWord(s[0]) + " \u00b7 " + a.hospName(s[1]);
         if (more > 0) line = line + "  +" + MainActivity.ar(more);
         col.addView(f(line, size, sk().txt, true));
@@ -665,7 +761,7 @@ class TodayScreen extends Screen {
             if (w.isEmpty()) continue;
             int wdn = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
             return dayLine2(Loc.s(R.string.tod_after) + " \u00b7 " + MainActivity.DAYS[wdn] + " "
-                    + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)), w, F_MICRO);
+                    + MainActivity.ar(d.get(Calendar.DAY_OF_MONTH)), w, UiKit.T_MICRO);
         }
         return null;
     }
@@ -695,13 +791,18 @@ class TodayScreen extends Screen {
         return shiftBlock(sh, day, td, MainActivity.key(day).equals(MainActivity.key(td)));
     }
 
+    /** True when this block is yesterday's night that is still running: it is named for the day it started. */
+    static boolean carriedBlock(Calendar day, Calendar td) {
+        return MainActivity.key(day).equals(MainActivity.key(yesterday(td)));
+    }
+
     /** {@code today} carries the type scale: today's shift is the largest thing on the screen, the next two smaller. */
     View shiftBlock(int[] sh, Calendar day, Calendar td, boolean today) {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         // the badge above the row is drawn in the gap the panel leaves there, so this block must not clip it away
         c.setClipChildren(false);
-        if (!MainActivity.key(day).equals(MainActivity.key(td))) c.addView(f(dayCap(day, td), F_MICRO, sk().muted, false));
+        if (!MainActivity.key(day).equals(MainActivity.key(td))) c.addView(f(dayCap(day, td), UiKit.T_MICRO, sk().muted, false));
         // the mark he asked for: one word above the row, so he knows at a glance that this is today's shift or the
         // one he is in right now. It costs the screen no height: the badge is drawn in the gap the panel already
         // leaves above the row, so neither the row nor the chips below it moves by a pixel
@@ -710,10 +811,13 @@ class TodayScreen extends Screen {
         // the mark he asked for: one word that says at a glance this is today's shift, the one he is in right now, or
         // a day he took as leave or was absent from. It rides on the row's own line, so it costs the screen no height
         // and neither the row nor the chips below it moves by a pixel; a line of its own would have pushed both down
-        if (today) {
-            long now = System.currentTimeMillis();
-            TextView badge = f(badgeWord(sh, day, now), F_MICRO, sk().bg, true);
-            badge.setBackground(a.box(badgeInk(sh, day, now), 0, sk().m.radiusPill));
+        if (today || carriedBlock(day, td)) {
+            long now = PeriodAgg.now();
+            // a night that began yesterday is named for the day it started: on his screen it read «شيفت النهاردة»
+            // while it belonged to Saturday and today was a leave day, so the card told him the wrong day
+            String word = carriedBlock(day, td) && !today ? Loc.s(R.string.badge_yesterday) : badgeWord(sh, day, now);
+            TextView badge = f(word, UiKit.T_MICRO, sk().bg, true);
+            badge.setBackground(a.softBox(badgeInk(sh, day, now), 0));
             badge.setPadding(dp(7), dp(1), dp(7), dp(1));
             badge.setIncludeFontPadding(false);
             badge.setMaxLines(1);
@@ -742,17 +846,17 @@ class TodayScreen extends Screen {
         // the second line landed under the floating bar. The name gives up a point of size before a letter.
         // the row names the shift itself, not only its letter: «داي» on its own left him asking what shift it was
         line.addView(a.nameText(Loc.s(R.string.kw_shift) + " " + kindWord(sh[0]) + " \u00b7 " + a.hospName(sh[1]),
-                today ? F_TITLE : F_BODY, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
+                today ? UiKit.T_TITLE : UiKit.T_BODY, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
         line.addView(clockRow(sh));
         c.addView(line);
-        final TextView head = f("", F_MICRO, sk().muted, false);
+        final TextView head = f("", UiKit.T_MICRO, sk().muted, false);
         head.setPadding(0, dp(4), 0, 0);
         c.addView(head);
         // the countdown is given the moment it counts to: the shift's start while it is still coming, its end while
         // it runs. Without it the line only redrew every thirty seconds and the card could sit at 00:00 through the
         // start, or keep counting a shift that had ended (the beta4 work order, item 8)
         final long startAt = at(day, ShiftStore.START_MIN[sh[0]]), endAt2 = endAt(day, sh);
-        final long nowAt = System.currentTimeMillis();
+        final long nowAt = PeriodAgg.now();
         live(head, () -> countdown(sh, day), nowAt < startAt ? startAt : nowAt <= endAt2 ? endAt2 : 0L);
         // the answers are about a shift that has begun: before its start there is nothing to answer, and the block
         // shows the time and the hospital and nothing else. They stay for a while after it ends, so a late mark is
@@ -768,7 +872,7 @@ class TodayScreen extends Screen {
 
     /** A shift that has begun and that nobody has answered: it says «مش متأكد», and «في الميعاد» stays unlit. */
     boolean unanswered(int[] s, Calendar day) {
-        return ShiftStore.unknown(s, System.currentTimeMillis(), at(day, ShiftStore.START_MIN[s[0]]));
+        return ShiftStore.unknown(s, PeriodAgg.now(), at(day, ShiftStore.START_MIN[s[0]]));
     }
 
     /**
@@ -798,7 +902,7 @@ class TodayScreen extends Screen {
 
     /** True once the shift has started, and until six hours after it ends. */
     boolean open(int[] s, Calendar day) {
-        long now = System.currentTimeMillis();
+        long now = PeriodAgg.now();
         long st = at(day, ShiftStore.START_MIN[s[0]]), en = endAt(day, s);
         return now >= st && now <= en + 6 * 3600000L;
     }
@@ -810,10 +914,37 @@ class TodayScreen extends Screen {
         return MainActivity.DAYS[wd] + " " + MainActivity.ar(day.get(Calendar.DAY_OF_MONTH));
     }
 
+    /**
+     * «النهاردة الأحد · إجازة»: what today itself holds, on its own line. An overnight shift that began yesterday is
+     * named for yesterday, so without this line nothing on the screen says what today is - his report of 27 December,
+     * where the card was all about Saturday's shift and today was a leave day.
+     */
+    View todayStatus(Calendar td) {
+        int wd = (td.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        String holds;
+        java.util.List<int[]> sl = a.shiftsOn(MainActivity.key(td));
+        int[] own = null;
+        for (int[] x : sl) if (!MainActivity.off(x[0]) || own == null) { own = x; if (!MainActivity.off(x[0])) break; }
+        if (own == null) holds = Loc.s(R.string.today_nothing);
+        else {
+            int st = own.length > 2 ? own[2] : 0;
+            holds = ShiftStore.isLeave(st) ? Loc.s(R.string.word_leave)
+                    : ShiftStore.isAbsent(st) ? Loc.s(R.string.word_absent)
+                    : MainActivity.KIND_NAME[own[0]];
+        }
+        TextView v = f(Loc.f(R.string.today_is_fmt, MainActivity.DAYS[wd], holds), UiKit.T_MICRO, sk().muted, false);
+        v.setGravity(Gravity.CENTER);
+        v.setPadding(0, dp(2), 0, dp(2));
+        return v;
+    }
+
     void buildPanel(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
 
-        root.addView(headBlock(td, false));
+        LinearLayout head = headBlock(td, false);
+        root.addView(head);
+        a.drift = head;         // the one view the column's scroll drifts and fades
+        root.addView(todayStatus(td));
 
         // the roster bar: under the date and above the summary card, exactly where he put it
         root.addView(a.rosterBar());
@@ -840,7 +971,7 @@ class TodayScreen extends Screen {
                 double owed = attendanceAt(g, h).makeup();
                 if (owed <= 0) continue;
                 TextView mk = f(Loc.f(R.string.today_makeup, DataLayer.shiftsCount(owed), a.hospNameShort(h)),
-                        F_MICRO, sk().amberTxt, false);
+                        UiKit.T_MICRO, sk().amberTxt, false);
                 mk.setPadding(0, dp(4), 0, 0);
                 panel.addView(mk, new LinearLayout.LayoutParams(-1, -2));
             }
@@ -866,18 +997,14 @@ class TodayScreen extends Screen {
                     // a roster with hospitals and nothing written on it yet is not a day off: it is a roster he has
                     // not started, and the sentence that says so carries the door to the calendar (his voice note,
                     // 24 December). Same words as the button that ends the first-run flow.
-                    TextView none = f(Loc.s(R.string.today_no_shifts), F_BODY, sk().txt, true);
+                    TextView none = f(Loc.s(R.string.today_no_shifts), UiKit.T_BODY, sk().txt, true);
                     none.setPadding(0, dp(4), 0, dp(2));
                     panel.addView(none);
                     TextView go = f(Loc.s(R.string.today_add_shifts), UiKit.T_SMALL, sk().acc, true);
                     go.setGravity(Gravity.CENTER);
                     int ph = dp(18), pv = dp(9);
                     go.setPadding(ph, pv, ph, pv);
-                    android.graphics.drawable.GradientDrawable gb = new android.graphics.drawable.GradientDrawable();
-                    gb.setColor(android.graphics.Color.TRANSPARENT);
-                    gb.setCornerRadius(dp(sk().m.radiusPill));
-                    gb.setStroke(Math.max(1, dp(1)), UiKit.al(0x88, sk().acc));
-                    go.setBackground(gb);
+                    go.setBackground(a.softBox(android.graphics.Color.TRANSPARENT, UiKit.al(0x88, sk().acc)));
                     go.setOnClickListener(v -> {
                         a.animNext = true;
                         a.reqMode = false;
@@ -888,7 +1015,7 @@ class TodayScreen extends Screen {
                     glp.topMargin = dp(10);
                     panel.addView(go, glp);
                 } else {
-                    TextView off = f(Loc.s(R.string.tc_off), F_BODY, sk().txt, true);
+                    TextView off = f(Loc.s(R.string.tc_off), UiKit.T_BODY, sk().txt, true);
                     off.setPadding(0, dp(4), 0, dp(4));
                     panel.addView(off);
                 }
@@ -905,7 +1032,7 @@ class TodayScreen extends Screen {
             // different thing with a different answer (the fifth review, item 6)
             List<DataLayer.Clash> dayClashes = a.clashesOn(MainActivity.key(td));
             for (int i = 0; i < dayClashes.size(); i++) {
-                TextView warn = f(Loc.warn(a.ex.clashLine(dayClashes.get(i))), F_MICRO, sk().amberTxt, true);
+                TextView warn = f(Loc.warn(a.ex.clashLine(dayClashes.get(i))), UiKit.T_MICRO, sk().amberTxt, true);
                 warn.setPadding(0, dp(i == 0 ? 5 : 2), 0, 0);
                 Loc.direction(warn);
                 panel.addView(warn);
@@ -936,7 +1063,7 @@ class TodayScreen extends Screen {
             int tdn = (tm.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
             root.addView(pad(dayLine2(Loc.s(R.string.tc_tomorrow) + " \u00b7 " + MainActivity.DAYS[tdn] + " "
                     + MainActivity.ar(tm.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[tm.get(Calendar.MONTH)],
-                    tm1, F_BODY)));
+                    tm1, UiKit.T_BODY)));
         }
         View after = afterLine(td);
         if (after != null) root.addView(pad(after));
@@ -967,10 +1094,8 @@ class TodayScreen extends Screen {
             if (dayLeave) leave++;
         }
         if (shifts == 0 && leave == 0) return null;
-        String part = shifts > 0 && leave > 0
-                ? Loc.f(R.string.clash_hm, DataLayer.shiftsCount(shifts), Loc.f(R.string.leave_days, MainActivity.ar(leave)))
-                : shifts > 0 ? DataLayer.shiftsCount(shifts) : Loc.f(R.string.leave_days, MainActivity.ar(leave));
-        TextView t = f(Loc.f(R.string.today_changed, part), F_MICRO, sk().muted, false);
+        String part = weekPhrase(shifts, leave);
+        TextView t = f(Loc.f(R.string.today_changed, part), UiKit.T_MICRO, sk().muted, false);
         t.setPadding(0, dp(4), 0, 0);
         return t;
     }
@@ -981,14 +1106,14 @@ class TodayScreen extends Screen {
         c.setOrientation(LinearLayout.VERTICAL);
         String[] t = PrayerCache.day(a.sp, PrayerCache.key(td));
         if (t == null) {
-            c.addView(f(Loc.s(R.string.pray_none), F_BODY, sk().muted, false));
+            c.addView(f(Loc.s(R.string.pray_none), UiKit.T_BODY, sk().muted, false));
             c.addView(worshipRow());
             return c;
         }
         Calendar now = Calendar.getInstance(Reminder.CAIRO);
         int nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
         boolean isToday = MainActivity.key(td).equals(MainActivity.key(a.today()));
-        int nx = isToday ? Prayer.next(t, nowMin) : -1;
+        int nx = isToday ? Prayer.nextOrWrap(t, nowMin) : -1;
         LinearLayout row = new LinearLayout(a);
         for (int i = 0; i < t.length; i++) {
             final int pi = i;
@@ -997,17 +1122,17 @@ class TodayScreen extends Screen {
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER_HORIZONTAL);
             col.setPadding(0, dp(4), 0, dp(4));
-            TextView nm = f(Loc.s(Reminder.prayerName(i)), F_MICRO, on ? sk().txt : sk().muted, on);
+            TextView nm = f(Loc.s(Reminder.prayerName(i)), UiKit.T_MICRO, on ? sk().txt : sk().muted, on);
             nm.setGravity(Gravity.CENTER);
             nm.setMaxLines(1);
             nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
             final String clock = "\u202A" + Extras.arDigits(t[i]) + "\u202C";
-            TextView tm = f(clock, F_BODY, on ? sk().txt : sk().muted, on);
+            TextView tm = f(clock, UiKit.T_BODY, on ? sk().txt : sk().muted, on);
             tm.setGravity(Gravity.CENTER);
             tm.setMaxLines(1);
             // the strip is flat and has no card to give the time room: it shrinks its own text instead of clipping
             if (android.os.Build.VERSION.SDK_INT >= 26)
-                tm.setAutoSizeTextTypeUniformWithConfiguration(8, F_BODY, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+                tm.setAutoSizeTextTypeUniformWithConfiguration(8, UiKit.T_BODY, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             col.addView(nm);
             col.addView(tm);
             col.setContentDescription(Loc.s(Reminder.prayerName(i)) + " " + clock);
@@ -1021,7 +1146,7 @@ class TodayScreen extends Screen {
         String upd = a.sp.getString(PrayerCache.K_UPDATED, "");
         TextView updLine = f(Loc.s(R.string.pray_city_cairo) + " \u00b7 " + Loc.s(R.string.pray_method_eg) + "  \u00b7  "
                 + (upd.length() == 0 ? Loc.s(R.string.pray_none) : Loc.f(R.string.pray_updated, fetched(upd))),
-                F_MICRO, sk().muted, false);
+                UiKit.T_MICRO, sk().muted, false);
         updLine.setPadding(0, dp(6), 0, 0);
         c.addView(updLine);
         c.addView(worshipRow());
@@ -1056,13 +1181,13 @@ class TodayScreen extends Screen {
         b.setGravity(Gravity.CENTER);
         b.setPadding(dp(2), dp(6), dp(2), dp(6));
         b.addView(new Glyphs.Icon(a, glyph, sk().cyan), new LinearLayout.LayoutParams(dp(16), dp(16)));
-        TextView label = f(word, F_MICRO, sk().cyan, true);
+        TextView label = f(word, UiKit.T_MICRO, sk().cyan, true);
         // setMaxLines rather than setSingleLine: a horizontally-scrolling label draws no text in the render harness,
         // so the three words came out as empty space in every Today frame
         label.setMaxLines(1);
         // the word gives up a point of size before it ever wraps: one line is the whole point of the row
         if (android.os.Build.VERSION.SDK_INT >= 26)
-            label.setAutoSizeTextTypeUniformWithConfiguration(7, F_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            label.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.setMarginStart(dp(4));
         b.addView(label, lp);
@@ -1075,5 +1200,19 @@ class TodayScreen extends Screen {
     /** The tasbih counter as a cell of the same row, so it keeps the row's baseline and its type size. */
     View tasbihButton() {
         return cell(Glyphs.BEADS, Loc.s(R.string.track_tasbih), () -> new Tasbih(a).open());
+    }
+
+    /**
+     * A count of leave days as one phrase: one leave day is not "1 leave days", and Arabic's dual and plural are not
+     * the singular with a number in front of it. The count decides the word, the way the shifts' count does.
+     */
+    static String weekPhrase(int shifts, int leave) {
+        if (shifts > 0 && leave > 0) return Loc.f(R.string.clash_hm, DataLayer.shiftsCount(shifts), leaveWord(leave));
+        return shifts > 0 ? DataLayer.shiftsCount(shifts) : leaveWord(leave);
+    }
+
+    static String leaveWord(int n) {
+        if (n == 1) return Loc.en ? Loc.f(R.string.leave_day_1, "1") : Loc.s(R.string.leave_day_1);
+        return Loc.f(R.string.leave_days, MainActivity.ar(n));
     }
 }

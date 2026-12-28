@@ -33,6 +33,46 @@ public class NumberFieldTest {
         assertNotNull("and the field says why", e.getError());
     }
 
+    /**
+     * The way a finger types: one character at a time, through the filter, into a field built the way the screens
+     * build it. A letter at the end must not change the number.
+     *
+     * The filter recorded the characters being inserted rather than the value the field would hold, so the reject
+     * path put the last digit back in instead of inserting nothing: "12" then "a" read "122" (Gemini on 03c92bb,
+     * 26 December).
+     */
+    @Test public void aLetterTypedAtTheEndLeavesTheNumberAlone() {
+        MainActivity a = ShotTest.open("ar", 0);
+        EditText e = a.field("", true);
+        e.getText().append('1');
+        e.getText().append('2');
+        assertEquals("the number as typed", "12", e.getText().toString());
+        e.getText().insert(e.getText().length(), "a");
+        idle();
+        assertEquals("the letter is refused, not turned into a digit", "12", e.getText().toString());
+        assertNotNull("and the field says why", e.getError());
+    }
+
+    /** And in the middle: the digits on both sides stay where they were, and nothing is inserted twice. */
+    @Test public void aLetterTypedInTheMiddleLeavesTheDigitsAlone() {
+        MainActivity a = ShotTest.open("ar", 0);
+        EditText e = a.field("", true);
+        for (char ch : new char[]{'1', '2', '3'}) e.getText().append(ch);
+        e.getText().insert(1, "x");
+        idle();
+        assertEquals("nothing was duplicated at the insertion point", "123", e.getText().toString());
+    }
+
+    /** A number typed in one go is kept whole, so the reject above cannot be passing by emptying the field. */
+    @Test public void aTypedNumberIsKeptWhole() {
+        MainActivity a = ShotTest.open("ar", 0);
+        EditText e = a.field("", true);
+        for (char ch : new char[]{'1', '7', '0'}) e.getText().append(ch);
+        e.getText().append('a');
+        idle();
+        assertEquals("the whole number survives the letter after it", "170", e.getText().toString());
+    }
+
     @Test public void aPastedWordIsRefusedWhole() {
         MainActivity a = ShotTest.open("ar", 0);
         EditText e = a.field("", true);

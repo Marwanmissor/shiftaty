@@ -86,7 +86,7 @@ class Extras {
      */
     LinearLayout chip(String val, String label, int tint) {
         LinearLayout b = new LinearLayout(a); b.setOrientation(LinearLayout.VERTICAL); b.setGravity(Gravity.CENTER);
-        b.setBackground(a.box(MainActivity.al(0x1C, tint), MainActivity.al(0x55, tint), UiKit.rr(12))); b.setPadding(a.dp(4), a.dp(8), a.dp(4), a.dp(8));
+        b.setBackground(a.box(MainActivity.al(0x1C, tint), MainActivity.al(0x55, tint), sk().m.radiusPill)); b.setPadding(a.dp(4), a.dp(8), a.dp(4), a.dp(8));
         TextView x = a.tv(val, 18, sk().txt, true); x.setGravity(Gravity.CENTER);
         TextView l = a.tv(label, 10, sk().muted, false); l.setGravity(Gravity.CENTER);
         b.addView(x); b.addView(l);
@@ -303,9 +303,10 @@ class Extras {
         return st;
     }
 
-    /** Counts one shift's status bits; a shift can be both حضر بدري and مشي تمام. */
+    /** Counts one shift's status: one status per shift, by the same rule as the stats card and the export. */
     void countStatus(St st, int stt, String[] rec) {
-        for (int q = 0; q < ShiftStore.ST_BIT.length; q++) if (ShiftStore.has(stt, ShiftStore.ST_BIT[q])) st.stc[q]++;
+        int q0 = ShiftStore.statusOf(stt);
+        if (q0 >= 0) st.stc[q0]++;
         if (ShiftStore.has(stt, ShiftStore.ST_LATE)) st.lates.add(rec);
         if (ShiftStore.has(stt, ShiftStore.ST_DEDUCT)) st.deds.add(rec);
     }
@@ -456,7 +457,13 @@ class Extras {
         final TextView dt = a.pill(dlabel(dc), sk().cyan, false);
         dt.setOnClickListener(v -> {
             Calendar q = parseKey(date[0]);
-            new android.app.DatePickerDialog(a, (vw, y, m, dd) -> { date[0] = MainActivity.key(y, m, dd); dt.setText(dlabel(parseKey(date[0]))); }, q.get(Calendar.YEAR), q.get(Calendar.MONTH), q.get(Calendar.DAY_OF_MONTH)).show();
+            // registered before it is shown: a picker is a window of its own, and the lock closes what Dlg knows about.
+            // Untracked, it stayed on screen over the cover exactly as the photo viewer did before 6e1dfe9
+            android.app.DatePickerDialog pick = new android.app.DatePickerDialog(a,
+                    (vw, y, m, dd) -> { date[0] = MainActivity.key(y, m, dd); dt.setText(dlabel(parseKey(date[0]))); },
+                    q.get(Calendar.YEAR), q.get(Calendar.MONTH), q.get(Calendar.DAY_OF_MONTH));
+            Dlg.track(pick);
+            pick.show();
         });
         box.addView(dt, top(6));
         p0.setOnClickListener(v -> { dir[0] = 0; a.setPillOn(p0, sk().cyan, true); a.setPillOn(p1, sk().mag, false); });
@@ -966,6 +973,28 @@ class Extras {
         return bm;
     }
 
+    /**
+     * The week's own figures for the story, from the same aggregation the PDF card prints: summing each shift's
+     * length was neither the roster count nor what he attended, so one week read 3 where the card said 1 of 4 (R-17).
+     *
+     * The plan counts the roster it holds and the actual week prints the card's own attended line - and each reads
+     * its own layer. The plan story used to aggregate the actual roster, so a picture headed «وضع الخطة» carried
+     * the figures of the roster he is living (Gemini, 90).
+     */
+    String storyWeekLine(int off, boolean req) {
+        Calendar ws = weekStart(off), we = (Calendar) ws.clone(); we.add(Calendar.DAY_OF_MONTH, 6);
+        PeriodAgg wg = PeriodAgg.of(a, ws, we, a.today(), req ? "r_" : "d_");
+        StringBuilder wk = new StringBuilder();
+        for (int h : a.records()) {
+            Attendance at = Attendance.of(a, wg, h);
+            if (!at.hasRoster()) continue;
+            if (wk.length() > 0) wk.append(" \u00B7 ");
+            wk.append(a.hospNameShort(h)).append(' ')
+              .append(req ? DataLayer.shiftsCount(at.roster) : DataLayer.attendedLine(at));
+        }
+        return Loc.f(R.string.k59, wk.length() > 0 ? wk.toString() : DataLayer.shiftsCount(0)) + " \u00B7 " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual);
+    }
+
     Bitmap storyBitmap(int off, boolean req, float scale) {
         int W = 1080, H = 1920;
         Bitmap bm = Bitmap.createBitmap((int) (W * scale), (int) (H * scale), Bitmap.Config.ARGB_8888);
@@ -1046,16 +1075,7 @@ class Extras {
         // the week's own figures, from the same aggregation the PDF card prints: summing each shift's length was
         // neither the roster count nor what he attended, so one week read 3 where the card said 1 of 4 (R-17).
         // The plan counts the roster it holds; the actual week prints the card's own attended line.
-        PeriodAgg wg = PeriodAgg.of(a, ws, we, td);
-        StringBuilder wk = new StringBuilder();
-        for (int h : a.records()) {
-            Attendance at = Attendance.of(a, wg, h);
-            if (!at.hasRoster()) continue;
-            if (wk.length() > 0) wk.append(" \u00B7 ");
-            wk.append(a.hospNameShort(h)).append(' ')
-              .append(req ? DataLayer.shiftsCount(at.roster) : DataLayer.attendedLine(at));
-        }
-        a.fitText(cv, p, Loc.f(R.string.k59, wk.length() > 0 ? wk.toString() : DataLayer.shiftsCount(0)) + " \u00B7 " + Loc.s(req ? R.string.mode_plan : R.string.mode_actual), W / 2, 1750, 900, 44);
+        a.fitText(cv, p, storyWeekLine(off, req), W / 2, 1750, 900, 44);
         p.setColor(MainActivity.al(0xAA, sk().muted)); p.setFakeBoldText(false);
         a.fitText(cv, p,Loc.s(R.string.k58), W / 2, 1830, 400, 32);
         return bm;
@@ -1135,6 +1155,10 @@ class Extras {
         // disagreed on the same screen - four shifts there, three here, because an X was two units and an A or a B
         // was half of one
         double[] tot = new double[DataLayer.MAX_IDS];
+        // the divisor is each record's own: a cycle used to count for every hospital the moment any hospital had
+        // shifts in it, so a place that worked one of two cycles had its total halved - Air Force read 10.5 with 21
+        // in this cycle and 17 in the last one, while Sednaoui, working both, read its true average (video 4, item 1)
+        int[] cyc = new int[DataLayer.MAX_IDS];
         // a cycle counts when a hospital has shifts in it. It used to count on the period's shift tally, and a plain
         // leave day raises that tally (it counts one shift of the target it covers), so a cycle that was nothing but
         // leave counted as a cycle with shifts and then printed no hospital under the caption: a heading with no
@@ -1154,7 +1178,14 @@ class Extras {
             // every record, tracks included: a.hids() is every record in the roster, a track among them, and the
             // line below is one per place and adds its track's own total once - so this fills the array the line
             // reads, and the place's figure is the hospital's own plus its track's, counted once
-            for (int h : a.hids()) tot[h] += x.hcnt[h];
+            for (int h : a.hids()) {
+                // in the hospital's own units, the way he counts a shift: hours over that hospital's unit, never
+                // hours and never a raw shift count - the against-last-period card beside this one counts that way,
+                // and the two numbers on one screen have to be the same quantity (his standing rule)
+                double u = DataLayer.unitsOf(hoursAt(x, h), a.unitOf(h));
+                tot[h] += u;
+                if (u > 0) cyc[h]++;
+            }
         }
         // a period with no shifts anywhere still has something to say when it holds leave or absence, and nothing at
         // all to say when it does not
@@ -1180,15 +1211,26 @@ class Extras {
                     : Loc.s(R.string.cmp_cycle_prev2);
             c.addView(a.tv(cap, 12, sk().muted, false));
         }
+        // said once for the card, and only when a place worked fewer cycles than the card covers: a thin average is
+        // visible rather than silent, and the common case keeps the card as it was
+        boolean thin = false;
+        for (int h : a.records()) if (tot[h] > 0 && cyc[h] > 0 && cyc[h] < n) thin = true;
+        if (thin) {
+            TextView note = a.tv(Loc.s(R.string.cmp_thin), 11, sk().muted, false);
+            note.setPadding(0, a.dp(4), 0, 0);
+            Loc.direction(note);
+            c.addView(note);
+        }
         for (int h : a.records()) {
             // one line per record, its own figure (reviewer H2): a hospital's line used to add its track's total,
             // which contradicted his decision of 23 Dec that a track counts apart, and printed the track's shifts
             // twice once the track had a line of its own
             double count = tot[h];
             if (count <= 0) continue;
+            double div = cyc[h] > 0 ? cyc[h] : 1;   // the cycles this record itself carried shifts in
             // the same name the attendance log above uses: a bare letter under a block that spells the hospital out
             // reads like a different hospital
-            TextView pl = a.tv(a.hospName(h) + "  " + a.unitNum(count / n), 13, sk().cyan, true);
+            TextView pl = a.tv(a.hospName(h) + "  " + a.unitNum(count / div), 13, sk().cyan, true);
             pl.setPadding(0, a.dp(3), 0, 0);
             c.addView(pl);
         }
@@ -1466,15 +1508,19 @@ class Extras {
     static List<int[]> fillDay(List<int[]> dest, int kind, int hosp) {
         List<int[]> out = new ArrayList<>();
         if (ShiftStore.off(kind)) { out.add(new int[]{kind, 0, 0}); return out; }
+        // a shift he has already said something about is not overwritten by a copy, and the rest of the day still
+        // goes in: returning here dropped every entry after it, so a day with an answered shift for one hospital and
+        // a shift for another lost the second hospital's shift and its note (Gemini on 03c92bb, 26 December)
+        boolean kept = false;
         for (int[] x : dest) {
             // a rest is not a second shift: it goes when the day is filled, whatever hospital the new shift names.
             // It used to stay beside the new shift whenever the hospital's id was not 0, because a rest is stored
             // against hospital 0 and the old test was «is this another hospital's shift».
             if (ShiftStore.off(x[0])) continue;
             if (x[1] != hosp) out.add(x);
-            else if (copyRecorded(x)) { out.add(x); return out; }
+            else if (copyRecorded(x)) { out.add(x); kept = true; }
         }
-        out.add(new int[]{kind, hosp, 0});
+        if (!kept) out.add(new int[]{kind, hosp, 0});
         return out;
     }
 

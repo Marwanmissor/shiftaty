@@ -41,10 +41,18 @@ public class GlassThemeTest {
         assertEquals(UiKit.THEME_HIGH_CONTRAST, UiKit.FAMILIES[5].day);
     }
 
-    @Test public void aFreshInstallFollowsThePhoneOnLiquidGlass() {
+    /**
+     * The rule this replaces was "a fresh install follows the phone on Liquid Glass". The sealed release plan names
+     * the default look as AMOLED (#5, index 4), so a fresh install opens on that family; it still follows the phone's
+     * side, which for AMOLED is the same palette on both sides.
+     */
+    @Test public void aFreshInstallOpensOnThePlanDefaultLook() {
         Selection s = Selection.read(prefs());
-        assertEquals("the app's own family", 0, s.family);
+        assertEquals("the plan's default family: AMOLED", Selection.AMOLED_FAMILY, s.family);
         assertEquals(Selection.FOLLOW, s.mode);
+        assertEquals("and the same look whichever side the phone is on",
+                UiKit.THEME_AMOLED, new Selection(Selection.AMOLED_FAMILY, Selection.DAY).id(null));
+        assertEquals(UiKit.THEME_AMOLED, new Selection(Selection.AMOLED_FAMILY, Selection.NIGHT).id(null));
     }
 
     @Test public void aSavedLookLandsOnItsFamilyAndNotOnWhateverHoldsItsNumber() {
@@ -69,11 +77,21 @@ public class GlassThemeTest {
         assertEquals(0, Selection.read(sp).family);
     }
 
-    @Test public void noThemeDrawsASharpCorner() {
+    /**
+     * Every theme draws the corner its own metrics name. This used to assert a 14dp floor in every direction; he has
+     * since asked for each theme to have its own shape, so the floor is gone and the assertion is that the corners
+     * come from the theme, not from one number shared by all of them.
+     */
+    @Test public void everyThemeDrawsItsOwnCorner() {
+        java.util.Set<Integer> cards = new java.util.HashSet<>(), pills = new java.util.HashSet<>();
         for (int t = 0; t < UiKit.themeCount(); t++) {
             UiKit.applyTheme(RuntimeEnvironment.getApplication(), t);
-            assertTrue("theme " + t + " keeps the corner floor", UiKit.corner(0) >= 14);
-            assertTrue("and a card is softer than a cell", UiKit.soft(0) >= UiKit.corner(0));
+            int card = UiKit.themeAt(t).m.radius, pill = UiKit.themeAt(t).m.radiusPill;
+            assertTrue("theme " + t + " has a card corner", card >= 0);
+            assertTrue("theme " + t + " has a pill corner", pill >= 0);
+            cards.add(card); pills.add(pill);
         }
+        assertTrue("the themes differ in card shape: " + cards, cards.size() >= 4);
+        assertTrue("and in pill shape: " + pills, pills.size() >= 4);
     }
 }

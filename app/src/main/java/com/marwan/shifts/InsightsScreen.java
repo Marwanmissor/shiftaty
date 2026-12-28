@@ -247,7 +247,7 @@ class InsightsScreen extends Screen {
             lr.setPadding(0, dp(rowI == 0 ? 10 : 6), 0, 0);
             for (int q = rowI * 3; q < Math.min(MainActivity.ST_NAME.length, rowI * 3 + 3); q++) {
                 LinearLayout b = new LinearLayout(a); b.setOrientation(LinearLayout.VERTICAL); b.setGravity(Gravity.CENTER);
-                b.setBackground(Glass.surface(UiKit.rr(16), MainActivity.ST_COL[q], 0.3f)); b.setPadding(dp(2), dp(9), dp(2), dp(9));
+                b.setBackground(Glass.surface(sk().m.radiusPill, MainActivity.ST_COL[q], 0.3f)); b.setPadding(dp(2), dp(9), dp(2), dp(9));
                 TextView n = a.tv(MainActivity.ar(g.stc[q]), 22, MainActivity.ST_COL[q], true); n.setGravity(Gravity.CENTER);
                 TextView l = a.tv(MainActivity.ST_NAME[q], 11, sk().muted, false); l.setGravity(Gravity.CENTER);
                 b.addView(n); b.addView(l);
@@ -259,6 +259,17 @@ class InsightsScreen extends Screen {
         for (int q = 0; q < g.ded.size() && q < 6; q++) {
             TextView dn = a.tv("✕ " + g.ded.get(q), 12, UiKit.readable(0xFFFF5470, sk().card, sk().txt, 4.5), false);
             dn.setPadding(0, dp(6), 0, 0);
+            // a deduction he can read is a day he can open: the line was a dead label. The key comes with the line
+            // from the same walk, so this opens the day it names and never another deduction's day
+            if (q < g.dedKeys.size()) {
+                final String key = g.dedKeys.get(q);
+                dn.setOnClickListener(v -> {
+                    android.content.Intent in = new android.content.Intent();
+                    in.putExtra("day", key);
+                    a.openDayFromIntent(in);
+                });
+                a.pressFx(dn);
+            }
             lc.addView(dn);
         }
         root.addView(lc);

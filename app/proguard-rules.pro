@@ -8,9 +8,12 @@
 -keep class com.marwan.shifts.FileProv { *; }
 -keep class com.marwan.shifts.ShiftWidget { *; }
 -keep class com.marwan.shifts.Reminder { *; }
-# A sheet that the platform re-creates by name: the window is rebuilt on a rotation, and a renamed class is a crash
-# on the way back. It costs one line and closes it (the beta4 work order, item 1).
+-keep class com.marwan.shifts.NetJob { *; }
+# Every fragment the platform re-creates by name: a rotation rebuilds it from the saved state, and a renamed class is a
+# crash on the way back. SheetFragment was the first; PhotoFragment is the viewer kept across a rotation, and without
+# this line a minified build throws Fragment$InstantiationException the first time the photo comes back.
 -keep public class com.marwan.shifts.SheetFragment { public <init>(); }
+-keep public class com.marwan.shifts.PhotoFragment { public <init>(); }
 
 # The widget's update period and the app's own names are read through the platform's reflection on the manifest,
 # so the annotations on the kept classes are kept with them.

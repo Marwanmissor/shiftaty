@@ -62,9 +62,12 @@ public class CopyPrevTest {
      */
     @Test public void everyDayOfTheWeekdayTakesThatWeekdaysShift() {
         MainActivity a = app();
+        // the weekday the test works on is today's, not Tuesday by name: on the last days of a month the month
+        // has no Tuesday left to come, and the set the copy should fill is then empty and the fixture meaningless
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         Calendar prevStart = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
         Calendar prevEnd = PeriodCalc.end(prevStart);
-        Calendar src = nthWeekday(prevStart, prevEnd, Calendar.TUESDAY, 4);
+        Calendar src = nthWeekday(prevStart, prevEnd, wd, 4);
         assertNotNull("the month before has four Tuesdays", src);
         night(a, src);
 
@@ -73,10 +76,10 @@ public class CopyPrevTest {
         // the test failed for the last third of every month
         java.util.Set<Integer> want = new java.util.TreeSet<>(), got = new java.util.TreeSet<>();
         for (Calendar c = (Calendar) a.today().clone(); !c.after(a.periodEnd()); c.add(Calendar.DAY_OF_MONTH, 1))
-            if (c.get(Calendar.DAY_OF_WEEK) == Calendar.TUESDAY) want.add(c.get(Calendar.DAY_OF_MONTH));
+            if (c.get(Calendar.DAY_OF_WEEK) == wd) want.add(c.get(Calendar.DAY_OF_MONTH));
         assertTrue("the month still has a Tuesday to come", want.size() >= 1);
         for (CopyPrev.Pair p : pairs) {
-            assertEquals("a Tuesday lands on a Tuesday", Calendar.TUESDAY, p.dst.get(Calendar.DAY_OF_WEEK));
+            assertEquals("the same weekday lands on the same weekday", wd, p.dst.get(Calendar.DAY_OF_WEEK));
             assertEquals("carrying the night", 1, p.shifts.get(0)[0]);
             assertTrue("and never on the same day number, which is the whole point",
                     p.dst.get(Calendar.DAY_OF_MONTH) != p.src.get(Calendar.DAY_OF_MONTH));
@@ -88,9 +91,12 @@ public class CopyPrevTest {
     /** A day already gone by in the actual roster takes nothing: copying never writes a day that holds attendance. */
     @Test public void aDayAlreadyGoneByTakesNothing() {
         MainActivity a = app();
+        // the weekday the test works on is today's, not Tuesday by name: on the last days of a month the month
+        // has no Tuesday left to come, and the set the copy should fill is then empty and the fixture meaningless
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         Calendar prevStart = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
         Calendar prevEnd = PeriodCalc.end(prevStart);
-        night(a, nthWeekday(prevStart, prevEnd, Calendar.TUESDAY, 1));
+        night(a, nthWeekday(prevStart, prevEnd, wd, 1));
         for (CopyPrev.Pair p : new CopyPrev(a).pairs())
             assertFalse("a past day is not offered", p.dst.before(a.today()));
     }
@@ -101,12 +107,15 @@ public class CopyPrevTest {
      */
     @Test public void aSplitWeekdayFollowsTheLatestPattern() {
         MainActivity a = app();
+        // the weekday the test works on is today's, not Tuesday by name: on the last days of a month the month
+        // has no Tuesday left to come, and the set the copy should fill is then empty and the fixture meaningless
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         Calendar prevStart = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
         Calendar prevEnd = PeriodCalc.end(prevStart);
-        night(a, nthWeekday(prevStart, prevEnd, Calendar.TUESDAY, 1));
-        night(a, nthWeekday(prevStart, prevEnd, Calendar.TUESDAY, 2));
-        Calendar offDay = nthWeekday(prevStart, prevEnd, Calendar.TUESDAY, 3);
-        Calendar offDay2 = nthWeekday(prevStart, prevEnd, Calendar.TUESDAY, 4);
+        night(a, nthWeekday(prevStart, prevEnd, wd, 1));
+        night(a, nthWeekday(prevStart, prevEnd, wd, 2));
+        Calendar offDay = nthWeekday(prevStart, prevEnd, wd, 3);
+        Calendar offDay2 = nthWeekday(prevStart, prevEnd, wd, 4);
         for (Calendar d : new Calendar[]{offDay, offDay2})
             a.db().putRaw("d_" + MainActivity.key(d),
                     ShiftStore.encode(Arrays.asList(new int[][]{{3, 0, 0, 0}})));
@@ -128,9 +137,12 @@ public class CopyPrevTest {
     /** The preview itself: the month he is about to write, with the shift each day would take. */
     @Test public void thePreviewDrawsTheMonthItWouldWrite() throws Exception {
         MainActivity a = app();
+        // the weekday the test works on is today's, not Tuesday by name: on the last days of a month the month
+        // has no Tuesday left to come, and the set the copy should fill is then empty and the fixture meaningless
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         Calendar prevStart = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
         Calendar prevEnd = PeriodCalc.end(prevStart);
-        night(a, nthWeekday(prevStart, prevEnd, Calendar.TUESDAY, 4));
+        night(a, nthWeekday(prevStart, prevEnd, wd, 4));
         List<CopyPrev.Pair> pairs = new CopyPrev(a).pairs();
         assertFalse("the preview has days on it", pairs.isEmpty());
         android.app.AlertDialog d = new CopyPrev(a).show();
@@ -145,7 +157,7 @@ public class CopyPrevTest {
         b.sp.edit().putString("hids", "0").putString("h0", "مستشفى النور").putInt("htu_0", 12).commit();
         b.hidsC = null;
         Calendar ps2 = PeriodCalc.start(b.today(), b.startDay(), b.periodOffset - 1);
-        night(b, nthWeekday(ps2, PeriodCalc.end(ps2), Calendar.TUESDAY, 4));
+        night(b, nthWeekday(ps2, PeriodCalc.end(ps2), wd, 4));
         android.app.AlertDialog d2 = new CopyPrev(b).show();
         assertNotNull("the dark preview opened", d2);
         DlgShotsTest.shotDialog(d2, "copy-prev-ar-dark");
@@ -169,10 +181,11 @@ public class CopyPrevTest {
     /** Only the hospitals last month actually holds are offered: a registered hospital with no roster is not a choice. */
     @Test public void onlyHospitalsInLastMonthsRosterAreOffered() {
         MainActivity a = twoHospitals();
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
         Calendar pe = PeriodCalc.end(ps);
         // last month holds one night at the second hospital and nothing at the first
-        shiftAt(a, nthWeekday(ps, pe, Calendar.TUESDAY, 4), 1, 1);
+        shiftAt(a, nthWeekday(ps, pe, wd, 4), 1, 1);
         assertEquals("one hospital was rostered", Arrays.asList(1), new CopyPrev(a).hospitalsInPrev());
         assertFalse("it has something to copy", new CopyPrev(a).pairs(null).isEmpty());
         assertTrue("the hospital that was not rostered has nothing", new CopyPrev(a).pairs(new java.util.HashSet<>(Arrays.asList(0))).isEmpty());
@@ -181,19 +194,20 @@ public class CopyPrevTest {
     /** Switching hospital refills the month from that hospital's own pattern. */
     @Test public void eachHospitalBringsItsOwnPattern() {
         MainActivity a = twoHospitals();
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
         Calendar pe = PeriodCalc.end(ps);
-        shiftAt(a, nthWeekday(ps, pe, Calendar.TUESDAY, 4), 1, 1);      // الجوي: a night on Tuesdays
+        shiftAt(a, nthWeekday(ps, pe, wd, 4), 1, 1);      // الجوي: a night on Tuesdays
         shiftAt(a, nthWeekday(ps, pe, Calendar.WEDNESDAY, 3), 0, 0);    // صيدناوي: a day shift on Wednesdays
         assertEquals("both hospitals were rostered", Arrays.asList(0, 1), new CopyPrev(a).hospitalsInPrev());
         int tueAll = 0, wedAll = 0;
         for (CopyPrev.Pair p : new CopyPrev(a).pairs(null)) {
-            if (p.dst.get(Calendar.DAY_OF_WEEK) == Calendar.TUESDAY) tueAll++;
+            if (p.dst.get(Calendar.DAY_OF_WEEK) == wd) tueAll++;
             if (p.dst.get(Calendar.DAY_OF_WEEK) == Calendar.WEDNESDAY) wedAll++;
         }
         assertTrue("the whole roster has both weekdays", tueAll > 0 && wedAll > 0);
         for (CopyPrev.Pair p : new CopyPrev(a).pairs(new java.util.HashSet<>(Arrays.asList(1)))) {
-            assertEquals("الجوي alone copies its own weekday", Calendar.TUESDAY, p.dst.get(Calendar.DAY_OF_WEEK));
+            assertEquals("الجوي alone copies its own weekday", wd, p.dst.get(Calendar.DAY_OF_WEEK));
             assertEquals("and its own hospital", 1, p.shifts.get(0)[1]);
         }
         for (CopyPrev.Pair p : new CopyPrev(a).pairs(new java.util.HashSet<>(Arrays.asList(0)))) {
@@ -205,9 +219,10 @@ public class CopyPrevTest {
     /** Two hospitals in last month: the sheet asks which, and the picture shows the pills. */
     @Test public void theSheetAsksWhenLastMonthHoldsTwoHospitals() throws Exception {
         MainActivity a = twoHospitals();
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
         Calendar pe = PeriodCalc.end(ps);
-        shiftAt(a, nthWeekday(ps, pe, Calendar.TUESDAY, 4), 1, 1);
+        shiftAt(a, nthWeekday(ps, pe, wd, 4), 1, 1);
         shiftAt(a, nthWeekday(ps, pe, Calendar.WEDNESDAY, 3), 0, 0);
         android.app.AlertDialog d = new CopyPrev(a).show();
         assertNotNull("the sheet opened", d);
@@ -221,9 +236,10 @@ public class CopyPrevTest {
     /** One hospital: no question, and the head says which one it is. */
     @Test public void theSheetNamesTheOneHospitalInsteadOfAsking() throws Exception {
         MainActivity a = twoHospitals();
+        final int wd = a.today().get(Calendar.DAY_OF_WEEK);
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1);
         Calendar pe = PeriodCalc.end(ps);
-        shiftAt(a, nthWeekday(ps, pe, Calendar.TUESDAY, 4), 1, 1);
+        shiftAt(a, nthWeekday(ps, pe, wd, 4), 1, 1);
         android.app.AlertDialog d = new CopyPrev(a).show();
         assertNotNull("the sheet opened", d);
         DlgShotsTest.shotDialog(d, "copy-prev-one-ar");

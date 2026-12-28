@@ -3,9 +3,15 @@ on:
   push:
     # the branches the code is actually on: beta1 and beta1-work were deleted from the remote, so this workflow
     # fired on nothing but pull requests while every push to main and to the working branch went untested
-    branches: [main, ctrl-lang-squircle]
+    branches: [main, ctrl-lang-squircle, beta6, bigfont-and-direction]
   pull_request:
   workflow_dispatch:
+  schedule:
+    # the first of every month: a month boundary is where a date-bomb test fails, and 24 of them broke yesterday with
+    # nothing scheduled to run on the day that made them fail. One line, so the class of defect is caught forever
+    # without anyone remembering it.
+    - cron: '17 4 1 * *'
+
 permissions:
   contents: read
 jobs:
@@ -20,6 +26,18 @@ jobs:
         with: { gradle-version: '8.14.3' }
       - name: Android platform 36
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null || true
+      # Maven Central rate-limits the shared runners, and the Robolectric runtime is the biggest thing a fresh
+      # runner has to fetch: a 429 there fails the run before a single test, which is how four runs tonight died with
+      # no test named. Three tries with a pause between them, because the limit lasts a minute or two; once the file
+      # is in the Gradle cache the step costs nothing.
+      - name: Warm the Robolectric runtime
+        run: |
+          for i in 1 2 3; do
+            gradle --no-daemon :app:fetchRoboAndroidAll && exit 0
+            echo "attempt $i hit the rate limit, waiting before the next"
+            sleep 45
+          done
+          gradle --no-daemon :app:fetchRoboAndroidAll
       - name: Build the debug APK
         run: gradle --no-daemon assembleDebug
       # the task by its full name: the app ships two editions, so "testDebugUnitTest" names nothing and Gradle
@@ -40,3 +58,42 @@ jobs:
         if: ${{ vars.UPLOAD_APK == 'true' }}
         uses: actions/upload-artifact@v4
         with: { name: shiftaty-beta-debug, path: app/build/outputs/apk/full/debug/*.apk, retention-days: 7 }
+
+  # One flake took the suite red on a tree that had just passed, and could not be reproduced on its own. Gradle cannot
+  # repeat a class inside one JVM, so the twenty shuffled rounds live inside ClockLeakLoopTest and this job is what
+  # makes them run on every push: the loop test, then the attendance and ask-notify families around it.
+  flake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Android platform 36
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null || true
+      - name: Warm the Robolectric runtime
+        run: |
+          for i in 1 2 3; do
+            gradle --no-daemon :app:fetchRoboAndroidAll && exit 0
+            echo "attempt $i hit the rate limit, waiting before the next"
+            sleep 45
+          done
+          gradle --no-daemon :app:fetchRoboAndroidAll
+      - name: The attendance and ask-notify families, with twenty shuffled rounds
+        run: >
+          gradle --no-daemon testFullDebugUnitTest --continue
+          --tests "com.marwan.shifts.ClockLeakLoopTest"
+          --tests "com.marwan.shifts.*Attendance*"
+          --tests "com.marwan.shifts.AskNotifyTest"
+          --tests "com.marwan.shifts.AskAnsweredTest"
+          --tests "com.marwan.shifts.*Pinned*"
+          --tests "com.marwan.shifts.UnitCountTest"
+          --tests "com.marwan.shifts.NumberDetailTest"
+          --tests "com.marwan.shifts.TodayEmptyShiftsTest"
+          --tests "com.marwan.shifts.WidgetAfterCacheTest"
+      - name: Keep the test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: flake-report, path: app/build/test-results/testFullDebugUnitTest, retention-days: 7 }

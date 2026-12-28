@@ -106,10 +106,26 @@ public class SquircleShotTest {
     /** One radius, one height for a chip and for the committing action, and no capsule anywhere in the language. */
     @Test public void oneRadiusAndNoCapsule() {
         Ctrl.LANG = Ctrl.SQUIRCLE;
-        // the radius is 16dp since his "no pill shape" pass: on a 44dp control that is a rounded rectangle, not a
-        // capsule, which the bound below still proves from the control's own height
-        org.junit.Assert.assertEquals("every control is 16dp", 16, Ctrl.radius());
-        org.junit.Assert.assertEquals("a chip and the committing action are one height", Ctrl.pillHeight(), Ctrl.actionHeight());
+        // The rule this replaces was "one radius for the chip and the control": his pick C of 27 December set both to
+        // 6. The sealed release plan's looks table gives every look two numbers, a chip corner and a control corner, so
+        // the two are read from the look and are no longer required to be equal. The capsule bound below is unchanged.
+        Presets.Preset first = Presets.ALL[0];
+        Ctrl.corners(first.corner, first.ctrlCorner);
+        org.junit.Assert.assertEquals("the control corner is the look's", first.ctrlCorner, Ctrl.radius());
+        org.junit.Assert.assertEquals("and the chip corner is the look's", first.corner, Ctrl.chipRadius());
+        for (Presets.Preset p : Presets.ALL) {
+            Ctrl.corner(p.corner);
+            org.junit.Assert.assertTrue(p.name() + " is a rounded rectangle, not a capsule",
+                    Ctrl.radius() * 2 < Ctrl.pillHeight());
+        }
+        Ctrl.corner(6);
+        // The rule this replaces was "a chip and the committing action are one height". The sealed plan's button tiers
+        // separate them - a chip is 36..40dp and the committing action 46..48dp - so what is held here is that neither
+        // of the two is a capsule at the corner it is drawn with.
+        org.junit.Assert.assertTrue("the chip is not a capsule at its own height",
+                Ctrl.chipRadius() * 2 < Ctrl.pillHeight());
+        org.junit.Assert.assertTrue("and the committing action is not one either",
+                Ctrl.radius() * 2 < Ctrl.actionHeight());
         // a capsule is a radius of half the height, whatever that height is: the bound is read from the height
         // rather than written again as a number, so a taller control cannot quietly become a capsule
         org.junit.Assert.assertTrue("nothing is a capsule: half the height is where a capsule starts",

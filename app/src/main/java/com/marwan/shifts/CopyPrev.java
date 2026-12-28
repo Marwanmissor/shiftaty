@@ -129,8 +129,21 @@ final class CopyPrev {
         return out;
     }
 
-    /** The preview, and the save that applies it: the app's own bottom sheet, with the calendar's own month card. */
+    /**
+     * Builds the preview sheet and shows it. It used to build the dialog and hand it back, and both callers dropped
+     * the answer on the floor: «انسخ روستر الشهر اللي فات» did nothing at all when he tapped it, twice, on 25 December.
+     * One call that both builds and shows, so a caller cannot forget the second half again.
+     */
     android.app.AlertDialog show() {
+        android.app.AlertDialog d = build();
+        if (d == null) return null;
+        d.show();
+        d.getWindow().setLayout(-1, -2);
+        return d;
+    }
+
+    /** The preview, and the save that applies it: the app's own bottom sheet, with the calendar's own month card. */
+    android.app.AlertDialog build() {
         final List<Integer> hs = hospitalsInPrev();
         if (pairs(null).isEmpty()) {
             android.widget.Toast.makeText(a, Loc.s(R.string.k63), android.widget.Toast.LENGTH_SHORT).show();

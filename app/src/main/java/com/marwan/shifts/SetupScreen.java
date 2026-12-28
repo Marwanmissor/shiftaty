@@ -70,10 +70,14 @@ class SetupScreen extends Screen {
         // the body takes the height of what is in it, not the rest of the glass: a weighted body left a band of
         // nothing between the last control and the button under it (his recording, 24 December)
         page.addView(body, new LinearLayout.LayoutParams(-1, -2));
+        if (a.calendar != null) a.calendar.selBar = null;   // the calendar is reused: no bar from the last render
         if (step == 0) introStep(body);
         else if (step == 1) hospitalStep(body);
         else if (step == 2) rosterStep(body);
         else settingsStep(body);
+        // the selection bar sits in the page's own column, directly above the footer: a floating bar over a page that
+        // has a footer under it rode on the Back / Skip / Next row and covered the hint line (his screenshot, 27 Dec)
+        if (a.calendar != null && a.calendar.selBar != null) page.addView(a.calendar.selBar);
         if (step > 0) page.addView(footer(step));   // the intro carries its own one button
         root.addView(page, new LinearLayout.LayoutParams(-1, -2));
     }
@@ -165,10 +169,8 @@ class SetupScreen extends Screen {
         marks.setPadding(0, dp(8), 0, dp(4));
         for (int i = 0; i < STEPS; i++) {
             View mark = new View(a);
-            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-            d.setCornerRadius(dp(2));
-            d.setColor(i <= step ? UiKit.solid(sk().cyan) : sk().line);
-            mark.setBackground(d);
+            // a three-dp mark: the corner comes from the capped shape, so nothing here hands in half a height
+            mark.setBackground(new Glass.Soft(i <= step ? UiKit.solid(sk().cyan) : sk().line, 0, 0));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(3), 1);
             lp.setMarginEnd(dp(4));
             marks.addView(mark, lp);
@@ -208,22 +210,12 @@ class SetupScreen extends Screen {
         next.setGravity(Gravity.CENTER);
         next.setBackground(a.btn(nextFill));
         next.setPadding(dp(10), dp(14), dp(10), dp(14));
-        // an empty month does not stop the flow: it warns, and it puts the way past it beside the button. He is the
-        // one who decides to start with an empty month, and the warning is the part he must not miss
-        final boolean warns = step == 2 && daysSet()[0] == 0;
-        final TextView skip = a.tv(Loc.s(R.string.setup_skip), UiKit.T_BODY, sk().cyan, true);
-        skip.setGravity(Gravity.CENTER);
-        skip.setPadding(dp(10), dp(14), dp(10), dp(14));
-        // skipping the month goes on to the alerts step, not out of the flow: ending the first run here was the
-        // one place to set the alerts and the shift question, and it was never shown (Claude's finding 8)
-        skip.setOnClickListener(v -> go(step + 1));
-        a.pressFx(skip);
-        skip.setVisibility(warns ? View.VISIBLE : View.GONE);
-        if (warns) { f.addView(skip); showMonthNote(); }
+        // the skip is gone: a quiet way past the roster beside the button let an empty roster through as if he had
+        // chosen it. «التالي» with no day added now asks him first (his words, 27 December)
         next.setOnClickListener(v -> {
             if (step == STEPS - 1) { finish(); return; }
             if (step == 1 && !saveHospital()) return;
-            if (step == 2 && daysSet()[0] == 0) { showMonthNote(); return; }
+            if (step == 2 && daysSet()[0] == 0) { askEmptyRoster(step); return; }
             go(step + 1);
         });
         a.pressFx(next);
@@ -231,6 +223,44 @@ class SetupScreen extends Screen {
         lp.setMarginStart(dp(8));
         f.addView(next, lp);
         return f;
+    }
+
+    /**
+     * An empty roster does not pass quietly. «التالي» on the roster step with no day added asks him first: continue
+     * takes him on, and going back leaves him on the roster step with nothing completed, so he can add his shifts.
+     * The skip that used to sit beside the button is gone - it made the same choice for him without asking.
+     */
+    void askEmptyRoster(final int step) {
+        final LinearLayout box = a.dialogBox();
+        box.addView(a.tv(Loc.s(R.string.setup_empty_title), UiKit.T_BODY, sk().txt, true));
+        TextView body = a.tv(Loc.s(R.string.setup_empty_body), UiKit.T_SMALL, sk().muted, false);
+        body.setPadding(0, dp(6), 0, dp(14));
+        box.addView(body);
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
+        TextView back = a.tv(Loc.s(R.string.setup_empty_back), UiKit.T_BODY, sk().cyan, true);
+        back.setGravity(Gravity.CENTER);
+        back.setPadding(dp(10), dp(14), dp(10), dp(14));
+        // back closes the question and stops there: the roster step stays as he left it, with nothing saved and
+        // nothing completed, which is what lets him add the days he came for
+        back.setOnClickListener(v -> self[0].dismiss());
+        a.pressFx(back);
+        row.addView(back, new LinearLayout.LayoutParams(0, -2, 1));
+        int fill = UiKit.solid(sk().cyan);
+        TextView cont = a.tv(Loc.s(R.string.setup_empty_continue), UiKit.T_BODY, a.btnInk(fill), true);
+        cont.setGravity(Gravity.CENTER);
+        cont.setBackground(a.btn(fill));
+        cont.setPadding(dp(10), dp(14), dp(10), dp(14));
+        cont.setOnClickListener(v -> { self[0].dismiss(); go(step + 1); });
+        a.pressFx(cont);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMarginStart(dp(8));
+        row.addView(cont, lp);
+        box.addView(row);
+        android.app.AlertDialog dlg = a.styled(box);
+        self[0] = dlg;
+        dlg.show();
     }
 
     void go(int step) {
@@ -271,17 +301,27 @@ class SetupScreen extends Screen {
         Loc.direction(sub);
         body.addView(sub);
 
-        final EditText ar = a.field(hid >= 0 ? a.sp.getString("h" + hid, "") : "", false);
+        // what he is typing stays in the fields: a rebuild of this screen used to fill them from the saved record
+        // alone, so a rebuild in the middle of a word emptied the form and put the last saved text back (his
+        // recording of build 83). The same hospital's fields are the source, while the step is still on it.
+        final boolean keep = pendingHid == hid && pendingAr != null;
+        final EditText ar = a.field(keep ? pendingAr.getText().toString()
+                : (hid >= 0 ? a.sp.getString("h" + hid, "") : ""), false);
         ar.setHint(Loc.s(R.string.sb_ar_hint));
         body.addView(a.label(Loc.s(R.string.setup_name_ar)));
         body.addView(ar, a.gap());
-        final EditText en = a.field(hid >= 0 ? a.sp.getString("he" + hid, "") : "", false);
+        final EditText en = a.field(keep && pendingEn != null ? pendingEn.getText().toString()
+                : (hid >= 0 ? a.sp.getString("he" + hid, "") : ""), false);
         en.setHint(Loc.s(R.string.sb_en_hint));
         body.addView(a.label(Loc.s(R.string.setup_name_en)));
         body.addView(en, a.gap());
 
         body.addView(a.label(Loc.s(R.string.start_colour)));
-        final int[] colour = {hid >= 0 ? a.sp.getInt("hc" + hid, MainActivity.PALETTE[0]) : MainActivity.PALETTE[0]};
+        // the dot he tapped is part of what he typed: it lived only in this view's array, so a rebuild put the
+        // record's stored colour back and his purple was silently gone - the same rebuild that emptied the name
+        // field, and the reason both hospitals came out the same blue (video 3, item 1)
+        final int[] colour = {keep && pendingColour != null ? pendingColour[0]
+                : (hid >= 0 ? a.sp.getInt("hc" + hid, MainActivity.PALETTE[0]) : MainActivity.PALETTE[0])};
         final View[] dots = new View[MainActivity.PALETTE.length];
         LinearLayout cr = new LinearLayout(a);
         cr.setPadding(0, dp(6), 0, dp(10));
@@ -330,7 +370,7 @@ class SetupScreen extends Screen {
         unitHint.setPadding(0, 0, 0, dp(4));
         Loc.direction(unitHint);
         body.addView(unitHint);
-        final int[] unit = {hid >= 0 ? a.unitOf(hid) : 12};
+        final int[] unit = {keep && pendingUnit != null ? pendingUnit[0] : (hid >= 0 ? a.unitOf(hid) : 12)};
         final TextView[] up = new TextView[DataLayer.UNITS.length];
         LinearLayout ur = new LinearLayout(a);
         ur.setPadding(0, dp(4), 0, dp(8));
@@ -354,7 +394,8 @@ class SetupScreen extends Screen {
         // the target can be a half shift (8.5), and TargetCount.parse below reads one: this box has to offer the
         // decimal key, as the same box does in Settings and in the day sheet. It was the one place that refused it,
         // and it is the place a new man meets first
-        final EditText tgt = a.fieldFrac(t0.isSet() ? DataLayer.numLoc(t0.value()) : "");
+        final EditText tgt = a.fieldFrac(keep && pendingTgt != null ? pendingTgt.getText().toString()
+                : (t0.isSet() ? DataLayer.numLoc(t0.value()) : ""));
         tgt.setHint(Loc.s(R.string.setup_target_hint));
         tgt.setHintTextColor(sk().muted);
         body.addView(tgt, a.gap());
@@ -364,11 +405,7 @@ class SetupScreen extends Screen {
         add.setGravity(Gravity.CENTER);
         int aph = dp(18), apv = dp(9);
         add.setPadding(aph, apv, aph, apv);
-        android.graphics.drawable.GradientDrawable apb = new android.graphics.drawable.GradientDrawable();
-        apb.setColor(android.graphics.Color.TRANSPARENT);
-        apb.setCornerRadius(dp(sk().m.radiusPill));
-        apb.setStroke(Math.max(1, dp(1)), UiKit.al(0x88, sk().cyan));
-        add.setBackground(apb);
+        add.setBackground(a.softBox(android.graphics.Color.TRANSPARENT, UiKit.al(0x88, sk().cyan)));
         add.setOnClickListener(v -> addHospital());
         a.pressFx(add);
         LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-2, -2);
@@ -377,6 +414,7 @@ class SetupScreen extends Screen {
         body.addView(add, alp);
 
         pendingAr = ar; pendingEn = en; pendingTgt = tgt; pendingColour = colour; pendingUnit = unit;
+        pendingHid = hid;
     }
 
     /**
@@ -402,7 +440,8 @@ class SetupScreen extends Screen {
 
     // what step one is holding while the footer's Next is tapped
     EditText pendingAr, pendingEn, pendingTgt;   // the sheet's fields, read by the sweep test
-    private int[] pendingColour, pendingUnit;
+    private int pendingHid = Integer.MIN_VALUE;  // which hospital those fields belong to, so a rebuild keeps them
+    int[] pendingColour, pendingUnit;   // the dot and the unit pill, read by the same tests
 
     /** Writes the hospital through the app's own setters. False when the screen has to stay and say why. */
     boolean saveHospital() {
