@@ -970,11 +970,19 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     /** A past moment as a short line: «٢١ ديسمبر ١١:٤٠ مساءً» is more than this needs, so the day and the hour do. */
-    private String whenText(long stamp) {
+    String whenText(long stamp) {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(stamp);
         return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)] + " "
-                + MainActivity.ar(c.get(Calendar.HOUR_OF_DAY)) + ":" + MainActivity.ar(c.get(Calendar.MINUTE));
+                // two digits on both sides: a backup at 9:05 read 9:5, which is a different time (the sealed plan
+                // item on whenText)
+                + two(c.get(Calendar.HOUR_OF_DAY)) + ":" + two(c.get(Calendar.MINUTE));
+    }
+
+    /** A clock figure as two digits in the language of the screen: 9 becomes 09, and in Arabic ٩ becomes ٠٩. */
+    private String two(int v) {
+        String s = MainActivity.ar(v);
+        return s.length() < 2 ? MainActivity.ar(0) + s : s;
     }
 
     /** One block of the number-detail sheet: its heading and its lines, or that there are none. */
