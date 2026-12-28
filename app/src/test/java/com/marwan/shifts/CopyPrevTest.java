@@ -253,4 +253,16 @@ public class CopyPrevTest {
         android.app.Dialog d = Dlg.lastShown();
         return d instanceof android.app.AlertDialog ? (android.app.AlertDialog) d : null;
     }
+
+    /**
+     * Nothing chosen copies nothing. An empty selection kept every Off day of the previous month, so a copy with no
+     * hospital picked still wrote rest days across the new month.
+     */
+    @Test public void anEmptySelectionCopiesNothing() {
+        java.util.List<int[]> shifts = new java.util.ArrayList<>();
+        shifts.add(new int[]{1, 0, 0, -1});   // a shift at hospital 0
+        shifts.add(new int[]{3, 0, 0, -1});   // an Off day
+        assertEquals("nothing chosen, nothing kept", 0,
+                CopyPrev.keep(shifts, new java.util.HashSet<Integer>()).size());
+    }
 }

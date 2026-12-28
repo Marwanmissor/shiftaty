@@ -124,6 +124,9 @@ final class CopyPrev {
     /** A day's shifts as the chosen hospitals see them: their own shifts, and the rest days that belong to the roster. */
     static List<int[]> keep(List<int[]> shifts, java.util.Set<Integer> hosp) {
         if (hosp == null) return shifts;
+        // nothing chosen copies nothing: an empty selection kept every Off day of the month, so a copy with no
+        // hospital picked still wrote rest days into the new month (the sealed plan item on CopyPrev.keep)
+        if (hosp.isEmpty()) return new ArrayList<>();
         List<int[]> out = new ArrayList<>();
         for (int[] x : shifts) if (MainActivity.off(x[0]) || hosp.contains(x[1])) out.add(x);
         return out;
