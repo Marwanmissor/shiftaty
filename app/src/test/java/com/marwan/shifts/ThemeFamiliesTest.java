@@ -55,11 +55,17 @@ public class ThemeFamiliesTest {
         for (int c : UiKit.CHOICES) assertTrue("a kept look is a choice", UiKit.isChoice(c));
     }
 
-    @Test public void aDroppedLookLandsOnTheAppsOwnFamily() {
+    /**
+     * The rule this replaces was "a dropped look lands on the app's own family, Liquid Glass". The sealed release plan
+     * names AMOLED (#5, index 4) as the default, so a dropped look lands on that family's side, and the side it lands
+     * on is still the one it was: a light look on the day side, a dark one on the night side.
+     */
+    @Test public void aDroppedLookLandsOnTheDefaultFamily() {
         // 21 is the day side of Sunset and 20 its night side, and Sunset is not in the eight
         assertTrue("Sunset is not offered any more", !UiKit.isChoice(21) && !UiKit.isChoice(20));
-        assertEquals("a light look lands on the day side", UiKit.FAMILIES[0].day, UiKit.kept(21));
-        assertEquals("a dark look lands on the night side", UiKit.FAMILIES[0].night, UiKit.kept(20));
+        UiKit.Family def = UiKit.FAMILIES[Selection.AMOLED_FAMILY];
+        assertEquals("a light look lands on the day side", def.day, UiKit.kept(21));
+        assertEquals("a dark look lands on the night side", def.night, UiKit.kept(20));
     }
 
     @Test public void aKeptLookStaysItself() {
