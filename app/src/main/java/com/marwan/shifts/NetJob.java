@@ -85,6 +85,11 @@ public class NetJob extends JobService {
             try {
                 SharedPreferences sp = Sync.sp(getApplicationContext());
                 Sync.catchUp(getApplicationContext(), sp);
+                // This job is what runs when the network comes back, so it also fetches the prayer months the phone
+                // is missing: a month that was missed while the phone was offline is the reason a day's alerts had no
+                // times at all, and the update check alone never filled it.
+                Sync.fetch(getApplicationContext(), sp, Sync.thisMonth());
+                Sync.fetch(getApplicationContext(), sp, Sync.nextMonth());
                 // the call failed again: the debt is still written, so the job asks for a retry instead of dying with
                 // the one case it exists for still open
                 owed = owed(getApplicationContext());
