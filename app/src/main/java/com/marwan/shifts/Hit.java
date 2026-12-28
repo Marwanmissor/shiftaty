@@ -131,6 +131,10 @@ final class Hit extends TouchDelegate {
         split(targets, areas);
         Hit hit = new Hit(row);
         for (int i = 0; i < targets.size(); i++) hit.add(targets.get(i), areas.get(i));
+        // the delegate this replaces lets go of whatever gesture it was holding: a layout pass during a
+        // press used to leave the old one believing a finger was still down, with its reused event
+        // never given back (the sealed plan item on Hit.apply)
+        if (row.getTouchDelegate() instanceof Hit) ((Hit) row.getTouchDelegate()).end();
         row.setTouchDelegate(hit);
     }
 }

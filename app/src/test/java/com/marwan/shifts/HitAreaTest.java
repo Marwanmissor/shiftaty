@@ -93,6 +93,23 @@ public class HitAreaTest {
         assertFalse("and not to the other one", touched[1]);
     }
 
+    /**
+     * A delegate that is replaced lets go of the gesture it was holding: after a new layout pass the old one still
+     * believed a finger was down, and its reused event was never given back.
+     */
+    @Test public void aReplacedDelegateEndsTheGestureItHeld() {
+        MainActivity a = Beta1CountingTest.install("0");
+        LinearLayout r = row(a, 34, 40);
+        Hit first = areas(a, r);
+        View chip = r.getChildAt(0);
+        float x = chip.getRight() + 4, y = (chip.getTop() + chip.getBottom()) / 2;
+        first.onTouchEvent(MotionEvent.obtain(0, 0, MotionEvent.ACTION_DOWN, x, y, 0));
+        assertNotNull("the old delegate holds a gesture", first.active());
+        Hit second = areas(a, r);
+        assertNotSame("a new delegate took the row", first, second);
+        assertNull("and the old one let go", first.active());
+    }
+
     /** The whole gesture: down inside and up inside is a click. */
     @Test public void downAndUpInsideIsAClick() {
         MainActivity a = Beta1CountingTest.install("0");
