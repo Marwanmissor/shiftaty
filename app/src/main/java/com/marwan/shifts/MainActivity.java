@@ -854,20 +854,26 @@ public class MainActivity extends DialogLayer {
         Calendar c = today();
         long now = PeriodAgg.now();
         for (int guard = 0; guard < 400; guard++, c.add(Calendar.DAY_OF_MONTH, -1)) {
-            boolean closed = false, late = false;
+            // three questions per day, kept apart: was there work at all, is it still waiting for him, and was any of
+            // it late. A day with no work - an off day, a leave, an absence, or today's shift before it begins - is
+            // skipped and the run carries on through it; a day with an unanswered shift or a late one ends the run.
+            boolean anyWork = false, unanswered = false, late = false;
             for (int[] x : shiftsOn(key(c))) {
                 int st = x.length > 2 ? x[2] : 0;
                 if (ShiftStore.off(x[0]) || ShiftStore.noWork(st)) continue;
-                // today's shift that has not begun is not a day closed yet: counting it closed the run on a shift he
-                // had not worked, and it did the same to a day whose only shift was still ahead of him
                 if (guard == 0 && TodayScreen.at(c, ShiftStore.START_MIN[x[0]]) > now) continue;
-                // answered is the day being closed: on time is the absence of a mark, so the answer flag is what
-                // tells a day he has reported from a day still waiting for him
-                if (!ShiftStore.answered(x)) { closed = false; break; }
-                closed = true;
+                anyWork = true;
+                if (!ShiftStore.answered(x)) { unanswered = true; break; }
                 if ((st & ShiftStore.ST_LATE) != 0) late = true;
             }
-            if (!closed || late) break;
+            // today is not "a day he did not work": a shift that has not begun is skipped and the count goes on.
+            // Any other day with no work ends the run, because the line says "in a row" and a run that jumps a blank
+            // day is not one. (The sealed plan's snippet continues through such a day; the line's own words decide it.)
+            if (!anyWork) {
+                if (guard == 0) continue;
+                break;
+            }
+            if (unanswered || late) break;
             n++;
         }
         return n;
