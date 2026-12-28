@@ -882,6 +882,7 @@ abstract class DataLayer extends UiKit {
         // replaces come with it, so مبكر or خصم is still there after D becomes N (item 7's rule)
         int carry = 0, nap = -1, flag = ShiftStore.LEAVE_COUNTED;
         boolean had = false, ans = false;
+        String carryNote = null;
         for (int i = l.size() - 1; i >= 0; i--) {
             int[] x = l.get(i);
             if (off(kind) || off(x[0]) || x[1] == hosp) {
@@ -890,6 +891,10 @@ abstract class DataLayer extends UiKit {
                     nap = x.length > 3 ? x[3] : -1;
                     flag = ShiftStore.leaveFlagOf(x);
                     ans = ShiftStore.answered(x);
+                    // the reason he typed for a deduction is part of the shift, like its marks: the row that carried
+                    // it is deleted below, so it is read here and written back on the row that replaces it (the
+                    // sealed plan item on putShift)
+                    carryNote = note(k, x);
                     had = true;
                 }
                 delNote(k, x); l.remove(i);
@@ -897,6 +902,7 @@ abstract class DataLayer extends UiKit {
         }
         int[] e = had ? new int[]{kind, hosp, carry, nap, flag} : new int[]{kind, hosp, 0};
         l.add(ans ? ShiftStore.withAnswer(e, true) : e);
+        if (carryNote != null && carryNote.length() > 0) db().setNote(pre(), k, kind, hosp, carryNote);
     }
     java.util.Map<String, String> undoSnap; String undoDay = ""; long undoAt = 0;
     void noteRecent(int kind, int hosp) {
