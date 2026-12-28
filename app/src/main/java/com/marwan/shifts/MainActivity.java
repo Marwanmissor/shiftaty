@@ -327,7 +327,10 @@ public class MainActivity extends DialogLayer {
             // not on the next open
             runOnUiThread(() -> { render(); UpdateDialog.maybeShow(this); });
         });
-        if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(this::openSettings);
+        // the hospital it asks about is the one this phone has, not a key called "h0": a roster whose first hospital
+        // was deleted and re-added carries another id, and the check then never fired
+        if (hids().size() == 1 && sp.getString("h" + hids().get(0), "").trim().length() == 0)
+            sv.post(this::openSettings);
         // Two answers the phone owes us before a reminder can be trusted to arrive: notifications, and exact
         // alarms. The battery offer comes first because it is the app's own question; the phone's two follow it.
         // nothing is asked over the intro and nothing before there is a hospital: the first-run flow has its own
@@ -849,11 +852,15 @@ public class MainActivity extends DialogLayer {
     int lateFreeStreak() {
         int n = 0;
         Calendar c = today();
+        long now = PeriodAgg.now();
         for (int guard = 0; guard < 400; guard++, c.add(Calendar.DAY_OF_MONTH, -1)) {
             boolean closed = false, late = false;
             for (int[] x : shiftsOn(key(c))) {
                 int st = x.length > 2 ? x[2] : 0;
                 if (ShiftStore.off(x[0]) || ShiftStore.noWork(st)) continue;
+                // today's shift that has not begun is not a day closed yet: counting it closed the run on a shift he
+                // had not worked, and it did the same to a day whose only shift was still ahead of him
+                if (guard == 0 && TodayScreen.at(c, ShiftStore.START_MIN[x[0]]) > now) continue;
                 // answered is the day being closed: on time is the absence of a mark, so the answer flag is what
                 // tells a day he has reported from a day still waiting for him
                 if (!ShiftStore.answered(x)) { closed = false; break; }
@@ -1614,7 +1621,14 @@ public class MainActivity extends DialogLayer {
         ok.setGravity(Gravity.CENTER);
         ok.setBackground(btn(sk().mag));
         ok.setPadding(dp(8), dp(12), dp(8), dp(12));
-        ok.setOnClickListener(v -> { stop.dismiss(); deleteRosterWith(r, gone); });
+        // the warning says these hospitals go with the roster, so they go: the deletion used to take `gone` only and
+        // leave the ones it had just told him would be removed, which is the worst kind of warning
+        ok.setOnClickListener(v -> {
+            stop.dismiss();
+            List<Integer> toDelete = new ArrayList<>(gone);
+            toDelete.addAll(moving);
+            deleteRosterWith(r, toDelete);
+        });
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
         olp.topMargin = dp(12);
         full.addView(ok, olp);
