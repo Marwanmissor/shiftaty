@@ -11,6 +11,9 @@ final class Selection {
 
     static final int FOLLOW = 0, DAY = 1, NIGHT = 2;
 
+    /** The family a fresh install opens on: the plan's default look, AMOLED (#5), which is family 4. */
+    static final int AMOLED_FAMILY = 4;
+
     private static final String K_LEGACY = "theme";
     private static final String K_MIGRATED = "themeSel";
     private static final String K_FAMILY = "themeFam", K_MODE = "themeMode";
@@ -19,7 +22,7 @@ final class Selection {
     final int family, mode;
 
     Selection(int family, int mode) {
-        int f = family < 0 || family >= UiKit.FAMILIES.length ? 0 : family;
+        int f = family < 0 || family >= UiKit.FAMILIES.length ? AMOLED_FAMILY : family;
         this.family = f;
         this.mode = mode < FOLLOW || mode > NIGHT ? FOLLOW : mode;
     }
@@ -33,12 +36,22 @@ final class Selection {
     static Selection read(SharedPreferences sp) {
         migrate(sp);
         migrateSix(sp);
-        return new Selection(sp.getInt(K_FAMILY, 0), sp.getInt(K_MODE, FOLLOW));
+        return new Selection(sp.getInt(K_FAMILY, AMOLED_FAMILY), sp.getInt(K_MODE, FOLLOW));
     }
 
     static void migrateSix(SharedPreferences sp) {
         if (sp.getBoolean(K_SIX, false)) return;
-        int[] onto = {0, 1, 2, 3, 4, 5, 5, 0};
+        // nothing saved is a fresh install: it opens on the plan's default and must not be moved onto it as if it
+        // had been on an old family
+        if (!sp.contains(K_FAMILY)) {
+            sp.edit().putBoolean(K_SIX, true).apply();
+            return;
+        }
+        // the eight families of the build he is upgrading from, in their order: merge, ink, emerald, sandstone,
+        // swiss, timetable, high contrast, monet. Swiss and timetable are gone, so they land on the app's own family
+        // (0); high contrast keeps its place (5) and monet lands on 0. This is history, not the current list: a
+        // phone that already carries themeFam6 never runs it again.
+        int[] onto = {0, 1, 2, 3, 0, 0, 5, 0};
         int was = sp.getInt(K_FAMILY, 0);
         int now = was >= 0 && was < onto.length ? onto[was] : 0;
         sp.edit().putInt(K_FAMILY, now).putBoolean(K_SIX, true).apply();
@@ -46,6 +59,12 @@ final class Selection {
 
     static void migrate(SharedPreferences sp) {
         if (sp.getBoolean(K_MIGRATED, false)) return;
+        // a fresh install has nothing to migrate, and writing a family for it would open the app on the family this
+        // table moves an old one onto instead of on the default look
+        if (!sp.contains(K_LEGACY) && !sp.contains(K_FAMILY)) {
+            sp.edit().putBoolean(K_MIGRATED, true).apply();
+            return;
+        }
         if (sp.contains(K_FAMILY) || sp.contains(K_MODE)) {
             sp.edit().putBoolean(K_MIGRATED, true).apply();
             return;

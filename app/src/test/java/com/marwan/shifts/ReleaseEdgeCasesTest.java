@@ -96,21 +96,29 @@ public class ReleaseEdgeCasesTest {
         assertEquals(50.0, max.value(), 1e-6);
     }
 
-    // ---- 4. Six distinct flat identities integrity ----
+    // ---- 4. Twenty flat identities integrity ----
 
     @Test
-    public void allSixPresetsMapOneToOneWithFamiliesAndLayoutSpecs() {
-        assertEquals(UiKit.FAMILIES.length, Presets.ALL.length);
-        assertEquals(UiKit.FAMILIES.length, LayoutSpec.ALL.length);
-        java.util.Set<LayoutSpec.MeterStyle> meters = new java.util.HashSet<>();
+    public void allTwentyLooksMapOneToOneWithLayoutSpecs() {
+        assertEquals("twenty looks, the rows of the looks table", 20, Presets.ALL.length);
+        assertEquals("twenty architectures behind them", 20, LayoutSpec.ALL.length);
+        java.util.Set<Integer> ids = new java.util.HashSet<>();
         for (int i = 0; i < Presets.ALL.length; i++) {
             Presets.Preset p = Presets.ALL[i];
-            assertEquals("Preset family index must match position", i, p.family);
-            assertEquals("Preset theme must belong to its family", i, Selection.familyOf(p.theme));
-            assertEquals("Preset layout must map 1-to-1", i, p.layout);
-            assertTrue("Corners must stay flat, never capsule (>10dp)", p.corner <= 10);
-            assertTrue("Each identity must have a unique meter shape", meters.add(p.meter));
+            LayoutSpec lay = LayoutSpec.ALL[i];
+            assertEquals("Look " + (i + 1) + " must stand on its own row", i, p.layout);
+            assertEquals("and so must its architecture", i, lay.id);
+            assertTrue("an id is used once", ids.add(lay.id));
+            assertEquals("its meter is the table's", lay.meter, p.meter);
+            assertEquals("its chip corner is the table's", lay.chipRadius, p.corner);
+            assertEquals("its control corner is the table's", lay.ctrlRadius, p.ctrlCorner);
+            assertTrue("a corner is never negative: " + p.name(), p.corner >= 0 && p.ctrlCorner >= 0);
+            assertTrue("a look's family is a real family: " + p.name(),
+                    p.family >= 0 && p.family < UiKit.FAMILIES.length);
         }
+        // the plan's default: look #5, AMOLED, index 4
+        assertEquals(4, LayoutSpec.DEFAULT);
+        assertEquals(UiKit.THEME_AMOLED, Presets.ALL[LayoutSpec.DEFAULT].theme);
         // High Contrast must force 2dp flat borders
         assertTrue(LayoutSpec.CONTRAST.flatBorders);
         assertEquals(2, LayoutSpec.CONTRAST.borderDp);

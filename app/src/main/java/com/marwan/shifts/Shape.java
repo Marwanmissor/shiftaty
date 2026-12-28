@@ -9,8 +9,9 @@ import android.content.SharedPreferences;
  * day/night side. It is saved under its own two keys and read once at start, so the picker's mark and the screen he
  * looks at come from the same stored answer.
  *
- * A fresh install and an install upgrading from beta13 both read 0 and 0, which is the single panel and the one ring:
- * what the app draws today. Nothing is reset by the upgrade, and nothing has to be migrated.
+ * A fresh install reads the plan's default look, AMOLED (#5, index 4) with its bars, and an install upgrading from an
+ * earlier build has its saved index moved once onto the twenty-look table, so a saved shape lands on the look it was
+ * and not on whatever took its number.
  */
 final class Shape {
 
@@ -34,13 +35,17 @@ final class Shape {
     private static final String K_SIX = "metSix";
     /** The marker that says the saved layout has been moved onto the six identities once. */
     private static final String K_LAYOUT_SIX = "laySix";
+    /** The marker that says the saved layout has been moved onto the twenty looks once. */
+    private static final String K_LAYOUT_TWENTY = "layTwenty";
 
     static Shape read(SharedPreferences sp) {
         migrateSix(sp);
         migrateLayouts(sp);
+        migrateTwenty(sp);
         LayoutSpec.MeterStyle[] all = LayoutSpec.MeterStyle.values();
-        int m = sp.getInt(K_METER, 0);
-        return new Shape(sp.getInt(K_LAYOUT, 0), all[Math.max(0, Math.min(all.length - 1, m))]);
+        // a fresh install takes the meter of the default look, not the first enum constant
+        int m = sp.getInt(K_METER, LayoutSpec.at(LayoutSpec.DEFAULT).meter.ordinal());
+        return new Shape(sp.getInt(K_LAYOUT, LayoutSpec.DEFAULT), all[Math.max(0, Math.min(all.length - 1, m))]);
     }
 
     /**
@@ -52,6 +57,10 @@ final class Shape {
      */
     static void migrateSix(SharedPreferences sp) {
         if (sp.getBoolean(K_SIX, false)) return;
+        if (!sp.contains(K_METER)) {
+            sp.edit().putBoolean(K_SIX, true).apply();
+            return;
+        }
         int[] onto = {0, 1, 2, 2, 3, 4, 5};
         int was = sp.getInt(K_METER, 0);
         int now = was >= 0 && was < onto.length ? onto[was] : was;
@@ -66,17 +75,43 @@ final class Shape {
      */
     static void migrateLayouts(SharedPreferences sp) {
         if (sp.getBoolean(K_LAYOUT_SIX, false)) return;
+        // a fresh install has no saved layout: it opens on the default look and is not moved onto it
+        if (!sp.contains(K_LAYOUT)) {
+            sp.edit().putBoolean(K_LAYOUT_SIX, true).apply();
+            return;
+        }
         int[] onto = {0, 2, 1, 3};   // PANEL, CARDS, EDITORIAL, LEDGER -> PANEL, CARDS, EDITORIAL, COMPACT
         int was = sp.getInt(K_LAYOUT, 0);
-        int now = was >= 0 && was < onto.length ? onto[was] : 0;
+        // a value outside the old table is left for the constructor to clamp: a migration that remapped it would
+        // decide a look for a number that never named one
+        int now = was >= 0 && was < onto.length ? onto[was] : was;
         sp.edit().putInt(K_LAYOUT, now).putBoolean(K_LAYOUT_SIX, true).apply();
+    }
+
+    /**
+     * The six identities became twenty looks. A saved index from the six era means a different look now, so the six
+     * move once onto the look that keeps their architecture: the single panel is look #7 Panel, the editorial sheet is
+     * look #8 Ledger, the stacked cards are look #3 Emerald, the compact cards are look #4 Sandstone, and AMOLED and
+     * High Contrast keep their numbers because they are looks #5 and #6.
+     */
+    static void migrateTwenty(SharedPreferences sp) {
+        if (sp.getBoolean(K_LAYOUT_TWENTY, false)) return;
+        // a fresh install has no saved layout: it opens on the default look and is not moved onto it
+        if (!sp.contains(K_LAYOUT)) {
+            sp.edit().putBoolean(K_LAYOUT_TWENTY, true).apply();
+            return;
+        }
+        int[] onto = {6, 7, 2, 3, 4, 5};
+        int was = sp.getInt(K_LAYOUT, 0);
+        int now = was >= 0 && was < onto.length ? onto[was] : was;
+        sp.edit().putInt(K_LAYOUT, now).putBoolean(K_LAYOUT_TWENTY, true).apply();
     }
 
     void save(SharedPreferences sp) {
         // the markers go with it: a shape written by this version is already in the six, so reading it back must not
         // move it again
         sp.edit().putInt(K_LAYOUT, layout).putInt(K_METER, meter.ordinal())
-                .putBoolean(K_SIX, true).putBoolean(K_LAYOUT_SIX, true).apply();
+                .putBoolean(K_SIX, true).putBoolean(K_LAYOUT_SIX, true).putBoolean(K_LAYOUT_TWENTY, true).apply();
     }
 
     /** Puts this shape where the screens read it. */

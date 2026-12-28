@@ -741,6 +741,8 @@ abstract class UiKit extends Activity {
      * of being written as hexes in the control code, where a second copy could drift from this one.
      */
     static final int OFF_FILL_LIGHT = 0xFFE4E8EE, OFF_FILL_DARK = 0xFF1B2534;
+    /** The two wells a control sits in on the true-black look: a field's ground, and the ground of a chip that is off. */
+    static final int WELL_AMOLED = 0xFF171A21, WELL_AMOLED_OFF = 0xFF14161B;
     static final int TRACK_GREY_LIGHT = 0xFFC7CEDA, TRACK_GREY_DARK = 0xFF2B3748;
     static final int THUMB = 0xFFFFFFFF;
     static final int PANEL_LIGHT = 0xFFFFFFFF, PANEL_DARK = 0xFF141518, PANEL_DEEP_DARK = 0xFF101114;

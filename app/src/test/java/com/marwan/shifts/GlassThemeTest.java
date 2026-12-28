@@ -41,10 +41,18 @@ public class GlassThemeTest {
         assertEquals(UiKit.THEME_HIGH_CONTRAST, UiKit.FAMILIES[5].day);
     }
 
-    @Test public void aFreshInstallFollowsThePhoneOnLiquidGlass() {
+    /**
+     * The rule this replaces was "a fresh install follows the phone on Liquid Glass". The sealed release plan names
+     * the default look as AMOLED (#5, index 4), so a fresh install opens on that family; it still follows the phone's
+     * side, which for AMOLED is the same palette on both sides.
+     */
+    @Test public void aFreshInstallOpensOnThePlanDefaultLook() {
         Selection s = Selection.read(prefs());
-        assertEquals("the app's own family", 0, s.family);
+        assertEquals("the plan's default family: AMOLED", Selection.AMOLED_FAMILY, s.family);
         assertEquals(Selection.FOLLOW, s.mode);
+        assertEquals("and the same look whichever side the phone is on",
+                UiKit.THEME_AMOLED, new Selection(Selection.AMOLED_FAMILY, Selection.DAY).id(null));
+        assertEquals(UiKit.THEME_AMOLED, new Selection(Selection.AMOLED_FAMILY, Selection.NIGHT).id(null));
     }
 
     @Test public void aSavedLookLandsOnItsFamilyAndNotOnWhateverHoldsItsNumber() {

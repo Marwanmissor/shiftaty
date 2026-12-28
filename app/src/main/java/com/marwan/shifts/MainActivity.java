@@ -161,11 +161,13 @@ public class MainActivity extends DialogLayer {
         }
         cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
-        applyTheme(this, Selection.of(this).id(this));
-        // the shape is saved like the palette is, so the screens draw what he chose and the picker marks it
+        // the shape goes first: the type ladder and the corners are read while the theme is applied, so a look
+        // applied after it drew the previous look's sizes for one frame
         Shape shapeNow = Shape.of(this);
         shapeNow.apply();
-        Ctrl.corner(Presets.current(Selection.of(this).family, shapeNow).corner);
+        Presets.Preset look = Presets.current(Selection.of(this).family, shapeNow);
+        Ctrl.corners(look.corner, look.ctrlCorner);
+        applyTheme(this, Selection.of(this).id(this));
         ex = new Extras(this);
         qk = new Quick(this, ex);
         screens = new Screen[]{new TodayScreen(this), new CalendarScreen(this), new InsightsScreen(this), new ToolsScreen(this)};
