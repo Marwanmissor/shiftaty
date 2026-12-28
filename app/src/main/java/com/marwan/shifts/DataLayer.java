@@ -1292,6 +1292,9 @@ abstract class DataLayer extends UiKit {
         int nid = freeHid();
         if (nid < 0 || trackOf(parent) >= 0 || isTrack(parent)) return -1;
         List<Integer> all = new ArrayList<>(allHids());
+        // a record that is not in the roster has no place to be added after: the old code added the
+        // track at the top of the list, pointing at a hospital nothing drew (the sealed plan item)
+        if (!all.contains(parent)) return -1;
         all.add(all.indexOf(parent) + 1, nid);
         SharedPreferences.Editor e = sp.edit();
         putHids(e, all);

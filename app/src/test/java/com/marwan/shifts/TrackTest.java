@@ -125,4 +125,14 @@ public class TrackTest {
         a.sp.edit().putString("tn" + t, "الخاص بيا").apply();
         assertEquals("his own name wins and is shown in full", "مستشفى النور · الخاص بيا", a.nameBesideTag(t));
     }
+
+    /** A record that is not in the roster has no place to be added after. */
+    @Test
+    public void aTrackUnderAHospitalThatIsNotInTheRosterIsRefused() {
+        MainActivity a = withHospital("مستشفى أ");
+        java.util.List<Integer> before = new java.util.ArrayList<>(a.allHids());
+        int t = a.addTrack(9);
+        assertEquals("no record is made", -1, t);
+        assertEquals("and the roster is untouched", before, a.allHids());
+    }
 }
