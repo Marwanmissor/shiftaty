@@ -862,6 +862,16 @@ abstract class UiKit extends Activity {
             line = readable(line, x[0], x[5], 3.0);
             line = readable(line, x[1], x[5], 3.0);
         }
+        // guard: stacked cards that sit on their own ground. Where the card is the ground (or within a hair of it) the
+        // cards would melt into the page, so the border does the separating work a shadow cannot do on a flat look.
+        if (spec.surface == LayoutSpec.SurfaceMode.STACKED_CARDS && cardsNeedABorder(x[0], x[1])) {
+            if (cardBorderDp < 1) cardBorderDp = 1;
+            if (guardBorderDp < 1) guardBorderDp = 1;
+            // and the border's own colour has to read: 2.0:1 is the number this file gives a line on true black, so a
+            // hairline that falls short of it on either surface is deepened toward the ink until it holds on both
+            line = readable(line, x[1], x[5], 2.0);
+            line = readable(line, x[0], x[5], 2.0);
+        }
         if (line != x[7]) { x = x.clone(); x[7] = line; }
         return new Skin(t, x, m, th.light, th.amoled, rtl, amberTxt, greenTxt, acc, accSoft, accInk,
                 th.onAcc, s2, ink2, st, spec, cardBorderDp, guardBorderDp);
@@ -1041,6 +1051,20 @@ abstract class UiKit extends Activity {
         Skin s = SKIN;
         return s != null ? s.guardBorderDp : 0;
     }
+
+    /**
+     * The separation a card needs from its ground before it reads as a card of its own. Below this the two surfaces
+     * melt together and a border has to do the work (work order 90, section 4, second guard).
+     *
+     * The number is mine, and this is why it is 1.05: the smallest separation the twenty looks already ship is 1.063
+     * (CLINICAL), so 1.05 leaves every look he has approved exactly as it is and catches the combination that is
+     * truly flat - the high-contrast palettes are 1.000, where the card IS the ground, and a Material You wallpaper
+     * can land the card on the ground the same way.
+     */
+    static final double CARD_SEPARATION = 1.05;
+
+    /** Whether a card on this ground needs a border to be seen as a card. */
+    static boolean cardsNeedABorder(int bg, int card) { return contrast(bg, card) < CARD_SEPARATION; }
 
     /**
      * A surface at the look's own corner that can never end in a half circle, whatever its height: the one shape a
