@@ -631,7 +631,10 @@ abstract class UiKit extends Activity {
     static int kept(int t) {
         t = norm(t);
         if (isChoice(t)) return t;
-        return themeAt(t).light ? FAMILIES[0].day : FAMILIES[0].night;
+        // the plan's default family, AMOLED, not the first row: a phone whose look is gone opens where a fresh
+        // install opens, and family 0 is Liquid Glass
+        Family def = FAMILIES[Selection.AMOLED_FAMILY];
+        return themeAt(t).light ? def.day : def.night;
     }
 
     /** The ids the picker offers, in order: what the row grid draws, read from the rows themselves. */
