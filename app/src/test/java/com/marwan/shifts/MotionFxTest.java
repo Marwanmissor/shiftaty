@@ -20,7 +20,8 @@ import org.robolectric.annotation.Config;
  * How the app moves, and when it must not.
  *
  * The motion has to feel alive under the finger, and it must not cost a theme its character or a phone its battery:
- * AMOLED keeps its true black, the two high-contrast themes keep their stillness, and a phone in power save does not
+ * AMOLED keeps its true black and, since the sealed plan of 27 December, its motion too; the two high-contrast themes
+ * keep their stillness, and a phone in power save does not
  * animate at all. The haptics are four answers with the API 30 constants and a fallback below it, and none of them may
  * throw on any SDK this app runs on.
  */
@@ -35,8 +36,10 @@ public class MotionFxTest {
 
     @Test public void theThemesThatMustNotGlowDoNotMove() {
         MainActivity a = open();
+        // The rule this replaces was "AMOLED keeps its stillness". The sealed plan makes AMOLED the default look and
+        // says it keeps full motion; the stillness belongs to the two high-contrast looks below.
         UiKit.applyTheme(a, UiKit.THEME_AMOLED);
-        assertEquals("AMOLED keeps its true black and its stillness", 0f, MotionFx.animScale(a), 0.0001f);
+        assertEquals("AMOLED keeps its true black and its motion", 1f, MotionFx.animScale(a), 0.0001f);
         UiKit.applyTheme(a, UiKit.THEME_HIGH_CONTRAST);
         assertEquals("high contrast", 0f, MotionFx.animScale(a), 0.0001f);
         UiKit.applyTheme(a, UiKit.THEME_HIGH_CONTRAST_NIGHT);
@@ -60,7 +63,7 @@ public class MotionFxTest {
 
     @Test public void aDurationIsNeverZeroEvenWithMotionOff() {
         MainActivity a = open();
-        UiKit.applyTheme(a, UiKit.THEME_AMOLED);
+        UiKit.applyTheme(a, UiKit.THEME_HIGH_CONTRAST);
         assertEquals("an animation still gets a duration it can run with", 1, MotionFx.ms(a, 460));
         UiKit.applyTheme(a, UiKit.THEME_LIGHT);
         assertEquals("and the real one when motion is wanted", 460, MotionFx.ms(a, 460));
@@ -73,7 +76,7 @@ public class MotionFxTest {
         MotionFx.shake(field);
         assertTrue("it moved: " + field.getTranslationX(), field.getTranslationX() != 0f);
         field.setTranslationX(0f);
-        UiKit.applyTheme(a, UiKit.THEME_AMOLED);
+        UiKit.applyTheme(a, UiKit.THEME_HIGH_CONTRAST_NIGHT);
         MotionFx.shake(field);
         assertEquals("and it does not move in a theme that must not", 0f, field.getTranslationX(), 0.0001f);
     }
