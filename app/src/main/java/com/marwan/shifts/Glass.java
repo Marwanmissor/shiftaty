@@ -723,32 +723,24 @@ final class Glass {
 
     // ---------- progress ring ----------
     static class Ring extends View {
-        double done, planned; int tg; boolean req; String label, sub; float prog = 1f, pulse = 0f;
+        double done, planned; int tg; boolean req; String label, sub; float prog = 1f;
         /** Arc colour when the caller wants a plain one instead of the theme sweep. 0 keeps the sweep. */
         int arcColor = 0;
         /** Ink and track for a ring drawn inside another palette's card, as the preset picker does. 0 keeps the skin's. */
         int inkColor = 0, trackColor = 0;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
-        ValueAnimator pulseAnim;
         SweepGradient sweep; int sweepFor = 0; float sweepSize = 0;
         Ring(Context c, double done, double planned, int tg, boolean req, String label, String sub) {
             super(c);
             this.done = done; this.planned = planned; this.tg = tg; this.req = req; this.label = label; this.sub = sub;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+            // a flat end on the arc: the round cap made a half-drawn ring read as a full one at its head
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);
             t.setTextAlign(Paint.Align.CENTER);
         }
-        @Override protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            // a plain-colour ring has no head dot to pulse, so the endless animator would only redraw it 60 times a second
-            if (pulseAnim == null && arcColor == 0) {
-                pulseAnim = ValueAnimator.ofFloat(0f, 1f);
-                pulseAnim.setDuration(1800); pulseAnim.setRepeatCount(ValueAnimator.INFINITE); pulseAnim.setRepeatMode(ValueAnimator.REVERSE);
-                pulseAnim.addUpdateListener(a -> { pulse = (Float) a.getAnimatedValue(); if (prog >= 1f) invalidate(); });
-                pulseAnim.start();
-            }
-        }
-        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); if (pulseAnim != null) { pulseAnim.cancel(); pulseAnim = null; } }
+        // no endless animator: the ring used to run one for a pulse nothing in its drawing ever read, which redrew it
+        // sixty times a second for the whole time it was on screen (the sealed plan's Ring item). The one animation it
+        // keeps is sweepIn, which draws the arc once.
         void sweepIn(long delay) {
             prog = 0f;
             ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
@@ -788,14 +780,17 @@ final class Glass {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFFFFFFF); cv.drawCircle(hx, hy, sw * 0.32f, p);
             }
-            t.setColor(inkColor != 0 ? inkColor : sk().txt); t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setColor(inkColor != 0 ? inkColor : sk().txt); t.setTypeface(Fonts.title());
             // the figure inside the ring is on the app's scale like every other figure: the numeral step, and never
             // more than the ring's own width allows. A small ring keeps the micro step it already drew at; the big
             // one-hospital ring used to draw its number a fifth of its own width, which came out larger than the
             // numeral step beside it
             t.setTextSize(dp(UiKit.T_NUM) <= w * 0.21f ? dp(UiKit.T_NUM) : dp(UiKit.T_MICRO));
-            cv.drawText(label, w / 2f, h / 2f + w * (sub == null ? 0.07f : 0.03f), t);
-            if (sub != null) { t.setTypeface(Typeface.DEFAULT); t.setColor(sk().muted); t.setTextSize(Math.max(dp(UiKit.T_MICRO), w * 0.095f)); cv.drawText(sub, w / 2f, h / 2f + w * 0.17f, t); }
+            // the figure sits on the ring's own centre line, and only drops when there is really a line under it: an
+            // empty subtitle is not a subtitle
+            boolean hasSub = sub != null && sub.length() > 0;
+            cv.drawText(label, w / 2f, h / 2f + w * (hasSub ? 0.03f : 0.07f), t);
+            if (hasSub) { t.setTypeface(Typeface.DEFAULT); t.setColor(sk().muted); t.setTextSize(Math.max(dp(UiKit.T_MICRO), w * 0.095f)); cv.drawText(sub, w / 2f, h / 2f + w * 0.17f, t); }
         }
     }
 
