@@ -1366,9 +1366,8 @@ abstract class UiKit extends Activity {
         // the same IME flags the sheets clear: a page has no field, but the theme would keep the window from
         // resizing when the keyboard is up elsewhere and the layout is settled by then
         lp.flags &= ~(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
-        // a sheet sits over the page, so the page behind it dims instead of competing with it
-        lp.flags |= WindowManager.LayoutParams.FLAG_DIM_BEHIND;
-        lp.dimAmount = LIGHT ? 0.25f : 0.45f;
+        // no dim here: styled() is also the window the paged Quran and the readers open in, and those must show the
+        // page behind them untouched (QuranPagedTest). A sheet that wants the page dimmed asks for it itself.
         lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED;
         w.setAttributes(lp);
