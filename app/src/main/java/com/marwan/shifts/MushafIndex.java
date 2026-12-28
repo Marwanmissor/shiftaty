@@ -190,20 +190,25 @@ final class MushafIndex {
                 int page = Quran.pageOf(pageIndex, s.index, 1);
                 rows.add(new Object[]{Loc.num(s.index), s.name,
                         (s.meccan() ? Loc.s(R.string.mushaf_meccan) : Loc.s(R.string.mushaf_medinan))
-                                + " \u00b7 " + Loc.f(R.string.quran_count_few, Loc.num(s.ayas))
+                                + " \u00b7 " + QuranReader.count(s.ayas)
                                 + " \u00b7 " + Loc.f(R.string.mushaf_page, Loc.num(page)), page});
             }
         } else if (tab == 1) {
             for (Quran.Mark j : juzs) {
-                rows.add(new Object[]{Loc.num(j.index), Loc.f(R.string.mushaf_juz, Loc.num(j.index)),
-                        Quran.name(surahs, j.surah) + " \u00b7 " + Loc.f(R.string.mushaf_page,
-                                Loc.num(Quran.pageOf(pageIndex, j.surah, j.ayah))), Quran.pageOf(pageIndex, j.surah, j.ayah)});
+                String sub = Quran.name(surahs, j.surah) + " \u00b7 " + Loc.f(R.string.mushaf_page,
+                        Loc.num(Quran.pageOf(pageIndex, j.surah, j.ayah)));
+                // the search field was only read on the surahs tab: typing a name and switching to the juzs left the
+                // whole list, which reads as a search that found everything
+                if (!hits(Loc.f(R.string.mushaf_juz, Loc.num(j.index)) + " " + sub, q)) continue;
+                rows.add(new Object[]{Loc.num(j.index), Loc.f(R.string.mushaf_juz, Loc.num(j.index)), sub,
+                        Quran.pageOf(pageIndex, j.surah, j.ayah)});
             }
         } else {
             for (Integer page : st.marks()) {
                 int[] at = Quran.pageStart(pageIndex, page);
-                rows.add(new Object[]{"\u2605", Quran.name(surahs, at[0]),
-                        Loc.f(R.string.mushaf_page, Loc.num(page)), page});
+                String name = Quran.name(surahs, at[0]), sub = Loc.f(R.string.mushaf_page, Loc.num(page));
+                if (!hits(name + " " + sub, q)) continue;
+                rows.add(new Object[]{"\u2605", name, sub, page});
             }
             if (rows.isEmpty()) rows.add(new Object[]{"", Loc.s(R.string.mushaf_no_marks), "", st.page()});
         }
@@ -214,6 +219,12 @@ final class MushafIndex {
         }
         adapter.notifyDataSetChanged();
         paintTabs();
+    }
+
+    /** Whether a row answers what is in the search field. An empty field answers everything. */
+    static boolean hits(String text, String q) {
+        if (q == null || q.trim().length() == 0) return true;
+        return text != null && text.contains(q.trim());
     }
 
     private void paintTabs() {
