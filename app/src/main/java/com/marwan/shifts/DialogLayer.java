@@ -103,7 +103,6 @@ abstract class DialogLayer extends ExportLayer {
     int selKind = 0, selHosp = 0;
     // snapshot the day before something replaces its shifts (which also drops their attendance status and notes),
     // so the dialog can offer undo for 5 seconds
-    void armUndo(String k) { undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis(); }
     /** The day key of the open day sheet, or null. A rotation rebuilds the activity, and the sheet comes back. */
     String openDayKey;
 
@@ -1296,8 +1295,5 @@ abstract class DialogLayer extends ExportLayer {
         box.addView(save, sp);
     }
 
-    java.util.Map<Integer, String> tName = new java.util.HashMap<>();
-    java.util.Map<Integer, String> tNameEn = new java.util.HashMap<>();
-    java.util.Map<Integer, Integer> tColor = new java.util.HashMap<>();
     /** A collapsible block inside a dialog: tap the header to open or close; returns the body to add views to. */
 }
