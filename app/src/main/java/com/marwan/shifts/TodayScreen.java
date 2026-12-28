@@ -778,6 +778,64 @@ class TodayScreen extends Screen {
 
     // ---- direction D: one instrument panel, no section headers ----
 
+    /** The mark a section break carries, so the grouping below can find the breaks without knowing the body. */
+    static final String HAIR = "hair";
+
+    /** A section break: the hairline itself, tagged so {@link #grouped} can split the page on it. */
+    View sectionBreak() {
+        View v = hair();
+        v.setTag(HAIR);
+        return v;
+    }
+
+    /**
+     * The page's sections, grouped the way the look asks for (the sealed plan's SurfaceMode item):
+     * SINGLE_PANEL keeps the one tinted panel with its rules, RULED_SHEET drops the panel and keeps the rules on the
+     * page, and STACKED_CARDS gives every section its own card with the look's own gap between them.
+     *
+     * The body above builds one column either way; this is the only place that knows the difference, so a screen can
+     * never grow a branch on the theme's name.
+     */
+    View grouped(LinearLayout panel) {
+        LayoutSpec.SurfaceMode mode = sk() == null ? LayoutSpec.SurfaceMode.SINGLE_PANEL : sk().spec.surface;
+        if (mode == LayoutSpec.SurfaceMode.SINGLE_PANEL) return panel;
+        if (mode == LayoutSpec.SurfaceMode.RULED_SHEET) {
+            // a ruled sheet is the page itself: no card under the sections, and the rules stay to separate them
+            panel.setBackground(null);
+            panel.setPadding(0, dp(2), 0, dp(2));
+            return panel;
+        }
+        // stacked cards: one card per section, split where the body put a break
+        LinearLayout out = new LinearLayout(a);
+        out.setOrientation(LinearLayout.VERTICAL);
+        // the children are lifted off the panel first: moving one while walking the panel's own list skips the next
+        java.util.List<View> kids = new java.util.ArrayList<>();
+        while (panel.getChildCount() > 0) {
+            View ch = panel.getChildAt(0);
+            panel.removeViewAt(0);
+            kids.add(ch);
+        }
+        LinearLayout card = null;
+        for (int i = 0; i < kids.size(); i++) {
+            View ch = kids.get(i);
+            if (HAIR.equals(ch.getTag())) {
+                card = null;
+                continue;
+            }
+            if (card == null) {
+                card = new LinearLayout(a);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setBackground(a.box(sk().card, 0, sk().m.radius));
+                card.setPadding(dp(sk().m.cardPad), dp(sk().m.cardPadY), dp(sk().m.cardPad), dp(sk().m.cardPadY));
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+                clp.topMargin = out.getChildCount() == 0 ? 0 : dp(sk().m.cardGap);
+                out.addView(card, clp);
+            }
+            card.addView(ch);
+        }
+        return out;
+    }
+
     View hair() {
         View v = new View(a);
         v.setBackgroundColor(UiKit.al(0x18, sk().txt));
@@ -979,7 +1037,7 @@ class TodayScreen extends Screen {
             }
         }
 
-        panel.addView(hair());
+        panel.addView(sectionBreak());
         panel.addView(prayerStrip(td));
 
         // every shift of the day gets its own line and its own chips, a day with nothing on it says so instead of
@@ -988,11 +1046,11 @@ class TodayScreen extends Screen {
         // a night that began yesterday and is still running is work, not a day off (section 5, item 8)
         int[] carried = carriedOver(td);
         if (carried != null) {
-            panel.addView(hair());
+            panel.addView(sectionBreak());
             panel.addView(shiftBlock(carried, yesterday(td), td));
         }
         if (today.isEmpty() && carried == null) {
-            panel.addView(hair());
+            panel.addView(sectionBreak());
             // "Off today" is a claim about a roster: with no hospital there is no roster to be off from
             if (!a.hids().isEmpty()) {
                 if (a.rosterHasNoShifts()) {
@@ -1026,7 +1084,7 @@ class TodayScreen extends Screen {
             if (nx != null) panel.addView(shiftBlock(nx, nextShiftDay(td), td));
         } else {
             for (int[] sh : today) {
-                panel.addView(hair());
+                panel.addView(sectionBreak());
                 panel.addView(shiftBlock(sh, td, td));
             }
             // what actually clashes, one line per finding: the card said «شيفتين متداخلين في اليوم ده» for every
@@ -1040,7 +1098,7 @@ class TodayScreen extends Screen {
                 panel.addView(warn);
             }
         }
-        root.addView(panel);
+        root.addView(grouped(panel));
 
         // the week ahead, and what changed over the week behind: a strip of seven empty marks says nothing, so a
         // week with no shift written in it is not drawn at all rather than drawn as seven dashes (his note on the
