@@ -665,18 +665,6 @@ final class Sync {
 
     /** Opens the system installer for the downloaded file. */
     static boolean install(MainActivity a, File apk) {
-        // The installer needs this app to be allowed to install apps. Without the permission the intent below opens
-        // nothing at all: the file was downloaded, the button did nothing, and he had no way to tell why. The phone's
-        // own switch is opened instead, and the caller falls back to the release page.
-        try {
-            if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
-                Intent grant = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + a.getPackageName()));
-                grant.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                a.startActivity(grant);
-                return false;
-            }
-        } catch (Throwable ignored) {}
         try {
             Uri u = Uri.parse("content://" + a.getPackageName() + ".files/" + apk.getName());
             Intent in = new Intent(Intent.ACTION_VIEW);
