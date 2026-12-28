@@ -821,14 +821,15 @@ public class MainActivity extends DialogLayer {
         if (fl != null) fl.setBackgroundColor(sk().bg);
         if (aurora != null) aurora.stop();
         animNext = true;
-        // and the activity is built again, because every string and every measurement on it was read from the
-        // resources of the language it was created with: nothing short of a new activity changes them all
-        recreate();
-        render();
-        if (aurora != null) aurora.start();
+        // the reminders and the widget are written in the language too, and they are booked before the activity is
+        // thrown away: after recreate() this one is on its way out, and a render or a start on it draws a screen
+        // nobody will see (the sealed plan's switchLang item)
         WORK.execute(() -> {
             try { Reminder.scheduleDaily(getApplicationContext()); Reminder.rescheduleAll(getApplicationContext()); ShiftWidget.refresh(getApplicationContext()); } catch (Exception ignored) {}
         });
+        // and the activity is built again, because every string and every measurement on it was read from the
+        // resources of the language it was created with: nothing short of a new activity changes them all
+        recreate();
     }
 
     int wDp() { return getResources().getConfiguration().screenWidthDp; }
@@ -1943,22 +1944,18 @@ public class MainActivity extends DialogLayer {
         render();
     }
 
-    /** Creates the roster and puts the ticked hospitals in it; an empty pick still gets one blank hospital. */
+    /**
+     * Creates the roster and puts the ticked hospitals in it. An empty pick is not a roster with a nameless hospital
+     * in it: it is the guided setup, which asks for the name before it saves anything (the sealed plan's makeRoster
+     * item, and the rule SetupNoNamelessHospitalTest holds).
+     */
     void makeRoster(List<Integer> pick) {
+        if (pick.isEmpty()) { startEmptyRoster(); return; }
         // numbered from every roster that ever existed: an emptied roster is still a name he gave something
         final int r = maxRosterUsed() + 1;
         SharedPreferences.Editor e = sp.edit();
         final List<Integer> from = new ArrayList<>();
-        if (pick.isEmpty()) {
-            int nid = freeHid();
-            if (nid < 0) { android.widget.Toast.makeText(this, Loc.s(R.string.sb_hosp_records), android.widget.Toast.LENGTH_LONG).show(); return; }
-            List<Integer> all = new ArrayList<>(allHids());
-            all.add(nid);
-            putHids(e, all);
-            e.putString("h" + nid, "").putString("he" + nid, "")
-                    .putInt("hc" + nid, PALETTE[nid % PALETTE.length]);
-            DataLayer.setRosters(e, nid, Arrays.asList(r));
-        } else {
+        {
             for (int h : pick) {
                 List<Integer> m = new ArrayList<>(rostersOf(h));
                 for (int o : m) if (!from.contains(o)) from.add(o);
@@ -1974,7 +1971,7 @@ public class MainActivity extends DialogLayer {
         }
         e.putInt("roster", r).apply();
         switchRoster(r);
-        if (pick.isEmpty() || from.isEmpty()) { openSettings(); return; }
+        if (from.isEmpty()) { openSettings(); return; }
         askTakeOut(pick, from);
     }
 
