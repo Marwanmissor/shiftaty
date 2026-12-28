@@ -816,8 +816,8 @@ abstract class UiKit extends Activity {
         // the settings board's own tokens, derived from the theme so nothing is hardcoded per screen
         int acc = th.acc != 0 ? th.acc : x[2];
         int accSoft = th.acc != 0 ? th.accSoft : al(th.light ? 0x14 : 0x1C, acc);
-        // skin().onAcc is deliberately left as the theme drew it: making it pass on theme 13 turns a white label into a
-        // dark one on a coloured chip, which changes the look rather than fixing the reading. That is his call.
+        // the ink on the accent is held at the body-text floor of 4.5, as the sealed plan requires: a row whose own
+        // ink does not reach it takes the derived one (this used to be left as the theme drew it).
         // a row with no ink of its own takes the ink of the accent it was handed: on a wallpaper accent a fixed ink
         // is a guess that fails on the first wallpaper with a pale or a deep tone
         int accInk = readable(th.accInk == 0 ? acc : th.accInk, x[0], x[5], 4.5);
@@ -825,7 +825,17 @@ abstract class UiKit extends Activity {
         int ink2 = blend(x[5], x[6], 0.3f);
         int[] st = {x[11], x[12], th.light ? 0xFFC2403F : 0xFFD9605E, x[3],
                 th.light ? 0xFF6B7280 : 0xFF9AA3B2};
-        return new Skin(t, x, th.m, th.light, th.amoled, rtl, amberTxt, greenTxt, acc, accSoft, accInk,
+        // the guard a high-contrast look needs to be one: no step of its ladder may fall under 12sp, whatever row the
+        // palette came from. It is applied here, in the one place a skin is built, so no screen can draw a 9sp caption
+        // in the look that exists to be read at a distance.
+        Metrics m = th.m;
+        if (t == THEME_HIGH_CONTRAST || t == THEME_HIGH_CONTRAST_NIGHT) {
+            if (m.micro < 12 || m.small < 14)
+                m = new Metrics(Math.max(12, m.micro), Math.max(14, m.small), m.body, m.title, m.display, m.num,
+                        m.lineMul, m.radius, m.radiusSmall, m.radiusPill, m.gutter, m.cardPad, m.cardPadY,
+                        m.cardGap, m.sectionGap, m.rule, m.rules, m.bordered, m.flat);
+        }
+        return new Skin(t, x, m, th.light, th.amoled, rtl, amberTxt, greenTxt, acc, accSoft, accInk,
                 th.onAcc, s2, ink2, st);
     }
 
