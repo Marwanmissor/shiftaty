@@ -41,10 +41,11 @@ public class TabBarModesTest {
             Glass.TabBar bar = new Glass.TabBar(a, new String[]{"a", "b"}, 0, pick -> { });
             assertTrue("the bar draws a surface", bar.getBackground() instanceof Glass.BarSurface);
             Glass.BarSurface s = (Glass.BarSurface) bar.getBackground();
-            // the docked bar sits on the card and the floating tray is a panel of the same colour; only the
-            // transparent bar has no card under it at all
-            assertEquals("look " + looks[i] + ": no card only when the bar is transparent",
-                    want[i] != LayoutSpec.NavBarMode.TRANSPARENT_FLAT, s.card);
+            // the docked bar sits on the card and the floating tray is a panel of the same colour; the transparent
+            // bar paints the page's ground, which is what the work order gives it
+            assertEquals("look " + looks[i] + ": the fill the mode asks for",
+                    want[i] == LayoutSpec.NavBarMode.TRANSPARENT_FLAT ? Glass.BarSurface.GROUND : Glass.BarSurface.CARD,
+                    s.fill);
             assertEquals("look " + looks[i] + ": the hairline on the docked and the floating bar",
                     want[i] != LayoutSpec.NavBarMode.TRANSPARENT_FLAT, s.hairline);
         }
@@ -71,7 +72,9 @@ public class TabBarModesTest {
             assertEquals("look " + c[0] + " (" + UiKit.skin().spec.nav + "): a floating bar is inset, a docked one runs the full width",
                     floating ? Math.min(a.dp(340), a.getResources().getDisplayMetrics().widthPixels - a.dp(56))
                             : android.view.ViewGroup.LayoutParams.MATCH_PARENT, lp.width);
-            assertEquals("look " + c[0] + ": and only a floating bar stands off the bottom edge",
+            // the floating tray stands off the edge; the full-width modes run to it, as the work order says, because
+            // each mode now paints its own surface and the labels sit well inside it (measured, 28 December)
+            assertEquals("look " + c[0] + ": the floating tray stands off the bottom edge, the full-width bars do not",
                     floating ? a.insetBottom + a.dp(14) : a.insetBottom, lp.bottomMargin);
             assertEquals("look " + c[0] + ": the bar stays centred at the bottom",
                     Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, lp.gravity);

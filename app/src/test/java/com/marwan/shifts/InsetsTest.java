@@ -82,12 +82,15 @@ public class InsetsTest {
         assertEquals("title clears the status bar", STATUS, a.sv.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams
                 ? ((android.widget.FrameLayout.LayoutParams) a.sv.getLayoutParams()).topMargin : -1);
         assertEquals("and the page keeps its own small inset", a.dp(8), a.root.getPaddingTop());
-        assertEquals("tab bar sits above the gesture handle", GESTURE + a.dp(14), tabBottom(a));
+        // Replaced rule: "every bar stands 14dp above the gesture handle". The looks table gives each look a bar
+        // mode, and only the floating tray stands off the edge; the docked and transparent bars run to it (work
+        // order 90, section 4), so the stand-off is the mode's answer and this test asks for it.
+        assertEquals("tab bar sits above the gesture handle", GESTURE + standOff(a), tabBottom(a));
         assertEquals("the scrolling column runs to the bottom of the window", GESTURE, columnBottom(a));
 
         // three button navigation is taller: everything must move up by the difference
         dispatch(a, STATUS, 0, BUTTONS, 0, 0);
-        assertEquals(BUTTONS + a.dp(14), tabBottom(a));
+        assertEquals(BUTTONS + standOff(a), tabBottom(a));
         assertEquals(BUTTONS, columnBottom(a));
 
         // a cutout in landscape pushes the content in from the sides
@@ -99,10 +102,15 @@ public class InsetsTest {
 
         // the keyboard lifts the bar instead of covering it
         dispatch(a, STATUS, 900, GESTURE, 0, 0);
-        assertEquals(900 + a.dp(14), tabBottom(a));
+        assertEquals(900 + standOff(a), tabBottom(a));
 
         dispatch(a, STATUS, 0, GESTURE, 0, 0);
-        assertEquals(GESTURE + a.dp(14), tabBottom(a));
+        assertEquals(GESTURE + standOff(a), tabBottom(a));
+    }
+
+    /** What this look's bar mode stands off the bottom edge by: the floating tray 14dp, the full-width bars nothing. */
+    static int standOff(MainActivity a) {
+        return UiKit.skin() != null && UiKit.skin().spec.nav == LayoutSpec.NavBarMode.FLOATING_FLAT ? a.dp(14) : 0;
     }
 
     /**
@@ -116,8 +124,12 @@ public class InsetsTest {
         int screen = a.getResources().getDisplayMetrics().widthPixels;
         android.widget.FrameLayout.LayoutParams tl =
                 (android.widget.FrameLayout.LayoutParams) a.tabBar.getLayoutParams();
-        assertEquals("the bar is the width it keeps its edges by",
-                Math.min(a.dp(340), screen - a.dp(56)), tl.width);
+        // Replaced rule: "the bar always keeps an edge on each side". That is the floating tray's shape; a look whose
+        // table row asks for DOCKED or TRANSPARENT draws the bar the full width of the screen (work order 90, 4).
+        boolean floating = UiKit.skin() != null && UiKit.skin().spec.nav == LayoutSpec.NavBarMode.FLOATING_FLAT;
+        assertEquals("the bar is the width its mode gives it",
+                floating ? Math.min(a.dp(340), screen - a.dp(56))
+                        : android.view.ViewGroup.LayoutParams.MATCH_PARENT, tl.width);
         assertTrue("and it is narrower than the glass, " + tl.width + " of " + screen, tl.width <= screen - a.dp(56));
         assertTrue("so there is an edge on each side, " + tl.width + " of " + screen, screen - tl.width >= a.dp(40));
     }
@@ -135,7 +147,7 @@ public class InsetsTest {
                 dispatch(a, STATUS, 0, GESTURE, 0, 0);
                 assertEquals("tab " + t + " keeps the title clear", STATUS,
                         ((android.widget.FrameLayout.LayoutParams) a.sv.getLayoutParams()).topMargin);
-                assertEquals("tab " + t + " keeps the bar clear", GESTURE + a.dp(14), tabBottom(a));
+                assertEquals("tab " + t + " keeps the bar clear", GESTURE + standOff(a), tabBottom(a));
                 ShotTest.shot(a, "insets-tab" + t + "-" + lang + "-light");
             }
         }

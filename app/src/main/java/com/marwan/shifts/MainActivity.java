@@ -694,6 +694,10 @@ public class MainActivity extends DialogLayer {
         int w = floating ? Math.min(dp(340), getResources().getDisplayMetrics().widthPixels - dp(56))
                 : android.view.ViewGroup.LayoutParams.MATCH_PARENT;
         int h = dp(spec.navHeight);
+        // the floating tray stands off the bottom edge, which is what makes it a tray; the docked and the transparent
+        // bars run to the edge, as the work order says. They can, now that every mode paints its own surface: the
+        // labels sit well inside the bar (measured: baseline at 0.8 of the height, so a 12sp label's descent ends
+        // ~26px above a 186px bar's foot), and a 14dp gap under a full-width bar only shows a slice of the page
         int bottom = insetBottom + (floating ? dp(14) : 0);
         int gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         if (tl.width != w || tl.height != h || tl.bottomMargin != bottom || tl.gravity != gravity) {

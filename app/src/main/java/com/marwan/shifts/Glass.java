@@ -377,13 +377,16 @@ final class Glass {
      * strip of the page, and the only thing it adds is the line that separates it and the accent that marks it.
      */
     static final class BarSurface extends android.graphics.drawable.Drawable {
-        final boolean card, hairline;
+        /** No fill, the card's own colour, or the page's ground: the work order gives the transparent bar sk().bg. */
+        static final int NONE = 0, CARD = 1, GROUND = 2;
+        final int fill;
+        final boolean hairline;
         final int radiusDp;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), e = new Paint(Paint.ANTI_ALIAS_FLAG),
                 rail = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
-        BarSurface(boolean card, boolean hairline, int radiusDp) {
-            this.card = card; this.hairline = hairline; this.radiusDp = radiusDp;
+        BarSurface(int fill, boolean hairline, int radiusDp) {
+            this.fill = fill; this.hairline = hairline; this.radiusDp = radiusDp;
             e.setStyle(Paint.Style.STROKE);
             e.setStrokeWidth(dp(1));
         }
@@ -394,8 +397,11 @@ final class Glass {
             // tray reads as a soft square and never as a capsule
             float rr = Math.min(dp(radiusDp), Math.min(b.width(), b.height()) * 0.3f);
             r.set(b.left, b.top, b.right, b.bottom);
-            if (card) {
-                p.setShader(null); p.setColor(sk().card);
+            if (fill != NONE) {
+                // the transparent bar paints the page's ground rather than nothing: a bar with no fill at all lets the
+                // page's own rows show through the labels, which is a collision and not a look (his frame, 28 December)
+                p.setShader(null);
+                p.setColor(fill == CARD ? sk().card : sk().bg);
                 c.drawRoundRect(r, rr, rr, p);
             }
             if (hairline) {
@@ -497,11 +503,11 @@ final class Glass {
             // the two were put to him, so a look that asks for DOCKED or TRANSPARENT gets the full-width bar.
             LayoutSpec.NavBarMode m = UiKit.skin() != null ? UiKit.skin().spec.nav : LayoutSpec.NavBarMode.FLOATING_FLAT;
             switch (m) {
-                case DOCKED_FLAT:      return new BarSurface(true, true, 0);
-                case TRANSPARENT_FLAT: return new BarSurface(false, false, 0);
+                case DOCKED_FLAT:      return new BarSurface(BarSurface.CARD, true, 0);
+                case TRANSPARENT_FLAT: return new BarSurface(BarSurface.GROUND, false, 0);
                 // the floating tray is a matte panel with a line round it and the accent rail above: a tray, not
                 // a see-through strip, which is what the work order asks for and what makes it read as one thing
-                default:               return new BarSurface(true, true, Ctrl.chipRadius());
+                default:               return new BarSurface(BarSurface.CARD, true, Ctrl.chipRadius());
             }
         }
         /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */

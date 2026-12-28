@@ -129,7 +129,6 @@
   <string name="badge_today">"شيفت النهاردة"</string>
   <string name="badge_now">"أنا فيه دلوقتي"</string>
   <string name="kw_shift">"شيفت"</string>
-  <string name="tod_shift">"شيفت"</string>
   <string name="ask_on">"قبل الشيفت بنص ساعة"</string>
   <string name="ask_title">"إزاي الشيفت؟"</string>
   <string name="ask_text">"ضغطة واحدة ونسجّل اللي حصل. ولا كلمة."</string>
@@ -410,7 +409,6 @@
   <string name="ics_sub">"ابعت الشيفتات لتقويم تليفونك"</string>
   <string name="ics_share">"ضيف الروستر للتقويم"</string>
   <string name="ics_empty">"مفيش شيفتات تتبعت في الدورة دي واللي جاية. التقويم مش هياخد حاجة."</string>
-  <string name="range_fmt">"%1$s ← %2$s"</string>
   <string name="smart_fill">"املا الأيام الفاضية بس"</string>
   <string name="smart_fill_none">"مفيش أيام فاضية هنا. كله مليان، ما شاء الله."</string>
   <string name="smart_fill_done">"قفلت الأيام الفاضية: "</string>

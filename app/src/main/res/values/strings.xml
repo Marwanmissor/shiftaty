@@ -129,7 +129,6 @@
   <string name="badge_today">"Today's shift"</string>
   <string name="badge_now">"I'm in it now"</string>
   <string name="kw_shift">"Shift"</string>
-  <string name="tod_shift">"shifts"</string>
   <string name="ask_on">"30 minutes before the shift"</string>
   <string name="ask_title">"How did the shift go?"</string>
   <string name="ask_text">"One tap records it."</string>
@@ -410,7 +409,6 @@
   <string name="ics_sub">"Send shifts to your phone calendar"</string>
   <string name="ics_share">"Add roster to calendar"</string>
   <string name="ics_empty">"No shifts to send in this and the next period"</string>
-  <string name="range_fmt">"%1$s → %2$s"</string>
   <string name="smart_fill">"Fill empty days only"</string>
   <string name="smart_fill_none">"No empty editable days in this period"</string>
   <string name="smart_fill_done">"Filled empty days: "</string>
