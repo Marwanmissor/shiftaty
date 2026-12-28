@@ -39,6 +39,8 @@ public class Reminder extends BroadcastReceiver {
     static final String ACT_PRAYER = ACT + "PRAYER", ACT_SYNC = ACT + "SYNC", ACT_TEST = ACT + "TEST";
     /** The codes of the prayer alarms currently booked, so the next pass can clear the old ones. */
     static final String PRAY_CODES = "pray_codes";
+    /** The question's booked alarm codes, so a pass can cancel the ones it did not book. */
+    static final String ASK_CODES = "ask_codes";
     /** Half an hour before the prayer, which is the pre-adhan reminder. */
     static final long PRAY_PRE_MS = 30 * 60 * 1000L;
     /** How long a receiver may hold the phone awake while it re-books: the work is reads and bookings, not network. */
@@ -654,8 +656,16 @@ public class Reminder extends BroadcastReceiver {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             if (am == null) return;
             SharedPreferences sp = sp(ctx);
-            if (!sp.getBoolean("askShift", true)) return;
+            if (!sp.getBoolean("askShift", true)) {
+                // the switch is off: the alarms already booked are cancelled here, not left to ask about shifts for
+                // days after he turned the question off
+                cancelBooked(ctx, am, sp.getString(ASK_CODES, ""), ACT_ASK, new java.util.HashSet<Integer>());
+                sp.edit().putString(ASK_CODES, "").apply();
+                return;
+            }
             boolean[] act = ShiftStore.activeOf(sp.getString("hids", "0"));
+            java.util.Set<Integer> bookedAsk = new java.util.HashSet<>();
+            StringBuilder askCodes = new StringBuilder();
             long now = PeriodAgg.now();
             // the nine days start at the clock's own today, not the wall clock's: with the two apart, a held date booked
             // nothing because the loop walked a different nine days from the ones the shift was written in
@@ -667,17 +677,28 @@ public class Reminder extends BroadcastReceiver {
                 List<int[]> sl = ShiftStore.parse(RosterDb.get(ctx).getDay("d", key), act);
                 for (int[] x : sl) {
                     if (MainActivity.off(x[0])) continue;
+                    // a shift he took as leave or absence, or one he already answered, is not a question to ask
+                    if (x.length > 2 && ShiftStore.noWork(x[2])) continue;
+                    if (ShiftStore.answered(x)) continue;
                     Calendar st = startOf(c, x[0]);
                     long when = st.getTimeInMillis() - ASK_LEAD_MS;
                     if (when <= now) continue;   // gone: the catch-up on open asks instead
                     Intent in = new Intent(ctx, Reminder.class).setAction(ACT_ASK)
                             .putExtra("k", key).putExtra("kind", x[0]).putExtra("h", x[1]).putExtra("start", st.getTimeInMillis());
                     try {
-                        setAt(ctx, when, pi(ctx, askCode(dayIdx(c), x[0], x[1]), in, PendingIntent.FLAG_UPDATE_CURRENT));
+                        int code = askCode(dayIdx(c), x[0], x[1]);
+                        setAt(ctx, when, pi(ctx, code, in, PendingIntent.FLAG_UPDATE_CURRENT));
+                        bookedAsk.add(code);
+                        if (askCodes.length() > 0) askCodes.append(',');
+                        askCodes.append(code);
                         count++;
                     } catch (Throwable ignored) {}
                 }
             }
+            // the alarms that are no longer wanted go only after the new ones are in place: a shift that was removed
+            // or answered since the last pass kept its alarm otherwise
+            cancelBooked(ctx, am, sp.getString(ASK_CODES, ""), ACT_ASK, bookedAsk);
+            sp.edit().putString(ASK_CODES, askCodes.toString()).apply();
         } catch (Throwable ignored) {}
     }
 
