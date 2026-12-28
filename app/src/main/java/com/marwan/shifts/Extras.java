@@ -1480,9 +1480,13 @@ class Extras {
         if (touched.isEmpty()) { Toast.makeText(a,Loc.s(R.string.k63), Toast.LENGTH_SHORT).show(); return; }
         final java.util.LinkedHashMap<String, String> snap = a.snapDays(touched);
         final List<String> days = touched;
+        // whether every hospital of last month is in the choice: the copy reports the fact and keep() decides what a
+        // rest day means for it (the sealed plan item on CopyPrev.keep)
+        final boolean everyHospital = hosp != null && !hosp.isEmpty()
+                && new java.util.HashSet<>(hosp).containsAll(new CopyPrev(a).hospitalsInPrev());
         a.beginBatch();
         try { for (String[] p : pairs) {
-            List<int[]> l = CopyPrev.keep(a.shiftsOn(p[0]), hosp);
+            List<int[]> l = CopyPrev.keep(a.shiftsOn(p[0]), hosp, everyHospital);
             List<int[]> dest = a.shiftsOn(p[1]);
             // the copy writes the shifts it brings and nothing else: a shift on that day at a hospital he did not
             // tick is not part of the copy, so it stays, and so does its note. The whole day used to be replaced,

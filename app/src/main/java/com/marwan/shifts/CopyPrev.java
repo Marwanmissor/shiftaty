@@ -77,6 +77,9 @@ final class CopyPrev {
      */
     List<Pair> pairs(java.util.Set<Integer> hosp) {
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), pe = PeriodCalc.end(ps);
+        // whether every hospital of last month is in the choice: build reports the fact, keep() decides what it means
+        final boolean all = hosp != null && !hosp.isEmpty()
+                && new java.util.HashSet<>(hosp).containsAll(hospitalsInPrev());
         Map<Integer, List<Calendar>> byWeekday = new HashMap<>();
         Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe);
         while (!c.after(last)) {
@@ -91,7 +94,7 @@ final class CopyPrev {
             Map<String, Integer> seen = new HashMap<>();
             Map<String, Calendar> latest = new HashMap<>();
             for (Calendar d : e.getValue()) {
-                List<int[]> shifts = keep(a.shiftsOn(MainActivity.key(d)), hosp);
+                List<int[]> shifts = keep(a.shiftsOn(MainActivity.key(d)), hosp, all);
                 // a day with nothing on it says nothing about the weekday: one unrecorded Tuesday does not turn the
                 // other three into Off. Only days that hold something are weighed.
                 if (shifts.isEmpty()) continue;
@@ -113,7 +116,7 @@ final class CopyPrev {
         while (!t.after(end)) {
             Calendar src = rep.get(t.get(Calendar.DAY_OF_WEEK));
             if (src != null && !a.ex.locked(t)) {
-                List<int[]> l = keep(a.shiftsOn(MainActivity.key(src)), hosp);
+                List<int[]> l = keep(a.shiftsOn(MainActivity.key(src)), hosp, all);
                 if (!l.isEmpty()) out.add(new Pair((Calendar) src.clone(), (Calendar) t.clone(), l));
             }
             t.add(Calendar.DAY_OF_MONTH, 1);
@@ -122,13 +125,16 @@ final class CopyPrev {
     }
 
     /** A day's shifts as the chosen hospitals see them: their own shifts, and the rest days that belong to the roster. */
-    static List<int[]> keep(List<int[]> shifts, java.util.Set<Integer> hosp) {
+    static List<int[]> keep(List<int[]> shifts, java.util.Set<Integer> hosp, boolean everyHospital) {
         if (hosp == null) return shifts;
         // nothing chosen copies nothing: an empty selection kept every Off day of the month, so a copy with no
         // hospital picked still wrote rest days into the new month (the sealed plan item on CopyPrev.keep)
         if (hosp.isEmpty()) return new ArrayList<>();
         List<int[]> out = new ArrayList<>();
-        for (int[] x : shifts) if (MainActivity.off(x[0]) || hosp.contains(x[1])) out.add(x);
+        // a rest day belongs to the roster and not to one hospital: it travels with a choice that holds every hospital
+        // of last month, and a partial choice copies its own hospitals only (main's decision, 28 December: build
+        // reports the fact, this function decides what it means)
+        for (int[] x : shifts) if (hosp.contains(x[1]) || (everyHospital && MainActivity.off(x[0]))) out.add(x);
         return out;
     }
 
