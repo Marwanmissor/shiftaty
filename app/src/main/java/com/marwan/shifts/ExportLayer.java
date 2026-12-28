@@ -1137,13 +1137,21 @@ abstract class ExportLayer extends DataLayer {
             // the dropped hospitals' shift rows and notes go with them: a row whose hospital is no longer in the
             // file would be counted by a screen that never names it
             if (!droppedIds.isEmpty()) {
+                // a track of a dropped hospital goes with it, and its rows with it: a track hanging under a record
+                // the file no longer names is a record no screen can show, and the app refuses to make one
+                java.util.List<Integer> gone = new java.util.ArrayList<>(droppedIds);
+                for (String x : new java.util.ArrayList<>(kept)) {
+                    int id = ShiftStore.idOf(x.charAt(0));
+                    Object parent = prefs.get("hp" + id);
+                    if (parent instanceof Integer && gone.contains((Integer) parent)) { kept.remove(x); gone.add(id); }
+                }
                 // the day strings are in the roster map, not the settings map: this loop read the settings map and so
                 // never ran, and a dropped hospital's rows came in on a day no screen would ever name
                 for (String k : new java.util.ArrayList<>(roster.keySet())) {
                     if (!k.startsWith("d_") && !k.startsWith("r_")) continue;
                     java.util.List<int[]> rows = ShiftStore.parseAll(roster.get(k));
                     java.util.List<int[]> stay = new java.util.ArrayList<>();
-                    for (int[] row : rows) if (!droppedIds.contains(row[1])) stay.add(row);
+                    for (int[] row : rows) if (!gone.contains(row[1])) stay.add(row);
                     if (stay.size() != rows.size()) roster.put(k, ShiftStore.encode(stay));
                 }
                 // the notes live in the roster map, not the settings map, and a note on a hospital the file no
@@ -1154,7 +1162,7 @@ abstract class ExportLayer extends DataLayer {
                     // file no longer names came through on a day no screen would ever show it
                     boolean dayNote = k.length() == 15, wishNote = k.startsWith("n_r_") && k.length() == 17;
                     if (!k.startsWith("n_") || !(dayNote || wishNote)) continue;
-                    if (droppedIds.contains(ShiftStore.idOf(k.charAt(k.length() - 1)))) roster.remove(k);
+                    if (gone.contains(ShiftStore.idOf(k.charAt(k.length() - 1)))) roster.remove(k);
                 }
             }
             // only a file that carries a hospital list can have too many: an empty list used to fall through here
