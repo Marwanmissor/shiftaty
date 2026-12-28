@@ -135,6 +135,9 @@ public class ShiftWidget extends AppWidgetProvider {
             if (only == null) QUEUED.set(false);   // before the roster is read: a change that lands during this build queues one more
             try {
                 Loc.attach(app);   // the widget can run in a fresh process, so the tables must be loaded here
+                // and so must the app's own typeface: the widget can be the first thing that draws after the process
+                // starts, and without this it came out in the system font while the rest of the app was Plex
+                Fonts.load(app);
                 MainActivity.applyTimes(app.getSharedPreferences("shifts", Context.MODE_PRIVATE));
                 AppWidgetManager m = AppWidgetManager.getInstance(app);
                 int[] ids = only != null ? only : m.getAppWidgetIds(new ComponentName(app, ShiftWidget.class));
