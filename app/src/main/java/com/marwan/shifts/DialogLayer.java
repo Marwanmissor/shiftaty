@@ -193,6 +193,25 @@ abstract class DialogLayer extends ExportLayer {
                 box.addView(hr);
             }
         }
+        // a hospital with a second track: its two tracks as a row of chips, the same row the day sheet draws, so
+        // the quick sheet cannot file a shift under the wrong track (the sealed plan item on fillQuick)
+        final int trackParent = parentOf(state[1]);
+        if (trackOf(trackParent) >= 0) {
+            int halfT = (getResources().getDisplayMetrics().widthPixels - dp(36)) / 2 - dp(20);
+            LinearLayout trow = new LinearLayout(this);
+            trow.setPadding(0, dp(10), 0, 0);
+            final int[] pair = {trackParent, trackOf(trackParent)};
+            for (final int fi : pair) {
+                TextView p = sheetChip(trackName(fi), state[1] == fi, hospColor(trackParent));
+                p.setEllipsize(null);
+                p.setTextSize(Math.min(T_MICRO, fitSize(p.getText().toString(), halfT)));
+                p.setOnClickListener(v -> { state[1] = fi; buildQuick(outer, d, k, dlg, state); });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+                lp.setMargins(dp(4), 0, dp(4), 0);
+                trow.addView(p, lp);
+            }
+            box.addView(trow);
+        }
 
         // the eight codes as large buttons in their own colours: one tap chooses, the second tap on it clears
         TextView kl = tv(Loc.s(R.string.s41), T_MICRO, sk().muted, true);
