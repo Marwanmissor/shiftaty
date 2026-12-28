@@ -55,21 +55,6 @@ class TodayScreen extends Screen {
      */
     static String kindCode(int k) { return MainActivity.KIND_NAME[k]; }
 
-    void pill(LinearLayout row, String cap, String v) {
-        LinearLayout p = new LinearLayout(a);
-        p.setOrientation(LinearLayout.VERTICAL);
-        p.setGravity(Gravity.CENTER);
-        p.setBackground(Glass.faint(sk().m.radiusPill));
-        p.setPadding(dp(4), dp(8), dp(4), dp(8));
-        p.addView(a.tv(v + " " + Loc.s(R.string.tod_shift), UiKit.T_SMALL, sk().txt, true));
-        TextView t = a.tv(cap, UiKit.T_MICRO, sk().muted, false);
-        t.setGravity(Gravity.CENTER);
-        p.addView(t);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-        lp.setMarginEnd(dp(6));
-        row.addView(p, lp);
-    }
-
     void chipBtn(LinearLayout row, String t, int stv, int bit, int on, final Runnable tap) {
         chipBtn(row, t, (stv & bit) != 0, on, tap);
     }
@@ -342,14 +327,6 @@ class TodayScreen extends Screen {
      * ones here - the words every hospital shares are dropped - so the line holds a single row in both languages.
      * If shortening ever made two hospitals look alike, both go back to their full names rather than confuse them.
      */
-    /** A figure in tabular form, so a column of numbers scans down instead of wandering. */
-    TextView figure(String t, int size, int colour) {
-        TextView v = a.tv(t, size, colour, true);
-        v.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
-        v.setIncludeFontPadding(false);
-        return v;
-    }
-
     LinearLayout clockRow(int[] s) {
         LinearLayout times = new LinearLayout(a);
         times.setOrientation(LinearLayout.HORIZONTAL);
@@ -628,9 +605,6 @@ class TodayScreen extends Screen {
     /** The week as one ruled line of the sheet, the letter over the code in every cell. */
     interface Txt { String get(); }
 
-    /** Keeps a line of text current while it is on screen (every 30 s); stops by itself when the screen is rebuilt. */
-    void live(final TextView t, final Txt f) { live(t, f, 0); }
-
     /**
      * The same, for a clock counting down to `zeroAt`: it ticks every second once the last two minutes are left,
      * and when the moment passes the screen is drawn again instead of leaving "00:00" on a card that still says
@@ -735,9 +709,6 @@ class TodayScreen extends Screen {
         tm.add(Calendar.DAY_OF_MONTH, 1);
         return tm;
     }
-
-    /** A day row where the caption sits above the shift, so a long Arabic day name never wraps mid-line. */
-    View dayLine2(String cap, int[] s) { return dayLine2(cap, java.util.Collections.singletonList(s), UiKit.T_BODY); }
 
     /**
      * The next days under today's shift: each one a step smaller, so the scale itself says which day is today.
@@ -1219,11 +1190,6 @@ class TodayScreen extends Screen {
         b.setOnClickListener(v -> tap.run());
         a.pressFx(b);
         return b;
-    }
-
-    /** The tasbih counter as a cell of the same row, so it keeps the row's baseline and its type size. */
-    View tasbihButton() {
-        return cell(Glyphs.BEADS, Loc.s(R.string.track_tasbih), () -> new Tasbih(a).open());
     }
 
     /**
