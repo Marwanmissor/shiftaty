@@ -664,13 +664,59 @@ class CalendarScreen extends Screen {
     void clearWishes() {
         new Dlg.Builder(a).setMessage(Loc.s(R.string.s6))
             .setPositiveButton(Loc.s(R.string.s7), (dd, w) -> {
-                Calendar c = a.periodStart(), e = a.periodEnd();
-                a.beginBatch();
-                try { while (!c.after(e)) { a.db().putRaw("r_" + MainActivity.key(c), null); c.add(Calendar.DAY_OF_MONTH, 1); } }
-                catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
-                a.selected.clear(); a.render();
+                int n = clearWishesNow();
+                a.showUndo(Loc.s(R.string.s50) + MainActivity.ar(n) + " " + Loc.plural(n, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many),
+                        lastUndo);
             }).setNegativeButton(Loc.s(R.string.s8), null).show();
     }
+
+    /**
+     * Clears the period's wishes and the notes written on them, as one change, and keeps the undo on {@link #lastUndo}.
+     *
+     * The notes used to stay behind: the wishes were deleted and their notes were not, so the next wish written on that
+     * day wore a note he had written for a different shift. The walk also stepped with the period's own Calendar and
+     * compared it to a day of another kind; both ends now come from {@link DataLayer#dayCursor}.
+     *
+     * @return how many days held a wish
+     */
+    int clearWishesNow() {
+        final java.util.LinkedHashMap<String, String> rows = new java.util.LinkedHashMap<>();
+        final java.util.LinkedHashMap<String, String> notes = new java.util.LinkedHashMap<>();
+        int n = 0;
+        a.beginBatch();
+        try {
+            for (Calendar c = DataLayer.dayCursor(a.periodStart()), e = DataLayer.dayCursor(a.periodEnd()); !c.after(e); c.add(Calendar.DAY_OF_MONTH, 1)) {
+                String k = MainActivity.key(c);
+                List<int[]> ws = a.shiftsOnL("r_", k);
+                if (ws.isEmpty()) continue;
+                String raw = a.db().getRaw("r_" + k);
+                if (raw != null) rows.put(k, raw);
+                for (int[] x : ws) {
+                    String note = a.db().getNote("r", k, x[0], x[1]);
+                    if (note != null) notes.put(k + "|" + x[0] + "|" + x[1], note);
+                }
+                n++;
+                a.db().putRaw("r_" + k, null);
+                for (int[] x : ws) a.db().setNote("r", k, x[0], x[1], null);
+            }
+        } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
+        a.selected.clear(); a.render();
+        lastUndo = () -> {
+            a.beginBatch();
+            try {
+                for (java.util.Map.Entry<String, String> e2 : rows.entrySet()) a.db().putRaw("r_" + e2.getKey(), e2.getValue());
+                for (java.util.Map.Entry<String, String> e2 : notes.entrySet()) {
+                    String[] q = e2.getKey().split("\\|");
+                    a.db().setNote("r", q[0], Integer.parseInt(q[1]), Integer.parseInt(q[2]), e2.getValue());
+                }
+            } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
+            a.render();
+        };
+        return n;
+    }
+
+    /** The undo of the last wish clear, so the dialog and a test reach the same action. */
+    Runnable lastUndo;
 
     /**
      * The bar that carries what a selection can do. It is a view the host places: in the app it floats above the tab
