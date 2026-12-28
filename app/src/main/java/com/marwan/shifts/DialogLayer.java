@@ -282,7 +282,9 @@ abstract class DialogLayer extends ExportLayer {
         Calendar c = dayCursor(periodStart()), last = dayCursor(periodEnd());
         while (!c.after(last)) {
             final String k = key(c);
-            if (!k.equals(fromKey)) {
+            // a day already locked is not offered: the sheet used to list every day of the period, so a repeat could
+            // be written into a day the app refuses to edit anywhere else (the sealed plan item on repeatDialog)
+            if (!k.equals(fromKey) && !ex.locked(c)) {
                 int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
                 final String kk = k;
                 TextView row = tv("", T_SMALL, sk().txt, false);
@@ -305,6 +307,7 @@ abstract class DialogLayer extends ExportLayer {
         ok.setOnClickListener(v -> {
             // one change, one write: the days are written in a batch, so a tick list of ten days is one save and
             // one sync rather than ten of each (the third review, item 3)
+            final java.util.LinkedHashMap<String, String> snap = snapDays(new java.util.ArrayList<>(tick));
             beginBatch();
             try {
                 for (String k : tick) {
@@ -317,6 +320,10 @@ abstract class DialogLayer extends ExportLayer {
             syncOut();
             dlg.dismiss();
             render();
+            // the days can be put back: one tap writes several days at once, and the sheet is the only place that
+            // knows which ones (the sealed plan item on repeatDialog)
+            if (!tick.isEmpty()) showUndo(Loc.s(R.string.s50) + ar(tick.size()) + UiKit.dayWord(tick.size()),
+                    () -> restoreSnap(snap, new java.util.ArrayList<>(tick)));
         });
         LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, -2);
         ol.topMargin = dp(12);
