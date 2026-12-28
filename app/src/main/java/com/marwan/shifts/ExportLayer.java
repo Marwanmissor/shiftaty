@@ -132,7 +132,11 @@ abstract class ExportLayer extends DataLayer {
      * the file and the text cannot describe different pages, and it is kept until the selection changes.
      */
     RosterPaint.Model exportModel() {
-        String key = expRoster + ":" + new java.util.TreeSet<Integer>(expPick) + ":" + reqMode;
+        // the month on screen, the roster's own start day and the edit counter are part of what the pages are: the
+        // cache key left them out, so after an edit - or after turning to another month - the sheet, the file and the
+        // text kept describing the pages that were built before it
+        String key = expRoster + ":" + new java.util.TreeSet<Integer>(expPick) + ":" + reqMode
+                + ":" + periodOffset + ":" + startDay() + ":" + DataLayer.dataVer;
         if (expModel == null || !key.equals(expModelKey)) {
             expModel = RosterPaint.of((MainActivity) this, expRoster >= 0 ? expPick : null);
             expModelKey = key;
