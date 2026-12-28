@@ -40,6 +40,20 @@ final class AzkarReader {
     private List<Azkar.Chapter> chapters = new ArrayList<>();
     /** 0 while the chapter list is showing, otherwise the chapter whose adhkar are on screen. */
     private int open;
+    /** The reader on screen, so the phone's back button steps out of a chapter before it closes the book. */
+    private static AzkarReader showing;
+
+    /**
+     * One step back inside the book: a chapter returns to the chapter list, and anything else lets the press through
+     * to the app. The book is a screen of its own, so without this the back button closed the whole reader from
+     * inside a chapter he had just opened.
+     */
+    static boolean backStep() {
+        AzkarReader r = showing;
+        if (r == null || r.open == 0) return false;
+        r.showChapters();
+        return true;
+    }
     private boolean restoring;
     /** Where the reader's own views go: the loading line and the reader share it, so the book can arrive later. */
     private LinearLayout host;
@@ -109,6 +123,8 @@ final class AzkarReader {
         // the book is a screen of its own, not a card over the calendar: its list scrolls itself, and a sheet
         // scroll around it gave it a second one to fight (the fifth review, item 8)
         dlg = a.fullScreen(box);
+        dlg.setOnDismissListener(d -> { if (showing == this) showing = null; });
+        showing = this;
         dlg.show();
     }
 
@@ -235,7 +251,7 @@ final class AzkarReader {
         if (list != null) list.setSelection(0);
     }
 
-    private void showChapter(int chapter, int entry) {
+    void showChapter(int chapter, int entry) {
         Azkar.Chapter c = null;
         for (Azkar.Chapter x : chapters) if (x.n == chapter) c = x;
         if (c == null || c.items.isEmpty()) { showChapters(); return; }
@@ -328,6 +344,9 @@ final class AzkarReader {
             h.t.setLineSpacing(a.dp(6), 1f);
             r.addView(h.t);
             h.ref = a.tv("", 11, sk().muted, false);
+            // the reference is scripture's own citation, Arabic in both languages, so it does not take the screen's
+            // direction: in English it was laid out left to right and the citation came out reordered
+            Loc.rtlRun(h.ref);
             h.ref.setPadding(0, a.dp(6), 0, 0);
             h.ref.setLineSpacing(a.dp(2), 1f);
             r.addView(h.ref);
@@ -347,7 +366,8 @@ final class AzkarReader {
 
     /** Arabic count agreement, with the digit only where the plural takes one. */
     static String count(int n) {
-        if (Loc.en) return Loc.f(R.string.azkar_count_many, Loc.num(n));
+        // English has a singular: «1 adhkar» was what the reader printed for a single dhikr
+        if (Loc.en) return Math.abs(n) == 1 ? Loc.s(R.string.azkar_count_one) : Loc.f(R.string.azkar_count_many, Loc.num(n));
         int a = Math.abs(n) % 100;
         if (a == 1) return Loc.s(R.string.azkar_count_one);
         if (a == 2) return Loc.s(R.string.azkar_count_two);

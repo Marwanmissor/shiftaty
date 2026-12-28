@@ -780,6 +780,8 @@ public class MainActivity extends DialogLayer {
      */
     boolean handleBack() {
         if (root == null) return false;
+        // a chapter of the adhkar book steps back to the book's own list before the book closes
+        if (AzkarReader.backStep()) return true;
         // a roster being built from inside the app: back leaves the page, and because the roster is only made by
         // its first Save, leaving it makes nothing
         if (sp.getInt(SetupScreen.K_NEW_ROSTER, 0) > 0) {
