@@ -211,4 +211,29 @@ public class PatternLearnTest {
         assertEquals("days", short_.why);
     }
 
+    /**
+     * A slot is owned by a kind only when that kind holds most of the slot's days, the Off days included. One shift
+     * among eleven Off days used to score a hundred percent, and the fill then wrote a shift over a rest day.
+     */
+    @Test public void oneShiftInASlotFullOfOffDaysDoesNotOwnTheSlot() {
+        List<PatternLearn.Day> days = new ArrayList<>();
+        Calendar c = PatternLearn.cal(PatternLearn.addDays("2026-11-30", -90));
+        for (int i = 0; i < 91; i++, c.add(Calendar.DAY_OF_MONTH, 1)) {
+            int slot = i % 4;
+            int kind = slot == 3 ? OFF : (slot == 1 ? NIGHT : DAY);
+            // the last day of the sparse slot is the one shift in it
+            if (slot == 3 && i == 87) kind = DAY;
+            days.add(new PatternLearn.Day(PatternLearn.key(c), kind, slot == 1 ? 1 : 0, 0));
+        }
+        PatternLearn.Result r = PatternLearn.learn(days, "2026-12", monthDays("2026-12"));
+        assertTrue(r.why, r.ok);
+        assertEquals("the four day cycle is the one in the roster", 4, r.cycle);
+        assertEquals("the slot that is Off most of the time owns no kind", -1, r.slotKind[3]);
+        String[] w = PatternLearn.window("2026-12");
+        int base = PatternLearn.daysBetween(w[0], "2026-12-01");
+        for (String k : r.fills.keySet()) {
+            int slot = ((base + PatternLearn.daysBetween("2026-12-01", k) + r.offset) % r.cycle + r.cycle) % r.cycle;
+            assertTrue("nothing is written over the rest day: " + k, r.slotKind[slot] >= 0);
+        }
+    }
 }
