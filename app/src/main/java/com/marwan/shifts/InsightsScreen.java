@@ -87,6 +87,9 @@ class InsightsScreen extends Screen {
             e.addView(em, new LinearLayout.LayoutParams(dp(40), dp(40)));
             e.addView(et);
             root.addView(e);
+            // the month is empty, not the page: the backup and review cards still belong here, because the end of a
+            // month with nothing in it is exactly when a man wants to know whether his data is saved
+            a.ex.addInfoCards(root);
             return;
         }
 
@@ -167,7 +170,12 @@ class InsightsScreen extends Screen {
         TextView lf = a.tv(MainActivity.ar(g.leaveCnt), UiKit.T_TITLE, sk().txt, true);
         lf.setPadding(0, dp(6), 0, 0);
         lc2.addView(lf);
-        lc2.addView(a.tv(Loc.s(R.string.stat_in_target), UiKit.T_MICRO, sk().muted, false));
+        // the line under the leave count says which rule the number follows: counted in the target, or deducted from
+        // it. It always said "counted", which was untrue for a leave day he had marked as deducted
+        boolean anyDeducted = false;
+        for (double d : g.huDeducted) if (d > 0.0001) { anyDeducted = true; break; }
+        lc2.addView(a.tv(Loc.s(anyDeducted ? R.string.leave_deduct_target : R.string.stat_in_target),
+                UiKit.T_MICRO, sk().muted, false));
         LinearLayout.LayoutParams figLp = new LinearLayout.LayoutParams(0, -2, 1);
         figLp.setMarginStart(dp(8));
         two.addView(lc2, figLp);
