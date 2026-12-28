@@ -1496,10 +1496,12 @@ class SettingsScreen {
             // a track switched off is moved and removed here too, on the same Save: the switch alone used to move
             // every shift and delete the record before anything was saved (reviewer M4)
             final boolean dropTrack = track >= 0 && !wantTwo[0];
+            // a hospital the add button opened the editor for does not exist yet: Save is what makes it, and it is
+            // made before the second record is asked for. A track cannot hang under a hospital that is not in the
+            // roster, so creating it first left the switch on and the second record missing.
+            a.persistHospital(hid);
             if (wantTwo[0] && track < 0) { track = a.addTrack(hid); wantTwo[0] = track >= 0; }
             if (!wantTwo[0] && track < 0) track = -1;
-            // a hospital the add button opened the editor for does not exist yet: Save is what makes it
-            a.persistHospital(hid);
             if (dropTrack) {
                 // a shift on the same day and kind stops the whole move: the page stays open and nothing is written
                 String clash = a.db().moveHospital(track, hid);
