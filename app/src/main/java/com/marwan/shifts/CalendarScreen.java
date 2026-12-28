@@ -458,8 +458,10 @@ class CalendarScreen extends Screen {
         int n = PatternLearn.daysBetween(w[0], w[1]);
         for (int i = 0; i <= n; i++, wc.add(Calendar.DAY_OF_MONTH, 1)) {
             String k = PatternLearn.key(wc);
+            // every day of the roster goes in, the rest days too: they are what tells a cycle from a sparse month, and
+            // the learner itself decides which of them count as worked
             for (int[] x : a.shiftsOnL("d_", k))
-                if (!MainActivity.off(x[0])) days.add(new PatternLearn.Day(k, x[0], x[1], x.length > 2 ? x[2] : 0));
+                days.add(new PatternLearn.Day(k, x[0], x[1], x.length > 2 ? x[2] : 0));
         }
         PatternLearn.Result r = PatternLearn.learn(days, mk, empty);
         return r.ok && r.fill > 0 ? r : null;
