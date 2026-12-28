@@ -494,8 +494,11 @@ class TodayScreen extends Screen {
         Calendar now = Calendar.getInstance();
         long st = at(day, ShiftStore.START_MIN[s[0]]), en = endAt(day, s);
         long t = now.getTimeInMillis();
-        // what is happening to the shift, said as he would say it: running now and when it ends, or when it starts
+        // what is happening to the shift, said as he would say it: still to start, running now with the hour it ends,
+        // or finished with the hour it finished at - the third state was missing, so a shift that ended this morning
+        // read "running now" until midnight
         if (t < st) return Loc.s(R.string.tod_starts_at) + " " + when(now, st);
+        if (t > en) return Loc.s(R.string.tod_ended) + " " + when(now, en);
         return Loc.s(R.string.tod_running) + " \u00b7 " + Loc.s(R.string.tod_ends_at) + " " + when(now, en);
     }
 

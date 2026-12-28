@@ -119,6 +119,7 @@
   <string name="tod_absent">"غياب"</string>
   <string name="tod_owed">"منها تعويض"</string>
   <string name="tod_running">"شغال دلوقتي"</string>
+  <string name="tod_ended">"خلص"</string>
   <string name="tod_ends_at">"بيخلص"</string>
   <string name="tod_starts_at">"بيبدأ"</string>
   <string name="tc_tomorrow">"بكرة"</string>
