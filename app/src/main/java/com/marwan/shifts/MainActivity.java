@@ -1028,12 +1028,26 @@ public class MainActivity extends DialogLayer {
         if (tabBar != null) tabBar.setSelected(t, true);
         if (aurora != null) aurora.shiftTo(t * 0.2f);
         sv.animate().cancel();
-        sv.animate().alpha(0f).translationX(-dir * dp(34)).setDuration(130).withEndAction(() -> {
+        // the app's own two beats - a short way out, a shorter way back in - and nothing at all when the phone asks
+        // for less motion: a page that slides for half a second is a page that feels stuck (the sealed plan's goTab
+        // item). The slide keeps its direction from the tab he moved to, not from the reading direction: the tabs are
+        // in the same order in both languages, so the page moves the way the bar did.
+        if (!MotionFx.on(this)) {
+            animNext = true;
+            render();
+            sv.scrollTo(0, 0);
+            sv.setAlpha(1f);
+            sv.setTranslationX(0);
+            return;
+        }
+        sv.animate().alpha(0f).translationX(-dir * dp(34)).setDuration(MotionFx.ms(this, 90))
+                .setInterpolator(MotionFx.EASE_OUT).withEndAction(() -> {
             animNext = true;
             render();
             sv.scrollTo(0, 0);
             sv.setTranslationX(dir * dp(34));
-            sv.animate().alpha(1f).translationX(0).setDuration(560).setInterpolator(Glass.SPRING).start();
+            sv.animate().alpha(1f).translationX(0).setDuration(MotionFx.ms(this, 220))
+                    .setInterpolator(MotionFx.EASE_OUT).start();
         }).start();
     }
     /** Called from the reminder notification: open the wishes of next period. */
