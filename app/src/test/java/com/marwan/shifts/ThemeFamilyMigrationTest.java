@@ -50,13 +50,16 @@ public class ThemeFamilyMigrationTest {
         assertEquals(UiKit.FAMILIES[row].night, s.id(RuntimeEnvironment.getApplication()));
     }
 
-    /** A fresh install still opens on the app's own look: the merged row is additive until he picks it. */
-    @Test public void aFreshInstallKeepsTheShippingLook() {
+    /**
+     * The rule this replaces was "a fresh install opens on the app's own look, Liquid Glass". The sealed release plan
+     * names the default look as AMOLED (#5, index 4), so a fresh install opens on that family.
+     */
+    @Test public void aFreshInstallOpensOnThePlanDefaultLook() {
         SharedPreferences sp = prefs();
         sp.edit().clear().commit();
         Selection s = Selection.read(sp);
-        assertEquals(0, s.family);
-        assertEquals(UiKit.FAMILIES[0].day, s.id(RuntimeEnvironment.getApplication()));
+        assertEquals(Selection.AMOLED_FAMILY, s.family);
+        assertEquals(UiKit.FAMILIES[Selection.AMOLED_FAMILY].day, s.id(RuntimeEnvironment.getApplication()));
         assertTrue("and the merged look is offered but not default",
                 UiKit.isChoice(UiKit.FAMILIES[UiKit.FAMILIES.length - 1].day));
     }

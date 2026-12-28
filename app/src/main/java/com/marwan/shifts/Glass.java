@@ -267,6 +267,12 @@ final class Glass {
         float asked = -1;
         Capped(float share) { this.share = share; }
         @Override public void setCornerRadius(float r) { asked = r; super.setCornerRadius(r); }
+        /** The corner it will draw on a box of this size: what a test must read, since the drawn one is the capped one. */
+        float cornerFor(float w, float h) {
+            if (asked <= 0) return 0;
+            boolean square = Math.abs(w - h) <= 1;
+            return Math.min(asked, square ? h / 2f : Math.min(w, h) * share);
+        }
         @Override protected void onBoundsChange(android.graphics.Rect b) {
             if (asked > 0) {
                 // a square box keeps its circle (a marked day is one), an elongated box is capped by its short side -

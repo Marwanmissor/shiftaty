@@ -71,21 +71,25 @@ public class FamilyKeepsVariantTest {
         assertEquals(UiKit.FAMILIES[0].day, Selection.of(a).id(a));
     }
 
-    @Test public void thePickerDrawsOneCardPerFamily() {
+    /**
+     * The rule this replaces was "the picker draws one card per family", six. The sealed release plan makes twenty
+     * looks and the picker draws one card per look, so the count follows the table.
+     */
+    @Test public void thePickerDrawsOneCardPerLook() {
         MainActivity a = open();
         android.widget.LinearLayout root = new android.widget.LinearLayout(a);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
         a.settings = new SettingsScreen(a);
         a.settings.lookPage(root);
-        // the page is one list since his decision of 26 December: the side first, then the six looks, then the
+        // the page is one list since his decision of 26 December: the side first, then the looks, then the
         // palettes on their own under advanced colours. The family grid still draws one card per family, inside that
-        // last section, so a palette is reachable without being one of the six looks.
+        // last section, so a palette is reachable without being one of the twenty looks.
         android.widget.LinearLayout side = (android.widget.LinearLayout) root.getChildAt(0);
         assertEquals("the side is one control, not a row per side", 3,
                 ((android.widget.LinearLayout) side.getChildAt(0)).getChildCount());
         android.widget.LinearLayout looks = (android.widget.LinearLayout) root.getChildAt(1);
         android.widget.LinearLayout lookList = (android.widget.LinearLayout) looks.getChildAt(1);
-        assertEquals("the six looks are one list", 6, lookList.getChildCount());
+        assertEquals("the twenty looks are one list", Presets.ALL.length, lookList.getChildCount());
         android.widget.LinearLayout advanced = (android.widget.LinearLayout) root.getChildAt(2);
         android.widget.LinearLayout grid = (android.widget.LinearLayout) advanced.getChildAt(1);
         assertEquals("two to a row", 3, grid.getChildCount());

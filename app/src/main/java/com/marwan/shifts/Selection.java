@@ -70,11 +70,13 @@ final class Selection {
             return;
         }
         SharedPreferences.Editor ed = sp.edit();
-        int family = 0, mode = FOLLOW;
+        // a stored theme id that no longer names a family lands on the plan's default (AMOLED), not on family 0:
+        // 0 is Liquid Glass, which is no longer what a phone that lost its look should open on
+        int family = AMOLED_FAMILY, mode = FOLLOW;
         if (sp.contains(K_LEGACY)) {
             int t = UiKit.norm(sp.getInt(K_LEGACY, 0));
             if (t == UiKit.FOLLOW_SYSTEM) {
-                family = 0;
+                family = AMOLED_FAMILY;
                 mode = FOLLOW;
             } else {
                 int fam = familyOf(t);

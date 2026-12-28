@@ -38,7 +38,9 @@ final class MotionFx {
     static float animScale(Context c) {
         try {
             UiKit.Skin sk = UiKit.skin();
-            if (sk != null && (sk.amoled || sk.theme == UiKit.THEME_HIGH_CONTRAST
+            // AMOLED is the default look of this release and keeps its motion: only the two high-contrast looks stop
+            // it, with power save and a zero system scale below. The sealed plan is explicit about this.
+            if (sk != null && (sk.theme == UiKit.THEME_HIGH_CONTRAST
                     || sk.theme == UiKit.THEME_HIGH_CONTRAST_NIGHT)) return 0f;
         } catch (Throwable ignored) {}
         if (c != null) {

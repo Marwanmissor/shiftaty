@@ -64,11 +64,15 @@ public class LookPageOneListTest {
 
     private static int indexOf(String haystack, String needle) { return haystack.indexOf(needle); }
 
-    @Test public void everyLookOnThePageIsOneOfTheSix() {
+    /**
+     * The rule this replaces was "six looks on the page". The sealed release plan's looks table has twenty rows and the
+     * page lists one card per row, so the count follows the table: twenty.
+     */
+    @Test public void everyLookOnThePageIsOneOfTheTwenty() {
         List<String> all = new ArrayList<>();
         texts(root, all);
         for (Presets.Preset p : Presets.ALL)
             assertTrue("the page lists " + p.name(), all.contains(p.name()));
-        assertEquals("six looks on the page", 6, Presets.ALL.length);
+        assertEquals("twenty looks on the page", 20, Presets.ALL.length);
     }
 }

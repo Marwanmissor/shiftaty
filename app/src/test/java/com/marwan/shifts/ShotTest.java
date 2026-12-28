@@ -117,7 +117,7 @@ public class ShotTest {
     }
 
     /** The look a render asks for as the model the picker writes, so the screen is built in it from the start. */
-    private static int LOOK_FAMILY = -1, LOOK_MODE = 0;
+    private static int LOOK_FAMILY = -1, LOOK_MODE = 0, LOOK_LAYOUT = -1;
 
     /**
      * A frame in a named look: the family and the day/night side are written as the picker writes them, before the
@@ -132,6 +132,12 @@ public class ShotTest {
     }
 
     static MainActivity open(String locale, int theme) { return open(locale, theme, false); }
+
+    /** A frame in a named look index: the shape is written before the activity is built, as the picker writes it. */
+    static MainActivity openShape(String locale, int theme, int layout) {
+        LOOK_LAYOUT = layout;
+        try { return open(locale, theme, false); } finally { LOOK_LAYOUT = -1; }
+    }
 
     static MainActivity open(String locale, int theme, boolean names) {
         return openQ(locale + "-w411dp-h891dp-xxhdpi", theme, names);
@@ -160,6 +166,9 @@ public class ShotTest {
         if (LOOK_FAMILY >= 0)
             ed.putBoolean("themeSel", true).putBoolean("themeFam6", true)
               .putInt("themeFam", LOOK_FAMILY).putInt("themeMode", LOOK_MODE);
+        if (LOOK_LAYOUT >= 0)
+            ed.putInt("layIdx", LOOK_LAYOUT).putInt("metIdx", LayoutSpec.ALL[LOOK_LAYOUT].meter.ordinal())
+              .putBoolean("laySix", true).putBoolean("layTwenty", true).putBoolean("metSix", true);
         if (names) {
             // his two hospitals plus a third one he made up, all typed in Arabic only
             ed.putString("hids", "0,1,2")

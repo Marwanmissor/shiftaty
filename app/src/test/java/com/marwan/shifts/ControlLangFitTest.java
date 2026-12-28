@@ -94,7 +94,10 @@ public class ControlLangFitTest {
                         View.MeasureSpec.makeMeasureSpec(2600, View.MeasureSpec.AT_MOST));
                 v.layout(0, 0, v.getMeasuredWidth(), v.getMeasuredHeight());
                 java.util.List<TextView> ps = new java.util.ArrayList<>();
-                pills(v, ps, a.dp(Ctrl.pillHeight()));
+                // the height the control language gives a chip, read the way UiKit gives it: the look's pill height
+                // while the control language is on, and the platform's 48dp touch target when it is off (the flat
+                // language). Asking for pillHeight alone found nothing in the flat sheet.
+                pills(v, ps, a.dp(Ctrl.on() ? Ctrl.pillHeight() : 48));
                 org.junit.Assert.assertTrue("the sheet has chips in " + ctrlName(lang) + "/" + loc, ps.size() >= 5);
                 for (TextView t : ps) fits(t, ctrlName(lang), loc + " sheet");
                 d.dismiss();

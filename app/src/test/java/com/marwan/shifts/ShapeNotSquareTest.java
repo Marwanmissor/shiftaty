@@ -30,6 +30,8 @@ public class ShapeNotSquareTest {
     private static void idle() { Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofSeconds(2)); }
 
     private static float radiusOf(Drawable d, View v) {
+        // a Capped fill draws the corner it caps at the box, not the number it was handed: ask it for the drawn one
+        if (d instanceof Glass.Capped) return ((Glass.Capped) d).cornerFor(v.getWidth(), v.getHeight());
         if (d instanceof GradientDrawable) {
             GradientDrawable g = (GradientDrawable) d;
             float[] rr = g.getCornerRadii();
