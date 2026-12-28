@@ -639,8 +639,11 @@ final class Glass {
             lens.setBounds((int) (-(tabW() - dp(6)) / 2), (int) (-(getHeight() - dp(6)) / 2f), (int) ((tabW() - dp(6)) / 2), (int) ((getHeight() - dp(6)) / 2f));
             final float from = lensX, to = cx(i);
             if (anim != null) anim.cancel();
+            // the app's own timing, and none at all when the phone asks for less motion: the lens is a mark of what is
+            // chosen, so it has to be in the right place even when it is not allowed to travel there
+            if (!MotionFx.on(getContext())) { lensX = to; invalidate(); cb.pick(i); return; }
             anim = ValueAnimator.ofFloat(0f, 1f);
-            anim.setDuration(560); anim.setInterpolator(SPRING);
+            anim.setDuration(MotionFx.NORMAL); anim.setInterpolator(MotionFx.EASE_OUT);
             anim.addUpdateListener(a -> { lensX = from + (to - from) * (Float) a.getAnimatedValue(); invalidate(); });
             anim.start();
             cb.pick(i);
