@@ -497,7 +497,10 @@ abstract class DataLayer extends UiKit {
                     }
                 String dayX = x[2] == -1 ? dayShift(k, -1) : k, dayY = y[2] == -1 ? dayShift(k, -1) : k;
                 if (shared > 0) out.add(new Clash(x[1], y[1], x[0], y[0], shared, 0, dayX, dayY));
-                else if (x[1] != y[1] && nearest != Integer.MAX_VALUE && nearest < gapLimit)
+                // a second track is the same building: two tracks of one hospital are not a journey between
+                // hospitals, and the track's own record id read as a different place (the sealed plan item on
+                // clashesOn)
+                else if (parentOf(x[1]) != parentOf(y[1]) && nearest != Integer.MAX_VALUE && nearest < gapLimit)
                     out.add(new Clash(x[1], y[1], x[0], y[0], 0, nearest, dayX, dayY));
             }
         return out;

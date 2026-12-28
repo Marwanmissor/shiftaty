@@ -107,6 +107,19 @@ public class ClashNamedTest {
         assertFalse("one hospital is not a journey", a.clashOn(k));
     }
 
+    /**
+     * A second track is the same building: two shifts in one hospital's two tracks are not a journey between hospitals,
+     * and the warning read the track's own record id as a different place.
+     */
+    @Test public void twoTracksOfOneHospitalAreNotATravelWarning() {
+        int t = a.addTrack(0);
+        assertTrue("the track exists", t > 0);
+        a.hidsC = null;
+        shift(5, 0);   // A at the hospital itself
+        shift(6, t);   // B at its second track
+        assertFalse("one building is not a journey", a.clashOn(k));
+    }
+
     @Test public void theDaySheetSaysWhoAndHowLong() {
         shift(2, 0);
         shift(5, 1);
