@@ -138,8 +138,9 @@ public class PatternLearnTest {
         assertTrue(r.fills.isEmpty());
     }
 
+    /** A month used to count as full at twenty days; the plan lowered it to fifteen, so this roster covers one. */
     @Test public void refusesWhenTheRosterDoesNotCoverTwoFullMonths() {
-        PatternLearn.Result r = PatternLearn.learn(history(61, "2026-11-15"), "2026-12", monthDays("2026-12"));
+        PatternLearn.Result r = PatternLearn.learn(history(45, "2026-11-10"), "2026-12", monthDays("2026-12"));
         assertFalse(r.ok);
         assertEquals("months", r.why);
         assertTrue(r.fills.isEmpty());
@@ -200,4 +201,14 @@ public class PatternLearnTest {
         assertTrue(r.why, r.ok);
         assertTrue("the steady roster still fills", r.fill > 0);
     }
+
+    /** Forty five days of roster is enough to call a pattern: the floor was sixty, which most new rosters never reach. */
+    @Test public void fortyFiveDaysAreEnoughToLearn() {
+        PatternLearn.Result r = PatternLearn.learn(history(45, "2026-11-30"), "2026-12", monthDays("2026-12"));
+        assertTrue(r.why, r.ok);
+        PatternLearn.Result short_ = PatternLearn.learn(history(44, "2026-11-30"), "2026-12", monthDays("2026-12"));
+        assertFalse("one day below the floor is still refused", short_.ok);
+        assertEquals("days", short_.why);
+    }
+
 }

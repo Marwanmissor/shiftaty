@@ -20,7 +20,7 @@ final class PatternLearn {
 
     static final int MIN_CYCLE = 2, MAX_CYCLE = 8;
     /** Below this there is not enough roster to call anything a pattern. */
-    static final int MIN_DAYS = 60;
+    static final int MIN_DAYS = 45;
     /** A cycle has to explain this much of the roster before it is offered. */
     static final double MIN_MATCH = 0.7;
     /** A slot counts as a kind only when that kind holds this much of the slot. */
@@ -198,7 +198,7 @@ final class PatternLearn {
         return r;
     }
 
-    /** How many of the window's calendar months hold at least 20 days of roster: one month is not a pattern. */
+    /** How many of the window's calendar months hold at least 15 days of roster: one month is not a pattern. */
     static int fullMonths(Map<String, Day> byKey, String from, String to) {
         Map<String, Integer> per = new HashMap<>();
         for (Map.Entry<String, Day> e : byKey.entrySet()) {
@@ -207,7 +207,7 @@ final class PatternLearn {
             per.put(m, per.containsKey(m) ? per.get(m) + 1 : 1);
         }
         int full = 0;
-        for (int c : per.values()) if (c >= 20) full++;
+        for (int c : per.values()) if (c >= 15) full++;
         return full;
     }
 }
