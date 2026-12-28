@@ -930,6 +930,8 @@ abstract class ExportLayer extends DataLayer {
         }
     }
     void pickBackupFolder() {
+        // the chooser is the system's window over the app, not a visit ending: the lock stays down for it
+        ((MainActivity) this).lock.suppressNextPause = true;
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
         i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             | android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
@@ -937,6 +939,8 @@ abstract class ExportLayer extends DataLayer {
     }
 
     void pickBackup() {
+        // the chooser is the system's window over the app, not a visit ending: the lock stays down for it
+        ((MainActivity) this).lock.suppressNextPause = true;
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
         i.setType("*/*");

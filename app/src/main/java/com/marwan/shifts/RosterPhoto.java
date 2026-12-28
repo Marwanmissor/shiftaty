@@ -112,6 +112,8 @@ final class RosterPhoto {
     }
 
     static void pick(MainActivity a, int hospital, String month) {
+        // the photo grid is the system's window over the app, not a visit ending: the lock stays down for it
+        a.lock.suppressNextPause = true;
         pendingHospital = hospital;
         pendingMonth = month;
         rememberPick(a, hospital, month);

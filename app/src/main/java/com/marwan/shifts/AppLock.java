@@ -40,6 +40,10 @@ class AppLock {
     private final MainActivity a;
     private View overlay;
     private boolean asking;
+    /** The prompt the gate is waiting on, so leaving the app can take it back instead of leaving it hanging. */
+    private CancellationSignal bioCancel;
+    /** The next pause is a file or photo picker, not leaving the app: the gate stays down for it. */
+    boolean suppressNextPause;
     /** The line the gate shows when the phone would not open its prompt: a lock that cannot ask says so. */
     private TextView notice;
     /**
@@ -204,7 +208,8 @@ class AppLock {
         } else {
             b.setDeviceCredentialAllowed(true);
         }
-        b.build().authenticate(new CancellationSignal(), a.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+        bioCancel = new CancellationSignal();
+        b.build().authenticate(bioCancel, a.getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
             @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
                 asking = false;
                 justUnlocked = true;   // a phone that pauses for its own prompt must not be asked twice either
@@ -255,6 +260,13 @@ class AppLock {
 
     /** Leaving the app: whatever unlock just happened belongs to the visit that is ending. */
     void onPause() {
+        // a picker is the system's own window over ours: the app is still the app, and the gate must not come back
+        // behind the file chooser he is standing in
+        if (suppressNextPause) { suppressNextPause = false; return; }
+        // a prompt still waiting when the app leaves is cancelled: it belongs to a visit that is over, and a
+        // fingerprint asked for on the way out is a question nobody is there to answer
+        if (bioCancel != null) { try { bioCancel.cancel(); } catch (Throwable ignored) {} bioCancel = null; }
+        asking = false;
         justUnlocked = false;
         // a rotation is not leaving: the visit carries on, and the gate must not come back for it. Anything else - the
         // home button, another app, the screen going off - ends the visit, and the next return asks again.
@@ -303,11 +315,14 @@ class AppLock {
         }
         a.sp.edit().putBoolean(ON, true).remove(OLD_PIN).remove(OLD_LEN).remove(OLD_AT).apply();
         a.render();
+        try { ShiftWidget.refresh(a); } catch (Throwable ignored) {}
         show();
     }
 
     private void turnOff() {
         a.sp.edit().putBoolean(ON, false).remove(OLD_PIN).remove(OLD_LEN).remove(OLD_AT).apply();
         hide();
+        // the widget says whether the app is locked, so it is redrawn when the answer changes
+        try { ShiftWidget.refresh(a); } catch (Throwable ignored) {}
     }
 }
