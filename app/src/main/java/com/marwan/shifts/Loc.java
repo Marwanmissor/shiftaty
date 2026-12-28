@@ -161,6 +161,9 @@ final class Loc {
 
     /** Arabic count agreement: 0 and 1 take the singular, 2 the dual, 3-10 the plural, 11+ the singular again. */
     static String plural(int n, int one, int two, int few, int many) {
+        // English has one plural and one singular: the Arabic dual and the 3-10 form are not its grammar, and
+        // applying them said "0 day" (the sealed plan item on this function)
+        if (en) return s(n == 1 ? one : many);
         int a = Math.abs(n) % 100;
         if (a == 0 || a == 1) return s(one);
         if (a == 2) return s(two);
