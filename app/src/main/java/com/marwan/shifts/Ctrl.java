@@ -53,9 +53,9 @@ final class Ctrl {
     static int trackH() { return lay().id == 3 ? 20 : 22; }
 
     /** Borders appear only when the active identity requires them (e.g. Ink 1dp, AMOLED 1dp, High Contrast 2dp). */
-    static boolean bordered() { return UiKit.OUTLINES || lay().flatBorders; }
+    static boolean bordered() { return UiKit.cardBorderDp() > 0; }
 
-    static int borderDp() { return Math.max(1, lay().borderDp); }
+    static int borderDp() { return Math.max(1, UiKit.cardBorderDp()); }
 
     /**
      * A fill with the look's corner, capped by the box it is drawn on: {@link Glass.Capped} clamps the radius to 30% of

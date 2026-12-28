@@ -164,7 +164,7 @@ final class Glass {
             c.drawRoundRect(rf, rr, rr, pgf);
             // the rim and the top highlight are this drawable's own strokes, and they were drawn without asking the
             // switch: the calendar's day cells, its date bar and its chips kept their border after the shape pass
-            if (UiKit.OUTLINES) {
+            if (UiKit.guardBorderDp() > 0) {
                 c.drawRoundRect(rf, rr, rr, pr);
                 c.drawRoundRect(rf, rr, rr, pg);
             }
@@ -219,7 +219,7 @@ final class Glass {
             if (!flatFill) c.drawRoundRect(rf, rr, rr, pgl);
             // the rim and the bottom shadow are strokes of this drawable's own: they ask the switch too, or a
             // selected chip keeps the border the shape pass was meant to take off
-            if (UiKit.OUTLINES) {
+            if (UiKit.guardBorderDp() > 0) {
                 c.drawRoundRect(rf, rr, rr, ps);
                 c.drawRoundRect(rf, rr, rr, pr);
             }
@@ -328,7 +328,8 @@ final class Glass {
         // the radius is the caller's, not a floor: SOFT_RADIUS turned every chip into a capsule whatever it asked
         // for, which is the shape he asked to be rid of (his pick, 26 December)
         d.setCornerRadius(dp(radiusDp));
-        if (stroke != 0 && UiKit.OUTLINES) d.setStroke(Math.max(1, dp(strokeDp)), stroke);
+        int w = UiKit.guardBorderDp();
+        if (stroke != 0 && w > 0) d.setStroke(Math.max(1, dp(Math.max(strokeDp, w))), stroke);
         return d;
     }
     /** Very faint glass for empty calendar cells and list rows. */

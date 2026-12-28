@@ -295,7 +295,7 @@ abstract class ExportLayer extends DataLayer {
 
     /** The secondary action's surface: the sheet's own line colour, transparent inside. */
     android.graphics.drawable.Drawable outline() {
-        return new Glass.Soft(sk().s2, sk().line, UiKit.OUTLINES ? dp(1) : 0);
+        return new Glass.Soft(sk().s2, sk().line, UiKit.guardBorderDp() > 0 ? dp(UiKit.guardBorderDp()) : 0);
     }
 
     /** The roster list, opened from the export sheet: choosing one redraws the sheet on that roster, all ticked. */

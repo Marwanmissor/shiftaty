@@ -53,7 +53,7 @@ class SettingsScreen {
         // the board's card is the look's card, like every other card on every screen - and the capped shape, because a
         // short card at the full 26dp read as a capsule: the direction picker on the look page is 61dp tall, so its
         // ends were half circles in everything but the arithmetic (his video, 27 December)
-        return new Glass.Soft(sk().card, sk().line, UiKit.OUTLINES ? dp(1) : 0);
+        return new Glass.Soft(sk().card, sk().line, UiKit.guardBorderDp() > 0 ? dp(UiKit.guardBorderDp()) : 0);
     }
 
     LinearLayout card() {

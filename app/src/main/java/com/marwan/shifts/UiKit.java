@@ -201,7 +201,7 @@ abstract class UiKit extends Activity {
         final int gutter, cardPad, cardPadY, cardGap, sectionGap, rule;
         /** rules: this look separates rows with a hairline; flat: it draws no glass.
          *  bordered is deliberately unused and stays that way: he asked for no outlines around cells, cards or chips in
-         *  any theme, and OUTLINES above is the one switch that keeps them off. Do not wire it up without his word. */
+         *  any theme, and the look's own borderDp is what decides one now. Do not wire it up without his word. */
         final boolean rules, bordered, flat;
         Metrics(int micro, int small, int body, int title, int display, float lineMul,
                 int radius, int radiusSmall, int radiusPill, int gutter, int cardPad, int cardPadY,
@@ -761,11 +761,22 @@ abstract class UiKit extends Activity {
         final int[] stCol;
         final Metrics m;
         final boolean light, amoled, rtl;
+        /** The look this skin drew, after the guards in skinFor: its topology, its bar, its icon size and its border.
+         *  A screen reads the look from here, so a guard that changes a look changes it everywhere at once. */
+        final LayoutSpec spec;
+        /** The border a control wears: the look's own number from its row, raised where a guard needs one. */
+        final int cardBorderDp;
+        /** The border a guard added on top of the look's own, and 0 when no guard fired. A card, a sheet and a chip
+         *  read this one: his rule of 24 December was that nothing wears a border he did not ask for, so a look's own
+         *  row is worn where a control already wore it, and a surface takes one only when a guard decides it must. */
+        final int guardBorderDp;
         /** The two inks the widget draws with, decided here instead of inside its build: the quiet label on a card,
          *  and the app's name on the background. Both fall back to the plain ink when the colour does not read. */
         final int labelOnCard, titleOnBg;
         Skin(int theme, int[] x, Metrics m, boolean light, boolean amoled, boolean rtl,
-             int amberTxt, int greenTxt, int acc, int accSoft, int accInk, int onAcc, int s2, int ink2, int[] stCol) {
+             int amberTxt, int greenTxt, int acc, int accSoft, int accInk, int onAcc, int s2, int ink2, int[] stCol,
+             LayoutSpec spec, int cardBorderDp, int guardBorderDp) {
+            this.spec = spec; this.cardBorderDp = cardBorderDp; this.guardBorderDp = guardBorderDp;
             this.theme = theme;
             this.bg = x[0]; this.card = x[1]; this.cyan = x[2]; this.mag = x[3]; this.aur3 = x[4];
             this.txt = x[5]; this.muted = x[6]; this.line = x[7]; this.frost = x[8]; this.deep = x[9];
@@ -829,6 +840,11 @@ abstract class UiKit extends Activity {
         // palette came from. It is applied here, in the one place a skin is built, so no screen can draw a 9sp caption
         // in the look that exists to be read at a distance.
         Metrics m = th.m;
+        // the look he picked, before the guards: a guard changes a look only where the combination it guards needs it
+        LayoutSpec spec = LayoutSpec.at(LAYOUT);
+        // the border is the look's own unless a guard decides one is needed to keep a card readable
+        int guardBorderDp = 0;
+        int cardBorderDp = spec.borderDp;
         if (t == THEME_HIGH_CONTRAST || t == THEME_HIGH_CONTRAST_NIGHT) {
             if (m.micro < 12 || m.small < 14)
                 m = new Metrics(Math.max(12, m.micro), Math.max(14, m.small), m.body, m.title, m.display, m.num,
@@ -836,7 +852,7 @@ abstract class UiKit extends Activity {
                         m.cardGap, m.sectionGap, m.rule, m.rules, m.bordered, m.flat);
         }
         return new Skin(t, x, m, th.light, th.amoled, rtl, amberTxt, greenTxt, acc, accSoft, accInk,
-                th.onAcc, s2, ink2, st);
+                th.onAcc, s2, ink2, st, spec, cardBorderDp, guardBorderDp);
     }
 
     /**
@@ -858,7 +874,7 @@ abstract class UiKit extends Activity {
         // The ladder comes from the layout, not from a literal and not from the family: one scale for the whole app
         // at any moment, so no screen can mix sizes, and the layout he picked is the thing that decides it. The
         // layout is PANEL until Selection carries his choice (92, work order of 26 December).
-        LayoutSpec lay = LayoutSpec.at(LAYOUT);
+        LayoutSpec lay = s.spec;
         T_MICRO = lay.micro; T_SMALL = lay.small; T_BODY = lay.body; T_TITLE = lay.title; T_DISPLAY = lay.display;
         T_NUM = lay.title;
         CUR = t;
@@ -967,13 +983,14 @@ abstract class UiKit extends Activity {
     static boolean lum(int c) { return (0.299 * Color.red(c) + 0.587 * Color.green(c) + 0.114 * Color.blue(c)) > 140; }
     void pressFx(final View v) { Glass.press(v); }
     /**
-     * Outlines: whether a control, a card or a sheet draws its hairline (his decision, 24 Dec, by voice note).
-     *
-     * «مش عايزها متحددة، بيبقى في كده حوالين الأزرار وحوالين الحاجة عايز ألغيه»: a border around the buttons and around
-     * everything else, in every theme. It is one switch because it was one fault: the line came from the theme's own
-     * hairline in three shared places, so taking it out here takes it out everywhere instead of theme by theme.
+     * Outlines: his decision of 24 December, by voice note - «مش عايزها متحددة، بيبقى في كده حوالين الأزرار وحوالين
+     * الحاجة عايز ألغيه»: no border around the buttons or around anything else, in every theme. It was one switch
+     * because it was one fault, and the switch is gone: the looks table of 26 December then gave three of the twenty
+     * looks a border of their own (Ink 1dp, AMOLED 1dp, high contrast 2dp), so the answer is no longer one flag for
+     * the whole app. The border is now the look's own number in its row, raised only where a guard needs one, and
+     * every surface reads it through {@link #cardBorderDp()}. The rule he gave is still the rule: no look draws a
+     * border it did not ask for.
      */
-    static final boolean OUTLINES = false;
 
     /** The softest corner anything takes: a card, a sheet, a field or a control is never sharper than this. */
     /** Every corner in the app is now the look's own: the two floors that used to raise a small request (14 and 20)
@@ -988,7 +1005,29 @@ abstract class UiKit extends Activity {
      * shape still has to read as a shape.
      */
     void edge(GradientDrawable g, int widthDp, int color) {
-        if (OUTLINES) g.setStroke(Math.max(1, dp(widthDp)), color);
+        int w = guardBorderDp();
+        if (w > 0) g.setStroke(Math.max(1, dp(Math.max(widthDp, w))), color);
+    }
+
+    /**
+     * The card border in dp, decided once by the guards in {@link #skinFor} and read by every surface that frames a
+     * card, a sheet or a chip: 0 means this look draws no border. It replaces the old single switch, which could only
+     * answer yes or no for the whole app; now the look's own row answers, and a guard raises it where a combination
+     * needs a border to stay readable (the sealed plan's guards, work order 90).
+     */
+    static int cardBorderDp() {
+        Skin s = SKIN;
+        return s != null ? s.cardBorderDp : LayoutSpec.at(LAYOUT).borderDp;
+    }
+
+    /**
+     * The border a guard added, in dp, and 0 when none fired: the number a card, a sheet and a chip wear. His rule of
+     * 24 December is why this is separate from {@link #cardBorderDp()} - a look's own border is worn by its controls,
+     *  which already wore it, and a surface only takes a border when a guard decides the combination needs one.
+     */
+    static int guardBorderDp() {
+        Skin s = SKIN;
+        return s != null ? s.guardBorderDp : 0;
     }
 
     /**
@@ -996,13 +1035,15 @@ abstract class UiKit extends Activity {
      * chip, a badge, a row button and a track take now (his rule, 27 December).
      */
     android.graphics.drawable.Drawable softBox(int fill, int stroke) {
-        return new Glass.Soft(fill, stroke, stroke == 0 || !OUTLINES ? 0 : dp(1));
+        int w = guardBorderDp();
+        return new Glass.Soft(fill, stroke, stroke == 0 || w == 0 ? 0 : dp(w));
     }
 
     GradientDrawable box(int fill, int stroke, int radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill); g.setCornerRadius(dp(radiusDp));
-        if (stroke != 0 && OUTLINES) g.setStroke(dp(1), stroke);
+        int w = guardBorderDp();
+        if (stroke != 0 && w > 0) g.setStroke(Math.max(1, dp(w)), stroke);
         return g;
     }
     /**
@@ -1102,7 +1143,7 @@ abstract class UiKit extends Activity {
         // the argument was ignored: the week-limit card asked for an amber edge and got the theme's own. A card that
         // asks for a colour now gets it, and a card that asks for none keeps exactly what it had before.
         // a card keeps an edge only where a caller asked for one by colour, and only while outlines are on
-        int edge = OUTLINES ? (stroke != 0 ? stroke : (M.bordered ? skin().line : 0)) : 0;
+        int edge = guardBorderDp() > 0 ? (stroke != 0 ? stroke : (M.bordered ? skin().line : 0)) : 0;
         l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
         l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
@@ -1546,7 +1587,8 @@ abstract class UiKit extends Activity {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(skin().card);
         g.setCornerRadius(dp(radiusDp));
-        if (OUTLINES) g.setStroke(dp(1), skin().line);
+        int w = guardBorderDp();
+        if (w > 0) g.setStroke(Math.max(1, dp(w)), skin().line);
         return g;
     }
 
@@ -1591,7 +1633,8 @@ abstract class UiKit extends Activity {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setColor(LIGHT ? 0xFFE4E8EE : 0xFF1B2534);
         g.setCornerRadius(dp(16));
-        if (OUTLINES) g.setStroke(dp(1), skin().line);
+        int w = guardBorderDp();
+        if (w > 0) g.setStroke(Math.max(1, dp(w)), skin().line);
         return g;
     }
 
@@ -1629,7 +1672,7 @@ abstract class UiKit extends Activity {
         // on a dark card a black wash is invisible: the well has to be a tint of the opposite, or the field reads as
         // a label sitting on the page (his screen recording of the first run, 24 December)
         e.setBackground(Ctrl.on() ? Ctrl.fieldBg()
-                : OUTLINES ? box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, skin().frost), 14)
+                : guardBorderDp() > 0 ? box(al(LIGHT ? 0x12 : 0x40, 0x000000), al(0x33, skin().frost), 14)
                 : box(al(LIGHT ? 0x1F : 0x2A, LIGHT ? 0x000000 : 0xFFFFFF), 0, 14));
         e.setHintTextColor(skin().muted);
         e.setPadding(dp(14), dp(12), dp(14), dp(12));
