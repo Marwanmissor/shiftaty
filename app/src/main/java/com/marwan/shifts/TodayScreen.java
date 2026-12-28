@@ -1080,7 +1080,11 @@ class TodayScreen extends Screen {
      * the week held neither, because a line that says "nothing happened" is noise on the screen he opens most.
      */
     TextView changedLine(Calendar td) {
-        int shifts = 0, leave = 0;
+        // Per hospital, in that hospital's own unit, and never summed across hospitals: his standing rule, and the
+        // same way every other figure in the app is counted. A 24-hour shift at a hospital whose shift is 12 hours is
+        // two, an 8-hour shift at the same hospital is two thirds, and two hospitals never add into one number.
+        java.util.LinkedHashMap<Integer, Double> units = new java.util.LinkedHashMap<>();
+        int leave = 0;
         Calendar d = (Calendar) td.clone();
         for (int i = 0; i < 7; i++) {
             d.add(Calendar.DAY_OF_MONTH, -1);
@@ -1092,13 +1096,24 @@ class TodayScreen extends Screen {
                 if (ShiftStore.has(st, ShiftStore.ST_LEAVE)) { dayLeave = true; continue; }
                 if (ShiftStore.off(s[0])) continue;
                 if (ShiftStore.noWork(st)) continue;   // absence is not a shift he worked
-                shifts++;
+                int unit = Math.max(1, a.unitOf(s[1]));
+                Double was = units.get(s[1]);
+                units.put(s[1], (was == null ? 0 : was) + ShiftTimes.HOURS[s[0]] / (double) unit);
             }
             if (dayLeave) leave++;
         }
-        if (shifts == 0 && leave == 0) return null;
-        String part = weekPhrase(shifts, leave);
-        TextView t = f(Loc.f(R.string.today_changed, part), UiKit.T_MICRO, sk().muted, false);
+        if (units.isEmpty() && leave == 0) return null;
+        StringBuilder line = new StringBuilder();
+        for (java.util.Map.Entry<Integer, Double> e : units.entrySet()) {
+            if (line.length() > 0) line.append(Loc.s(R.string.s285)).append(" ");
+            line.append(a.hospNameShort(e.getKey())).append(" ").append(DataLayer.numLoc(e.getValue()));
+        }
+        if (leave > 0) {
+            if (line.length() > 0) line.append(Loc.s(R.string.s285)).append(" ");
+            line.append(leave == 1 ? Loc.f(R.string.leave_day_1, MainActivity.ar(1))
+                    : Loc.f(R.string.leave_days, MainActivity.ar(leave)));
+        }
+        TextView t = f(Loc.f(R.string.today_changed, line.toString()), UiKit.T_MICRO, sk().muted, false);
         t.setPadding(0, dp(4), 0, 0);
         return t;
     }
