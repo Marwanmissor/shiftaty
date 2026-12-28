@@ -37,6 +37,15 @@ public class HospNameTest {
         assertEquals("", HospName.en(res(), null));
     }
 
+    /** Two spellings that read the same are one name: the hamza forms of alef, the alef maqsura and the ta marbuta. */
+    @Test public void theLetterFormsThatReadTheSameAreOneName() {
+        assertEquals(HospName.clean("\u0627\u062d\u0645\u062f"), HospName.clean("\u0623\u062d\u0645\u062f"));
+        assertEquals(HospName.clean("\u0627\u062d\u0645\u062f"), HospName.clean("\u0625\u062d\u0645\u062f"));
+        assertEquals(HospName.clean("\u0627\u062d\u0645\u062f"), HospName.clean("\u0622\u062d\u0645\u062f"));
+        assertEquals(HospName.clean("\u0645\u0635\u0637\u0641\u064a"), HospName.clean("\u0645\u0635\u0637\u0641\u0649"));
+        assertEquals(HospName.clean("\u062d\u0645\u062f\u0647"), HospName.clean("\u062d\u0645\u062f\u0629"));
+    }
+
     /** «مستشفى 6 أكتوبر» is a district, not a hospital called Oktober. The digit is part of the name. */
     @Test public void aDigitInsideANameSurvives() {
         String s = HospName.en(res(), "\u0645\u0633\u062a\u0634\u0641\u0649 6 \u0623\u0643\u062a\u0648\u0628\u0631");
