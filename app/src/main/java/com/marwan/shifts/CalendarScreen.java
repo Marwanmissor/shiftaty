@@ -642,6 +642,8 @@ class CalendarScreen extends Screen {
         a.beginBatch();
         try {
             for (java.util.Map.Entry<String, int[]> e : r.fills.entrySet()) {
+                // a past day is locked, and the pattern has no business writing into the roster behind him
+                if (a.ex.locked(PatternLearn.cal(e.getKey()))) continue;
                 List<int[]> l = a.shiftsOnL("d_", e.getKey());
                 a.putShift(e.getKey(), l, e.getValue()[0], e.getValue()[1]);
                 a.saveShifts(e.getKey(), l, false);
@@ -651,7 +653,12 @@ class CalendarScreen extends Screen {
         a.sp.edit().putString("patDismissMonth", mk).apply();
         a.render();
         a.showUndo(Loc.f(R.string.pat_filled, Loc.plural(days0.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)),
-                () -> a.restoreSnap(snap, days0));
+                () -> {
+                    a.restoreSnap(snap, days0);
+                    // the month is empty again, so the offer it dismissed comes back with it
+                    a.sp.edit().remove("patDismissMonth").apply();
+                    a.render();
+                });
     }
 
     void clearWishes() {

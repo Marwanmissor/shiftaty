@@ -61,4 +61,19 @@ public class PatternApplySafetyTest {
         assertEquals("one shift that day", 1, after.size());
         assertEquals("the answer he marked survives the pattern", ShiftStore.ST_EARLY, after.get(0)[2]);
     }
+
+    /** A pattern never writes into a past day that is locked: the days behind him are not the sheet's to fill. */
+    @Test public void aLockedPastDayIsNotFilled() {
+        MainActivity a = fresh();
+        Calendar y = (Calendar) a.today().clone(); y.add(Calendar.DAY_OF_MONTH, -1);
+        String past = a.key(y);
+        Calendar f = (Calendar) a.today().clone(); f.add(Calendar.DAY_OF_MONTH, 1);
+        String future = a.key(f);
+        PatternLearn.Result r = new PatternLearn.Result();
+        r.fills.put(past, new int[]{0, 0});
+        r.fills.put(future, new int[]{0, 0});
+        new CalendarScreen(a).fillPattern(r, Sync.monthKey(a.periodStart()));
+        assertEquals("yesterday is locked and stays empty", 0, a.shiftsOn(past).size());
+        assertEquals("tomorrow takes the shift", 1, a.shiftsOn(future).size());
+    }
 }
