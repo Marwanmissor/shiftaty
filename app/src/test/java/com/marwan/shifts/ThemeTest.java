@@ -184,7 +184,10 @@ public class ThemeTest {
             assertEquals("row " + t + " amoled flag", th.amoled, UiKit.AMOLED);
             if (th.acc != 0) assertEquals("row " + t + " accent", th.acc, UiKit.skin().acc);
             else assertEquals("row " + t + " accent from the palette", th.pal[2], UiKit.skin().acc);
-            assertEquals("row " + t + " ink on the accent", th.onAcc, UiKit.skin().onAcc);
+            // The rule this replaces was "the ink on the accent is the row's own onAcc". The sealed plan holds the
+            // ink at the body-text floor of 4.5:1, so a row whose own ink does not reach it takes the derived one.
+            assertTrue("row " + t + " ink on the accent reads at 4.5",
+                    UiKit.contrast(UiKit.skin().onAcc, UiKit.skin().acc) >= 4.5);
             assertNotEquals("row " + t + " always has an accent", 0, UiKit.skin().acc);
         }
     }
@@ -206,10 +209,16 @@ public class ThemeTest {
         }
     }
 
-    @Test public void followingTheSystemResolvesToDarkOrLightAndNothingElse() {
+    /**
+     * The rule this replaces was "following the system resolves to the two legacy matte ids, dark or light". The
+     * sealed plan makes AMOLED the default look, so the phone's side resolves to that family's own two sides.
+     */
+    @Test public void followingTheSystemResolvesToTheDefaultFamilySide() {
         android.content.Context ctx = RuntimeEnvironment.getApplication();
         int r = UiKit.resolve(ctx, UiKit.THEME_SYSTEM);
-        assertTrue("system resolves to a real theme, not to itself", r == UiKit.THEME_DARK || r == UiKit.THEME_LIGHT);
+        UiKit.Family def = UiKit.FAMILIES[Selection.AMOLED_FAMILY];
+        assertTrue("system resolves to a real theme, not to itself",
+                r == def.day || r == def.night);
         assertEquals(UiKit.THEME_AMOLED, UiKit.resolve(ctx, UiKit.THEME_AMOLED));
         assertEquals(4, UiKit.resolve(ctx, 4));
         // and it draws exactly the row it resolved to, with nothing of its own

@@ -414,7 +414,6 @@
   <string name="smart_fill">"املا الأيام الفاضية بس"</string>
   <string name="smart_fill_none">"مفيش أيام فاضية هنا. كله مليان، ما شاء الله."</string>
   <string name="smart_fill_done">"قفلت الأيام الفاضية: "</string>
-  <string name="basmala">"بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ"</string>
   <string name="sb_title">"الإعدادات"</string>
   <string name="sb_sub">"شيفتاتي · الإصدار %1$s · %2$s"</string>
   <string name="sb_back">"رجوع"</string>

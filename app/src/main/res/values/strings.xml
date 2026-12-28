@@ -414,7 +414,6 @@
   <string name="smart_fill">"Fill empty days only"</string>
   <string name="smart_fill_none">"No empty editable days in this period"</string>
   <string name="smart_fill_done">"Filled empty days: "</string>
-  <string name="basmala">"بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ"</string>
   <string name="sb_title">"Settings"</string>
   <string name="sb_sub">"Shiftaty · version %1$s · %2$s"</string>
   <string name="sb_back">"Back"</string>
