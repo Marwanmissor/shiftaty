@@ -460,9 +460,6 @@ abstract class DataLayer extends UiKit {
         return -1;
     }
 
-    /** True when this install still carries the two old switches and has not been read into the one lead yet. */
-    boolean leadNeedsMigration() { return !sp.contains("leadList") && !sp.contains("leadMin"); }
-
     void setTravelGap(int minutes) {
         sp.edit().putInt("travelgap", Math.max(0, Math.min(minutes, 240))).apply();
     }
