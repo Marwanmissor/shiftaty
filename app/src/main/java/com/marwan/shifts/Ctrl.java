@@ -57,8 +57,13 @@ final class Ctrl {
 
     static int borderDp() { return Math.max(1, lay().borderDp); }
 
+    /**
+     * A fill with the look's corner, capped by the box it is drawn on: {@link Glass.Capped} clamps the radius to 30% of
+     * the short side every time it is laid out (and keeps a square box a circle). The cap is the box's, not a number
+     * written here - a fixed ceiling is what let a 55x132 tab carry a 30px corner and read as a pill.
+     */
     private static GradientDrawable flatBox(int fill, int radiusDp, boolean withBorder) {
-        GradientDrawable g = new GradientDrawable();
+        GradientDrawable g = new Glass.Capped(0.3f);
         g.setColor(fill);
         g.setCornerRadius(Glass.dp(radiusDp));
         if (withBorder && bordered()) {
@@ -132,11 +137,11 @@ final class Ctrl {
     // ---------- hospital color swatch (flat rounded square tile, zero circle) ----------
     static Drawable swatch(int colour, boolean selected) {
         int tileR = Math.min(4, Math.max(2, chipRadius()));
-        GradientDrawable tile = new GradientDrawable();
+        GradientDrawable tile = new Glass.Capped(0.3f);
         tile.setColor(colour);
         tile.setCornerRadius(Glass.dp(tileR));
         if (!selected) return tile;
-        GradientDrawable ring = new GradientDrawable();
+        GradientDrawable ring = new Glass.Capped(0.3f);
         ring.setColor(0);
         ring.setCornerRadius(Glass.dp(tileR + 1));
         ring.setStroke(Math.max(2, Glass.dp(2)), UiKit.skin().txt);

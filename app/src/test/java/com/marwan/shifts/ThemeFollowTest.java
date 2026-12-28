@@ -37,16 +37,23 @@ public class ThemeFollowTest {
                 : (c.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_NO;
     }
 
+    /**
+     * The rule this replaces was "a fresh install opens on the app's own family, Liquid Glass". The sealed release plan
+     * names the default look as AMOLED (#5, index 4); the side is still the phone's to decide, and AMOLED draws the
+     * same palette on both sides.
+     */
     @Test public void aFreshInstallFollowsThePhone() {
         MainActivity a = open();
         a.sp.edit().clear().commit();
         Selection s = Selection.of(a);
-        assertEquals("the app's own family", 0, s.family);
+        assertEquals("the plan's default family: AMOLED", Selection.AMOLED_FAMILY, s.family);
         assertEquals("and the phone decides the side", Selection.FOLLOW, s.mode);
         phoneNight(a, true);
-        assertEquals("night on the phone draws the night side", UiKit.FAMILIES[0].night, Selection.of(a).id(a));
+        assertEquals("night on the phone draws the night side",
+                UiKit.FAMILIES[Selection.AMOLED_FAMILY].night, Selection.of(a).id(a));
         phoneNight(a, false);
-        assertEquals("and day draws the day side", UiKit.FAMILIES[0].day, Selection.of(a).id(a));
+        assertEquals("and day draws the day side",
+                UiKit.FAMILIES[Selection.AMOLED_FAMILY].day, Selection.of(a).id(a));
     }
 
     /** Following the phone keeps the family: a man on Ink gets Ink after dark, not the app's own look. */
