@@ -1029,6 +1029,10 @@ abstract class DataLayer extends UiKit {
     static void clearCaches() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
     /** Load a range of days into the parse cache with one query instead of one query per day. */
     void prefetch(String pf, Calendar from, Calendar to) {
+        // both ends are days, not instants: a caller that passes a period end at midnight and a start carrying the
+        // time of day made the walk stop before the last day, and that day was read one by one instead of in one range
+        from = dayCursor(from);
+        to = dayCursor(to);
         boolean need = false;
         Calendar c = (Calendar) from.clone();
         synchronized (parseCache) {
