@@ -1129,6 +1129,9 @@ public class Reminder extends BroadcastReceiver {
             }, WAKE_MS, "daily");
             return;
         }
+        // Everything below is the evening reminder: tomorrow's shifts, then tomorrow's alarm. It used to run for
+        // any action that reached it, so an action that is not ours booked the reminder and could post it.
+        if (!ACT_REMIND.equals(a)) return;
         if (!sp.getBoolean("remind", false)) return;
         // this alarm is a one-shot: book tomorrow's before doing anything that could return early
         schedule(ctx, true);
