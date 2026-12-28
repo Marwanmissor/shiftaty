@@ -725,9 +725,14 @@ abstract class UiKit extends Activity {
     /** The theme actually drawn: system resolves to dark/light, monet keeps its own two variants. */
     static int resolve(Context ctx, int t) {
         t = norm(t);
-        if (t == 2) {
-            boolean night = (ctx.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-            return night ? 0 : 1;
+        if (t == FOLLOW_SYSTEM) {
+            // the phone's side of the plan's default family, AMOLED: the two legacy matte ids this used to answer with
+            // are not offered by the picker any more, so a phone following the system drew a look nobody chose
+            boolean night = (ctx.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            Family def = FAMILIES[Selection.AMOLED_FAMILY];
+            return night ? def.night : def.day;
         }
         return t;
     }
@@ -769,7 +774,8 @@ abstract class UiKit extends Activity {
             this.amberTxt = amberTxt; this.greenTxt = greenTxt; this.acc = acc; this.accSoft = accSoft;
             // a label drawn on an accent fill has to read on it: the merged night side's accent is a light blue, and
             // white on it measures 1.7:1, so the ink follows the accent instead of being fixed by the theme row
-            this.onAcc = contrast(onAcc, acc) >= 3.0 ? onAcc : 0xFF06100E;
+            // the ink on the accent has to read at the body-text floor, not the large-text one: 4.5, not 3.0
+            this.onAcc = contrast(onAcc, acc) >= 4.5 ? onAcc : inkOnSolid(acc);
             this.accInk = accInk; this.s2 = s2; this.ink2 = ink2; this.stCol = stCol;
             this.accTxt = readable(acc, x[0], x[5], 4.5);
             this.labelOnCard = contrast(x[6], x[1]) >= 4.5 ? x[6] : x[5];
@@ -1032,6 +1038,16 @@ abstract class UiKit extends Activity {
         if (sp >= T_BODY) return T_BODY;
         if (sp >= T_SMALL) return T_SMALL;
         return T_MICRO;
+    }
+
+    /**
+     * Text at a size the ladder does not clamp: the tasbih's counter is 52sp on purpose, and step() would pull it down
+     * to the display step. Used where the number itself is the interface, never for prose.
+     */
+    TextView tvRaw(String t, float sp, int color, boolean bold) {
+        TextView v = new TextView(this);
+        v.setText(t); v.setTextSize(sp); v.setTextColor(color); v.setTypeface(Fonts.ui(bold));
+        return v;
     }
 
     TextView tv(String t, int size, int color, boolean bold) {
@@ -1350,6 +1366,9 @@ abstract class UiKit extends Activity {
         // the same IME flags the sheets clear: a page has no field, but the theme would keep the window from
         // resizing when the keyboard is up elsewhere and the layout is settled by then
         lp.flags &= ~(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
+        // a sheet sits over the page, so the page behind it dims instead of competing with it
+        lp.flags |= WindowManager.LayoutParams.FLAG_DIM_BEHIND;
+        lp.dimAmount = LIGHT ? 0.25f : 0.45f;
         lp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_UNSPECIFIED;
         w.setAttributes(lp);

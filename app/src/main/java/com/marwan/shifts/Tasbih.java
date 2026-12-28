@@ -116,7 +116,8 @@ final class Tasbih {
         roundView.setGravity(Gravity.CENTER);
         box.addView(roundView);
 
-        circle = a.tv("", 56, sk().txt, true);
+        // the counter is the interface: 52sp as it is, not clamped to the display step of the ladder
+        circle = a.tvRaw("", 52f, sk().txt, true);
         circle.setGravity(Gravity.CENTER);
         GradientDrawable ring = new GradientDrawable();
         ring.setShape(GradientDrawable.OVAL);
@@ -161,7 +162,7 @@ final class Tasbih {
             save(undo(load()));
             refresh();
         });
-        TextView reset = a.pill(Loc.s(R.string.tasbih_reset), 0xFFFF5470, false);
+        TextView reset = a.pill(Loc.s(R.string.tasbih_reset), sk().stCol[2], false);
         reset.setOnClickListener(v -> confirmReset());
         LinearLayout.LayoutParams ua = new LinearLayout.LayoutParams(0, -2, 1f);
         ua.setMargins(a.dp(3), 0, a.dp(3), 0);
@@ -204,7 +205,7 @@ final class Tasbih {
         final AlertDialog ask = a.styled(box);
         TextView no = a.pill(Loc.s(R.string.tasbih_cancel), sk().muted, false);
         no.setOnClickListener(v -> ask.dismiss());
-        TextView yes = a.pill(Loc.s(R.string.tasbih_reset), 0xFFFF5470, true);
+        TextView yes = a.pill(Loc.s(R.string.tasbih_reset), sk().stCol[2], true);
         yes.setOnClickListener(v -> {
             save(reset(load()));
             refresh();
