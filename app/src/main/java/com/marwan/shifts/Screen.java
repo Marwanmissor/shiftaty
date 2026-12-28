@@ -161,34 +161,6 @@ abstract class Screen {
         return v;
     }
 
-    /**
-     * The basmala band: Scheherazade New with its full tashkeel, between two hairlines that run the full width of the
-     * screen (the column is padded, so the band bleeds back out to the glass).
-     */
-    View basmala(LinearLayout root) {
-        LinearLayout band = new LinearLayout(a);
-        band.setOrientation(LinearLayout.VERTICAL);
-        View top = new View(a);
-        top.setBackgroundColor(sk().line);
-        band.addView(top, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
-        TextView b = a.tv(Loc.s(R.string.basmala), a.narrow() ? 26 : 31, sk().txt, false);
-        b.setTypeface(Fonts.basmala());
-        b.setGravity(Gravity.CENTER);
-        b.setIncludeFontPadding(false);
-        b.setPadding(0, dp(a.narrow() ? 8 : 10), 0, dp(a.narrow() ? 10 : 12));
-        band.addView(b, new LinearLayout.LayoutParams(-1, -2));
-        View bot = new View(a);
-        bot.setBackgroundColor(sk().line);
-        band.addView(bot, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.topMargin = dp(10);
-        lp.bottomMargin = dp(2);
-        lp.setMarginStart(-root.getPaddingLeft());
-        lp.setMarginEnd(-root.getPaddingRight());
-        band.setLayoutParams(lp);
-        return band;
-    }
-
     /** A moment written the way the app writes times: today's hours and minutes, otherwise the day and the time. */
     String whenMs(long ms) {
         java.util.Calendar c = java.util.Calendar.getInstance();
@@ -203,13 +175,16 @@ abstract class Screen {
         return Extras.arDigits(c.get(java.util.Calendar.DAY_OF_MONTH) + "/" + (c.get(java.util.Calendar.MONTH) + 1)) + " " + hm;
     }
 
-    /** ‹ range › capsule that moves between periods. */
+    /** The period's own row: a flat tray with the two arrows and the range between them. */
     View periodNav(Calendar ps, Calendar pe) {
         LinearLayout nav = new LinearLayout(a);
         nav.setGravity(Gravity.CENTER_VERTICAL);
-        nav.setBackground(Glass.surface(Ctrl.CORNER, sk().cyan, 0.45f));
+        // flat, in the look's chip corner: the glass surface this drew was a capsule on every look
+        nav.setBackground(Glass.solidBox(Ctrl.chipRadius(), sk().s2, sk().line, Ctrl.bordered() ? Ctrl.borderDp() : 0));
         nav.setPadding(dp(4), 0, dp(4), 0);
         TextView pv = a.tv("‹", 30, sk().cyan, true), nx = a.tv("›", 30, sk().cyan, true);
+        // a chevron is a direction, not a word: it stays in a left-to-right run so it points the way it means in Arabic
+        Loc.ltrRun(pv); Loc.ltrRun(nx);
         for (TextView x : new TextView[]{pv, nx}) { x.setGravity(Gravity.CENTER); x.setMinimumHeight(dp(52)); x.setMinimumWidth(dp(52)); a.pressFx(x); }
         pv.setContentDescription(Loc.s(R.string.s253)); nx.setContentDescription(Loc.s(R.string.s254));
         pv.setOnClickListener(v -> { a.animNext = true; a.periodOffset--; a.render(); });
@@ -235,14 +210,4 @@ abstract class Screen {
         return new LayerDrawable(new Drawable[]{bg, ring});
     }
 
-    /** Shift as a coloured glass badge. */
-    TextView badge(int[] s, boolean showHosp) {
-        boolean off = MainActivity.off(s[0]);
-        String t = MainActivity.KIND_NAME[s[0]] + (showHosp && !off ? "  ·  " + a.hospName(s[1]) : "");
-        TextView b = a.tv(t, 15, a.inkOf(s), true);
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(14), dp(7), dp(14), dp(7));
-        b.setBackground(Glass.accent(14, a.fillOf(s)));
-        return b;
-    }
 }
