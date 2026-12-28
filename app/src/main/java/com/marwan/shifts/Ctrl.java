@@ -7,28 +7,40 @@ import android.graphics.drawable.LayerDrawable;
 /**
  * Flat, zero-capsule control language driven by the active identity's LayoutSpec.
  * Every button, chip, segment, text field, switch track, and color swatch uses flat matte fills
- * with identity-defined sharp/soft-square corners (2dp..8dp) — never half-circle capsules.
+ * with the look's own corners (6dp..28dp from the looks table), capped at 30% of the short side by Glass.Capped
+ * so a large corner is a soft square and never a half-circle capsule.
  */
 final class Ctrl {
 
     static final int SHIPPING = 0;
     static final int SQUIRCLE = 5;
 
-    static int CORNER = 6;
+    /** The chip corner and the control corner, each the look's own number from the looks table. */
+    static int CORNER = 6, CTRL = 6;
     static int LANG = SQUIRCLE;
     static int RADIUS_CTL = -1, RADIUS_CHIP = -1;
 
     static boolean on() { return LANG != SHIPPING; }
 
-    static void corner(int c) { CORNER = Math.max(0, Math.min(10, c)); }
+    /** One number for both, for the callers that set a single corner: the look's two numbers come through corners(). */
+    static void corner(int c) { corners(c, c); }
+
+    /** The look's two corners: the chip's and the control's, each capped at 28dp by the table itself. */
+    static void corners(int chip, int ctrl) {
+        CORNER = Math.max(0, Math.min(28, chip));
+        CTRL = Math.max(0, Math.min(28, ctrl));
+    }
 
     private static LayoutSpec lay() { return LayoutSpec.at(UiKit.LAYOUT); }
 
-    /** Flat control corner, strictly capped <= 8dp so no control ever reads as a capsule. */
-    static int radius() { return RADIUS_CTL >= 0 ? RADIUS_CTL : Math.min(8, lay().ctrlRadius); }
+    /**
+     * The control corner: the look's own, uncapped here because {@link Glass.Capped} caps it at 30% of the control's
+     * short side every time it is laid out, so a large corner is a soft square and never a capsule.
+     */
+    static int radius() { return RADIUS_CTL >= 0 ? RADIUS_CTL : CTRL; }
 
-    /** Flat chip corner, strictly capped <= 6dp. */
-    static int chipRadius() { return RADIUS_CHIP >= 0 ? RADIUS_CHIP : Math.min(6, lay().chipRadius); }
+    /** The chip corner: the look's own, capped the same way by the shape that draws it. */
+    static int chipRadius() { return RADIUS_CHIP >= 0 ? RADIUS_CHIP : CORNER; }
 
     static int pillHeight() { return lay().id == 3 ? 40 : 44; }
     static int pillPadH() { return lay().id == 3 ? 9 : 11; }
@@ -59,7 +71,7 @@ final class Ctrl {
         // Visible flat well in BOTH light and dark/AMOLED themes (fixes black-on-black invisible fields)
         return UiKit.LIGHT
                 ? UiKit.al(0x14, 0x000000)
-                : UiKit.AMOLED ? 0xFF171A21 : UiKit.al(0x1E, 0xFFFFFF);
+                : UiKit.AMOLED ? UiKit.WELL_AMOLED : UiKit.al(0x1E, 0xFFFFFF);
     }
 
     private static int trackGrey() {
@@ -83,7 +95,7 @@ final class Ctrl {
     static Drawable pillBg(int colour, boolean selected) {
         int fill = UiKit.solid(colour);
         if (selected) return flatBox(fill, chipRadius(), false);
-        int offFill = UiKit.LIGHT ? UiKit.skin().s2 : (UiKit.AMOLED ? 0xFF14161B : UiKit.al(0x16, 0xFFFFFF));
+        int offFill = UiKit.LIGHT ? UiKit.skin().s2 : (UiKit.AMOLED ? UiKit.WELL_AMOLED_OFF : UiKit.al(0x16, 0xFFFFFF));
         return flatBox(offFill, chipRadius(), true);
     }
 

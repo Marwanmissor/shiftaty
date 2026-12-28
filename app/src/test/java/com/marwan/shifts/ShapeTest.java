@@ -26,10 +26,15 @@ public class ShapeTest {
         return sp;
     }
 
-    @Test public void anUpgradeKeepsTheLookItHas() {
+    /**
+     * The rule this replaces was "an install without a saved shape draws the single panel and the one ring". The
+     * sealed release plan names the default look as AMOLED (#5, index 4), whose meter is the bars, so a fresh install
+     * opens there; an install that does have a saved shape still keeps it, which the two tests below hold.
+     */
+    @Test public void aFreshInstallOpensOnThePlanDefaultLook() {
         Shape s = Shape.read(prefs());
-        assertEquals("the layout an install without a saved shape draws", 0, s.layout);
-        assertEquals("the meter an install without a saved shape draws", LayoutSpec.MeterStyle.RING, s.meter);
+        assertEquals("the look an install without a saved shape draws: AMOLED", LayoutSpec.DEFAULT, s.layout);
+        assertEquals("and the meter that look draws", LayoutSpec.ALL[LayoutSpec.DEFAULT].meter, s.meter);
     }
 
     @Test public void whatIsSavedIsWhatIsRead() {
