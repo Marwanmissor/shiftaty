@@ -645,29 +645,50 @@ abstract class DialogLayer extends ExportLayer {
             box.addView(tr);
             if (off(s0[0])) continue;
             final int cur = s0.length > 2 ? s0[2] : 0;
+            // the marks as two rows of three: the five statuses and On time, which clears them. On time is the same
+            // word and the same tap the Today page offers, so the day sheet answers a begun shift the way the page
+            // does instead of leaving him only the ways to say it went wrong (the sealed plan item on the day sheet)
             LinearLayout mr = new LinearLayout(this);
             mr.setPadding(0, dp(8), 0, 0);
-            for (int q = 0; q < MainActivity.ST_NAME.length; q++) {
+            LinearLayout mr2 = new LinearLayout(this);
+            mr2.setPadding(0, dp(4), 0, 0);
+            for (int q = 0; q < MainActivity.ST_NAME.length + 1; q++) {
                 final int fq = q;
-                TextView sb3 = sheetChip(ST_NAME[q], ShiftStore.has(cur, ShiftStore.ST_BIT[q]), ST_COL[q]);
-                sb3.setTextSize(T_MICRO - 1);
-                sb3.setContentDescription(ST_NAME[q]);
-                sb3.setOnClickListener(v -> {
-                    int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
-                    // the leave flag rides on the same entry: a status change must not throw it away, and the tap
-                    // is itself the answer, so the entry carries that too
-                    l.set(fi, ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
-                            new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)), true));
-                    saveShifts(k, l);
-                    render();
-                    if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
-                    else buildDay(box, d, k, dlg);
-                });
+                TextView sb3;
+                if (q < MainActivity.ST_NAME.length) {
+                    sb3 = sheetChip(ST_NAME[q], ShiftStore.has(cur, ShiftStore.ST_BIT[q]), ST_COL[q]);
+                    sb3.setTextSize(T_MICRO - 1);
+                    sb3.setContentDescription(ST_NAME[q]);
+                    sb3.setOnClickListener(v -> {
+                        int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
+                        // the leave flag rides on the same entry: a status change must not throw it away, and the tap
+                        // is itself the answer, so the entry carries that too
+                        l.set(fi, ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
+                                new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)), true));
+                        saveShifts(k, l);
+                        render();
+                        if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
+                        else buildDay(box, d, k, dlg);
+                    });
+                } else {
+                    // no mark at all is the on-time answer, and it counts as answered like any other
+                    sb3 = sheetChip(Loc.s(R.string.ask_ontime), cur == 0, sk().green);
+                    sb3.setTextSize(T_MICRO - 1);
+                    sb3.setContentDescription(Loc.s(R.string.ask_ontime));
+                    sb3.setOnClickListener(v -> {
+                        l.set(fi, ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
+                                new int[]{s0[0], s0[1], 0, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)), true));
+                        saveShifts(k, l);
+                        render();
+                        buildDay(box, d, k, dlg);
+                    });
+                }
                 LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1);
                 mlp.setMarginStart(dp(2)); mlp.setMarginEnd(dp(2));
-                mr.addView(sb3, mlp);
+                (q < 3 ? mr : mr2).addView(sb3, mlp);
             }
             box.addView(mr);
+            box.addView(mr2);
             // a shift that has begun and that nobody has answered yet: the sheet says so in the same word Today uses
             if (ShiftStore.unknown(s0, PeriodAgg.now(), TodayScreen.at(d, ShiftStore.START_MIN[s0[0]])))
                 box.addView(tv(Loc.s(R.string.st_unsure), T_MICRO, sk().muted, false));

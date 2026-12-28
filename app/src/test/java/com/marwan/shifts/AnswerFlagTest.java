@@ -260,4 +260,42 @@ public class AnswerFlagTest {
         assertNull("nothing left to answer: " + review(), unansweredLine(review()));
         assertTrue("the review says so", review().contains(Loc.s(R.string.review_ok)));
     }
+
+    private static View find(View v, String text) {
+        if (v instanceof TextView) {
+            CharSequence t = ((TextView) v).getText();
+            if (t != null && t.toString().equals(text)) return v;
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = find(g.getChildAt(i), text);
+                if (r != null) return r;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The day sheet offers On time beside the marks, and it clears them: the answer Today gives a begun shift had no
+     * place in the sheet that writes the day, so the only ways to answer there were the ways to say it went wrong.
+     */
+    @Test public void theDaySheetOffersOnTimeAndItClearsTheMark() {
+        Calendar d = (Calendar) a.periodStart().clone();
+        String k = a.key(d);
+        int[] s = paint(d, 1);
+        a.qk.toggleStatus(d, k, s[0], s[1], ShiftStore.ST_LATE);
+        a.dayDialog(d);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        AlertDialog dlg = null;
+        for (Dialog x : ShadowDialog.getShownDialogs()) if (x instanceof AlertDialog) dlg = (AlertDialog) x;
+        assertNotNull("the day sheet opened", dlg);
+        View onTime = find(dlg.getWindow().getDecorView(), Loc.s(R.string.ask_ontime));
+        assertNotNull("the sheet offers On time", onTime);
+        onTime.performClick();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        int[] after = a.shiftsOn(k).get(0);
+        assertEquals("the mark is cleared", 0, after.length > 2 ? after[2] : 0);
+        assertTrue("and the shift counts as answered", ShiftStore.answered(after));
+    }
 }
