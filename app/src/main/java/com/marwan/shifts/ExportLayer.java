@@ -287,6 +287,9 @@ abstract class ExportLayer extends DataLayer {
         refresh[0].run();
     }
 
+    /** The last page the sheet drew, so the one before it can be let go instead of waiting for the collector. */
+    private android.graphics.Bitmap pvBmp;
+
     /** The page the sheet shows: the same model and the same drawing the file is made from, scaled to the sheet. */
     android.graphics.Bitmap previewPage(int pw) {
         android.graphics.Bitmap page = android.graphics.Bitmap.createBitmap(842, 595, android.graphics.Bitmap.Config.ARGB_8888);
@@ -294,6 +297,11 @@ abstract class ExportLayer extends DataLayer {
         int ph = Math.max(1, pw * 595 / 842);
         android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(page, pw, ph, true);
         page.recycle();
+        // the previous page is let go here: the sheet sets the new one on the next line, and a preview redrawn on
+        // every tick of the size left a full-page bitmap behind each time
+        android.graphics.Bitmap old = pvBmp;
+        pvBmp = small;
+        if (old != null && old != small && !old.isRecycled()) old.recycle();
         return small;
     }
 
