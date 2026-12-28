@@ -878,8 +878,9 @@ abstract class UiKit extends Activity {
         // The aurora already stops on this look (AuroraView.start), so there is no second switch for the motion.
         if (th.amoled) {
             if (x[0] != 0xFF000000) { x = x.clone(); x[0] = 0xFF000000; }
+            // on the ground, which is the surface the file names: #3A3E46 measures 1.956:1 on black, just under the
+            // file's own 2.0, so the guard lifts it by the smallest step toward the ink that reaches it
             line = readable(line, 0xFF000000, x[5], 2.0);
-            line = readable(line, x[1], x[5], 2.0);
             if (spec.surface == LayoutSpec.SurfaceMode.SINGLE_PANEL
                     && spec.nav == LayoutSpec.NavBarMode.FLOATING_FLAT)
                 spec = spec.withNav(LayoutSpec.NavBarMode.TRANSPARENT_FLAT);

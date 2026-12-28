@@ -179,7 +179,15 @@ public class ThemeTest {
             assertEquals("row " + t + " card", th.pal[1], UiKit.skin().card);
             assertEquals("row " + t + " text", th.pal[5], UiKit.skin().txt);
             assertEquals("row " + t + " muted", th.pal[6], UiKit.skin().muted);
-            assertEquals("row " + t + " line", th.pal[7], UiKit.skin().line);
+            // Replaced rule: "the drawn line is the row's own, always". The AMOLED guard (work order 90, section 4)
+            // lifts a hairline that does not reach 2.0:1 on true black, so the drawn line is the row's own unless the
+            // row is AMOLED and its hairline falls short - and then it is deeper, never lighter, and it reads.
+            if (th.amoled && UiKit.contrast(th.pal[7], th.pal[0]) < 2.0) {
+                assertTrue("row " + t + " line reads on its ground: " + UiKit.contrast(UiKit.skin().line, th.pal[0]),
+                        UiKit.contrast(UiKit.skin().line, th.pal[0]) >= 2.0);
+            } else {
+                assertEquals("row " + t + " line", th.pal[7], UiKit.skin().line);
+            }
             assertEquals("row " + t + " light flag", th.light, UiKit.LIGHT);
             assertEquals("row " + t + " amoled flag", th.amoled, UiKit.AMOLED);
             if (th.acc != 0) assertEquals("row " + t + " accent", th.acc, UiKit.skin().acc);

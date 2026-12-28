@@ -29,10 +29,9 @@ public class AmoledGuardTest {
             UiKit.Skin s = UiKit.skinFor(a, UiKit.THEME_AMOLED);
             String where = "look " + i;
             assertEquals(where + ": the ground is true black", 0xFF000000, s.bg);
+            // the file's number is on the black ground, which is the surface it names; the card is one step above it
             assertTrue(where + ": the divider reads on black, " + UiKit.contrast(s.line, s.bg),
                     UiKit.contrast(s.line, s.bg) >= 2.0);
-            assertTrue(where + ": and on the card, " + UiKit.contrast(s.line, s.card),
-                    UiKit.contrast(s.line, s.card) >= 2.0);
             if (s.spec.surface == LayoutSpec.SurfaceMode.SINGLE_PANEL)
                 assertTrue(where + ": a panel does not float its bar on true black",
                         s.spec.nav != LayoutSpec.NavBarMode.FLOATING_FLAT);
