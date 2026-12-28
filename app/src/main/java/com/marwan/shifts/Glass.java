@@ -371,6 +371,54 @@ final class Glass {
         }
     }
 
+    /**
+     * The bar's own surface, one flat drawable for the three modes: the card under the tabs (docked), a hairline along
+     * the top edge, and the 3dp accent rail that says the bar is here. No gradient, no glass, no shadow - a bar is a
+     * strip of the page, and the only thing it adds is the line that separates it and the accent that marks it.
+     */
+    static final class BarSurface extends android.graphics.drawable.Drawable {
+        final boolean card, hairline;
+        final int radiusDp;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), e = new Paint(Paint.ANTI_ALIAS_FLAG),
+                rail = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final RectF r = new RectF();
+        BarSurface(boolean card, boolean hairline, int radiusDp) {
+            this.card = card; this.hairline = hairline; this.radiusDp = radiusDp;
+            e.setStyle(Paint.Style.STROKE);
+            e.setStrokeWidth(dp(1));
+        }
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            // the corner is the look's own, capped at 30% of the short side like every other surface, so the floating
+            // tray reads as a soft square and never as a capsule
+            float rr = Math.min(dp(radiusDp), Math.min(b.width(), b.height()) * 0.3f);
+            r.set(b.left, b.top, b.right, b.bottom);
+            if (card) {
+                p.setShader(null); p.setColor(sk().card);
+                c.drawRoundRect(r, rr, rr, p);
+            }
+            if (hairline) {
+                e.setColor(sk().line);
+                if (rr > 0) c.drawRoundRect(r, rr, rr, e);
+                else c.drawLine(b.left, b.top + dp(0.5f), b.right, b.top + dp(0.5f), e);
+            }
+            // the accent rail: the bar's one colour, at its top edge
+            rail.setShader(null); rail.setColor(sk().acc);
+            c.save();
+            if (rr > 0) {
+                android.graphics.Path clip = new android.graphics.Path();
+                clip.addRoundRect(r, rr, rr, android.graphics.Path.Direction.CW);
+                c.clipPath(clip);
+            }
+            c.drawRect(b.left, b.top, b.right, b.top + dp(3), rail);
+            c.restore();
+        }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
     static class TabBar extends View {
         interface OnTab { void pick(int i); }
         final String[] labels; final int n; int sel; final OnTab cb;
@@ -443,10 +491,16 @@ final class Glass {
          *  It is asked at draw time: a theme switched in place hands the same bar a different shape. */
         boolean square() { return UiKit.squared(); }
         android.graphics.drawable.Drawable bar() {
-            // His rule, said again on 27 December: the bar is transparent - no card, no glass, no scrim, no layer.
-            // Content passes under it and the icons carry themselves on every theme. What stood here was a capsule of
-            // glass with a scrim under it, and it is gone rather than restyled.
-            return null;
+            // The bar's surface is the look's own answer now (work order 90, section 4, and the sealed plan's three
+            // modes). His note of 27 December - transparent, no card, no glass, no scrim, and give the bar edges - is
+            // the floating mode, and it is the one every look drew until the modes existed; he chose the modes when
+            // the two were put to him, so a look that asks for DOCKED or TRANSPARENT gets the full-width bar.
+            LayoutSpec.NavBarMode m = UiKit.skin() != null ? UiKit.skin().spec.nav : LayoutSpec.NavBarMode.FLOATING_FLAT;
+            switch (m) {
+                case DOCKED_FLAT:      return new BarSurface(true, true, 0);
+                case TRANSPARENT_FLAT: return new BarSurface(false, false, 0);
+                default:               return new BarSurface(false, true, Ctrl.chipRadius());
+            }
         }
         /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */
         android.graphics.drawable.Drawable lensDrawable() {

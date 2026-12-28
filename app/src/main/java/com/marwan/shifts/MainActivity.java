@@ -241,10 +241,9 @@ public class MainActivity extends DialogLayer {
         // its ends and it reads as one thing lying over the screen (his note, 27 December: «اعمل حواف البار الي تحت»).
         // Its own surface stays transparent - no card, no border, no outline - and the rounded block behind the open
         // tab is the corner the bar is read by. Its distance from the bottom is unchanged.
-        int tw = Math.min(dp(340), getResources().getDisplayMetrics().widthPixels - dp(56));
-        android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(tw, dp(68), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        tl.bottomMargin = dp(14);
-        fl.addView(tabBar, tl);
+        fl.addView(tabBar, new android.widget.FrameLayout.LayoutParams(dp(340), dp(68),
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        syncTabBarLayout();
         fl.setOnApplyWindowInsetsListener((v, ins) -> {
             int top, bottom, side;
             if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -649,7 +648,12 @@ public class MainActivity extends DialogLayer {
         h.setTranslationY(y * 0.35f);
         h.setAlpha(Math.max(0f, 1f - y / (float) dp(130)));
     }
-    int barSpace() { return dp(68) + dp(14); }
+    /** The room the bar takes under the last row: its own height from the look, plus its distance from the bottom
+     *  when it floats (work order 90, section 4). A docked or transparent bar sits on the edge and takes none. */
+    int barSpace() {
+        LayoutSpec spec = sk() != null ? sk().spec : LayoutSpec.at(UiKit.LAYOUT);
+        return dp(spec.navHeight) + (spec.nav == LayoutSpec.NavBarMode.FLOATING_FLAT ? dp(14) : 0);
+    }
     /** A little air under the last row, so nothing ends flush against the floating bar. */
     int barGap() { return dp(24); }
     /**
@@ -676,16 +680,38 @@ public class MainActivity extends DialogLayer {
         }
         root.setPadding(side + insetSide, dp(8), side + insetSide, barSpace() + barGap());
     }
+    /**
+     * The bar's own frame, from the look: its mode decides the width, the corner and the distance from the bottom, and
+     * its navHeight decides the height. The floating tray is the limited-width bar he asked for on 27 December; the
+     * docked and transparent modes run the full width of the screen with no gap under them (work order 90, section 4).
+     */
+    void syncTabBarLayout() {
+        if (tabBar == null || !(tabBar.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams)) return;
+        LayoutSpec spec = sk() != null ? sk().spec : LayoutSpec.at(UiKit.LAYOUT);
+        boolean floating = spec.nav == LayoutSpec.NavBarMode.FLOATING_FLAT;
+        android.widget.FrameLayout.LayoutParams tl =
+                (android.widget.FrameLayout.LayoutParams) tabBar.getLayoutParams();
+        int w = floating ? Math.min(dp(340), getResources().getDisplayMetrics().widthPixels - dp(56))
+                : android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+        int h = dp(spec.navHeight);
+        int bottom = insetBottom + (floating ? dp(14) : 0);
+        int gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        if (tl.width != w || tl.height != h || tl.bottomMargin != bottom || tl.gravity != gravity) {
+            tl.width = w;
+            tl.height = h;
+            tl.bottomMargin = bottom;
+            tl.gravity = gravity;
+            tabBar.setLayoutParams(tl);
+        }
+        tabBar.refresh();
+    }
+
     void applyInsets() {
         if (root == null) return;
         // a tablet keeps a readable column instead of stretching to the glass, and the bottom padding leaves the
         // last row clear of the floating tab bar even on phones whose gesture bar is tall
         syncBarSpace();
-        if (tabBar != null && tabBar.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
-            android.widget.FrameLayout.LayoutParams tl = (android.widget.FrameLayout.LayoutParams) tabBar.getLayoutParams();
-            tl.bottomMargin = insetBottom + dp(14);
-            tabBar.setLayoutParams(tl);
-        }
+        syncTabBarLayout();
     }
 
     // ---------- settings, language, layout ----------

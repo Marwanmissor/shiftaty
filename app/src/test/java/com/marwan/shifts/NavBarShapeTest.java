@@ -48,7 +48,10 @@ public class NavBarShapeTest {
         d.layout(0, 0, w, h);
         Glass.TabBar b = bar(d);
         assertTrue("the bar is on the screen", b != null);
-        assertNull("the bar draws no background at all", b.getBackground());
+        // Replaced rule: "the bar draws no background at all" (his note of 27 December). He chose the three modes when
+        // they were put to him, so the bar now draws the surface its look asks for - and the mark on the open tab is
+        // still a cornered block rather than a capsule, which is the half of the old rule that stands.
+        assertTrue("the bar draws the surface its look asks for", b.getBackground() instanceof Glass.BarSurface);
         assertTrue("and the open tab is marked", b.lens != null);
         assertTrue("with a cornered block, not a capsule", b.lens instanceof GradientDrawable);
         float r = ((GradientDrawable) b.lens).getCornerRadius();
