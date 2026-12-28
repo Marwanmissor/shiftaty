@@ -34,6 +34,7 @@ class ToolsScreen extends Screen {
             mlp.topMargin = dp(14);
             root.addView(m, mlp);
             root.addView(lastBackupCard());
+            foot(root);
             return;
         }
         section(root, R.string.s283, 4, tile(Glyphs.DOC,Loc.s(R.string.k96),Loc.s(R.string.k97), sk().acc, () -> a.ex.reportPdf()),
@@ -51,6 +52,15 @@ class ToolsScreen extends Screen {
                   tile(Glyphs.DOC,Loc.s(R.string.tools_azkar),Loc.s(R.string.tools_azkar_sub), sk().acc, () -> new AzkarReader(a).open()),
                   tile(Glyphs.BEADS,Loc.s(R.string.tools_tasbih),Loc.s(R.string.tools_tasbih_sub), sk().acc, () -> new Tasbih(a).open()));
         root.addView(lastBackupCard());
+        foot(root);
+    }
+
+    /**
+     * The gap under the page. The floating bar sits over the last card, so the last card is short of the room the bar
+     * takes: the same gap the today screen leaves, so the two pages end the same way.
+     */
+    void foot(LinearLayout root) {
+        root.addView(new View(a), new LinearLayout.LayoutParams(-1, a.barSpace() + dp(12)));
     }
 
     private int delay;
