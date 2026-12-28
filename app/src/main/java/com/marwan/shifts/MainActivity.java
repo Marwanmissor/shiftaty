@@ -955,17 +955,6 @@ public class MainActivity extends DialogLayer {
         return HospName.en(getResources(), ar);
     }
 
-    /** "8am - 8pm" for one shift type, using the times he set. */
-    String shiftRange(int kind) {
-        return Loc.f(R.string.range_fmt, TodayScreen.hhmm(ShiftStore.START_MIN[kind]), TodayScreen.hhmm(ShiftStore.END_MIN[kind]));
-    }
-
-    /** The four reminder switches, in the order the board lists them. */
-    boolean[] alertStates() {
-        return new boolean[]{sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true),
-                sp.getBoolean("remind", false)};
-    }
-
     /** Where and when the last backup went. */
     /** A count of hospitals the way Arabic says it: «مستشفى واحد», «مستشفين», «٣ مستشفيات», «١١ مستشفى». */
     String hospitalsWord(int n) {
@@ -1732,16 +1721,6 @@ public class MainActivity extends DialogLayer {
         return body.toString();
     }
 
-    /** The hospitals of a set, named the way the roster names them. */
-    String hospList(List<Integer> ids) {
-        StringBuilder sb = new StringBuilder();
-        for (int h : ids) {
-            if (sb.length() > 0) sb.append(Loc.en ? ", " : "، ");
-            sb.append(hospName(h));
-        }
-        return sb.toString();
-    }
-
     /** The first roster that is not this one: where the hospitals of a deleted roster land. */
     int firstRosterOtherThan(int r) {
         for (int o : rosters()) if (o != r) return o;
@@ -1795,17 +1774,6 @@ public class MainActivity extends DialogLayer {
             deleteHospital(h);
         }
         deleteRoster(r);
-    }
-
-    /** How many hospitals the move would add to the roster they land in, for the sentence that names them. */
-    int movingInto(int r) {
-        int fallback = firstRosterOtherThan(r), n = 0;
-        for (int h : allHids()) {
-            if (isTrack(h)) continue;
-            List<Integer> m = rostersOf(h);
-            if (m.size() == 1 && m.contains(Integer.valueOf(r)) && !m.contains(Integer.valueOf(fallback))) n++;
-        }
-        return n;
     }
 
     void deleteRoster(int r) {
