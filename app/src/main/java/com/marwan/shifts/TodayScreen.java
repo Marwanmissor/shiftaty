@@ -659,6 +659,18 @@ class TodayScreen extends Screen {
         return Extras.arDigits((m / 60 < 10 ? "0" : "") + (m / 60) + ":" + (m % 60 < 10 ? "0" : "") + (m % 60));
     }
 
+    /**
+     * Every shift written on this day that is not a rest day, leave and absence included. A day he marked as leave is
+     * still a day with a shift on it: the card has to show that shift with its badge, or the chips that change it are
+     * gone and the only way back is the calendar (the sealed plan's todayShifts item).
+     */
+    List<int[]> todayShifts(Calendar d) {
+        List<int[]> out = new java.util.ArrayList<int[]>();
+        for (int[] s : a.shiftsOnL("d_", MainActivity.key(d)))
+            if (!MainActivity.off(s[0])) out.add(s);
+        return out;
+    }
+
     /** Today's work shifts: leave and absence are on the roster but are not shifts he will work. */
     List<int[]> work(Calendar d) {
         List<int[]> out = new java.util.ArrayList<int[]>();
@@ -962,7 +974,7 @@ class TodayScreen extends Screen {
 
         // every shift of the day gets its own line and its own chips, a day with nothing on it says so instead of
         // leaving the panel silent, and a shift that belongs to another day carries the day it belongs to
-        List<int[]> today = work(td);
+        List<int[]> today = todayShifts(td);
         // a night that began yesterday and is still running is work, not a day off (section 5, item 8)
         int[] carried = carriedOver(td);
         if (carried != null) {
