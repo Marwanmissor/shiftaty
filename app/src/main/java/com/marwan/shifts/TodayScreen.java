@@ -1105,11 +1105,11 @@ class TodayScreen extends Screen {
         if (units.isEmpty() && leave == 0) return null;
         StringBuilder line = new StringBuilder();
         for (java.util.Map.Entry<Integer, Double> e : units.entrySet()) {
-            if (line.length() > 0) line.append(Loc.s(R.string.s285)).append(" ");
+            if (line.length() > 0) line.append(" \u00b7 ");
             line.append(a.hospNameShort(e.getKey())).append(" ").append(DataLayer.numLoc(e.getValue()));
         }
         if (leave > 0) {
-            if (line.length() > 0) line.append(Loc.s(R.string.s285)).append(" ");
+            if (line.length() > 0) line.append(" \u00b7 ");
             line.append(leave == 1 ? Loc.f(R.string.leave_day_1, MainActivity.ar(1))
                     : Loc.f(R.string.leave_days, MainActivity.ar(leave)));
         }
