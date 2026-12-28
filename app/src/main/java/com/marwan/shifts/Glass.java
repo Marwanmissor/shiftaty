@@ -103,54 +103,32 @@ final class Glass {
     /** Frosted glass panel. `accent` tints the caustic and the rim; `strength` 0..1 is how opaque it is. */
     static class Surface extends Drawable {
         final float r; final int accent; final float strength;
-        final Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG), pc = new Paint(Paint.ANTI_ALIAS_FLAG), pgf = new Paint(Paint.ANTI_ALIAS_FLAG),
-                pr = new Paint(Paint.ANTI_ALIAS_FLAG), pg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG), pr = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF rf = new RectF();
         final float sw = dp(1);
         Surface(float rPx, int accent, float strength) {
             this.r = rPx; this.accent = accent; this.strength = strength;
             pr.setStyle(Paint.Style.STROKE); pr.setStrokeWidth(sw);
-            pg.setStyle(Paint.Style.STROKE); pg.setStrokeWidth(sw * 1.5f);
         }
         @Override protected void onBoundsChange(Rect b) {
             float w = b.width(), h = b.height();
             if (w <= 0 || h <= 0) return;
             boolean light = UiKit.LIGHT;
             int base = sk().card;
-            int top, bot;
-            // Liquid Glass is glass: a card is a wash over the ground and the aurora, not a panel of its own colour.
-            // The ink keeps its contrast because what is under it is the same deep ground either way - the card adds
-            // a fifth of white at its top edge and a tenth at its foot.
+            // One flat fill, and nothing over it. The surface used to be four layers - a vertical gradient, a radial
+            // tint of the accent, a top gloss and a lit rim - which is what made a card read as a plastic lid (the
+            // sealed plan's flat pass). What is left is the card's own colour, opaque in every look that is not glass
+            // so nothing behind it tints it; the glass look keeps the wash it had, because its card is a wash over the
+            // aurora and an opaque card there would put the aurora out.
             boolean gl = UiKit.glass(UiKit.CUR);
-            if (gl) {
-                if (light) {
-                    top = al(0x8C, 0xFFFFFF);
-                    bot = al(0x5A, 0xFFFFFF);
-                } else {
-                    top = al(Math.round(0x1C + 0x12 * strength), mixWhite(base, 0.30f));
-                    bot = al(Math.round(0x0E + 0x0C * strength), base);
-                }
-            } else if (light) {
-                top = al(Math.round(0x90 + 0x60 * strength), 0xFFFFFF);
-                bot = al(Math.round(0x60 + 0x70 * strength), 0xFFFFFF);
-            } else {
-                if (UiKit.AMOLED) { top = mixWhite(base, 0.10f) | 0xFF000000; bot = base | 0xFF000000; }   // opaque: nothing moves behind it
-                else {
-                    top = al(Math.round(0x78 + 0x7A * strength), mixWhite(base, 0.13f));
-                    bot = al(Math.round(0x50 + 0x80 * strength), base);
-                }
-            }
-            pf.setShader(new LinearGradient(0, b.top, 0, b.bottom, top, bot, Shader.TileMode.CLAMP));
-            int ca = light ? 0x0C : UiKit.AMOLED ? 0x08 : 0x12; // faint tint, no glow
-            // a glass card keeps its hairline and its rim, and its gloss is halved: on a translucent card a bright
-            // gloss reads as a plastic lid over the glass
-            pc.setShader(new RadialGradient(b.right - w * 0.12f, b.bottom, Math.max(w, h) * 0.8f, al(ca, accent), al(0, accent), Shader.TileMode.CLAMP));
-            pgf.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.55f,
-                    gl ? (light ? 0x4DFFFFFF : 0x14FFFFFF) : (light ? 0x80FFFFFF : 0x2BFFFFFF), 0x00FFFFFF, Shader.TileMode.CLAMP));
-            int w1 = light ? 0xFFFFFFFF : 0x99FFFFFF, w2 = light ? 0x1F5B6B84 : 0x14FFFFFF, w3 = light ? 0x14000000 : al(0x30, accent), w4 = light ? 0xE6FFFFFF : 0x66FFFFFF;
-            pr.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom, new int[]{w1, w2, w3, w4}, new float[]{0f, 0.35f, 0.72f, 1f}, Shader.TileMode.CLAMP));
-            pg.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.42f,
-                    gl ? (light ? 0xB0FFFFFF : 0x59FFFFFF) : (light ? 0xFFFFFFFF : 0xB0FFFFFF), 0x00FFFFFF, Shader.TileMode.CLAMP));
+            int fill;
+            if (gl) fill = light ? al(0x8C, 0xFFFFFF) : al(Math.round(0x1C + 0x12 * strength), base);
+            else fill = base;
+            pf.setShader(null);
+            pf.setColor(fill);
+            // the border is the only other thing this surface draws, and only where a guard asked for one
+            pr.setShader(null);
+            pr.setColor(sk().line);
         }
         @Override public void draw(Canvas c) {
             Rect b = getBounds();
@@ -160,14 +138,9 @@ final class Glass {
             // capsule because the caller passed a radius taller than the thing it draws (his rule, 27 December)
             float rr = cornerFor(b.width(), b.height());
             c.drawRoundRect(rf, rr, rr, pf);
-            c.drawRoundRect(rf, rr, rr, pc);
-            c.drawRoundRect(rf, rr, rr, pgf);
-            // the rim and the top highlight are this drawable's own strokes, and they were drawn without asking the
-            // switch: the calendar's day cells, its date bar and its chips kept their border after the shape pass
-            if (UiKit.guardBorderDp() > 0) {
-                c.drawRoundRect(rf, rr, rr, pr);
-                c.drawRoundRect(rf, rr, rr, pg);
-            }
+            // no gloss and no lit rim: a card is a flat surface, and the line that separates it is the one a guard
+            // decided on rather than a highlight painted on every card in the app
+            if (UiKit.guardBorderDp() > 0) c.drawRoundRect(rf, rr, rr, pr);
         }
         /**
          * The corner this surface draws at: the look's own, capped under half the height so an elongated box can never
