@@ -1436,6 +1436,16 @@ public class MainActivity extends DialogLayer {
         TextView name = tv(rosterName(activeRoster()) + "  \u25BE", UiKit.T_BODY, sk().acc, true);
         name.setGravity(Gravity.CENTER);
         bar.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        // the way in is on the screen: a long press alone is a gesture nobody finds, so the roster's own actions sit
+        // behind a visible "⋯" at the trailing end of the row
+        TextView more = tv("\u22EF", UiKit.T_TITLE, sk().acc, true);
+        more.setGravity(Gravity.CENTER);
+        more.setMinimumWidth(dp(40));
+        more.setMinimumHeight(dp(40));
+        more.setContentDescription(Loc.s(R.string.roster_hint));
+        more.setOnClickListener(v -> rosterActions());
+        pressFx(more);
+        bar.addView(more, new LinearLayout.LayoutParams(dp(40), -2));
         bar.setMinimumHeight(dp(36));
         bar.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
         block.addView(bar, new LinearLayout.LayoutParams(-1, -2));
@@ -1448,20 +1458,6 @@ public class MainActivity extends DialogLayer {
         blp.topMargin = dp(6);
         block.setLayoutParams(blp);
         return block;
-    }
-
-    /** The switcher: the roster in front of him with ▾; nothing at all while there is only one roster. */
-    View rosterSwitcher() {
-        if (rosters().size() < 2) return null;
-        TextView t = tv(rosterName(activeRoster()) + "  \u25BE", 14, sk().acc, true);
-        t.setPadding(dp(16), dp(10), dp(16), dp(4));
-        t.setMinHeight(dp(44));
-        t.setGravity(Gravity.CENTER);
-        t.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
-        t.setOnClickListener(v -> rosterMenu());
-        t.setOnLongClickListener(v -> { rosterActions(); return true; });
-        pressFx(t);
-        return t;
     }
 
     /**
