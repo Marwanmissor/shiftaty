@@ -499,7 +499,9 @@ final class Glass {
             switch (m) {
                 case DOCKED_FLAT:      return new BarSurface(true, true, 0);
                 case TRANSPARENT_FLAT: return new BarSurface(false, false, 0);
-                default:               return new BarSurface(false, true, Ctrl.chipRadius());
+                // the floating tray is a matte panel with a line round it and the accent rail above: a tray, not
+                // a see-through strip, which is what the work order asks for and what makes it read as one thing
+                default:               return new BarSurface(true, true, Ctrl.chipRadius());
             }
         }
         /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */

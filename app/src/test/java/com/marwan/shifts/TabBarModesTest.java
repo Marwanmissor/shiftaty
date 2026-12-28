@@ -12,6 +12,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 /**
  * The bar's three modes (work order 90, section 4, and the sealed plan's looks table): the surface the bar draws, and
@@ -20,6 +21,7 @@ import org.robolectric.annotation.Config;
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class TabBarModesTest {
 
     private static MainActivity activity() {
@@ -39,8 +41,10 @@ public class TabBarModesTest {
             Glass.TabBar bar = new Glass.TabBar(a, new String[]{"a", "b"}, 0, pick -> { });
             assertTrue("the bar draws a surface", bar.getBackground() instanceof Glass.BarSurface);
             Glass.BarSurface s = (Glass.BarSurface) bar.getBackground();
-            assertEquals("look " + looks[i] + ": the card under the tabs only when docked",
-                    want[i] == LayoutSpec.NavBarMode.DOCKED_FLAT, s.card);
+            // the docked bar sits on the card and the floating tray is a panel of the same colour; only the
+            // transparent bar has no card under it at all
+            assertEquals("look " + looks[i] + ": no card only when the bar is transparent",
+                    want[i] != LayoutSpec.NavBarMode.TRANSPARENT_FLAT, s.card);
             assertEquals("look " + looks[i] + ": the hairline on the docked and the floating bar",
                     want[i] != LayoutSpec.NavBarMode.TRANSPARENT_FLAT, s.hairline);
         }
@@ -73,8 +77,18 @@ public class TabBarModesTest {
                     Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, lp.gravity);
             // the bar's own surface, drawn at a real width and the look's own height: the picture is of the bar
             // rather than of a screen, because a screen's frame here comes out empty when no hospital is seeded
-            // the bar's surface as a picture, for the eye; the mode's own flags and the frame are what this test holds
-            barShot(a, bar, "tabbar-look-" + c[0]);
+            // the surface the mode draws, built here and drawn at a real width: the rail at the top edge, and the
+            // card under the tabs when the look docks them. Built here rather than taken from the activity's own bar
+            // because the activity's bar is sized by the layout pass, and a bar with no width draws nothing.
+            Glass.TabBar drawn = new Glass.TabBar(a, new String[]{"a", "b"}, 0, pick -> { });
+            android.graphics.Bitmap img = barShot(a, drawn, "tabbar-look-" + c[0]);
+            int top = a.dp(24);
+            assertEquals("look " + c[0] + ": the accent rail is drawn at the bar's top edge",
+                    UiKit.skin().acc | 0xFF000000, img.getPixel(img.getWidth() / 2, top + a.dp(1)) | 0xFF000000);
+            int body = img.getPixel(img.getWidth() / 2, top + a.dp(12));
+            boolean panel = c[1] == 1 || UiKit.skin().spec.nav == LayoutSpec.NavBarMode.DOCKED_FLAT;
+            assertEquals("look " + c[0] + ": the body is the card when the look docks it and the ground when it does not",
+                    (panel ? UiKit.skin().card : UiKit.skin().bg) | 0xFF000000, body | 0xFF000000);
         }
     }
 
