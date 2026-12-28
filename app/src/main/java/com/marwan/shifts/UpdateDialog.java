@@ -146,7 +146,13 @@ final class UpdateDialog {
         sheet.later = later;
 
         // a sheet he closed himself is not watched by the download any more
-        dlg.setOnDismissListener(d -> { if (Sync.UPD_TICK != null) Sync.UPD_TICK = null; });
+        dlg.setOnDismissListener(d -> {
+            if (Sync.UPD_TICK != null) Sync.UPD_TICK = null;
+            // the sheet is gone, and the two statics that point at its views were keeping the whole dialog alive
+            // for the rest of the session: the window, the box and every child in it
+            lastBox = null;
+            lastSheet = null;
+        });
 
         dlg.show();
         dlg.getWindow().setLayout(a.dialogWidth(0.9f), -2);
