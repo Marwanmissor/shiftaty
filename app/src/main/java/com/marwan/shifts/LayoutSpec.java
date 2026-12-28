@@ -140,6 +140,13 @@ final class LayoutSpec {
     static final int HC_MICRO = 12, HC_SMALL = 14, HC_BODY = 15, HC_NAV_ICON = 24, HC_BORDER_DP = 2;
     static final float HC_LINE_MUL = 1.25f;
 
+    /** The same look with another bar: the guards' one way to change the bar without touching anything else. */
+    LayoutSpec withNav(NavBarMode mode) {
+        return new LayoutSpec(id, surface, mode, meter, new int[]{micro, small, body, title, display}, lineMul,
+                cardRadius, chipRadius, ctrlRadius, gutter, padX, padY, cardGap, sectionGap,
+                navHeight, navIcon, flatBorders, borderDp);
+    }
+
     /**
      * The same look with the high-contrast floors applied, whatever look he picked: body at least 15, small at least
      * 14, micro at least 12, a nav icon at least 24dp, a line at least 1.25, a 2dp border and the bar docked flat. The

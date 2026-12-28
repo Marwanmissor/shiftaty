@@ -872,6 +872,18 @@ abstract class UiKit extends Activity {
             line = readable(line, x[1], x[5], 2.0);
             line = readable(line, x[0], x[5], 2.0);
         }
+        // guard: AMOLED. The ground is pinned to true black - the look exists to be black, not nearly black - the
+        // divider has to read on it at 2.0:1 (the number the file gives, and what #3A3E46 measures on black), and a
+        // one-panel look does not float its bar on nothing: a capsule on true black reads as a bubble over a void.
+        // The aurora already stops on this look (AuroraView.start), so there is no second switch for the motion.
+        if (th.amoled) {
+            if (x[0] != 0xFF000000) { x = x.clone(); x[0] = 0xFF000000; }
+            line = readable(line, 0xFF000000, x[5], 2.0);
+            line = readable(line, x[1], x[5], 2.0);
+            if (spec.surface == LayoutSpec.SurfaceMode.SINGLE_PANEL
+                    && spec.nav == LayoutSpec.NavBarMode.FLOATING_FLAT)
+                spec = spec.withNav(LayoutSpec.NavBarMode.TRANSPARENT_FLAT);
+        }
         if (line != x[7]) { x = x.clone(); x[7] = line; }
         return new Skin(t, x, m, th.light, th.amoled, rtl, amberTxt, greenTxt, acc, accSoft, accInk,
                 th.onAcc, s2, ink2, st, spec, cardBorderDp, guardBorderDp);
