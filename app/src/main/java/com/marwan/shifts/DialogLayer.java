@@ -1316,11 +1316,10 @@ abstract class DialogLayer extends ExportLayer {
             rows.addView(cdRow(k, rerun));
             if (k.equals(customEditing)) pickers(rows, rerun);
         }
-        android.widget.ScrollView sc = new android.widget.ScrollView(this);
-        sc.setVerticalScrollBarEnabled(false);
-        sc.addView(rows);
-        box.addView(sc, new LinearLayout.LayoutParams(-1, dp(300)));
-        // the save is outside the scroll, so a long list scrolls under a save that does not move
+        // the rows go straight into the sheet: styled() already scrolls, and a second scroller inside it with a fixed
+        // 300dp height fought the first one, so a long list could not be scrolled to its end (the sealed plan item on
+        // fillCustom)
+        box.addView(rows, new LinearLayout.LayoutParams(-1, -2));
         TextView save = tv(Loc.f(R.string.custom_save, ar(dayCount), UiKit.dayWord(dayCount)), 17, btnInk(sk().cyan), true);
         save.setGravity(Gravity.CENTER);
         save.setBackground(btn(sk().cyan));
