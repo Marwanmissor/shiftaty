@@ -129,8 +129,15 @@ final class ShiftStore {
     static int parseStatus(String p) {
         if (p == null || p.length() <= 2) return 0;
         String d = p.substring(2);
-        int n = d.indexOf('n');
-        return parseStatusDigits(n >= 0 ? d.substring(0, n) : d);
+        // The status is the digits up to the first thing that is not one. The scan stopped at 'n' only, so a single
+        // digit followed by the make-up flag or the answered flag ("1x", "1a") read as no status at all and the day
+        // lost the mark he had put on it.
+        int cut = d.length();
+        for (int i = 0; i < d.length(); i++) {
+            char c = d.charAt(i);
+            if (c == 'n' || c == 'x' || c == 'a') { cut = i; break; }
+        }
+        return parseStatusDigits(d.substring(0, cut));
     }
 
     /** Reads the status digits: one digit is the old single-choice code, two digits are the bit mask. */
@@ -249,6 +256,13 @@ final class ShiftStore {
         return answered(s) ? withAnswer(e, true) : e;
     }
     static boolean parseLeaveDeducted(String p) { return p != null && p.indexOf('x', 2) >= 0; }
+
+    /** The same entry, marked as leave deducted from the target. */
+    static int[] withDeducted(int[] s) {
+        int[] o = java.util.Arrays.copyOf(s, Math.max(5, s.length));
+        o[4] = LEAVE_DEDUCTED;
+        return o;
+    }
 
     // ---- the answer flag: whether he has answered this shift at all ----
     /**
