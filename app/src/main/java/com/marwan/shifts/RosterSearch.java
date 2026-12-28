@@ -59,8 +59,14 @@ final class RosterSearch {
     boolean matches(String key, Calendar day, int[] s, String q) {
         // the date, as he would type it: the number, or the month and the number
         if (String.valueOf(day.get(Calendar.DAY_OF_MONTH)).contains(q)) return true;
+        // the month's own name, as he writes it: «ديسمبر», beside the number he could have typed
+        if (MainActivity.MONTHS[day.get(Calendar.MONTH)].contains(q)) return true;
         String code = MainActivity.KIND_NAME[s[0]] == null ? "" : MainActivity.KIND_NAME[s[0]].toLowerCase();
         if (code.contains(q)) return true;
+        // the word he reads on the day, and each mark spelled out: «N», «إجازة», «متأخر», «خصم»
+        String label = a.kindLbl(s);
+        if (label != null && label.toLowerCase().contains(q)) return true;
+        if (s.length > 2 && UiKit.stText(s[2]).toLowerCase().contains(q)) return true;
         if (!MainActivity.off(s[0])) {
             String full = a.hospName(s[1]).toLowerCase(), shortName = a.hospNameShort(s[1]).toLowerCase();
             if (full.contains(q) || shortName.contains(q)) return true;

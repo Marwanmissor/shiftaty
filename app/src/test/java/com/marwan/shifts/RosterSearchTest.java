@@ -75,4 +75,21 @@ public class RosterSearchTest {
         assertTrue("the day is in the line: " + line, line.contains(a.hospNameShort(1)));
         assertTrue("and the shift's code: " + line, line.contains(a.kindLbl(hits.get(0).shift)));
     }
+
+    /** The month's own name finds its days: he types «ديسمبر», not a number. */
+    @Test public void theMonthNameFindsItsDays() {
+        MainActivity a = app();
+        String m = MainActivity.MONTHS[a.periodStart().get(Calendar.MONTH)];
+        List<RosterSearch.Hit> hits = new RosterSearch(a).find(m);
+        assertEquals("the two days written in that month", 2, hits.size());
+    }
+
+    /** A mark on a shift is found by the word he reads on it: «متأخر», «خصم», «إجازة». */
+    @Test public void aMarkOnAShiftIsFoundByItsWord() {
+        MainActivity a = app();
+        Calendar d = (Calendar) a.periodStart().clone(); d.add(Calendar.DAY_OF_MONTH, 4);
+        a.db().putRaw("d_" + a.key(d), ShiftStore.encode(Arrays.asList(new int[][]{{0, 0, ShiftStore.ST_LATE, 0}})));
+        List<RosterSearch.Hit> hits = new RosterSearch(a).find(UiKit.ST_NAME[1]);
+        assertEquals("the late day", 1, hits.size());
+    }
 }
