@@ -428,15 +428,6 @@ final class RosterPaint {
 
     private static float lerp(float a, float b, float t) { return a + (b - a) * t; }
 
-    private static String mark(String name) {
-        if (name == null) return "";
-        String t = name.trim();
-        if (t.isEmpty()) return "";
-        String[] parts = t.split("\\s+");
-        String last = parts[parts.length - 1];
-        return last.substring(0, Character.charCount(last.codePointAt(0)));
-    }
-
     private static int pick(int[] pal, int i, int def) { return pal != null && pal.length > i ? pal[i] : def; }
 
     /** Draws text centred on cx, shrinking until it fits maxW, with Latin digits as the page prints them. */
