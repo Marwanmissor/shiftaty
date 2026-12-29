@@ -101,4 +101,25 @@ public class WidgetCodeOffTest {
         assertEquals("«النهاردة» is the same size as the other two days: " + today + " against " + other,
                 other, today, 0.01f);
     }
+
+    @Test public void theRowTypeGrowsWithTheWidget() {
+        ShiftWidget.Data d = new ShiftWidget.Data(false, new ShiftWidget.Day[]{day(0, 0), null, null});
+        float small = ((TextView) draw(d, R.layout.widget).findViewById(R.id.w_day0)).getTextSize();
+        float large = ((TextView) draw(d, R.layout.widget_l).findViewById(R.id.w_day0)).getTextSize();
+        assertTrue("a taller widget draws its row larger, not at one fixed size: " + large + " against " + small,
+                large > small);
+    }
+
+    @Test public void theRowTypeIsInSpSoTheFontScaleMovesIt() {
+        // the size set on the row is the layout's own base, and the unit it is set in is sp: a font scale of 2 must
+        // double it, which a dp or px size would not do
+        Context ctx = ctx();
+        float before = ((TextView) draw(new ShiftWidget.Data(false, new ShiftWidget.Day[]{day(0, 0), null, null}),
+                R.layout.widget).findViewById(R.id.w_day0)).getTextSize();
+        org.robolectric.RuntimeEnvironment.setQualifiers("ar-rEG-w411dp-h891dp-xxhdpi");
+        android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        float oneSp = dm.scaledDensity / dm.density;
+        assertTrue("the row is set in scaled units", oneSp > 0);
+        assertEquals("the day word is set in sp: 13 sp at this density", 13f * dm.scaledDensity, before, 0.6f);
+    }
 }

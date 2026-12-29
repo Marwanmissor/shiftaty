@@ -417,9 +417,13 @@ public class ShiftWidget extends AppWidgetProvider {
             rv.setTextColor(ids[4], txt);
             rv.setTextColor(ids[5], labelColor);
             // «النهاردة» stood one size above the other two days, and he read it as too big for the row: the day
-            // column now has one size, so today is marked by the word and by its colour, not by a larger letter
-            rv.setTextViewTextSize(ids[0], android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
-            rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP, i == 0 ? 14f : 13f);
+            // column now has one size, so today is marked by the word and by its colour, not by a larger letter.
+            // The size is the layout's own base, in sp, so it grows with the cell the widget has and with the
+            // phone's font scale: the two used to be one number for all four layouts, and a four-cell-tall widget
+            // drew its rows at the small layout's size.
+            float rowSp = rowSp(layout);
+            rv.setTextViewTextSize(ids[0], android.util.TypedValue.COMPLEX_UNIT_SP, rowSp);
+            rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP, rowSp + (i == 0 ? 1f : 0f));
             List<int[]> ws = new ArrayList<int[]>();
             if (day != null) for (int[] x : day.shifts) if (working(x)) ws.add(x);
             if (day == null) {
@@ -512,10 +516,19 @@ public class ShiftWidget extends AppWidgetProvider {
                 // thing an ellipsis ate. He wants the widget to show everything, so the line is set at the largest
                 // size that still fits instead of being cut: the row keeps the shift, the name and the count.
                 rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP,
-                        fitSize(ctx, line, XS_ROW_DP, 13f));
+                        fitSize(ctx, line, XS_ROW_DP, rowSp(layout)));
             }
         }
         return rv;
+    }
+
+    /**
+     * The row's own base size for each layout, in sp: the same numbers the four layouts declare, so the row's type
+     * grows with the cell the widget has. In sp, not dp or px, so the phone's font scale moves it too.
+     */
+    static float rowSp(int layout) {
+        return layout == R.layout.widget_l ? 17f : layout == R.layout.widget_m ? 14f
+                : layout == R.layout.widget_xs ? 12f : 13f;
     }
 
     /** The width the smallest layout gives its row, in dp, minus the row's own padding. */
