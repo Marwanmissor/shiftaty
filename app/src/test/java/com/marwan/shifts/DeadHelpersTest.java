@@ -36,6 +36,12 @@ public class DeadHelpersTest {
                 src("Quick.java").contains("statePill"));
     }
 
+    @Test public void rosterPaintHasNoUnusedTag() throws Exception {
+        String s = src("RosterPaint.java");
+        assertFalse("RosterPaint.tag was never called", s.contains("static String tag(String"));
+        assertTrue("shortTag is the one that is used", s.contains("static String shortTag(String"));
+    }
+
     /** Kept, not removed: it is reached from PrayerTest, and a helper reached only from a test is not dead. */
     @Test public void insideShiftStaysForItsTest() throws Exception {
         assertTrue("Prayer.insideShift is exercised by PrayerTest",

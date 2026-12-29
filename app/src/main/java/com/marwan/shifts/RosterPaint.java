@@ -229,21 +229,6 @@ final class RosterPaint {
 
     private static String nm(String s) { return s == null ? "" : s; }
 
-    /** Two letters of the hospital's short name, for the tag inside a chip: a tag is a name, never a symbol. */
-    static String tag(String shortName) {
-        if (shortName == null) return "";
-        String t = shortName.trim();
-        // «الجوي» tags as «جو»: the article is not a name, and «ال» would tag half his hospitals the same
-        if (t.length() > 3 && t.startsWith("\u0627\u0644")) t = t.substring(2);
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < t.length() && b.length() < 2; i++) {
-            char c = t.charAt(i);
-            if (c == ' ' || c == '\u00A0') continue;
-            b.append(c);
-        }
-        return b.length() > 0 ? b.toString() : (t.isEmpty() ? "" : t.substring(0, 1));
-    }
-
     /**
      * The tag a shared image carries: the hospital's own short name («صيدناوي», «الجوي»), because a picture he
      * forwards has room for a name and two letters do not say which hospital it is. The two-letter form stays for
