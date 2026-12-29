@@ -416,7 +416,9 @@ public class ShiftWidget extends AppWidgetProvider {
             rv.setTextColor(ids[0], i == 0 ? txt : labelColor);
             rv.setTextColor(ids[4], txt);
             rv.setTextColor(ids[5], labelColor);
-            rv.setTextViewTextSize(ids[0], android.util.TypedValue.COMPLEX_UNIT_SP, i == 0 ? 14f : 13f);
+            // «النهاردة» stood one size above the other two days, and he read it as too big for the row: the day
+            // column now has one size, so today is marked by the word and by its colour, not by a larger letter
+            rv.setTextViewTextSize(ids[0], android.util.TypedValue.COMPLEX_UNIT_SP, 13f);
             rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP, i == 0 ? 14f : 13f);
             List<int[]> ws = new ArrayList<int[]>();
             if (day != null) for (int[] x : day.shifts) if (working(x)) ws.add(x);

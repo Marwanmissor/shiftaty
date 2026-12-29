@@ -88,4 +88,17 @@ public class WidgetCodeOffTest {
                 root.findViewById(R.id.w_prayer).getVisibility());
     }
 
+
+    @Test public void theTodayWordIsNoLargerThanTheOtherDays() {
+        Calendar t = Calendar.getInstance();
+        t.add(Calendar.DAY_OF_MONTH, 1);
+        ShiftWidget.Day tomorrow = new ShiftWidget.Day(t,
+                new ArrayList<int[]>(Arrays.asList(new int[]{1, 0, 0, 0})));
+        View root = draw(new ShiftWidget.Data(false, new ShiftWidget.Day[]{day(0, 0), tomorrow, null}),
+                R.layout.widget);
+        float today = ((TextView) root.findViewById(R.id.w_day0)).getTextSize();
+        float other = ((TextView) root.findViewById(R.id.w_day1)).getTextSize();
+        assertEquals("«النهاردة» is the same size as the other two days: " + today + " against " + other,
+                other, today, 0.01f);
+    }
 }
