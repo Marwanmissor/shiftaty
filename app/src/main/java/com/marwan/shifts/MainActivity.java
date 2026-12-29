@@ -52,6 +52,17 @@ public class MainActivity extends DialogLayer {
         return lock != null && lock.isOpen() ? Boolean.TRUE : null;
     }
 
+    /**
+     * The update sheet's two statics hold this screen's own views. They are not cleared on dismissal, because the
+     * sheet's screens read them after a dismissal to finish what it started; but a screen that is going away must not
+     * be kept alive by them, which is the whole of the leak (the release review's item 6).
+     */
+    @Override protected void onDestroy() {
+        UpdateDialog.lastBox = null;
+        UpdateDialog.lastSheet = null;
+        super.onDestroy();
+    }
+
     @Override protected void onPause() {
         super.onPause();
         resumed = false;
