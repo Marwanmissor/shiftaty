@@ -107,4 +107,30 @@ public class ThirdReviewTest {
         assertTrue("an arrow is drawn in its own direction, not the paragraph's",
                 src("SetupScreen.java").contains("Loc.ltrRun(leadChev);"));
     }
+
+    @Test public void anEmptyRosterSaysSoOnTheWidget() throws Exception {
+        String s = src("ShiftWidget.java");
+        assertTrue("the first row says the roster is empty instead of drawing a blank beside «النهاردة»",
+                s.contains("word.length() == 0 && !anyWork && i == 0 ? Loc.s(R.string.widget_none) : word"));
+    }
+
+    @Test public void theWidgetsErrorRowTitlesItself() throws Exception {
+        String s = src("ShiftWidget.java");
+        int from = s.indexOf("if (d.dbError) {");
+        String branch = s.substring(from, s.indexOf("return rv;", from));
+        assertTrue("the unreadable-roster row names the app",
+                branch.contains("rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));"));
+        assertTrue("and inks that name on its own card",
+                branch.contains("rv.setTextColor(R.id.w_title, pal[5]);"));
+    }
+
+    @Test public void theWidgetsGlassFollowsTheSkin() throws Exception {
+        String s = src("ShiftWidget.java");
+        assertTrue("the surface is opaque where the skin says the ground is black",
+                s.contains("float glassAlpha = skin.amoled ? 1f : 0.62f;"));
+        assertTrue("and the ground is read from the same skin",
+                s.contains("rv.setInt(R.id.w_bg, \"setColorFilter\", skin.amoled ? 0xFF000000 : bg);"));
+        assertFalse("THEME_MERGE_NIGHT is amoled too, and the theme id missed it",
+                s.contains("themeId == UiKit.THEME_AMOLED"));
+    }
 }

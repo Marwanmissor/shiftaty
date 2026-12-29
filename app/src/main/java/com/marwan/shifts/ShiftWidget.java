@@ -377,6 +377,10 @@ public class ShiftWidget extends AppWidgetProvider {
             rv.setViewVisibility(R.id.w_prayer, View.GONE);
             rv.setViewVisibility(ROWBOX[1], View.GONE);
             rv.setViewVisibility(ROWBOX[2], View.GONE);
+            // the title was cleared with the rest of the row and never set again, so the row that says the roster could
+            // not be read had no name on it and its colour was left from the last build
+            rv.setTextViewText(R.id.w_title, Loc.s(R.string.app_name));
+            rv.setTextColor(R.id.w_title, pal[5]);
             rv.setTextViewText(ROWS[0][4], Loc.s(R.string.s257));
             // the warning colour is the app's, made legible on this widget's own card: a fixed red on a dark card
             // was a hue nothing else in the app has
@@ -389,16 +393,20 @@ public class ShiftWidget extends AppWidgetProvider {
         // phase 5)
         // the surface's own opacity, not an alpha in its colour: the tint the widget applies keeps the bitmap's
         // opacity, so a colour with alpha in it still painted a solid card
-        float glassAlpha = themeId == UiKit.THEME_AMOLED ? 1f : 0.62f;
         // the widget resolves its own skin from this context and this phone's stored theme. It used to read the
         // skin the activity had applied, which is null in a fresh process: the widget was the one screen that could
         // draw with a theme that had never been built here.
         UiKit.Skin skin = UiKit.skinFor(ctx, themeId);
+        // the skin's own flag, not the theme id: THEME_MERGE_NIGHT is amoled too, and the id test missed it
+        float glassAlpha = skin.amoled ? 1f : 0.62f;
+        // the widget resolves its own skin from this context and this phone's stored theme. It used to read the
+        // skin the activity had applied, which is null in a fresh process: the widget was the one screen that could
+        // draw with a theme that had never been built here.
         int labelColor = skin.labelOnCard;
         // the tall layouts are the two that hold a second line: the smallest one was drawn with the hospital line on
         // every row it never had room for (the beta4 work order, item 3)
         boolean twoLines = layout == R.layout.widget_m || layout == R.layout.widget_l;
-        rv.setInt(R.id.w_bg, "setColorFilter", themeId == UiKit.THEME_AMOLED ? 0xFF000000 : bg);
+        rv.setInt(R.id.w_bg, "setColorFilter", skin.amoled ? 0xFF000000 : bg);
         // setImageAlpha, not setAlpha: View.setAlpha is not a remotable method before Android 12 and the widget
         // threw on an Android 11 phone, so the glass was solid there or the card did not draw at all
         rv.setInt(R.id.w_bg, "setImageAlpha", Math.round(glassAlpha * 255f));
@@ -458,7 +466,12 @@ public class ShiftWidget extends AppWidgetProvider {
             if (ws.isEmpty()) {
                 // a blank day, a leave day and an absence all read as «أوف» here, and a blank day is not recorded:
                 // the widget now says which of the three it is, and says nothing at all for a day with no entry
-                rv.setTextViewText(ids[4], emptyDayWord(day.shifts));
+                // an empty roster used to leave the first row blank beside «النهاردة»: the sentence that says so sat on a
+                // branch rows() can never reach, because it always builds today
+                boolean anyWork = false;
+                for (Day other : d.days) if (other != null) for (int[] x : other.shifts) if (working(x)) { anyWork = true; break; }
+                String word = emptyDayWord(day.shifts);
+                rv.setTextViewText(ids[4], word.length() == 0 && !anyWork && i == 0 ? Loc.s(R.string.widget_none) : word);
                 rv.setViewVisibility(ids[1], View.GONE);
                 // a day with no working shift has no shift code, and the last build's letter was left on the row
                 rv.setViewVisibility(ids[3], View.GONE);
