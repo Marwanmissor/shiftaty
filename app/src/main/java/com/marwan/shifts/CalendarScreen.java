@@ -99,7 +99,9 @@ class CalendarScreen extends Screen {
             int clashDays = 0;
             String firstClash = null;
             // a day cursor, not a raw clone: a midnight that falls on the clock change skipped or repeated a day
-            for (Calendar c2 = DataLayer.dayCursor(ps); !c2.after(pe); c2.add(Calendar.DAY_OF_MONTH, 1)) {
+            // both ends are day cursors: walked from noon against a midnight end, the last day of the month sat after
+            // it, so a clash on that day was drawn as a dot and never counted in the line above the month
+            for (Calendar c2 = DataLayer.dayCursor(ps), e2 = DataLayer.dayCursor(pe); !c2.after(e2); c2.add(Calendar.DAY_OF_MONTH, 1)) {
                 String k2 = a.key(c2);
                 if (a.clashesOn(k2).isEmpty()) continue;
                 clashDays++;
@@ -464,7 +466,7 @@ class CalendarScreen extends Screen {
         List<String> empty = new ArrayList<>();
         // the period, not the calendar month: a period that starts on the 26th runs into the next month, and the walk
         // stopped at the month end, so the last days of the period were never read
-        Calendar c = DataLayer.dayCursor(ps), stop = PeriodCalc.end(ps);
+        Calendar c = DataLayer.dayCursor(ps), stop = DataLayer.dayCursor(PeriodCalc.end(ps));
         while (!c.after(stop)) {
             String k = MainActivity.key(c);
             if (a.shiftsOnL("d_", k).isEmpty()) empty.add(k);

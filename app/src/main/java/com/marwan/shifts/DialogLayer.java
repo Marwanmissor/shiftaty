@@ -976,7 +976,7 @@ abstract class DialogLayer extends ExportLayer {
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.s(R.string.review_title), 19, sk().cyan, true));
         box.addView(tv(Loc.s(R.string.review_sub), 13, sk().muted, false));
-        Calendar c = DataLayer.dayCursor(periodStart()), end = periodEnd();
+        Calendar c = DataLayer.dayCursor(periodStart()), end = DataLayer.dayCursor(periodEnd());
         int[] unanswered = new int[ShiftStore.MAX_IDS], noReason = new int[ShiftStore.MAX_IDS];
         Calendar td = today();
         while (!c.after(end)) {
