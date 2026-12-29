@@ -133,4 +133,18 @@ public class ThirdReviewTest {
         assertFalse("THEME_MERGE_NIGHT is amoled too, and the theme id missed it",
                 s.contains("themeId == UiKit.THEME_AMOLED"));
     }
+
+    @Test public void theAutoSizeRangeIsARange() throws Exception {
+        String s = src("UiKit.java");
+        assertTrue("autosizing only where the step is above the 9sp floor, which otherwise throws on Android 8 and up",
+                s.contains("if (android.os.Build.VERSION.SDK_INT >= 26 && step > 9) {"));
+        int guard = s.indexOf("if (android.os.Build.VERSION.SDK_INT >= 26 && step > 9) {");
+        int call = s.indexOf("v.setAutoSizeTextTypeUniformWithConfiguration(9, step, 1", guard);
+        assertTrue("and the name's own call sits inside that guard", call > guard);
+    }
+
+    @Test public void theParallaxIsOffWhereNothingIsDrawn() throws Exception {
+        assertTrue("a tab change on a look that draws no aurora sets the shift instead of animating it",
+                src("UiKit.java").contains("if (!MotionFx.on(getContext())) { shift = to; invalidate(); return; }"));
+    }
 }

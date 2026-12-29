@@ -96,6 +96,9 @@ abstract class UiKit extends Activity {
         final android.graphics.Paint pb = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         /** Slides the colour blobs sideways when the tab changes (parallax). */
         void shiftTo(final float to) {
+            // a look whose onDraw draws nothing does not need a 900ms animator to move it: with motion off the shift is
+            // set where the tab change put it
+            if (!MotionFx.on(getContext())) { shift = to; invalidate(); return; }
             if (sa != null) sa.cancel();
             final float from = shift;
             sa = android.animation.ValueAnimator.ofFloat(0f, 1f);
@@ -1167,7 +1170,9 @@ abstract class UiKit extends Activity {
         int step = step(Math.round(size));
         TextView v = tv(t, step, color, bold);
         v.setMaxLines(1);
-        if (android.os.Build.VERSION.SDK_INT >= 26) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && step > 9) {
+            // the autosize range has to be a range: a step of 9, or one below the floor, throws on Android 8 and up,
+            // and two looks run their micro step at 10, so a name at the small steps had no autosize at all
             v.setAutoSizeTextTypeUniformWithConfiguration(9, step, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             v.setTextSize(step);
         } else v.setTextSize(step * 0.85f);
