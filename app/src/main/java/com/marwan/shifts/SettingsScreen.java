@@ -187,7 +187,9 @@ class SettingsScreen {
                 if (!Sync.install(a, Sync.readyFile(a))) Sync.openPage(a);
             });
             LinearLayout.LayoutParams glp = a.weight();
-            glp.rightMargin = dp(8);
+            // the gap goes on the end of the row, not on its physical right: in Arabic the buttons were spaced on the
+            // wrong side and touched on the other (the second review)
+            glp.setMarginEnd(dp(8));
             br.addView(go, glp);
         } else if (found) {
             TextView dl = a.pill(Loc.s(R.string.upd_download), sk().green, true);
@@ -197,7 +199,7 @@ class SettingsScreen {
             // and a second tap would only find the download already running
             dl.setAlpha(a.updDownloading ? 0.45f : 1f);
             LinearLayout.LayoutParams dlp = a.weight();
-            dlp.rightMargin = dp(8);
+            dlp.setMarginEnd(dp(8));
             br.addView(dl, dlp);
         }
         int checkLabel = a.updChecking ? R.string.upd_checking : (found ? R.string.upd_recheck : R.string.upd_check);
