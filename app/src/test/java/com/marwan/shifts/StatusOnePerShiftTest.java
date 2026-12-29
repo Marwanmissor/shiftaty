@@ -42,6 +42,21 @@ public class StatusOnePerShiftTest {
 
     static int[] shift(int kind, int status) { return new int[]{kind, 0, status, -1}; }
 
+    /**
+     * The deduction's reason rides with the shift like its marks: changing the code of a shift at the same hospital
+     * deleted the old row and with it the note, so the reason he typed vanished on an edit that changed nothing else.
+     */
+    @Test public void theDeductionsReasonSurvivesAChangeOfCode() {
+        MainActivity a = with(shift(1, ShiftStore.ST_DEDUCT));
+        Calendar d = (Calendar) a.periodStart().clone();
+        String k = a.key(d);
+        java.util.List<int[]> l = a.shiftsOn(k);
+        a.db().setNote("d", k, l.get(0)[0], l.get(0)[1], "تأخير من الزحمة");
+        a.putShift(k, l, 2, 0);
+        a.saveShifts(k, l);
+        assertEquals("the reason is still there", "تأخير من الزحمة", a.note(k, a.shiftsOn(k).get(0)));
+    }
+
     static PeriodAgg agg(MainActivity a) {
         return PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
     }

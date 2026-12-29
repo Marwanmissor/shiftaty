@@ -32,7 +32,9 @@ class ShareApp {
 
     /** The code itself: dark modules on white, with the four-module quiet zone scanners need. */
     static class Code extends View {
-        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        // A QR module is a square of one colour. Anti-aliasing blurs its edge into the white around it, and a scanner
+        // reading a blurred edge can take a module for a gap: the code is drawn hard-edged on purpose.
+        final Paint p = new Paint();
         Code(Context c) { super(c); setContentDescription(Loc.s(R.string.sh_title)); }
 
         @Override protected void onMeasure(int w, int h) {

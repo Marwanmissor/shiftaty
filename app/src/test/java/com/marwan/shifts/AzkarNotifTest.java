@@ -55,24 +55,31 @@ public class AzkarNotifTest {
         assertTrue("both slots are booked for the days ahead (" + n + ")", n >= 3 && n <= 6);
     }
 
+    /**
+     * The reminder had one cursor shared with the reader; the plan gives it its own index inside chapter 27, so the
+     * rule it holds now is that the reminder moves on and the reader's own place is not touched.
+     */
     @Test public void theSameDhikrIsNotSentTwiceRunning() {
-        sp().edit().clear().putBoolean(AzkarNotif.ON, false).commit();
+        sp().edit().clear().putBoolean(AzkarNotif.ON, false).putString(Azkar.POS_KEY, Azkar.store(1, 0)).commit();
         Context c = RuntimeEnvironment.getApplication();
         assertTrue("the book is read for the reminder", !AzkarReader.chaptersNow(c).isEmpty());
         assertTrue(AzkarNotif.post(c, sp(), AzkarTimes.MORNING));
-        String first = sp().getString(Azkar.POS_KEY, "");
+        int first = sp().getInt(AzkarNotif.IDX, 0);
         assertTrue(AzkarNotif.post(c, sp(), AzkarTimes.EVENING));
-        String second = sp().getString(Azkar.POS_KEY, "");
+        int second = sp().getInt(AzkarNotif.IDX, 0);
         assertNotEquals("the second reminder moved on", first, second);
-        assertTrue("and the place it wrote is a real one", Azkar.position(second)[0] >= 1);
+        assertEquals("and the reader's own place is where he left it", Azkar.store(1, 0), sp().getString(Azkar.POS_KEY, ""));
     }
 
     @Test public void theReminderShowsTheBooksOwnWords() {
         sp().edit().clear().putBoolean(AzkarNotif.ON, false).commit();
         Context c = RuntimeEnvironment.getApplication();
+        // the reminder sends from chapter 27 on its own index, so that is the dhikr that is due
         List<Azkar.Chapter> chapters = AzkarReader.chaptersNow(c);
-        int[] pos = Azkar.position(sp().getString(Azkar.POS_KEY, ""));
-        Azkar.Entry due = chapters.get(pos[0] - 1).items.get(AzkarTimes.next(pos[1], chapters.get(pos[0] - 1).items.size()));
+        Azkar.Chapter ch27 = null;
+        for (Azkar.Chapter x : chapters) if (x.n == AzkarNotif.EVENING_CHAPTER) ch27 = x;
+        assertTrue("the book has its morning and evening chapter", ch27 != null && ch27.items.size() > 0);
+        Azkar.Entry due = ch27.items.get(0);
         assertTrue(AzkarNotif.post(c, sp(), AzkarTimes.MORNING));
         android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         android.app.Notification n = Shadows.shadowOf(nm).getNotification(1200);

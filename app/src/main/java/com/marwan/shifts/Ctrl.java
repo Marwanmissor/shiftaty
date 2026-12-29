@@ -53,9 +53,9 @@ final class Ctrl {
     static int trackH() { return lay().id == 3 ? 20 : 22; }
 
     /** Borders appear only when the active identity requires them (e.g. Ink 1dp, AMOLED 1dp, High Contrast 2dp). */
-    static boolean bordered() { return UiKit.OUTLINES || lay().flatBorders; }
+    static boolean bordered() { return UiKit.cardBorderDp() > 0; }
 
-    static int borderDp() { return Math.max(1, lay().borderDp); }
+    static int borderDp() { return Math.max(1, UiKit.cardBorderDp()); }
 
     /**
      * A fill with the look's corner, capped by the box it is drawn on: {@link Glass.Capped} clamps the radius to 30% of
@@ -140,6 +140,10 @@ final class Ctrl {
         GradientDrawable tile = new Glass.Capped(0.3f);
         tile.setColor(colour);
         tile.setCornerRadius(Glass.dp(tileR));
+        // a black square on a true-black look is a square you cannot see: it carries its own hairline, always, not
+        // only when it is the chosen one
+        if (((colour >> 16) & 0xFF) < 0x28 && ((colour >> 8) & 0xFF) < 0x28 && (colour & 0xFF) < 0x28)
+            tile.setStroke(Math.max(1, Glass.dp(1)), UiKit.skin().line);
         if (!selected) return tile;
         GradientDrawable ring = new Glass.Capped(0.3f);
         ring.setColor(0);

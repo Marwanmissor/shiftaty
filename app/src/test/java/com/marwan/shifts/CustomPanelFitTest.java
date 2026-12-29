@@ -212,4 +212,18 @@ public class CustomPanelFitTest {
         assertTrue("no count in \"" + s + "\"", d.length() > 0);
         return Integer.parseInt(d.toString());
     }
+
+    /**
+     * One scroller, the sheet's own. The panel wrapped its rows in a second ScrollView of a fixed 300dp, and two
+     * scrollers inside each other fight: a long list could not be scrolled to its end.
+     */
+    @Test public void thePanelHasNoScrollerOfItsOwn() {
+        AlertDialog p = open("ar");
+        for (View v : tree(p.getWindow().getDecorView())) {
+            if (!(v instanceof android.widget.ScrollView)) continue;
+            android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+            assertTrue("a scroller with a height of its own: " + (lp == null ? "none" : lp.height),
+                    lp == null || lp.height <= 0);
+        }
+    }
 }

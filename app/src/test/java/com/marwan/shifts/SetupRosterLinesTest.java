@@ -152,9 +152,13 @@ public class SetupRosterLinesTest {
         // a shift in the month before this one, on the same day number the copy walks
         // a day of last month that lands on a day of this month still to come: the copy cannot write a day already
         // gone by, so a shift on the first of last month would be nothing to copy and the line would be right to say so
+        // the last week of last month, not one day: the copy only offers days of this period still ahead, and a
+        // single seeded day is a weekday that may already have gone by today
         Calendar prev = PeriodCalc.end(PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1));
-        String k = MainActivity.key(prev);
-        a.db().putRaw("d_" + k, ShiftStore.encode(java.util.Arrays.asList(new int[][]{{0, 0, 0, 0}})));
+        for (int i = 0; i < 7; i++) {
+            a.db().putRaw("d_" + MainActivity.key(prev), ShiftStore.encode(java.util.Arrays.asList(new int[][]{{0, 0, 0, 0}})));
+            prev.add(Calendar.DAY_OF_MONTH, -1);
+        }
         a.tab = MainActivity.TAB_CAL;
         a.render();
         List<String> t = screen(a);

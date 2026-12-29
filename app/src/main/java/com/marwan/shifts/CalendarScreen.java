@@ -212,12 +212,38 @@ class CalendarScreen extends Screen {
         box.addView(sc, new LinearLayout.LayoutParams(-1, a.dp(320)));
         final RosterSearch search = new RosterSearch(a);
         final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
+        // One search per pause, not one per keystroke. The walk reads three months of roster, and it ran on the
+        // screen thread on every letter: typing a name started it five or six times and the sheet stuttered.
+        final android.os.Handler debounce = new android.os.Handler(android.os.Looper.getMainLooper());
+        final Runnable[] pending = new Runnable[1];
         q.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s2, int b, int c, int d) {}
             public void onTextChanged(CharSequence s2, int b, int c, int d) {}
             public void afterTextChanged(android.text.Editable e) {
+                final String text = e.toString();
+                if (pending[0] != null) debounce.removeCallbacks(pending[0]);
+                pending[0] = () -> DataLayer.WORK.execute(() -> {
+                    final java.util.List<RosterSearch.Hit> found = search.find(text);
+                    a.runOnUiThread(() -> {
+                        // the field moved on while the walk was running: this answer belongs to a query he has left
+                        if (!text.contentEquals(q.getText())) return;
+                        showHits(found, out, search, self);
+                    });
+                });
+                debounce.postDelayed(pending[0], 180);
+            }
+        });
+        self[0] = a.styled(box);
+        // the sheet was built and never shown: the search button on the calendar did nothing at all, which is why
+        // the list's limit and its results were never seen by anyone (reviewer item 8)
+        self[0].show();
+        q.requestFocus();
+    }
+
+    /** The results under the field: the days that match, the note that the list is capped, and the tap that opens one. */
+    void showHits(java.util.List<RosterSearch.Hit> hits, LinearLayout out, RosterSearch search,
+                  final android.app.AlertDialog[] self) {
                 out.removeAllViews();
-                java.util.List<RosterSearch.Hit> hits = search.find(e.toString());
                 if (hits.isEmpty()) {
                     TextView none = a.tv(Loc.s(R.string.search_none), UiKit.T_SMALL, sk().muted, false);
                     none.setPadding(a.dp(4), a.dp(10), a.dp(4), a.dp(10));
@@ -247,13 +273,6 @@ class CalendarScreen extends Screen {
                     out.addView(row);
                     out.addView(rowLine());
                 }
-            }
-        });
-        self[0] = a.styled(box);
-        // the sheet was built and never shown: the search button on the calendar did nothing at all, which is why
-        // the list's limit and its results were never seen by anyone (reviewer item 8)
-        self[0].show();
-        q.requestFocus();
     }
 
     /** The hairline between two results, the same rule the lists use. */
@@ -313,8 +332,9 @@ class CalendarScreen extends Screen {
                 // two 1px cards; the shared box helper stays as it is
                 // the card draws its own rule here, so it asks the switch too: the shape pass cleared the border in
                 // the shared helpers, and this card was drawing one of its own
-                android.graphics.drawable.GradientDrawable hb = a.box(sk().deep, UiKit.OUTLINES ? sk().line : 0, sk().m.radius);
-                if (UiKit.OUTLINES) hb.setStroke(Math.max(1, dp(sk().m.rule)), sk().line);
+                int bw = UiKit.guardBorderDp();
+                android.graphics.drawable.GradientDrawable hb = a.box(sk().deep, bw > 0 ? sk().line : 0, sk().m.radius);
+                if (bw > 0) hb.setStroke(Math.max(1, dp(Math.max(sk().m.rule, bw))), sk().line);
                 c.setBackground(hb);
             } else c.setBackground(Glass.surface(sk().m.radius, a.hospColor(h), 0.5f));
             c.setPadding(dp(12), dp(10), dp(12), dp(12));
@@ -457,8 +477,10 @@ class CalendarScreen extends Screen {
         int n = PatternLearn.daysBetween(w[0], w[1]);
         for (int i = 0; i <= n; i++, wc.add(Calendar.DAY_OF_MONTH, 1)) {
             String k = PatternLearn.key(wc);
+            // every day of the roster goes in, the rest days too: they are what tells a cycle from a sparse month, and
+            // the learner itself decides which of them count as worked
             for (int[] x : a.shiftsOnL("d_", k))
-                if (!MainActivity.off(x[0])) days.add(new PatternLearn.Day(k, x[0], x[1], x.length > 2 ? x[2] : 0));
+                days.add(new PatternLearn.Day(k, x[0], x[1], x.length > 2 ? x[2] : 0));
         }
         PatternLearn.Result r = PatternLearn.learn(days, mk, empty);
         return r.ok && r.fill > 0 ? r : null;
@@ -598,7 +620,7 @@ class CalendarScreen extends Screen {
         android.graphics.drawable.GradientDrawable sheet = new android.graphics.drawable.GradientDrawable();
         sheet.setColor(sk().card);
         sheet.setCornerRadius(dp(26));
-        if (UiKit.OUTLINES) sheet.setStroke(Math.max(1, dp(1)), sk().cyan);
+        if (UiKit.guardBorderDp() > 0) sheet.setStroke(Math.max(1, dp(UiKit.guardBorderDp())), sk().cyan);
         box.setBackground(sheet);
         box.setPadding(dp(16), dp(14), dp(16), dp(14));
         box.addView(a.tv(Loc.f(R.string.pat_title, MainActivity.MONTHS[ps.get(Calendar.MONTH)]), UiKit.T_TITLE, sk().cyan, true));
@@ -639,6 +661,8 @@ class CalendarScreen extends Screen {
         a.beginBatch();
         try {
             for (java.util.Map.Entry<String, int[]> e : r.fills.entrySet()) {
+                // a past day is locked, and the pattern has no business writing into the roster behind him
+                if (a.ex.locked(PatternLearn.cal(e.getKey()))) continue;
                 List<int[]> l = a.shiftsOnL("d_", e.getKey());
                 a.putShift(e.getKey(), l, e.getValue()[0], e.getValue()[1]);
                 a.saveShifts(e.getKey(), l, false);
@@ -648,19 +672,70 @@ class CalendarScreen extends Screen {
         a.sp.edit().putString("patDismissMonth", mk).apply();
         a.render();
         a.showUndo(Loc.f(R.string.pat_filled, Loc.plural(days0.size(), R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many)),
-                () -> a.restoreSnap(snap, days0));
+                () -> {
+                    a.restoreSnap(snap, days0);
+                    // the month is empty again, so the offer it dismissed comes back with it
+                    a.sp.edit().remove("patDismissMonth").apply();
+                    a.render();
+                });
     }
 
     void clearWishes() {
         new Dlg.Builder(a).setMessage(Loc.s(R.string.s6))
             .setPositiveButton(Loc.s(R.string.s7), (dd, w) -> {
-                Calendar c = a.periodStart(), e = a.periodEnd();
-                a.beginBatch();
-                try { while (!c.after(e)) { a.db().putRaw("r_" + MainActivity.key(c), null); c.add(Calendar.DAY_OF_MONTH, 1); } }
-                catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
-                a.selected.clear(); a.render();
+                int n = clearWishesNow();
+                a.showUndo(Loc.s(R.string.s50) + MainActivity.ar(n) + " " + Loc.plural(n, R.string.day_1, R.string.day_2, R.string.day_few, R.string.day_many),
+                        lastUndo);
             }).setNegativeButton(Loc.s(R.string.s8), null).show();
     }
+
+    /**
+     * Clears the period's wishes and the notes written on them, as one change, and keeps the undo on {@link #lastUndo}.
+     *
+     * The notes used to stay behind: the wishes were deleted and their notes were not, so the next wish written on that
+     * day wore a note he had written for a different shift. The walk also stepped with the period's own Calendar and
+     * compared it to a day of another kind; both ends now come from {@link DataLayer#dayCursor}.
+     *
+     * @return how many days held a wish
+     */
+    int clearWishesNow() {
+        final java.util.LinkedHashMap<String, String> rows = new java.util.LinkedHashMap<>();
+        final java.util.LinkedHashMap<String, String> notes = new java.util.LinkedHashMap<>();
+        int n = 0;
+        a.beginBatch();
+        try {
+            for (Calendar c = DataLayer.dayCursor(a.periodStart()), e = DataLayer.dayCursor(a.periodEnd()); !c.after(e); c.add(Calendar.DAY_OF_MONTH, 1)) {
+                String k = MainActivity.key(c);
+                List<int[]> ws = a.shiftsOnL("r_", k);
+                if (ws.isEmpty()) continue;
+                String raw = a.db().getRaw("r_" + k);
+                if (raw != null) rows.put(k, raw);
+                for (int[] x : ws) {
+                    String note = a.db().getNote("r", k, x[0], x[1]);
+                    if (note != null) notes.put(k + "|" + x[0] + "|" + x[1], note);
+                }
+                n++;
+                a.db().putRaw("r_" + k, null);
+                for (int[] x : ws) a.db().setNote("r", k, x[0], x[1], null);
+            }
+        } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
+        a.selected.clear(); a.render();
+        lastUndo = () -> {
+            a.beginBatch();
+            try {
+                for (java.util.Map.Entry<String, String> e2 : rows.entrySet()) a.db().putRaw("r_" + e2.getKey(), e2.getValue());
+                for (java.util.Map.Entry<String, String> e2 : notes.entrySet()) {
+                    String[] q = e2.getKey().split("\\|");
+                    a.db().setNote("r", q[0], Integer.parseInt(q[1]), Integer.parseInt(q[2]), e2.getValue());
+                }
+            } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
+            a.render();
+        };
+        return n;
+    }
+
+    /** The undo of the last wish clear, so the dialog and a test reach the same action. */
+    Runnable lastUndo;
 
     /**
      * The bar that carries what a selection can do. It is a view the host places: in the app it floats above the tab
@@ -763,9 +838,11 @@ class CalendarScreen extends Screen {
      * What the marks in the cells mean, one line under the grid: the same five states the day sheet offers, each in
      * its own colour, so a reader who was not told can read the month without tapping it.
      */
-    LinearLayout marksKey() {
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER);
+    View marksKey() {
+        // The six entries wrap onto a second line when the width runs out. In one row that neither wrapped nor
+        // scrolled, the last entry was squeezed until the phrase broke inside itself: «في» on one line and «الميعا»
+        // «د» on the next, which reads as a different word. A whole entry on the next line is the honest layout.
+        FlowRow row = new FlowRow(a, dp(6));
         for (int i = 0; i < UiKit.ST_MARK.length; i++) {
             TextView t = a.tv(UiKit.ST_MARK[i].trim() + " " + UiKit.ST_NAME[i], 10, sk().stCol[i], false);
             t.setPadding(dp(4), dp(8), dp(4), 0);

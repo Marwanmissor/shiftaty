@@ -20,7 +20,7 @@ final class PatternLearn {
 
     static final int MIN_CYCLE = 2, MAX_CYCLE = 8;
     /** Below this there is not enough roster to call anything a pattern. */
-    static final int MIN_DAYS = 60;
+    static final int MIN_DAYS = 45;
     /** A cycle has to explain this much of the roster before it is offered. */
     static final double MIN_MATCH = 0.7;
     /** A slot counts as a kind only when that kind holds this much of the slot. */
@@ -138,24 +138,27 @@ final class PatternLearn {
                 for (int slot = 0; slot < L; slot++) {
                     // the kind that holds this slot, if one holds it clearly enough
                     int[] kindCount = new int[10], hospCount = new int[DataLayer.MAX_IDS];
-                    int inSlot = 0;
-                    for (int i : work) {
-                        if ((i + off) % L != slot) continue;
-                        inSlot++;
+                    // Every day the slot holds counts, the ones that hold nothing included: a slot with one shift and
+                    // eleven Off days is a rest day that once had a shift on it, not a shift that owns the slot.
+                    int inSlotAll = 0;
+                    for (int i = 0; i < n; i++) {
+                        if (window[i] == null || (i + off) % L != slot) continue;
+                        inSlotAll++;
+                        if (!window[i].worked()) continue;
                         kindCount[window[i].kind]++;
                         hospCount[window[i].hosp]++;
                     }
-                    if (inSlot == 0) { kind[slot] = -1; hosp[slot] = -1; continue; }
+                    if (inSlotAll == 0) { kind[slot] = -1; hosp[slot] = -1; continue; }
                     int topKind = -1, topKindN = 0;
                     for (int k = 0; k < 10; k++) if (kindCount[k] > topKindN) { topKindN = kindCount[k]; topKind = k; }
-                    if (topKindN < SLOT_CONFIDENCE * inSlot) { kind[slot] = -1; hosp[slot] = -1; continue; }
+                    if (topKindN < SLOT_CONFIDENCE * inSlotAll) { kind[slot] = -1; hosp[slot] = -1; continue; }
                     int topHosp = -1, topHospN = 0;
                     for (int h = 0; h < DataLayer.MAX_IDS; h++) if (hospCount[h] > topHospN) { topHospN = hospCount[h]; topHosp = h; }
                     kind[slot] = topKind;
                     // The hospital needs the same floor the kind has. A fixed kind with a hospital that changes
                     // half the time gives match 1.0 and a hospital that is right half the time, and the fill
                     // writes a whole month in the wrong one. No hospital it is sure of means no fill for that day.
-                    hosp[slot] = topHospN >= SLOT_CONFIDENCE * inSlot ? topHosp : -1;
+                    hosp[slot] = topHospN >= SLOT_CONFIDENCE * inSlotAll ? topHosp : -1;
                 }
                 int matched = 0;
                 for (int i : work) {
@@ -198,7 +201,7 @@ final class PatternLearn {
         return r;
     }
 
-    /** How many of the window's calendar months hold at least 20 days of roster: one month is not a pattern. */
+    /** How many of the window's calendar months hold at least 15 days of roster: one month is not a pattern. */
     static int fullMonths(Map<String, Day> byKey, String from, String to) {
         Map<String, Integer> per = new HashMap<>();
         for (Map.Entry<String, Day> e : byKey.entrySet()) {
@@ -207,7 +210,7 @@ final class PatternLearn {
             per.put(m, per.containsKey(m) ? per.get(m) + 1 : 1);
         }
         int full = 0;
-        for (int c : per.values()) if (c >= 20) full++;
+        for (int c : per.values()) if (c >= 15) full++;
         return full;
     }
 }

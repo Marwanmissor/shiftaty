@@ -42,7 +42,11 @@ final class FlowRow extends ViewGroup {
         int[] xs = new int[n], ys = new int[n], hs = new int[n], ws = new int[n];
         for (int i = 0; i < n; i++) {
             View ch = getChildAt(i);
-            measureChild(ch, MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), hSpec);
+            // the width is the row's own, and the height is the chip's business: passing the row's height spec down
+            // made a chip in a row given a fixed height measure to that height and lose its own (the sealed plan item
+            // on FlowRow)
+            measureChild(ch, MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
             ws[i] = ch.getMeasuredWidth();
             hs[i] = ch.getMeasuredHeight();
         }

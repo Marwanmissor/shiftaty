@@ -460,9 +460,6 @@ abstract class DataLayer extends UiKit {
         return -1;
     }
 
-    /** True when this install still carries the two old switches and has not been read into the one lead yet. */
-    boolean leadNeedsMigration() { return !sp.contains("leadList") && !sp.contains("leadMin"); }
-
     void setTravelGap(int minutes) {
         sp.edit().putInt("travelgap", Math.max(0, Math.min(minutes, 240))).apply();
     }
@@ -500,7 +497,10 @@ abstract class DataLayer extends UiKit {
                     }
                 String dayX = x[2] == -1 ? dayShift(k, -1) : k, dayY = y[2] == -1 ? dayShift(k, -1) : k;
                 if (shared > 0) out.add(new Clash(x[1], y[1], x[0], y[0], shared, 0, dayX, dayY));
-                else if (x[1] != y[1] && nearest != Integer.MAX_VALUE && nearest < gapLimit)
+                // a second track is the same building: two tracks of one hospital are not a journey between
+                // hospitals, and the track's own record id read as a different place (the sealed plan item on
+                // clashesOn)
+                else if (parentOf(x[1]) != parentOf(y[1]) && nearest != Integer.MAX_VALUE && nearest < gapLimit)
                     out.add(new Clash(x[1], y[1], x[0], y[0], 0, nearest, dayX, dayY));
             }
         return out;
@@ -885,6 +885,7 @@ abstract class DataLayer extends UiKit {
         // replaces come with it, so مبكر or خصم is still there after D becomes N (item 7's rule)
         int carry = 0, nap = -1, flag = ShiftStore.LEAVE_COUNTED;
         boolean had = false, ans = false;
+        String carryNote = null;
         for (int i = l.size() - 1; i >= 0; i--) {
             int[] x = l.get(i);
             if (off(kind) || off(x[0]) || x[1] == hosp) {
@@ -893,6 +894,10 @@ abstract class DataLayer extends UiKit {
                     nap = x.length > 3 ? x[3] : -1;
                     flag = ShiftStore.leaveFlagOf(x);
                     ans = ShiftStore.answered(x);
+                    // the reason he typed for a deduction is part of the shift, like its marks: the row that carried
+                    // it is deleted below, so it is read here and written back on the row that replaces it (the
+                    // sealed plan item on putShift)
+                    carryNote = note(k, x);
                     had = true;
                 }
                 delNote(k, x); l.remove(i);
@@ -900,6 +905,7 @@ abstract class DataLayer extends UiKit {
         }
         int[] e = had ? new int[]{kind, hosp, carry, nap, flag} : new int[]{kind, hosp, 0};
         l.add(ans ? ShiftStore.withAnswer(e, true) : e);
+        if (carryNote != null && carryNote.length() > 0) db().setNote(pre(), k, kind, hosp, carryNote);
     }
     java.util.Map<String, String> undoSnap; String undoDay = ""; long undoAt = 0;
     void noteRecent(int kind, int hosp) {
@@ -1023,6 +1029,10 @@ abstract class DataLayer extends UiKit {
     static void clearCaches() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
     /** Load a range of days into the parse cache with one query instead of one query per day. */
     void prefetch(String pf, Calendar from, Calendar to) {
+        // both ends are days, not instants: a caller that passes a period end at midnight and a start carrying the
+        // time of day made the walk stop before the last day, and that day was read one by one instead of in one range
+        from = dayCursor(from);
+        to = dayCursor(to);
         boolean need = false;
         Calendar c = (Calendar) from.clone();
         synchronized (parseCache) {
@@ -1295,6 +1305,9 @@ abstract class DataLayer extends UiKit {
         int nid = freeHid();
         if (nid < 0 || trackOf(parent) >= 0 || isTrack(parent)) return -1;
         List<Integer> all = new ArrayList<>(allHids());
+        // a record that is not in the roster has no place to be added after: the old code added the
+        // track at the top of the list, pointing at a hospital nothing drew (the sealed plan item)
+        if (!all.contains(parent)) return -1;
         all.add(all.indexOf(parent) + 1, nid);
         SharedPreferences.Editor e = sp.edit();
         putHids(e, all);

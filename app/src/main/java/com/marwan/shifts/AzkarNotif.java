@@ -26,6 +26,10 @@ final class AzkarNotif {
     static final String ON = "azOn";
     /** The codes of the alarms booked, so the next pass can take away the ones it did not book. */
     static final String CODES = "AZK_CODES";
+    /** The chapter the reminder sends from: the morning and evening adhkar. */
+    static final int EVENING_CHAPTER = 27;
+    /** Its own index into that chapter, so the reader's place and the reminder's place are not the same cursor. */
+    static final String IDX = "az_notif_idx";
     static final String ACT = BuildConfig.APPLICATION_ID + ".AZKAR";
 
     static boolean on(SharedPreferences sp) { return sp != null && sp.getBoolean(ON, false); }
@@ -77,24 +81,23 @@ final class AzkarNotif {
      * cursor is the reader's own saved place, so a tap opens the reader exactly where the reminder left him.
      */
     static boolean post(Context ctx, SharedPreferences sp, int slot) {
+        // The reminder sends the morning and evening adhkar and nothing else. It walked the whole book from the
+        // reader's own cursor, so a morning reminder could arrive with a dhikr from any chapter - and it moved the
+        // reader's place while doing it. Chapter 27 is the morning and evening chapter, and it has its own index.
         List<Azkar.Chapter> chapters = AzkarReader.chaptersNow(ctx);
-        if (chapters.isEmpty()) return false;
-        int[] pos = Azkar.position(sp == null ? null : sp.getString(Azkar.POS_KEY, ""));
-        int ch = Math.max(0, Math.min(chapters.size() - 1, pos[0] - 1));
-        Azkar.Chapter c = chapters.get(ch);
-        if (c.items.isEmpty()) return false;
-        int e = Math.max(0, Math.min(c.items.size() - 1, pos[1]));
-        Azkar.Entry entry = c.items.get(e);
-        // the one cursor moves to the dhikr after this one, so the next reminder cannot send the same words again
-        int nextCh = ch, nextE = e + 1;
-        if (nextE >= c.items.size()) { nextCh = (ch + 1) % chapters.size(); nextE = 0; }
-        if (sp != null) sp.edit().putString(Azkar.POS_KEY, Azkar.store(nextCh + 1, nextE)).apply();
+        Azkar.Chapter ch27 = null;
+        for (Azkar.Chapter c : chapters) if (c.n == EVENING_CHAPTER) { ch27 = c; break; }
+        if (ch27 == null || ch27.items.isEmpty()) return false;
+        int idx = sp == null ? 0 : sp.getInt(IDX, 0) % ch27.items.size();
+        Azkar.Entry entry = ch27.items.get(idx);
+        // the index moves to the dhikr after this one, so the next reminder cannot send the same words again
+        if (sp != null) sp.edit().putInt(IDX, (idx + 1) % ch27.items.size()).apply();
         String title = Loc.s(slot == AzkarTimes.MORNING ? R.string.az_morning : R.string.az_evening);
         String line = Loc.s(R.string.az_from);
         // the tap opens the reader on the dhikr that was shown, which the cursor has already moved past
         Intent open = new Intent(ctx, MainActivity.class)
                 .putExtra("azkar", true)
-                .putExtra("azkar_pos", Azkar.store(ch + 1, e));
+                .putExtra("azkar_pos", Azkar.store(EVENING_CHAPTER, idx));
         boolean shown = Reminder.notifyOpen(ctx, CH, Loc.s(R.string.ch_azkar), 1200 + slot, title,
                 line + "\n\n" + entry.text, open);
         // booked again here: the alarm that fired is spent, and the next three days are booked from now

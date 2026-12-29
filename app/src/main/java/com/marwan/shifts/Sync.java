@@ -95,9 +95,11 @@ final class Sync {
                 }
                 return;
             }
-            check0(c, sp, true);
+            // the prayer months come first: the update check can start downloading a release on Wi-Fi, and the
+            // months that carry tomorrow's alerts must not wait behind a download he did not ask for
             fetch(c, sp, thisMonth());
             fetch(c, sp, nextMonth());
+            check0(c, sp, true);
         } finally { RUNNING.set(false); }
     }
 

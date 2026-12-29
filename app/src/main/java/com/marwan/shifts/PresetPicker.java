@@ -44,13 +44,20 @@ final class PresetPicker {
         bg.setColor(sw[0]);
         bg.setCornerRadius(a.dp(UiKit.themeAt(p.theme).m.radius));
         c.setBackground(bg);
-        a.edge(bg, on ? 2 : 1, on ? sw[2] : UiKit.al(0x38, sw[3]));
+        // the card's border is the look's own weight: a look that draws 2dp structural lines shows them here, and one
+        // that draws none shows only the picker's quiet outline
+        LayoutSpec lay = LayoutSpec.ALL[Math.max(0, Math.min(LayoutSpec.ALL.length - 1, p.layout))];
+        int edgeDp = on ? Math.max(2, lay.flatBorders ? lay.borderDp : 1) : (lay.flatBorders ? lay.borderDp : 1);
+        a.edge(bg, edgeDp, on ? sw[2] : UiKit.al(0x38, sw[3]));
         c.setPadding(a.dp(8), a.dp(8), a.dp(8), a.dp(9));
 
         // the pair cards are taller: their meters carry the hospital's name under them, and a card too short to hold
         // the name would show a shape he does not get
         boolean pair = p.meter == LayoutSpec.MeterStyle.PAIR_SIDE || p.meter == LayoutSpec.MeterStyle.PAIR_CENTER;
         c.addView(preview(a, p, sw), new LinearLayout.LayoutParams(-1, a.dp(pair ? 100 : 84)));
+        // and the bar the look draws, in miniature: the three modes are the difference between these cards that a name
+        // alone cannot show
+        c.addView(navStrip(a, lay, sw), rowLp(a, 6));
 
         LinearLayout name = new LinearLayout(a);
         name.setGravity(Gravity.CENTER_VERTICAL);
@@ -136,6 +143,40 @@ final class PresetPicker {
         mini.addView(bar(a, sw[3], 0xE6), rowLp(a, 5));
         mini.addView(bar(a, sw[4], 0x99), rowLp(a, 4));
         return mini;
+    }
+
+    /**
+     * The look's bottom bar, small: a transparent one is a rail with nothing under it, a docked one is a card across
+     * the whole width with a hairline on top, and a floating one is a tray inset from both ends.
+     */
+    static View navStrip(MainActivity a, LayoutSpec lay, int[] sw) {
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout tray = new LinearLayout(a);
+        tray.setOrientation(LinearLayout.HORIZONTAL);
+        tray.setGravity(Gravity.CENTER);
+        int h = a.dp(lay.nav == LayoutSpec.NavBarMode.TRANSPARENT_FLAT ? 6 : 12);
+        Glass.Capped bg = new Glass.Capped(0.3f);
+        bg.setColor(lay.nav == LayoutSpec.NavBarMode.TRANSPARENT_FLAT ? UiKit.al(0x22, sw[2]) : UiKit.al(0x2E, sw[3]));
+        bg.setCornerRadius(a.dp(Math.min(10, lay.chipRadius)));
+        tray.setBackground(bg);
+        // the accent block that marks the open tab
+        View tab = new View(a);
+        Glass.Capped mark = new Glass.Capped(0.3f);
+        mark.setColor(sw[2]);
+        mark.setCornerRadius(a.dp(Math.min(8, lay.chipRadius)));
+        tab.setBackground(mark);
+        tray.addView(tab, new LinearLayout.LayoutParams(a.dp(18), a.dp(lay.nav == LayoutSpec.NavBarMode.TRANSPARENT_FLAT ? 3 : 6)));
+        if (lay.nav == LayoutSpec.NavBarMode.FLOATING_FLAT) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, h, 0.82f);
+            lp.setMarginStart(a.dp(9));
+            lp.setMarginEnd(a.dp(9));
+            row.addView(tray, lp);
+        } else {
+            row.addView(tray, new LinearLayout.LayoutParams(-1, h));
+        }
+        return row;
     }
 
     /** The hospital's own name, as the real card writes it under its meter. */

@@ -103,7 +103,6 @@ abstract class DialogLayer extends ExportLayer {
     int selKind = 0, selHosp = 0;
     // snapshot the day before something replaces its shifts (which also drops their attendance status and notes),
     // so the dialog can offer undo for 5 seconds
-    void armUndo(String k) { undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis(); }
     /** The day key of the open day sheet, or null. A rotation rebuilds the activity, and the sheet comes back. */
     String openDayKey;
 
@@ -194,6 +193,25 @@ abstract class DialogLayer extends ExportLayer {
                 box.addView(hr);
             }
         }
+        // a hospital with a second track: its two tracks as a row of chips, the same row the day sheet draws, so
+        // the quick sheet cannot file a shift under the wrong track (the sealed plan item on fillQuick)
+        final int trackParent = parentOf(state[1]);
+        if (trackOf(trackParent) >= 0) {
+            int halfT = (getResources().getDisplayMetrics().widthPixels - dp(36)) / 2 - dp(20);
+            LinearLayout trow = new LinearLayout(this);
+            trow.setPadding(0, dp(10), 0, 0);
+            final int[] pair = {trackParent, trackOf(trackParent)};
+            for (final int fi : pair) {
+                TextView p = sheetChip(trackName(fi), state[1] == fi, hospColor(trackParent));
+                p.setEllipsize(null);
+                p.setTextSize(Math.min(T_MICRO, fitSize(p.getText().toString(), halfT)));
+                p.setOnClickListener(v -> { state[1] = fi; buildQuick(outer, d, k, dlg, state); });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+                lp.setMargins(dp(4), 0, dp(4), 0);
+                trow.addView(p, lp);
+            }
+            box.addView(trow);
+        }
 
         // the eight codes as large buttons in their own colours: one tap chooses, the second tap on it clears
         TextView kl = tv(Loc.s(R.string.s41), T_MICRO, sk().muted, true);
@@ -283,7 +301,9 @@ abstract class DialogLayer extends ExportLayer {
         Calendar c = dayCursor(periodStart()), last = dayCursor(periodEnd());
         while (!c.after(last)) {
             final String k = key(c);
-            if (!k.equals(fromKey)) {
+            // a day already locked is not offered: the sheet used to list every day of the period, so a repeat could
+            // be written into a day the app refuses to edit anywhere else (the sealed plan item on repeatDialog)
+            if (!k.equals(fromKey) && !ex.locked(c)) {
                 int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
                 final String kk = k;
                 TextView row = tv("", T_SMALL, sk().txt, false);
@@ -306,6 +326,7 @@ abstract class DialogLayer extends ExportLayer {
         ok.setOnClickListener(v -> {
             // one change, one write: the days are written in a batch, so a tick list of ten days is one save and
             // one sync rather than ten of each (the third review, item 3)
+            final java.util.LinkedHashMap<String, String> snap = snapDays(new java.util.ArrayList<>(tick));
             beginBatch();
             try {
                 for (String k : tick) {
@@ -318,6 +339,10 @@ abstract class DialogLayer extends ExportLayer {
             syncOut();
             dlg.dismiss();
             render();
+            // the days can be put back: one tap writes several days at once, and the sheet is the only place that
+            // knows which ones (the sealed plan item on repeatDialog)
+            if (!tick.isEmpty()) showUndo(Loc.s(R.string.s50) + ar(tick.size()) + UiKit.dayWord(tick.size()),
+                    () -> restoreSnap(snap, new java.util.ArrayList<>(tick)));
         });
         LinearLayout.LayoutParams ol = new LinearLayout.LayoutParams(-1, -2);
         ol.topMargin = dp(12);
@@ -620,29 +645,50 @@ abstract class DialogLayer extends ExportLayer {
             box.addView(tr);
             if (off(s0[0])) continue;
             final int cur = s0.length > 2 ? s0[2] : 0;
+            // the marks as two rows of three: the five statuses and On time, which clears them. On time is the same
+            // word and the same tap the Today page offers, so the day sheet answers a begun shift the way the page
+            // does instead of leaving him only the ways to say it went wrong (the sealed plan item on the day sheet)
             LinearLayout mr = new LinearLayout(this);
             mr.setPadding(0, dp(8), 0, 0);
-            for (int q = 0; q < MainActivity.ST_NAME.length; q++) {
+            LinearLayout mr2 = new LinearLayout(this);
+            mr2.setPadding(0, dp(4), 0, 0);
+            for (int q = 0; q < MainActivity.ST_NAME.length + 1; q++) {
                 final int fq = q;
-                TextView sb3 = sheetChip(ST_NAME[q], ShiftStore.has(cur, ShiftStore.ST_BIT[q]), ST_COL[q]);
-                sb3.setTextSize(T_MICRO - 1);
-                sb3.setContentDescription(ST_NAME[q]);
-                sb3.setOnClickListener(v -> {
-                    int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
-                    // the leave flag rides on the same entry: a status change must not throw it away, and the tap
-                    // is itself the answer, so the entry carries that too
-                    l.set(fi, ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
-                            new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)), true));
-                    saveShifts(k, l);
-                    render();
-                    if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
-                    else buildDay(box, d, k, dlg);
-                });
+                TextView sb3;
+                if (q < MainActivity.ST_NAME.length) {
+                    sb3 = sheetChip(ST_NAME[q], ShiftStore.has(cur, ShiftStore.ST_BIT[q]), ST_COL[q]);
+                    sb3.setTextSize(T_MICRO - 1);
+                    sb3.setContentDescription(ST_NAME[q]);
+                    sb3.setOnClickListener(v -> {
+                        int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
+                        // the leave flag rides on the same entry: a status change must not throw it away, and the tap
+                        // is itself the answer, so the entry carries that too
+                        l.set(fi, ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
+                                new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)), true));
+                        saveShifts(k, l);
+                        render();
+                        if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
+                        else buildDay(box, d, k, dlg);
+                    });
+                } else {
+                    // no mark at all is the on-time answer, and it counts as answered like any other
+                    sb3 = sheetChip(Loc.s(R.string.ask_ontime), cur == 0, sk().green);
+                    sb3.setTextSize(T_MICRO - 1);
+                    sb3.setContentDescription(Loc.s(R.string.ask_ontime));
+                    sb3.setOnClickListener(v -> {
+                        l.set(fi, ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
+                                new int[]{s0[0], s0[1], 0, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)), true));
+                        saveShifts(k, l);
+                        render();
+                        buildDay(box, d, k, dlg);
+                    });
+                }
                 LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(0, -2, 1);
                 mlp.setMarginStart(dp(2)); mlp.setMarginEnd(dp(2));
-                mr.addView(sb3, mlp);
+                (q < 3 ? mr : mr2).addView(sb3, mlp);
             }
             box.addView(mr);
+            box.addView(mr2);
             // a shift that has begun and that nobody has answered yet: the sheet says so in the same word Today uses
             if (ShiftStore.unknown(s0, PeriodAgg.now(), TodayScreen.at(d, ShiftStore.START_MIN[s0[0]])))
                 box.addView(tv(Loc.s(R.string.st_unsure), T_MICRO, sk().muted, false));
@@ -886,7 +932,10 @@ abstract class DialogLayer extends ExportLayer {
                 java.util.List<int[]> rows = ShiftStore.parseAll(e.getValue());
                 java.util.Set<String> seen = new java.util.HashSet<>();
                 for (int[] x : rows) {
-                    if (!live.contains(x[1])) orphans++;
+                    // Off is not work at a hospital: an Off day keeps the last hospital he touched, so a hospital
+                    // that has left the roster leaves Off days pointing at nothing, and calling that an orphan is a
+                    // false alarm about valid rest days (the sealed plan's dataCheck item)
+                    if (!off(x[0]) && !live.contains(x[1])) orphans++;
                     if (!seen.add(x[0] + ":" + x[1])) dupes++;
                 }
             }
@@ -968,11 +1017,19 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     /** A past moment as a short line: «٢١ ديسمبر ١١:٤٠ مساءً» is more than this needs, so the day and the hour do. */
-    private String whenText(long stamp) {
+    String whenText(long stamp) {
         Calendar c = Calendar.getInstance();
         c.setTimeInMillis(stamp);
         return MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)] + " "
-                + MainActivity.ar(c.get(Calendar.HOUR_OF_DAY)) + ":" + MainActivity.ar(c.get(Calendar.MINUTE));
+                // two digits on both sides: a backup at 9:05 read 9:5, which is a different time (the sealed plan
+                // item on whenText)
+                + two(c.get(Calendar.HOUR_OF_DAY)) + ":" + two(c.get(Calendar.MINUTE));
+    }
+
+    /** A clock figure as two digits in the language of the screen: 9 becomes 09, and in Arabic ٩ becomes ٠٩. */
+    private String two(int v) {
+        String s = MainActivity.ar(v);
+        return s.length() < 2 ? MainActivity.ar(0) + s : s;
     }
 
     /** One block of the number-detail sheet: its heading and its lines, or that there are none. */
@@ -1259,11 +1316,10 @@ abstract class DialogLayer extends ExportLayer {
             rows.addView(cdRow(k, rerun));
             if (k.equals(customEditing)) pickers(rows, rerun);
         }
-        android.widget.ScrollView sc = new android.widget.ScrollView(this);
-        sc.setVerticalScrollBarEnabled(false);
-        sc.addView(rows);
-        box.addView(sc, new LinearLayout.LayoutParams(-1, dp(300)));
-        // the save is outside the scroll, so a long list scrolls under a save that does not move
+        // the rows go straight into the sheet: styled() already scrolls, and a second scroller inside it with a fixed
+        // 300dp height fought the first one, so a long list could not be scrolled to its end (the sealed plan item on
+        // fillCustom)
+        box.addView(rows, new LinearLayout.LayoutParams(-1, -2));
         TextView save = tv(Loc.f(R.string.custom_save, ar(dayCount), UiKit.dayWord(dayCount)), 17, btnInk(sk().cyan), true);
         save.setGravity(Gravity.CENTER);
         save.setBackground(btn(sk().cyan));
@@ -1296,8 +1352,5 @@ abstract class DialogLayer extends ExportLayer {
         box.addView(save, sp);
     }
 
-    java.util.Map<Integer, String> tName = new java.util.HashMap<>();
-    java.util.Map<Integer, String> tNameEn = new java.util.HashMap<>();
-    java.util.Map<Integer, Integer> tColor = new java.util.HashMap<>();
     /** A collapsible block inside a dialog: tap the header to open or close; returns the body to add views to. */
 }

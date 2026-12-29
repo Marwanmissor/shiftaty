@@ -27,7 +27,7 @@ import java.util.List;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class PatternCacheTest {
 
-    private static final int DAY = 0, NIGHT = 1;
+    private static final int DAY = 0, NIGHT = 1, OFF = 3;
     /** Day, night, off, night, day: off days are simply absent from the roster. */
     private static final int[] CYCLE = {DAY, NIGHT, -1, NIGHT, DAY};
 
@@ -75,5 +75,31 @@ public class PatternCacheTest {
         PatternLearn.Result r2 = cs.learn(a.today(), a.periodStart());
         assertNotSame("the edit makes the old answer stale", r1, r2);
         assertEquals("and the cache did not eat the new one", true, DataLayer.dataVer > 0);
+    }
+
+    /**
+     * The learner sees the rest days too. A roster of thirty shifts and sixty Off days is a three day cycle, but the
+     * walk used to drop every Off day before counting, so thirty days of roster was all it saw and it refused.
+     */
+    @Test public void restDaysReachTheLearner() {
+        RosterDb.wipeForTest(RuntimeEnvironment.getApplication());
+        Sync.OFF = true;
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        a.sp.edit().clear().putString("hids", "0").putString("h0", "النور")
+                .putInt("htu_0", 12).putInt("hk0", 0).commit();
+        a.hidsC = null;
+        Calendar c = (Calendar) a.periodStart().clone();
+        c.add(Calendar.DAY_OF_MONTH, -91);
+        for (int i = 0; i < 91; i++, c.add(Calendar.DAY_OF_MONTH, 1)) {
+            int kind = i % 3 == 0 ? DAY : OFF;
+            String k = a.key(c);
+            List<int[]> l = a.shiftsOn(k);
+            a.putShift(k, l, kind, 0);
+            a.saveShifts(k, l);
+        }
+        PatternLearn.Result r = new CalendarScreen(a).learn(a.today(), a.periodStart());
+        assertNotNull("the three day cycle is in the roster, rest days and all", r);
+        assertEquals("", r.why);
+        assertEquals("the walk counts the rest days as days of roster", 91, r.learnedDays);
     }
 }

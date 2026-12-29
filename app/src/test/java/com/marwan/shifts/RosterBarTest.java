@@ -66,7 +66,17 @@ public class RosterBarTest {
         assertNotNull("the bar carries the roster's name", name);
         assertEquals("the name is centred on its line", android.view.Gravity.CENTER, name.getGravity());
         assertTrue("the name is a step bigger than it was", UiKit.T_BODY > UiKit.T_SMALL);
-        assertEquals("the name takes the line it is centred in", -1, name.getLayoutParams().width);
+        // replaced rule: the name used to take the whole line (width MATCH_PARENT). It now shares the row with the
+        // "⋯" that opens the roster's actions, so it takes what is left beside that button instead - the rule is
+        // still that the name is the widest thing on the row and is centred in the space it gets.
+        assertEquals("the name takes what is left beside the button", 0, name.getLayoutParams().width);
+        assertEquals("and it is given the leftover width, not a fixed one", 1f,
+                ((android.widget.LinearLayout.LayoutParams) name.getLayoutParams()).weight, 0f);
+        ViewGroup row = (ViewGroup) ((ViewGroup) bar).getChildAt(0);
+        View last = row.getChildAt(row.getChildCount() - 1);
+        assertTrue("the button that opens the roster's actions is the row's last child, beside the name",
+                last instanceof TextView && "\u22EF".contentEquals(((TextView) last).getText()));
+        assertEquals("and it is a touch target of its own", a.dp(40), last.getLayoutParams().width);
     }
 
     @Test public void theSheetCarriesADeleteOnEveryRosterAndSaysHowToHoldARow() {

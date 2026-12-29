@@ -39,14 +39,23 @@ final class MushafOpen {
         return now;
     }
 
-    /** The reader, if the pages are there; the download screen first if they are not. */
+    /**
+     * The reader, if the pages are there; the download screen first if they are not.
+     *
+     * Backing out of that screen opens the text instead of closing everything he tapped for: the book's own text
+     * ships with the app, so it works with no network and no ninety-six megabytes. The sheet still comes first,
+     * because the pages are a download he pays for and nobody starts that on his behalf.
+     */
     static void open(MainActivity a) {
         final File have = pages(a);
         if (Mushaf.folder(have).complete()) { reader(a, have); return; }
         final File dir = dir(a);
         MushafInstall install = new MushafInstall(a, dir, MushafFetch.http());
-        install.show(() -> reader(a, dir));
+        install.show(() -> reader(a, dir), () -> text(a));
     }
+
+    /** The bundled text, on its own: the book opens with no pages and no network. */
+    static void text(MainActivity a) { new QuranReader(a).open(); }
 
     /** The reader itself, on the pages on the phone, wherever they are. */
     static void reader(MainActivity a) { reader(a, pages(a)); }

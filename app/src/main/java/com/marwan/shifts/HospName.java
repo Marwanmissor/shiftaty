@@ -116,6 +116,12 @@ final class HospName {
         for (char c : w.toCharArray()) {
             if (c >= '\u064B' && c <= '\u0652') continue;   // fatha, damma, kasra, shadda, sukun ...
             if (c == '\u0640') continue;                     // tatweel
+            // the letter forms that read the same are one name when a name is looked up: the three hamza forms of
+            // alef, the alef maqsura, and the ta marbuta. This is matching only - clean() never draws a name, so
+            // his spelling on screen is untouched (the sealed plan's HospName item)
+            if (c == '\u0623' || c == '\u0625' || c == '\u0622') c = '\u0627';
+            else if (c == '\u0649') c = '\u064A';
+            else if (c == '\u0629') c = '\u0647';
             o.append(c);
         }
         return o.toString().trim();

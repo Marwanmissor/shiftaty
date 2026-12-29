@@ -55,21 +55,6 @@ class TodayScreen extends Screen {
      */
     static String kindCode(int k) { return MainActivity.KIND_NAME[k]; }
 
-    void pill(LinearLayout row, String cap, String v) {
-        LinearLayout p = new LinearLayout(a);
-        p.setOrientation(LinearLayout.VERTICAL);
-        p.setGravity(Gravity.CENTER);
-        p.setBackground(Glass.faint(sk().m.radiusPill));
-        p.setPadding(dp(4), dp(8), dp(4), dp(8));
-        p.addView(a.tv(v + " " + Loc.s(R.string.tod_shift), UiKit.T_SMALL, sk().txt, true));
-        TextView t = a.tv(cap, UiKit.T_MICRO, sk().muted, false);
-        t.setGravity(Gravity.CENTER);
-        p.addView(t);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-        lp.setMarginEnd(dp(6));
-        row.addView(p, lp);
-    }
-
     void chipBtn(LinearLayout row, String t, int stv, int bit, int on, final Runnable tap) {
         chipBtn(row, t, (stv & bit) != 0, on, tap);
     }
@@ -194,6 +179,10 @@ class TodayScreen extends Screen {
                             MainActivity.al(0x22, sk().acc), 6)
                         : new HospitalMeter.Strip(a, (int) Math.round(at.attended), (int) Math.round(at.roster),
                             sk().acc, MainActivity.al(0x22, sk().acc), 6);
+                // the meter says what it shows, in the hospital's own name: a bar with no words is nothing to a
+                // screen reader, and the row it sits under carries the name only as a drawing
+                meter.setContentDescription(a.hospNameShort(h) + ": "
+                        + DataLayer.numLoc(at.attended) + " / " + DataLayer.numLoc(at.roster));
                 col.addView(meter, blp);
             }
         }
@@ -338,14 +327,6 @@ class TodayScreen extends Screen {
      * ones here - the words every hospital shares are dropped - so the line holds a single row in both languages.
      * If shortening ever made two hospitals look alike, both go back to their full names rather than confuse them.
      */
-    /** A figure in tabular form, so a column of numbers scans down instead of wandering. */
-    TextView figure(String t, int size, int colour) {
-        TextView v = a.tv(t, size, colour, true);
-        v.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
-        v.setIncludeFontPadding(false);
-        return v;
-    }
-
     LinearLayout clockRow(int[] s) {
         LinearLayout times = new LinearLayout(a);
         times.setOrientation(LinearLayout.HORIZONTAL);
@@ -415,30 +396,58 @@ class TodayScreen extends Screen {
         last.setLayoutParams(lp);
     }
 
-    /** The next shift in hand: the one running now, else the next to start, else the next inside the period. */
-    int[] nextShift(Calendar td) {
+    /** A shift and the day it belongs to: the two things the card needs together, and always from one answer. */
+    static final class ShiftRef {
+        final int[] shift;
+        final Calendar day;
+        ShiftRef(int[] shift, Calendar day) { this.shift = shift; this.day = day; }
+    }
+
+    /**
+     * The next shift in hand and the day it falls on: the one running now (a night that began yesterday included),
+     * else the next to start today, else the next one inside the period.
+     *
+     * It was two searches, nextShift and nextShiftDay, and the second walked the first one's work again to answer a
+     * question the first already knew - which is how the two could disagree about a night that crossed midnight. One
+     * answer, one day (the sealed plan's findNextShift item).
+     */
+    ShiftRef findNextShift(Calendar td) {
         final long now = PeriodAgg.now();
         int[] carried = carriedOver(td);
-        if (carried != null) return carried;
+        if (carried != null) return new ShiftRef(carried, yesterday(td));
+        // running now, then the first to start today
         int[] soon = null;
         long best = Long.MAX_VALUE;
         for (int[] s : work(td)) {
             long st = at(td, ShiftStore.START_MIN[s[0]]);
-            if (st <= now && now < endAt(td, s)) return s;
+            if (st <= now && now < endAt(td, s)) return new ShiftRef(s, td);
             if (st > now && st < best) { best = st; soon = s; }
         }
-        if (soon != null) return soon;
+        if (soon != null) return new ShiftRef(soon, td);
         Calendar d = (Calendar) td.clone();
         for (int i = 0; i < 40; i++) {
             d.add(Calendar.DAY_OF_MONTH, 1);
             long b2 = Long.MAX_VALUE;
+            int[] pick = null;
             for (int[] s : work(d)) {
                 long st = at(d, ShiftStore.START_MIN[s[0]]);
-                if (st > now && st < b2) { b2 = st; soon = s; }
+                if (st > now && st < b2) { b2 = st; pick = s; }
             }
-            if (soon != null) return soon;
+            if (pick != null) return new ShiftRef(pick, (Calendar) d.clone());
         }
         return null;
+    }
+
+    /** The next shift alone, for the callers that only ask what it is. */
+    int[] nextShift(Calendar td) {
+        ShiftRef r = findNextShift(td);
+        return r == null ? null : r.shift;
+    }
+
+    /** The day the next shift falls on, from the same answer. */
+    Calendar nextShiftDay(Calendar td) {
+        ShiftRef r = findNextShift(td);
+        return r == null ? td : r.day;
     }
 
     /** Yesterday's shift still running now, a night that crossed midnight; null when there is none. */
@@ -454,24 +463,6 @@ class TodayScreen extends Screen {
         Calendar y = (Calendar) td.clone();
         y.add(Calendar.DAY_OF_MONTH, -1);
         return y;
-    }
-
-    /** The day the next shift falls on. */
-    Calendar nextShiftDay(Calendar td) {
-        int[] s = nextShift(td);
-        if (s == null) return td;
-        final long now = PeriodAgg.now();
-        if (carriedOver(td) != null) return yesterday(td);
-        for (int[] x : work(td))
-            if (at(td, ShiftStore.START_MIN[x[0]]) <= now && now < endAt(td, x)) return td;
-        Calendar d = (Calendar) td.clone();
-        for (int i = 0; i < 40; i++) {
-            for (int[] x : work(d)) {
-                if (x[0] == s[0] && x[1] == s[1] && at(d, ShiftStore.START_MIN[x[0]]) > now) return d;
-            }
-            d.add(Calendar.DAY_OF_MONTH, 1);
-        }
-        return td;
     }
 
     /** When the shift ends: a night shift runs past midnight, so its end lands on the following day. */
@@ -494,8 +485,11 @@ class TodayScreen extends Screen {
         Calendar now = Calendar.getInstance();
         long st = at(day, ShiftStore.START_MIN[s[0]]), en = endAt(day, s);
         long t = now.getTimeInMillis();
-        // what is happening to the shift, said as he would say it: running now and when it ends, or when it starts
+        // what is happening to the shift, said as he would say it: still to start, running now with the hour it ends,
+        // or finished with the hour it finished at - the third state was missing, so a shift that ended this morning
+        // read "running now" until midnight
         if (t < st) return Loc.s(R.string.tod_starts_at) + " " + when(now, st);
+        if (t > en) return Loc.s(R.string.tod_ended) + " " + when(now, en);
         return Loc.s(R.string.tod_running) + " \u00b7 " + Loc.s(R.string.tod_ends_at) + " " + when(now, en);
     }
 
@@ -555,7 +549,9 @@ class TodayScreen extends Screen {
         head.addView(hr);
         int wd = (td.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         head.addView(f(MainActivity.DAYS[wd] + " " + MainActivity.ar(td.get(Calendar.DAY_OF_MONTH)) + " "
-                + MainActivity.MONTHS[td.get(Calendar.MONTH)] + "  ·  " + Hijri.label(td),
+                // one space each side of the dot: the double space read as a missing word in Arabic, where the two
+                // halves of the date are already separated by the month's own space
+                + MainActivity.MONTHS[td.get(Calendar.MONTH)] + " \u00b7 " + Hijri.label(td),
                 UiKit.T_MICRO, sk().muted, false));
         return head;
     }
@@ -619,9 +615,6 @@ class TodayScreen extends Screen {
     /** The week as one ruled line of the sheet, the letter over the code in every cell. */
     interface Txt { String get(); }
 
-    /** Keeps a line of text current while it is on screen (every 30 s); stops by itself when the screen is rebuilt. */
-    void live(final TextView t, final Txt f) { live(t, f, 0); }
-
     /**
      * The same, for a clock counting down to `zeroAt`: it ticks every second once the last two minutes are left,
      * and when the moment passes the screen is drawn again instead of leaving "00:00" on a card that still says
@@ -676,6 +669,18 @@ class TodayScreen extends Screen {
         return Extras.arDigits((m / 60 < 10 ? "0" : "") + (m / 60) + ":" + (m % 60 < 10 ? "0" : "") + (m % 60));
     }
 
+    /**
+     * Every shift written on this day that is not a rest day, leave and absence included. A day he marked as leave is
+     * still a day with a shift on it: the card has to show that shift with its badge, or the chips that change it are
+     * gone and the only way back is the calendar (the sealed plan's todayShifts item).
+     */
+    List<int[]> todayShifts(Calendar d) {
+        List<int[]> out = new java.util.ArrayList<int[]>();
+        for (int[] s : a.shiftsOnL("d_", MainActivity.key(d)))
+            if (!MainActivity.off(s[0])) out.add(s);
+        return out;
+    }
+
     /** Today's work shifts: leave and absence are on the roster but are not shifts he will work. */
     List<int[]> work(Calendar d) {
         List<int[]> out = new java.util.ArrayList<int[]>();
@@ -727,9 +732,6 @@ class TodayScreen extends Screen {
         return tm;
     }
 
-    /** A day row where the caption sits above the shift, so a long Arabic day name never wraps mid-line. */
-    View dayLine2(String cap, int[] s) { return dayLine2(cap, java.util.Collections.singletonList(s), UiKit.T_BODY); }
-
     /**
      * The next days under today's shift: each one a step smaller, so the scale itself says which day is today.
      * A day that carries a shift at each of two hospitals names the first and counts the rest: a day shown as one
@@ -775,6 +777,64 @@ class TodayScreen extends Screen {
     }
 
     // ---- direction D: one instrument panel, no section headers ----
+
+    /** The mark a section break carries, so the grouping below can find the breaks without knowing the body. */
+    static final String HAIR = "hair";
+
+    /** A section break: the hairline itself, tagged so {@link #grouped} can split the page on it. */
+    View sectionBreak() {
+        View v = hair();
+        v.setTag(HAIR);
+        return v;
+    }
+
+    /**
+     * The page's sections, grouped the way the look asks for (the sealed plan's SurfaceMode item):
+     * SINGLE_PANEL keeps the one tinted panel with its rules, RULED_SHEET drops the panel and keeps the rules on the
+     * page, and STACKED_CARDS gives every section its own card with the look's own gap between them.
+     *
+     * The body above builds one column either way; this is the only place that knows the difference, so a screen can
+     * never grow a branch on the theme's name.
+     */
+    View grouped(LinearLayout panel) {
+        LayoutSpec.SurfaceMode mode = sk() == null ? LayoutSpec.SurfaceMode.SINGLE_PANEL : sk().spec.surface;
+        if (mode == LayoutSpec.SurfaceMode.SINGLE_PANEL) return panel;
+        if (mode == LayoutSpec.SurfaceMode.RULED_SHEET) {
+            // a ruled sheet is the page itself: no card under the sections, and the rules stay to separate them
+            panel.setBackground(null);
+            panel.setPadding(0, dp(2), 0, dp(2));
+            return panel;
+        }
+        // stacked cards: one card per section, split where the body put a break
+        LinearLayout out = new LinearLayout(a);
+        out.setOrientation(LinearLayout.VERTICAL);
+        // the children are lifted off the panel first: moving one while walking the panel's own list skips the next
+        java.util.List<View> kids = new java.util.ArrayList<>();
+        while (panel.getChildCount() > 0) {
+            View ch = panel.getChildAt(0);
+            panel.removeViewAt(0);
+            kids.add(ch);
+        }
+        LinearLayout card = null;
+        for (int i = 0; i < kids.size(); i++) {
+            View ch = kids.get(i);
+            if (HAIR.equals(ch.getTag())) {
+                card = null;
+                continue;
+            }
+            if (card == null) {
+                card = new LinearLayout(a);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setBackground(a.box(sk().card, 0, sk().m.radius));
+                card.setPadding(dp(sk().m.cardPad), dp(sk().m.cardPadY), dp(sk().m.cardPad), dp(sk().m.cardPadY));
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+                clp.topMargin = out.getChildCount() == 0 ? 0 : dp(sk().m.cardGap);
+                out.addView(card, clp);
+            }
+            card.addView(ch);
+        }
+        return out;
+    }
 
     View hair() {
         View v = new View(a);
@@ -977,20 +1037,20 @@ class TodayScreen extends Screen {
             }
         }
 
-        panel.addView(hair());
+        panel.addView(sectionBreak());
         panel.addView(prayerStrip(td));
 
         // every shift of the day gets its own line and its own chips, a day with nothing on it says so instead of
         // leaving the panel silent, and a shift that belongs to another day carries the day it belongs to
-        List<int[]> today = work(td);
+        List<int[]> today = todayShifts(td);
         // a night that began yesterday and is still running is work, not a day off (section 5, item 8)
         int[] carried = carriedOver(td);
         if (carried != null) {
-            panel.addView(hair());
+            panel.addView(sectionBreak());
             panel.addView(shiftBlock(carried, yesterday(td), td));
         }
         if (today.isEmpty() && carried == null) {
-            panel.addView(hair());
+            panel.addView(sectionBreak());
             // "Off today" is a claim about a roster: with no hospital there is no roster to be off from
             if (!a.hids().isEmpty()) {
                 if (a.rosterHasNoShifts()) {
@@ -1024,7 +1084,7 @@ class TodayScreen extends Screen {
             if (nx != null) panel.addView(shiftBlock(nx, nextShiftDay(td), td));
         } else {
             for (int[] sh : today) {
-                panel.addView(hair());
+                panel.addView(sectionBreak());
                 panel.addView(shiftBlock(sh, td, td));
             }
             // what actually clashes, one line per finding: the card said «شيفتين متداخلين في اليوم ده» for every
@@ -1038,7 +1098,7 @@ class TodayScreen extends Screen {
                 panel.addView(warn);
             }
         }
-        root.addView(panel);
+        root.addView(grouped(panel));
 
         // the week ahead, and what changed over the week behind: a strip of seven empty marks says nothing, so a
         // week with no shift written in it is not drawn at all rather than drawn as seven dashes (his note on the
@@ -1077,7 +1137,11 @@ class TodayScreen extends Screen {
      * the week held neither, because a line that says "nothing happened" is noise on the screen he opens most.
      */
     TextView changedLine(Calendar td) {
-        int shifts = 0, leave = 0;
+        // Per hospital, in that hospital's own unit, and never summed across hospitals: his standing rule, and the
+        // same way every other figure in the app is counted. A 24-hour shift at a hospital whose shift is 12 hours is
+        // two, an 8-hour shift at the same hospital is two thirds, and two hospitals never add into one number.
+        java.util.LinkedHashMap<Integer, Double> units = new java.util.LinkedHashMap<>();
+        int leave = 0;
         Calendar d = (Calendar) td.clone();
         for (int i = 0; i < 7; i++) {
             d.add(Calendar.DAY_OF_MONTH, -1);
@@ -1089,13 +1153,24 @@ class TodayScreen extends Screen {
                 if (ShiftStore.has(st, ShiftStore.ST_LEAVE)) { dayLeave = true; continue; }
                 if (ShiftStore.off(s[0])) continue;
                 if (ShiftStore.noWork(st)) continue;   // absence is not a shift he worked
-                shifts++;
+                int unit = Math.max(1, a.unitOf(s[1]));
+                Double was = units.get(s[1]);
+                units.put(s[1], (was == null ? 0 : was) + ShiftTimes.HOURS[s[0]] / (double) unit);
             }
             if (dayLeave) leave++;
         }
-        if (shifts == 0 && leave == 0) return null;
-        String part = weekPhrase(shifts, leave);
-        TextView t = f(Loc.f(R.string.today_changed, part), UiKit.T_MICRO, sk().muted, false);
+        if (units.isEmpty() && leave == 0) return null;
+        StringBuilder line = new StringBuilder();
+        for (java.util.Map.Entry<Integer, Double> e : units.entrySet()) {
+            if (line.length() > 0) line.append(" \u00b7 ");
+            line.append(a.hospNameShort(e.getKey())).append(" ").append(DataLayer.numLoc(e.getValue()));
+        }
+        if (leave > 0) {
+            if (line.length() > 0) line.append(" \u00b7 ");
+            line.append(leave == 1 ? Loc.f(R.string.leave_day_1, MainActivity.ar(1))
+                    : Loc.f(R.string.leave_days, MainActivity.ar(leave)));
+        }
+        TextView t = f(Loc.f(R.string.today_changed, line.toString()), UiKit.T_MICRO, sk().muted, false);
         t.setPadding(0, dp(4), 0, 0);
         return t;
     }
@@ -1195,11 +1270,6 @@ class TodayScreen extends Screen {
         b.setOnClickListener(v -> tap.run());
         a.pressFx(b);
         return b;
-    }
-
-    /** The tasbih counter as a cell of the same row, so it keeps the row's baseline and its type size. */
-    View tasbihButton() {
-        return cell(Glyphs.BEADS, Loc.s(R.string.track_tasbih), () -> new Tasbih(a).open());
     }
 
     /**

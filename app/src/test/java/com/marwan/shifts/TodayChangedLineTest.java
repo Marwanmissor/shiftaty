@@ -79,11 +79,18 @@ public class TodayChangedLineTest {
         day(5, 0, ShiftStore.ST_LEAVE);
         List<String> t = renderToday();
         boolean found = false;
-        for (String s : t) if (s.startsWith("آخر") && s.contains("شيفت") && s.contains("إجازة")) found = true;
-        assertTrue("one line with both counts: " + t, found);
+        // the line names the hospital and its own figure now, so the words "شيفت" are gone from it: what it must still
+        // carry is the week's opening word, the hospital, and the leave days
+        for (String s : t)
+            if (s.startsWith("آخر") && s.contains(a.hospNameShort(0)) && s.contains("إجازة")) found = true;
+        assertTrue("one line with the hospital and the leave: " + t, found);
         String line = null;
         for (String s : t) if (s.startsWith("آخر")) line = s;
-        assertTrue("three shifts: " + line, line.contains("٣ شيفتات"));
+        // The rule this replaces was "the week is one count of shifts". His standing rule is that shifts are counted
+        // per hospital in that hospital's own unit and never summed across hospitals, so the line names the hospital
+        // and its own figure; the leave days stay one count, because a leave day has no hospital unit.
+        assertTrue("the hospital's own figure: " + line,
+                line.contains(a.hospNameShort(0)) && line.contains("٣"));
         assertTrue("two days of leave: " + line, line.contains("٢ إجازة"));
     }
 

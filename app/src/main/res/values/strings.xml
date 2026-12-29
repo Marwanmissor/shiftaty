@@ -119,6 +119,7 @@
   <string name="tod_absent">"Absent"</string>
   <string name="tod_owed">"of which make-up"</string>
   <string name="tod_running">"Running now"</string>
+  <string name="tod_ended">"Ended"</string>
   <string name="tod_ends_at">"ends"</string>
   <string name="tod_starts_at">"starts"</string>
   <string name="tc_tomorrow">"Tomorrow"</string>
@@ -128,7 +129,6 @@
   <string name="badge_today">"Today's shift"</string>
   <string name="badge_now">"I'm in it now"</string>
   <string name="kw_shift">"Shift"</string>
-  <string name="tod_shift">"shifts"</string>
   <string name="ask_on">"30 minutes before the shift"</string>
   <string name="ask_title">"How did the shift go?"</string>
   <string name="ask_text">"One tap records it."</string>
@@ -281,7 +281,7 @@
   <string name="s120">"Wishes vs actual roster"</string>
   <string name="s121">"No shift"</string>
   <string name="s122">"No wishes saved for this cycle."</string>
-  <string name="s123">"The actual roster for this cycle is still empty. Add shifts in the "Actual roster" tab, then compare. (Your wishes: "</string>
+  <string name="s123">"The actual roster for this cycle is still empty. Add shifts in the \"Actual roster\" tab, then compare. (Your wishes: "</string>
   <string name="s124">"There are also "</string>
   <string name="s125">" shifts in the roster you didn't ask for."</string>
   <string name="s126">"Wanted: "</string>
@@ -409,11 +409,9 @@
   <string name="ics_sub">"Send shifts to your phone calendar"</string>
   <string name="ics_share">"Add roster to calendar"</string>
   <string name="ics_empty">"No shifts to send in this and the next period"</string>
-  <string name="range_fmt">"%1$s → %2$s"</string>
   <string name="smart_fill">"Fill empty days only"</string>
   <string name="smart_fill_none">"No empty editable days in this period"</string>
   <string name="smart_fill_done">"Filled empty days: "</string>
-  <string name="basmala">"بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ"</string>
   <string name="sb_title">"Settings"</string>
   <string name="sb_sub">"Shiftaty · version %1$s · %2$s"</string>
   <string name="sb_back">"Back"</string>

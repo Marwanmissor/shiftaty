@@ -59,11 +59,17 @@ public class RosterCreateTest {
         assertEquals("whose record is untouched", "الجوي", a.sp.getString("h1", ""));
     }
 
-    @Test public void anEmptyPickStillGetsAHospital() {
+    /**
+     * Replaced rule: "an empty pick still gets one blank hospital". The sealed plan's makeRoster item sends an empty
+     * pick to the guided setup instead, so nothing is saved until he has named the hospital - a nameless record is
+     * exactly what SetupNoNamelessHospitalTest exists to stop.
+     */
+    @Test public void anEmptyPickOpensTheSetupAndSavesNothing() {
         MainActivity a = two();
         a.makeRoster(new java.util.ArrayList<Integer>());
-        assertEquals("a roster of its own", 2, a.activeRoster());
-        assertEquals("with one record in it", 1, a.hids().size());
-        assertTrue("which is a new one, not theirs", !a.hids().contains(0) && !a.hids().contains(1));
+        assertTrue("the guided setup is running", a.sp.getBoolean(SetupScreen.K_RUNNING, false));
+        assertTrue("and it is the new-roster path", a.sp.getInt(SetupScreen.K_NEW_ROSTER, 0) > 0);
+        assertEquals("no roster was made", 1, a.activeRoster());
+        assertEquals("and no hospital was created", Arrays.asList(0, 1), a.hids());
     }
 }

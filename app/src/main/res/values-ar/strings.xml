@@ -119,6 +119,7 @@
   <string name="tod_absent">"غياب"</string>
   <string name="tod_owed">"منها تعويض"</string>
   <string name="tod_running">"شغال دلوقتي"</string>
+  <string name="tod_ended">"خلص"</string>
   <string name="tod_ends_at">"بيخلص"</string>
   <string name="tod_starts_at">"بيبدأ"</string>
   <string name="tc_tomorrow">"بكرة"</string>
@@ -128,7 +129,6 @@
   <string name="badge_today">"شيفت النهاردة"</string>
   <string name="badge_now">"أنا فيه دلوقتي"</string>
   <string name="kw_shift">"شيفت"</string>
-  <string name="tod_shift">"شيفت"</string>
   <string name="ask_on">"قبل الشيفت بنص ساعة"</string>
   <string name="ask_title">"إزاي الشيفت؟"</string>
   <string name="ask_text">"ضغطة واحدة ونسجّل اللي حصل. ولا كلمة."</string>
@@ -409,11 +409,9 @@
   <string name="ics_sub">"ابعت الشيفتات لتقويم تليفونك"</string>
   <string name="ics_share">"ضيف الروستر للتقويم"</string>
   <string name="ics_empty">"مفيش شيفتات تتبعت في الدورة دي واللي جاية. التقويم مش هياخد حاجة."</string>
-  <string name="range_fmt">"%1$s ← %2$s"</string>
   <string name="smart_fill">"املا الأيام الفاضية بس"</string>
   <string name="smart_fill_none">"مفيش أيام فاضية هنا. كله مليان، ما شاء الله."</string>
   <string name="smart_fill_done">"قفلت الأيام الفاضية: "</string>
-  <string name="basmala">"بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ"</string>
   <string name="sb_title">"الإعدادات"</string>
   <string name="sb_sub">"شيفتاتي · الإصدار %1$s · %2$s"</string>
   <string name="sb_back">"رجوع"</string>
@@ -633,7 +631,7 @@
   <string name="roster_pick">"الروسترات"</string>
   <string name="roster_now">"دلوقتي إنت في %1$s"</string>
   <string name="roster_new">"روستر جديد"</string>
-  <string name="roster_start_shifts">"يلا بينا نحط الشفتات"</string>
+  <string name="roster_start_shifts">"يلا بينا نحط الشيفتات"</string>
   <string name="roster_rename">"غيّر اسم الروستر"</string>
   <string name="roster_switch_cd">"%1$s، دوس عشان تغيّر الروستر"</string>
     <string name="chooser_title">فيه روستر فيه أكتر من أربعة مستشفيات</string>
@@ -650,7 +648,7 @@
     <string name="tools_s5">تصدير</string>
   <string name="stat_of">"%1$s من %2$s"</string>
   <string name="roster_hosp_1">"مستشفى واحد"</string>
-  <string name="roster_hosp_2">"مستشفين"</string>
+  <string name="roster_hosp_2">"مستشفيتين"</string>
   <string name="roster_hosp_few">"%1$s مستشفيات"</string>
   <string name="roster_hosp_many">"%1$s مستشفى"</string>
   <string name="sb_hospitals">"المستشفيات"</string>
@@ -752,7 +750,7 @@
   <string name="setup_lead_when">"وقت التنبيه"</string>
   <string name="cov_empty">"لسه مفيش حاجة تتحسب."</string>
   <string name="num_only">"أرقام بس. الحروف والمسافات مش بتتحسب، متتعبش نفسك."</string>
-  <string name="travel_gap_row">"أقل مشوار بين مستشفيين (دقايق)"</string>
+  <string name="travel_gap_row">"أقل مشوار بين مستشفتين (دقايق)"</string>
   <string name="clash_overlap">"%1$s و%2$s متداخلين %3$s"</string>
   <string name="clash_gap_days">"انت كنت %1$s في %2$s يوم %3$s، وبعدها %4$s في %5$s يوم %6$s."</string>
   <string name="clash_gap_zero">"ومفيش وقت بينهم خالص."</string>
@@ -821,7 +819,7 @@
   <string name="roster_del_gone">"اللي بيروح: الروستر واسمه. المستشفيات بتفضل وبتنزل روستر تاني."</string>
   <string name="roster_del_again">"عايز تحذفها أكيد؟"</string>
   <string name="roster_del_last">"ده آخر روستر. لازم يفضل روستر واحد على الأقل."</string>
-  <string name="today_no_shifts">"لسه مفيش شفتات"</string>
+  <string name="today_no_shifts">"لسه مفيش شيفتات"</string>
   <string name="today_add_shifts">"يلا نحط أول شيفت"</string>
   <string name="colour_taken_by">"مقفول — بتاع %1$s"</string>
   <string name="colour_locked_line">"مقفول، متاخد في الروستر ده: %1$s"</string>

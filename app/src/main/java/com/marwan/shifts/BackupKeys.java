@@ -22,7 +22,9 @@ final class BackupKeys {
         if (k.matches("prayOn|prayPre|prayOn\\d|prayPre\\d")) return 'b';
         // askShift is the shift question's switch: without it a restore leaves the question on whatever the new
         // phone held, which is not the answer he gave (his rule, 21 Dec)
-        if (k.matches("remind|remindPre|remind1h|staticBg|ht_hours|askShift|themeSel")) return 'b';
+        // azOn is the azkar reminders' switch: without it a restore on a new phone leaves them on whatever that
+        // phone held, the same trap the shift question's switch had
+        if (k.matches("remind|remindPre|remind1h|staticBg|ht_hours|askShift|themeSel|azOn")) return 'b';
         // the two markers that say the look has already been moved onto the six. Without them a restore on a new
         // phone runs the migrations again over values that are already in the new numbering: the black palette
         // falls back to glass and the compact badge turns into the centred pair, which he would read as the app
@@ -54,6 +56,9 @@ final class BackupKeys {
         if (k.startsWith("hk")) return v == 1 ? 1 : 0;
         if (k.startsWith("hp")) return Math.max(0, Math.min(DataLayer.MAX_IDS - 1, v));
         if (k.equals("leaveTotal")) return Math.max(0, Math.min(365, v));
+        // the travel gap is clamped where he sets it, and a file was trusted: a gap of 900 minutes would warn on
+        // every journey, and a negative one on none
+        if (k.equals("travelgap")) return Math.max(0, Math.min(240, v));
         if (k.equals("rateMode")) return v == 1 ? 1 : 0;
         // the look he picked: a family the app still has, and one of its three modes
         if (k.equals("themeFam")) return Math.max(0, Math.min(UiKit.FAMILIES.length - 1, v));

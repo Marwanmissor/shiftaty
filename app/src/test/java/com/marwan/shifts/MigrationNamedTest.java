@@ -42,7 +42,7 @@ public class MigrationNamedTest {
     }
 
     /** The search list stops at its own limit and says so, instead of reading as "that is everything". */
-    @Test public void aCappedSearchSaysItIsCapped() {
+    @Test public void aCappedSearchSaysItIsCapped() throws Exception {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.sp.edit().clear().putString("hids", "0").putString("h0", "صيدناوي").putInt("htu_0", 12).commit();
         a.hidsC = null;
@@ -68,7 +68,15 @@ public class MigrationNamedTest {
         android.widget.EditText q = find(dlg.getWindow().getDecorView(), android.widget.EditText.class);
         assertTrue("the search field is there", q != null);
         q.setText("صيدناوي");
-        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        // The results used to arrive on the same turn as the letter. They now wait for a 180ms pause and come back
+        // from DataLayer.WORK, so the test waits for the walk the same way the sheet does. The rule it holds - a
+        // capped list says it is capped - is unchanged.
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(250));
+        for (int i = 0; i < 100 && !all(dlg.getWindow().getDecorView())
+                .contains(Loc.f(R.string.search_capped, MainActivity.ar(RosterSearch.LIMIT))); i++) {
+            Thread.sleep(20);
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        }
         String shown = all(dlg.getWindow().getDecorView());
         assertTrue("the cap is named: " + shown,
                 shown.contains(Loc.f(R.string.search_capped, MainActivity.ar(RosterSearch.LIMIT))));

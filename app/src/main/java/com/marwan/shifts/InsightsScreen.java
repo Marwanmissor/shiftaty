@@ -73,7 +73,13 @@ class InsightsScreen extends Screen {
         Calendar td = a.today(), ps = a.periodStart(), pe = a.periodEnd();
         PeriodAgg g = PeriodAgg.of(a, ps, pe, td);
         Extras.St s = a.ex.stats();
-        root.addView(header(Loc.s(R.string.s3), Loc.s(R.string.s199)));
+        // «ملخص الشهر» moved from a pill under the header to the header's own share icon: it was the one control on
+        // this page that opened a sheet, and it sat where the page's content starts (the sealed plan's Insights item)
+        root.addView(header(Loc.s(R.string.s3), Loc.s(R.string.s199),
+                iconBtnGlyph(Glyphs.SHARE, Loc.s(R.string.sum_btn), v -> summarySheet())));
+        // the roster he is reading, on this page too: the figures below are one roster's, and the way to the others
+        // should not be a trip to Today and back
+        root.addView(a.rosterBar(), lp(-1, -2, 6));
         root.addView(periodNav(ps, pe), lp(-1, -2, 10));
 
         if (g.cnt == 0) {
@@ -87,17 +93,11 @@ class InsightsScreen extends Screen {
             e.addView(em, new LinearLayout.LayoutParams(dp(40), dp(40)));
             e.addView(et);
             root.addView(e);
+            // the month is empty, not the page: the backup and review cards still belong here, because the end of a
+            // month with nothing in it is exactly when a man wants to know whether his data is saved
+            a.ex.addInfoCards(root);
             return;
         }
-
-        // «ملخص الشهر»: the month written out, for reading once or sending to a colleague
-        TextView sum = a.pill(Loc.s(R.string.sum_btn), sk().cyan, false);
-        sum.setOnClickListener(v -> summarySheet());
-        LinearLayout sumRow = new LinearLayout(a);
-        sumRow.setGravity(Gravity.CENTER);
-        sumRow.setPadding(0, 0, 0, dp(10));
-        sumRow.addView(sum, new LinearLayout.LayoutParams(-2, -2));
-        root.addView(sumRow);
 
         // the sheet's four above the detail: the page's shape and order, carrying our own figures
         Extras.St pv = a.ex.stats(-1);
@@ -123,6 +123,13 @@ class InsightsScreen extends Screen {
             fg.setGravity(Gravity.END);
             fg.setMaxLines(1);
             row.addView(fg);
+            // the row opens the hospital's target sheet, so it carries the same chevron every other row that opens
+            // something carries, at the trailing end where the reading direction puts it
+            TextView go = a.tv("\u203A", 16, sk().muted, true);
+            go.setGravity(Gravity.CENTER);
+            go.setPadding(dp(6), 0, 0, 0);
+            Loc.ltrRun(go);
+            row.addView(go);
             row.setOnClickListener(v -> a.targetDialog(i));
             a.pressFx(row);
             tc.addView(row);
@@ -167,7 +174,12 @@ class InsightsScreen extends Screen {
         TextView lf = a.tv(MainActivity.ar(g.leaveCnt), UiKit.T_TITLE, sk().txt, true);
         lf.setPadding(0, dp(6), 0, 0);
         lc2.addView(lf);
-        lc2.addView(a.tv(Loc.s(R.string.stat_in_target), UiKit.T_MICRO, sk().muted, false));
+        // the line under the leave count says which rule the number follows: counted in the target, or deducted from
+        // it. It always said "counted", which was untrue for a leave day he had marked as deducted
+        boolean anyDeducted = false;
+        for (double d : g.huDeducted) if (d > 0.0001) { anyDeducted = true; break; }
+        lc2.addView(a.tv(Loc.s(anyDeducted ? R.string.leave_deduct_target : R.string.stat_in_target),
+                UiKit.T_MICRO, sk().muted, false));
         LinearLayout.LayoutParams figLp = new LinearLayout.LayoutParams(0, -2, 1);
         figLp.setMarginStart(dp(8));
         two.addView(lc2, figLp);

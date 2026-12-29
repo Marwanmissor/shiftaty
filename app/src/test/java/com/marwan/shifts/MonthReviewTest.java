@@ -97,4 +97,13 @@ public class MonthReviewTest {
         String all = String.join(" | ", open());
         assertTrue("nothing is open: " + all, all.contains(Loc.s(R.string.review_ok)));
     }
+
+    /** The hour and the minute are both two digits: a backup at 9:05 read 9:5, which is a different time. */
+    @Test public void theBackupTimePadsTheHourAndTheMinute() {
+        Calendar c = Calendar.getInstance();
+        c.set(2026, Calendar.DECEMBER, 3, 9, 5, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        String s = a.whenText(c.getTimeInMillis());
+        assertTrue("padded: " + s, s.contains("٠٩:٠٥"));
+    }
 }

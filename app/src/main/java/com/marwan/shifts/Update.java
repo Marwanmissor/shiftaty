@@ -95,6 +95,7 @@ final class Update {
             if (i.tag.length() == 0) return null;
             JSONArray assets = o.optJSONArray("assets");
             String firstApk = "";
+            long firstApkSize = 0;
             if (assets != null) {
                 i.assetCount = assets.length();
                 String version = Version.plain(i.tag);
@@ -110,7 +111,7 @@ final class Update {
                     String lower = nm.toLowerCase(java.util.Locale.US);
                     if (lower.contains("fresh") || lower.contains("trial")) continue;
                     // the fallback is a file of this edition too, so it is only remembered after the skip
-                    if (firstApk.length() == 0) firstApk = url;
+                    if (firstApk.length() == 0) { firstApk = url; firstApkSize = as.optLong("size", 0); }
                     // the asset that carries the version number is the one for this release, not the permanent name
                     if (version.length() > 0 && nm.contains(version)) {
                         i.apkUrl = url;
@@ -118,7 +119,9 @@ final class Update {
                         break;
                     }
                 }
-                if (i.apkUrl.length() == 0) { i.apkUrl = firstApk; i.size = 0; }
+                // the fallback's size comes with it: a file of unknown size made the sheet count megabytes instead
+                // of a percentage, on the one release where the asset name did not carry the version
+                if (i.apkUrl.length() == 0) { i.apkUrl = firstApk; i.size = firstApkSize; }
             }
             if (i.pageUrl.length() == 0 && i.tag.length() > 0)
                 i.pageUrl = "https://github.com/" + BuildConfig.UPDATE_REPO + "/releases/tag/" + i.tag;

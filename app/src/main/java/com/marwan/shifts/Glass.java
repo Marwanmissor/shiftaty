@@ -103,54 +103,32 @@ final class Glass {
     /** Frosted glass panel. `accent` tints the caustic and the rim; `strength` 0..1 is how opaque it is. */
     static class Surface extends Drawable {
         final float r; final int accent; final float strength;
-        final Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG), pc = new Paint(Paint.ANTI_ALIAS_FLAG), pgf = new Paint(Paint.ANTI_ALIAS_FLAG),
-                pr = new Paint(Paint.ANTI_ALIAS_FLAG), pg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint pf = new Paint(Paint.ANTI_ALIAS_FLAG), pr = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF rf = new RectF();
         final float sw = dp(1);
         Surface(float rPx, int accent, float strength) {
             this.r = rPx; this.accent = accent; this.strength = strength;
             pr.setStyle(Paint.Style.STROKE); pr.setStrokeWidth(sw);
-            pg.setStyle(Paint.Style.STROKE); pg.setStrokeWidth(sw * 1.5f);
         }
         @Override protected void onBoundsChange(Rect b) {
             float w = b.width(), h = b.height();
             if (w <= 0 || h <= 0) return;
             boolean light = UiKit.LIGHT;
             int base = sk().card;
-            int top, bot;
-            // Liquid Glass is glass: a card is a wash over the ground and the aurora, not a panel of its own colour.
-            // The ink keeps its contrast because what is under it is the same deep ground either way - the card adds
-            // a fifth of white at its top edge and a tenth at its foot.
+            // One flat fill, and nothing over it. The surface used to be four layers - a vertical gradient, a radial
+            // tint of the accent, a top gloss and a lit rim - which is what made a card read as a plastic lid (the
+            // sealed plan's flat pass). What is left is the card's own colour, opaque in every look that is not glass
+            // so nothing behind it tints it; the glass look keeps the wash it had, because its card is a wash over the
+            // aurora and an opaque card there would put the aurora out.
             boolean gl = UiKit.glass(UiKit.CUR);
-            if (gl) {
-                if (light) {
-                    top = al(0x8C, 0xFFFFFF);
-                    bot = al(0x5A, 0xFFFFFF);
-                } else {
-                    top = al(Math.round(0x1C + 0x12 * strength), mixWhite(base, 0.30f));
-                    bot = al(Math.round(0x0E + 0x0C * strength), base);
-                }
-            } else if (light) {
-                top = al(Math.round(0x90 + 0x60 * strength), 0xFFFFFF);
-                bot = al(Math.round(0x60 + 0x70 * strength), 0xFFFFFF);
-            } else {
-                if (UiKit.AMOLED) { top = mixWhite(base, 0.10f) | 0xFF000000; bot = base | 0xFF000000; }   // opaque: nothing moves behind it
-                else {
-                    top = al(Math.round(0x78 + 0x7A * strength), mixWhite(base, 0.13f));
-                    bot = al(Math.round(0x50 + 0x80 * strength), base);
-                }
-            }
-            pf.setShader(new LinearGradient(0, b.top, 0, b.bottom, top, bot, Shader.TileMode.CLAMP));
-            int ca = light ? 0x0C : UiKit.AMOLED ? 0x08 : 0x12; // faint tint, no glow
-            // a glass card keeps its hairline and its rim, and its gloss is halved: on a translucent card a bright
-            // gloss reads as a plastic lid over the glass
-            pc.setShader(new RadialGradient(b.right - w * 0.12f, b.bottom, Math.max(w, h) * 0.8f, al(ca, accent), al(0, accent), Shader.TileMode.CLAMP));
-            pgf.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.55f,
-                    gl ? (light ? 0x4DFFFFFF : 0x14FFFFFF) : (light ? 0x80FFFFFF : 0x2BFFFFFF), 0x00FFFFFF, Shader.TileMode.CLAMP));
-            int w1 = light ? 0xFFFFFFFF : 0x99FFFFFF, w2 = light ? 0x1F5B6B84 : 0x14FFFFFF, w3 = light ? 0x14000000 : al(0x30, accent), w4 = light ? 0xE6FFFFFF : 0x66FFFFFF;
-            pr.setShader(new LinearGradient(b.left, b.top, b.right, b.bottom, new int[]{w1, w2, w3, w4}, new float[]{0f, 0.35f, 0.72f, 1f}, Shader.TileMode.CLAMP));
-            pg.setShader(new LinearGradient(0, b.top, 0, b.top + h * 0.42f,
-                    gl ? (light ? 0xB0FFFFFF : 0x59FFFFFF) : (light ? 0xFFFFFFFF : 0xB0FFFFFF), 0x00FFFFFF, Shader.TileMode.CLAMP));
+            int fill;
+            if (gl) fill = light ? al(0x8C, 0xFFFFFF) : al(Math.round(0x1C + 0x12 * strength), base);
+            else fill = base;
+            pf.setShader(null);
+            pf.setColor(fill);
+            // the border is the only other thing this surface draws, and only where a guard asked for one
+            pr.setShader(null);
+            pr.setColor(sk().line);
         }
         @Override public void draw(Canvas c) {
             Rect b = getBounds();
@@ -160,14 +138,9 @@ final class Glass {
             // capsule because the caller passed a radius taller than the thing it draws (his rule, 27 December)
             float rr = cornerFor(b.width(), b.height());
             c.drawRoundRect(rf, rr, rr, pf);
-            c.drawRoundRect(rf, rr, rr, pc);
-            c.drawRoundRect(rf, rr, rr, pgf);
-            // the rim and the top highlight are this drawable's own strokes, and they were drawn without asking the
-            // switch: the calendar's day cells, its date bar and its chips kept their border after the shape pass
-            if (UiKit.OUTLINES) {
-                c.drawRoundRect(rf, rr, rr, pr);
-                c.drawRoundRect(rf, rr, rr, pg);
-            }
+            // no gloss and no lit rim: a card is a flat surface, and the line that separates it is the one a guard
+            // decided on rather than a highlight painted on every card in the app
+            if (UiKit.guardBorderDp() > 0) c.drawRoundRect(rf, rr, rr, pr);
         }
         /**
          * The corner this surface draws at: the look's own, capped under half the height so an elongated box can never
@@ -219,7 +192,7 @@ final class Glass {
             if (!flatFill) c.drawRoundRect(rf, rr, rr, pgl);
             // the rim and the bottom shadow are strokes of this drawable's own: they ask the switch too, or a
             // selected chip keeps the border the shape pass was meant to take off
-            if (UiKit.OUTLINES) {
+            if (UiKit.guardBorderDp() > 0) {
                 c.drawRoundRect(rf, rr, rr, ps);
                 c.drawRoundRect(rf, rr, rr, pr);
             }
@@ -328,7 +301,8 @@ final class Glass {
         // the radius is the caller's, not a floor: SOFT_RADIUS turned every chip into a capsule whatever it asked
         // for, which is the shape he asked to be rid of (his pick, 26 December)
         d.setCornerRadius(dp(radiusDp));
-        if (stroke != 0 && UiKit.OUTLINES) d.setStroke(Math.max(1, dp(strokeDp)), stroke);
+        int w = UiKit.guardBorderDp();
+        if (stroke != 0 && w > 0) d.setStroke(Math.max(1, dp(Math.max(strokeDp, w))), stroke);
         return d;
     }
     /** Very faint glass for empty calendar cells and list rows. */
@@ -395,6 +369,60 @@ final class Glass {
             }
             return false;
         }
+    }
+
+    /**
+     * The bar's own surface, one flat drawable for the three modes: the card under the tabs (docked), a hairline along
+     * the top edge, and the 3dp accent rail that says the bar is here. No gradient, no glass, no shadow - a bar is a
+     * strip of the page, and the only thing it adds is the line that separates it and the accent that marks it.
+     */
+    static final class BarSurface extends android.graphics.drawable.Drawable {
+        /** No fill, the card's own colour, or the page's ground: the work order gives the transparent bar sk().bg. */
+        static final int NONE = 0, CARD = 1, GROUND = 2;
+        final int fill;
+        final boolean hairline;
+        final int radiusDp;
+        final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), e = new Paint(Paint.ANTI_ALIAS_FLAG),
+                rail = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final RectF r = new RectF();
+        BarSurface(int fill, boolean hairline, int radiusDp) {
+            this.fill = fill; this.hairline = hairline; this.radiusDp = radiusDp;
+            e.setStyle(Paint.Style.STROKE);
+            e.setStrokeWidth(dp(1));
+        }
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            // the corner is the look's own, capped at 30% of the short side like every other surface, so the floating
+            // tray reads as a soft square and never as a capsule
+            float rr = Math.min(dp(radiusDp), Math.min(b.width(), b.height()) * 0.3f);
+            r.set(b.left, b.top, b.right, b.bottom);
+            if (fill != NONE) {
+                // the transparent bar paints the page's ground rather than nothing: a bar with no fill at all lets the
+                // page's own rows show through the labels, which is a collision and not a look (his frame, 28 December)
+                p.setShader(null);
+                p.setColor(fill == CARD ? sk().card : sk().bg);
+                c.drawRoundRect(r, rr, rr, p);
+            }
+            if (hairline) {
+                e.setColor(sk().line);
+                if (rr > 0) c.drawRoundRect(r, rr, rr, e);
+                else c.drawLine(b.left, b.top + dp(0.5f), b.right, b.top + dp(0.5f), e);
+            }
+            // the accent rail: the bar's one colour, at its top edge
+            rail.setShader(null); rail.setColor(sk().acc);
+            c.save();
+            if (rr > 0) {
+                android.graphics.Path clip = new android.graphics.Path();
+                clip.addRoundRect(r, rr, rr, android.graphics.Path.Direction.CW);
+                c.clipPath(clip);
+            }
+            c.drawRect(b.left, b.top, b.right, b.top + dp(3), rail);
+            c.restore();
+        }
+        @Override public void setAlpha(int a) {}
+        @Override public void setColorFilter(ColorFilter f) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     static class TabBar extends View {
@@ -469,10 +497,18 @@ final class Glass {
          *  It is asked at draw time: a theme switched in place hands the same bar a different shape. */
         boolean square() { return UiKit.squared(); }
         android.graphics.drawable.Drawable bar() {
-            // His rule, said again on 27 December: the bar is transparent - no card, no glass, no scrim, no layer.
-            // Content passes under it and the icons carry themselves on every theme. What stood here was a capsule of
-            // glass with a scrim under it, and it is gone rather than restyled.
-            return null;
+            // The bar's surface is the look's own answer now (work order 90, section 4, and the sealed plan's three
+            // modes). His note of 27 December - transparent, no card, no glass, no scrim, and give the bar edges - is
+            // the floating mode, and it is the one every look drew until the modes existed; he chose the modes when
+            // the two were put to him, so a look that asks for DOCKED or TRANSPARENT gets the full-width bar.
+            LayoutSpec.NavBarMode m = UiKit.skin() != null ? UiKit.skin().spec.nav : LayoutSpec.NavBarMode.FLOATING_FLAT;
+            switch (m) {
+                case DOCKED_FLAT:      return new BarSurface(BarSurface.CARD, true, 0);
+                case TRANSPARENT_FLAT: return new BarSurface(BarSurface.GROUND, false, 0);
+                // the floating tray is a matte panel with a line round it and the accent rail above: a tray, not
+                // a see-through strip, which is what the work order asks for and what makes it read as one thing
+                default:               return new BarSurface(BarSurface.CARD, true, Ctrl.chipRadius());
+            }
         }
         /** The open tab's block: a soft accent on a flat direction, a glass lens on the others. */
         android.graphics.drawable.Drawable lensDrawable() {
@@ -665,8 +701,11 @@ final class Glass {
             lens.setBounds((int) (-(tabW() - dp(6)) / 2), (int) (-(getHeight() - dp(6)) / 2f), (int) ((tabW() - dp(6)) / 2), (int) ((getHeight() - dp(6)) / 2f));
             final float from = lensX, to = cx(i);
             if (anim != null) anim.cancel();
+            // the app's own timing, and none at all when the phone asks for less motion: the lens is a mark of what is
+            // chosen, so it has to be in the right place even when it is not allowed to travel there
+            if (!MotionFx.on(getContext())) { lensX = to; invalidate(); cb.pick(i); return; }
             anim = ValueAnimator.ofFloat(0f, 1f);
-            anim.setDuration(560); anim.setInterpolator(SPRING);
+            anim.setDuration(MotionFx.NORMAL); anim.setInterpolator(MotionFx.EASE_OUT);
             anim.addUpdateListener(a -> { lensX = from + (to - from) * (Float) a.getAnimatedValue(); invalidate(); });
             anim.start();
             cb.pick(i);
@@ -722,32 +761,24 @@ final class Glass {
 
     // ---------- progress ring ----------
     static class Ring extends View {
-        double done, planned; int tg; boolean req; String label, sub; float prog = 1f, pulse = 0f;
+        double done, planned; int tg; boolean req; String label, sub; float prog = 1f;
         /** Arc colour when the caller wants a plain one instead of the theme sweep. 0 keeps the sweep. */
         int arcColor = 0;
         /** Ink and track for a ring drawn inside another palette's card, as the preset picker does. 0 keeps the skin's. */
         int inkColor = 0, trackColor = 0;
         final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), t = new Paint(Paint.ANTI_ALIAS_FLAG);
         final RectF r = new RectF();
-        ValueAnimator pulseAnim;
         SweepGradient sweep; int sweepFor = 0; float sweepSize = 0;
         Ring(Context c, double done, double planned, int tg, boolean req, String label, String sub) {
             super(c);
             this.done = done; this.planned = planned; this.tg = tg; this.req = req; this.label = label; this.sub = sub;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+            // a flat end on the arc: the round cap made a half-drawn ring read as a full one at its head
+            p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);
             t.setTextAlign(Paint.Align.CENTER);
         }
-        @Override protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            // a plain-colour ring has no head dot to pulse, so the endless animator would only redraw it 60 times a second
-            if (pulseAnim == null && arcColor == 0) {
-                pulseAnim = ValueAnimator.ofFloat(0f, 1f);
-                pulseAnim.setDuration(1800); pulseAnim.setRepeatCount(ValueAnimator.INFINITE); pulseAnim.setRepeatMode(ValueAnimator.REVERSE);
-                pulseAnim.addUpdateListener(a -> { pulse = (Float) a.getAnimatedValue(); if (prog >= 1f) invalidate(); });
-                pulseAnim.start();
-            }
-        }
-        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); if (pulseAnim != null) { pulseAnim.cancel(); pulseAnim = null; } }
+        // no endless animator: the ring used to run one for a pulse nothing in its drawing ever read, which redrew it
+        // sixty times a second for the whole time it was on screen (the sealed plan's Ring item). The one animation it
+        // keeps is sweepIn, which draws the arc once.
         void sweepIn(long delay) {
             prog = 0f;
             ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
@@ -787,14 +818,17 @@ final class Glass {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFFFFFFF); cv.drawCircle(hx, hy, sw * 0.32f, p);
             }
-            t.setColor(inkColor != 0 ? inkColor : sk().txt); t.setTypeface(Typeface.DEFAULT_BOLD);
+            t.setColor(inkColor != 0 ? inkColor : sk().txt); t.setTypeface(Fonts.title());
             // the figure inside the ring is on the app's scale like every other figure: the numeral step, and never
             // more than the ring's own width allows. A small ring keeps the micro step it already drew at; the big
             // one-hospital ring used to draw its number a fifth of its own width, which came out larger than the
             // numeral step beside it
             t.setTextSize(dp(UiKit.T_NUM) <= w * 0.21f ? dp(UiKit.T_NUM) : dp(UiKit.T_MICRO));
-            cv.drawText(label, w / 2f, h / 2f + w * (sub == null ? 0.07f : 0.03f), t);
-            if (sub != null) { t.setTypeface(Typeface.DEFAULT); t.setColor(sk().muted); t.setTextSize(Math.max(dp(UiKit.T_MICRO), w * 0.095f)); cv.drawText(sub, w / 2f, h / 2f + w * 0.17f, t); }
+            // the figure sits on the ring's own centre line, and only drops when there is really a line under it: an
+            // empty subtitle is not a subtitle
+            boolean hasSub = sub != null && sub.length() > 0;
+            cv.drawText(label, w / 2f, h / 2f + w * (hasSub ? 0.03f : 0.07f), t);
+            if (hasSub) { t.setTypeface(Typeface.DEFAULT); t.setColor(sk().muted); t.setTextSize(Math.max(dp(UiKit.T_MICRO), w * 0.095f)); cv.drawText(sub, w / 2f, h / 2f + w * 0.17f, t); }
         }
     }
 
@@ -813,7 +847,8 @@ final class Glass {
         void growIn(long delay) {
             prog = 0f;
             ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
-            va.setDuration(900); va.setStartDelay(delay); va.setInterpolator(SPRING);
+            // the app's own ease-out: a bar that grows with a spring overshoots its value and reads as more than it is
+            va.setDuration(900); va.setStartDelay(delay); va.setInterpolator(MotionFx.EASE_OUT);
             va.addUpdateListener(a -> { prog = (Float) a.getAnimatedValue(); invalidate(); });
             va.start();
         }
@@ -829,18 +864,18 @@ final class Glass {
                 float bh = (float) (v[i] / max) * (bottom - top) * Math.max(0f, prog);
                 bh = Math.max(bh, v[i] > 0 ? dp(6) * Math.min(1f, Math.max(0f, prog)) : 0);
                 r.set(cx - bw / 2, bottom - bh, cx + bw / 2, bottom);
-                // a flat direction prints a flat bar; the gradient belongs to the glass looks
-                if (sk().m.flat) { p.setShader(null); p.setColor(color); }
-                else p.setShader(new LinearGradient(0, r.top, 0, r.bottom, mixWhite(color, 0.25f), deeper(color, 0.8f), Shader.TileMode.CLAMP));
+                // a flat bar in every look: a gradient built inside onDraw is a shader allocated on every frame, and
+                // the sealed plan's flat pass takes the gloss off the bars as it takes it off every other surface
+                p.setShader(null); p.setColor(color);
                 // the bar's end is the look's own corner, capped so a bar stays a bar: the old test asked whether
                 // the app's corner was zero through a floored helper, so every look drew the same rounded end
                 float br = Math.min(bw * 0.3f, dp(sk().m.radius)); c.drawRoundRect(r, br, br, p);
                 p.setShader(null);
                 if (v[i] > 0) {
-                    t.setColor(sk().txt); t.setTextSize(dp(11)); t.setTypeface(Typeface.DEFAULT_BOLD);
+                    t.setColor(sk().txt); t.setTextSize(dp(11)); t.setTypeface(Fonts.ui(true));
                     c.drawText(UiKit.hrs(v[i]), cx, Math.max(dp(12), bottom - bh - dp(5)), t);
                 }
-                t.setColor(sk().muted); t.setTextSize(dp(10)); t.setTypeface(Typeface.DEFAULT);
+                t.setColor(sk().muted); t.setTextSize(dp(10)); t.setTypeface(Fonts.ui(false));
                 c.drawText(lab[i], cx, h - dp(3), t);
             }
         }

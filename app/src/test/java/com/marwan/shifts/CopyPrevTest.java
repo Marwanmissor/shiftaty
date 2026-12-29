@@ -253,4 +253,34 @@ public class CopyPrevTest {
         android.app.Dialog d = Dlg.lastShown();
         return d instanceof android.app.AlertDialog ? (android.app.AlertDialog) d : null;
     }
+
+    /**
+     * Nothing chosen copies nothing. An empty selection kept every Off day of the previous month, so a copy with no
+     * hospital picked still wrote rest days across the new month.
+     */
+    @Test public void anEmptySelectionCopiesNothing() {
+        java.util.List<int[]> shifts = new java.util.ArrayList<>();
+        shifts.add(new int[]{1, 0, 0, -1});   // a shift at hospital 0
+        shifts.add(new int[]{3, 0, 0, -1});   // an Off day
+        assertEquals("nothing chosen, nothing kept", 0,
+                CopyPrev.keep(shifts, new java.util.HashSet<Integer>(), false).size());
+    }
+
+    /** Every hospital of last month chosen: the rest days travel with them, because a rest day belongs to the roster. */
+    @Test public void everyHospitalChosenKeepsTheRestDays() {
+        java.util.List<int[]> shifts = new java.util.ArrayList<>();
+        shifts.add(new int[]{1, 0, 0, -1});
+        shifts.add(new int[]{3, 0, 0, -1});
+        java.util.Set<Integer> all = new java.util.HashSet<>(java.util.Arrays.asList(0));
+        assertEquals("the shift and the rest day", 2, CopyPrev.keep(shifts, all, true).size());
+    }
+
+    /** A partial choice copies its own hospitals only: a rest day is not one hospital's to carry. */
+    @Test public void aPartialChoiceDropsTheRestDays() {
+        java.util.List<int[]> shifts = new java.util.ArrayList<>();
+        shifts.add(new int[]{1, 1, 0, -1});
+        shifts.add(new int[]{3, 0, 0, -1});
+        java.util.Set<Integer> some = new java.util.HashSet<>(java.util.Arrays.asList(1));
+        assertEquals("only the chosen hospital's shift", 1, CopyPrev.keep(shifts, some, false).size());
+    }
 }

@@ -132,7 +132,11 @@ abstract class ExportLayer extends DataLayer {
      * the file and the text cannot describe different pages, and it is kept until the selection changes.
      */
     RosterPaint.Model exportModel() {
-        String key = expRoster + ":" + new java.util.TreeSet<Integer>(expPick) + ":" + reqMode;
+        // the month on screen, the roster's own start day and the edit counter are part of what the pages are: the
+        // cache key left them out, so after an edit - or after turning to another month - the sheet, the file and the
+        // text kept describing the pages that were built before it
+        String key = expRoster + ":" + new java.util.TreeSet<Integer>(expPick) + ":" + reqMode
+                + ":" + periodOffset + ":" + startDay() + ":" + DataLayer.dataVer;
         if (expModel == null || !key.equals(expModelKey)) {
             expModel = RosterPaint.of((MainActivity) this, expRoster >= 0 ? expPick : null);
             expModelKey = key;
@@ -283,6 +287,9 @@ abstract class ExportLayer extends DataLayer {
         refresh[0].run();
     }
 
+    /** The last page the sheet drew, so the one before it can be let go instead of waiting for the collector. */
+    private android.graphics.Bitmap pvBmp;
+
     /** The page the sheet shows: the same model and the same drawing the file is made from, scaled to the sheet. */
     android.graphics.Bitmap previewPage(int pw) {
         android.graphics.Bitmap page = android.graphics.Bitmap.createBitmap(842, 595, android.graphics.Bitmap.Config.ARGB_8888);
@@ -290,12 +297,17 @@ abstract class ExportLayer extends DataLayer {
         int ph = Math.max(1, pw * 595 / 842);
         android.graphics.Bitmap small = android.graphics.Bitmap.createScaledBitmap(page, pw, ph, true);
         page.recycle();
+        // the previous page is let go here: the sheet sets the new one on the next line, and a preview redrawn on
+        // every tick of the size left a full-page bitmap behind each time
+        android.graphics.Bitmap old = pvBmp;
+        pvBmp = small;
+        if (old != null && old != small && !old.isRecycled()) old.recycle();
         return small;
     }
 
     /** The secondary action's surface: the sheet's own line colour, transparent inside. */
     android.graphics.drawable.Drawable outline() {
-        return new Glass.Soft(sk().s2, sk().line, UiKit.OUTLINES ? dp(1) : 0);
+        return new Glass.Soft(sk().s2, sk().line, UiKit.guardBorderDp() > 0 ? dp(UiKit.guardBorderDp()) : 0);
     }
 
     /** The roster list, opened from the export sheet: choosing one redraws the sheet on that roster, all ticked. */
@@ -904,32 +916,44 @@ abstract class ExportLayer extends DataLayer {
     }
 
     void backup() {
-        java.io.File made = null;
-        try {
-            org.json.JSONObject o = new org.json.JSONObject(backupJson());
-            java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();
-            Calendar c = Calendar.getInstance();
-            boolean zip = RosterPhoto.hasPhotos(this);
-            java.io.File f = made = new java.io.File(dir, "shifts-backup-" + key(c) + (zip ? ".zip" : ".json"));
-            try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
-                if (zip) RosterPhoto.writeZip(this, os, o.toString());
-                else os.write(o.toString().getBytes("UTF-8"));
+        // The copy is written off the screen thread. A roster with photos is a zip of the roster plus every page photo
+        // he took, and writing it on the thread that draws froze the screen for the whole of it - the progress sheet
+        // that `work` shows is the one place that says a long job is running.
+        work(() -> {
+            java.io.File made = null;
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(backupJson());
+                java.io.File dir = new java.io.File(getCacheDir(), "export");
+                dir.mkdirs();
+                boolean zip = RosterPhoto.hasPhotos(this);
+                java.io.File f = made = new java.io.File(dir, "shifts-backup-" + key(Calendar.getInstance()) + (zip ? ".zip" : ".json"));
+                try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
+                    if (zip) RosterPhoto.writeZip(this, os, o.toString());
+                    else os.write(o.toString().getBytes("UTF-8"));
+                }
+                return f;
+            } catch (Exception e) {
+                // a copy that failed part way is deleted here too (reviewer M8): rotation counts the files in this
+                // folder by name, and a half written one used to keep a place as if it were a good backup
+                if (made != null) made.delete();
+                throw e;
             }
+        }, result -> {
+            java.io.File f = (java.io.File) result;
+            boolean zip = f.getName().endsWith(".zip");
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
             i.setType(zip ? "application/zip" : "application/json");
             i.putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName()));
             i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s92)));
-            rotateDir(dir);
+            rotateDir(f.getParentFile());
             sp.edit().putLong("lastBackup", System.currentTimeMillis()).apply();
-        } catch (Exception e) {
-            // a copy that failed part way is deleted here too (reviewer M8): rotation counts the files in this
-            // folder by name, and a half written one used to keep a place as if it were a good backup
-            if (made != null) made.delete();
-            new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
-        }
+        });
     }
+
     void pickBackupFolder() {
+        // the chooser is the system's window over the app, not a visit ending: the lock stays down for it
+        ((MainActivity) this).lock.suppressNextPause = true;
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
         i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             | android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
@@ -937,6 +961,8 @@ abstract class ExportLayer extends DataLayer {
     }
 
     void pickBackup() {
+        // the chooser is the system's window over the app, not a visit ending: the lock stays down for it
+        ((MainActivity) this).lock.suppressNextPause = true;
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
         i.setType("*/*");
@@ -1137,13 +1163,21 @@ abstract class ExportLayer extends DataLayer {
             // the dropped hospitals' shift rows and notes go with them: a row whose hospital is no longer in the
             // file would be counted by a screen that never names it
             if (!droppedIds.isEmpty()) {
+                // a track of a dropped hospital goes with it, and its rows with it: a track hanging under a record
+                // the file no longer names is a record no screen can show, and the app refuses to make one
+                java.util.List<Integer> gone = new java.util.ArrayList<>(droppedIds);
+                for (String x : new java.util.ArrayList<>(kept)) {
+                    int id = ShiftStore.idOf(x.charAt(0));
+                    Object parent = prefs.get("hp" + id);
+                    if (parent instanceof Integer && gone.contains((Integer) parent)) { kept.remove(x); gone.add(id); }
+                }
                 // the day strings are in the roster map, not the settings map: this loop read the settings map and so
                 // never ran, and a dropped hospital's rows came in on a day no screen would ever name
                 for (String k : new java.util.ArrayList<>(roster.keySet())) {
                     if (!k.startsWith("d_") && !k.startsWith("r_")) continue;
                     java.util.List<int[]> rows = ShiftStore.parseAll(roster.get(k));
                     java.util.List<int[]> stay = new java.util.ArrayList<>();
-                    for (int[] row : rows) if (!droppedIds.contains(row[1])) stay.add(row);
+                    for (int[] row : rows) if (!gone.contains(row[1])) stay.add(row);
                     if (stay.size() != rows.size()) roster.put(k, ShiftStore.encode(stay));
                 }
                 // the notes live in the roster map, not the settings map, and a note on a hospital the file no
@@ -1154,7 +1188,7 @@ abstract class ExportLayer extends DataLayer {
                     // file no longer names came through on a day no screen would ever show it
                     boolean dayNote = k.length() == 15, wishNote = k.startsWith("n_r_") && k.length() == 17;
                     if (!k.startsWith("n_") || !(dayNote || wishNote)) continue;
-                    if (droppedIds.contains(ShiftStore.idOf(k.charAt(k.length() - 1)))) roster.remove(k);
+                    if (gone.contains(ShiftStore.idOf(k.charAt(k.length() - 1)))) roster.remove(k);
                 }
             }
             // only a file that carries a hospital list can have too many: an empty list used to fall through here

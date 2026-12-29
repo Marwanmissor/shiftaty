@@ -27,7 +27,16 @@ import java.util.List;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class StreakLineTest {
 
+    /**
+     * The clock is pinned to the evening of today. A shift that has not begun yet is not a day closed - that is the
+     * app's rule - so a test that marks today with an eight o'clock shift passes in the evening and fails at seven in
+     * the morning, which is exactly what happened on CI.
+     */
     private static MainActivity app() {
+        Calendar evening = Calendar.getInstance();
+        evening.set(Calendar.HOUR_OF_DAY, 23);
+        evening.set(Calendar.MINUTE, 0);
+        PeriodAgg.NOW = evening.getTimeInMillis();
         MainActivity a = ShotTest.openQ("ar-w411dp-h891dp-xxhdpi", UiKit.THEME_LIGHT, true);
         a.sp.edit().putString("hids", "0,1").commit();
         a.hidsC = null;
@@ -35,6 +44,8 @@ public class StreakLineTest {
         UiKit.RTL = true;
         return a;
     }
+
+    @org.junit.After public void realClock() { PeriodAgg.NOW = 0; }
 
     private static String dayKey(MainActivity a, int back) {
         Calendar c = (Calendar) a.today().clone();

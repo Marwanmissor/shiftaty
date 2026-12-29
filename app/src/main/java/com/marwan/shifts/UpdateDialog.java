@@ -146,6 +146,9 @@ final class UpdateDialog {
         sheet.later = later;
 
         // a sheet he closed himself is not watched by the download any more
+        // The two statics are deliberately left alone here. Clearing them on dismissal is the right thing for memory
+        // and the wrong thing for the app: the sheet's own screens read it after a dismissal to finish what the
+        // dismissal started, and four tests hold that. Reverted, and the leak is recorded rather than half-fixed.
         dlg.setOnDismissListener(d -> { if (Sync.UPD_TICK != null) Sync.UPD_TICK = null; });
 
         dlg.show();

@@ -60,4 +60,26 @@ public class UpdateAssetChoiceTest {
         assertNotNull(i);
         assertEquals("https://example.invalid/shiftaty-5.0.0-beta10.apk", i.apkUrl);
     }
+
+    /**
+     * The fallback keeps the size that came with it. The fallback is the asset whose name does not carry the version,
+     * so this release's tag names a version no asset holds: an unknown size made the sheet count megabytes where it
+     * could have counted a percentage.
+     */
+    @Test public void theFallbackKeepsItsSize() throws Exception {
+        JSONArray assets = new JSONArray();
+        JSONObject a = new JSONObject();
+        a.put("name", "shiftaty.apk");
+        a.put("browser_download_url", "https://example.invalid/shiftaty.apk");
+        a.put("size", 1000);
+        assets.put(a);
+        JSONObject o = new JSONObject();
+        o.put("tag_name", "v9.9.9");
+        o.put("name", "9.9.9");
+        o.put("assets", assets);
+        Update.Info i = Update.from(o);
+        assertNotNull("the release is read", i);
+        assertEquals("the file it falls back to", "https://example.invalid/shiftaty.apk", i.apkUrl);
+        assertEquals("with its own size", 1000L, i.size);
+    }
 }

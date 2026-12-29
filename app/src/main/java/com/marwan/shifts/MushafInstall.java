@@ -41,6 +41,8 @@ class MushafInstall {
     volatile boolean running;
     /** Called when the book is whole: the reader opens on the pages that just arrived. */
     Runnable onDone;
+    /** The sheet itself, so the run can close it before it hands the book over. */
+    private android.app.AlertDialog dlg;
     /** The size the set occupies, measured: 101,853,588 bytes over the 604 pages. */
     static final long SET_BYTES = 101853588L;
 
@@ -133,9 +135,16 @@ class MushafInstall {
      * reader opened over whatever he had moved to. Dismissing now stops the run, clears the flag, and forgets the
      * follow-up.
      */
-    void show(Runnable whenDone) {
+    void show(Runnable whenDone) { show(whenDone, null); }
+
+    /**
+     * @param whenClosed what to do when he backs out of the sheet without the pages - the book still opens, on the
+     *                   text that ships with the app, instead of closing everything he tapped for
+     */
+    void show(Runnable whenDone, final Runnable whenClosed) {
         onDone = whenDone;
-        android.app.AlertDialog dlg = a.styled(view());
+        finished = false;
+        dlg = a.styled(view());
         dlg.setOnDismissListener(x -> {
             stop.set(true);     // the run drops its own parts once its threads stop
             running = false;
@@ -143,9 +152,17 @@ class MushafInstall {
             line = null;
             go = null;
             cancel = null;
+            // a sheet that closed because the pages were whole has already handed the book over: it must not open a
+            // second reader over the first
+            boolean done = finished;
+            finished = false;
+            if (!done && whenClosed != null) whenClosed.run();
         });
         dlg.show();
     }
+
+    /** True once the pages are whole and the sheet is closing to hand them over. */
+    private boolean finished;
 
     /**
      * A run begins: a new generation and a stop flag of its own. Cancel raises this run's flag and nothing else, so a
@@ -163,6 +180,9 @@ class MushafInstall {
     void start() {
         if (running) return;
         final AtomicBoolean halt = beginRun();
+        // the button goes dead for the run: it stayed live while the fetch was running, so a second tap did nothing
+        // visible and read as a broken button rather than as a download already under way
+        go.setEnabled(false);
         final int mine = generation.get();
         int inHand = Mushaf.PAGES - MushafFetch.missing(dir).length;
         line.setText(progressLine(inHand, Mushaf.PAGES, leftBytes(inHand)));
@@ -191,6 +211,10 @@ class MushafInstall {
                     if (line == null || mine != generation.get()) return;
                     line.setText(Loc.s(R.string.mushaf_done));
                     go.setEnabled(true);
+                    finished = true;
+                    // the sheet is dismissed before the book opens: the reader used to come up with the install sheet
+                    // still over it, and Back then landed on a sheet whose work was already finished
+                    if (dlg != null) { try { dlg.dismiss(); } catch (Throwable ignored) {} }
                     if (onDone != null) onDone.run();
                 });
             }

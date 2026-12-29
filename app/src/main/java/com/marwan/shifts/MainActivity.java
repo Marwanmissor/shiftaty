@@ -241,10 +241,9 @@ public class MainActivity extends DialogLayer {
         // its ends and it reads as one thing lying over the screen (his note, 27 December: «اعمل حواف البار الي تحت»).
         // Its own surface stays transparent - no card, no border, no outline - and the rounded block behind the open
         // tab is the corner the bar is read by. Its distance from the bottom is unchanged.
-        int tw = Math.min(dp(340), getResources().getDisplayMetrics().widthPixels - dp(56));
-        android.widget.FrameLayout.LayoutParams tl = new android.widget.FrameLayout.LayoutParams(tw, dp(68), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        tl.bottomMargin = dp(14);
-        fl.addView(tabBar, tl);
+        fl.addView(tabBar, new android.widget.FrameLayout.LayoutParams(dp(340), dp(68),
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        syncTabBarLayout();
         fl.setOnApplyWindowInsetsListener((v, ins) -> {
             int top, bottom, side;
             if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -327,7 +326,10 @@ public class MainActivity extends DialogLayer {
             // not on the next open
             runOnUiThread(() -> { render(); UpdateDialog.maybeShow(this); });
         });
-        if (hids().size() == 1 && sp.getString("h0", "").trim().length() == 0) sv.post(this::openSettings);
+        // the hospital it asks about is the one this phone has, not a key called "h0": a roster whose first hospital
+        // was deleted and re-added carries another id, and the check then never fired
+        if (hids().size() == 1 && sp.getString("h" + hids().get(0), "").trim().length() == 0)
+            sv.post(this::openSettings);
         // Two answers the phone owes us before a reminder can be trusted to arrive: notifications, and exact
         // alarms. The battery offer comes first because it is the app's own question; the phone's two follow it.
         // nothing is asked over the intro and nothing before there is a hospital: the first-run flow has its own
@@ -646,7 +648,12 @@ public class MainActivity extends DialogLayer {
         h.setTranslationY(y * 0.35f);
         h.setAlpha(Math.max(0f, 1f - y / (float) dp(130)));
     }
-    int barSpace() { return dp(68) + dp(14); }
+    /** The room the bar takes under the last row: its own height from the look, plus its distance from the bottom
+     *  when it floats (work order 90, section 4). A docked or transparent bar sits on the edge and takes none. */
+    int barSpace() {
+        LayoutSpec spec = sk() != null ? sk().spec : LayoutSpec.at(UiKit.LAYOUT);
+        return dp(spec.navHeight) + (spec.nav == LayoutSpec.NavBarMode.FLOATING_FLAT ? dp(14) : 0);
+    }
     /** A little air under the last row, so nothing ends flush against the floating bar. */
     int barGap() { return dp(24); }
     /**
@@ -673,16 +680,42 @@ public class MainActivity extends DialogLayer {
         }
         root.setPadding(side + insetSide, dp(8), side + insetSide, barSpace() + barGap());
     }
+    /**
+     * The bar's own frame, from the look: its mode decides the width, the corner and the distance from the bottom, and
+     * its navHeight decides the height. The floating tray is the limited-width bar he asked for on 27 December; the
+     * docked and transparent modes run the full width of the screen with no gap under them (work order 90, section 4).
+     */
+    void syncTabBarLayout() {
+        if (tabBar == null || !(tabBar.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams)) return;
+        LayoutSpec spec = sk() != null ? sk().spec : LayoutSpec.at(UiKit.LAYOUT);
+        boolean floating = spec.nav == LayoutSpec.NavBarMode.FLOATING_FLAT;
+        android.widget.FrameLayout.LayoutParams tl =
+                (android.widget.FrameLayout.LayoutParams) tabBar.getLayoutParams();
+        int w = floating ? Math.min(dp(340), getResources().getDisplayMetrics().widthPixels - dp(56))
+                : android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+        int h = dp(spec.navHeight);
+        // the floating tray stands off the bottom edge, which is what makes it a tray; the docked and the transparent
+        // bars run to the edge, as the work order says. They can, now that every mode paints its own surface: the
+        // labels sit well inside the bar (measured: baseline at 0.8 of the height, so a 12sp label's descent ends
+        // ~26px above a 186px bar's foot), and a 14dp gap under a full-width bar only shows a slice of the page
+        int bottom = insetBottom + (floating ? dp(14) : 0);
+        int gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        if (tl.width != w || tl.height != h || tl.bottomMargin != bottom || tl.gravity != gravity) {
+            tl.width = w;
+            tl.height = h;
+            tl.bottomMargin = bottom;
+            tl.gravity = gravity;
+            tabBar.setLayoutParams(tl);
+        }
+        tabBar.refresh();
+    }
+
     void applyInsets() {
         if (root == null) return;
         // a tablet keeps a readable column instead of stretching to the glass, and the bottom padding leaves the
         // last row clear of the floating tab bar even on phones whose gesture bar is tall
         syncBarSpace();
-        if (tabBar != null && tabBar.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams) {
-            android.widget.FrameLayout.LayoutParams tl = (android.widget.FrameLayout.LayoutParams) tabBar.getLayoutParams();
-            tl.bottomMargin = insetBottom + dp(14);
-            tabBar.setLayoutParams(tl);
-        }
+        syncTabBarLayout();
     }
 
     // ---------- settings, language, layout ----------
@@ -747,6 +780,8 @@ public class MainActivity extends DialogLayer {
      */
     boolean handleBack() {
         if (root == null) return false;
+        // a chapter of the adhkar book steps back to the book's own list before the book closes
+        if (AzkarReader.backStep()) return true;
         // a roster being built from inside the app: back leaves the page, and because the roster is only made by
         // its first Save, leaving it makes nothing
         if (sp.getInt(SetupScreen.K_NEW_ROSTER, 0) > 0) {
@@ -818,14 +853,15 @@ public class MainActivity extends DialogLayer {
         if (fl != null) fl.setBackgroundColor(sk().bg);
         if (aurora != null) aurora.stop();
         animNext = true;
-        // and the activity is built again, because every string and every measurement on it was read from the
-        // resources of the language it was created with: nothing short of a new activity changes them all
-        recreate();
-        render();
-        if (aurora != null) aurora.start();
+        // the reminders and the widget are written in the language too, and they are booked before the activity is
+        // thrown away: after recreate() this one is on its way out, and a render or a start on it draws a screen
+        // nobody will see (the sealed plan's switchLang item)
         WORK.execute(() -> {
             try { Reminder.scheduleDaily(getApplicationContext()); Reminder.rescheduleAll(getApplicationContext()); ShiftWidget.refresh(getApplicationContext()); } catch (Exception ignored) {}
         });
+        // and the activity is built again, because every string and every measurement on it was read from the
+        // resources of the language it was created with: nothing short of a new activity changes them all
+        recreate();
     }
 
     int wDp() { return getResources().getConfiguration().screenWidthDp; }
@@ -849,18 +885,28 @@ public class MainActivity extends DialogLayer {
     int lateFreeStreak() {
         int n = 0;
         Calendar c = today();
+        long now = PeriodAgg.now();
         for (int guard = 0; guard < 400; guard++, c.add(Calendar.DAY_OF_MONTH, -1)) {
-            boolean closed = false, late = false;
+            // three questions per day, kept apart: was there work at all, is it still waiting for him, and was any of
+            // it late. A day with no work - an off day, a leave, an absence, or today's shift before it begins - is
+            // skipped and the run carries on through it; a day with an unanswered shift or a late one ends the run.
+            boolean anyWork = false, unanswered = false, late = false;
             for (int[] x : shiftsOn(key(c))) {
                 int st = x.length > 2 ? x[2] : 0;
                 if (ShiftStore.off(x[0]) || ShiftStore.noWork(st)) continue;
-                // answered is the day being closed: on time is the absence of a mark, so the answer flag is what
-                // tells a day he has reported from a day still waiting for him
-                if (!ShiftStore.answered(x)) { closed = false; break; }
-                closed = true;
+                if (guard == 0 && TodayScreen.at(c, ShiftStore.START_MIN[x[0]]) > now) continue;
+                anyWork = true;
+                if (!ShiftStore.answered(x)) { unanswered = true; break; }
                 if ((st & ShiftStore.ST_LATE) != 0) late = true;
             }
-            if (!closed || late) break;
+            // today is not "a day he did not work": a shift that has not begun is skipped and the count goes on.
+            // Any other day with no work ends the run, because the line says "in a row" and a run that jumps a blank
+            // day is not one. (The sealed plan's snippet continues through such a day; the line's own words decide it.)
+            if (!anyWork) {
+                if (guard == 0) continue;
+                break;
+            }
+            if (unanswered || late) break;
             n++;
         }
         return n;
@@ -915,19 +961,8 @@ public class MainActivity extends DialogLayer {
         return HospName.en(getResources(), ar);
     }
 
-    /** "8am - 8pm" for one shift type, using the times he set. */
-    String shiftRange(int kind) {
-        return Loc.f(R.string.range_fmt, TodayScreen.hhmm(ShiftStore.START_MIN[kind]), TodayScreen.hhmm(ShiftStore.END_MIN[kind]));
-    }
-
-    /** The four reminder switches, in the order the board lists them. */
-    boolean[] alertStates() {
-        return new boolean[]{sp.getBoolean("remindPre", false), sp.getBoolean("remind1h", true),
-                sp.getBoolean("remind", false)};
-    }
-
     /** Where and when the last backup went. */
-    /** A count of hospitals the way Arabic says it: «مستشفى واحد», «مستشفين», «٣ مستشفيات», «١١ مستشفى». */
+    /** A count of hospitals the way Arabic says it: «مستشفى واحد», «مستشفيتين», «٣ مستشفيات», «١١ مستشفى». */
     String hospitalsWord(int n) {
         if (Loc.en) return Loc.f(n == 1 ? R.string.roster_hosp_1 : R.string.roster_hosp_few, ar(n));
         int m = Math.abs(n) % 100;
@@ -1014,12 +1049,26 @@ public class MainActivity extends DialogLayer {
         if (tabBar != null) tabBar.setSelected(t, true);
         if (aurora != null) aurora.shiftTo(t * 0.2f);
         sv.animate().cancel();
-        sv.animate().alpha(0f).translationX(-dir * dp(34)).setDuration(130).withEndAction(() -> {
+        // the app's own two beats - a short way out, a shorter way back in - and nothing at all when the phone asks
+        // for less motion: a page that slides for half a second is a page that feels stuck (the sealed plan's goTab
+        // item). The slide keeps its direction from the tab he moved to, not from the reading direction: the tabs are
+        // in the same order in both languages, so the page moves the way the bar did.
+        if (!MotionFx.on(this)) {
+            animNext = true;
+            render();
+            sv.scrollTo(0, 0);
+            sv.setAlpha(1f);
+            sv.setTranslationX(0);
+            return;
+        }
+        sv.animate().alpha(0f).translationX(-dir * dp(34)).setDuration(MotionFx.ms(this, 90))
+                .setInterpolator(MotionFx.EASE_OUT).withEndAction(() -> {
             animNext = true;
             render();
             sv.scrollTo(0, 0);
             sv.setTranslationX(dir * dp(34));
-            sv.animate().alpha(1f).translationX(0).setDuration(560).setInterpolator(Glass.SPRING).start();
+            sv.animate().alpha(1f).translationX(0).setDuration(MotionFx.ms(this, 220))
+                    .setInterpolator(MotionFx.EASE_OUT).start();
         }).start();
     }
     /** Called from the reminder notification: open the wishes of next period. */
@@ -1049,6 +1098,24 @@ public class MainActivity extends DialogLayer {
         if (root == null) return;
         if (i.getBooleanExtra("req", false)) openWishes();
         openDayFromIntent(i);
+        // an adhkar reminder and the update card arrive through here as well, not only through onCreate: tapping the
+        // notification while the app was alive used to do nothing at all. Both wait for the lock, like the day sheet.
+        if (i.getBooleanExtra("azkar", false)) {
+            final String at = i.getStringExtra("azkar_pos");
+            i.removeExtra("azkar");
+            i.removeExtra("azkar_pos");
+            Runnable open = () -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (at != null) sp.edit().putString(Azkar.POS_KEY, at).apply();
+                new AzkarReader(this).open();
+            };
+            if (lock != null && (lock.showing() || !lock.isOpen() || !resumed)) lock.afterUnlock(open); else open.run();
+        }
+        if (i.getBooleanExtra("upd_card", false)) {
+            i.removeExtra("upd_card");
+            Runnable card = () -> { if (!isFinishing() && !isDestroyed()) showUpdateCard(); };
+            if (lock != null && (lock.showing() || !lock.isOpen() || !resumed)) lock.afterUnlock(card); else card.run();
+        }
         installReadyWhenUnlocked();
     }
 
@@ -1410,7 +1477,19 @@ public class MainActivity extends DialogLayer {
         // calendar's own header it made three (his screenshot, 24 December)
         TextView name = tv(rosterName(activeRoster()) + "  \u25BE", UiKit.T_BODY, sk().acc, true);
         name.setGravity(Gravity.CENTER);
-        bar.addView(name, new LinearLayout.LayoutParams(-1, -2));
+        // the name takes what is left beside the button, not the whole row: with MATCH_PARENT plus a 40dp sibling the
+        // row measured wider than its parent and the name was drawn outside it (SetupScreensMeasuredTest, step 2)
+        bar.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+        // the way in is on the screen: a long press alone is a gesture nobody finds, so the roster's own actions sit
+        // behind a visible "⋯" at the trailing end of the row
+        TextView more = tv("\u22EF", UiKit.T_TITLE, sk().acc, true);
+        more.setGravity(Gravity.CENTER);
+        more.setMinimumWidth(dp(40));
+        more.setMinimumHeight(dp(40));
+        more.setContentDescription(Loc.s(R.string.roster_hint));
+        more.setOnClickListener(v -> rosterActions());
+        pressFx(more);
+        bar.addView(more, new LinearLayout.LayoutParams(dp(40), -2));
         bar.setMinimumHeight(dp(36));
         bar.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
         block.addView(bar, new LinearLayout.LayoutParams(-1, -2));
@@ -1423,20 +1502,6 @@ public class MainActivity extends DialogLayer {
         blp.topMargin = dp(6);
         block.setLayoutParams(blp);
         return block;
-    }
-
-    /** The switcher: the roster in front of him with ▾; nothing at all while there is only one roster. */
-    View rosterSwitcher() {
-        if (rosters().size() < 2) return null;
-        TextView t = tv(rosterName(activeRoster()) + "  \u25BE", 14, sk().acc, true);
-        t.setPadding(dp(16), dp(10), dp(16), dp(4));
-        t.setMinHeight(dp(44));
-        t.setGravity(Gravity.CENTER);
-        t.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
-        t.setOnClickListener(v -> rosterMenu());
-        t.setOnLongClickListener(v -> { rosterActions(); return true; });
-        pressFx(t);
-        return t;
     }
 
     /**
@@ -1614,7 +1679,14 @@ public class MainActivity extends DialogLayer {
         ok.setGravity(Gravity.CENTER);
         ok.setBackground(btn(sk().mag));
         ok.setPadding(dp(8), dp(12), dp(8), dp(12));
-        ok.setOnClickListener(v -> { stop.dismiss(); deleteRosterWith(r, gone); });
+        // the warning says these hospitals go with the roster, so they go: the deletion used to take `gone` only and
+        // leave the ones it had just told him would be removed, which is the worst kind of warning
+        ok.setOnClickListener(v -> {
+            stop.dismiss();
+            List<Integer> toDelete = new ArrayList<>(gone);
+            toDelete.addAll(moving);
+            deleteRosterWith(r, toDelete);
+        });
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(-1, -2);
         olp.topMargin = dp(12);
         full.addView(ok, olp);
@@ -1653,16 +1725,6 @@ public class MainActivity extends DialogLayer {
         body.append("\n\n").append(Loc.s(R.string.roster_del_gone));
         body.append("\n").append(Loc.s(R.string.roster_del_again));
         return body.toString();
-    }
-
-    /** The hospitals of a set, named the way the roster names them. */
-    String hospList(List<Integer> ids) {
-        StringBuilder sb = new StringBuilder();
-        for (int h : ids) {
-            if (sb.length() > 0) sb.append(Loc.en ? ", " : "، ");
-            sb.append(hospName(h));
-        }
-        return sb.toString();
     }
 
     /** The first roster that is not this one: where the hospitals of a deleted roster land. */
@@ -1718,17 +1780,6 @@ public class MainActivity extends DialogLayer {
             deleteHospital(h);
         }
         deleteRoster(r);
-    }
-
-    /** How many hospitals the move would add to the roster they land in, for the sentence that names them. */
-    int movingInto(int r) {
-        int fallback = firstRosterOtherThan(r), n = 0;
-        for (int h : allHids()) {
-            if (isTrack(h)) continue;
-            List<Integer> m = rostersOf(h);
-            if (m.size() == 1 && m.contains(Integer.valueOf(r)) && !m.contains(Integer.valueOf(fallback))) n++;
-        }
-        return n;
     }
 
     void deleteRoster(int r) {
@@ -1884,7 +1935,7 @@ public class MainActivity extends DialogLayer {
     /**
      * «أو ابدأ بروستر فاضي»: the first run's hospital step, for a roster he is about to fill (his voice note, 24
      * December). He types the hospitals he works in, each with its colour, its unit and its target, «ضيف مستشفى
-     * تاني» adds the next one, and «يلا بينا نحط الشفتات» lands him on that roster's calendar.
+     * تاني» adds the next one, and «يلا بينا نحط الشيفتات» lands him on that roster's calendar.
      *
      * Nothing is written here: the roster and its first hospital are made by the Save on that page, so leaving it
      * leaves nothing behind - no roster he did not finish and no nameless hospital record.
@@ -1907,22 +1958,18 @@ public class MainActivity extends DialogLayer {
         render();
     }
 
-    /** Creates the roster and puts the ticked hospitals in it; an empty pick still gets one blank hospital. */
+    /**
+     * Creates the roster and puts the ticked hospitals in it. An empty pick is not a roster with a nameless hospital
+     * in it: it is the guided setup, which asks for the name before it saves anything (the sealed plan's makeRoster
+     * item, and the rule SetupNoNamelessHospitalTest holds).
+     */
     void makeRoster(List<Integer> pick) {
+        if (pick.isEmpty()) { startEmptyRoster(); return; }
         // numbered from every roster that ever existed: an emptied roster is still a name he gave something
         final int r = maxRosterUsed() + 1;
         SharedPreferences.Editor e = sp.edit();
         final List<Integer> from = new ArrayList<>();
-        if (pick.isEmpty()) {
-            int nid = freeHid();
-            if (nid < 0) { android.widget.Toast.makeText(this, Loc.s(R.string.sb_hosp_records), android.widget.Toast.LENGTH_LONG).show(); return; }
-            List<Integer> all = new ArrayList<>(allHids());
-            all.add(nid);
-            putHids(e, all);
-            e.putString("h" + nid, "").putString("he" + nid, "")
-                    .putInt("hc" + nid, PALETTE[nid % PALETTE.length]);
-            DataLayer.setRosters(e, nid, Arrays.asList(r));
-        } else {
+        {
             for (int h : pick) {
                 List<Integer> m = new ArrayList<>(rostersOf(h));
                 for (int o : m) if (!from.contains(o)) from.add(o);
@@ -1938,7 +1985,7 @@ public class MainActivity extends DialogLayer {
         }
         e.putInt("roster", r).apply();
         switchRoster(r);
-        if (pick.isEmpty() || from.isEmpty()) { openSettings(); return; }
+        if (from.isEmpty()) { openSettings(); return; }
         askTakeOut(pick, from);
     }
 

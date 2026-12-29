@@ -133,6 +133,14 @@ public class ShotTest {
 
     static MainActivity open(String locale, int theme) { return open(locale, theme, false); }
 
+    /** A frame in a named family and a named layout together: the two halves of a look, both written before the build. */
+    static MainActivity openLookShape(String locale, int family, int mode, int layout) {
+        LOOK_FAMILY = family;
+        LOOK_MODE = mode;
+        LOOK_LAYOUT = layout;
+        try { return open(locale, UiKit.THEME_LIGHT, true); } finally { LOOK_FAMILY = -1; LOOK_LAYOUT = -1; }
+    }
+
     /** A frame in a named look index: the shape is written before the activity is built, as the picker writes it. */
     static MainActivity openShape(String locale, int theme, int layout) {
         LOOK_LAYOUT = layout;

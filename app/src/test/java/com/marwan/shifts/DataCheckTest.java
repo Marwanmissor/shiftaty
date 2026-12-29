@@ -70,6 +70,18 @@ public class DataCheckTest {
         assertTrue("and it says it changes nothing", all.contains(Loc.s(R.string.check_no_fix)));
     }
 
+    @Test public void anOffDayAtAHospitalThatIsGoneIsNotAnOrphan() {
+        // an Off day still carries the last hospital he touched, so a hospital that has left the roster leaves Off
+        // days pointing at nothing - and Off is not work at a hospital, so it is not an orphan
+        Calendar d = (Calendar) a.periodStart().clone();
+        String k = a.key(d);
+        List<int[]> l = a.shiftsOn(k);
+        a.putShift(k, l, 3, 11);
+        a.saveShifts(k, l);
+        String all = String.join(" | ", check());
+        assertTrue("nothing is wrong: " + all, all.contains(Loc.s(R.string.check_ok)));
+    }
+
     @Test public void aShiftAtAHospitalThatIsGoneIsNamed() {
         Calendar d = (Calendar) a.periodStart().clone();
         String k = a.key(d);

@@ -98,6 +98,25 @@ public class QuickEntryTest {
         assertEquals("at the hospital he picked last", 1, l.get(0)[1]);
     }
 
+    /**
+     * A hospital with a second track offers both in the short sheet, the way the day sheet does, so a shift cannot be
+     * filed under the wrong track from here.
+     */
+    @Test public void aHospitalWithTwoTracksOffersBothOfThem() {
+        int t = a.addTrack(0);
+        assertTrue("the track exists", t > 0);
+        a.sp.edit().putString("tn" + t, "\u0627\u0644\u062e\u0627\u0635 \u0628\u064a\u0627").putInt("lasthosp", 0).apply();
+        a.hidsC = null;
+        Calendar d = (Calendar) a.periodStart().clone();
+        a.quickEntry(d);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        AlertDialog dlg = last();
+        assertNotNull("the short sheet opened", dlg);
+        View root = dlg.getWindow().getDecorView();
+        assertNotNull("the hospital itself is offered", find(root, a.trackName(0)));
+        assertNotNull("and its second track beside it", find(root, a.trackName(t)));
+    }
+
     @Test public void offNeedsNoHospital() {
         Calendar d = (Calendar) a.periodStart().clone();
         String k = a.key(d);
