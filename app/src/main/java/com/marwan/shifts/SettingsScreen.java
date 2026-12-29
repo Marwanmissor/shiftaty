@@ -941,36 +941,13 @@ class SettingsScreen {
         }
     }
 
+    /**
+     * The switch on a settings row, and the same one every other screen draws: it retired into UiKit.switchControl
+     * when the two switches on this page were found moving opposite ways in Arabic, in two greens and two shapes.
+     */
     View toggle(boolean on, BoolCb set) {
         final boolean[] state = {on};
-        final android.widget.FrameLayout pill = new android.widget.FrameLayout(a);
-        final View track = new View(a);
-        final View thumb = new View(a);
-        GradientDrawable th = new GradientDrawable();
-        th.setShape(GradientDrawable.OVAL);
-        th.setColor(android.graphics.Color.WHITE);
-        thumb.setBackground(th);
-        pill.addView(track, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        pill.addView(thumb, new android.widget.FrameLayout.LayoutParams(dp(16), dp(16)));
-        final Runnable paint = () -> {
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(11));
-            // the track is a fill: it carries the value its white thumb needs, not the lifted text accent
-            g.setColor(state[0] ? UiKit.solid(sk().acc) : sk().line);
-            track.setBackground(g);
-            track.setTag(UiKit.TAG_SWITCH);   // the platform's switch shape, which he ruled stays
-            android.widget.FrameLayout.LayoutParams tp = (android.widget.FrameLayout.LayoutParams) thumb.getLayoutParams();
-            boolean thumbAtEnd = state[0] != Loc.rtl;   // on: the far end of the pill, whichever way it reads
-            tp.gravity = (thumbAtEnd ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
-            tp.setMarginStart(dp(3)); tp.setMarginEnd(dp(3));
-            thumb.setLayoutParams(tp);
-        };
-        paint.run();
-        pill.setOnClickListener(v -> { state[0] = !state[0]; paint.run(); set.call(state[0]); });
-        a.pressFx(pill);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(40), dp(22));
-        pill.setLayoutParams(lp);
-        return pill;
+        return a.switchControl(state, () -> set.call(state[0]));
     }
 
     View footer() {

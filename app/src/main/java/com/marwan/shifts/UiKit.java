@@ -1822,36 +1822,61 @@ abstract class UiKit extends Activity {
         return t;
     }
     LinearLayout.LayoutParams gap() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(4); p.bottomMargin = dp(8); return p; }
-    /** A settings row: label on one side, a small switch on the other. One line, aligned with the rest. */
+    /**
+     * The app's one switch: a rounded track with a white knob on it, the same control on every screen that has one.
+     *
+     * Off puts the knob at the edge the row's reading starts from and on puts it at the far edge. That is one
+     * expression in both languages: START and END follow the row's direction, so Arabic mirrors it with no second
+     * rule written anywhere. The track fills with the theme's own accent when it is on and the quiet grey when it is
+     * off, the knob stays white in both states, and there is no tick.
+     */
+    View switchControl(final boolean[] st, final Runnable onChange) {
+        // the control he taps is the box; the track inside it is what is drawn and what carries the switch's tag,
+        // which is the shape every check and every screen already reads
+        final android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        final android.widget.FrameLayout track = new android.widget.FrameLayout(this);
+        final View knob = new View(this);
+        android.graphics.drawable.GradientDrawable kg = new android.graphics.drawable.GradientDrawable();
+        kg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        kg.setColor(Ctrl.knobInk(skin().acc, st[0]));
+        knob.setBackground(kg);
+        android.widget.FrameLayout.LayoutParams kp = new android.widget.FrameLayout.LayoutParams(dp(18), dp(18));
+        kp.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
+        kp.setMargins(dp(2), 0, dp(2), 0);
+        track.addView(knob, kp);
+        track.setBackground(st[0] ? onTrack() : trackOff());
+        track.setTag(TAG_SWITCH);   // the platform's own switch shape, which he ruled stays: the shape checks skip it
+        box.addView(track, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(Ctrl.on() ? Ctrl.trackW() : 40), dp(Ctrl.on() ? Ctrl.trackH() : 22)));
+        box.setOnClickListener(v -> {
+            st[0] = !st[0];
+            android.widget.FrameLayout.LayoutParams q = (android.widget.FrameLayout.LayoutParams) knob.getLayoutParams();
+            q.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
+            knob.setLayoutParams(q);
+            track.setBackground(st[0] ? onTrack() : trackOff());
+            if (Ctrl.on()) { kg.setColor(Ctrl.knobInk(skin().acc, st[0])); knob.setBackground(kg); }
+            if (onChange != null) onChange.run();
+        });
+        pressFx(box);
+        return box;
+    }
+
+    /** The track's fill while the switch is on: the theme's own accent, the same one the rest of the screen carries. */
+    private android.graphics.drawable.Drawable onTrack() {
+        return Ctrl.on() ? Ctrl.trackBg(skin().acc, true) : Glass.accent(11, solid(skin().acc));
+    }
+
+    /** A settings row: label on one side, the app's switch on the other. One line, aligned with the rest. */
     LinearLayout switchRow(final String label, final boolean[] st) { return switchRow(label, st, null); }
     LinearLayout switchRow(final String label, final boolean[] st, final Runnable onChange) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(48));
         row.addView(tv(label, 14, skin().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
-        final android.widget.FrameLayout track = new android.widget.FrameLayout(this);
-        final View knob = new View(this);
-        android.graphics.drawable.GradientDrawable kg = new android.graphics.drawable.GradientDrawable();
-        kg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        kg.setColor(0xFFFFFFFF);
-        knob.setBackground(kg);
-        android.widget.FrameLayout.LayoutParams kp = new android.widget.FrameLayout.LayoutParams(dp(18), dp(18));
-        kp.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
-        kp.setMargins(dp(2), 0, dp(2), 0);
-        track.addView(knob, kp);
-        track.setBackground(st[0] ? (Ctrl.on() ? Ctrl.trackBg(skin().green, true) : Glass.accent(11, solid(skin().green))) : trackOff());
-        track.setTag(TAG_SWITCH);   // the platform's own switch shape, which he ruled stays: the shape checks skip it
-        if (Ctrl.on()) kg.setColor(Ctrl.knobInk(skin().green, st[0]));
-        row.addView(track, new LinearLayout.LayoutParams(dp(Ctrl.on() ? Ctrl.trackW() : 40), dp(Ctrl.on() ? Ctrl.trackH() : 22)));
-        row.setOnClickListener(v -> {
-            st[0] = !st[0];
-            android.widget.FrameLayout.LayoutParams q = (android.widget.FrameLayout.LayoutParams) knob.getLayoutParams();
-            q.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
-            knob.setLayoutParams(q);
-            track.setBackground(st[0] ? (Ctrl.on() ? Ctrl.trackBg(skin().green, true) : Glass.accent(11, solid(skin().green))) : trackOff());
-            if (Ctrl.on()) { kg.setColor(Ctrl.knobInk(skin().green, st[0])); knob.setBackground(kg); }
-            if (onChange != null) onChange.run();
-        });
+        final View sw = switchControl(st, onChange);
+        row.addView(sw);
+        // the whole row is the target, and it goes through the switch's own listener: one toggle, written once
+        row.setOnClickListener(v -> sw.performClick());
         pressFx(row);
         return row;
     }
@@ -1872,14 +1897,5 @@ abstract class UiKit extends Activity {
         TextView v = tv(t, 12, skin().muted, false);
         v.setPadding(0, dp(2), 0, dp(8));
         return v;
-    }
-    TextView toggle(final String label, final boolean[] st) {
-        final TextView t = pill(st[0] ? "✓ " + label : label + Loc.s(R.string.s286), skin().green, st[0]);
-        t.setOnClickListener(v -> {
-            st[0] = !st[0];
-            t.setText(st[0] ? "✓ " + label : label + Loc.s(R.string.s286));
-            setPillOn(t, skin().green, st[0]);
-        });
-        return t;
     }
 }
