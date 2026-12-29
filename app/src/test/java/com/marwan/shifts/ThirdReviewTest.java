@@ -147,4 +147,14 @@ public class ThirdReviewTest {
         assertTrue("a tab change on a look that draws no aurora sets the shift instead of animating it",
                 src("UiKit.java").contains("if (!MotionFx.on(getContext())) { shift = to; invalidate(); return; }"));
     }
+
+    @Test public void theBadgeCountsWhatTheRingCounts() throws Exception {
+        assertTrue("the badge beside the ring prints the counted figure",
+                src("HospitalMeter.java").contains("DataLayer.countedOf(at)"));
+        String d = src("DataLayer.java");
+        assertTrue("through one function, on the same plain roster",
+                d.contains("static String countedOf(Attendance at) {"));
+        assertTrue("which prints at.counted(), not at.attended",
+                d.contains("unitNum(at.counted()), unitNum(at.roster)"));
+    }
 }

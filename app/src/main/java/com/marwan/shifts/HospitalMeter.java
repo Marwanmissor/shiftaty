@@ -150,7 +150,7 @@ final class HospitalMeter {
 
     /** The compact badge: the two figures in one small block, beside the row. */
     static View badge(MainActivity a, Attendance at) {
-        String t = at.hasRoster() ? DataLayer.attendedOf(at) : "—";
+        String t = at.hasRoster() ? DataLayer.countedOf(at) : "—";
         android.widget.TextView v = a.tv(t, UiKit.T_MICRO, a.skin().accInk, true);
         // the look's chip corner and, when the look draws borders, its line: the accent-soft fill is passed as it is,
         // never through solid(), which would raise it to an opaque colour and lose the badge's quiet tone

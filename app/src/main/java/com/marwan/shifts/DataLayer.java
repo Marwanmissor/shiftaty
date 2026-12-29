@@ -817,6 +817,14 @@ abstract class DataLayer extends UiKit {
         return Loc.f(R.string.stat_of, unitNum(at.attended), unitNum(at.roster));
     }
     /**
+     * The same figure the meters draw: what counts toward completion, against the same plain roster. A badge beside a
+     * ring is two statements about one thing, and they have to agree (his call, 29 December).
+     */
+    static String countedOf(Attendance at) {
+        if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
+        return Loc.f(R.string.stat_of, unitNum(at.counted()), unitNum(at.roster));
+    }
+    /**
      * The separate line that compares the roster with the target. It says the roster carries more or fewer shifts
      * than the target, never that the target was met or how many are left to work.
      */
