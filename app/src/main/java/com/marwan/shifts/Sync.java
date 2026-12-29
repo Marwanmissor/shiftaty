@@ -527,14 +527,9 @@ final class Sync {
         if (!updateUrlAllowed(url)) { sp.edit().putBoolean(A_ERR, true).apply(); return false; }
         // Android will not let this app hand a package to the installer until he allows installs from it, and the
         // installer sits there doing nothing when he has not: the switch is opened with a line that says why
-        if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
+        if (needsInstallPermission(Build.VERSION.SDK_INT, canInstall(a))) {
             say(a, com.marwan.shifts.R.string.upd_install_perm);
-            try {
-                Intent in = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + a.getPackageName()));
-                in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                a.startActivity(in);
-            } catch (Throwable ignored) {}
+            askInstallPermission(a);
             askedInstall = true;
             return false;
         }
@@ -665,6 +660,14 @@ final class Sync {
 
     /** Opens the system installer for the downloaded file. */
     static boolean install(MainActivity a, File apk) {
+        // Android will not hand a package to the installer until he allows installs from this app, and the installer
+        // then sits there doing nothing. The download path asked; the path that installs a file already downloaded
+        // did not, so the card's Install button was dead after the grant was taken back (the release review's gap).
+        if (needsInstallPermission(Build.VERSION.SDK_INT, canInstall(a))) {
+            say(a, com.marwan.shifts.R.string.upd_install_perm);
+            askInstallPermission(a);
+            return false;
+        }
         try {
             Uri u = Uri.parse("content://" + a.getPackageName() + ".files/" + apk.getName());
             Intent in = new Intent(Intent.ACTION_VIEW);
@@ -675,6 +678,26 @@ final class Sync {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** Whether this Android and this grant need the install-permission step before a package can be handed over. */
+    static boolean needsInstallPermission(int sdk, boolean canRequest) { return sdk >= 26 && !canRequest; }
+
+    /** Whether he has allowed this app to install packages. Old Androids have no such grant, so they answer yes. */
+    static boolean canInstall(MainActivity a) {
+        try {
+            return Build.VERSION.SDK_INT < 26 || a.getPackageManager().canRequestPackageInstalls();
+        } catch (Throwable t) { return false; }
+    }
+
+    /** Opens the one screen that carries the switch, with a line above it that says why. */
+    static void askInstallPermission(MainActivity a) {
+        try {
+            Intent in = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + a.getPackageName()));
+            in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            a.startActivity(in);
+        } catch (Throwable ignored) {}
     }
 
     /** The release page, for when the installer cannot be opened. */
