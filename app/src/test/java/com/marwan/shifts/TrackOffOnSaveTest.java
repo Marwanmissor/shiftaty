@@ -46,9 +46,13 @@ public class TrackOffOnSaveTest {
         return a;
     }
 
-    /** The switch itself: the pill is the only clickable frame in the page, drawn as a track and a thumb. */
+    /**
+     * The switch itself, found the way every other check finds it: the control carries the switch's tag on the track it
+     * draws, and the box that holds it is what he taps. The helper used to match the old pill's shape, two children in
+     * a clickable frame, which the one switch no longer has.
+     */
     private static View pill(View v) {
-        if (v instanceof android.widget.FrameLayout && v.isClickable() && ((ViewGroup) v).getChildCount() == 2) return v;
+        if (UiKit.TAG_SWITCH.equals(v.getTag()) && v.getParent() instanceof View) return (View) v.getParent();
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {
