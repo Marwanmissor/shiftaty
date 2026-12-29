@@ -563,7 +563,8 @@ class Extras {
             String typedDays = e.getText().toString().trim();
             int t = 0;
             if (!typedDays.isEmpty()) {
-                TargetCount days = TargetCount.parse(typedDays);
+                // days, not shifts: the month's fifty-shift ceiling has nothing to do with a year's leave balance
+                TargetCount days = TargetCount.parse(typedDays, 365);
                 if (days == null || days.value() < 0 || days.value() > 365 || days.value() != Math.rint(days.value())) {
                     a.refuse(e, Loc.s(R.string.days_bad));
                     return;
