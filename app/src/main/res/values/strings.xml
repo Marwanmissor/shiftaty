@@ -844,4 +844,18 @@
   <string name="roster_del_full_title">"Roster «%1$s» and its hospitals"</string>
   <string name="roster_del_full">"%1$s already holds %2$s hospitals, so there is no room for %3$s. These hospitals go with the roster: %4$s"</string>
   <string name="roster_del_close">"Delete the roster and these hospitals"</string>
+  <string name="cal_fill_wishes">"Apply the month's wishes"</string>
+  <string name="cal_move_to_actual">"Move to the actual roster"</string>
+  <string name="aw_fill_title">"Apply the month's wishes"</string>
+  <string name="aw_fill_title_plan">"Move to the actual roster"</string>
+  <string name="aw_fill_head">"The wishes of this month, on their own dates. Nothing is written until you confirm."</string>
+  <string name="aw_fill_count">"%1$s days will be filled \u00b7 %2$s already hold an actual shift"</string>
+  <string name="aw_fill_pick">"Tap a day to leave it out"</string>
+  <string name="aw_fill_refused">"a clash"</string>
+  <string name="aw_fill_refused_line">"%1$s days cannot be written, the first is %2$s"</string>
+  <string name="aw_fill_empty_only">"Empty days only"</string>
+  <string name="aw_fill_replace">"Replace"</string>
+  <string name="aw_fill_do">"Apply"</string>
+  <string name="aw_fill_done">"%1$s days moved to the actual roster"</string>
+  <string name="aw_fill_nothing">"No wishes in this month to apply"</string>
 </resources>

@@ -470,12 +470,19 @@ abstract class DataLayer extends UiKit {
      * that overlap each other yesterday are yesterday's business, and a night marked leave or absent occupies no
      * time at all.
      */
-    List<Clash> clashesOn(String k) {
+    List<Clash> clashesOn(String k) { return clashesFor(k, shiftsOn(k)); }
+
+    /**
+     * The same check over a day that is not written yet: the preview of a fill has to ask the app's own rule before it
+     * writes, or it would either refuse what the app allows or write what the app then warns about. Yesterday comes
+     * from the roster as it stands; the day itself is the list handed in.
+     */
+    List<Clash> clashesFor(String k, List<int[]> dayShifts) {
         List<Clash> out = new ArrayList<>();
         List<int[]> recs = new ArrayList<>();   // {kind, hospital, day offset}
         for (int[] s : shiftsOn(dayShift(k, -1)))
             if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) recs.add(new int[]{s[0], s[1], -1});
-        for (int[] s : shiftsOn(k))
+        for (int[] s : dayShifts)
             if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) recs.add(new int[]{s[0], s[1], 0});
         int gapLimit = travelGap();
         for (int i = 0; i < recs.size(); i++)

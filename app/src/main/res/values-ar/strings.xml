@@ -844,4 +844,18 @@
   <string name="roster_del_full_title">"روستر «%1$s» ومستشفياته"</string>
   <string name="roster_del_full">"%1$s فيه %2$s مستشفيات بالفعل، فمفيش مكان لـ%3$s. المستشفيات دي هتتحذف مع الروستر: %4$s"</string>
   <string name="roster_del_close">"احذف الروستر والمستشفيات دي"</string>
+  <string name="cal_fill_wishes">"طبّق رغبات الشهر"</string>
+  <string name="cal_move_to_actual">"انقل للروستر الفعلي"</string>
+  <string name="aw_fill_title">"طبّق رغبات الشهر"</string>
+  <string name="aw_fill_title_plan">"انقل للروستر الفعلي"</string>
+  <string name="aw_fill_head">"رغبات الشهر ده على أيامها. مش هيتكتب حاجة غير لما تأكد."</string>
+  <string name="aw_fill_count">"هيتكتب %1$s يوم \u00b7 %2$s فيهم شيفت بالفعل"</string>
+  <string name="aw_fill_pick">"دوس على يوم تشيله"</string>
+  <string name="aw_fill_refused">"تعارض"</string>
+  <string name="aw_fill_refused_line">"%1$s يوم مش هينفع، أولهم %2$s"</string>
+  <string name="aw_fill_empty_only">"الأيام الفاضية بس"</string>
+  <string name="aw_fill_replace">"استبدل"</string>
+  <string name="aw_fill_do">"طبّق"</string>
+  <string name="aw_fill_done">"%1$s يوم انتقلوا للروستر الفعلي"</string>
+  <string name="aw_fill_nothing">"مفيش رغبات في الشهر ده"</string>
 </resources>

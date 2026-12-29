@@ -170,6 +170,28 @@ class CalendarScreen extends Screen {
             }
         }
 
+        // «طبّق رغبات الشهر» on the actual roster, «انقل للروستر الفعلي» on the wishes one: the same control under
+        // the same name, drawn only when the month on screen actually holds a wish to apply, so a month with none is
+        // not cluttered by a button that would do nothing
+        if (!a.inSetup && new ApplyWishes(a).any()) {
+            TextView fill = a.tv(Loc.s(a.reqMode ? R.string.cal_move_to_actual : R.string.cal_fill_wishes),
+                    UiKit.T_SMALL, sk().cyan, true);
+            fill.setGravity(android.view.Gravity.CENTER);
+            int fph = dp(18), fpv = dp(9);
+            fill.setPadding(fph, fpv, fph, fpv);
+            android.graphics.drawable.GradientDrawable fb = new android.graphics.drawable.GradientDrawable();
+            fb.setColor(android.graphics.Color.TRANSPARENT);
+            fb.setCornerRadius(dp(Ctrl.CORNER));
+            fb.setStroke(Math.max(1, dp(1)), a.al(0x88, sk().cyan));
+            fill.setBackground(fb);
+            fill.setOnClickListener(v -> new ApplyWishes(a).show());
+            a.pressFx(fill);
+            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, -2);
+            flp.gravity = Gravity.CENTER_HORIZONTAL;
+            flp.topMargin = dp(8);
+            flp.bottomMargin = dp(2);
+            root.addView(fill, flp);
+        }
         root.addView(monthCard(ps, pe, td));
         // on the first run's roster step there is no roster yet, so a key to the shift states explains marks he has
         // not made: the legend is the calendar's furniture, not the step's
