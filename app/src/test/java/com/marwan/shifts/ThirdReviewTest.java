@@ -53,4 +53,36 @@ public class ThirdReviewTest {
         assertTrue("applyTheme sets the hero from the layout with the rest of the scale",
                 src("UiKit.java").contains("T_HERO = lay.display;"));
     }
+
+    @Test public void aLeaveCarriesNoCountdown() throws Exception {
+        String s = src("TodayScreen.java");
+        assertTrue("the countdown is drawn only for a shift he works",
+                s.contains("if (!ShiftStore.noWork(sh.length > 2 ? sh[2] : 0)) {"));
+        assertTrue("and the countdown sits inside that guard",
+                s.indexOf("live(head, () -> countdown(sh, day)") > s.indexOf("if (!ShiftStore.noWork("));
+        assertTrue("with the guard closing right under it",
+                s.contains("nowAt <= endAt2 ? endAt2 : 0L);\n        }"));
+    }
+
+    @Test public void theCountdownReadsTheOneClock() throws Exception {
+        assertTrue("countdown takes its now from PeriodAgg, not from a second clock",
+                src("TodayScreen.java").contains(
+                        "Calendar now = Calendar.getInstance();\n        now.setTimeInMillis(PeriodAgg.now());"));
+    }
+
+    @Test public void theBadgeInkIsReadAgainstItsOwnFill() throws Exception {
+        String s = src("TodayScreen.java");
+        assertTrue("the badge's word is inked on the colour the badge is filled with",
+                s.contains("f(word, UiKit.T_MICRO, UiKit.inkOnSolid(badgeBg), true)"));
+        assertFalse("and not with the theme's ground, which was dark on a dark fill",
+                s.contains("f(word, UiKit.T_MICRO, sk().bg, true)"));
+    }
+
+    @Test public void theNextShiftIsLookedUpOnce() throws Exception {
+        String s = src("TodayScreen.java");
+        assertTrue("one lookup answers both the shift and its day",
+                s.contains("ShiftRef nx = findNextShift(td);"));
+        assertFalse("the same search is not run a second time for the day",
+                s.contains("shiftBlock(nx, nextShiftDay(td), td)"));
+    }
 }
