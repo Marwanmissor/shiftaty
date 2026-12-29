@@ -624,7 +624,9 @@ class SetupScreen extends Screen {
     /** {days with a shift in this period, days in the period}: what he has painted out of what the month holds. */
     int[] daysSet() {
         // a day cursor, not a raw clone: a midnight that falls on the clock change skipped or repeated a day
-        Calendar c = DataLayer.dayCursor(a.periodStart()), end = a.periodEnd();
+        // both ends are day cursors: the start walked from noon but the end was still midnight, so the last day of
+        // the month sat after it and went uncounted - a 31-day month read as 29 work-and-off days on the line
+        Calendar c = DataLayer.dayCursor(a.periodStart()), end = DataLayer.dayCursor(a.periodEnd());
         int set = 0, total = 0;
         while (!c.after(end)) {
             if (!a.shiftsOn(MainActivity.key(c)).isEmpty()) set++;
