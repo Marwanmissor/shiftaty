@@ -85,4 +85,26 @@ public class ThirdReviewTest {
         assertFalse("the same search is not run a second time for the day",
                 s.contains("shiftBlock(nx, nextShiftDay(td), td)"));
     }
+
+    @Test public void theNewRosterButtonIsInkedForItsOwnFill() throws Exception {
+        String s = src("SetupScreen.java");
+        assertTrue("the footer's button inks with btnInk of the fill it is drawn on",
+                s.contains("a.tv(Loc.s(R.string.roster_start_shifts), UiKit.T_BODY, a.btnInk(goFill), true)"));
+        assertTrue("and takes the app's filled button shape", s.contains("go.setBackground(a.btn(goFill));"));
+        assertFalse("not the theme's on-accent ink on a solid fill",
+                s.contains("Loc.s(R.string.roster_start_shifts), UiKit.T_BODY, sk().onAcc"));
+    }
+
+    @Test public void theHospitalStepScrollsOnASmallScreen() throws Exception {
+        String s = src("SetupScreen.java");
+        assertTrue("the body is in a scroll view", s.contains("android.widget.ScrollView sv = new android.widget.ScrollView(a);"));
+        assertTrue("which takes the page's height", s.contains("page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));"));
+        assertFalse("and the page is no longer cut to a fixed viewport",
+                s.contains("Math.max(dp(320), viewport)"));
+    }
+
+    @Test public void theLeadChevronIsItsOwnRun() throws Exception {
+        assertTrue("an arrow is drawn in its own direction, not the paragraph's",
+                src("SetupScreen.java").contains("Loc.ltrRun(leadChev);"));
+    }
 }

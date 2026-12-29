@@ -97,11 +97,15 @@ class SetupScreen extends Screen {
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(18), dp(6), dp(18), dp(6));
-        page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        // the hospital step scrolls: the page was cut to one viewport, so at 1.3x or on a small screen the target
+        // field and the «add another» button were clipped with nothing to scroll them into view
+        android.widget.ScrollView sv = new android.widget.ScrollView(a);
+        sv.setFillViewport(true);
+        sv.addView(body);
+        page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
         hospitalStep(body);
         page.addView(rosterFooter());
-        int viewport = a.getResources().getDisplayMetrics().heightPixels - a.insetTop - dp(10) - a.barSpace();
-        root.addView(page, new LinearLayout.LayoutParams(-1, Math.max(dp(320), viewport)));
+        root.addView(page, new LinearLayout.LayoutParams(-1, -1));
     }
 
     /** «روستر جديد» and the way out of it: no step counter, because this is not a first run. */
@@ -123,9 +127,12 @@ class SetupScreen extends Screen {
     private LinearLayout rosterFooter() {
         LinearLayout f = new LinearLayout(a);
         f.setPadding(dp(18), dp(8), dp(18), dp(14));
-        TextView go = a.tv(Loc.s(R.string.roster_start_shifts), UiKit.T_BODY, sk().onAcc, true);
+        // the ink the fill needs, the pairing every other filled button in the app uses: the theme's on-accent grey
+        // on a solid fill is the same defect this page's «التالي» carried until it took btnInk
+        int goFill = UiKit.solid(sk().cyan);
+        TextView go = a.tv(Loc.s(R.string.roster_start_shifts), UiKit.T_BODY, a.btnInk(goFill), true);
         go.setGravity(Gravity.CENTER);
-        go.setBackground(Glass.accent(14, UiKit.solid(sk().cyan)));
+        go.setBackground(a.btn(goFill));
         go.setPadding(dp(10), dp(14), dp(10), dp(14));
         go.setOnClickListener(v -> finishRoster());
         a.pressFx(go);
@@ -683,6 +690,7 @@ class SetupScreen extends Screen {
         leadVal.setPaddingRelative(dp(10), 0, 0, 0);
         leadRow.addView(leadVal);
         TextView leadChev = a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false);
+        Loc.ltrRun(leadChev);   // an arrow is drawn in its own direction, not the paragraph's
         leadChev.setPaddingRelative(dp(6), 0, 0, 0);
         leadRow.addView(leadChev);
         leadRow.setOnClickListener(v -> a.leadPicker());
