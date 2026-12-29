@@ -916,31 +916,41 @@ abstract class ExportLayer extends DataLayer {
     }
 
     void backup() {
-        java.io.File made = null;
-        try {
-            org.json.JSONObject o = new org.json.JSONObject(backupJson());
-            java.io.File dir = new java.io.File(getCacheDir(), "export"); dir.mkdirs();
-            Calendar c = Calendar.getInstance();
-            boolean zip = RosterPhoto.hasPhotos(this);
-            java.io.File f = made = new java.io.File(dir, "shifts-backup-" + key(c) + (zip ? ".zip" : ".json"));
-            try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
-                if (zip) RosterPhoto.writeZip(this, os, o.toString());
-                else os.write(o.toString().getBytes("UTF-8"));
+        // The copy is written off the screen thread. A roster with photos is a zip of the roster plus every page photo
+        // he took, and writing it on the thread that draws froze the screen for the whole of it - the progress sheet
+        // that `work` shows is the one place that says a long job is running.
+        work(() -> {
+            java.io.File made = null;
+            try {
+                org.json.JSONObject o = new org.json.JSONObject(backupJson());
+                java.io.File dir = new java.io.File(getCacheDir(), "export");
+                dir.mkdirs();
+                boolean zip = RosterPhoto.hasPhotos(this);
+                java.io.File f = made = new java.io.File(dir, "shifts-backup-" + key(Calendar.getInstance()) + (zip ? ".zip" : ".json"));
+                try (java.io.FileOutputStream os = new java.io.FileOutputStream(f)) {
+                    if (zip) RosterPhoto.writeZip(this, os, o.toString());
+                    else os.write(o.toString().getBytes("UTF-8"));
+                }
+                return f;
+            } catch (Exception e) {
+                // a copy that failed part way is deleted here too (reviewer M8): rotation counts the files in this
+                // folder by name, and a half written one used to keep a place as if it were a good backup
+                if (made != null) made.delete();
+                throw e;
             }
+        }, result -> {
+            java.io.File f = (java.io.File) result;
+            boolean zip = f.getName().endsWith(".zip");
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
             i.setType(zip ? "application/zip" : "application/json");
             i.putExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri.parse("content://" + getPackageName() + ".files/" + f.getName()));
             i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(android.content.Intent.createChooser(i, Loc.s(com.marwan.shifts.R.string.s92)));
-            rotateDir(dir);
+            rotateDir(f.getParentFile());
             sp.edit().putLong("lastBackup", System.currentTimeMillis()).apply();
-        } catch (Exception e) {
-            // a copy that failed part way is deleted here too (reviewer M8): rotation counts the files in this
-            // folder by name, and a half written one used to keep a place as if it were a good backup
-            if (made != null) made.delete();
-            new Dlg.Builder(this).setMessage(Loc.s(com.marwan.shifts.R.string.s22) + e.getMessage()).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
-        }
+        });
     }
+
     void pickBackupFolder() {
         // the chooser is the system's window over the app, not a visit ending: the lock stays down for it
         ((MainActivity) this).lock.suppressNextPause = true;
