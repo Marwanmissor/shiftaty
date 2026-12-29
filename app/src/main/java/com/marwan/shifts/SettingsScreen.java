@@ -478,19 +478,32 @@ class SettingsScreen {
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
         scroll.addView(box, new android.widget.FrameLayout.LayoutParams(-1, -2));
-        new Dlg.Builder(a).setView(scroll)
-                .setPositiveButton(Loc.s(R.string.s23), (d, w) -> {
-                    // with the add button gone, «تمام» is the one action left: a number typed in «مخصص» is taken
-                    // here, and an empty one simply closes
-                    if (custom[0]) {
-                        int total = num(hh, 0) * 60 + num(mm, 0);
-                        if (total > 0) tryAdd(total, save, fill[0], note);
-                    }
-                    save.run();
-                    a.render();
-                })
+        final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
+        self[0] = new Dlg.Builder(a).setView(scroll)
+                .setPositiveButton(Loc.s(R.string.s23), null)
                 .setNegativeButton(Loc.s(R.string.copy_prev_cancel), null)
                 .show();
+        // «تمام» is the one action left, and it used to close the sheet and then refuse the number: the cap and the
+        // duplicate were written into the note and the note was never seen, because a positive button dismisses before
+        // its listener finishes. The listener is replaced here so a refusal keeps the sheet open and says why.
+        self[0].getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (custom[0]) {
+                int total = num(hh, 0) * 60 + num(mm, 0);
+                if (total > 0) {
+                    int[] have = a.leadList();
+                    if (DataLayer.atCap(have)) { note[0] = Loc.s(R.string.lead_cap); fill[0].run(); return; }
+                    if (DataLayer.hasLead(have, total)) {
+                        note[0] = Loc.f(R.string.lead_exists, Reminder.leadWord(total));
+                        fill[0].run();
+                        return;
+                    }
+                    tryAdd(total, save, fill[0], note);
+                }
+            }
+            save.run();
+            a.render();
+            self[0].dismiss();
+        });
     }
 
     /**
