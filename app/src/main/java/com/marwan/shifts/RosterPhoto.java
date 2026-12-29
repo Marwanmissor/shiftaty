@@ -180,24 +180,37 @@ final class RosterPhoto {
         }
     }
 
-    /** Copies the photo somewhere the file provider can hand out, and opens the share sheet with it. */
+    /**
+     * Copies the photo somewhere the file provider can hand out, and opens the share sheet with it.
+     * The copy runs off the screen thread: a page photo is a few megabytes and the screen stood still for the whole
+     * of the copy before the sheet appeared. The sheet opens in the callback, on the UI thread, through a.chooser(),
+     * which also catches the phone that has nothing to take a JPEG.
+     */
     static void share(MainActivity a, int hospital, String month, File f) {
-        try {
-            File dir = new File(a.getCacheDir(), "export");
-            dir.mkdirs();
-            File out = new File(dir, "roster-photo-" + hospital + "-" + month + ".jpg");
-            try (InputStream in = new java.io.FileInputStream(f); OutputStream os = new FileOutputStream(out)) {
-                byte[] buf = new byte[64 * 1024];
-                int n;
-                while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+        a.work(() -> {
+            try {
+                File dir = new File(a.getCacheDir(), "export");
+                dir.mkdirs();
+                File out = new File(dir, "roster-photo-" + hospital + "-" + month + ".jpg");
+                try (InputStream in = new java.io.FileInputStream(f); OutputStream os = new FileOutputStream(out)) {
+                    byte[] buf = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                }
+                return out;
+            } catch (Throwable t) {
+                // the copy failing is said where it was said before, a short toast, not the generic job dialog
+                a.runOnUiThread(() -> Toast.makeText(a, Loc.s(R.string.photo_save_failed), Toast.LENGTH_SHORT).show());
+                return null;
             }
+        }, r -> {
+            if (r == null) return;
+            File out = (File) r;
             android.net.Uri u = android.net.Uri.parse("content://" + a.getPackageName() + ".files/" + out.getName());
             Intent send = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            a.startActivity(Intent.createChooser(send, Loc.s(R.string.photo_share)));
-        } catch (Throwable t) {
-            Toast.makeText(a, Loc.s(R.string.photo_save_failed), Toast.LENGTH_SHORT).show();
-        }
+            a.chooser(send, R.string.photo_share);
+        });
     }
 
     /**
