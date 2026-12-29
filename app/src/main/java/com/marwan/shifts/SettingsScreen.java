@@ -479,14 +479,16 @@ class SettingsScreen {
         scroll.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
         scroll.addView(box, new android.widget.FrameLayout.LayoutParams(-1, -2));
         final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
-        self[0] = new Dlg.Builder(a).setView(scroll)
+        final Dlg.Builder builder = new Dlg.Builder(a).setView(scroll)
                 .setPositiveButton(Loc.s(R.string.s23), null)
-                .setNegativeButton(Loc.s(R.string.copy_prev_cancel), null)
-                .show();
+                .setNegativeButton(Loc.s(R.string.copy_prev_cancel), null);
+        self[0] = builder.show();
         // «تمام» is the one action left, and it used to close the sheet and then refuse the number: the cap and the
         // duplicate were written into the note and the note was never seen, because a positive button dismisses before
         // its listener finishes. The listener is replaced here so a refusal keeps the sheet open and says why.
-        self[0].getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+        // the button he presses, not the platform's hidden one: Dlg.Builder draws its own «تمام», so the id lookup
+        // found a view that is never on screen and the checking never ran
+        builder.positiveView().setOnClickListener(v -> {
             if (custom[0]) {
                 int total = num(hh, 0) * 60 + num(mm, 0);
                 if (total > 0) {

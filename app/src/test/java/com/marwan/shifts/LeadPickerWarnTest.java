@@ -69,7 +69,12 @@ public class LeadPickerWarnTest {
         assertTrue("the two fields are there: " + f.size(), f.size() >= 2);
         f.get(0).setText("1");
         f.get(1).setText("0");
-        d.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        // the button he actually presses: Dlg.Builder draws its own «تمام», and getButton(BUTTON_POSITIVE) is the
+        // platform's own button, which this builder never adds. Clicking that one passed while a real phone had no
+        // working «تمام» at all, which is the defect this test exists to catch.
+        View yes = findText(root, Loc.s(R.string.s23));
+        assertNotNull("«تمام» is on the sheet", yes);
+        yes.performClick();
         assertTrue("the sheet stays open on a refused number", d.isShowing());
         String want = Loc.f(R.string.lead_exists, Reminder.leadWord(60));
 
