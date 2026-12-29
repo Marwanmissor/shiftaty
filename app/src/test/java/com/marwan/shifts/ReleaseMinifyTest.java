@@ -83,7 +83,7 @@ public class ReleaseMinifyTest {
         // backup keep their look, the ring counts leave as attended, the card names the day it is about, and the late
         // prayer alert posts instead of being dropped. 91 was beta13: the three-state update rule, the install from
         // the ready note, and the P2 list behind it.
-        assertTrue("versionCode 96", s.contains("versionCode 96"));
-        assertTrue("versionName 5.0.0-beta18", s.contains("versionName '5.0.0-beta18'"));
+        assertTrue("versionCode 97", s.contains("versionCode 97"));
+        assertTrue("versionName 5.0.0-beta19", s.contains("versionName '5.0.0-beta19'"));
     }
 }
