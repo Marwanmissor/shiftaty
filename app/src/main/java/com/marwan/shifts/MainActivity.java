@@ -962,7 +962,7 @@ public class MainActivity extends DialogLayer {
     }
 
     /** Where and when the last backup went. */
-    /** A count of hospitals the way Arabic says it: «مستشفى واحد», «مستشفيين», «٣ مستشفيات», «١١ مستشفى». */
+    /** A count of hospitals the way Arabic says it: «مستشفى واحد», «مستشفيتين», «٣ مستشفيات», «١١ مستشفى». */
     String hospitalsWord(int n) {
         if (Loc.en) return Loc.f(n == 1 ? R.string.roster_hosp_1 : R.string.roster_hosp_few, ar(n));
         int m = Math.abs(n) % 100;

@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config;
  * The copy of the six strings the release review found, held in both languages. Two of them were not wording at all:
  * the English s123 had its inner quotes unescaped, so the quote marks closed the string and the words after them lost
  * their spacing, and the English wire_month_story said "Month shift" where his Arabic already said «الشهر كله».
- * The rest is his own spelling: «شيفتات» everywhere else in the app, and the two hospitals spelled «مستشفيين» in
+ * The rest is his own spelling: «شيفتات» everywhere else in the app, and the two hospitals spelled «مستشفيتين» in
  * travel_gap_row already.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -43,9 +43,9 @@ public class StringCopyTest {
     }
 
     @Test public void twoHospitalsAreSpelledTheSameEverywhere() {
-        assertEquals("مستشفيين", s(R.string.roster_hosp_2));
+        assertEquals("مستشفيتين", s(R.string.roster_hosp_2));
         assertTrue("and travel_gap_row already says so",
-                s(R.string.travel_gap_row).contains("مستشفيين"));
+                s(R.string.travel_gap_row).contains("مستشفتين"));
     }
 
     @Test public void theMonthLineSaysTheWholeMonth() {

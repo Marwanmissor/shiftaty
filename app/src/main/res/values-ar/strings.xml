@@ -648,7 +648,7 @@
     <string name="tools_s5">تصدير</string>
   <string name="stat_of">"%1$s من %2$s"</string>
   <string name="roster_hosp_1">"مستشفى واحد"</string>
-  <string name="roster_hosp_2">"مستشفيين"</string>
+  <string name="roster_hosp_2">"مستشفيتين"</string>
   <string name="roster_hosp_few">"%1$s مستشفيات"</string>
   <string name="roster_hosp_many">"%1$s مستشفى"</string>
   <string name="sb_hospitals">"المستشفيات"</string>
@@ -750,7 +750,7 @@
   <string name="setup_lead_when">"وقت التنبيه"</string>
   <string name="cov_empty">"لسه مفيش حاجة تتحسب."</string>
   <string name="num_only">"أرقام بس. الحروف والمسافات مش بتتحسب، متتعبش نفسك."</string>
-  <string name="travel_gap_row">"أقل مشوار بين مستشفيين (دقايق)"</string>
+  <string name="travel_gap_row">"أقل مشوار بين مستشفتين (دقايق)"</string>
   <string name="clash_overlap">"%1$s و%2$s متداخلين %3$s"</string>
   <string name="clash_gap_days">"انت كنت %1$s في %2$s يوم %3$s، وبعدها %4$s في %5$s يوم %6$s."</string>
   <string name="clash_gap_zero">"ومفيش وقت بينهم خالص."</string>
