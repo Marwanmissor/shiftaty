@@ -43,7 +43,14 @@ final class MushafReader {
     private TextView markBtn, paperBtn, prevBtn, nextBtn;
     private LinearLayout bar;
     private boolean bare;
-    private int page;
+    private volatile int page;   // read by the decode thread as well as the screen: a turn is seen as soon as it happens
+    /** One thread for every page, not one per turn: fast turning used to start a thread a page and never join it. */
+    private static final java.util.concurrent.ExecutorService DECODE =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "mushaf-page");
+                t.setDaemon(true);
+                return t;
+            });
 
     /** The papers he can read on, in the order the button walks them: the app's own, warm paper, night, AMOLED. */
     static final int[][] PAPERS = {
@@ -70,6 +77,9 @@ final class MushafReader {
         View v = build();
         if (v == null) return;
         dlg = a.fullScreen(v);
+        // the page he was on is released with the reader: a megabyte held for a screen that is gone is the leak the
+        // recycle rule exists to stop
+        dlg.setOnDismissListener(d -> releaseShown());
         dlg.show();
         firstCredit();
         // the page is being read: the glass stays awake while it is open, and only while it is open
@@ -240,10 +250,12 @@ final class MushafReader {
         // the Complex on the UI thread is a visible stall on every turn. What lands late, after he has turned again,
         // is thrown away instead of drawn over the page he is looking at.
         final int want = page;
-        new Thread(() -> {
+        DECODE.execute(() -> {
+            // he has turned on, or the reader is gone: nothing is decoded for a page nobody is waiting for
+            if (page != want || a.isFinishing() || a.isDestroyed()) return;
             final Bitmap bm = decode(want);
             a.runOnUiThread(() -> apply(want, bm));
-        }, "mushaf-page").start();
+        });
         int[] at = Quran.pageStart(pageIndex, page);
         String name = Quran.name(surahs, at[0]);
         int juz = Quran.juzOf(juzs, at[0], at[1]);
@@ -263,13 +275,18 @@ final class MushafReader {
      * he has ever turned to is a megabyte a page.
      */
     void apply(int forPage, Bitmap bm) {
-        if (page != forPage) {
+        // a page that lands after the reader is gone touches nothing: the views are detached, and on some devices
+        // that is a crash rather than a no-op
+        if (a.isFinishing() || a.isDestroyed() || page != forPage || image == null) {
             if (bm != null && !bm.isRecycled()) bm.recycle();
             return;
         }
         Bitmap old = shown;
         shown = bm;
         if (bm == null) {
+            // the drawable is cleared before the bitmap behind it is released: recycling a bitmap the view still
+            // holds is «Canvas: trying to use a recycled bitmap» on the next draw
+            image.setImageDrawable(null);
             image.setVisibility(View.GONE);
             note.setVisibility(View.VISIBLE);
         } else {
@@ -278,6 +295,14 @@ final class MushafReader {
             image.setImageBitmap(bm);
         }
         if (old != null && old != bm && !old.isRecycled()) old.recycle();
+    }
+
+    /** Lets go of the page on screen: the reader is closing, so nothing is going to draw it again. */
+    void releaseShown() {
+        Bitmap old = shown;
+        shown = null;
+        if (image != null) image.setImageDrawable(null);
+        if (old != null && !old.isRecycled()) old.recycle();
     }
 
     /** The page bitmap on screen, for the test that holds the release rule. */

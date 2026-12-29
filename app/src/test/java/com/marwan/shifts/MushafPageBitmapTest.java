@@ -61,4 +61,33 @@ public class MushafPageBitmapTest {
         r.apply(r.pageNow(), null);
         assertNull("no bitmap, and the reader says so in words", r.shownPage());
     }
+
+    /**
+     * A page that lands after the reader is gone touches nothing: the views are detached by then, and setting a
+     * drawable on them on some devices is a crash rather than a no-op. The bitmap it brought is released instead.
+     */
+    @Test public void aPageThatLandsAfterTheReaderIsGoneTouchesNothing() throws Exception {
+        MainActivity a = MushafReaderTest.app();
+        MushafReader r = MushafReaderTest.reader(a);
+        MushafReaderTest.layOut(a, r.build());
+        int on = r.pageNow();
+        a.finish();
+        Bitmap late = page(0xFFAABBCC);
+        r.apply(on, late);
+        assertNull("nothing is put on screen after the reader is gone", r.shownPage());
+        assertTrue("and the bitmap it carried is released", late.isRecycled());
+    }
+
+    /** Closing the reader lets go of the page it was showing: a megabyte kept for a screen that is gone. */
+    @Test public void closingTheReaderReleasesThePage() throws Exception {
+        MainActivity a = MushafReaderTest.app();
+        MushafReader r = MushafReaderTest.reader(a);
+        MushafReaderTest.layOut(a, r.build());
+        Bitmap one = page(0xFF112233);
+        r.apply(r.pageNow(), one);
+        assertEquals("the page is on screen", one, r.shownPage());
+        r.releaseShown();
+        assertNull("and it is let go when the reader closes", r.shownPage());
+        assertTrue("with its bitmap released", one.isRecycled());
+    }
 }

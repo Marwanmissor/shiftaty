@@ -383,15 +383,18 @@ class SetupScreen extends Screen {
         // the dot he tapped is part of what he typed: it lived only in this view's array, so a rebuild put the
         // record's stored colour back and his purple was silently gone - the same rebuild that emptied the name
         // field, and the reason both hospitals came out the same blue (video 3, item 1)
-        final int[] colour = {keep && pendingColour != null ? pendingColour[0]
-                : (hid >= 0 ? a.sp.getInt("hc" + hid, MainActivity.PALETTE[0]) : MainActivity.PALETTE[0])};
-        final View[] dots = new View[MainActivity.PALETTE.length];
-        LinearLayout cr = new LinearLayout(a);
-        cr.setPadding(0, dp(6), 0, dp(10));
         // a colour another hospital of this roster already wears is shown locked, not refused after the tap: the
         // swatch recedes and the line under the row says whose it is (his voice note, 24 December). Inside another
         // roster the same colour is free again.
         final int rosterForColour = hid >= 0 ? a.rosterOf(hid) : a.activeRoster();
+        // a record that has never picked a colour starts on the first one nobody in this roster wears: defaulting to
+        // the palette's first gave a second hospital the colour the first one already had
+        final int[] colour = {keep && pendingColour != null ? pendingColour[0]
+                : (hid >= 0 ? a.sp.getInt("hc" + hid, a.firstFreeColour(rosterForColour, hid))
+                            : a.firstFreeColour(rosterForColour, hid))};
+        final View[] dots = new View[MainActivity.PALETTE.length];
+        LinearLayout cr = new LinearLayout(a);
+        cr.setPadding(0, dp(6), 0, dp(10));
         StringBuilder locked = new StringBuilder();
         for (int i = 0; i < MainActivity.PALETTE.length; i++) {
             final int c = MainActivity.PALETTE[i];

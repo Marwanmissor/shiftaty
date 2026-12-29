@@ -50,7 +50,15 @@ final class TargetCount {
      * The same parse with a ceiling of its own: a year's leave balance is days, not a month's shifts, so the fifty
      * that bounds a target refused a nurse with sixty days and refused the number he actually has (the second review).
      */
-    static TargetCount parse(String typed, long max) {
+    static TargetCount parse(String typed, long max) { return parse(typed, max, false); }
+
+    /**
+     * The same parse with zero allowed: a year's leave balance is cleared by typing 0, and zero is a real answer there.
+     * A month's target still refuses it, because a target of nothing is not a target he could have meant.
+     */
+    static TargetCount parseAllowZero(String typed, long max) { return parse(typed, max, true); }
+
+    private static TargetCount parse(String typed, long max, boolean allowZero) {
         if (typed == null) return null;
         StringBuilder b = new StringBuilder();
         for (char ch : typed.trim().toCharArray()) {
@@ -72,7 +80,7 @@ final class TargetCount {
         long den = 1;
         for (int i = 0; i < frac.length(); i++) den *= 10;
         long num = (whole.isEmpty() ? 0 : Long.parseLong(whole)) * den + (frac.isEmpty() ? 0 : Long.parseLong(frac));
-        if (num <= 0 || num > max * den) return null;
+        if (allowZero ? (num < 0 || num > max * den) : (num <= 0 || num > max * den)) return null;
         return new TargetCount(num, den);
     }
 

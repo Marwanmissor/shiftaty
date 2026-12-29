@@ -40,4 +40,32 @@ public class InstallPermissionTest {
                 started != null && android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES.equals(started.getAction()));
         assertEquals("the package installer is not opened", null, Shadows.shadowOf(a).getNextStartedActivity());
     }
+
+    /**
+     * The false that install() returns when the grant is missing means "I asked for the grant", not "the file is not
+     * ready". Two callers read it as the second and opened the browser on top of the settings screen the grant lives
+     * on, so the flag is set inside install() and every caller asks it before it falls through to the page.
+     */
+    @Test public void theRefusalIsAnAskedGrantAndNotAFailure() {
+        MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
+        File apk = new File(a.getCacheDir(), "shiftaty-update.apk");
+        Sync.takeAskedInstall();   // whatever a class before this one left: the flag is a static and one JVM runs them all
+        assertFalse("the installer is not fired", Sync.install(a, apk));
+        assertTrue("the call says a grant was asked for", Sync.takeAskedInstall());
+        assertFalse("and asking it spends it, so the next caller opens the page as usual", Sync.takeAskedInstall());
+    }
+
+    /** Every caller that can open the page after install() asks the flag first: the settings row and the sheet. */
+    @Test public void noCallerOpensThePageOverTheGrantScreen() throws Exception {
+        java.io.File dir = new java.io.File("src/main/java/com/marwan/shifts");
+        for (java.io.File f : dir.listFiles()) {
+            if (f == null || !f.getName().endsWith(".java")) continue;
+            String src = new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8");
+            for (String line : src.split("\n")) {
+                if (!line.contains("Sync.install(") || !line.contains("Sync.openPage(")) continue;
+                assertTrue(f.getName() + " opens the page after install() without asking the flag: " + line.trim(),
+                        line.contains("takeAskedInstall()"));
+            }
+        }
+    }
 }

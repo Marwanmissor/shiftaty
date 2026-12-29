@@ -184,7 +184,7 @@ class SettingsScreen {
             go.setMinimumHeight(dp(38));
             go.setOnClickListener(v -> {
                 MotionFx.confirm(v);
-                if (!Sync.install(a, Sync.readyFile(a))) Sync.openPage(a);
+                if (!Sync.install(a, Sync.readyFile(a)) && !Sync.takeAskedInstall()) Sync.openPage(a);
             });
             LinearLayout.LayoutParams glp = a.weight();
             // the gap goes on the end of the row, not on its physical right: in Arabic the buttons were spaced on the

@@ -564,7 +564,9 @@ class Extras {
             int t = 0;
             if (!typedDays.isEmpty()) {
                 // days, not shifts: the month's fifty-shift ceiling has nothing to do with a year's leave balance
-                TargetCount days = TargetCount.parse(typedDays, 365);
+                // zero is a real answer here: typing 0 is how he clears the balance, and the parser that bounds a
+                // month's target refuses zero by design
+                TargetCount days = TargetCount.parseAllowZero(typedDays, 365);
                 if (days == null || days.value() < 0 || days.value() > 365 || days.value() != Math.rint(days.value())) {
                     a.refuse(e, Loc.s(R.string.days_bad));
                     return;

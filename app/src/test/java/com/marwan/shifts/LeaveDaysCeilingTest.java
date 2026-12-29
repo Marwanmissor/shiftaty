@@ -25,4 +25,18 @@ public class LeaveDaysCeilingTest {
         assertNull("a month cannot hold sixty shifts", TargetCount.parse("60"));
         assertEquals("and fifty is still the most", 50.0, TargetCount.parse("50").value(), 0.0001);
     }
+
+    /**
+     * Zero is how a nurse clears an annual balance, and the message on that sheet says so. The month's parser refuses
+     * zero by design - a target of nothing is not a target - so the balance has its own door, and both zeros go in.
+     */
+    @Test public void aBalanceCanBeClearedWithZero() {
+        TargetCount zero = TargetCount.parseAllowZero("0", 365);
+        assertNotNull("zero typed as a digit is a balance of nothing", zero);
+        assertEquals("and it is zero", 0.0, zero.value(), 0.0001);
+        TargetCount arabic = TargetCount.parseAllowZero("\u0660", 365);
+        assertNotNull("zero typed in Arabic-Indic digits too", arabic);
+        assertEquals("and it is zero", 0.0, arabic.value(), 0.0001);
+        assertNull("a month's target still refuses zero", TargetCount.parse("0"));
+    }
 }

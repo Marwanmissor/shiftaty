@@ -666,6 +666,9 @@ final class Sync {
         if (needsInstallPermission(Build.VERSION.SDK_INT, canInstall(a))) {
             say(a, com.marwan.shifts.R.string.upd_install_perm);
             askInstallPermission(a);
+            // the false here means "the grant was asked for", not "the file is not ready": without this flag every
+            // caller read it as the second and opened the browser over the settings screen the grant lives on
+            askedInstall = true;
             return false;
         }
         try {

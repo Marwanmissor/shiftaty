@@ -1522,6 +1522,17 @@ public class MainActivity extends DialogLayer {
      * fine, because the two are never on the same screen (his voice note, 24 December). A hospital's own colour is
      * never a clash with itself.
      */
+    /**
+     * The first palette colour no other hospital of this roster wears, for a record that has not chosen one yet. A new
+     * hospital used to default to the first colour in the palette whether or not the hospital beside it wore it, so
+     * adding a second one and saving without picking gave two hospitals the same colour - the same defect the colour
+     * lock exists to stop, on the one path the lock cannot reach.
+     */
+    int firstFreeColour(int roster, int selfHid) {
+        for (int c : PALETTE) if (colourOwner(c, roster, selfHid) < 0) return c;
+        return PALETTE[0];
+    }
+
     int colourOwner(int colour, int roster, int selfHid) {
         int matte = MainActivity.matte(colour);
         for (int h : allHids()) {
