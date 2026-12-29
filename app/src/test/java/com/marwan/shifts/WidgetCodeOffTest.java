@@ -37,9 +37,9 @@ public class WidgetCodeOffTest {
         return ctx;
     }
 
-    static View draw(ShiftWidget.Data d, int layout, int wDp) {
+    static View draw(ShiftWidget.Data d, int layout) {
         Context ctx = ctx();
-        RemoteViews rv = ShiftWidget.render(ctx, d, layout, wDp);
+        RemoteViews rv = ShiftWidget.render(ctx, d, layout);
         View root = android.view.LayoutInflater.from(ctx).inflate(layout, null);
         rv.reapply(ctx, root);
         return root;
@@ -58,7 +58,7 @@ public class WidgetCodeOffTest {
         t.add(Calendar.DAY_OF_MONTH, 1);
         ShiftWidget.Day work = new ShiftWidget.Day(t,
                 new ArrayList<int[]>(Arrays.asList(new int[]{0, 0, 0, 0})));
-        View root = draw(new ShiftWidget.Data(false, new ShiftWidget.Day[]{off, work, null}), R.layout.widget, 250);
+        View root = draw(new ShiftWidget.Data(false, new ShiftWidget.Day[]{off, work, null}), R.layout.widget);
         assertEquals("the Off row says Off", Loc.s(R.string.widget_off),
                 ((TextView) root.findViewById(R.id.w_info0)).getText().toString());
         assertEquals("and carries no shift letter", View.GONE, root.findViewById(R.id.w_code0).getVisibility());
@@ -70,7 +70,7 @@ public class WidgetCodeOffTest {
         Context ctx = ctx();
         ctx.getSharedPreferences("shifts", Context.MODE_PRIVATE).edit().putBoolean(AppLock.ON, true).commit();
         RemoteViews rv = ShiftWidget.render(ctx, new ShiftWidget.Data(false,
-                new ShiftWidget.Day[]{day(0, 0), null, null}), R.layout.widget, 250);
+                new ShiftWidget.Day[]{day(0, 0), null, null}), R.layout.widget);
         View root = android.view.LayoutInflater.from(ctx).inflate(R.layout.widget, null);
         rv.reapply(ctx, root);
         assertEquals("the locked row is the lock's own line", Loc.s(R.string.widget_locked),
@@ -80,7 +80,7 @@ public class WidgetCodeOffTest {
     }
 
     @Test public void aReadErrorLeavesTheFirstRowAlone() {
-        View root = draw(new ShiftWidget.Data(true, new ShiftWidget.Day[]{null, null, null}), R.layout.widget, 250);
+        View root = draw(new ShiftWidget.Data(true, new ShiftWidget.Day[]{null, null, null}), R.layout.widget);
         assertEquals("the first row carries the error", View.VISIBLE, root.findViewById(R.id.w_r0).getVisibility());
         assertEquals("the second row has nothing to add", View.GONE, root.findViewById(R.id.w_r1).getVisibility());
         assertEquals("and neither has the third", View.GONE, root.findViewById(R.id.w_r2).getVisibility());
@@ -88,13 +88,4 @@ public class WidgetCodeOffTest {
                 root.findViewById(R.id.w_prayer).getVisibility());
     }
 
-    @Test public void theOneLineRowFitsTheWidgetsRealWidth() {
-        // four cells wide is 250dp, and the row inside it is 210dp; the smallest cell's 88dp was used for both, so a
-        // four-cell widget printed its line smaller than the room it had
-        ShiftWidget.Data d = new ShiftWidget.Data(false, new ShiftWidget.Day[]{day(0, 0), null, null});
-        float atReal = ((TextView) draw(d, R.layout.widget, 250).findViewById(R.id.w_info0)).getTextSize();
-        float atUnknown = ((TextView) draw(d, R.layout.widget, 0).findViewById(R.id.w_info0)).getTextSize();
-        assertTrue("the line is fitted to the widget's own width, not to the smallest cell's: " + atReal
-                + " against " + atUnknown, atReal > atUnknown);
-    }
 }

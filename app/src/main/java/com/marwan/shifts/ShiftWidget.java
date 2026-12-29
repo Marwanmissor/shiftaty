@@ -319,13 +319,7 @@ public class ShiftWidget extends AppWidgetProvider {
 
     static RemoteViews build(Context ctx) { return render(ctx, load(ctx), R.layout.widget); }
 
-    static RemoteViews render(Context ctx, Data d, int layout) { return render(ctx, d, layout, 0); }
-
-    /**
-     * The card at a known width. {@code wDp} is the width the launcher gives the widget, so the one-line row can be
-     * fitted to the room it really has instead of to the smallest cell's; 0 means the width is not known.
-     */
-    static RemoteViews render(Context ctx, Data d, int layout, int wDp) {
+    static RemoteViews render(Context ctx, Data d, int layout) {
         SharedPreferences sp = ctx.getSharedPreferences("shifts", Context.MODE_PRIVATE);
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), layout);
         PendingIntent pi = PendingIntent.getActivity(ctx, 1, new Intent(ctx, MainActivity.class),
@@ -445,7 +439,8 @@ public class ShiftWidget extends AppWidgetProvider {
                 }
                 continue;
             }
-            rv.setTextViewText(ids[0], i == 0 ? Loc.s(R.string.widget_today) : dayLabel(day.date));
+            String dayText = i == 0 ? Loc.s(R.string.widget_today) : dayLabel(day.date);
+            rv.setTextViewText(ids[0], dayText);
             if (ws.isEmpty()) {
                 // a blank day, a leave day and an absence all read as «أوف» here, and a blank day is not recorded:
                 // the widget now says which of the three it is, and says nothing at all for a day with no entry
@@ -514,9 +509,8 @@ public class ShiftWidget extends AppWidgetProvider {
                 // the single line carries the shift and the hospital, and on the smallest cell the name was the first
                 // thing an ellipsis ate. He wants the widget to show everything, so the line is set at the largest
                 // size that still fits instead of being cut: the row keeps the shift, the name and the count.
-                float rowDp = layout == R.layout.widget && wDp > 0 ? wDp - WIDGET_ROW_INSET : XS_ROW_DP;
                 rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP,
-                        fitSize(ctx, line, rowDp, 13f));
+                        fitSize(ctx, line, XS_ROW_DP, 13f));
             }
         }
         return rv;
@@ -525,12 +519,7 @@ public class ShiftWidget extends AppWidgetProvider {
     /** The width the smallest layout gives its row, in dp, minus the row's own padding. */
     static final float XS_ROW_DP = 88f;
 
-    /**
-     * What widget.xml takes off the width before the text column: the card's 12dp on each side and the row's own 8dp
-     * on each side. The one-line row was fitted to the smallest cell's 88dp whatever width the widget had, so a
-     * four-cell widget printed its line smaller than the room it had.
-     */
-    static final float WIDGET_ROW_INSET = 40f;
+
 
     /**
      * The largest text size, in sp, at which this line fits the given width. Measured at one sp and scaled, then
