@@ -651,7 +651,10 @@ final class RosterDb extends SQLiteOpenHelper {
         db.beginTransaction();
         try {
             String clash = null;
-            Cursor c = db.rawQuery("SELECT s1.date FROM shifts s1 JOIN shifts s2 ON s1.layer=s2.layer AND s1.date=s2.date AND s1.kind=s2.kind WHERE s1.hosp=? AND s2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
+            // the conflict is the day, not the day and the kind: a D on the track and an N at the hospital merge into
+            // two shifts at one place on one day, and his rule refuses that day instead of writing it (the sealed plan,
+            // PATCH 3.6: check on (layer, date) not just kind)
+            Cursor c = db.rawQuery("SELECT s1.date FROM shifts s1 JOIN shifts s2 ON s1.layer=s2.layer AND s1.date=s2.date WHERE s1.hosp=? AND s2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
             try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
             if (clash == null) {
                 c = db.rawQuery("SELECT n1.date FROM notes n1 JOIN notes n2 ON n1.layer=n2.layer AND n1.date=n2.date AND n1.kind=n2.kind WHERE n1.hosp=? AND n2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
@@ -677,9 +680,32 @@ final class RosterDb extends SQLiteOpenHelper {
     }
 
     /** Every date of the actual roster that carries the leave mark, plain leave or a shift taken as leave (C-5): one per date. */
-    synchronized List<String> leaveDates(int year) {
+    synchronized List<String> leaveDates(int year) { return leaveDates(year, null); }
+
+    /**
+     * The leave dates of one roster, in the actual layer. A leave on a shift belongs to the hospital it was taken
+     * from, so two rosters' leaves were counted together and a leave taken in a roster he is not looking at raised the
+     * balance of the one he is (the sealed plan, PATCH 3.6). A plain leave day names no hospital and belongs to the
+     * day itself, so it is always kept. {@code hosps} null means every record, which is what a migration check wants.
+     */
+    synchronized List<String> leaveDates(int year, java.util.List<Integer> hosps) {
         List<String> r = new ArrayList<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT DISTINCT date FROM shifts WHERE layer='d' AND (status&" + ShiftStore.ST_LEAVE + ")<>0 AND date LIKE ? ORDER BY date", new String[]{year + "-%"});
+        StringBuilder sql = new StringBuilder("SELECT DISTINCT date FROM shifts WHERE layer='d' AND (status&"
+                + ShiftStore.ST_LEAVE + ")<>0 AND date LIKE ?");
+        java.util.List<String> args = new ArrayList<String>();
+        args.add(year + "-%");
+        if (hosps != null) {
+            StringBuilder in = new StringBuilder();
+            for (int h : hosps) {
+                if (h < 0 || h >= ShiftStore.MAX_IDS) continue;
+                if (in.length() > 0) in.append(',');
+                in.append(h);
+            }
+            // no record at all still keeps the plain leave days: a leave with no hospital is the day's own state
+            sql.append(" AND (kind=3 OR hosp IN (").append(in.length() == 0 ? "-1" : in.toString()).append("))");
+        }
+        sql.append(" ORDER BY date");
+        Cursor c = getReadableDatabase().rawQuery(sql.toString(), args.toArray(new String[0]));
         try { while (c.moveToNext()) r.add(c.getString(0)); } finally { c.close(); }
         return r;
     }

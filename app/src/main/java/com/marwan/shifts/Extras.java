@@ -518,7 +518,8 @@ class Extras {
     // ---------- leave ----------
     int leaveUsed(int year, List<String> dates) {
         int n = 0;
-        for (String k : a.db().leaveDates(year)) { n++; if (dates != null) dates.add(k); }
+        // the roster on screen only: a leave taken in another roster was raising this balance
+        for (String k : a.db().leaveDates(year, a.records())) { n++; if (dates != null) dates.add(k); }
         return n;
     }
     int leaveTotal() { return a.sp.getInt("leaveTotal", 0); }
