@@ -319,7 +319,13 @@ public class ShiftWidget extends AppWidgetProvider {
 
     static RemoteViews build(Context ctx) { return render(ctx, load(ctx), R.layout.widget); }
 
-    static RemoteViews render(Context ctx, Data d, int layout) {
+    static RemoteViews render(Context ctx, Data d, int layout) { return render(ctx, d, layout, 0); }
+
+    /**
+     * The card at a known width. {@code wDp} is the width the launcher gives the widget, so the one-line row can be
+     * fitted to the room it really has instead of to the smallest cell's; 0 means the width is not known.
+     */
+    static RemoteViews render(Context ctx, Data d, int layout, int wDp) {
         SharedPreferences sp = ctx.getSharedPreferences("shifts", Context.MODE_PRIVATE);
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), layout);
         PendingIntent pi = PendingIntent.getActivity(ctx, 1, new Intent(ctx, MainActivity.class),
@@ -342,6 +348,10 @@ public class ShiftWidget extends AppWidgetProvider {
                 // widget was three white bars on an AMOLED card (the beta4 work order, item 3)
                 rv.setInt(ids[6], "setColorFilter", pal[1]);
                 rv.setViewVisibility(ids[1], View.GONE);
+                // the letter of the last build stayed on the locked row: the widget said «مقفول» with a shift's
+                // code printed beside it, which is the roster showing through the lock
+                rv.setViewVisibility(ids[3], View.GONE);
+                rv.setTextViewText(ids[3], "");
                 rv.setTextViewText(ids[4], "");
                 rv.setTextViewText(ids[0], "");
                 rv.setTextViewText(ids[5], "");
@@ -360,7 +370,13 @@ public class ShiftWidget extends AppWidgetProvider {
             for (int[] ids : ROWS) {
                 rv.setInt(ids[6], "setColorFilter", pal[1]);
                 rv.setViewVisibility(ids[1], View.GONE); rv.setTextViewText(ids[4], ""); rv.setTextViewText(ids[0], "");
+                rv.setViewVisibility(ids[3], View.GONE); rv.setTextViewText(ids[3], "");
             }
+            // one row can carry the error: the two rows under it have nothing to say, and the prayer time is not a
+            // thing to print beside "the roster could not be read"
+            rv.setViewVisibility(R.id.w_prayer, View.GONE);
+            rv.setViewVisibility(ROWBOX[1], View.GONE);
+            rv.setViewVisibility(ROWBOX[2], View.GONE);
             rv.setTextViewText(ROWS[0][4], Loc.s(R.string.s257));
             // the warning colour is the app's, made legible on this widget's own card: a fixed red on a dark card
             // was a hue nothing else in the app has
@@ -413,6 +429,8 @@ public class ShiftWidget extends AppWidgetProvider {
             if (day == null) {
                 rv.setTextViewText(ids[0], "");
                 rv.setViewVisibility(ids[1], View.GONE);
+                rv.setViewVisibility(ids[3], View.GONE);
+                rv.setTextViewText(ids[3], "");
                 rv.setTextViewText(ids[5], "");
                 // a day with no record at all is not drawn: three empty cards read as a widget that has lost its data
                 // (the beta5 work order, phase 5). When none of the three days has a record the first row keeps the
@@ -433,6 +451,9 @@ public class ShiftWidget extends AppWidgetProvider {
                 // the widget now says which of the three it is, and says nothing at all for a day with no entry
                 rv.setTextViewText(ids[4], emptyDayWord(day.shifts));
                 rv.setViewVisibility(ids[1], View.GONE);
+                // a day with no working shift has no shift code, and the last build's letter was left on the row
+                rv.setViewVisibility(ids[3], View.GONE);
+                rv.setTextViewText(ids[3], "");
                 rv.setTextViewText(ids[5], "");
                 rv.setOnClickPendingIntent(ids[6], dayIntent(ctx, day.date, 200 + i));
                 continue;
@@ -443,12 +464,15 @@ public class ShiftWidget extends AppWidgetProvider {
             String code = first[0] < CODE.length ? CODE[first[0]] : null;
             if (code == null) {
                 rv.setViewVisibility(ids[1], View.GONE);
+                rv.setViewVisibility(ids[3], View.GONE);
+                rv.setTextViewText(ids[3], "");
             } else {
                 // the badge is the hospital's colour: a track's own record carries no colour of its own, so reading
                 // «hc» of the track's id gave every second track the palette entry of its record number
                 int owner = DataLayer.parentOf(sp, first[1]);
                 int hc = MainActivity.matte(sp.getInt("hc" + owner, MainActivity.PALETTE[owner % MainActivity.PALETTE.length]));
                 rv.setViewVisibility(ids[1], View.VISIBLE);
+                rv.setViewVisibility(ids[3], View.VISIBLE);
                 rv.setInt(ids[2], "setColorFilter", hc);
                 rv.setTextViewText(ids[3], code);
                 // the letter stands beside the bar now, on the row's own card rather than on a solid fill, so it is
@@ -490,8 +514,9 @@ public class ShiftWidget extends AppWidgetProvider {
                 // the single line carries the shift and the hospital, and on the smallest cell the name was the first
                 // thing an ellipsis ate. He wants the widget to show everything, so the line is set at the largest
                 // size that still fits instead of being cut: the row keeps the shift, the name and the count.
+                float rowDp = layout == R.layout.widget && wDp > 0 ? wDp - WIDGET_ROW_INSET : XS_ROW_DP;
                 rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP,
-                        fitSize(ctx, line, XS_ROW_DP, 13f));
+                        fitSize(ctx, line, rowDp, 13f));
             }
         }
         return rv;
@@ -499,6 +524,13 @@ public class ShiftWidget extends AppWidgetProvider {
 
     /** The width the smallest layout gives its row, in dp, minus the row's own padding. */
     static final float XS_ROW_DP = 88f;
+
+    /**
+     * What widget.xml takes off the width before the text column: the card's 12dp on each side and the row's own 8dp
+     * on each side. The one-line row was fitted to the smallest cell's 88dp whatever width the widget had, so a
+     * four-cell widget printed its line smaller than the room it had.
+     */
+    static final float WIDGET_ROW_INSET = 40f;
 
     /**
      * The largest text size, in sp, at which this line fits the given width. Measured at one sp and scaled, then
