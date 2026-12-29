@@ -26,6 +26,11 @@ public class DeadHelpersTest {
                 src("PresetPicker.java").contains("barLp"));
     }
 
+    @Test public void quickHasNoUnusedAttOpen() throws Exception {
+        assertFalse("Quick.attOpen was never read",
+                src("Quick.java").contains("attOpen"));
+    }
+
     /** Kept, not removed: it is reached from PrayerTest, and a helper reached only from a test is not dead. */
     @Test public void insideShiftStaysForItsTest() throws Exception {
         assertTrue("Prayer.insideShift is exercised by PrayerTest",

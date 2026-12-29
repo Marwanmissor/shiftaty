@@ -20,9 +20,6 @@ class Quick {
     Quick(MainActivity a, Extras ex) { this.a = a; this.ex = ex; }
 
     static final long DAY_MS = 24L * 3600L * 1000L;
-    /** Whether the attendance buttons are unfolded; remembered while the app is open. */
-    static boolean attOpen = false;
-
     // ---------- today's attendance, one tap ----------
     /**
      * Adds the attendance row under each of today's work shifts (actual roster only).
