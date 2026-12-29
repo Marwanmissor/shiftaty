@@ -46,7 +46,12 @@ public class ApplyWishesTest {
         a.periodOffset = 1;
     }
 
-    @After public void real() { Sync.OFF = false; }
+    @After public void real() {
+        // the file as well as the connection: reset() keeps it, so a day this class wrote was still here for the next
+        // class in the same JVM, and CompareCycleCaptionTest read a cycle it never filled
+        RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
+        Sync.OFF = false;
+    }
 
     private String day(int offset) {
         Calendar c = (Calendar) a.periodStart().clone();
