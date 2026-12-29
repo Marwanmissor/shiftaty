@@ -980,7 +980,9 @@ abstract class DialogLayer extends ExportLayer {
         int[] unanswered = new int[ShiftStore.MAX_IDS], noReason = new int[ShiftStore.MAX_IDS];
         Calendar td = today();
         while (!c.after(end)) {
-            if (c.after(td)) break;   // a day that has not happened yet has nothing to answer
+            // both sides are day cursors: the walk runs at noon and today is a real clock, so at nine in the morning
+            // today sat before the walk and the review broke before reading it, calling the month all closed
+            if (c.after(DataLayer.dayCursor(td))) break;   // a day that has not happened yet has nothing to answer
             String key = MainActivity.key(c);
             for (int[] s : shiftsOn(key)) {
                 if (s.length < 2 || off(s[0])) continue;
