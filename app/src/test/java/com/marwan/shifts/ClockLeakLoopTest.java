@@ -53,13 +53,15 @@ public class ClockLeakLoopTest {
         for (int round = 0; round < order.size(); round++) {
             boolean held = order.get(round) == 0;
             try {
-                if (held) TestClock.pin(TestClock.MID_MONTH);
+                // the suite starts on a still date, so the round that is not held clears it and the held round keeps it
+                if (held) TestClock.pin(TestClock.MID_MONTH); else TestClock.real();
                 MainActivity a = open();
                 paintAndCheck(a, "round " + round + (held ? " (held date)" : " (real clock)"));
             } finally {
-                TestClock.real();
+                TestClock.pin(TestClock.MID_MONTH);
             }
         }
-        assertEquals("no round left the clock pinned", 0L, PeriodAgg.NOW);
+        assertEquals("no round left the clock on its own date: it is back to the suite's still date",
+                TestClock.MID_MONTH, PeriodAgg.NOW);
     }
 }

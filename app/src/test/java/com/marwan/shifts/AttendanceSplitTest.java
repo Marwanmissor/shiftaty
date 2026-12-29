@@ -24,7 +24,9 @@ import java.util.Calendar;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class AttendanceSplitTest {
-    @org.junit.Before public void realClockPlease() { TestClock.assertRealClock(); }
+    // The exception to the suite's still date: this class splits attendance against the real clock on purpose, so it clears the pin the suite starts
+    // with and holds that it is really clear.
+    @org.junit.Before public void realClockPlease() { TestClock.real(); TestClock.assertRealClock(); }
 
     /** The line keeps each word and its figure on one line with a non-breaking space; the words are what is checked. */
     static String plain(String line) { return line.replace('\u00A0', ' '); }
