@@ -34,11 +34,13 @@ public class CopyPrevShownTest {
                 .putString("lang", "ar").putInt("theme", 1).commit();
         a.hidsC = null;
         if (lastMonthHasShifts) {
-            // the same weekday last month, so there is a pattern to copy
-            Calendar d = (Calendar) a.periodStart().clone();
-            d.add(Calendar.MONTH, -1);
-            d.add(Calendar.DAY_OF_MONTH, 1);
-            a.saveShifts(a.key(d), new ArrayList<>(Arrays.asList(new int[]{0, 0, 0, -1})));
+            // the last week of last month, so every weekday has a shift: the copy only offers days of this period
+            // that are still ahead, and one seeded day is a weekday that may already have gone by today
+            Calendar d = PeriodCalc.end(PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1));
+            for (int i = 0; i < 7; i++) {
+                a.saveShifts(a.key(d), new ArrayList<>(Arrays.asList(new int[]{0, 0, 0, -1})));
+                d.add(Calendar.DAY_OF_MONTH, -1);
+            }
         }
         return a;
     }

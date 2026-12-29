@@ -19,8 +19,9 @@ import java.util.Arrays;
 import java.util.Calendar;
 
 /**
- * Today carries a little more weight than the days under it (the beta5 work order, phase 5): one step larger, in the
- * row's own ink instead of the label colour.
+ * Today carries the row's own ink instead of the label colour, and no extra size. It used to stand one step larger
+ * than the days under it (the beta5 work order, phase 5); he read that as the day word outweighing his shift, so the
+ * three day labels now share one size and the shift is what reads first.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
@@ -45,13 +46,13 @@ public class WidgetTodayWeightTest {
         return root;
     }
 
-    @Test public void todayIsLargerAndInItsOwnInk() {
+    @Test public void todayCarriesItsOwnInkAndNoExtraSize() {
         View root = draw();
         TextView day0 = (TextView) root.findViewById(R.id.w_day0);
         TextView day1 = (TextView) root.findViewById(R.id.w_day1);
         TextView day2 = (TextView) root.findViewById(R.id.w_day2);
         float s0 = day0.getTextSize(), s1 = day1.getTextSize(), s2 = day2.getTextSize();
-        assertTrue("today is larger than tomorrow: " + s0 + " vs " + s1, s0 > s1);
+        assertEquals("every day label is the same size: the shift is what reads first", s1, s0, 0.01f);
         assertEquals("and the days after it are the same size", s1, s2, 0.01f);
         assertEquals("today is in the row's ink", day1.getCurrentTextColor(), day2.getCurrentTextColor());
         assertTrue("which is not the label colour the other days use",
