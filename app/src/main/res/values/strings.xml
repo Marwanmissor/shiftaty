@@ -836,7 +836,6 @@
   <string name="preset_label">"Shape"</string>
   <string name="roster_hint">"Long press the roster to rename or delete it"</string>
   <string name="roster_del_short">"Delete"</string>
-  <string name="pray_late">"late"</string>
   <string name="pray_chan_off">"Prayer notifications are off in the phone's settings, so the alert will not reach you"</string>
   <string name="pray_exact_off">"Exact alarms are not allowed, so the phone may delay the alert"</string>
   <string name="pray_test_in">"Try it in a minute: put the phone down and lock it"</string>

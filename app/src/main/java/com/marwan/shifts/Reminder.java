@@ -878,14 +878,18 @@ public class Reminder extends BroadcastReceiver {
         notifyPrayer(ctx, idx, pre, time, false);
     }
 
-    /** The same, saying so when the alert arrived late rather than pretending it is on time. */
+    /**
+     * The same alert, with the flag that says whether it arrived late. It no longer says so in words: his word, 29
+     * December, was that the alert still comes and comes without the word «متأخرة», so it reads like any other prayer
+     * notification. The flag stays because the caller is the one that decides an alert is late, and nothing else in
+     * the notification changes with it.
+     */
     static void notifyPrayer(Context ctx, int idx, boolean pre, String time, boolean late) {
         String name = Loc.s(prayerName(idx));
         String when = Prayer.fmt12(time, !Loc.en);
         if (!Loc.en) when = Extras.arDigits(when);
         String title = pre ? Loc.s(R.string.pray_pre_title) : Loc.s(R.string.pray_title);
         String text = pre ? Loc.f(R.string.pray_pre_line, name, when) : Loc.f(R.string.pray_now_line, name, when);
-        if (late) text = text + " · " + Loc.s(R.string.pray_late);
         notifyMsg(ctx, "prayer", Loc.s(R.string.ch_prayer), 700 + idx, title, text, false);
     }
 
