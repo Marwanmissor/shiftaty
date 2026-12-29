@@ -1,0 +1,34 @@
+package com.marwan.shifts;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+/**
+ * The helpers the reviewer named as dead, each held by the line that removes it. A helper reached from a test is not
+ * dead, so Prayer.insideShift stays and is held here too.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+public class DeadHelpersTest {
+
+    private static String src(String name) throws Exception {
+        return new String(java.nio.file.Files.readAllBytes(
+                new java.io.File("src/main/java/com/marwan/shifts/" + name).toPath()), "UTF-8");
+    }
+
+    @Test public void presetPickerHasNoUnusedBarLp() throws Exception {
+        assertFalse("PresetPicker.barLp was never called; the preview builds its own row params",
+                src("PresetPicker.java").contains("barLp"));
+    }
+
+    /** Kept, not removed: it is reached from PrayerTest, and a helper reached only from a test is not dead. */
+    @Test public void insideShiftStaysForItsTest() throws Exception {
+        assertTrue("Prayer.insideShift is exercised by PrayerTest",
+                src("Prayer.java").contains("static boolean insideShift("));
+    }
+}

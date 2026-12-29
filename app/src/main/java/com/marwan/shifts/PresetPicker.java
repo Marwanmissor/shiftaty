@@ -221,12 +221,6 @@ final class PresetPicker {
         return row;
     }
 
-    static LinearLayout.LayoutParams barLp(MainActivity a, float widthFraction) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, widthFraction);
-        lp.topMargin = a.dp(6);
-        return lp;
-    }
-
     static LinearLayout.LayoutParams rowLp(MainActivity a, int h) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, a.dp(h));
         lp.topMargin = a.dp(5);
