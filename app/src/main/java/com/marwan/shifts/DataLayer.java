@@ -813,7 +813,9 @@ abstract class DataLayer extends UiKit {
         // an empty roster is not a count of nothing: «حاطط ٠٠» reads as a figure he entered
         if (at.roster <= 0) return Loc.s(R.string.cov_empty);
         if (!at.target.isSet()) return Loc.s(R.string.cov_none);
-        String r = unitNum(at.roster), t = unitNum(at.target.value());
+        // the figure the sentence compares is the effective roster, the same one coverage() and gap() read: printing
+        // the plain roster made the line say fifteen against a target of fifteen and call it short by one
+        String r = unitNum(at.effectiveRoster()), t = unitNum(at.target.value());
         switch (at.coverage()) {
             case 1: return Loc.f(R.string.cov_over, r, t, shiftsCount(at.gap()));
             case -1: return Loc.f(R.string.cov_short, r, t, shiftsCount(at.gap()));
