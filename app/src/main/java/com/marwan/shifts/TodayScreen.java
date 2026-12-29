@@ -175,14 +175,14 @@ class TodayScreen extends Screen {
                 LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(6));
                 blp.topMargin = dp(5);
                 View meter = UiKit.METER == LayoutSpec.MeterStyle.BARS
-                        ? new HospitalMeter.Bar(a, at.roster > 0 ? at.attended / at.roster : 0, sk().acc,
+                        ? new HospitalMeter.Bar(a, at.roster > 0 ? at.counted() / at.roster : 0, sk().acc,
                             MainActivity.al(0x22, sk().acc), 6)
-                        : new HospitalMeter.Strip(a, (int) Math.round(at.attended), (int) Math.round(at.roster),
+                        : new HospitalMeter.Strip(a, (int) Math.round(at.counted()), (int) Math.round(at.roster),
                             sk().acc, MainActivity.al(0x22, sk().acc), 6);
                 // the meter says what it shows, in the hospital's own name: a bar with no words is nothing to a
                 // screen reader, and the row it sits under carries the name only as a drawing
                 meter.setContentDescription(a.hospNameShort(h) + ": "
-                        + DataLayer.numLoc(at.attended) + " / " + DataLayer.numLoc(at.roster));
+                        + DataLayer.numLoc(at.counted()) + " / " + DataLayer.numLoc(at.roster));
                 col.addView(meter, blp);
             }
         }
@@ -236,7 +236,7 @@ class TodayScreen extends Screen {
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
             if (UiKit.METER == LayoutSpec.MeterStyle.PAIR_CENTER) {
                 // a half ring over a shared baseline: the same figure, a shape that is not a ring beside another ring
-                cell.addView(new HospitalMeter.Gauge(a, at.roster > 0 ? at.attended / at.roster : 0,
+                cell.addView(new HospitalMeter.Gauge(a, at.roster > 0 ? at.counted() / at.roster : 0,
                                 a.numLoc(at.percent()) + "%", sk().acc, MainActivity.al(0x22, sk().acc), sk().txt, 7),
                         new LinearLayout.LayoutParams(dp(66), dp(40)));
             } else {
