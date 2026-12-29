@@ -840,7 +840,9 @@ abstract class DataLayer extends UiKit {
      * says what is left. Above two, an excess is the figure alone, «زيادة ٤», as on the approved mockup.
      */
     static String wishLine(Attendance at) {
-        String r = unitNum(at.roster);
+        // the same rule as the card and the shared text: the figure the line prints is the figure coverage() decides
+        // with, so a leave he has to make up is off the roster in both places
+        String r = unitNum(at.effectiveRoster());
         if (!at.target.isSet()) return Loc.f(R.string.wish_none, shiftsCount(at.roster));
         String t = unitNum(at.target.value());
         double gap = at.gap();

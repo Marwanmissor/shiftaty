@@ -634,7 +634,8 @@ class SetupScreen extends Screen {
         // remaining ones assumed every remaining day is a work day, which he never said, and capping it at the
         // target made it print the target for any healthy month, which contradicts a target being a minimum
         // (Claude's finding 7). Every number here is one the app already counts.
-        double projected = at.roster;
+        // the same rule as every other roster against a target: the figure printed is the effective roster
+        double projected = at.effectiveRoster();
         return Loc.f(R.string.setup_predict, DataLayer.numLoc(Math.round(projected)), DataLayer.numLoc(Math.round(t.value())));
     }
 
