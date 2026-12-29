@@ -152,8 +152,15 @@ class Quick {
             lr.addView(plus, new LinearLayout.LayoutParams(a.dp(64), -2));
             box.addView(lr, top(12));
             TextView sd = a.pill(Loc.s(R.string.s238) + ex.dlabel(start[0]), sk().mag, false);
-            sd.setOnClickListener(v -> new android.app.DatePickerDialog(a, (dp, y, m, dd) -> { start[0].set(y, m, dd); redraw[0].run(); },
-                start[0].get(Calendar.YEAR), start[0].get(Calendar.MONTH), start[0].get(Calendar.DAY_OF_MONTH)).show());
+            sd.setOnClickListener(v -> {
+                // a picker is a window of its own: untracked it stayed on screen over the lock's cover, the way the
+                // photo viewer did before it was registered (the second review)
+                android.app.DatePickerDialog pick = new android.app.DatePickerDialog(a,
+                        (dp, y, m, dd) -> { start[0].set(y, m, dd); redraw[0].run(); },
+                        start[0].get(Calendar.YEAR), start[0].get(Calendar.MONTH), start[0].get(Calendar.DAY_OF_MONTH));
+                Dlg.track(pick);
+                pick.show();
+            });
             box.addView(sd, top(10));
             box.addView(a.tv(Loc.s(R.string.s239) + MainActivity.ar(PeriodCalc.end(ps).get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[PeriodCalc.end(ps).get(Calendar.MONTH)] + Loc.s(R.string.s240), 11, sk().muted, false), top(6));
             TextView go = a.tv(Loc.s(R.string.s241), 16, a.btnInk(sk().cyan), true);
