@@ -683,8 +683,11 @@ class SettingsScreen {
 
         // the adhkar reminders, on their own switch and their own channel: silencing them leaves the prayer alerts on
         final boolean[] azk = {AzkarNotif.on(a.sp)};
+        // his word, 29 December: the adhkar stay, and they are of the morning and the evening. The row's own title
+        // already says «أذكار الصباح والمساء», so the subtitle said it twice and is dropped while the switch is on;
+        // the off state keeps its one word, because that is the state and not the time.
         c.addView(sheetRow(Glyphs.DOC, Loc.s(R.string.az_set),
-                azk[0] ? Loc.s(R.string.st_at_adhan) : Loc.s(R.string.sb_off),
+                azk[0] ? "" : Loc.s(R.string.sb_off),
                 toggle(azk[0], on -> {
                     azk[0] = on;
                     a.sp.edit().putBoolean(AzkarNotif.ON, on).apply();
