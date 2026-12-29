@@ -51,7 +51,24 @@ public class FileProv extends ContentProvider {
         c.addRow(row);
         return c;
     }
-    @Override public String getType(Uri u) { String n = u.getLastPathSegment(); if (n == null) n = ""; return n.endsWith(".apk") ? "application/vnd.android.package-archive" : n.endsWith(".pdf") ? "application/pdf" : n.endsWith(".json") ? "application/json" : n.endsWith(".ics") ? "text/calendar" : n.endsWith(".zip") ? "application/zip" : "image/png"; }
+    /**
+     * The type of the file this uri names. A page photo is a JPEG and used to be answered as image/png, which is what
+     * the share sheet's receiver reads before it decides how to open the file; anything this app does not write keeps
+     * the old answer rather than a made-up one.
+     */
+    @Override public String getType(Uri u) {
+        String n = u.getLastPathSegment();
+        if (n == null) n = "";
+        n = n.toLowerCase(java.util.Locale.US);
+        if (n.endsWith(".apk")) return "application/vnd.android.package-archive";
+        if (n.endsWith(".pdf")) return "application/pdf";
+        if (n.endsWith(".json")) return "application/json";
+        if (n.endsWith(".ics")) return "text/calendar";
+        if (n.endsWith(".zip")) return "application/zip";
+        if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+        if (n.endsWith(".png")) return "image/png";
+        return "image/png";
+    }
     @Override public Uri insert(Uri u, ContentValues v) { return null; }
     @Override public int delete(Uri u, String s, String[] a) { return 0; }
     @Override public int update(Uri u, ContentValues v, String s, String[] a) { return 0; }
