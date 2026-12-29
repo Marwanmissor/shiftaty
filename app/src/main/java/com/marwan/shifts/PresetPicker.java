@@ -35,8 +35,10 @@ final class PresetPicker {
         int[] sw = UiKit.swatch(p.theme);
         // the mark is what is stored, not what this run happens to have drawn
         Shape cur = Shape.of(a);
+        // the look's own family, the one the table declares, not familyOf(theme): twelve of the twenty looks preview in
+        // a palette that is not one of the six families, so the lookup answered -1 and the tick never appeared on them
         boolean on = cur.meter == p.meter && cur.layout == p.layout
-                && Selection.familyOf(p.theme) == Selection.of(a).family;
+                && p.family == Selection.of(a).family;
 
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
@@ -74,7 +76,9 @@ final class PresetPicker {
         c.addView(name, nlp);
         c.setTag("preset-" + index);
         c.setOnClickListener(v -> {
-            new Selection(Selection.familyOf(p.theme), Selection.of(a).mode).save(a.sp);
+            // and the same family here: -1 was refused by Selection and fell back to AMOLED, so tapping any of those
+            // twelve looks moved the palette to black as well as the shape
+            new Selection(p.family, Selection.of(a).mode).save(a.sp);
             Presets.applyShape(a, p);
             a.animNext = false;
             a.applySelection();
@@ -134,9 +138,10 @@ final class PresetPicker {
             default:
                 // the miniature takes the capped shape: at the largest font a mini is taller than it is wide, and half
                 // its height drew a pill inside a card that is itself a preview (his rule, 27 December)
-                shape.addView(pill(a, a.numLoc(3) + " من " + a.numLoc(11), fill,
+                // the pair's own words, not a literal: «من» was the one Arabic word left in the English picker
+                shape.addView(pill(a, Loc.f(R.string.stat_of, a.numLoc(3), a.numLoc(11)), fill,
                         new Glass.Soft(UiKit.al(0x22, fill), 0, 0)));
-                shape.addView(pill(a, a.numLoc(5) + " من " + a.numLoc(11), fill,
+                shape.addView(pill(a, Loc.f(R.string.stat_of, a.numLoc(5), a.numLoc(11)), fill,
                         new Glass.Soft(UiKit.al(0x22, fill), 0, 0)));
         }
         mini.addView(shape, new LinearLayout.LayoutParams(-1, 0, 1));
