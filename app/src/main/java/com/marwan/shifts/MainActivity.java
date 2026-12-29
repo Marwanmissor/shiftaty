@@ -962,7 +962,7 @@ public class MainActivity extends DialogLayer {
     }
 
     /** Where and when the last backup went. */
-    /** A count of hospitals the way Arabic says it: «مستشفى واحد», «مستشفين», «٣ مستشفيات», «١١ مستشفى». */
+    /** A count of hospitals the way Arabic says it: «مستشفى واحد», «مستشفيين», «٣ مستشفيات», «١١ مستشفى». */
     String hospitalsWord(int n) {
         if (Loc.en) return Loc.f(n == 1 ? R.string.roster_hosp_1 : R.string.roster_hosp_few, ar(n));
         int m = Math.abs(n) % 100;
@@ -1935,7 +1935,7 @@ public class MainActivity extends DialogLayer {
     /**
      * «أو ابدأ بروستر فاضي»: the first run's hospital step, for a roster he is about to fill (his voice note, 24
      * December). He types the hospitals he works in, each with its colour, its unit and its target, «ضيف مستشفى
-     * تاني» adds the next one, and «يلا بينا نحط الشفتات» lands him on that roster's calendar.
+     * تاني» adds the next one, and «يلا بينا نحط الشيفتات» lands him on that roster's calendar.
      *
      * Nothing is written here: the roster and its first hospital are made by the Save on that page, so leaving it
      * leaves nothing behind - no roster he did not finish and no nameless hospital record.
