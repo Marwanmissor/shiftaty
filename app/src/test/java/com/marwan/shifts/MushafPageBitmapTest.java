@@ -1,0 +1,64 @@
+package com.marwan.shifts;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.graphics.Bitmap;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+
+/**
+ * A page that lands on the screen replaces the one before it, and the bitmap it replaces is released: the reader kept
+ * every page it had ever shown, and the page it was showing was never let go of. A page that lands after he has turned
+ * again is dropped instead of drawn over the page he is on.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class MushafPageBitmapTest {
+
+    static Bitmap page(int ink) {
+        Bitmap b = Bitmap.createBitmap(20, 30, Bitmap.Config.ARGB_8888);
+        b.eraseColor(ink);
+        return b;
+    }
+
+    @Test public void thePageItReplacesIsReleased() throws Exception {
+        MainActivity a = MushafReaderTest.app();
+        MushafReader r = MushafReaderTest.reader(a);
+        MushafReaderTest.layOut(a, r.build());
+        int on = r.pageNow();
+        Bitmap one = page(0xFF112233), two = page(0xFF445566);
+        r.apply(on, one);
+        assertEquals("the first page is on screen", one, r.shownPage());
+        r.apply(on, two);
+        assertEquals("and the second replaces it", two, r.shownPage());
+        assertTrue("the first is released, not kept for the life of the reader", one.isRecycled());
+    }
+
+    @Test public void aPageThatLandsAfterHeHasTurnedIsDropped() throws Exception {
+        MainActivity a = MushafReaderTest.app();
+        MushafReader r = MushafReaderTest.reader(a);
+        MushafReaderTest.layOut(a, r.build());
+        int on = r.pageNow();
+        Bitmap one = page(0xFF112233);
+        r.apply(on, one);
+        Bitmap late = page(0xFF778899);
+        r.apply(on + 1, late);          // the page he turned to before this one landed
+        assertEquals("the page he is on is not overwritten", one, r.shownPage());
+        assertTrue("and the late bitmap is released", late.isRecycled());
+    }
+
+    @Test public void aPageWithNoImageLeavesTheWordInPlace() throws Exception {
+        MainActivity a = MushafReaderTest.app();
+        MushafReader r = MushafReaderTest.reader(a);
+        MushafReaderTest.layOut(a, r.build());
+        r.apply(r.pageNow(), null);
+        assertNull("no bitmap, and the reader says so in words", r.shownPage());
+    }
+}

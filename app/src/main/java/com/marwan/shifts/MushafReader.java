@@ -236,15 +236,14 @@ final class MushafReader {
     void show(int p) {
         page = MushafTurn.clamp(p);
         st.page(page);
-        Bitmap bm = decode(page);
-        if (bm == null) {
-            image.setVisibility(View.GONE);
-            note.setVisibility(View.VISIBLE);
-        } else {
-            note.setVisibility(View.GONE);
-            image.setVisibility(View.VISIBLE);
-            image.setImageBitmap(bm);
-        }
+        // the page is decoded off the thread that draws: its only caller is a tap in the index, and a whole page of
+        // the Complex on the UI thread is a visible stall on every turn. What lands late, after he has turned again,
+        // is thrown away instead of drawn over the page he is looking at.
+        final int want = page;
+        new Thread(() -> {
+            final Bitmap bm = decode(want);
+            a.runOnUiThread(() -> apply(want, bm));
+        }, "mushaf-page").start();
         int[] at = Quran.pageStart(pageIndex, page);
         String name = Quran.name(surahs, at[0]);
         int juz = Quran.juzOf(juzs, at[0], at[1]);
@@ -254,6 +253,38 @@ final class MushafReader {
         if (pageLabel != null) pageLabel.setText("");
         paintBars();
     }
+
+    /** The page on screen, so the one it replaces can be released. */
+    private Bitmap shown;
+
+    /**
+     * Puts a decoded page on the screen: the bitmap it replaces is recycled, and a page he has already turned past is
+     * dropped. Both halves matter - recycling the bitmap that is still being drawn is a crash, and keeping every page
+     * he has ever turned to is a megabyte a page.
+     */
+    void apply(int forPage, Bitmap bm) {
+        if (page != forPage) {
+            if (bm != null && !bm.isRecycled()) bm.recycle();
+            return;
+        }
+        Bitmap old = shown;
+        shown = bm;
+        if (bm == null) {
+            image.setVisibility(View.GONE);
+            note.setVisibility(View.VISIBLE);
+        } else {
+            note.setVisibility(View.GONE);
+            image.setVisibility(View.VISIBLE);
+            image.setImageBitmap(bm);
+        }
+        if (old != null && old != bm && !old.isRecycled()) old.recycle();
+    }
+
+    /** The page bitmap on screen, for the test that holds the release rule. */
+    Bitmap shownPage() { return shown; }
+
+    /** The page on screen, for the same test. */
+    int pageNow() { return page; }
 
     /** The page's bytes, or nothing when the set is not whole or the page is not in it. */
     private Bitmap decode(int p) {
