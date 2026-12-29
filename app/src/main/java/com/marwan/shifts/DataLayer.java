@@ -800,6 +800,17 @@ abstract class DataLayer extends UiKit {
     static String coverageLineOnPage(Attendance at) {
         return at.roster > 0 ? coverageLine(at) : null;
     }
+    /**
+     * The printed card's big figure: the roster against the target, «١٤ من ١٥», or the roster alone when there is no
+     * target. The roster here is the effective one, the same figure coverage() and the line under it decide with: a
+     * leave he has to make up comes off the roster that is compared with the target, and printing the plain roster put
+     * «١٥ من ١٥» above a line that said the roster was one short. Kept here so the card, the shared text and the line
+     * read one figure.
+     */
+    static String bigFigure(Attendance at) {
+        return at.target.isSet() ? Loc.f(R.string.stat_of, unitNum(at.effectiveRoster()), unitNum(at.target.value()))
+                : at.roster > 0 ? unitNum(at.effectiveRoster()) : "—";
+    }
     /** The same comparison as a bare pair, «٤ من ١١»: what the Statistics row prints, and the card's short form. */
     static String attendedOf(Attendance at) {
         if (at.roster <= 0) return Loc.s(R.string.att_no_roster);

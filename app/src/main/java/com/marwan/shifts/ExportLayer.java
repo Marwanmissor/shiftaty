@@ -423,19 +423,26 @@ abstract class ExportLayer extends DataLayer {
             }
             sb.append("\n");
         }
-        // one line per ticked hospital, each against its own target: there is no combined total. The counts are the
-        // card's own figures, so the text cannot report a different number from the card beside it.
-        StringBuilder sl = new StringBuilder();
-        for (RosterPaint.Card c : m.cards) {
-            if (sl.length() > 0) sl.append("\n");
-            sl.append("\u25CF ").append(c.name).append(": ")
-              .append(shareLine(c.at.roster, c.at.target.value(), c.at.target.isSet()));
-        }
+        String sl = cardsText(m.cards);
         if (sl.length() > 0) sb.append("\n").append(sl);
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
         i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, sb.toString());
         chooser(i, com.marwan.shifts.R.string.s91);
     }
+    /**
+     * One line per ticked hospital, each against its own target: there is no combined total. The figure is the one the
+     * card's own big figure prints, so the text and the picture beside it cannot disagree.
+     */
+    String cardsText(java.util.List<RosterPaint.Card> cards) {
+        StringBuilder sl = new StringBuilder();
+        for (RosterPaint.Card c : cards) {
+            if (sl.length() > 0) sl.append("\n");
+            sl.append("\u25CF ").append(c.name).append(": ")
+              .append(shareLine(c.at.effectiveRoster(), c.at.target.value(), c.at.target.isSet()));
+        }
+        return sl.toString();
+    }
+
     /** Share a block of text through the app's own chooser, the way every other share in the app goes. */
     void shareText(String body) {
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);

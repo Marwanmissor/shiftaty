@@ -439,8 +439,7 @@ final class RosterPaint {
         // roster against the target as one big figure, in the app's own «من»: a bare slash between Arabic-Indic
         // digits is laid out either way round, so the card could read target-over-roster. With no target there is
         // no «من», only the roster, and nothing at all when there is no roster either: the words below say why
-        String big = at.target.isSet() ? Loc.f(R.string.stat_of, DataLayer.unitNum(at.roster), DataLayer.unitNum(at.target.value()))
-                : at.roster > 0 ? DataLayer.unitNum(at.roster) : "—";
+        String big = DataLayer.bigFigure(at);
         p.setColor(0xFF111827);
         text(cv, p, big, cx, yBig, cw, bigSize);
         p.setFakeBoldText(false);
