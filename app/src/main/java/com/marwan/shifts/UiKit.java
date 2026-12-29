@@ -911,6 +911,9 @@ abstract class UiKit extends Activity {
         // layout is PANEL until Selection carries his choice (92, work order of 26 December).
         LayoutSpec lay = s.spec;
         T_MICRO = lay.micro; T_SMALL = lay.small; T_BODY = lay.body; T_TITLE = lay.title; T_DISPLAY = lay.display;
+        // the hero is the layout's largest step too: it was a literal 24, so step() cut every look whose display is
+        // above it - 26 on stacked cards, 30 on the ruled sheet - down to 24 and the largest type was never drawn
+        T_HERO = lay.display;
         T_NUM = lay.title;
         CUR = t;
         for (int i = 0; i < ST_COL.length; i++) ST_COL[i] = s.stCol[i];
