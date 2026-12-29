@@ -181,7 +181,6 @@ abstract class UiKit extends Activity {
         }
     }
     static int al(int a, int c) { return (a << 24) | (c & 0xFFFFFF); }
-    static int hi(int c, float f) { return Color.rgb(Math.min(255, (int) (Color.red(c) * f) + 4), Math.min(255, (int) (Color.green(c) * f) + 6), Math.min(255, (int) (Color.blue(c) * f) + 10)); }
     /**
      * The theme table. One row per theme, and a theme is never a branch inside a screen: everything a screen needs
      * comes from its row. Adding a theme is adding one row here and one name in res/array/theme_names, in both
@@ -1257,14 +1256,6 @@ abstract class UiKit extends Activity {
      * A translucent surface: the glass edge on a direction drawn with one, the theme's own rule on a bordered
      * direction. Calm Glass keeps its glass; a theme whose premise is rules gets a rule.
      */
-    android.graphics.drawable.Drawable surf(int radiusDp, int colour, float alpha) {
-        if (!M.bordered) return Glass.surface(radiusDp, colour, alpha);
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(blend(skin().card, colour, 0.12f));
-        d.setCornerRadius(dp(radiusDp));
-        d.setStroke(Math.max(1, dp(M.rule)), skin().line);
-        return d;
-    }
     GradientDrawable tinted(int colour, int radiusDp, boolean dashed) {
         GradientDrawable g = new Glass.Capped(0.3f);   // the corner follows the box, so a tall cell is not a pill
         g.setColor(al(0x1E, colour));
@@ -1367,9 +1358,6 @@ abstract class UiKit extends Activity {
                 p.setShader(null);
             }
         }
-    }
-    float[] rad(int tl, int tr, int br, int bl) {
-        return new float[]{dp(tl), dp(tl), dp(tr), dp(tr), dp(br), dp(br), dp(bl), dp(bl)};
     }
     TextView cellText(String t, int size, int color, boolean bold) {
         TextView v = tv(t, size, color, bold);
@@ -1477,7 +1465,8 @@ abstract class UiKit extends Activity {
         dlg.create();
         Dlg.track(dlg);
         Window w = dlg.getWindow();
-        w.setBackgroundDrawable(new ColorDrawable(0xFF000000));
+        // the theme's own ground, not a fixed black: a reader closed on a light theme flashed black for a frame
+        w.setBackgroundDrawable(new ColorDrawable(skin().bg));
         w.setGravity(Gravity.TOP);
         w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         w.setDimAmount(0f);
@@ -1621,11 +1610,17 @@ abstract class UiKit extends Activity {
             int s = dp(21);
             setMeasuredDimension(s, s);
         }
+        // one paint and one path for the life of the view: onDraw runs on every frame of a scroll, and a tick box per
+        // row was allocating both each time
+        final Paint tickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Path tickPath = new Path();
         @Override protected void onDraw(Canvas c) {
             float s = Math.min(getWidth(), getHeight());
             float in = Math.max((float) dp(2), s * 0.07f);
             float rad = Math.min((float) dp(Ctrl.on() ? Ctrl.CORNER : 6), (s - 2 * in) / 2f);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            Paint p = tickPaint;
+            p.reset();
+            p.setAntiAlias(true);
             if (on) {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(skin().mag);
@@ -1635,7 +1630,8 @@ abstract class UiKit extends Activity {
                 p.setStrokeCap(Paint.Cap.ROUND);
                 p.setStrokeJoin(Paint.Join.ROUND);
                 p.setColor(btnInk(skin().mag));
-                Path t = new Path();
+                Path t = tickPath;
+                t.reset();
                 t.moveTo(s * 0.28f, s * 0.52f);
                 t.lineTo(s * 0.44f, s * 0.68f);
                 t.lineTo(s * 0.73f, s * 0.35f);
@@ -1677,15 +1673,6 @@ abstract class UiKit extends Activity {
      * paints. A filled button's label is white in this app, so a fill that cannot carry white is taken down until it
      * can, rather than the ink flipping to black and the row reading as two designs.
      */
-    static int fillForWhite(int color) {
-        int base = solid(color);
-        int r = Color.red(base), g = Color.green(base), b = Color.blue(base);
-        for (float f = 1f; f > 0.2f; f -= 0.02f) {
-            int t = Color.rgb((int) (r * f), (int) (g * f), (int) (b * f));
-            if (contrast(Glass.mixWhite(t, 0.29f), 0xFFFFFFFF) >= 4.6) return t;
-        }
-        return base;
-    }
     /** Selected pills are solid glossy colour, unselected ones are clear glass with coloured text. */
     void setPillOn(TextView v, int color, boolean on) {
         if (Ctrl.on()) { v.setBackground(Ctrl.pillBg(color, on)); v.setTextColor(Ctrl.pillInk(color, on)); return; }

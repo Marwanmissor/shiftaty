@@ -438,18 +438,6 @@ class TodayScreen extends Screen {
         return null;
     }
 
-    /** The next shift alone, for the callers that only ask what it is. */
-    int[] nextShift(Calendar td) {
-        ShiftRef r = findNextShift(td);
-        return r == null ? null : r.shift;
-    }
-
-    /** The day the next shift falls on, from the same answer. */
-    Calendar nextShiftDay(Calendar td) {
-        ShiftRef r = findNextShift(td);
-        return r == null ? td : r.day;
-    }
-
     /** Yesterday's shift still running now, a night that crossed midnight; null when there is none. */
     int[] carriedOver(Calendar td) {
         final long now = PeriodAgg.now();
