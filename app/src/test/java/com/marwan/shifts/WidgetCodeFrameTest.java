@@ -66,17 +66,17 @@ public class WidgetCodeFrameTest {
     @Test public void theFrames() throws Exception {
         MainActivity a = open();
         put(a, 0);
-        shoot(a, ShiftWidget.render(a, ShiftWidget.load(a), R.layout.widget), R.layout.widget, 250, 110,
+        shoot(a, ShiftWidget.render(a, ShiftWidget.load(a), R.layout.widget, 250), R.layout.widget, 250, 110,
                 "b4-widget-work");
         put(a, 3);
-        shoot(a, ShiftWidget.render(a, ShiftWidget.load(a), R.layout.widget), R.layout.widget, 250, 110,
+        shoot(a, ShiftWidget.render(a, ShiftWidget.load(a), R.layout.widget, 250), R.layout.widget, 250, 110,
                 "b4-widget-off");
         a.sp.edit().putBoolean(AppLock.ON, true).commit();
-        shoot(a, ShiftWidget.render(a, ShiftWidget.load(a), R.layout.widget), R.layout.widget, 250, 110,
+        shoot(a, ShiftWidget.render(a, ShiftWidget.load(a), R.layout.widget, 250), R.layout.widget, 250, 110,
                 "b4-widget-locked");
         a.sp.edit().putBoolean(AppLock.ON, false).commit();
         put(a, 0);
-        shoot(a, ShiftWidget.render(a, ShiftWidget.load(a), R.layout.widget), R.layout.widget, 250, 110,
+        shoot(a, ShiftWidget.render(a, ShiftWidget.load(a), R.layout.widget, 250), R.layout.widget, 250, 110,
                 "b4-widget-line");
         // the same row on a taller cell: the type grows with the widget instead of staying at one size
         shoot(a, ShiftWidget.render(a, ShiftWidget.load(a), R.layout.widget_l), R.layout.widget_l, 320, 250,

@@ -116,10 +116,17 @@ public class WidgetCodeOffTest {
         Context ctx = ctx();
         float before = ((TextView) draw(new ShiftWidget.Data(false, new ShiftWidget.Day[]{day(0, 0), null, null}),
                 R.layout.widget).findViewById(R.id.w_day0)).getTextSize();
-        org.robolectric.RuntimeEnvironment.setQualifiers("ar-rEG-w411dp-h891dp-xxhdpi");
         android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
-        float oneSp = dm.scaledDensity / dm.density;
-        assertTrue("the row is set in scaled units", oneSp > 0);
-        assertEquals("the day word is set in sp: 13 sp at this density", 13f * dm.scaledDensity, before, 0.6f);
+        float sp = before / dm.scaledDensity;
+        assertEquals("the day word is a whole number of sp, set in scaled units", Math.round(sp), sp, 0.02f);
+        assertTrue("and it is the small end of the row: " + sp + " sp", sp >= 8f && sp <= 11f);
+    }
+
+    @Test public void theDayWordSitsClearlyUnderTheLine() {
+        View root = draw(new ShiftWidget.Data(false, new ShiftWidget.Day[]{day(0, 0), null, null}), R.layout.widget);
+        float word = ((TextView) root.findViewById(R.id.w_day0)).getTextSize();
+        float line = ((TextView) root.findViewById(R.id.w_info0)).getTextSize();
+        assertTrue("the day word is well below the line it labels, not one step beside it: " + word + " against "
+                + line, word <= line * 0.85f);
     }
 }

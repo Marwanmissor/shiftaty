@@ -319,7 +319,13 @@ public class ShiftWidget extends AppWidgetProvider {
 
     static RemoteViews build(Context ctx) { return render(ctx, load(ctx), R.layout.widget); }
 
-    static RemoteViews render(Context ctx, Data d, int layout) {
+    static RemoteViews render(Context ctx, Data d, int layout) { return render(ctx, d, layout, 0); }
+
+    /**
+     * The card at the width the launcher gives it. {@code wDp} is that width, so the one-line row is fitted to the
+     * room it really has; 0 means the width is not known and the smallest cell's estimate is used.
+     */
+    static RemoteViews render(Context ctx, Data d, int layout, int wDp) {
         SharedPreferences sp = ctx.getSharedPreferences("shifts", Context.MODE_PRIVATE);
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), layout);
         PendingIntent pi = PendingIntent.getActivity(ctx, 1, new Intent(ctx, MainActivity.class),
@@ -421,9 +427,11 @@ public class ShiftWidget extends AppWidgetProvider {
             // The size is the layout's own base, in sp, so it grows with the cell the widget has and with the
             // phone's font scale: the two used to be one number for all four layouts, and a four-cell-tall widget
             // drew its rows at the small layout's size.
-            float rowSp = rowSp(layout);
-            rv.setTextViewTextSize(ids[0], android.util.TypedValue.COMPLEX_UNIT_SP, rowSp);
-            rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP, rowSp + (i == 0 ? 1f : 0f));
+            // the day word sits clearly under the line it labels: at four cells the line is 14sp and the word 11,
+            // so the shift is what he reads first and the day only says which day
+            rv.setTextViewTextSize(ids[0], android.util.TypedValue.COMPLEX_UNIT_SP, daySp(layout));
+            rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP,
+                    rowSp(layout) + (i == 0 ? 1f : 0f));
             List<int[]> ws = new ArrayList<int[]>();
             if (day != null) for (int[] x : day.shifts) if (working(x)) ws.add(x);
             if (day == null) {
@@ -515,8 +523,18 @@ public class ShiftWidget extends AppWidgetProvider {
                 // the single line carries the shift and the hospital, and on the smallest cell the name was the first
                 // thing an ellipsis ate. He wants the widget to show everything, so the line is set at the largest
                 // size that still fits instead of being cut: the row keeps the shift, the name and the count.
-                rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP,
-                        fitSize(ctx, line, XS_ROW_DP, rowSp(layout)));
+                // the fitted line sets the hierarchy for the whole row: the day word never reads above the shift it
+                // labels, however small the line has to come down to fit
+                float rowDp = XS_ROW_DP;
+                if (layout == R.layout.widget && wDp > 0) {
+                    float lead = widthDp(ctx, dayText, true, daySp(layout)) + 14f;
+                    if (code != null) lead += widthDp(ctx, code, true, 12f) + 6f;
+                    rowDp = Math.max(60f, wDp - WIDGET_ROW_INSET - lead);
+                }
+                float fit = fitSize(ctx, line, rowDp, rowSp(layout));
+                rv.setTextViewTextSize(ids[4], android.util.TypedValue.COMPLEX_UNIT_SP, fit);
+                rv.setTextViewTextSize(ids[0], android.util.TypedValue.COMPLEX_UNIT_SP,
+                        Math.max(8f, Math.min(daySp(layout), Math.round(fit) - 2f)));
             }
         }
         return rv;
@@ -529,6 +547,27 @@ public class ShiftWidget extends AppWidgetProvider {
     static float rowSp(int layout) {
         return layout == R.layout.widget_l ? 17f : layout == R.layout.widget_m ? 14f
                 : layout == R.layout.widget_xs ? 12f : 13f;
+    }
+
+    /**
+     * The day word, below the line it labels: 11sp against the line's 14 on the four-cell widget, and the same ratio
+     * on the other three, so the hierarchy is one ratio and not a number copied into four places.
+     */
+    static float daySp(int layout) {
+        return Math.round(rowSp(layout) * 11f / 13f);
+    }
+
+    /** What widget.xml takes off the width before the text column: the card's 12dp and the row's 8dp on each side. */
+    static final float WIDGET_ROW_INSET = 40f;
+
+    /** How wide a run of text is at a given size, in dp: the row's other pieces take their share before the line. */
+    static float widthDp(android.content.Context ctx, String s, boolean bold, float sp) {
+        if (s == null || s.isEmpty()) return 0f;
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(Fonts.ui(bold));
+        android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        p.setTextSize(sp * dm.scaledDensity);
+        return p.measureText(s) / dm.density;
     }
 
     /** The width the smallest layout gives its row, in dp, minus the row's own padding. */
@@ -544,10 +583,13 @@ public class ShiftWidget extends AppWidgetProvider {
         if (line == null || line.isEmpty()) return want;
         android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         p.setTypeface(Fonts.ui(false));
-        p.setTextSize(1f);
+        android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
+        // one sp, not one px: the answer is used as sp, and measuring at one px returned a size in px that the
+        // widget then drew as sp - three times too large at this density, so the line was cut with an ellipsis
+        p.setTextSize(dm.scaledDensity);
         float atOne = p.measureText(line);
         if (atOne <= 0) return want;
-        float fits = widthDp / atOne * 0.95f;
+        float fits = widthDp * dm.density / atOne * 0.95f;
         return Math.max(7f, Math.min(want, fits));
     }
 
