@@ -20,21 +20,6 @@ class Quick {
     Quick(MainActivity a, Extras ex) { this.a = a; this.ex = ex; }
 
     static final long DAY_MS = 24L * 3600L * 1000L;
-    // ---------- today's attendance, one tap ----------
-    /**
-     * Adds the attendance row under each of today's work shifts (actual roster only).
-     * حضر بدري and مشي تمام are independent toggles, so both can be on; the rest replace each other.
-     * إجازة and غياب sit on their own row: the shift was scheduled but not worked.
-     */
-    TextView statePill(final Calendar d, final String k, final int kind, final int hosp, int cur, final int q, int size, int minH) {
-        final int bit = ShiftStore.ST_BIT[q];
-        TextView p = a.pill(MainActivity.ST_NAME[q], MainActivity.ST_COL[q], ShiftStore.has(cur, bit));
-        p.setTextSize(size); p.setPadding(a.dp(2), a.dp(6), a.dp(2), a.dp(6)); p.setMinimumHeight(a.dp(minH));
-        p.setContentDescription(Loc.s(R.string.s217) + MainActivity.ST_NAME[q]);
-        p.setOnClickListener(v -> toggleStatus(d, k, kind, hosp, bit));
-        return p;
-    }
-
     /**
      * «في الميعاد»: the answer that clears every mark, written the same way the notification's on-time action writes
      * it. The five answers read the same in the notification and on the screen, and they leave the same row.

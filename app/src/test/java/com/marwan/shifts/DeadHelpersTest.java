@@ -31,6 +31,11 @@ public class DeadHelpersTest {
                 src("Quick.java").contains("attOpen"));
     }
 
+    @Test public void quickHasNoUnusedStatePill() throws Exception {
+        assertFalse("Quick.statePill was never called",
+                src("Quick.java").contains("statePill"));
+    }
+
     /** Kept, not removed: it is reached from PrayerTest, and a helper reached only from a test is not dead. */
     @Test public void insideShiftStaysForItsTest() throws Exception {
         assertTrue("Prayer.insideShift is exercised by PrayerTest",
