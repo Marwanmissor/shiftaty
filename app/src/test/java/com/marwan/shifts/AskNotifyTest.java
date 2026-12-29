@@ -31,7 +31,10 @@ public class AskNotifyTest {
 
     @Before public void fresh() {
         TestClock.pin(TestClock.MID_MONTH);
-        RosterDb.reset();
+        // the file and the parsed rows with it: reset() closes the handle and keeps the file, so on CI - where the
+        // whole suite shares one JVM - a day another class had written was still in this period, and «leave stays in
+        // the roster» read 2 where it expected 1 (main's run on 27bb51d0, test report)
+        RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
         a = Robolectric.buildActivity(MainActivity.class).setup().get();
         Shadows.shadowOf(a.getApplication()).grantPermissions("android.permission.POST_NOTIFICATIONS");
         a.sp.edit().clear().putString("hids", "0").putString("h0", "النور")
