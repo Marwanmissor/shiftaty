@@ -196,6 +196,9 @@ final class ShiftStore {
                 r.get(same)[2] |= st;
                 if (nap >= 0) r.get(same)[3] = nap;
                 if (ans) r.set(same, withAnswer(r.get(same), true));
+                // the deducted flag rides at the end of an entry, and the fold kept the marks and dropped it: a leave
+                // folded into the same shift without the flag counted as a leave he had already used
+                if (deducted && !leaveDeducted(r.get(same))) r.set(same, withDeducted(r.get(same)));
                 continue;
             }
             int[] e = deducted ? new int[]{k, h, st, nap, LEAVE_DEDUCTED} : new int[]{k, h, st, nap};
@@ -263,6 +266,7 @@ final class ShiftStore {
         o[4] = LEAVE_DEDUCTED;
         return o;
     }
+
 
     // ---- the answer flag: whether he has answered this shift at all ----
     /**
