@@ -825,7 +825,7 @@ class TodayScreen extends Screen {
             if (card == null) {
                 card = new LinearLayout(a);
                 card.setOrientation(LinearLayout.VERTICAL);
-                card.setBackground(a.box(sk().card, 0, sk().m.radius));
+                card.setBackground(a.box(sk().card, UiKit.guardBorderDp() > 0 ? sk().line : 0, sk().m.radius));
                 card.setPadding(dp(sk().m.cardPad), dp(sk().m.cardPadY), dp(sk().m.cardPad), dp(sk().m.cardPadY));
                 LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
                 clp.topMargin = out.getChildCount() == 0 ? 0 : dp(sk().m.cardGap);
@@ -1011,7 +1011,7 @@ class TodayScreen extends Screen {
 
         LinearLayout panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(Glass.solidBox(14, UiKit.al(0x0C, sk().txt), 0, 0));
+        panel.setBackground(Glass.solidBox(sk().m.radius, UiKit.al(0x0C, sk().txt), UiKit.guardBorderDp() > 0 ? sk().line : 0, UiKit.guardBorderDp()));
         panel.setPadding(dp(14), dp(12), dp(14), dp(12));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
         plp.topMargin = dp(10);

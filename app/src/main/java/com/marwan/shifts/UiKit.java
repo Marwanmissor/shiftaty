@@ -1192,8 +1192,11 @@ abstract class UiKit extends Activity {
         // the argument was ignored: the week-limit card asked for an amber edge and got the theme's own. A card that
         // asks for a colour now gets it, and a card that asks for none keeps exactly what it had before.
         // a card keeps an edge only where a caller asked for one by colour, and only while outlines are on
-        int edge = guardBorderDp() > 0 ? (stroke != 0 ? stroke : (M.bordered ? skin().line : 0)) : 0;
-        l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
+        // the separation guard decides, not the look's bordered flag: CardSeparationGuard exists to stop two cards
+        // merging into each other, and AMOLED, Emerald, Sandstone and Glass all turn that flag off, so on those four
+        // a card had no edge at all and the guard was off on the themes that needed it most
+        int edge = stroke != 0 ? stroke : (guardBorderDp() > 0 ? skin().line : 0);
+        l.setBackground(edge != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
         l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(M.cardGap);
