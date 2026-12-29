@@ -57,6 +57,11 @@ public class DeadHelpersTest {
                 src("RosterDb.java").contains("lastCtx"));
     }
 
+    @Test public void rosterDbHasNoUnusedUnderTest() throws Exception {
+        assertFalse("RosterDb.underTest was never called",
+                src("RosterDb.java").contains("underTest"));
+    }
+
     /** Kept, not removed: it is reached from PrayerTest, and a helper reached only from a test is not dead. */
     @Test public void insideShiftStaysForItsTest() throws Exception {
         assertTrue("Prayer.insideShift is exercised by PrayerTest",

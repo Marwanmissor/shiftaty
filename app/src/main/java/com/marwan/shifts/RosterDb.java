@@ -74,14 +74,6 @@ final class RosterDb extends SQLiteOpenHelper {
         }
     }
 
-    private static boolean underTest() {
-        try {
-            return Class.forName("org.robolectric.Robolectric") != null;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
     /**
      * True when the old SharedPreferences roster is still there, which is the only case where the one-time move
      * has work to do. A plain key scan: no database is opened to answer it.
