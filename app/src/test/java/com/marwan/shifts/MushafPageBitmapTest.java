@@ -90,4 +90,21 @@ public class MushafPageBitmapTest {
         assertNull("and it is let go when the reader closes", r.shownPage());
         assertTrue("with its bitmap released", one.isRecycled());
     }
+
+    /**
+     * The race the second read found: back closes the reader while a page is still decoding, the activity is still
+     * alive, so the page used to be drawn onto a dismissed reader and never released. The reader is shut, and a page
+     * that lands after that is released instead of drawn.
+     */
+    @Test public void aPageThatLandsAfterHeClosedTheReaderIsReleasedNotDrawn() throws Exception {
+        MainActivity a = MushafReaderTest.app();
+        MushafReader r = MushafReaderTest.reader(a);
+        MushafReaderTest.layOut(a, r.build());
+        int on = r.pageNow();
+        r.releaseShown();                 // the dismiss listener: the reader is shut, the activity is not
+        Bitmap late = page(0xFF00FF11);
+        r.apply(on, late);
+        assertNull("nothing is drawn onto a reader he has closed", r.shownPage());
+        assertTrue("and the bitmap it carried is released", late.isRecycled());
+    }
 }

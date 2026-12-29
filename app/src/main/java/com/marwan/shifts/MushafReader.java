@@ -43,7 +43,9 @@ final class MushafReader {
     private TextView markBtn, paperBtn, prevBtn, nextBtn;
     private LinearLayout bar;
     private boolean bare;
-    private volatile int page;   // read by the decode thread as well as the screen: a turn is seen as soon as it happens
+    private volatile int page;
+    /** The reader is shut: a page still decoding when he pressed back must not be drawn onto a dismissed reader. */
+    private volatile boolean closed;   // read by the decode thread as well as the screen: a turn is seen as soon as it happens
     /** One thread for every page, not one per turn: fast turning used to start a thread a page and never join it. */
     private static final java.util.concurrent.ExecutorService DECODE =
             java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
@@ -77,6 +79,7 @@ final class MushafReader {
         View v = build();
         if (v == null) return;
         dlg = a.fullScreen(v);
+        closed = false;
         // the page he was on is released with the reader: a megabyte held for a screen that is gone is the leak the
         // recycle rule exists to stop
         dlg.setOnDismissListener(d -> releaseShown());
@@ -252,7 +255,7 @@ final class MushafReader {
         final int want = page;
         DECODE.execute(() -> {
             // he has turned on, or the reader is gone: nothing is decoded for a page nobody is waiting for
-            if (page != want || a.isFinishing() || a.isDestroyed()) return;
+            if (closed || page != want || a.isFinishing() || a.isDestroyed()) return;
             final Bitmap bm = decode(want);
             a.runOnUiThread(() -> apply(want, bm));
         });
@@ -277,7 +280,7 @@ final class MushafReader {
     void apply(int forPage, Bitmap bm) {
         // a page that lands after the reader is gone touches nothing: the views are detached, and on some devices
         // that is a crash rather than a no-op
-        if (a.isFinishing() || a.isDestroyed() || page != forPage || image == null) {
+        if (closed || a.isFinishing() || a.isDestroyed() || page != forPage || image == null) {
             if (bm != null && !bm.isRecycled()) bm.recycle();
             return;
         }
@@ -299,6 +302,7 @@ final class MushafReader {
 
     /** Lets go of the page on screen: the reader is closing, so nothing is going to draw it again. */
     void releaseShown() {
+        closed = true;
         Bitmap old = shown;
         shown = null;
         if (image != null) image.setImageDrawable(null);
