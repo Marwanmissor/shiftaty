@@ -8,9 +8,7 @@ import static org.junit.Assert.*;
  * roster, coverage compares the roster with the target, and neither is a count of what is left.
  */
 public class AttendanceTest {
-    // The exception to the suite's still date: this class counts attendance against the real clock on purpose, so it clears the pin the suite starts
-    // with and holds that it is really clear.
-    @org.junit.Before public void realClockPlease() { TestClock.real(); TestClock.assertRealClock(); }
+    @org.junit.Before public void realClockPlease() { TestClock.assertRealClock(); }
 
     @Test public void sevenOfTwentyOneWithTargetSeventeen() {
         Attendance a = new Attendance(7, 21, TargetCount.of(17, 1));
