@@ -236,6 +236,7 @@ abstract class ExportLayer extends DataLayer {
         // the preview: below the ticks, because the ticks are the input and this is the output. It is the same model
         // and the same drawing the file is made from, so there is no second path that could disagree with the file
         final android.widget.ImageView pv = new android.widget.ImageView(this);
+        pvView = pv;
         int pw = (int) (getResources().getDisplayMetrics().widthPixels * 0.86f);
         int ph = Math.max(1, pw * 595 / 842);
         pv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
@@ -289,6 +290,8 @@ abstract class ExportLayer extends DataLayer {
 
     /** The last page the sheet drew, so the one before it can be let go instead of waiting for the collector. */
     private android.graphics.Bitmap pvBmp;
+    /** The view the preview is drawn into, so the page it is leaving can be taken off it before it is released. */
+    private android.widget.ImageView pvView;
 
     /** The page the sheet shows: the same model and the same drawing the file is made from, scaled to the sheet. */
     android.graphics.Bitmap previewPage(int pw) {
@@ -301,7 +304,12 @@ abstract class ExportLayer extends DataLayer {
         // every tick of the size left a full-page bitmap behind each time
         android.graphics.Bitmap old = pvBmp;
         pvBmp = small;
-        if (old != null && old != small && !old.isRecycled()) old.recycle();
+        // the view lets go of the page before the page is released: it was recycled while pv still held it, and the
+        // next draw of the sheet is «Canvas: trying to use a recycled bitmap»
+        if (old != null && old != small && !old.isRecycled()) {
+            if (pvView != null) pvView.setImageDrawable(null);
+            old.recycle();
+        }
         return small;
     }
 

@@ -98,7 +98,8 @@ class CalendarScreen extends Screen {
         if (!a.reqMode && !a.inSetup) {
             int clashDays = 0;
             String firstClash = null;
-            for (Calendar c2 = (Calendar) ps.clone(); !c2.after(pe); c2.add(Calendar.DAY_OF_MONTH, 1)) {
+            // a day cursor, not a raw clone: a midnight that falls on the clock change skipped or repeated a day
+            for (Calendar c2 = DataLayer.dayCursor(ps); !c2.after(pe); c2.add(Calendar.DAY_OF_MONTH, 1)) {
                 String k2 = a.key(c2);
                 if (a.clashesOn(k2).isEmpty()) continue;
                 clashDays++;
@@ -461,8 +462,10 @@ class CalendarScreen extends Screen {
     /** The walk itself: three months of reads and the cycle search. Cached by {@link #learn}. */
     private PatternLearn.Result learnNow(Calendar ps) {
         List<String> empty = new ArrayList<>();
-        Calendar c = (Calendar) ps.clone();
-        while (c.get(Calendar.MONTH) == ps.get(Calendar.MONTH) && c.get(Calendar.YEAR) == ps.get(Calendar.YEAR)) {
+        // the period, not the calendar month: a period that starts on the 26th runs into the next month, and the walk
+        // stopped at the month end, so the last days of the period were never read
+        Calendar c = DataLayer.dayCursor(ps), stop = PeriodCalc.end(ps);
+        while (!c.after(stop)) {
             String k = MainActivity.key(c);
             if (a.shiftsOnL("d_", k).isEmpty()) empty.add(k);
             c.add(Calendar.DAY_OF_MONTH, 1);
@@ -492,7 +495,9 @@ class CalendarScreen extends Screen {
      * nothing on its own.
      */
     View patternCard(Calendar td, Calendar ps) {
-        if (ps.get(Calendar.YEAR) != td.get(Calendar.YEAR) || ps.get(Calendar.MONTH) != td.get(Calendar.MONTH)) return null;
+        // the period on screen is the one that holds today: a period running 26 January to 25 February carries today
+        // in February, and comparing calendar months hid the card for the whole second half of every such period
+        if (!MainActivity.key(ps).equals(MainActivity.key(PeriodCalc.start(td, a.startDay(), 0)))) return null;
         final String mk = Sync.monthKey(ps);
         if (mk.equals(a.sp.getString("patDismissMonth", ""))) return null;
         final PatternLearn.Result r = learn(td, ps);

@@ -880,7 +880,7 @@ abstract class DialogLayer extends ExportLayer {
         java.util.List<String> out = new java.util.ArrayList<>();
         Calendar todayNoon = DataLayer.dayCursor(today());
         long now = PeriodAgg.now();
-        Calendar c = (Calendar) periodStart().clone();
+        Calendar c = DataLayer.dayCursor(periodStart());
         Calendar end = periodEnd();
         while (!c.after(end)) {
             String key = MainActivity.key(c);
@@ -976,7 +976,7 @@ abstract class DialogLayer extends ExportLayer {
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.s(R.string.review_title), 19, sk().cyan, true));
         box.addView(tv(Loc.s(R.string.review_sub), 13, sk().muted, false));
-        Calendar c = (Calendar) periodStart().clone(), end = periodEnd();
+        Calendar c = DataLayer.dayCursor(periodStart()), end = periodEnd();
         int[] unanswered = new int[ShiftStore.MAX_IDS], noReason = new int[ShiftStore.MAX_IDS];
         Calendar td = today();
         while (!c.after(end)) {

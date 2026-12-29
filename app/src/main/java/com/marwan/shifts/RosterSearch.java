@@ -43,7 +43,8 @@ final class RosterSearch {
             int off = step == 0 ? 0 : (step % 2 == 1 ? -(step + 1) / 2 : step / 2);
             Calendar ps = PeriodCalc.start(a.today(), a.startDay(), off);
             Calendar pe = PeriodCalc.end(ps);
-            Calendar d = (Calendar) pe.clone();
+            // a day cursor, not a raw clone: a midnight on the clock change skipped or repeated a day
+            Calendar d = DataLayer.dayCursor(pe);
             while (!d.before(ps) && out.size() < LIMIT) {
                 String k = MainActivity.key(d);
                 for (int[] s : a.shiftsOn(k)) {
@@ -60,7 +61,9 @@ final class RosterSearch {
         // the date, as he would type it: the number, or the month and the number
         if (String.valueOf(day.get(Calendar.DAY_OF_MONTH)).contains(q)) return true;
         // the month's own name, as he writes it: «ديسمبر», beside the number he could have typed
-        if (MainActivity.MONTHS[day.get(Calendar.MONTH)].contains(q)) return true;
+        // the query is folded to lower case before it gets here, so the month has to be folded too: «December» was
+        // never matched by «december», and an English month search found nothing at all
+        if (MainActivity.MONTHS[day.get(Calendar.MONTH)].toLowerCase(java.util.Locale.ROOT).contains(q)) return true;
         String code = MainActivity.KIND_NAME[s[0]] == null ? "" : MainActivity.KIND_NAME[s[0]].toLowerCase();
         if (code.contains(q)) return true;
         // the word he reads on the day, and each mark spelled out: «N», «إجازة», «متأخر», «خصم»
