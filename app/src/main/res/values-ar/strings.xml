@@ -723,6 +723,9 @@
   <string name="setup_empty_body">"ما ضفتش أي يوم في الروستر. تحب تكمل؟"</string>
   <string name="setup_empty_continue">"كمّل"</string>
   <string name="setup_empty_back">"ارجع"</string>
+  <string name="setup_cancel_title">"متأكد عايز تلغي؟"</string>
+  <string name="setup_cancel_yes">"أيوة"</string>
+  <string name="setup_cancel_no">"لأ"</string>
   <string name="setup_next">"التالي"</string>
   <string name="setup_save">"احفظ وابدأ"</string>
   <string name="setup_hosp_title">"مستشفاك"</string>

@@ -807,7 +807,8 @@ public class MainActivity extends DialogLayer {
         if (sp.getBoolean(SetupScreen.K_RUNNING, false)) {
             if (setupPage == null) setupPage = new SetupScreen(this);
             int step = sp.getInt(SetupScreen.K_STEP, 0);
-            if (step > 0) setupPage.go(step - 1);
+            // the same way out the footer's button takes: a hospital form that was never saved asks first
+            if (step > 0) setupPage.back(step);
             return true;
         }
         // a field is validated when it loses focus, and a page torn down with the focus still in it never runs that:

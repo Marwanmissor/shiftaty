@@ -723,6 +723,9 @@
   <string name="setup_empty_body">"You have not added any day to the roster. Do you want to continue?"</string>
   <string name="setup_empty_continue">"Continue"</string>
   <string name="setup_empty_back">"Go back"</string>
+  <string name="setup_cancel_title">"Sure you want to cancel?"</string>
+  <string name="setup_cancel_yes">"Yes"</string>
+  <string name="setup_cancel_no">"No"</string>
   <string name="setup_next">"Next"</string>
   <string name="setup_save">"Save and start"</string>
   <string name="setup_hosp_title">"Your hospital"</string>

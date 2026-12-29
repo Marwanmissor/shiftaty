@@ -25,6 +25,8 @@ class SetupScreen extends Screen {
     UiKit.Skin sk() { return UiKit.skin(); }
     static final int STEPS = 4;   // the steps page he picked, hospital, roster (reckoning under it), alerts
     static final String K_RUNNING = "setupRunning", K_STEP = "setupStep", K_HID = "setupHid";
+    /** The hospital the form was on before «ضيف مستشفى تاني» opened a fresh record: where cancelling returns him. */
+    static final String K_PREV = "setupPrevHid";
     /**
      * The roster being built from inside the app, and 0 when this is the first run (his voice note, 24 December).
      *
@@ -197,7 +199,7 @@ class SetupScreen extends Screen {
             TextView back = a.tv(Loc.s(R.string.setup_back), UiKit.T_BODY, sk().muted, true);
             back.setGravity(Gravity.CENTER);
             back.setPadding(dp(10), dp(14), dp(10), dp(14));
-            back.setOnClickListener(v -> go(step - 1));
+            back.setOnClickListener(v -> back(step));
             a.pressFx(back);
             f.addView(back);
         }
@@ -257,6 +259,67 @@ class SetupScreen extends Screen {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
         lp.setMarginStart(dp(8));
         row.addView(cont, lp);
+        box.addView(row);
+        android.app.AlertDialog dlg = a.styled(box);
+        self[0] = dlg;
+        dlg.show();
+    }
+
+    /**
+     * The one way out of a step. A hospital form whose record was never saved asks first, because leaving it throws
+     * away a hospital he opened by mistake; every other step just steps back, so a back press is never a question
+     * about work he has already saved.
+     */
+    void back(final int step) {
+        if (step == 1 && unsavedHospital()) { askCancelForm(); return; }
+        go(step - 1);
+    }
+
+    /**
+     * True while the hospital form is open on a record that was never saved: the free id a step is opened on before
+     * its own Save makes the record. The first hospital of a first run answers false, because it has no id yet.
+     */
+    boolean unsavedHospital() {
+        int h = hid();
+        return h >= 0 && !a.allHids().contains(h);
+    }
+
+    /**
+     * «متأكد عايز تلغي؟», his words: cancelling a form he never saved returns him to the hospital he came from, and
+     * staying leaves him in the form he was filling with what he typed still in it.
+     */
+    void askCancelForm() {
+        final LinearLayout box = a.dialogBox();
+        box.addView(a.tv(Loc.s(R.string.setup_cancel_title), UiKit.T_BODY, sk().txt, true));
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(14), 0, 0);
+        final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
+        TextView stay = a.tv(Loc.s(R.string.setup_cancel_no), UiKit.T_BODY, sk().cyan, true);
+        stay.setGravity(Gravity.CENTER);
+        stay.setPadding(dp(10), dp(14), dp(10), dp(14));
+        stay.setOnClickListener(v -> self[0].dismiss());
+        a.pressFx(stay);
+        row.addView(stay, new LinearLayout.LayoutParams(0, -2, 1));
+        int fill = UiKit.solid(sk().cyan);
+        TextView cancel = a.tv(Loc.s(R.string.setup_cancel_yes), UiKit.T_BODY, a.btnInk(fill), true);
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setBackground(a.btn(fill));
+        cancel.setPadding(dp(10), dp(14), dp(10), dp(14));
+        cancel.setOnClickListener(v -> {
+            self[0].dismiss();
+            int prev = a.sp.getInt(K_PREV, -1);
+            SharedPreferences.Editor e = a.sp.edit().putInt(K_STEP, 1).remove(K_PREV);
+            if (prev >= 0 && a.allHids().contains(prev)) e.putInt(K_HID, prev); else e.remove(K_HID);
+            e.apply();
+            a.hidsC = null;
+            a.animNext = false;
+            a.render();
+        });
+        a.pressFx(cancel);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMarginStart(dp(8));
+        row.addView(cancel, lp);
         box.addView(row);
         android.app.AlertDialog dlg = a.styled(box);
         self[0] = dlg;
@@ -432,7 +495,7 @@ class SetupScreen extends Screen {
                     android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        a.sp.edit().putInt(K_HID, nid).putInt(K_STEP, 1).apply();
+        a.sp.edit().putInt(K_PREV, hid()).putInt(K_HID, nid).putInt(K_STEP, 1).apply();
         a.hidsC = null;
         a.animNext = true;
         a.render();
