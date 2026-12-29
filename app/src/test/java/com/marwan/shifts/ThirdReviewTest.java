@@ -157,4 +157,45 @@ public class ThirdReviewTest {
         assertTrue("which prints at.counted(), not at.attended",
                 d.contains("unitNum(at.counted()), unitNum(at.roster)"));
     }
+
+    @Test public void theSheetAndTheZoomFollowTheMotionRule() throws Exception {
+        String s = src("UiKit.java");
+        assertTrue("the sheet goes at once where motion is off",
+                s.contains("if (!MotionFx.on(UiKit.this)) { closing = true; try { super.dismiss(); } catch (Exception e) {} return; }"));
+        assertTrue("and so does the zoom",
+                s.split("if \\(!MotionFx.on\\(UiKit.this\\)\\) \\{ closing = true;", -1).length - 1 == 2);
+        assertTrue("and the zoom does not spring in where motion is off",
+                s.contains("if (!MotionFx.on(UiKit.this)) { dv.setAlpha(1f); dv.setScaleX(1f); dv.setScaleY(1f);"));
+    }
+
+    @Test public void theThemeCrossfadeIsOffWhereMotionIsOff() throws Exception {
+        assertTrue("a theme switch takes no snapshot and runs no crossfade where motion is off",
+                src("MainActivity.java").contains("if (bmp == null || !MotionFx.on(this)) {"));
+    }
+
+    @Test public void theFullScreenGroundIsTheThemes() throws Exception {
+        String s = src("UiKit.java");
+        assertTrue("the reader's window takes the theme's ground",
+                s.contains("w.setBackgroundDrawable(new ColorDrawable(skin().bg));"));
+        assertFalse("not a fixed black that flashes on every light theme",
+                s.contains("w.setBackgroundDrawable(new ColorDrawable(0xFF000000));"));
+    }
+
+    @Test public void theTickBoxDoesNotAllocateOnEveryDraw() throws Exception {
+        String s = src("UiKit.java");
+        assertTrue("one paint for the box", s.contains("final Paint tickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);"));
+        assertTrue("and one path for the tick", s.contains("final Path tickPath = new Path();"));
+        assertFalse("nothing is built inside onDraw", s.contains("            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);"));
+    }
+
+    @Test public void theDeadHelpersAreGone() throws Exception {
+        String t = src("TodayScreen.java");
+        assertFalse("nextShift has no caller since the card looks the shift up once", t.contains("int[] nextShift(Calendar td)"));
+        assertFalse("and neither has nextShiftDay", t.contains("Calendar nextShiftDay(Calendar td)"));
+        String u = src("UiKit.java");
+        assertFalse("UiKit.fillForWhite", u.contains("static int fillForWhite(int color)"));
+        assertFalse("UiKit.hi", u.contains("static int hi(int c, float f)"));
+        assertFalse("UiKit.rad", u.contains("float[] rad(int tl, int tr, int br, int bl)"));
+        assertFalse("UiKit.surf", u.contains("android.graphics.drawable.Drawable surf(int radiusDp, int colour, float alpha)"));
+    }
 }

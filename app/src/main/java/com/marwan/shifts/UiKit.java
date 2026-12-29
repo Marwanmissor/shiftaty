@@ -1407,6 +1407,9 @@ abstract class UiKit extends Activity {
         }
         @Override public void dismiss() {
             if (closing || content == null || !isShowing()) { try { super.dismiss(); } catch (Exception e) {} return; }
+            // with motion off there is no zoom to watch: it closes at once, which is the rule in high contrast, in
+            // power save and under reduced motion
+            if (!MotionFx.on(UiKit.this)) { closing = true; try { super.dismiss(); } catch (Exception e) {} return; }
             closing = true;
             blurFx(this, false);
             float[] o = offset();
@@ -1430,6 +1433,7 @@ abstract class UiKit extends Activity {
         dlg.setOnShowListener(x -> { blurFx(dlg, true); dv.post(() -> {
             float[] o = dlg.offset();
             dv.setScaleX(o[2]); dv.setScaleY(o[2]); dv.setTranslationX(o[0]); dv.setTranslationY(o[1]); dv.setAlpha(0f);
+            if (!MotionFx.on(UiKit.this)) { dv.setAlpha(1f); dv.setScaleX(1f); dv.setScaleY(1f); dv.setTranslationX(0); dv.setTranslationY(0); return; }
             dv.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0).translationY(0).setDuration(620)
                 .setInterpolator(Glass.SPRING).start();
         }); });
@@ -1443,6 +1447,8 @@ abstract class UiKit extends Activity {
         void closeNow() { closing = true; try { super.dismiss(); } catch (Exception ignored) {} }
         @Override public void dismiss() {
             if (closing || content == null || !isShowing()) { try { super.dismiss(); } catch (Exception e) {} return; }
+            // the same rule as the zoom: no slide where motion is off
+            if (!MotionFx.on(UiKit.this)) { closing = true; try { super.dismiss(); } catch (Exception e) {} return; }
             closing = true;
             blurFx(this, false);
             content.animate().cancel();

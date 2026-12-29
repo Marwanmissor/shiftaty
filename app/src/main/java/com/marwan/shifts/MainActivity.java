@@ -541,7 +541,8 @@ public class MainActivity extends DialogLayer {
             bmp = null;
         }
         applySelection();
-        if (bmp == null) return;
+        // no snapshot and no crossfade where motion is off: the switch is the theme, the fade is a nicety
+        if (bmp == null || !MotionFx.on(this)) { if (bmp != null) bmp.recycle(); return; }
         final android.graphics.Bitmap shot = bmp;
         final android.widget.ImageView ov = new android.widget.ImageView(this);
         ov.setImageBitmap(shot);
