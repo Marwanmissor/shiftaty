@@ -52,6 +52,11 @@ public class DeadHelpersTest {
                 src("RosterPaint.java").contains("static String mark("));
     }
 
+    @Test public void rosterDbHasNoUnusedLastCtx() throws Exception {
+        assertFalse("RosterDb.lastCtx was written and never read",
+                src("RosterDb.java").contains("lastCtx"));
+    }
+
     /** Kept, not removed: it is reached from PrayerTest, and a helper reached only from a test is not dead. */
     @Test public void insideShiftStaysForItsTest() throws Exception {
         assertTrue("Prayer.insideShift is exercised by PrayerTest",

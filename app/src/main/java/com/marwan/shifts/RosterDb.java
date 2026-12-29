@@ -29,8 +29,6 @@ final class RosterDb extends SQLiteOpenHelper {
     static volatile String migrationError = null;
     /** The database file's name, in one place: reset() has to be able to delete it. */
     static final String NAME = "roster.db";
-    /** The context the open handle was made with, so reset() can reach the file after the handle is closed. */
-    private static Context lastCtx;
 
     static synchronized void reset() {
         if (inst != null) { try { inst.close(); } catch (Exception ignored) {} }
@@ -98,7 +96,6 @@ final class RosterDb extends SQLiteOpenHelper {
 
     static synchronized RosterDb get(Context c) {
         if (inst == null) {
-            lastCtx = c.getApplicationContext();
             RosterDb d = new RosterDb(c.getApplicationContext());
             try { d.migrate(c.getApplicationContext()); }
             catch (Exception e) { migrationError = e.getClass().getSimpleName() + ": " + e.getMessage(); }
