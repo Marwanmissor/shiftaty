@@ -373,7 +373,6 @@
   <string name="s213">"Couldn't move your data to the new storage. Your old data is intact and untouched. Reinstall the previous version and send this error:\n\n"</string>
   <string name="s215">"Try again"</string>
   <string name="s216">"Switch mode: sun / moon"</string>
-  <string name="s217">"Today's attendance: "</string>
   <string name="s230">"Rest"</string>
   <string name="s231">"Repeating pattern"</string>
   <string name="s232">"Set a short pattern (e.g. day, night, rest, rest) and it repeats over the days ahead. Tap a cell to change the shift, long press to change the hospital."</string>
