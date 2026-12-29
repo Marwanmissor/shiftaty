@@ -69,6 +69,10 @@ android {
             includeAndroidResources = true
             all {
                 maxHeapSize = '1280m'; forkEvery = 20   // the screenshot renders need room for full-size bitmaps
+                // The suite runs in his zone, not the runner's. CI is UTC and his phone is Cairo, and a test that
+                // counts a month or asks whether a shift has begun can answer differently in the two: that is the
+                // class that cost two red runs. This pins the JVM the tests run in, and touches nothing in the app.
+                systemProperty 'user.timezone', 'Africa/Cairo'
                 // Two kinds of test in one source set, split by what they do rather than by where they live: the
                 // calculation tests answer a question about a number, the render tests draw a screen for someone to
                 // look at. They fail for different reasons and need different heaps, so each can be run alone:
