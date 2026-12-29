@@ -1252,8 +1252,10 @@ abstract class DialogLayer extends ExportLayer {
     /** The day's own line: its number and weekday, then its hospital and its shift. The day column is not a choice. */
     LinearLayout cdRow(final String k, final Runnable rerun) {
         int[] pr = customChosen.get(k);
-        java.time.LocalDate ld = java.time.LocalDate.parse(k);
-        int wd = (ld.getDayOfWeek().getValue() + 1) % 7;
+        // Calendar, not the newer date type: the app runs on Android 5 (minSdk 21) with no desugaring, so the newer
+        // one is a NoClassDefFoundError the first time this panel opens on a 5, 6 or 7 phone
+        Calendar ld = ex.parseKey(k);
+        int wd = ld.get(Calendar.DAY_OF_WEEK) % 7;
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, dp(5), 0, dp(5));
@@ -1264,7 +1266,7 @@ abstract class DialogLayer extends ExportLayer {
         badge.setPadding(dp(8), dp(5), dp(8), dp(5));
         // both lines take the badge's whole width and sit on its centre: left to themselves they packed to one edge
         // and the number and the weekday ended up on opposite sides of the box.
-        TextView dnum = tv(ar(ld.getDayOfMonth()), 15, sk().txt, true);
+        TextView dnum = tv(ar(ld.get(Calendar.DAY_OF_MONTH)), 15, sk().txt, true);
         dnum.setGravity(Gravity.CENTER);
         dnum.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         badge.addView(dnum);
