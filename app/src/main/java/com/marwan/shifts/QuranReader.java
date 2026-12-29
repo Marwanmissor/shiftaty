@@ -247,6 +247,9 @@ final class QuranReader {
         turn.setPadding(0, a.dp(6), 0, 0);
         prevPage = a.pill(Loc.rtl ? "\u203a" : "\u2039", sk().acc, false);
         nextPage = a.pill(Loc.rtl ? "\u2039" : "\u203a", sk().acc, false);
+        // a lone arrow inside an Arabic line is laid out either way round: each one is its own left-to-right run
+        Loc.ltrRun(prevPage);
+        Loc.ltrRun(nextPage);
         pageLabel = a.tv("", 11, sk().muted, false);
         pageLabel.setGravity(Gravity.CENTER);
         prevPage.setOnClickListener(v -> turnPage(-1));

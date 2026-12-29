@@ -718,7 +718,12 @@ public class Reminder extends BroadcastReceiver {
             if (Build.VERSION.SDK_INT >= 26) {
                 nm.createNotificationChannel(new NotificationChannel("ask", Loc.s(R.string.setup_shift_alerts), NotificationManager.IMPORTANCE_HIGH));
                 b = new Notification.Builder(ctx, "ask");
-            } else b = new Notification.Builder(ctx);
+            } else {
+                b = new Notification.Builder(ctx);
+                // before channels, a notification that sets neither is quiet: the shift question and the prayer
+                // alert arrived without a sound on Android 5 to 7, where the channel does not exist yet
+                b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+            }
             Intent open = new Intent(ctx, MainActivity.class);
             b.setSmallIcon(android.R.drawable.ic_popup_reminder)
                     .setContentTitle(Loc.s(R.string.ask_title))
@@ -924,7 +929,11 @@ public class Reminder extends BroadcastReceiver {
             if (Build.VERSION.SDK_INT >= 26) {
                 nm.createNotificationChannel(new NotificationChannel(chan, chanName, NotificationManager.IMPORTANCE_HIGH));
                 b = new Notification.Builder(ctx, chan);
-            } else b = new Notification.Builder(ctx);
+            } else {
+                b = new Notification.Builder(ctx);
+                // the same on the shared path: a prayer alert on Android 5 to 7 is silent without these two
+                b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+            }
             PendingIntent po = PendingIntent.getActivity(ctx, 100 + id % 1000, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(po);

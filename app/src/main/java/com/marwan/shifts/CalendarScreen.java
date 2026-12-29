@@ -1206,7 +1206,9 @@ class CalendarScreen extends Screen {
             c.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View x) {
                     android.os.PowerManager pm = (android.os.PowerManager) x.getContext().getSystemService(android.content.Context.POWER_SERVICE);
-                    if ((pm != null && pm.isPowerSaveMode()) || MainActivity.AMOLED) return;   // save battery: no endless pulse
+                    // no endless pulse when the phone is saving power, on AMOLED, or when he has turned motion down:
+                    // the setting was ignored here and the pulse ran on a phone that asked for less movement
+                    if ((pm != null && pm.isPowerSaveMode()) || MainActivity.AMOLED || !MotionFx.on(a)) return;
                     x.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                     px.start(); py.start();
                 }

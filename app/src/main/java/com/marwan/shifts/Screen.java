@@ -86,7 +86,8 @@ abstract class Screen {
         ctl.addView(a.themeToggle(), new LinearLayout.LayoutParams(dp(34), dp(34)));
         for (View v : actions) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(34), dp(34));
-            p.setMargins(dp(5), 0, 0, 0);
+            // the gap goes on the reading side: a left margin put the theme button against the first icon in Arabic
+            p.setMarginStart(dp(5));
             ctl.addView(v, p);
         }
         // the header's own buttons keep their 34dp picture and answer a 48dp finger: the room comes from the row's
