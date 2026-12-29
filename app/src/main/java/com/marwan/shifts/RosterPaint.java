@@ -242,24 +242,6 @@ final class RosterPaint {
         return first.isEmpty() ? t : first;
     }
 
-    /** A line that mixes Arabic with the shift letters and clock times: the canvas does no bidi, so lay it out. */
-    private static void textBidi(Canvas cv, Paint p, String t, float cx, float cy, float maxW, float size, int ink) {
-        if (t == null || t.length() == 0) return;
-        android.text.TextPaint tp = new android.text.TextPaint(p);
-        tp.setColor(ink); tp.setTextAlign(Paint.Align.LEFT);
-        tp.setTextSize(size);
-        while (tp.measureText(t) > maxW && size > 4) { size -= 0.5f; tp.setTextSize(size); }
-        android.text.StaticLayout sl = android.text.StaticLayout.Builder
-                .obtain(t, 0, t.length(), tp, (int) Math.ceil(maxW))
-                .setAlignment(android.text.Layout.Alignment.ALIGN_CENTER)
-                .setTextDirection(Loc.rtl ? android.text.TextDirectionHeuristics.RTL : android.text.TextDirectionHeuristics.LTR)
-                .setIncludePad(false).build();
-        cv.save();
-        cv.translate(cx - maxW / 2, cy - sl.getHeight() / 2);
-        sl.draw(cv);
-        cv.restore();
-    }
-
     /** A 1080 by 1920 story. Nothing is drawn in the top or the bottom 250 px. */
     static void story(Canvas cv, Model m, int[] pal) {
         final float W = 1080, H = 1920;
