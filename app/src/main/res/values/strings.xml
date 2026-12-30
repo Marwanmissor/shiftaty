@@ -849,7 +849,8 @@
   <string name="aw_fill_title">"Apply the month's wishes"</string>
   <string name="aw_fill_title_plan">"Move to the actual roster"</string>
   <string name="aw_fill_head">"The wishes of this month, on their own dates. Nothing is written until you confirm."</string>
-  <string name="aw_fill_count">"%1$s days will be filled \u00b7 %2$s already hold an actual shift"</string>
+  <string name="aw_fill_count">"%1$s will be filled \u00b7 %2$s already hold an actual shift"</string>
+  <string name="aw_fill_count_plain">"%1$s will be filled"</string>
   <string name="aw_fill_pick">"Tap a day to leave it out"</string>
   <string name="aw_fill_refused">"a clash"</string>
   <string name="aw_fill_refused_line">"%1$s days cannot be written, the first is %2$s"</string>

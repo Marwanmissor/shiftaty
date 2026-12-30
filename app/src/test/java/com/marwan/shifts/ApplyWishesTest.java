@@ -47,6 +47,7 @@ public class ApplyWishesTest {
     }
 
     @After public void real() {
+        PeriodAgg.NOW = 0;
         // a fill renders and syncs, so work of this class's can still be in the queue when it ends: wait for it to
         // drain and only then wipe, or a late write lands in the next class's roster in the same JVM - the shape that
         // made CompareCycleCaptionTest and then ReminderSigOrderTest red in company and green alone
@@ -113,8 +114,14 @@ public class ApplyWishesTest {
     }
 
     @Test public void aPastDayOfTheActualRosterIsNotTouched() {
-        // the month he is living, so its first days are behind him
+        // the month he is living, and a clock in the middle of it: on the 1st there is no day behind him, and this
+        // case asserted a fact that is only true on twenty-nine days of the month
         a.periodOffset = 0;
+        Calendar mid = (Calendar) a.periodStart().clone();
+        mid.add(Calendar.DAY_OF_MONTH, 9);
+        mid.set(Calendar.HOUR_OF_DAY, 12);
+        PeriodAgg.NOW = mid.getTimeInMillis();
+        a.hidsC = null;
         String past = day(0);
         assertTrue("the first day of this month is behind him today", past.compareTo(a.key(a.today())) < 0);
         wish(past, 0, 0);
@@ -142,8 +149,10 @@ public class ApplyWishesTest {
         actual(k, 1, 0);      // he typed a night by hand
         wish(k, 0, 0);        // the wish asks for a day shift
         ApplyWishes aw = new ApplyWishes(a);
+        // the keeping pass drops that day, so the report comes from the replacing pass - the one that reaches it
+        assertTrue("the month reports a day that already holds a shift",
+                ApplyWishes.holdsAny(aw.days(null, true)));
         List<ApplyWishes.Day> empty = aw.days(null, false);
-        for (ApplyWishes.Day d : empty) assertTrue("the day is reported as already holding a shift", d.holdsShift);
         aw.apply(empty, new HashSet<String>());
         assertTrue("the night he typed is still there", holds(a.shiftsOnL("d_", k), 1, 0));
         assertFalse("and the wish did not overwrite it", holds(a.shiftsOnL("d_", k), 0, 0));
@@ -192,6 +201,21 @@ public class ApplyWishesTest {
         assertTrue("and the day is back to empty", a.shiftsOnL("d_", k).isEmpty());
     }
 
+    @Test public void thePreviewOffersTheChoiceWhenAWishDayIsTaken() {
+        String k = day(2);
+        actual(k, 1, 0);      // he typed a night there
+        wish(k, 0, 0);        // the wish asks for a day shift
+        ApplyWishes aw = new ApplyWishes(a);
+        android.app.AlertDialog d = aw.build();
+        assertNotNull("the preview opens", d);
+        TextView onlyEmpty = find(d.getWindow().getDecorView(), Loc.s(R.string.aw_fill_empty_only));
+        TextView replace = find(d.getWindow().getDecorView(), Loc.s(R.string.aw_fill_replace));
+        assertNotNull("the choice between empty days and replacing is on the sheet", onlyEmpty);
+        assertNotNull("and so is the replacing half of it", replace);
+        assertTrue("with empty days as the default", onlyEmpty.isEnabled() && replace.isEnabled());
+        d.dismiss();
+    }
+
     @Test public void aMonthWithNoWishesSaysSoAndWritesNothing() {
         ApplyWishes aw = new ApplyWishes(a);
         assertFalse("nothing to apply", aw.any());
@@ -206,5 +230,47 @@ public class ApplyWishesTest {
                 if (t != null) return t;
             }
         return null;
+    }
+
+    @Test public void aRestWishDoesNotWipeAShiftHeTyped() {
+        String k = day(2);
+        actual(k, 1, 0);      // a night he typed
+        wish(k, 3, 0);        // the wish is a rest day
+        ApplyWishes aw = new ApplyWishes(a);
+        List<ApplyWishes.Day> empty = aw.days(null, false);
+        aw.apply(empty, new HashSet<String>());
+        assertTrue("with empty days only, the rest wish does not land on his night", holds(a.shiftsOnL("d_", k), 1, 0));
+        assertTrue("and the day says it is held back", ApplyWishes.holdsAny(aw.days(null, true)));
+        aw.apply(aw.days(null, true), new HashSet<String>());
+        assertFalse("replacing does clear his night", holds(a.shiftsOnL("d_", k), 1, 0));
+        assertTrue("and the day is the rest day the wish asked for", holds(a.shiftsOnL("d_", k), 3, 0));
+    }
+
+    @Test public void aMonthOfRestWishesStillApplies() {
+        String k = day(2);
+        actual(k, 0, 0);      // something to clear
+        wish(k, 3, 0);        // the only wish of the month is a rest day
+        ApplyWishes aw = new ApplyWishes(a);
+        assertTrue("a month of rest wishes is offered", aw.any());
+        assertFalse("and it is not dropped for naming no record", aw.days(null, true).isEmpty());
+        aw.apply(aw.days(null, true), new HashSet<String>());
+        assertFalse("the shift that was there is gone", holds(a.shiftsOnL("d_", k), 0, 0));
+        assertTrue("and the rest day is written", holds(a.shiftsOnL("d_", k), 3, 0));
+    }
+
+    @Test public void twoWishesThatClashAcrossMidnightAreRefused() {
+        a.sp.edit().putString("hids", "0,1").putString("h1", "الجوي").putInt("htu_1", 12).commit();
+        a.hidsC = null;
+        String night = day(2), morning = day(3);
+        wish(night, 1, 0);    // a night at the first hospital
+        wish(morning, 0, 1);  // a day shift at the second the next morning: they meet with no travel
+        ApplyWishes aw = new ApplyWishes(a);
+        List<ApplyWishes.Day> days = aw.days(null, true);
+        assertEquals("both wish days are offered", 2, days.size());
+        assertNotNull("the second one is refused against the first, which is not written yet",
+                days.get(1).refused);
+        aw.apply(days, new HashSet<String>());
+        assertTrue("the night is written", holds(a.shiftsOnL("d_", night), 1, 0));
+        assertFalse("and the morning that clashes with it is not", holds(a.shiftsOnL("d_", morning), 0, 1));
     }
 }

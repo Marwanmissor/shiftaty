@@ -77,15 +77,26 @@ final class ApplyWishes {
         List<Integer> held = hospitalsInWishes();
         Set<Integer> take = sel == null ? new HashSet<>(held) : sel;
         // a rest day belongs to the roster, not to one hospital: it travels only with a choice that holds every record
-        // the wishes name, the same rule the copy uses, so a partial choice can never wipe another hospital's day
-        boolean every = !take.isEmpty() && take.containsAll(held);
+        // the wishes name, the same rule the copy uses, so a partial choice can never wipe another hospital's day. A
+        // month whose wishes hold no record at all has nothing to be partial about, so a rest day travels there too -
+        // it used to be dropped, and a month of Off wishes came out as an empty list.
+        boolean every = held.isEmpty() ? (sel == null || take.isEmpty())
+                : (!take.isEmpty() && take.containsAll(held));
+        prefetch();
         List<Day> out = new ArrayList<>();
+        String prevKey = null;
+        List<int[]> prevAfter = null;
         for (Calendar c = DataLayer.dayCursor(a.periodStart()), e = DataLayer.dayCursor(a.periodEnd());
              !c.after(e); c.add(Calendar.DAY_OF_MONTH, 1)) {
             String k = MainActivity.key(c);
-            if (locked(c)) continue;
+            if (locked(c)) {
+                // a locked day is never written, but it is still yesterday for the day after it
+                prevKey = k;
+                prevAfter = a.shiftsOnL("d_", k);
+                continue;
+            }
             List<int[]> wishes = a.shiftsOnL("r_", k);
-            if (wishes.isEmpty()) continue;
+            if (wishes.isEmpty()) { prevKey = null; prevAfter = null; continue; }
             List<int[]> before = a.shiftsOnL("d_", k);
             List<int[]> after = new ArrayList<>(before);
             boolean holds = false;
@@ -93,6 +104,12 @@ final class ApplyWishes {
             for (int[] w : wishes) {
                 if (MainActivity.off(w[0])) {
                     if (!every) continue;
+                    // a rest day clears the whole day, so it is exactly what must not land on a shift he typed
+                    // himself: with empty days only it is held back like any other wish, and the day says so
+                    if (!before.isEmpty()) {
+                        holds = true;
+                        if (!replace) continue;
+                    }
                     after = Extras.fillDay(after, w[0], w[1]);
                     any = true;
                     continue;
@@ -106,14 +123,35 @@ final class ApplyWishes {
                 after = Extras.fillDay(after, w[0], w[1]);
                 any = true;
             }
-            if (!any) continue;
+            if (!any) { prevKey = null; prevAfter = null; continue; }
             Day d = new Day((Calendar) c.clone(), k, before, after, holds);
-            if (d.changed() && !a.clashesFor(k, after).isEmpty()) {
+            // yesterday as it will be when this day is written: the day before it in this same fill when that day is
+            // being written, its own actual shifts otherwise. Two wishes that clash with each other across midnight are
+            // a clash the app would warn about, and the check has to see the pair, not one wish against nothing.
+            List<int[]> prev = prevKey != null && MainActivity.key(dayBefore(c)).equals(prevKey) && prevAfter != null
+                    ? prevAfter : a.shiftsOnL("d_", MainActivity.key(dayBefore(c)));
+            if (d.changed() && !a.clashesFor(k, prev, after).isEmpty()) {
                 d.refused = Loc.s(R.string.aw_fill_refused);
             }
             out.add(d);
+            prevKey = k;
+            prevAfter = d.refused == null ? after : before;
         }
         return out;
+    }
+
+    /** The day before this one, as a day cursor, so a clock change cannot make it the same day twice. */
+    static Calendar dayBefore(Calendar c) {
+        Calendar p = (Calendar) c.clone();
+        p.add(Calendar.DAY_OF_MONTH, -1);
+        return DataLayer.dayCursor(p);
+    }
+
+    /** One range read per layer for the month on screen: the walk asks for one day at a time, and that is 60 to 90
+     *  queries for a month on every calendar draw. */
+    void prefetch() {
+        a.prefetch("r_", a.periodStart(), a.periodEnd());
+        a.prefetch("d_", a.periodStart(), a.periodEnd());
     }
 
     /** True when the day already holds an actual shift at that record. */
@@ -122,8 +160,25 @@ final class ApplyWishes {
         return false;
     }
 
-    /** True when the month on screen holds a wish that could be applied. */
-    boolean any() { return !days(null, false).isEmpty() || !days(null, true).isEmpty(); }
+    /**
+     * True when the month on screen holds a wish that could be applied, which is what draws the control. It stops at
+     * the first wish day instead of building the whole month twice: this runs on every calendar draw.
+     */
+    boolean any() {
+        prefetch();
+        for (Calendar c = DataLayer.dayCursor(a.periodStart()), e = DataLayer.dayCursor(a.periodEnd());
+             !c.after(e); c.add(Calendar.DAY_OF_MONTH, 1)) {
+            if (locked(c)) continue;
+            List<int[]> wishes = a.shiftsOnL("r_", MainActivity.key(c));
+            if (wishes.isEmpty()) continue;
+            for (int[] w : wishes) {
+                if (!MainActivity.off(w[0])) return true;
+                // a rest wish is worth applying only to a day that holds something to clear
+                if (!a.shiftsOnL("d_", MainActivity.key(c)).isEmpty()) return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * The write: only the days he left in the preview and only the days that can be written, all inside one batch, with
@@ -145,9 +200,13 @@ final class ApplyWishes {
             // returns without doing anything there. The fill writes the actual roster, so the layer flag is cleared
             // before the first write and stays cleared: the sheet lands him on the actual roster anyway.
             a.reqMode = false;
+            a.calReq = false;   // the calendar's own layer flag, so the screen he lands on is the actual roster
             for (Day d : days) {
                 if (dropped.contains(d.key) || d.refused != null || !d.changed()) continue;
                 a.saveShifts(d.key, d.after, false);
+                // a shift this fill replaced takes its note with it: the note of a deduction he typed for a shift that
+                // is no longer there is a leftover the data check reports, and the pattern fill clears it the same way
+                for (int[] x : d.before) if (!Extras.copyBrings(d.after, x)) a.delNote(d.key, x);
             }
         } catch (RuntimeException bx) {
             a.reqMode = wasWishes;
@@ -234,9 +293,17 @@ final class ApplyWishes {
         final boolean[] replace = new boolean[]{false};
         final List<Day>[] cur = new List[]{new ArrayList<Day>()};
         final TextView[] goRef = new TextView[1];
+        // the choice row is built inside the redraw and its taps redraw the month: one reference, set below, so the
+        // row can reach the refill that exists after it
+        final Runnable[] refillRef = new Runnable[1];
 
         cs.pvRedraw = () -> {
             holder.removeAllViews();
+            // the choice comes first because it changes what the month says: it is drawn from the replacing pass, which
+            // is the only pass that reaches a day already holding a shift - read from the keeping pass it was never
+            // true, so the choice never appeared and a month whose wish days were all taken opened with a dead button
+            View choice = choiceRow(sel, replace, refillRef);
+            if (choice != null) holder.addView(choice);
             holder.addView(cs.monthCard(ps, pe, td));
             holder.addView(cs.marksKey());
             int will = 0, held = 0, no = 0;
@@ -252,7 +319,11 @@ final class ApplyWishes {
                 will++;
                 if (d.holdsShift) held++;
             }
-            count.setText(will > 0 ? Loc.f(R.string.aw_fill_count, MainActivity.ar(will), MainActivity.ar(held))
+            // a count of zero is not a sentence, and «٠ فيهم شيفت بالفعل» is noise: the second half is said only
+            // when it has a number in it, and the days are said as days so it never reads «١ يوم»
+            count.setText(will > 0
+                    ? (held > 0 ? Loc.f(R.string.aw_fill_count, DataLayer.daysWord(will), DataLayer.daysWord(held))
+                                : Loc.f(R.string.aw_fill_count_plain, DataLayer.daysWord(will)))
                     : Loc.s(R.string.aw_fill_pick));
             refused.setText(no > 0 ? Loc.f(R.string.aw_fill_refused_line, MainActivity.ar(no), firstNo) : "");
             refused.setVisibility(no > 0 ? View.VISIBLE : View.GONE);
@@ -269,9 +340,11 @@ final class ApplyWishes {
             cur[0] = days(sel, replace[0]);
             pv.clear();
             out.clear();
-            for (Day d : cur[0]) if (d.changed()) pv.put(d.key, d.after);
+            // a day the preview refuses is not drawn as if it will be written: it is named in the line under the month
+            for (Day d : cur[0]) if (d.changed() && d.refused == null) pv.put(d.key, d.after);
             cs.pvRedraw.run();
         };
+        refillRef[0] = refill;
 
         // the records the wishes name: one tap turns a record on or off, and the month is laid again from that choice
         final TextView[] pills = new TextView[hs.size()];
@@ -295,37 +368,6 @@ final class ApplyWishes {
                 pick.addView(pills[i], pp);
             }
             box.addView(pick);
-        }
-
-        // what happens to a day that already holds an actual shift: kept, or replaced, and he chooses which
-        final boolean anyHeld = holdsAny(days(sel, false));
-        if (anyHeld) {
-            LinearLayout choice = new LinearLayout(a);
-            choice.setGravity(Gravity.CENTER);
-            choice.setPadding(0, 0, 0, a.dp(10));
-            final TextView onlyEmpty = a.pill(Loc.s(R.string.aw_fill_empty_only), sk().cyan, true);
-            final TextView replaceAll = a.pill(Loc.s(R.string.aw_fill_replace), sk().mag, false);
-            onlyEmpty.setGravity(Gravity.CENTER);
-            replaceAll.setGravity(Gravity.CENTER);
-            onlyEmpty.setOnClickListener(v -> {
-                replace[0] = false;
-                a.setPillOn(onlyEmpty, sk().cyan, true);
-                a.setPillOn(replaceAll, sk().mag, false);
-                refill.run();
-            });
-            replaceAll.setOnClickListener(v -> {
-                replace[0] = true;
-                a.setPillOn(onlyEmpty, sk().cyan, false);
-                a.setPillOn(replaceAll, sk().mag, true);
-                refill.run();
-            });
-            a.pressFx(onlyEmpty);
-            a.pressFx(replaceAll);
-            LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, -2, 1);
-            p1.setMargins(a.dp(3), 0, a.dp(3), 0);
-            choice.addView(onlyEmpty, p1);
-            choice.addView(replaceAll, new LinearLayout.LayoutParams(0, -2, 1));
-            box.addView(choice);
         }
 
         refill.run();
@@ -363,6 +405,37 @@ final class ApplyWishes {
         dlp.y = 0;
         dw.setAttributes(dlp);
         return self[0];
+    }
+
+    /** The «empty days only / replace» row, or null when no wish day holds a shift he typed. */
+    View choiceRow(final Set<Integer> sel, final boolean[] replace, final Runnable[] refillRef) {
+        if (!holdsAny(days(sel, true))) return null;
+        LinearLayout choice = new LinearLayout(a);
+        choice.setGravity(Gravity.CENTER);
+        choice.setPadding(0, 0, 0, a.dp(10));
+        final TextView onlyEmpty = a.pill(Loc.s(R.string.aw_fill_empty_only), sk().cyan, !replace[0]);
+        final TextView replaceAll = a.pill(Loc.s(R.string.aw_fill_replace), sk().mag, replace[0]);
+        onlyEmpty.setGravity(Gravity.CENTER);
+        replaceAll.setGravity(Gravity.CENTER);
+        onlyEmpty.setOnClickListener(v -> {
+            replace[0] = false;
+            a.setPillOn(onlyEmpty, sk().cyan, true);
+            a.setPillOn(replaceAll, sk().mag, false);
+            refillRef[0].run();
+        });
+        replaceAll.setOnClickListener(v -> {
+            replace[0] = true;
+            a.setPillOn(onlyEmpty, sk().cyan, false);
+            a.setPillOn(replaceAll, sk().mag, true);
+            refillRef[0].run();
+        });
+        a.pressFx(onlyEmpty);
+        a.pressFx(replaceAll);
+        LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(0, -2, 1);
+        p1.setMargins(a.dp(3), 0, a.dp(3), 0);
+        choice.addView(onlyEmpty, p1);
+        choice.addView(replaceAll, new LinearLayout.LayoutParams(0, -2, 1));
+        return choice;
     }
 
     static boolean holdsAny(List<Day> l) {
