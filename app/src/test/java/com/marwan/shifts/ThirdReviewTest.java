@@ -97,9 +97,14 @@ public class ThirdReviewTest {
 
     @Test public void theHospitalStepScrollsOnASmallScreen() throws Exception {
         String s = src("SetupScreen.java");
-        assertTrue("the body is in a scroll view", s.contains("android.widget.ScrollView sv = new android.widget.ScrollView(a);"));
-        assertTrue("which takes the page's height", s.contains("page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));"));
-        assertFalse("and the page is no longer cut to a fixed viewport",
+        // the step scrolls in the activity's one scroll view: a ScrollView inside a ScrollView swallows or strangles
+        // the scroll on Android, and this page is drawn inside a.sv
+        assertFalse("no second scroll view is nested in the page",
+                s.contains("android.widget.ScrollView sv = new android.widget.ScrollView(a);"));
+        assertTrue("the body takes its own height", s.contains("page.addView(body, new LinearLayout.LayoutParams(-1, -2));"));
+        assertTrue("and the page wraps it instead of being cut to a viewport",
+                s.contains("root.addView(page, new LinearLayout.LayoutParams(-1, -2));"));
+        assertFalse("and it is no longer cut to a fixed viewport",
                 s.contains("Math.max(dp(320), viewport)"));
     }
 

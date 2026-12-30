@@ -97,15 +97,14 @@ class SetupScreen extends Screen {
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(18), dp(6), dp(18), dp(6));
-        // the hospital step scrolls: the page was cut to one viewport, so at 1.3x or on a small screen the target
-        // field and the «add another» button were clipped with nothing to scroll them into view
-        android.widget.ScrollView sv = new android.widget.ScrollView(a);
-        sv.setFillViewport(true);
-        sv.addView(body);
-        page.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
+        // the body takes its own height and the page wraps it, so the step scrolls inside the activity's one scroll
+        // view instead of in a second one: a ScrollView nested in a ScrollView swallows or strangles the scroll, and
+        // this page is drawn inside a.sv. The page was cut to one viewport before, so at 1.3x or on a small screen the
+        // target field and the «add another» button were clipped with nothing to scroll them into view.
+        page.addView(body, new LinearLayout.LayoutParams(-1, -2));
         hospitalStep(body);
         page.addView(rosterFooter());
-        root.addView(page, new LinearLayout.LayoutParams(-1, -1));
+        root.addView(page, new LinearLayout.LayoutParams(-1, -2));
     }
 
     /** «روستر جديد» and the way out of it: no step counter, because this is not a first run. */
