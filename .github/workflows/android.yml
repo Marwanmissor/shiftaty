@@ -1,9 +1,10 @@
 name: Android build
 on:
   push:
-    # the branches the code is actually on: beta1 and beta1-work were deleted from the remote, so this workflow
-    # fired on nothing but pull requests while every push to main and to the working branch went untested
-    branches: [main, ctrl-lang-squircle, beta6, bigfont-and-direction]
+    # every branch, not a list of them: the list named four branches and missed the one the work was actually on, so a
+    # push to audit (and to beta6 before it was listed) ran nothing and every gate that night was a workflow_dispatch
+    # somebody had to remember. A branch that is pushed is a branch that is gated.
+    branches: ['**']
   pull_request:
   workflow_dispatch:
   schedule:
