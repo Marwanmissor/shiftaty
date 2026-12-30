@@ -27,8 +27,9 @@ public class CiWorkflowBranchesTest {
         String list = null;
         for (String line : y.split("\n")) if (line.trim().startsWith("branches:")) { list = line; break; }
         assertTrue("the workflow has a branch list", list != null);
-        assertTrue("main is built on push: " + list, list.contains("main"));
-        assertTrue("the working branch is built on push: " + list, list.contains("ctrl-lang-squircle"));
+        // every branch, not a list of them: the list named four branches and missed the one the work was actually on,
+        // so a push to audit ran nothing and every gate that night was a dispatch somebody had to remember to fire
+        assertTrue("any pushed branch is built: " + list, list.contains("'**'") || list.contains("\"**\""));
         assertFalse("a deleted branch is not what it watches: " + list, list.contains("beta1"));
     }
 
