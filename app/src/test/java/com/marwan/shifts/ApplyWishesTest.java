@@ -50,9 +50,7 @@ public class ApplyWishesTest {
         // a fill renders and syncs, so work of this class's can still be in the queue when it ends: wait for it to
         // drain and only then wipe, or a late write lands in the next class's roster in the same JVM - the shape that
         // made CompareCycleCaptionTest and then ReminderSigOrderTest red in company and green alone
-        try { DataLayer.WORK.submit(() -> { }).get(5, java.util.concurrent.TimeUnit.SECONDS); }
-        catch (Throwable ignored) {}
-        RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
+        TestWait.wipe();
         Sync.OFF = false;
     }
 

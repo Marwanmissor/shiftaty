@@ -40,6 +40,9 @@ public class OvernightTest {
         a.periodOffset = -1;
     }
 
+    /** The night this class writes is not the next class's to read: the shared settle drains and wipes. */
+    @org.junit.After public void real() { TestWait.wipe(); Sync.OFF = false; }
+
     private String day(int offset) {
         Calendar c = (Calendar) a.periodStart().clone();
         c.add(Calendar.DAY_OF_MONTH, offset);
