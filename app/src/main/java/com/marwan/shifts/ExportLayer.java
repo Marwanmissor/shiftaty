@@ -1273,9 +1273,13 @@ abstract class ExportLayer extends DataLayer {
                 String theirs = ((String) fromFile).trim(), here = sp.getString("h" + id, "");
                 if (theirs.length() == 0 || here == null || here.trim().length() == 0) continue;
                 if (theirs.equals(here.trim())) continue;
-                boolean outside = false;
-                for (int r : rostersOf(id)) if (!scope.takes(r)) outside = true;
-                if (outside) throw new java.io.IOException(Loc.f(R.string.restore_name_clash, here.trim(), theirs));
+                // the file is about this hospital only if the record it names sits in a roster the file carries. A
+                // record that sits in one of the file's rosters is the same hospital, and the file's name for it is
+                // the name it is meant to bring back (BackupParseTest holds that). A record that sits in none of
+                // them is a different hospital wearing the same number on another phone - that is the clash.
+                boolean ours = false;
+                for (int r : rostersOf(id)) if (scope.takes(r)) ours = true;
+                if (!ours) throw new java.io.IOException(Loc.f(R.string.restore_name_clash, here.trim(), theirs));
             }
         }
         java.util.Map<String, String> now = db().exportAll();
