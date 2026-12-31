@@ -859,4 +859,5 @@
   <string name="aw_fill_do">"Apply"</string>
   <string name="aw_fill_done">"%1$s days moved to the actual roster"</string>
   <string name="aw_fill_nothing">"No wishes in this month to apply"</string>
+  <string name="alarm_stop">"Stop"</string>
 </resources>

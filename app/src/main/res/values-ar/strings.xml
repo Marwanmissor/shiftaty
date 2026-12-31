@@ -859,4 +859,5 @@
   <string name="aw_fill_do">"طبّق"</string>
   <string name="aw_fill_done">"%1$s يوم انتقلوا للروستر الفعلي"</string>
   <string name="aw_fill_nothing">"مفيش رغبات في الشهر ده"</string>
+  <string name="alarm_stop">"وقف"</string>
 </resources>

@@ -10,6 +10,9 @@
        for a prayer on its minute should not depend on him finding a settings page. On Android 12 the other one is
        still a user grant, and the app asks for it and falls back honestly when it is refused. -->
   <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+  <!-- the ring's screen over the lock screen: a full-screen intent, which Android 14 made a permission the
+       user grants from the phone's own page (NotificationManager.canUseFullScreenIntent says whether he has) -->
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
   <!-- the app lock asks the phone who he is; the app itself never sees or stores the answer -->
@@ -52,6 +55,10 @@
          job constrained to a network instead, which the platform does deliver -->
     <service android:name=".NetJob" android:exported="false"
              android:permission="android.permission.BIND_JOB_SERVICE"/>
+    <!-- the alarm's own screen: a full-screen intent starts it over the lock screen, it rings there, and it writes
+         nothing at all - the answer to the alert is still the day sheet -->
+    <activity android:name=".AlarmActivity" android:exported="false" android:excludeFromRecents="true"
+              android:launchMode="singleTop" android:showOnLockScreen="true"/>
     <receiver android:name=".Reminder" android:exported="false" android:directBootAware="true">
       <intent-filter><action android:name="${applicationId}.REMIND"/><action android:name="${applicationId}.PRAYER"/><action android:name="${applicationId}.SYNC"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/>
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.LOCALE_CHANGED"/>
