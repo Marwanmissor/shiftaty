@@ -100,6 +100,7 @@ abstract class DialogLayer extends ExportLayer {
     EditText targetShiftsField;
     /** The chip he picked on the open target sheet and has not saved; 0 while he has not touched one. */
     int targetTypedUnit;
+    /** What the sheet is on; -1 is no shift at all, which is what a day left empty by its own delete shows. */
     int selKind = 0, selHosp = 0;
     // snapshot the day before something replaces its shifts (which also drops their attendance status and notes),
     // so the dialog can offer undo for 5 seconds
@@ -549,7 +550,7 @@ abstract class DialogLayer extends ExportLayer {
         }
 
         // the hospitals as chips, two to a row and the type shrunk to fit, so a long name is never cut
-        if (!off(selKind) && !hospitals().isEmpty()) {
+        if (selKind >= 0 && !off(selKind) && !hospitals().isEmpty()) {
             List<Integer> hs1 = hospitals();
             // selHosp may be a track record: the chip that stays lit is its hospital
             if (!hs1.contains(parentOf(selHosp))) selHosp = hs1.get(0);
@@ -609,7 +610,7 @@ abstract class DialogLayer extends ExportLayer {
         // the hours belong to the type, and the type is what he is choosing here: the line under the codes states the
         // span of the chosen one, so switching N to A to BC moves the time with the choice (his recording, item 3).
         // The day's own shifts keep their own spans on their own rows below.
-        if (!off(selKind) && ShiftTimes.timed(selKind)) {
+        if (selKind >= 0 && !off(selKind) && ShiftTimes.timed(selKind)) {
             TextView pick = tv(KIND_NAME[selKind] + " \u00b7 " + span(selKind), T_SMALL, sk().muted, true);
             pick.setPadding(0, dp(8), 0, 0);
             pick.setContentDescription(Loc.s(R.string.day_time) + KIND_NAME[selKind]);
@@ -639,7 +640,12 @@ abstract class DialogLayer extends ExportLayer {
             del.setPaddingRelative(dp(10), dp(8), dp(4), dp(8));
             del.setOnClickListener(v -> {
                 undoSnap = snapDays(java.util.Collections.singletonList(k)); undoDay = k; undoAt = android.os.SystemClock.uptimeMillis();
-                delNote(k, s0); l.remove(fi); saveShifts(k, l); render(); buildDay(box, d, k, dlg);
+                // the sheet was on the row that has just gone: left naming it, the save found nothing like it on the
+                // day and put the shift back with none of its marks and without its note (the review of 54006797)
+                boolean was = s0[0] == selKind && (off(s0[0]) || s0[1] == selHosp);
+                delNote(k, s0); l.remove(fi); saveShifts(k, l);
+                if (was) { selKind = l.isEmpty() ? -1 : l.get(0)[0]; selHosp = l.isEmpty() || off(selKind) ? 0 : l.get(0)[1]; }
+                render(); buildDay(box, d, k, dlg);
             });
             tr.addView(del);
             box.addView(tr);
@@ -779,6 +785,9 @@ abstract class DialogLayer extends ExportLayer {
 
     /** Save: write the selected hospital and shift type, and change nothing when that is already on the day. */
     void saveDay(String k, List<int[]> l, AlertDialog dlg) {
+        // nothing is chosen on the day: its last row was deleted and the sheet shows no shift, so the save has
+        // nothing to add and only closes
+        if (selKind < 0) { picked = false; dlg.dismiss(); return; }
         final int ak = selKind, ah = off(selKind) ? 0 : selHosp;
         // an Off day saved as Off again is cleared; re-picking a work shift that is already there stays a no-op
         if (off(ak)) {
@@ -814,7 +823,7 @@ abstract class DialogLayer extends ExportLayer {
     }
     void pickers(LinearLayout box, final Runnable refresh) { pickers(box, refresh, null); }
     void pickers(LinearLayout box, final Runnable refresh, final Runnable instant) {
-        if (!off(selKind)) {
+        if (selKind >= 0 && !off(selKind)) {
             box.addView(tv(Loc.s(R.string.s40), 12, sk().muted, false));
             LinearLayout hr = new LinearLayout(this);
             // selHosp may be a track record: the pill that stays lit is its hospital
@@ -1177,6 +1186,8 @@ abstract class DialogLayer extends ExportLayer {
 
     /** The bulk sheet's body. Nothing here touches the shown dialog until it is complete. */
     void fillBulk(final LinearLayout outer, final LinearLayout box, final AlertDialog dlg) {
+        // the day sheet can be on no shift at all; a bulk add still starts on the first code
+        if (selKind < 0) { selKind = 0; selHosp = sp.getInt("lasthosp", 0); }
         box.addView(tv(Loc.s(R.string.s48) + ar(selected.size()) + UiKit.dayWord(selected.size()), 19, sk().cyan, true));
         pickers(box, new Runnable() { public void run() { buildBulk(outer, dlg); } });
         TextView add = tv(Loc.s(R.string.s49) + ar(selected.size()) + UiKit.dayWord(selected.size()), 17, btnInk(sk().cyan), true);
@@ -1292,6 +1303,8 @@ abstract class DialogLayer extends ExportLayer {
     }
 
     void fillCustom(final LinearLayout outer, final LinearLayout box, final AlertDialog dlg) {
+        // the day sheet can be on no shift at all; the panel still starts on the first code
+        if (selKind < 0) { selKind = 0; selHosp = sp.getInt("lasthosp", 0); }
         if (customChosen == null) {
             customChosen = new java.util.LinkedHashMap<>();
             for (String k : selected) customChosen.put(k, new int[]{selKind, off(selKind) ? 0 : selHosp});
