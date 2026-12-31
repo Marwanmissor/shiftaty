@@ -860,4 +860,7 @@
   <string name="aw_fill_done">"%1$s days moved to the actual roster"</string>
   <string name="aw_fill_nothing">"No wishes in this month to apply"</string>
   <string name="alarm_stop">"Stop"</string>
+  <string name="fsi_row">"Allow alarms on the lock screen"</string>
+  <string name="fsi_hint">"Without it an alert arrives as a normal notification and does not ring over the lock screen."</string>
+  <string name="fsi_no_page">"This phone has no page for that permission, so it can only be granted from the phone."</string>
 </resources>

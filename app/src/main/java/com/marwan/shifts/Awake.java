@@ -170,6 +170,34 @@ final class Awake {
     static boolean exactOk(Context c) { return Reminder.exactOk(c); }
 
     /**
+     * Whether an alarm may cover the lock screen. Android 14 made the full-screen intent a permission the user
+     * grants from the phone's own page; below it the intent is not a permission at all and the answer is always yes.
+     * A phone that cannot answer is treated as yes: the ring still sounds, it just may not take the screen.
+     */
+    static boolean fullScreenOk(Context c) {
+        if (Build.VERSION.SDK_INT < 34) return true;
+        try {
+            android.app.NotificationManager nm =
+                    (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            return nm == null || nm.canUseFullScreenIntent();
+        } catch (Throwable t) { return true; }
+    }
+
+    /** The phone's own page for that permission. */
+    static boolean askFullScreen(Activity a) {
+        if (Build.VERSION.SDK_INT < 34) return false;
+        try {
+            a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:" + a.getPackageName())));
+            return true;
+        } catch (Throwable ignored) {}
+        try {
+            a.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT));
+            return true;
+        } catch (Throwable ignored) { return false; }
+    }
+
+    /**
      * This app's own battery page, where the phone that hides the exemption behind its own screen keeps it. The two
      * actions are the platform's own names for that page and are not in the SDK as constants; a phone that does not
      * have one resolves nothing and the list is used instead.

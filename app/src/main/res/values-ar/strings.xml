@@ -860,4 +860,7 @@
   <string name="aw_fill_done">"%1$s يوم انتقلوا للروستر الفعلي"</string>
   <string name="aw_fill_nothing">"مفيش رغبات في الشهر ده"</string>
   <string name="alarm_stop">"وقف"</string>
+  <string name="fsi_row">"اسمح بالمنبه على شاشة القفل"</string>
+  <string name="fsi_hint">"من غير الإذن ده التنبيه بيجيلك إشعار عادي ومش بيرن على شاشة القفل."</string>
+  <string name="fsi_no_page">"الموبايل ده مفيهوش صفحة للإذن ده، فمش هينفع يتفتح من هنا."</string>
 </resources>

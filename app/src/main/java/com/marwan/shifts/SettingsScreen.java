@@ -1925,6 +1925,28 @@ class SettingsScreen {
             exLp.topMargin = a.dp(10);
             c.addView(ex, exLp);
         }
+        // The third answer the phone owes the alert: whether it may cover the lock screen. Android 14 made that a
+        // permission, and without it the alert still fires but only as a normal notification - which the row says in
+        // plain words, so he can tell the difference without reading a log.
+        if (!Awake.fullScreenOk(a)) {
+            LinearLayout fs = new LinearLayout(a);
+            fs.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout fl = new LinearLayout(a);
+            fl.setGravity(Gravity.CENTER_VERTICAL);
+            fl.setMinimumHeight(a.dp(46));
+            fl.addView(a.tv(Loc.s(R.string.fsi_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
+            fl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
+            fs.addView(fl);
+            fs.addView(a.note(Loc.s(R.string.fsi_hint)));
+            fs.setOnClickListener(v -> {
+                if (Awake.askFullScreen(a)) return;
+                android.widget.Toast.makeText(a, Loc.s(R.string.fsi_no_page), android.widget.Toast.LENGTH_LONG).show();
+            });
+            a.pressFx(fs);
+            LinearLayout.LayoutParams fsLp = new LinearLayout.LayoutParams(-1, -2);
+            fsLp.topMargin = a.dp(10);
+            c.addView(fs, fsLp);
+        }
         root.addView(c, fullLp());
     }
 
