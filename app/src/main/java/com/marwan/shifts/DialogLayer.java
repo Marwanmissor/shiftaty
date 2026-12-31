@@ -1004,13 +1004,20 @@ abstract class DialogLayer extends ExportLayer {
         b.setOrientation(LinearLayout.VERTICAL);
         if (lines.isEmpty()) return b;
         TextView h = tv(Loc.s(head), 13, sk().muted, true);
-        h.setPadding(0, dp(12), 0, 0);
+        h.setPadding(0, dp(8), 0, 0);
+        h.setMinHeight(0);
+        h.setMinimumHeight(0);
+        h.setIncludeFontPadding(false);
         b.addView(h);
         for (int i = 0; i < lines.size(); i++) {
             final String key = i < keys.size() ? keys.get(i) : null;
+            // the row is as tall as its own words: the finger's minimum read as a gap in a sheet whose groups mostly
+            // hold one row each, and the whole row is still the control (his call, 1 January)
             TextView row = tv(lines.get(i), 14, sk().txt, false);
-            row.setPadding(0, dp(5), 0, dp(5));
-            row.setMinimumHeight(dp(40));
+            row.setPadding(0, dp(4), 0, dp(4));
+            row.setMinHeight(0);
+            row.setMinimumHeight(0);
+            row.setIncludeFontPadding(false);
             if (key != null) {
                 row.setOnClickListener(v -> {
                     android.content.Intent in = new android.content.Intent();
