@@ -9,6 +9,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -107,6 +110,23 @@ public class RosterPickFrameTest {
             }
             System.out.println(sb);
         }
+        // one real assertion, and the one the picture exists to prove: a box for each hospital the sheet offers, and
+        // exactly one of them ticked - the one he tapped. Counted on the sheet's own tree, because a row found by its
+        // name can come from the screen behind the sheet and then the check cannot fail (his decision, 1 January)
+        List<UiKit.TickBox> boxes = new ArrayList<>();
+        tickBoxes(decor, boxes);
+        assertEquals("a box for every hospital the sheet offers", 3, boxes.size());
+        int on = 0;
+        for (UiKit.TickBox b : boxes) if (b.on) on++;
+        assertEquals("exactly one box is ticked: the row he tapped", 1, on);
         TestClock.real();
+    }
+
+    private static void tickBoxes(View v, List<UiKit.TickBox> out) {
+        if (v instanceof UiKit.TickBox) { out.add((UiKit.TickBox) v); return; }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) tickBoxes(g.getChildAt(i), out);
+        }
     }
 }
