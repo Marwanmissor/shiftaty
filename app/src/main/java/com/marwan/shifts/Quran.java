@@ -139,10 +139,16 @@ final class Quran {
         return n;
     }
 
-    /** The last place he was reading, as "surah|ayah". Anything else reads as the first ayah of the first surah. */
+    /**
+     * The last place he was reading. The text reader writes "surah|ayah" and the mushaf writes "page|surah|ayah" into
+     * the same key, so both shapes are read here: the surah and the ayah are the last two of it. Reading only the
+     * two-part form sent the text reader back to the first ayah whenever the mushaf had written last (W1).
+     * Anything else reads as the first ayah of the first surah.
+     */
     static int[] position(String raw) {
         if (raw != null) {
             String[] p = raw.split("\\|");
+            if (p.length == 3) p = new String[]{p[1], p[2]};
             if (p.length == 2) {
                 try {
                     int s = Integer.parseInt(p[0].trim()), a = Integer.parseInt(p[1].trim());
