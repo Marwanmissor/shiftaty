@@ -30,6 +30,15 @@ public class CompareCycleCaptionTest {
 
     private MainActivity a;
 
+    /**
+     * One still date, mid-month. The check is about the first days of a cycle, and on the 1st of a month whose period
+     * starts on the 1st the cycle has no day behind it at all, so the card it draws is not the card it means to test.
+     * Green on 31 December, red on 1 January, with nothing changed in the app.
+     */
+    @org.junit.Rule public final org.junit.rules.TestRule noLeak = TestClock.noLeak();
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.MID_MONTH); }
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+
     @Before public void fresh() {
         RosterDb.reset();
         Sync.OFF = true;
