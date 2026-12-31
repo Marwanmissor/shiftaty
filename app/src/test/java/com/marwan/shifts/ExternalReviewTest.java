@@ -100,6 +100,12 @@ public class ExternalReviewTest {
         return null;
     }
 
+    /** Every roster's wishes on one day: the row itself, not the roster on screen's view of it. */
+    private static List<int[]> wishes(MainActivity a, String k) {
+        String raw = a.db().getRaw("r_" + k);
+        return raw == null ? new ArrayList<int[]>() : ShiftStore.parseAll(raw);
+    }
+
     private void idle() { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); }
 
     private MainActivity calendar() {
@@ -176,5 +182,38 @@ public class ExternalReviewTest {
         Reminder.markShift(ctx, plain, 0, 0, ShiftStore.ST_LATE);
         assertEquals("a plain shift still takes the mark it is given",
                 ShiftStore.ST_LATE, a.shiftsOn(plain).get(0)[2]);
+    }
+
+    /**
+     * D4: the clear read the period through the roster on screen and then deleted the day's whole wish row, so another
+     * roster's wish on the same date went with it - a wish he never saw and never asked to clear.
+     */
+    @Test public void clearingWishesLeavesAnotherRostersWishOnTheSameDay() {
+        MainActivity a = calendar();
+        a.sp.edit().putString("hids", "0,1").putString("h0", "\u0645\u0633\u062a\u0634\u0641\u0649 \u0623")
+                .putString("h1", "\u0645\u0633\u062a\u0634\u0641\u0649 \u0628").putInt("htu_0", 12).putInt("htu_1", 12)
+                .putString("hrs0", "1").putString("hrs1", "2").putInt("roster", 1).commit();
+        a.hidsC = null;
+        a.render();
+        assertEquals("the roster on screen holds one hospital", 1, a.hids().size());
+        assertEquals("and the phone holds two", 2, a.allHids().size());
+        String k = a.key(a.today());
+        a.db().putRaw("r_" + k, ShiftStore.encode(new ArrayList<>(java.util.Arrays.asList(
+                new int[]{0, 0, 0, -1}, new int[]{0, 1, 0, -1}))));
+        a.db().setNote("r", k, 0, 1, "\u0631\u063a\u0628\u0629 \u0627\u0644\u0631\u0648\u0633\u062a\u0631 \u0627\u0644\u062a\u0627\u0646\u064a");
+        a.render();
+        assertEquals("both wishes are on the day", 2, wishes(a, k).size());
+
+        CalendarScreen cs = new CalendarScreen(a);
+        assertEquals("one day held a wish of this roster", 1, cs.clearWishesNow());
+        assertEquals("this roster's wish is gone", 0, a.shiftsOnL("r_", k).size());
+        List<int[]> left = wishes(a, k);
+        assertEquals("the other roster's wish is still on that day", 1, left.size());
+        assertEquals("and it is the other roster's", 1, left.get(0)[1]);
+        assertEquals("with the note written on it", "\u0631\u063a\u0628\u0629 \u0627\u0644\u0631\u0648\u0633\u062a\u0631 \u0627\u0644\u062a\u0627\u0646\u064a",
+                a.db().getNote("r", k, 0, 1));
+
+        cs.lastUndo.run();
+        assertEquals("and undo brings this roster's wish back beside it", 2, wishes(a, k).size());
     }
 }

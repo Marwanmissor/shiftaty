@@ -720,6 +720,7 @@ class CalendarScreen extends Screen {
 
     /**
      * Clears the period's wishes and the notes written on them, as one change, and keeps the undo on {@link #lastUndo}.
+     * Only the roster on screen's wishes go: another roster's wish on the same date stays, as a save leaves it.
      *
      * The notes used to stay behind: the wishes were deleted and their notes were not, so the next wish written on that
      * day wore a note he had written for a different shift. The walk also stepped with the period's own Calendar and
@@ -739,12 +740,21 @@ class CalendarScreen extends Screen {
                 if (ws.isEmpty()) continue;
                 String raw = a.db().getRaw("r_" + k);
                 if (raw != null) rows.put(k, raw);
+                // another roster's wish on this date is not his to lose here: the day is one row for every roster,
+                // and the clear deleted the whole row, so a wish he never saw went with it. The keep rule is the one
+                // a save uses, so the two cannot disagree (the review of 54006797).
+                List<int[]> keep = new ArrayList<>();
+                if (raw != null) {
+                    List<Integer> mine = a.hids();
+                    for (int[] x : ShiftStore.parseAll(raw))
+                        if (!MainActivity.off(x[0]) && !mine.contains(x[1]) && a.allHids().contains(x[1])) keep.add(x);
+                }
                 for (int[] x : ws) {
                     String note = a.db().getNote("r", k, x[0], x[1]);
                     if (note != null) notes.put(k + "|" + x[0] + "|" + x[1], note);
                 }
                 n++;
-                a.db().putRaw("r_" + k, null);
+                a.db().putRaw("r_" + k, keep.isEmpty() ? null : ShiftStore.encode(keep));
                 for (int[] x : ws) a.db().setNote("r", k, x[0], x[1], null);
             }
         } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
