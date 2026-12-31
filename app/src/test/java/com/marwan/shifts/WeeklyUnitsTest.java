@@ -22,6 +22,14 @@ import java.util.List;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class WeeklyUnitsTest {
+    /**
+     * One still date. Both checks count the shifts that have begun in this period, and they seed the period's first
+     * two days: on the 1st of a month whose period starts on the 1st, those days are today and tomorrow, nothing has
+     * begun, and the count came out 0. Green on 31 December, red on 1 January, with nothing changed in the app.
+     */
+    @org.junit.Rule public final org.junit.rules.TestRule noLeak = TestClock.noLeak();
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.MID_MONTH); }
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
 
     @Before public void fresh() { RosterDb.reset(); }
 
