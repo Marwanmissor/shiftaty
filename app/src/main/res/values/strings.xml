@@ -768,7 +768,6 @@
   <string name="num_detail_title">"Where the figure comes from"</string>
   <string name="num_detail_attended">"Attended, and counted"</string>
   <string name="num_detail_ahead">"Still ahead, not counted yet"</string>
-  <string name="num_detail_out">"Leave or absence: stays in the roster"</string>
   <string name="num_detail_none">"Nothing"</string>
   <string name="review_title">"End-of-month review"</string>
   <string name="review_sub">"What is still open before the month closes"</string>
@@ -865,4 +864,13 @@
   <string name="fsi_no_page">"This phone has no page for that permission, so it can only be granted from the phone."</string>
   <string name="hosp_shared">"This hospital is in another roster, so it cannot be deleted from here."</string>
   <string name="restore_name_clash">"The file calls this hospital \"%1$s\" and this phone calls it \"%2$s\", and the hospital is in a roster the file does not carry. Nothing was changed."</string>
+  <string name="num_detail_absent">"Absence"</string>
+  <string name="num_detail_deduct">"Deductions"</string>
+  <string name="num_detail_late">"Late"</string>
+  <string name="num_detail_leave">"Leave"</string>
+  <string name="num_detail_empty">"No absences, deductions, late shifts, or leave this period"</string>
+  <string name="num_detail_show_all">"Show all details"</string>
+  <string name="num_detail_hide_all">"Hide details"</string>
+  <string name="num_detail_no_reason">"No reason"</string>
+  <string name="num_detail_makeup">"make-up owed"</string>
 </resources>

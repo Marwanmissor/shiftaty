@@ -768,7 +768,6 @@
   <string name="num_detail_title">"الرقم ده جاي منين"</string>
   <string name="num_detail_attended">"اللي حضرته واتحسب"</string>
   <string name="num_detail_ahead">"لسه جاي، ماتحسبش"</string>
-  <string name="num_detail_out">"إجازة أو غياب: بتفضل في الروستر"</string>
   <string name="num_detail_none">"مفيش"</string>
   <string name="review_title">"مراجعة آخر الشهر"</string>
   <string name="review_sub">"اللي لسه مفتوح قبل ما الشهر يقفل"</string>
@@ -865,4 +864,13 @@
   <string name="fsi_no_page">"الموبايل ده مفيهوش صفحة للإذن ده، فمش هينفع يتفتح من هنا."</string>
   <string name="hosp_shared">"المستشفى ده موجود في روستر تاني، فمش هينفع يتمسح من هنا."</string>
   <string name="restore_name_clash">"الملف بيسمّي المستشفى «%1$s» والموبايل بيسمّيها «%2$s»، والمستشفى دي موجودة في روستر تاني. مفيش حاجة اتغيرت."</string>
+  <string name="num_detail_absent">"الغياب"</string>
+  <string name="num_detail_deduct">"الخصم"</string>
+  <string name="num_detail_late">"التأخير"</string>
+  <string name="num_detail_leave">"الإجازة"</string>
+  <string name="num_detail_empty">"مفيش غياب ولا تأخير ولا خصم في المستشفى دي الشهر ده"</string>
+  <string name="num_detail_show_all">"إظهار التفاصيل كلها"</string>
+  <string name="num_detail_hide_all">"إخفاء التفاصيل"</string>
+  <string name="num_detail_no_reason">"من غير سبب"</string>
+  <string name="num_detail_makeup">"بتتخصم من التارجت"</string>
 </resources>

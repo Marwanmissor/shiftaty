@@ -882,41 +882,146 @@ abstract class DialogLayer extends ExportLayer {
         final AlertDialog dlg = styled(box);
         box.addView(tv(Loc.s(R.string.num_detail_title), 19, sk().cyan, true));
         box.addView(tv(hospName(hid), 14, sk().muted, false));
-        // three lists, not two (reviewer H6): the shifts he has been in, the ones still ahead, and the leave and
-        // absence that stay in the roster. Before this the future shifts were listed as counted, an X counted as one
-        // shift, and leave was called «متشال» although it never leaves the roster.
-        java.util.List<String> attended = new java.util.ArrayList<>(), ahead = new java.util.ArrayList<>();
-        java.util.List<String> out = new java.util.ArrayList<>();
+        box.addView(tv(ex.periodLabel(), 12, sk().muted, false));
+        // the sheet opens on the exceptions (his decision of 1 January, from the outside review): absence, deduction,
+        // late and leave for this hospital only. The shifts that went to plan are behind one disclosure below, because
+        // a month of on-time shifts used to bury the two that were deducted.
+        final java.util.List<String> absent = new java.util.ArrayList<>(), deduct = new java.util.ArrayList<>(),
+                late = new java.util.ArrayList<>(), leave = new java.util.ArrayList<>(),
+                attended = new java.util.ArrayList<>(), ahead = new java.util.ArrayList<>();
+        final java.util.List<String> absentK = new java.util.ArrayList<>(), deductK = new java.util.ArrayList<>(),
+                lateK = new java.util.ArrayList<>(), leaveK = new java.util.ArrayList<>(),
+                attendedK = new java.util.ArrayList<>(), aheadK = new java.util.ArrayList<>();
         Calendar todayNoon = DataLayer.dayCursor(today());
         long now = PeriodAgg.now();
-        Calendar c = DataLayer.dayCursor(periodStart());
-        Calendar end = periodEnd();
-        while (!c.after(end)) {
+        // both ends are days, never a raw period end: that is the shape that drops the last day of a month
+        for (Calendar c = DataLayer.dayCursor(periodStart()), end = DataLayer.dayCursor(periodEnd());
+             !c.after(end); c.add(Calendar.DAY_OF_MONTH, 1)) {
             String key = MainActivity.key(c);
             for (int[] s : shiftsOn(key)) {
                 if (s.length < 2 || s[1] != hid) continue;
                 int st = s.length > 2 ? s[2] : 0;
+                // a rest day is not a shift and never appears here; a plain leave day is a leave and does
+                if (off(s[0]) && !ShiftStore.isLeave(st)) continue;
                 String when = MainActivity.DAYS[(c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7] + " "
                         + ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)];
-                String what = when + " \u00b7 " + KIND_NAME[s[0]];
-                if (off(s[0])) continue;
-                // what this shift is worth in that hospital's own units: an X is two shifts at a twelve hour hospital
-                // and one and a third at an eighteen hour one, which is the unit the figure is counted in
-                what = what + " \u00b7 " + DataLayer.shiftsCount(DataLayer.unitsOf(MainActivity.KIND_HOURS[s[0]], unitOf(hid)));
-                if (ShiftStore.isLeave(st)) out.add(what + " \u00b7 " + Loc.s(R.string.st_leave));
-                else if (ShiftStore.isAbsent(st)) out.add(what + " \u00b7 " + Loc.s(R.string.st_absent));
-                else if (PeriodAgg.dayBegun(c, s[0], todayNoon, now))
-                    attended.add(what + (st == 0 ? "" : " \u00b7 " + statusWord(st)));
-                else ahead.add(what);
+                String what = when + " \u00b7 " + KIND_NAME[s[0]] + " \u00b7 "
+                        + DataLayer.shiftsCount(DataLayer.unitsOf(MainActivity.KIND_HOURS[s[0]], unitOf(hid)));
+                String nt = db().getNote("d", key, s[0], s[1]);
+                if (ShiftStore.isAbsent(st)) {
+                    absent.add(what + (nt == null || nt.length() == 0 ? "" : " \u00b7 " + nt));
+                    absentK.add(key);
+                } else if (ShiftStore.has(st, ShiftStore.ST_DEDUCT)) {
+                    // the deduction is checked before the late mark, so a shift that is both is never hidden under
+                    // late - the row carries its reason, or says there is none
+                    deduct.add(what + " \u00b7 " + (nt == null || nt.length() == 0
+                            ? Loc.s(R.string.num_detail_no_reason) : nt));
+                    deductK.add(key);
+                } else if (ShiftStore.isLeave(st)) {
+                    leave.add(what + (ShiftStore.leaveDeducted(s) ? " \u00b7 " + Loc.s(R.string.num_detail_makeup) : "")
+                            + (nt == null || nt.length() == 0 ? "" : " \u00b7 " + nt));
+                    leaveK.add(key);
+                } else if (ShiftStore.has(st, ShiftStore.ST_LATE)) {
+                    late.add(what + (nt == null || nt.length() == 0 ? "" : " \u00b7 " + nt));
+                    lateK.add(key);
+                } else if (PeriodAgg.dayBegun(c, s[0], todayNoon, now)) {
+                    attended.add(what);
+                    attendedK.add(key);
+                } else {
+                    ahead.add(what);
+                    aheadK.add(key);
+                }
             }
-            c.add(Calendar.DAY_OF_MONTH, 1);
         }
-        box.addView(part(Loc.s(R.string.num_detail_attended), attended));
-        box.addView(part(Loc.s(R.string.num_detail_ahead), ahead));
-        box.addView(part(Loc.s(R.string.num_detail_out), out));
+        // the count line: only what is there, and nothing when there is nothing
+        StringBuilder sum = new StringBuilder();
+        int[] counts = {absent.size(), deduct.size(), late.size(), leave.size()};
+        int[] heads = {R.string.num_detail_absent, R.string.num_detail_deduct, R.string.num_detail_late, R.string.num_detail_leave};
+        for (int i = 0; i < counts.length; i++) {
+            if (counts[i] == 0) continue;
+            if (sum.length() > 0) sum.append(" \u00b7 ");
+            sum.append(ar(counts[i])).append(' ').append(Loc.s(heads[i]));
+        }
+        if (sum.length() > 0) {
+            TextView line = tv(sum.toString(), 13, sk().cyan, true);
+            line.setPadding(0, dp(6), 0, 0);
+            box.addView(line);
+        } else {
+            box.addView(tv(Loc.s(R.string.num_detail_empty), 14, sk().txt, false));
+        }
+        box.addView(group(R.string.num_detail_absent, absent, absentK));
+        box.addView(group(R.string.num_detail_deduct, deduct, deductK));
+        box.addView(group(R.string.num_detail_late, late, lateK));
+        box.addView(group(R.string.num_detail_leave, leave, leaveK));
+
+        // everything that went to plan, behind one disclosure: attended, then the shifts still ahead
+        final LinearLayout rest = new LinearLayout(this);
+        rest.setOrientation(LinearLayout.VERTICAL);
+        rest.setVisibility(android.view.View.GONE);
+        rest.addView(group(R.string.num_detail_attended, attended, attendedK));
+        rest.addView(group(R.string.num_detail_ahead, ahead, aheadK));
+        LinearLayout toggle = new LinearLayout(this);
+        toggle.setGravity(Gravity.CENTER_VERTICAL);
+        toggle.setMinimumHeight(dp(48));
+        toggle.setPadding(0, dp(14), 0, dp(4));
+        final TextView more = tv(Loc.s(R.string.num_detail_show_all), 14, sk().cyan, true);
+        // the chevron is its own run: a glyph that means a direction is never left to the paragraph's direction
+        final TextView chevron = tv("\u2039", 16, sk().cyan, true);
+        Loc.ltrRun(chevron);
+        chevron.setPadding(dp(6), 0, 0, 0);
+        toggle.addView(more, new LinearLayout.LayoutParams(0, -2, 1));
+        toggle.addView(chevron);
+        toggle.setContentDescription(Loc.s(R.string.num_detail_show_all));
+        android.view.View.OnClickListener openClose = v -> {
+            boolean opening = rest.getVisibility() != android.view.View.VISIBLE;
+            rest.setVisibility(opening ? android.view.View.VISIBLE : android.view.View.GONE);
+            more.setText(Loc.s(opening ? R.string.num_detail_hide_all : R.string.num_detail_show_all));
+            chevron.setText(opening ? "\u203a" : "\u2039");
+            if (MotionFx.on(this)) {
+                rest.setAlpha(0f);
+                rest.animate().alpha(1f).setDuration(160).start();
+            }
+        };
+        // the whole row is the control, and the word and the glyph inside it are the same control: a tap on the label
+        // used to do nothing because only the box around it carried the listener
+        toggle.setOnClickListener(openClose);
+        more.setOnClickListener(openClose);
+        chevron.setOnClickListener(openClose);
+        pressFx(toggle);
+        box.addView(toggle);
+        box.addView(rest);
         box.addView(ex.closeBtn(new AlertDialog[]{dlg}));
         dlg.show();
         dlg.getWindow().setLayout(dialogWidth(0.92f), -2);
+    }
+
+    /**
+     * One group of the detail sheet: its head, then a row for each shift. A row opens the day it names, the way a
+     * deduction line on the statistics screen already does, and an empty group is left out rather than printed.
+     */
+    private LinearLayout group(int head, java.util.List<String> lines, final java.util.List<String> keys) {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        if (lines.isEmpty()) return b;
+        TextView h = tv(Loc.s(head), 13, sk().muted, true);
+        h.setPadding(0, dp(12), 0, 0);
+        b.addView(h);
+        for (int i = 0; i < lines.size(); i++) {
+            final String key = i < keys.size() ? keys.get(i) : null;
+            TextView row = tv(lines.get(i), 14, sk().txt, false);
+            row.setPadding(0, dp(5), 0, dp(5));
+            row.setMinimumHeight(dp(40));
+            if (key != null) {
+                row.setOnClickListener(v -> {
+                    android.content.Intent in = new android.content.Intent();
+                    in.putExtra("day", key);
+                    ((MainActivity) this).openDayFromIntent(in);
+                });
+                pressFx(row);
+            }
+            b.addView(row);
+        }
+        return b;
     }
 
     /**

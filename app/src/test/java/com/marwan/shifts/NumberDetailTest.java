@@ -61,18 +61,32 @@ public class NumberDetailTest {
         }
     }
 
-    @Test public void theThreeGroupsAreNamedAndEachShiftIsUnderItsOwn() {
+    /**
+     * Every group is still named and every shift is still under its own - the sheet now opens on the exceptions and
+     * puts the attended and the ahead behind one disclosure (his decision, 1 January), so the two groups are read
+     * after opening it. The case this check has always covered is kept whole: the X reads as the two shifts it is
+     * worth, and a shift still ahead is listed as ahead and never as attended.
+     */
+    @Test public void everyGroupIsNamedAndEachShiftIsUnderItsOwn() {
         MainActivity a = app();
         a.numberDetail(0);
         AlertDialog d = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
         assertNotNull("the sheet opened", d);
+        // the disclosure: the attended and the ahead groups are behind it now
+        TextView show = null;
+        for (View v : all(d.getWindow().getDecorView()))
+            if (v instanceof TextView && Loc.s(R.string.num_detail_show_all).contentEquals(((TextView) v).getText()))
+                show = (TextView) v;
+        assertNotNull("the sheet offers the rest of the detail", show);
+        show.performClick();
         List<String> t = new ArrayList<>();
         texts(d.getWindow().getDecorView(), t);
-        String head = Loc.s(R.string.num_detail_attended), mid = Loc.s(R.string.num_detail_ahead), last = Loc.s(R.string.num_detail_out);
-        int iHead = t.indexOf(head), iMid = t.indexOf(mid), iLast = t.indexOf(last);
+        String head = Loc.s(R.string.num_detail_attended), mid = Loc.s(R.string.num_detail_ahead),
+                leave = Loc.s(R.string.num_detail_leave);
+        int iHead = t.indexOf(head), iMid = t.indexOf(mid), iLeave = t.indexOf(leave);
         assertTrue("the attended group is named: " + t, iHead >= 0);
         assertTrue("so is the one still ahead: " + t, iMid > iHead);
-        assertTrue("and the leave or absence one: " + t, iLast > iMid);
+        assertTrue("and the leave group is named above them: " + t, iLeave >= 0 && iLeave < iHead);
         // the X he worked is in the first group, with its worth: two shifts at a twelve hour hospital
         boolean xLine = false;
         for (int i = iHead; i < iMid; i++)
@@ -81,8 +95,18 @@ public class NumberDetailTest {
         // the shift still ahead is in the middle group and not in the first
         boolean aheadInFirst = false, aheadInMiddle = false;
         for (int i = iHead; i < iMid; i++) if (t.get(i).contains(MainActivity.KIND_NAME[0])) aheadInFirst = true;
-        for (int i = iMid; i < iLast; i++) if (t.get(i).contains(MainActivity.KIND_NAME[0])) aheadInMiddle = true;
+        for (int i = iMid; i < t.size(); i++) if (t.get(i).contains(MainActivity.KIND_NAME[0])) aheadInMiddle = true;
         assertTrue("a shift still ahead is listed as ahead", aheadInMiddle);
         assertTrue("and never as attended", !aheadInFirst);
+    }
+
+    private static List<View> all(View v) {
+        List<View> out = new ArrayList<>();
+        out.add(v);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) out.addAll(all(g.getChildAt(i)));
+        }
+        return out;
     }
 }
