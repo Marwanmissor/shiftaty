@@ -40,12 +40,18 @@ public class CompareCycleCaptionTest {
     @org.junit.After public void realClockAgain() { TestClock.real(); }
 
     @Before public void fresh() {
+        // the two checks below disagree about what the month holds: one wants this cycle empty and the other fills
+        // it, and a month left behind by the first made the second's card say «متوسط على مدى دورتين». The file is
+        // wiped here, so neither can be handed the other's shifts whatever order they run in
+        RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
         RosterDb.reset();
         Sync.OFF = true;
         a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.sp.edit().clear().putString("hids", "0")
                 .putString("h0", "صيدناوي").putInt("htu_0", 12).commit();
         a.hidsC = null;
+        Calendar c = (Calendar) a.periodStart().clone();
+        while (!c.after(a.periodEnd())) { a.saveShifts(a.key(c), new ArrayList<int[]>(), false); c.add(Calendar.DAY_OF_MONTH, 1); }
     }
 
     private static void texts(View v, List<String> out) {
