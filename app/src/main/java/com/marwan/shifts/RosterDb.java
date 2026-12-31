@@ -657,15 +657,22 @@ final class RosterDb extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
     }
 
-    /** Deletes every shift row (work, off and leave, both layers) and every note of one hospital, in one transaction. */
+    /**
+     * Deletes every shift row (work, off and leave, both layers) and every note of one hospital, in one transaction.
+     * A rest day and a plain leave day are the day's own state, stored against record 0 and not against a hospital -
+     * the same rule leaveDates() already states - so record 0 loses its work rows only. Deleting by the hospital
+     * column alone took every rest and every plain leave day in the file with it (the external review of 54006797).
+     */
     synchronized void removeHospital(int h) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            db.delete("notes", "hosp=?", new String[]{"" + h});
-            db.delete("shifts", "hosp=?", new String[]{"" + h});
+            String own = h == 0 ? " AND kind<>3" : "";
+            db.delete("notes", "hosp=?" + own, new String[]{"" + h});
+            db.delete("shifts", "hosp=?" + own, new String[]{"" + h});
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+        DataLayer.clearCaches();
     }
 
     /** Every date of the actual roster that carries the leave mark, plain leave or a shift taken as leave (C-5): one per date. */
