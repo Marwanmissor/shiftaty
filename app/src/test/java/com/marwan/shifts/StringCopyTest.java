@@ -44,8 +44,8 @@ public class StringCopyTest {
 
     @Test public void twoHospitalsAreSpelledTheSameEverywhere() {
         assertEquals("مستشفيتين", s(R.string.roster_hosp_2));
-        assertTrue("and travel_gap_row already says so",
-                s(R.string.travel_gap_row).contains("مستشفتين"));
+        assertTrue("and travel_gap_row says so too",
+                s(R.string.travel_gap_row).contains("مستشفيتين"));
     }
 
     @Test public void theMonthLineSaysTheWholeMonth() {
