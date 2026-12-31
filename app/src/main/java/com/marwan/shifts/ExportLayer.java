@@ -1256,7 +1256,28 @@ abstract class ExportLayer extends DataLayer {
      * unnamed, and no hospital outside the file loses a setting because the cleanup after a whole restore never runs.
      */
     private void mergePartial(java.util.LinkedHashMap<String, Object> prefs,
-                              java.util.LinkedHashMap<String, String> roster, BackupScope scope) {
+                              java.util.LinkedHashMap<String, String> roster, BackupScope scope)
+            throws java.io.IOException {
+        // D5: the ids in a file are the numbering of the phone it came from, and a merge goes by id. A file that names
+        // a record differently from this phone would rename it here - and, because a record is one thing for every
+        // roster, it would rename it in a roster the file never spoke about and move that roster's shifts onto a
+        // stranger. Refused before anything is written, and the message names both sides.
+        if (!scope.allRosters) {
+            for (String part : String.valueOf(prefs.get("hids") == null ? "" : prefs.get("hids")).split(",")) {
+                String t = part.trim();
+                if (t.length() == 0) continue;
+                int id = ShiftStore.idOf(t.charAt(0));
+                if (id < 0) continue;
+                Object fromFile = prefs.get("h" + id);
+                if (!(fromFile instanceof String)) continue;
+                String theirs = ((String) fromFile).trim(), here = sp.getString("h" + id, "");
+                if (theirs.length() == 0 || here == null || here.trim().length() == 0) continue;
+                if (theirs.equals(here.trim())) continue;
+                boolean outside = false;
+                for (int r : rostersOf(id)) if (!scope.takes(r)) outside = true;
+                if (outside) throw new java.io.IOException(Loc.f(R.string.restore_name_clash, here.trim(), theirs));
+            }
+        }
         java.util.Map<String, String> now = db().exportAll();
         // the days the file carries: its own rows in, the rows of every other roster on that date kept
         for (java.util.Map.Entry<String, String> e : new java.util.ArrayList<>(roster.entrySet())) {

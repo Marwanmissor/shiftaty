@@ -864,4 +864,5 @@
   <string name="fsi_hint">"Without it an alert arrives as a normal notification and does not ring over the lock screen."</string>
   <string name="fsi_no_page">"This phone has no page for that permission, so it can only be granted from the phone."</string>
   <string name="hosp_shared">"This hospital is in another roster, so it cannot be deleted from here."</string>
+  <string name="restore_name_clash">"The file calls this hospital \"%1$s\" and this phone calls it \"%2$s\", and the hospital is in a roster the file does not carry. Nothing was changed."</string>
 </resources>
