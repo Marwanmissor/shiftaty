@@ -1404,12 +1404,22 @@ abstract class DataLayer extends UiKit {
      */
     static final String K_PENDING_DEL = "pendingHospDel";
 
-    /** Removes one hospital record and everything stored for it: settings, filters, targets and its shifts. */
-    void deleteHospital(int hid) {
+    /**
+     * Removes one hospital record and everything stored for it: settings, filters, targets and its shifts.
+     *
+     * A record is one thing for every roster, so a hospital another roster still holds is refused here rather than
+     * taken out of a roster he is not looking at (D6). The caller says so in words; this only refuses.
+     */
+    boolean deleteHospital(int hid) {
+        if (sharedHosp(hid)) return false;
         markPending(hid, true);
         purgeHospital(hid);
         markPending(hid, false);
+        return true;
     }
+
+    /** Whether more than one roster holds this hospital: the delete is refused while that is true. */
+    boolean sharedHosp(int hid) { return rostersOf(hid).size() > 1; }
 
     /** Adds or removes one id in the pending-delete list, kept as a plain comma list with no empty entries. */
     private void markPending(int hid, boolean on) {

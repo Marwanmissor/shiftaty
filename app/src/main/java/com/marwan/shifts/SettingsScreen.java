@@ -1194,6 +1194,12 @@ class SettingsScreen {
     }
 
     void removeHospital(int hid) {
+        // a hospital another roster still holds is not this screen's to delete: the record is one thing for every
+        // roster, so deleting it here would take it out of a roster he is not looking at (D6)
+        if (a.sharedHosp(hid)) {
+            android.widget.Toast.makeText(a, Loc.s(R.string.hosp_shared), android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         // a hospital's second track goes with it, so no track is left pointing at a record that is gone
         int track = a.trackOf(hid);
         if (track >= 0) a.deleteHospital(track);

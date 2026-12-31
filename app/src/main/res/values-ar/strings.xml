@@ -863,4 +863,5 @@
   <string name="fsi_row">"اسمح بالمنبه على شاشة القفل"</string>
   <string name="fsi_hint">"من غير الإذن ده التنبيه بيجيلك إشعار عادي ومش بيرن على شاشة القفل."</string>
   <string name="fsi_no_page">"الموبايل ده مفيهوش صفحة للإذن ده، فمش هينفع يتفتح من هنا."</string>
+  <string name="hosp_shared">"المستشفى ده موجود في روستر تاني، فمش هينفع يتمسح من هنا."</string>
 </resources>
