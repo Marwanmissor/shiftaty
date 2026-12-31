@@ -825,7 +825,10 @@ public class Reminder extends BroadcastReceiver {
     static void markShift(Context ctx, String key, int kind, int h, int bit) {
         int cur = statusOf(ctx, key, kind, h);
         if (cur < 0) return;
-        int next = bit == 0 ? 0 : ShiftStore.toggle(cur, bit);
+        // a leave or an absence he recorded in the app is not the notification's to overturn. The three answers are
+        // for a shift he has not answered, and each of them took that mark off the shift: «في الميعاد» wrote no status
+        // at all, and the others went through a toggle that clears leave and absence (the review of 54006797).
+        int next = ShiftStore.noWork(cur) ? cur : bit == 0 ? 0 : ShiftStore.toggle(cur, bit);
         writeStatus(ctx, key, kind, h, next);
     }
 

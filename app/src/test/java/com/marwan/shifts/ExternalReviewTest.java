@@ -140,4 +140,41 @@ public class ExternalReviewTest {
         assertTrue("and the save does not put the shift back", a.shiftsOn(k).isEmpty());
         assertEquals("nor its note back with it", "", a.db().getNote("d", k, 0, 0));
     }
+
+    /**
+     * D3: the notification's answers are for a shift he has not answered. «في الميعاد» wrote no status at all, and
+     * the marks went through a toggle that clears leave and absence, so an answer tapped from the shade took the
+     * leave he had already recorded on the shift off it.
+     */
+    @Test public void aNotificationAnswerLeavesARecordedLeaveAlone() {
+        MainActivity a = calendar();
+        String k = a.key(a.today());
+        a.saveShifts(k, new ArrayList<>(java.util.Arrays.asList(new int[]{0, 0, ShiftStore.ST_LEAVE})));
+        android.content.Context ctx = org.robolectric.RuntimeEnvironment.getApplication();
+        assertEquals("the shift is on leave to begin with",
+                ShiftStore.ST_LEAVE, a.shiftsOn(k).get(0)[2]);
+        Reminder.markShift(ctx, k, 0, 0, 0);
+        assertEquals("«في الميعاد» from the shade does not overturn it",
+                ShiftStore.ST_LEAVE, a.shiftsOn(k).get(0)[2]);
+        Reminder.markShift(ctx, k, 0, 0, ShiftStore.ST_LATE);
+        assertEquals("nor does a late answer", ShiftStore.ST_LEAVE, a.shiftsOn(k).get(0)[2]);
+        assertTrue("while the tap is still recorded as the answer", ShiftStore.answered(a.shiftsOn(k).get(0)));
+    }
+
+    /** The same for an absence, and an unanswered shift still takes the answer it is given. */
+    @Test public void aNotificationAnswerLeavesARecordedAbsenceAloneAndStillAnswersAPlainShift() {
+        MainActivity a = calendar();
+        android.content.Context ctx = org.robolectric.RuntimeEnvironment.getApplication();
+        String abs = a.key(a.today());
+        a.saveShifts(abs, new ArrayList<>(java.util.Arrays.asList(new int[]{0, 0, ShiftStore.ST_ABSENT})));
+        Reminder.markShift(ctx, abs, 0, 0, 0);
+        assertEquals("«في الميعاد» keeps the absence", ShiftStore.ST_ABSENT, a.shiftsOn(abs).get(0)[2]);
+        Calendar c = (Calendar) a.today().clone();
+        c.add(Calendar.DAY_OF_MONTH, 1);
+        String plain = a.key(c);
+        a.saveShifts(plain, new ArrayList<>(java.util.Arrays.asList(new int[]{0, 0, 0})));
+        Reminder.markShift(ctx, plain, 0, 0, ShiftStore.ST_LATE);
+        assertEquals("a plain shift still takes the mark it is given",
+                ShiftStore.ST_LATE, a.shiftsOn(plain).get(0)[2]);
+    }
 }
