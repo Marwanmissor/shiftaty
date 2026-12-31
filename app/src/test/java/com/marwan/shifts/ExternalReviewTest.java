@@ -216,4 +216,32 @@ public class ExternalReviewTest {
         cs.lastUndo.run();
         assertEquals("and undo brings this roster's wish back beside it", 2, wishes(a, k).size());
     }
+
+    /**
+     * S1: the pause a picker causes is suppressed so the gate does not come back behind the chooser, but the
+     * suppression returned before it ended the visit. Pressing Home from inside the chooser left the app unlocked,
+     * and the next return showed the roster with no prompt at all.
+     *
+     * The visit state is what this reads: the gate's own drawing needs a phone that can prove who he is, which a
+     * test phone cannot, and LockPickerPauseTest and LockRecentsTest cover the flag and the pause itself.
+     */
+    @Test public void pressingHomeInsideTheChooserEndsTheVisit() {
+        a.lock.hide();
+        assertTrue("the visit is open to begin with", a.lock.isOpen());
+        a.lock.suppressNextPause = true;
+        a.lock.onPause();
+        // and he never comes back through the chooser: no answer is ever delivered
+        a.lock.show();
+        assertFalse("returning without the chooser's answer is a new visit", a.lock.isOpen());
+    }
+
+    /** The chooser's own return is the same visit, which is what the suppression was for. */
+    @Test public void theChoosersOwnReturnIsStillTheSameVisit() {
+        a.lock.hide();
+        a.lock.suppressNextPause = true;
+        a.lock.onPause();
+        a.lock.pickerReturned();
+        a.lock.show();
+        assertTrue("the chooser's own return is the same visit", a.lock.isOpen());
+    }
 }

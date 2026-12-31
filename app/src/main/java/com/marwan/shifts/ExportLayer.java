@@ -986,6 +986,9 @@ abstract class ExportLayer extends DataLayer {
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
+        // a chooser's answer is what says the pause it caused was this visit and not the end of it
+        AppLock lk0 = ((MainActivity) this).lock;
+        if (lk0 != null) lk0.pickerReturned();
         if (req == AppLock.REQ_CREDENTIAL) {
             AppLock lk = ((MainActivity) this).lock;
             if (lk != null) lk.onCredentialResult(res);
