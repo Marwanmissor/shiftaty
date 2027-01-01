@@ -865,4 +865,19 @@
   <string name="tools_g_money">"Money and leave"</string>
   <string name="tools_g_share">"Share"</string>
   <string name="tools_g_app">"The app"</string>
+  <string name="nt_notify">"Notifications are off, so shift alerts will not reach you."</string>
+  <string name="nt_exact">"The phone is blocking exact alarms, so an alert can be late."</string>
+  <string name="nt_battery">"Battery saving can delay a shift alert or stop it."</string>
+  <string name="nt_crash">"The app closed unexpectedly. Send us the cause so we can fix it."</string>
+  <string name="nt_backup">"Your roster is only on this phone. If it is lost, the roster goes with it."</string>
+  <string name="nt_backup_stalled">"The weekly backup stopped a while ago. Pick the folder again."</string>
+  <string name="nt_do_fix">"Tap to fix it"</string>
+  <string name="nt_do_send">"Send the report"</string>
+  <string name="nt_do_folder">"Pick a folder for a weekly copy"</string>
+  <string name="nt_later">"Not now"</string>
+  <string name="report_title">"Report a problem"</string>
+  <string name="report_sub">"A message you send yourself. Nothing from your roster is in it."</string>
+  <string name="report_group">"Shiftaty WhatsApp group"</string>
+  <string name="report_group_sub">"Suggest, ask, and report."</string>
+  <string name="report_head">"A problem in Shiftaty.\nWrite what happened here:"</string>
 </resources>

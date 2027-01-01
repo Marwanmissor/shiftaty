@@ -770,6 +770,15 @@ class SettingsScreen {
 
         c.addView(rowLine());
 
+        // the way to reach the man who makes it: a message he reads before he sends, with nothing of his roster in it
+        c.addView(sheetRow(Glyphs.SHARE, Loc.s(R.string.report_title), Loc.s(R.string.report_sub), chevron(),
+                () -> Report.send(a)));
+        if (Report.GROUP.length() > 0)
+            c.addView(sheetRow(Glyphs.PHONE, Loc.s(R.string.report_group), Loc.s(R.string.report_group_sub), chevron(),
+                    () -> Report.openGroup(a)));
+
+        c.addView(rowLine());
+
         // what the app is, where the Quran text comes from, and the one honest line about the internet: the
         // roster is offline, prayer times and the update check are not
         c.addView(sheetRow(Glyphs.DOC, Loc.s(R.string.about_title), Loc.s(R.string.about_row_sub), chevron(),
@@ -1857,7 +1866,7 @@ class SettingsScreen {
             nl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             ntf.addView(nl);
             ntf.addView(a.note(Loc.s(R.string.notif_hint)));
-            ntf.setOnClickListener(v -> a.askNotifications());
+            ntf.setOnClickListener(v -> a.fixNotifications());
             a.pressFx(ntf);
             LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-1, -2);
             nlp.topMargin = a.dp(10);

@@ -125,6 +125,7 @@ public class ShiftWidget extends AppWidgetProvider {
 
     @Override
     public void onReceive(Context ctx, android.content.Intent intent) {
+        CrashLog.install(ctx);
         super.onReceive(ctx, intent);
         if (intent != null && tickAction(ctx).equals(intent.getAction())) refresh(ctx);
     }

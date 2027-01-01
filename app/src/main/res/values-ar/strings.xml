@@ -865,4 +865,19 @@
   <string name="tools_g_money">"الفلوس والإجازات"</string>
   <string name="tools_g_share">"المشاركة"</string>
   <string name="tools_g_app">"التطبيق"</string>
+  <string name="nt_notify">"الإشعارات مقفولة، فتنبيهات الشيفتات مش هتوصلك."</string>
+  <string name="nt_exact">"الموبايل مانع التنبيه في ميعاده بالظبط، فممكن يتأخر."</string>
+  <string name="nt_battery">"توفير البطارية ممكن يأخّر تنبيه الشيفت أو يوقفه."</string>
+  <string name="nt_crash">"التطبيق قفل فجأة قبل كده. ابعت لنا السبب عشان نصلّحه."</string>
+  <string name="nt_backup">"جدولك على الموبايل ده بس. لو ضاع، الجدول هيضيع معاه."</string>
+  <string name="nt_backup_stalled">"النسخة الأسبوعية واقفة من فترة. اختار الفولدر تاني."</string>
+  <string name="nt_do_fix">"دوس هنا وصلّحها"</string>
+  <string name="nt_do_send">"ابعت البلاغ"</string>
+  <string name="nt_do_folder">"اختار فولدر لنسخة كل أسبوع"</string>
+  <string name="nt_later">"مش دلوقتي"</string>
+  <string name="report_title">"بلّغ عن مشكلة"</string>
+  <string name="report_sub">"رسالة بتبعتها بنفسك، ومفيهاش حاجة من جدولك."</string>
+  <string name="report_group">"جروب شيفتاتي على واتساب"</string>
+  <string name="report_group_sub">"اقترح، واسأل، وبلّغ."</string>
+  <string name="report_head">"بلاغ عن مشكلة في شيفتاتي.\nاكتب اللي حصل هنا:"</string>
 </resources>

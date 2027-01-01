@@ -18,3 +18,8 @@
 # The widget's update period and the app's own names are read through the platform's reflection on the manifest,
 # so the annotations on the kept classes are kept with them.
 -keepattributes *Annotation*
+
+# A crash report is only worth sending if its lines name the code. The source is public, so renaming hides nothing: the
+# release is still shrunk and optimised, and its stack traces read as they are written here.
+-dontobfuscate
+-keepattributes SourceFile,LineNumberTable

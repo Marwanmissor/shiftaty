@@ -1176,6 +1176,41 @@ class TodayScreen extends Screen {
         return col;
     }
 
+    /** The one warning Today may carry, or null. The whole line is the tap; the cross is there where it may be put away. */
+    View noticeLine(PeriodAgg g) {
+        if (a.hids().isEmpty()) return null;
+        final int kind = Notice.of(a, g.cnt);
+        if (kind == Notice.NONE) return null;
+        LinearLayout r = new LinearLayout(a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(dp(48));
+        r.setPaddingRelative(dp(14), dp(8), dp(Notice.canDismiss(kind) ? 2 : 14), dp(8));
+        r.setBackground(Glass.solidBox(sk().m.radiusSmall, UiKit.al(0x14, sk().amber), UiKit.al(0x55, sk().amber), 1));
+        LinearLayout words = new LinearLayout(a);
+        words.setOrientation(LinearLayout.VERTICAL);
+        TextView t = f(Loc.s(Notice.text(kind)), UiKit.T_SMALL, sk().txt, false);
+        Loc.direction(t);
+        words.addView(t);
+        TextView go = f(Loc.s(Notice.action(kind)), UiKit.T_SMALL, sk().amberTxt, true);
+        go.setPadding(0, dp(3), 0, 0);
+        Loc.direction(go);
+        words.addView(go);
+        r.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+        if (Notice.canDismiss(kind)) {
+            TextView x = f("\u2715", UiKit.T_BODY, sk().muted, false);
+            x.setGravity(Gravity.CENTER);
+            x.setContentDescription(Loc.s(R.string.nt_later));
+            x.setOnClickListener(v -> Notice.dismiss(a, kind));
+            r.addView(x, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        }
+        r.setOnClickListener(v -> Notice.act(a, kind));
+        a.pressFx(r);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(10);
+        r.setLayoutParams(lp);
+        return r;
+    }
+
     void buildPanel(LinearLayout root, Calendar td) {
         final PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), td);
 
@@ -1189,6 +1224,8 @@ class TodayScreen extends Screen {
 
         // the roster bar: under the date and above the summary card, exactly where he put it
         root.addView(a.rosterBar());
+        View notice = noticeLine(g);
+        if (notice != null) root.addView(notice);
 
         LinearLayout panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);

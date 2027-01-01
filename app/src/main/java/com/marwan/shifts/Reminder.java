@@ -1203,6 +1203,7 @@ public class Reminder extends BroadcastReceiver {
 
     @Override
     public void onReceive(final Context ctx, Intent in) {
+        CrashLog.install(ctx);
         Loc.attach(ctx);   // reminders fire in their own process too
         String a = in.getAction();
         // the test alert is booked and delivered like a prayer alert, and says nothing about the roster

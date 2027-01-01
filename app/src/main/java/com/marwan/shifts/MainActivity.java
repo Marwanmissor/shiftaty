@@ -46,6 +46,8 @@ public class MainActivity extends DialogLayer {
 
     /** Whether this activity is in front. A day asked for before onResume must wait for it. */
     boolean resumed;
+    /** What stood in the way of an alert when the app was last left, or -1 before it ever was. */
+    private int alarmProblemAtPause = -1;
 
     /** What the lock needs to know across a rotation: whether this visit is already unlocked. */
     @Override public Object onRetainNonConfigurationInstance() {
@@ -66,6 +68,7 @@ public class MainActivity extends DialogLayer {
     @Override protected void onPause() {
         super.onPause();
         resumed = false;
+        alarmProblemAtPause = Notice.alarmProblem(this, sp);
         if (aurora != null) aurora.stop();
         // an unlock belongs to the visit it happened in: leaving ends it, so coming back asks again
         if (lock != null) lock.onPause();
@@ -87,6 +90,9 @@ public class MainActivity extends DialogLayer {
             // granted or taken away while he was in the phone's settings: re-book, then redraw so the alerts page
             // stops offering a permission the phone has already given
             if (Reminder.rebookIfExactChanged(this, sp)) { rescheduleReminders(); render(); }
+            // the line on Today about an alarm that will not ring goes, or comes, with the answer he just gave
+            else if (root != null && renderedDay.length() > 0 && alarmProblemAtPause >= 0
+                    && alarmProblemAtPause != Notice.alarmProblem(this, sp)) render();
         } catch (Throwable ignored) {}
     }
 
@@ -111,6 +117,7 @@ public class MainActivity extends DialogLayer {
 
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        CrashLog.install(this);
         Loc.attach(this);
         Fonts.load(this);
         Glass.D = getResources().getDisplayMetrics().density;
@@ -473,6 +480,32 @@ public class MainActivity extends DialogLayer {
                     == android.content.pm.PackageManager.PERMISSION_GRANTED) return;
             sp.edit().putBoolean("notifAsked", true).apply();
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * The same from a row he taps to mend it. Android shows its dialog twice at most and then answers no by itself, and
+     * below 13 there is no dialog at all: there the phone's own notification page is the only way back.
+     */
+    void fixNotifications() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED
+                    && (!sp.getBoolean("notifAsked", false)
+                        || shouldShowRequestPermissionRationale("android.permission.POST_NOTIFICATIONS"))) {
+                askNotifications();
+                return;
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()));
+                return;
+            }
+        } catch (Throwable ignored) {}
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:" + getPackageName())));
         } catch (Throwable ignored) {}
     }
 

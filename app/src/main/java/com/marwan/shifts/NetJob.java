@@ -79,6 +79,7 @@ public class NetJob extends JobService {
     }
 
     @Override public boolean onStartJob(final JobParameters p) {
+        CrashLog.install(this);
         RUNNING.set(true);
         new Thread(() -> {
             boolean owed = true;

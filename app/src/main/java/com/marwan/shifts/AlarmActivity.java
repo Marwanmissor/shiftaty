@@ -51,6 +51,7 @@ public class AlarmActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        CrashLog.install(this);
         Loc.attach(this);
         // the faces are loaded by the screen that draws them, and this screen can come up in a process where no other
         // screen has ever drawn - the full-screen intent brings it up over the lock screen on its own. Without this
