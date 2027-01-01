@@ -124,6 +124,14 @@ final class PeriodAgg {
 
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td, boolean allHospitals, long now, String pf) {
         PeriodAgg g = new PeriodAgg();
+        // One period, one set of lengths. KIND_HOURS is a static that applyTimes rewrites, and the reminder and the
+        // widget call it from their own threads: a walk that read it per day could take half its lengths from before
+        // a rewrite and half from after, and one leave day on a day shift read 2.0 instead of 1.0 because the day
+        // shift's length was read as twenty-four hours while the walk was running. The units are read here for the
+        // same reason.
+        final int[] hoursOf = MainActivity.KIND_HOURS.clone();
+        final int[] unitOf = new int[DataLayer.MAX_IDS];
+        for (int hh0 = 0; hh0 < DataLayer.MAX_IDS; hh0++) unitOf[hh0] = a.unitOf(hh0);
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         // noon: a DST night must not repeat or skip a day. The bound is the day, not the instant the period ends,
         // or the last day of the period falls outside the loop
@@ -138,14 +146,15 @@ final class PeriodAgg {
                 // an off day is not a shift: it used to add one to cnt, so this card said 31 shifts while the
                 // stats card said 29 for the same month. Leave on an off day still counts as leave below.
                 if (ShiftStore.off(s[0]) && !ShiftStore.isLeave(st)) continue;
-                int h = MainActivity.KIND_HOURS[s[0]];
+                int h = hoursOf[s[0]];
                 boolean past = !c.after(todayNoon);
                 // attended means the shift has begun, not that its day has come: today's evening shift used to be
                 // counted as attended all morning (his rule, 22 Dec). Earlier days are begun by definition.
                 boolean begun = dayBegun(c, s[0], todayNoon, now);
                 if (ShiftStore.isLeave(st)) {
-                    int lh = a.leaveHours(s[0], s[1]);
-                    double lu = DataLayer.unitsOf(lh, a.unitOf(s[1]));
+                    // the same rule leaveHours states, read from the lengths this walk began with
+                    int lh = ShiftStore.off(s[0]) ? unitOf[s[1]] : hoursOf[s[0]];
+                    double lu = DataLayer.unitsOf(lh, unitOf[s[1]]);
                     g.planned += lh; g.week[wk] += lh; g.cnt++; g.leaveCnt++;
                     // a shift taken as leave still counts toward that hospital, which is the only target left;
                     // a plain leave day belongs to no hospital, so it adds to the period only
@@ -159,7 +168,7 @@ final class PeriodAgg {
                     continue;
                 }
                 g.planned += h; g.hh[s[1]] += h; g.cnt++; g.hc[s[1]]++; g.week[wk] += h;
-                double u = DataLayer.unitsOf(h, a.unitOf(s[1]));
+                double u = DataLayer.unitsOf(h, unitOf[s[1]]);
                 g.hu[s[1]] += u;
                 if (past) g.pastCnt++;
                 if (ShiftStore.isAbsent(st)) {
