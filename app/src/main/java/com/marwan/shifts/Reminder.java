@@ -36,6 +36,11 @@ public class Reminder extends BroadcastReceiver {
 
     /** The alarm's own channel: a sound on the alarm stream, which is the one stream a phone on silent plays. */
     static final String CH_ALARM = "pre_alarm";
+    /**
+     * The alarm's silent twin. A channel's sound cannot be changed once the channel exists, so the phone that rings
+     * from the screen instead of the notification needs a channel of its own rather than an edit of this one.
+     */
+    static final String CH_ALARM_SILENT = "pre_alarm_v2";
     /** Stops the ringing screen from the notification's own «وقف». */
     static final String ACT_STOP = AlarmActivity.ACT_STOP;
     static final int[] ASK_LABELS = {R.string.ask_ontime, R.string.st_late, R.string.st_absent};
@@ -958,6 +963,30 @@ public class Reminder extends BroadcastReceiver {
      * ringing screen, ongoing, and a «وقف» action - and the card stays after the sound stops, so the question can
      * still be answered from it.
      */
+    /**
+     * Whether the ring screen can actually come up over the lock screen. On API 34 that answer is his to give, and it
+     * is the one thing that decides which channel rings: the screen and the notification both playing the phone's
+     * alarm tone is an echo, and a silent notification on a phone that will not show the screen is no alarm at all.
+     */
+    static boolean screenCanRing(NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < 34) return true;   // nothing to ask, and the screen opens
+        try { return nm != null && nm.canUseFullScreenIntent(); } catch (Throwable t) { return true; }
+    }
+
+    /** The channel the alarm posts on: silent when the screen will ring, sounding when it will not. */
+    static String alarmChannel(boolean screenCanRing) { return screenCanRing ? CH_ALARM_SILENT : CH_ALARM; }
+
+    /** The channel itself, built either way, so both paths are the same code and both can be read in one place. */
+    static NotificationChannel alarmChannelObject(boolean screenCanRing, String chanName) {
+        NotificationChannel ch = new NotificationChannel(alarmChannel(screenCanRing), chanName,
+                NotificationManager.IMPORTANCE_HIGH);
+        // one source of sound, never two: the silent channel leaves the ring to the screen
+        ch.setSound(screenCanRing ? null : android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI, alarmAudio());
+        ch.enableVibration(true);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        return ch;
+    }
+
     static boolean notifyAlarm(Context ctx, int id, String chanName, String title, String text, Intent ring) {
         if (!canNotify(ctx)) {
             android.util.Log.w("shiftaty", "alarm dropped: notifications are refused");
@@ -971,19 +1000,20 @@ public class Reminder extends BroadcastReceiver {
             PendingIntent stop = PendingIntent.getBroadcast(ctx, 800 + id % 100,
                     new Intent(ctx, Reminder.class).setAction(ACT_STOP).putExtra("id", id),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            // decided at fire time, not when the alarm was booked: he can grant or take away the full-screen answer
+            // between the two, and the channel is what carries the sound
+            final boolean screen = screenCanRing(nm);
             Notification.Builder b;
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = new NotificationChannel(CH_ALARM, chanName, NotificationManager.IMPORTANCE_HIGH);
-                ch.setSound(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI, alarmAudio());
-                ch.enableVibration(true);
-                ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                NotificationChannel ch = alarmChannelObject(screen, chanName);
                 nm.createNotificationChannel(ch);
-                b = new Notification.Builder(ctx, CH_ALARM);
+                b = new Notification.Builder(ctx, ch.getId());
             } else {
                 b = new Notification.Builder(ctx);
-                // before channels: the alarm stream, the highest priority, and the sound in the same call
-                b.setPriority(Notification.PRIORITY_MAX).setDefaults(Notification.DEFAULT_VIBRATE)
-                        .setSound(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI, alarmAudio());
+                // before channels: the alarm stream, the highest priority, and the sound in the same call - only when
+                // the screen will not be the one ringing
+                b.setPriority(Notification.PRIORITY_MAX).setDefaults(Notification.DEFAULT_VIBRATE);
+                if (!screen) b.setSound(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI, alarmAudio());
             }
             b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(title).setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text))

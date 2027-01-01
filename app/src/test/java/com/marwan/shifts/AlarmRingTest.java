@@ -10,6 +10,7 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
+import android.os.Build;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -61,6 +62,30 @@ public class AlarmRingTest {
         return Shadows.shadowOf((NotificationManager) ctx().getSystemService(Context.NOTIFICATION_SERVICE));
     }
 
+    /**
+     * One source of sound, never two. The screen plays the phone's alarm tone itself, so a notification that plays it
+     * too is an echo of the same tone a beat apart - and a silent notification on a phone that will not show the
+     * screen would be no alarm at all. Which one rings is decided at fire time from the phone's own answer.
+     */
+    @Test public void theScreenAndTheNotificationDoNotBothRing() {
+        Context ctx = ctx();
+        settings(ctx, "60");
+        seed(ctx, 0);
+        long start = 1797504000000L;
+        new Reminder().onReceive(ctx, pre(start, 0, false));
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        Notification n = posted().getNotification(Reminder.preCode(start, 0, 0, 0));
+        assertNotNull("the alert is posted", n);
+        android.app.NotificationChannel ch = nm.getNotificationChannel(n.getChannelId());
+        assertNotNull("on a channel", ch);
+        boolean screen;
+        try { screen = Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent(); }
+        catch (Throwable t) { screen = true; }
+        assertEquals("the channel the phone's own answer names", Reminder.alarmChannel(screen), n.getChannelId());
+        if (screen) assertNull("the screen rings, so the channel is silent", ch.getSound());
+        else assertNotNull("the screen cannot ring, so the channel plays the tone", ch.getSound());
+    }
+
     @Test public void theShiftAlertIsAnAlarmThatAsksForTheScreen() {
         Context ctx = ctx();
         settings(ctx, "60");
@@ -69,7 +94,7 @@ public class AlarmRingTest {
         new Reminder().onReceive(ctx, pre(start, 0, false));
         Notification n = posted().getNotification(Reminder.preCode(start, 0, 0, 0));
         assertNotNull("the alert is posted", n);
-        assertEquals("on the alarm's own channel", "pre_alarm", n.getChannelId());
+        assertEquals("on the channel the phone's own answer names", expectedChannel(), n.getChannelId());
         assertEquals("and the system treats it as an alarm", Notification.CATEGORY_ALARM, n.category);
         assertNotNull("it asks for the screen", n.fullScreenIntent);
         assertTrue("and it stays until he answers it", (n.flags & Notification.FLAG_ONGOING_EVENT) != 0);
@@ -77,14 +102,20 @@ public class AlarmRingTest {
                 && "وقف".contentEquals(n.actions[0].title));
     }
 
+    /** The channel this phone's answer names: the silent one when the screen rings, the sounding one when it cannot. */
+    private static String expectedChannel() {
+        NotificationManager nm = (NotificationManager) ctx().getSystemService(Context.NOTIFICATION_SERVICE);
+        return Reminder.alarmChannel(Reminder.screenCanRing(nm));
+    }
+
+    /**
+     * The path where the notification is the one that rings - the phone will not show the screen - still plays the
+     * phone's alarm tone, on the alarm stream, which is the one stream a phone on silent still plays.
+     */
     @Test public void theAlarmsChannelPlaysOnTheAlarmStream() {
         Context ctx = ctx();
-        settings(ctx, "60");
-        seed(ctx, 0);
-        new Reminder().onReceive(ctx, pre(1797504000000L, 0, false));
-        android.app.NotificationChannel ch = ((NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE))
-                .getNotificationChannel("pre_alarm");
-        assertNotNull("the channel exists", ch);
+        android.app.NotificationChannel ch = Reminder.alarmChannelObject(false, "المنبه");
+        assertEquals("the sounding channel", "pre_alarm", ch.getId());
         assertEquals("at high importance", NotificationManager.IMPORTANCE_HIGH, ch.getImportance());
         assertNotNull("with a sound", ch.getSound());
         assertNotNull("that belongs to the alarm stream, which is the one that sounds on silent",
@@ -100,7 +131,7 @@ public class AlarmRingTest {
         new Reminder().onReceive(ctx, pre(1797504000000L, DataLayer.MAX_LEADS - 1, true));
         Notification n = posted().getNotification(Reminder.TEST_CODE);
         assertNotNull("the test alert is posted", n);
-        assertEquals("on the same channel", "pre_alarm", n.getChannelId());
+        assertEquals("on the same channel", expectedChannel(), n.getChannelId());
         assertNotNull("and it asks for the screen too", n.fullScreenIntent);
     }
 
