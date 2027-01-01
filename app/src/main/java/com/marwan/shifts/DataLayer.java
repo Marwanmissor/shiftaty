@@ -1410,6 +1410,20 @@ abstract class DataLayer extends UiKit {
      * A record is one thing for every roster, so a hospital another roster still holds is refused here rather than
      * taken out of a roster he is not looking at (D6). The caller says so in words; this only refuses.
      */
+    /**
+     * Takes a second record away. A track is its parent's own record and sits in the parent's rosters, so taking it
+     * away crosses no roster boundary the way deleting a hospital does: the shared-hospital refusal (D6) does not
+     * apply to it. Asking for the hospital delete instead refused it silently, and the empty track stayed in the list
+     * with its switch still on.
+     */
+    boolean deleteTrack(int track) {
+        if (!isTrack(track)) return false;
+        markPending(track, true);
+        purgeHospital(track);
+        markPending(track, false);
+        return true;
+    }
+
     boolean deleteHospital(int hid) {
         if (sharedHosp(hid)) return false;
         markPending(hid, true);

@@ -1509,7 +1509,8 @@ class SettingsScreen {
                 // a shift on the same day and kind stops the whole move: the page stays open and nothing is written
                 String clash = a.db().moveHospital(track, hid);
                 if (clash != null) { android.widget.Toast.makeText(a, Loc.f(R.string.track_clash, clash), android.widget.Toast.LENGTH_LONG).show(); return; }
-                a.deleteHospital(track);
+                // the track is the hospital's own record, not a hospital: it goes even when the hospital is shared
+                a.deleteTrack(track);
                 track = -1;
                 a.hidsC = null;
             }
