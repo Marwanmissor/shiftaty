@@ -20,6 +20,13 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 34, qualifiers = "ar-w411dp-h891dp-xxhdpi")
 public class ExactAlarmTest {
 
+    /**
+     * Nothing the receiver started may outlive the test that started it: the work is on its own thread, and a write
+     * that lands after this class's own wipe is a row the next class reads and did not put there.
+     */
+    @org.junit.After public void drainTheReceiver() { Reminder.awaitLast(); }
+
+
     @Test public void theRequestGoesToTheSystemForOurOwnPackage() {
         Sync.OFF = true;
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();

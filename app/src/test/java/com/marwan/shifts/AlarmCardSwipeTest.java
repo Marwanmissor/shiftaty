@@ -29,6 +29,13 @@ import java.util.Calendar;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class AlarmCardSwipeTest {
 
+    /**
+     * Nothing the receiver started may outlive the test that started it: the work is on its own thread, and a write
+     * that lands after this class's own wipe is a row the next class reads and did not put there.
+     */
+    @org.junit.After public void drainTheReceiver() { Reminder.awaitLast(); }
+
+
     private static Context ctx() {
         Context c = RuntimeEnvironment.getApplication();
         Shadows.shadowOf((android.app.Application) c).grantPermissions("android.permission.POST_NOTIFICATIONS");

@@ -29,6 +29,13 @@ import java.util.Calendar;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class ReminderActionTest {
 
+    /**
+     * Nothing the receiver started may outlive the test that started it: the work is on its own thread, and a write
+     * that lands after this class's own wipe is a row the next class reads and did not put there.
+     */
+    @org.junit.After public void drainTheReceiver() { Reminder.awaitLast(); }
+
+
     @Test public void anActionThatIsNotTheEveningReminderSaysNothing() {
         Context c = RuntimeEnvironment.getApplication();
         SharedPreferences sp = Reminder.sp(c);
