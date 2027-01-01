@@ -146,9 +146,13 @@ final class HospitalChooser {
                     // one transaction: a crash halfway used to leave some hospitals gone and some kept
                     a.db().begin();
                     boolean ok = false;
+                    boolean shared = false;
                     try {
                         for (int h : hospitalsOf(a, roster)) {
                             if (keep.contains(h)) continue;
+                            // a hospital another roster still holds stays, and he is told: the record is one thing
+                            // for every roster (D6)
+                            if (a.sharedHosp(h)) { shared = true; continue; }
                             for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) a.deleteHospital(t);
                             a.deleteHospital(h);
                         }
@@ -156,6 +160,7 @@ final class HospitalChooser {
                     } finally {
                         a.db().end(ok);
                     }
+                    if (shared) android.widget.Toast.makeText(a, Loc.s(R.string.hosp_shared), android.widget.Toast.LENGTH_LONG).show();
                     a.render();
                 })
                 .setNeutralButton(Loc.s(R.string.sb_save_now), (d, w) -> a.backup())

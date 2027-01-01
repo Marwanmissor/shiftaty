@@ -55,14 +55,26 @@ public class ReaderCacheTest {
         return null;
     }
 
-    /** Waits for the loading thread, then lets the main thread run what it posted. */
+    /**
+     * Waits for the load to finish and lets the main thread run what it posted.
+     *
+     * It used to be two hundred spins of twenty-five milliseconds and then carry on regardless: under a loaded runner
+     * the spins ran out while the reader was still loading, the test read a screen that held the loading line, and it
+     * failed with "the reader has its list" - a timing guess dressed as an assertion. It waits on the fact now, with a
+     * ceiling generous enough that only a real failure reaches it, and it fails saying what it saw instead of what it
+     * counted.
+     */
     private static void settle(MainActivity a, java.util.concurrent.Callable<Boolean> done) throws Exception {
-        for (int i = 0; i < 200; i++) {
-            if (Boolean.TRUE.equals(done.call())) break;
-            Thread.sleep(25);
+        long deadline = System.currentTimeMillis() + 20000;
+        boolean loaded = Boolean.TRUE.equals(done.call());
+        while (!loaded && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10);
+            Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(20));
+            loaded = Boolean.TRUE.equals(done.call());
         }
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50));
         a.render();
+        assertTrue("the background load finished: the reader was still loading after twenty seconds", loaded);
     }
 
     @Test public void theColdOpenSaysItIsLoading() {
@@ -96,8 +108,9 @@ public class ReaderCacheTest {
         QuranReader.clearCacheForTest();
         MainActivity a = open();
         QuranReader r = new QuranReader(a);
-        LinearLayout box = r.build();
-        settle(a, () -> QuranReader.loaded());
+        r.build();                              // the cold open, which asks for the text
+        settle(a, () -> QuranReader.loaded());  // the fact, not a count of spins
+        LinearLayout box = r.build();           // the same reader, now that the text is in hand
         ListView list = listIn(box);
         assertNotNull("the reader has its list", list);
         BaseAdapter ad = (BaseAdapter) list.getAdapter();
@@ -114,8 +127,9 @@ public class ReaderCacheTest {
         AzkarReader.clearCacheForTest();
         MainActivity a = open();
         AzkarReader r = new AzkarReader(a);
-        LinearLayout box = r.build();
-        settle(a, () -> AzkarReader.loaded());
+        r.build();                              // the cold open, which asks for the text
+        settle(a, () -> AzkarReader.loaded());  // the fact, not a count of spins
+        LinearLayout box = r.build();           // the same reader, now that the text is in hand
         ListView list = listIn(box);
         assertNotNull("the reader has its list", list);
         BaseAdapter ad = (BaseAdapter) list.getAdapter();

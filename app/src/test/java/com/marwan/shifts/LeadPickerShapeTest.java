@@ -31,7 +31,10 @@ public class LeadPickerShapeTest {
         assertTrue("a chosen chip toggles", settings.contains("if (hasIt) toggleLead(m, save, fill[0]);"));
         assertTrue("and the × reads the same rule", settings.contains("toggleLead(m, save, fill[0])"));
         assertTrue("the add button is gone", !settings.contains("R.string.lead_add_another"));
+        // the shape changed with the fix that keeps a refused number's warning on screen: «تمام» still takes the
+        // number, and it now decides before it closes
         assertTrue("«تمام» takes the custom number", settings.contains("if (custom[0]) {")
-                && settings.contains("if (total > 0) tryAdd(total, save, fill[0], note);"));
+                && settings.contains("if (total > 0) {")
+                && settings.contains("tryAdd(total, save, fill[0], note);"));
     }
 }

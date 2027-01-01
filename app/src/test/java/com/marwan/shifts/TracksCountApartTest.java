@@ -23,6 +23,14 @@ import java.util.List;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class TracksCountApartTest {
+    /**
+     * One still date, late enough in the month for the sixteen days this fixture needs behind it: on the 1st of a
+     * month whose period starts on the 1st the period has no day behind him at all, so the counts came out 0 and 4.
+     * Green on 31 December, red on 1 January, with nothing changed in the app.
+     */
+    @org.junit.Rule public final org.junit.rules.TestRule noLeak = TestClock.noLeak();
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.LATE_MONTH); }
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
 
     @Before public void fresh() { RosterDb.reset(); }
 

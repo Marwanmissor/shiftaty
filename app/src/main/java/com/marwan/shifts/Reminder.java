@@ -33,6 +33,16 @@ public class Reminder extends BroadcastReceiver {
      * Bit 0 is «في الميعاد»: on time writes no status, only the answer flag, which is what markShift does for a zero.
      */
     static final int[] ASK_BITS = {0, ShiftStore.ST_LATE, ShiftStore.ST_ABSENT};
+
+    /** The alarm's own channel: a sound on the alarm stream, which is the one stream a phone on silent plays. */
+    static final String CH_ALARM = "pre_alarm";
+    /**
+     * The alarm's silent twin. A channel's sound cannot be changed once the channel exists, so the phone that rings
+     * from the screen instead of the notification needs a channel of its own rather than an edit of this one.
+     */
+    static final String CH_ALARM_SILENT = "pre_alarm_v2";
+    /** Stops the ringing screen from the notification's own «وقف». */
+    static final String ACT_STOP = AlarmActivity.ACT_STOP;
     static final int[] ASK_LABELS = {R.string.ask_ontime, R.string.st_late, R.string.st_absent};
     /** The question goes out half an hour before the shift starts: at the start itself it is swiped away unread. */
     static final long ASK_LEAD_MS = 30 * 60000L;
@@ -718,7 +728,12 @@ public class Reminder extends BroadcastReceiver {
             if (Build.VERSION.SDK_INT >= 26) {
                 nm.createNotificationChannel(new NotificationChannel("ask", Loc.s(R.string.setup_shift_alerts), NotificationManager.IMPORTANCE_HIGH));
                 b = new Notification.Builder(ctx, "ask");
-            } else b = new Notification.Builder(ctx);
+            } else {
+                b = new Notification.Builder(ctx);
+                // before channels, a notification that sets neither is quiet: the shift question and the prayer
+                // alert arrived without a sound on Android 5 to 7, where the channel does not exist yet
+                b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+            }
             Intent open = new Intent(ctx, MainActivity.class);
             b.setSmallIcon(android.R.drawable.ic_popup_reminder)
                     .setContentTitle(Loc.s(R.string.ask_title))
@@ -820,7 +835,10 @@ public class Reminder extends BroadcastReceiver {
     static void markShift(Context ctx, String key, int kind, int h, int bit) {
         int cur = statusOf(ctx, key, kind, h);
         if (cur < 0) return;
-        int next = bit == 0 ? 0 : ShiftStore.toggle(cur, bit);
+        // a leave or an absence he recorded in the app is not the notification's to overturn. The three answers are
+        // for a shift he has not answered, and each of them took that mark off the shift: «في الميعاد» wrote no status
+        // at all, and the others went through a toggle that clears leave and absence (the review of 54006797).
+        int next = ShiftStore.noWork(cur) ? cur : bit == 0 ? 0 : ShiftStore.toggle(cur, bit);
         writeStatus(ctx, key, kind, h, next);
     }
 
@@ -878,14 +896,18 @@ public class Reminder extends BroadcastReceiver {
         notifyPrayer(ctx, idx, pre, time, false);
     }
 
-    /** The same, saying so when the alert arrived late rather than pretending it is on time. */
+    /**
+     * The same alert, with the flag that says whether it arrived late. It no longer says so in words: his word, 29
+     * December, was that the alert still comes and comes without the word «متأخرة», so it reads like any other prayer
+     * notification. The flag stays because the caller is the one that decides an alert is late, and nothing else in
+     * the notification changes with it.
+     */
     static void notifyPrayer(Context ctx, int idx, boolean pre, String time, boolean late) {
         String name = Loc.s(prayerName(idx));
         String when = Prayer.fmt12(time, !Loc.en);
         if (!Loc.en) when = Extras.arDigits(when);
         String title = pre ? Loc.s(R.string.pray_pre_title) : Loc.s(R.string.pray_title);
         String text = pre ? Loc.f(R.string.pray_pre_line, name, when) : Loc.f(R.string.pray_now_line, name, when);
-        if (late) text = text + " · " + Loc.s(R.string.pray_late);
         notifyMsg(ctx, "prayer", Loc.s(R.string.ch_prayer), 700 + idx, title, text, false);
     }
 
@@ -920,13 +942,150 @@ public class Reminder extends BroadcastReceiver {
             if (Build.VERSION.SDK_INT >= 26) {
                 nm.createNotificationChannel(new NotificationChannel(chan, chanName, NotificationManager.IMPORTANCE_HIGH));
                 b = new Notification.Builder(ctx, chan);
-            } else b = new Notification.Builder(ctx);
+            } else {
+                b = new Notification.Builder(ctx);
+                // the same on the shared path: a prayer alert on Android 5 to 7 is silent without these two
+                b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+            }
             PendingIntent po = PendingIntent.getActivity(ctx, 100 + id % 1000, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(po);
             nm.notify(id, b.build());
             return true;
         } catch (Throwable t) { return false; }
+    }
+
+    /**
+     * The shift alert as an alarm: his decision of 1 January, a real ringing alarm over the lock screen.
+     *
+     * A notification channel's sound and stream cannot be changed once it exists, so the alarm has a channel of its
+     * own and the old one keeps the cards that are not alarms. Category ALARM, a full-screen intent that starts the
+     * ringing screen, ongoing, and a «وقف» action - and the card stays after the sound stops, so the question can
+     * still be answered from it.
+     */
+    /**
+     * Whether the ring screen can actually come up over the lock screen. On API 34 that answer is his to give, and it
+     * is the one thing that decides which channel rings: the screen and the notification both playing the phone's
+     * alarm tone is an echo, and a silent notification on a phone that will not show the screen is no alarm at all.
+     */
+    static boolean screenCanRing(NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < 34) return true;   // nothing to ask, and the screen opens
+        try { return nm != null && nm.canUseFullScreenIntent(); } catch (Throwable t) { return true; }
+    }
+
+    /** The channel the alarm posts on: silent when the screen will ring, sounding when it will not. */
+    static String alarmChannel(boolean screenCanRing) { return screenCanRing ? CH_ALARM_SILENT : CH_ALARM; }
+
+    /** The channel itself, built either way, so both paths are the same code and both can be read in one place. */
+    static NotificationChannel alarmChannelObject(boolean screenCanRing, String chanName) {
+        NotificationChannel ch = new NotificationChannel(alarmChannel(screenCanRing), chanName,
+                NotificationManager.IMPORTANCE_HIGH);
+        // one source of sound, never two: the silent channel leaves the ring to the screen
+        ch.setSound(screenCanRing ? null : android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI, alarmAudio());
+        ch.enableVibration(true);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        return ch;
+    }
+
+    static boolean notifyAlarm(Context ctx, int id, String chanName, String title, String text, Intent ring) {
+        if (!canNotify(ctx)) {
+            android.util.Log.w("shiftaty", "alarm dropped: notifications are refused");
+            return false;
+        }
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return false;
+            PendingIntent full = PendingIntent.getActivity(ctx, 900 + id % 100, ring,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            PendingIntent stop = PendingIntent.getBroadcast(ctx, 800 + id % 100,
+                    new Intent(ctx, Reminder.class).setAction(ACT_STOP).putExtra("id", id),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            // decided at fire time, not when the alarm was booked: he can grant or take away the full-screen answer
+            // between the two, and the channel is what carries the sound
+            final boolean screen = screenCanRing(nm);
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = alarmChannelObject(screen, chanName);
+                nm.createNotificationChannel(ch);
+                b = new Notification.Builder(ctx, ch.getId());
+            } else {
+                b = new Notification.Builder(ctx);
+                // before channels: the alarm stream, the highest priority, and the sound in the same call - only when
+                // the screen will not be the one ringing
+                b.setPriority(Notification.PRIORITY_MAX).setDefaults(Notification.DEFAULT_VIBRATE);
+                if (!screen) b.setSound(android.provider.Settings.System.DEFAULT_ALARM_ALERT_URI, alarmAudio());
+            }
+            b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(title).setContentText(text)
+                    .setStyle(new Notification.BigTextStyle().bigText(text))
+                    .setCategory(Notification.CATEGORY_ALARM)
+                    .setFullScreenIntent(full, true)
+                    .setOngoing(true).setAutoCancel(false)
+                    .setContentIntent(PendingIntent.getActivity(ctx, 100 + id % 1000,
+                            new Intent(ctx, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                    .addAction(0, Loc.s(R.string.alarm_stop), stop);
+            nm.notify(id, b.build());
+            return true;
+        } catch (Throwable t) { return false; }
+    }
+
+    /**
+     * The alarm arriving: the day is read again, the words are made, and the card is posted. This runs off the
+     * receiver's main thread, because this is the path that reads the roster and a slow read there is an ANR - which
+     * is an alarm that never rang.
+     */
+    static void fireAlarm(Context ctx, SharedPreferences sp, String key, int kind, int h, int lead, boolean test,
+                          long startAt, int posIn) {
+        try {
+            // re-read the day now: the shift may be gone, or marked إجازة / غياب since the alarm was set
+            if (!test && skipAlarm(shifts(ctx, sp, key), kind, h)) return;
+            Calendar now = Calendar.getInstance();
+            // the shift by its name; the line already carries its start on the clock, and no length is shown (C-7, rule 1)
+            String shiftName = Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind];
+            String title = Loc.f(R.string.pre_lead_title, leadWord(lead));
+            String text = Loc.f(R.string.k69, shiftName, hname(ctx, sp, h), whenWord(now, key),
+                    hourWord(ShiftStore.START_MIN[kind]));
+            // each alert in the list has its own notification id, or the second one replaces the first one's card
+            int pos = Math.max(0, Math.min(posIn, DataLayer.MAX_LEADS - 1));
+            if (test) pos = DataLayer.MAX_LEADS - 1;   // the test's own notification id, apart from any real alert's
+            // the card's id is the code its alarm was booked with, from the same function: the old formula here was a
+            // second copy of the booking rule, and the two drifted apart the day the code changed (item 5)
+            notifyAlarm(ctx, test ? TEST_CODE : preCode(startAt, kind, h, pos),
+                    Loc.s(R.string.k70), title, text, AlarmActivity.ring(ctx, test ? TEST_CODE : 0, title, text));
+        } catch (Throwable ignored) {}
+    }
+
+    /**
+     * The card once the sound has stopped: the same card, on the same id and channel, no longer holding the shade and
+     * no longer asking for the screen. Only-alert-once is what keeps it from ringing a second time as it is posted.
+     */
+    static void letTheCardGo(Context ctx, int id, String title, String text) {
+        if (id == 0) return;
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            PendingIntent stop = PendingIntent.getBroadcast(ctx, 800 + id % 100,
+                    new Intent(ctx, Reminder.class).setAction(ACT_STOP).putExtra("id", id),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(ctx, alarmChannel(screenCanRing(nm)))
+                    : new Notification.Builder(ctx);
+            b.setSmallIcon(android.R.drawable.ic_popup_reminder)
+                    .setContentTitle(title).setContentText(text)
+                    .setStyle(new Notification.BigTextStyle().bigText(text))
+                    .setCategory(Notification.CATEGORY_ALARM)
+                    .setOngoing(false).setAutoCancel(true).setOnlyAlertOnce(true)
+                    .setContentIntent(PendingIntent.getActivity(ctx, 100 + id % 1000,
+                            new Intent(ctx, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                    .addAction(0, Loc.s(R.string.alarm_stop), stop);
+            nm.notify(id, b.build());
+        } catch (Throwable ignored) {}
+    }
+
+    /** The alarm stream, at the sonification volume the phone keeps for alarms. */
+    static android.media.AudioAttributes alarmAudio() {
+        return new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
     }
 
     static String whenWord(Calendar now, String key) {
@@ -989,17 +1148,33 @@ public class Reminder extends BroadcastReceiver {
      * Runs the work of a receiver off its thread, with the phone held awake and the broadcast held open until it is
      * done. A receiver that returns while a thread is still working loses both: the process may sleep or be killed.
      */
+    /**
+     * The thread the last background job was started on. A test waits on it with awaitLast() instead of sleeping for
+     * a while and hoping: the receiver's work is off the main thread, and a test that asserts what it wrote has to
+     * wait for the same thing the app does. Nothing in the app reads this, and the app never waits on anything here.
+     */
+    static volatile Thread lastWorker;
+
+    /** Waits for the last background job to finish. For tests: the app has no reason to block on its own work. */
+    static void awaitLast() {
+        Thread t = lastWorker;
+        if (t == null || t == Thread.currentThread()) return;
+        try { t.join(10000); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+    }
+
     static void inBackground(final BroadcastReceiver r, final Context ctx, final Runnable work, long ms, String name) {
         final PendingResult pr = r.goAsync();
         final Context app = ctx.getApplicationContext();
         final PowerManager.WakeLock wl = wake(app, ms);
-        new Thread(() -> {
+        Thread worker = new Thread(() -> {
             try { work.run(); } catch (Throwable ignored) {}
             finally {
                 if (wl != null) try { wl.release(); } catch (Throwable ignored) {}
                 try { pr.finish(); } catch (Throwable ignored) {}
             }
-        }, name).start();
+        }, name);
+        lastWorker = worker;
+        worker.start();
     }
 
     @Override
@@ -1007,6 +1182,15 @@ public class Reminder extends BroadcastReceiver {
         Loc.attach(ctx);   // reminders fire in their own process too
         String a = in.getAction();
         // the test alert is booked and delivered like a prayer alert, and says nothing about the roster
+        if (ACT_STOP.equals(a)) {
+            // the ring's own stop: silence the screen if it is up, and take the card down with it
+            AlarmActivity.stopIfRinging();
+            try {
+                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) nm.cancel(in.getIntExtra("id", 0));
+            } catch (Throwable ignored) {}
+            return;
+        }
         if (ACT_TEST.equals(a)) {
             notifyMsg(ctx, "prayer", Loc.s(R.string.ch_prayer), 991, Loc.s(R.string.pray_test_title),
                     Loc.s(R.string.pray_test_body), false);
@@ -1077,59 +1261,59 @@ public class Reminder extends BroadcastReceiver {
             return;
         }
         if (ACT_ASK.equals(a)) {
-            String key = in.getStringExtra("k");
+            final String key = in.getStringExtra("k");
             if (key == null) return;
             // the switch is read when the alarm fires, not only when it was booked: an alarm booked while the
             // question was on used to ask anyway after he turned it off (Claude's finding 10)
             if (!sp.getBoolean("askShift", true)) return;
-            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0);
-            // re-read the day: the shift may be gone, or already answered since the alarm was booked
-            int mark = -1;
-            boolean answered = false;
-            for (int[] x : shifts(ctx, sp, key)) if (x[0] == kind && x[1] == h) {
-                mark = x.length > 2 ? x[2] : 0;
-                answered = ShiftStore.answered(x);
-            }
-            // an answer with no mark on it is still an answer (reviewer M11)
-            if (mark != 0 || answered) return;
-            notifyAsk(ctx, key, kind, h);
+            final int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0);
+            // the day is read and the card posted off the receiver's main thread, like every other action here: a
+            // cold start or a locked database on the main thread is an ANR, and an ANR here is an alert that never
+            // arrived
+            inBackground(this, ctx, () -> {
+                // re-read the day: the shift may be gone, or already answered since the alarm was booked
+                int mark = -1;
+                boolean answered = false;
+                for (int[] x : shifts(ctx, sp, key)) if (x[0] == kind && x[1] == h) {
+                    mark = x.length > 2 ? x[2] : 0;
+                    answered = ShiftStore.answered(x);
+                }
+                // an answer with no mark on it is still an answer (reviewer M11)
+                if (mark != 0 || answered) return;
+                notifyAsk(ctx, key, kind, h);
+            }, WAKE_MS, "ask");
             return;
         }
         if (ACT_MARK.equals(a)) {
-            String key = in.getStringExtra("k");
+            final String key = in.getStringExtra("k");
             if (key == null) return;
-            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), bit = in.getIntExtra("bit", 0);
-            markShift(ctx, key, kind, h, bit);
-            try {
-                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) nm.cancel(askId(key, kind, h));
-            } catch (Throwable ignored) {}
+            final int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), bit = in.getIntExtra("bit", 0);
+            // the answer is written off the receiver's main thread: this is a write, and a write cut short by an ANR
+            // is an answer he gave that the roster never heard
+            inBackground(this, ctx, () -> {
+                markShift(ctx, key, kind, h, bit);
+                try {
+                    NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm != null) nm.cancel(askId(key, kind, h));
+                } catch (Throwable ignored) {}
+            }, WAKE_MS, "mark");
             return;
         }
         if (ACT_PRE.equals(a)) {
-            String key = in.getStringExtra("k");
-            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), lead = in.getIntExtra("lead", 0);
+            final String key = in.getStringExtra("k");
+            final int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), lead = in.getIntExtra("lead", 0);
             // the test alert is the real thing arriving: it skips the two checks that read his days, because there is
             // no shift behind it, and it says nothing about the roster he keeps
-            boolean test = in.getBooleanExtra("test", false);
+            final boolean test = in.getBooleanExtra("test", false);
             if (key == null) return;
             // the alarm carries the lead it was booked with, and it fires only while an alert is still set: the one
             // setting replaced the two switches, so there is nothing else to answer to
             if (!test && a_leadList(sp).length == 0) return;
-            // re-read the day now: the shift may be gone, or marked إجازة / غياب since the alarm was set
-            if (!test && skipAlarm(shifts(ctx, sp, key), kind, h)) return;
-            Calendar now = Calendar.getInstance();
-            // the shift by its name; the line already carries its start on the clock, and no length is shown (C-7, rule 1)
-            String shiftName = Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind];
-            String title = Loc.f(R.string.pre_lead_title, leadWord(lead));
-            String text = Loc.f(R.string.k69, shiftName, hname(ctx, sp, h), whenWord(now, key), hourWord(ShiftStore.START_MIN[kind]));
-            // each alert in the list has its own notification id, or the second one replaces the first one's card
-            int pos = Math.max(0, Math.min(in.getIntExtra("pos", 0), DataLayer.MAX_LEADS - 1));
-            if (test) pos = DataLayer.MAX_LEADS - 1;   // the test's own notification id, apart from any real alert's
-            // the card's id is the code its alarm was booked with, from the same function: the old formula here was a
-            // second copy of the booking rule, and the two drifted apart the day the code changed (item 5)
-            notifyMsg(ctx, "pre", Loc.s(R.string.k70),
-                    test ? TEST_CODE : preCode(in.getLongExtra("start", 0L), kind, h, pos), title, text, false);
+            // the day is read and the card posted off the receiver's main thread: this is the path that reads the
+            // roster, and an ANR on the main thread is the alarm that never rang
+            final long startAt = in.getLongExtra("start", 0L);
+            final int posIn = in.getIntExtra("pos", 0);
+            inBackground(this, ctx, () -> fireAlarm(ctx, sp, key, kind, h, lead, test, startAt, posIn), WAKE_MS, "alarm");
             return;
         }
         if (ACT_DAILY.equals(a)) {

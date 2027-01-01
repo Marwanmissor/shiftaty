@@ -30,6 +30,13 @@ import java.util.List;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class PreNotificationCodeTest {
 
+    /**
+     * Nothing the receiver started may outlive the test that started it: the work is on its own thread, and a write
+     * that lands after this class's own wipe is a row the next class reads and did not put there.
+     */
+    @org.junit.After public void drainTheReceiver() { Reminder.awaitLast(); }
+
+
     private static Context ctx() {
         Context c = RuntimeEnvironment.getApplication();
         // the card is only posted with the permission on and notifications enabled, which is the state a phone is
@@ -73,6 +80,7 @@ public class PreNotificationCodeTest {
         seedTodayShift(ctx, 0, 0);
         long start = 1797504000000L;   // 2026-12-17 08:00 UTC
         new Reminder().onReceive(ctx, pre(start, 0, 0, 1));
+        Reminder.awaitLast();
         ShadowNotificationManager nm = posted();
         assertEquals("one card is posted", 1, nm.size());
         assertNotNull("under the code the alarm was booked with",
@@ -87,7 +95,9 @@ public class PreNotificationCodeTest {
         seedTodayShift(ctx, 0, 0);
         long start = 1797504000000L;
         new Reminder().onReceive(ctx, pre(start, 0, 0, 0));
+        Reminder.awaitLast();
         new Reminder().onReceive(ctx, pre(start, 0, 0, 1));
+        Reminder.awaitLast();
         ShadowNotificationManager nm = posted();
         assertEquals("two alerts, two cards", 2, nm.size());
         assertNotNull("the first alert's card", nm.getNotification(Reminder.preCode(start, 0, 0, 0)));
@@ -101,6 +111,7 @@ public class PreNotificationCodeTest {
         seedTodayShift(ctx, 0, 0);
         Intent in = pre(1797504000000L, 0, 0, 0).putExtra("test", true);
         new Reminder().onReceive(ctx, in);
+        Reminder.awaitLast();
         ShadowNotificationManager nm = posted();
         assertEquals("the test alert is one card", 1, nm.size());
         assertNotNull("under the test code, apart from any real alert", nm.getNotification(Reminder.TEST_CODE));

@@ -96,6 +96,9 @@ abstract class UiKit extends Activity {
         final android.graphics.Paint pb = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         /** Slides the colour blobs sideways when the tab changes (parallax). */
         void shiftTo(final float to) {
+            // a look whose onDraw draws nothing does not need a 900ms animator to move it: with motion off the shift is
+            // set where the tab change put it
+            if (!MotionFx.on(getContext())) { shift = to; invalidate(); return; }
             if (sa != null) sa.cancel();
             final float from = shift;
             sa = android.animation.ValueAnimator.ofFloat(0f, 1f);
@@ -178,7 +181,6 @@ abstract class UiKit extends Activity {
         }
     }
     static int al(int a, int c) { return (a << 24) | (c & 0xFFFFFF); }
-    static int hi(int c, float f) { return Color.rgb(Math.min(255, (int) (Color.red(c) * f) + 4), Math.min(255, (int) (Color.green(c) * f) + 6), Math.min(255, (int) (Color.blue(c) * f) + 10)); }
     /**
      * The theme table. One row per theme, and a theme is never a branch inside a screen: everything a screen needs
      * comes from its row. Adding a theme is adding one row here and one name in res/array/theme_names, in both
@@ -588,14 +590,15 @@ abstract class UiKit extends Activity {
     }
 
     /**
-     * The six families the picker draws, in order. Liquid Glass is the app's own look and the default; the two
-     * surfaces that are one colour by nature (AMOLED) carry the same row on both sides.
+     * The six families the picker draws, in order. Liquid Glass is the app's own look; it is not the default a
+     * fresh install opens on, which is AMOLED (Selection.AMOLED_FAMILY), and the two surfaces that are one colour
+     * by nature carry the same row on both sides.
      *
      * The ids keep their numbers for ever, and the order of this list is what a saved family index means: a family
      * is only ever added at the end or replaced in place, never inserted, or every saved choice moves with it.
      */
     static final Family[] FAMILIES = {
-            new Family(THEME_GLASS_DAY, THEME_GLASS_NIGHT),   // زجاج سائل: الافتراضي
+            new Family(THEME_GLASS_DAY, THEME_GLASS_NIGHT),   // زجاج سائل
             new Family(THEME_INK, THEME_INK_NIGHT),           // حبر
             new Family(THEME_EMERALD, THEME_EMERALD_NIGHT),   // زمردي
             new Family(THEME_SANDSTONE, THEME_SANDSTONE_NIGHT), // حجر رملي
@@ -606,7 +609,7 @@ abstract class UiKit extends Activity {
     /** «اتبع نظام الموبايل», its own choice and not a family: it is the phone's answer, not a look. */
     static final int FOLLOW_SYSTEM = 2;
 
-    /** The sixteen choices the picker draws, a family's day then its night, in the order of the families. */
+    /** The twelve looks the picker draws, six families' day then its night, in the order of the families. */
     static final int[] CHOICES = choices();
 
     static int[] choices() {
@@ -911,6 +914,9 @@ abstract class UiKit extends Activity {
         // layout is PANEL until Selection carries his choice (92, work order of 26 December).
         LayoutSpec lay = s.spec;
         T_MICRO = lay.micro; T_SMALL = lay.small; T_BODY = lay.body; T_TITLE = lay.title; T_DISPLAY = lay.display;
+        // the hero is the layout's largest step too: it was a literal 24, so step() cut every look whose display is
+        // above it - 26 on stacked cards, 30 on the ruled sheet - down to 24 and the largest type was never drawn
+        T_HERO = lay.display;
         T_NUM = lay.title;
         CUR = t;
         for (int i = 0; i < ST_COL.length; i++) ST_COL[i] = s.stCol[i];
@@ -1164,7 +1170,9 @@ abstract class UiKit extends Activity {
         int step = step(Math.round(size));
         TextView v = tv(t, step, color, bold);
         v.setMaxLines(1);
-        if (android.os.Build.VERSION.SDK_INT >= 26) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && step > 9) {
+            // the autosize range has to be a range: a step of 9, or one below the floor, throws on Android 8 and up,
+            // and two looks run their micro step at 10, so a name at the small steps had no autosize at all
             v.setAutoSizeTextTypeUniformWithConfiguration(9, step, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
             v.setTextSize(step);
         } else v.setTextSize(step * 0.85f);
@@ -1192,8 +1200,11 @@ abstract class UiKit extends Activity {
         // the argument was ignored: the week-limit card asked for an amber edge and got the theme's own. A card that
         // asks for a colour now gets it, and a card that asks for none keeps exactly what it had before.
         // a card keeps an edge only where a caller asked for one by colour, and only while outlines are on
-        int edge = guardBorderDp() > 0 ? (stroke != 0 ? stroke : (M.bordered ? skin().line : 0)) : 0;
-        l.setBackground(stroke != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
+        // the separation guard decides, not the look's bordered flag: CardSeparationGuard exists to stop two cards
+        // merging into each other, and AMOLED, Emerald, Sandstone and Glass all turn that flag off, so on those four
+        // a card had no edge at all and the guard was off on the themes that needed it most
+        int edge = stroke != 0 ? stroke : (guardBorderDp() > 0 ? skin().line : 0);
+        l.setBackground(edge != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
         l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(M.cardGap);
@@ -1246,14 +1257,6 @@ abstract class UiKit extends Activity {
      * A translucent surface: the glass edge on a direction drawn with one, the theme's own rule on a bordered
      * direction. Calm Glass keeps its glass; a theme whose premise is rules gets a rule.
      */
-    android.graphics.drawable.Drawable surf(int radiusDp, int colour, float alpha) {
-        if (!M.bordered) return Glass.surface(radiusDp, colour, alpha);
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(blend(skin().card, colour, 0.12f));
-        d.setCornerRadius(dp(radiusDp));
-        d.setStroke(Math.max(1, dp(M.rule)), skin().line);
-        return d;
-    }
     GradientDrawable tinted(int colour, int radiusDp, boolean dashed) {
         GradientDrawable g = new Glass.Capped(0.3f);   // the corner follows the box, so a tall cell is not a pill
         g.setColor(al(0x1E, colour));
@@ -1357,9 +1360,6 @@ abstract class UiKit extends Activity {
             }
         }
     }
-    float[] rad(int tl, int tr, int br, int bl) {
-        return new float[]{dp(tl), dp(tl), dp(tr), dp(tr), dp(br), dp(br), dp(bl), dp(bl)};
-    }
     TextView cellText(String t, int size, int color, boolean bold) {
         TextView v = tv(t, size, color, bold);
         v.setGravity(Gravity.CENTER); v.setMaxLines(1);
@@ -1396,6 +1396,9 @@ abstract class UiKit extends Activity {
         }
         @Override public void dismiss() {
             if (closing || content == null || !isShowing()) { try { super.dismiss(); } catch (Exception e) {} return; }
+            // with motion off there is no zoom to watch: it closes at once, which is the rule in high contrast, in
+            // power save and under reduced motion
+            if (!MotionFx.on(UiKit.this)) { closing = true; try { super.dismiss(); } catch (Exception e) {} return; }
             closing = true;
             blurFx(this, false);
             float[] o = offset();
@@ -1419,6 +1422,7 @@ abstract class UiKit extends Activity {
         dlg.setOnShowListener(x -> { blurFx(dlg, true); dv.post(() -> {
             float[] o = dlg.offset();
             dv.setScaleX(o[2]); dv.setScaleY(o[2]); dv.setTranslationX(o[0]); dv.setTranslationY(o[1]); dv.setAlpha(0f);
+            if (!MotionFx.on(UiKit.this)) { dv.setAlpha(1f); dv.setScaleX(1f); dv.setScaleY(1f); dv.setTranslationX(0); dv.setTranslationY(0); return; }
             dv.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0).translationY(0).setDuration(620)
                 .setInterpolator(Glass.SPRING).start();
         }); });
@@ -1432,6 +1436,8 @@ abstract class UiKit extends Activity {
         void closeNow() { closing = true; try { super.dismiss(); } catch (Exception ignored) {} }
         @Override public void dismiss() {
             if (closing || content == null || !isShowing()) { try { super.dismiss(); } catch (Exception e) {} return; }
+            // the same rule as the zoom: no slide where motion is off
+            if (!MotionFx.on(UiKit.this)) { closing = true; try { super.dismiss(); } catch (Exception e) {} return; }
             closing = true;
             blurFx(this, false);
             content.animate().cancel();
@@ -1460,7 +1466,8 @@ abstract class UiKit extends Activity {
         dlg.create();
         Dlg.track(dlg);
         Window w = dlg.getWindow();
-        w.setBackgroundDrawable(new ColorDrawable(0xFF000000));
+        // the theme's own ground, not a fixed black: a reader closed on a light theme flashed black for a frame
+        w.setBackgroundDrawable(new ColorDrawable(skin().bg));
         w.setGravity(Gravity.TOP);
         w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         w.setDimAmount(0f);
@@ -1604,11 +1611,17 @@ abstract class UiKit extends Activity {
             int s = dp(21);
             setMeasuredDimension(s, s);
         }
+        // one paint and one path for the life of the view: onDraw runs on every frame of a scroll, and a tick box per
+        // row was allocating both each time
+        final Paint tickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Path tickPath = new Path();
         @Override protected void onDraw(Canvas c) {
             float s = Math.min(getWidth(), getHeight());
             float in = Math.max((float) dp(2), s * 0.07f);
             float rad = Math.min((float) dp(Ctrl.on() ? Ctrl.CORNER : 6), (s - 2 * in) / 2f);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            Paint p = tickPaint;
+            p.reset();
+            p.setAntiAlias(true);
             if (on) {
                 p.setStyle(Paint.Style.FILL);
                 p.setColor(skin().mag);
@@ -1618,7 +1631,8 @@ abstract class UiKit extends Activity {
                 p.setStrokeCap(Paint.Cap.ROUND);
                 p.setStrokeJoin(Paint.Join.ROUND);
                 p.setColor(btnInk(skin().mag));
-                Path t = new Path();
+                Path t = tickPath;
+                t.reset();
                 t.moveTo(s * 0.28f, s * 0.52f);
                 t.lineTo(s * 0.44f, s * 0.68f);
                 t.lineTo(s * 0.73f, s * 0.35f);
@@ -1660,15 +1674,6 @@ abstract class UiKit extends Activity {
      * paints. A filled button's label is white in this app, so a fill that cannot carry white is taken down until it
      * can, rather than the ink flipping to black and the row reading as two designs.
      */
-    static int fillForWhite(int color) {
-        int base = solid(color);
-        int r = Color.red(base), g = Color.green(base), b = Color.blue(base);
-        for (float f = 1f; f > 0.2f; f -= 0.02f) {
-            int t = Color.rgb((int) (r * f), (int) (g * f), (int) (b * f));
-            if (contrast(Glass.mixWhite(t, 0.29f), 0xFFFFFFFF) >= 4.6) return t;
-        }
-        return base;
-    }
     /** Selected pills are solid glossy colour, unselected ones are clear glass with coloured text. */
     void setPillOn(TextView v, int color, boolean on) {
         if (Ctrl.on()) { v.setBackground(Ctrl.pillBg(color, on)); v.setTextColor(Ctrl.pillInk(color, on)); return; }
@@ -1822,36 +1827,61 @@ abstract class UiKit extends Activity {
         return t;
     }
     LinearLayout.LayoutParams gap() { LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2); p.topMargin = dp(4); p.bottomMargin = dp(8); return p; }
-    /** A settings row: label on one side, a small switch on the other. One line, aligned with the rest. */
+    /**
+     * The app's one switch: a rounded track with a white knob on it, the same control on every screen that has one.
+     *
+     * Off puts the knob at the edge the row's reading starts from and on puts it at the far edge. That is one
+     * expression in both languages: START and END follow the row's direction, so Arabic mirrors it with no second
+     * rule written anywhere. The track fills with the theme's own accent when it is on and the quiet grey when it is
+     * off, the knob stays white in both states, and there is no tick.
+     */
+    View switchControl(final boolean[] st, final Runnable onChange) {
+        // the control he taps is the box; the track inside it is what is drawn and what carries the switch's tag,
+        // which is the shape every check and every screen already reads
+        final android.widget.FrameLayout box = new android.widget.FrameLayout(this);
+        final android.widget.FrameLayout track = new android.widget.FrameLayout(this);
+        final View knob = new View(this);
+        android.graphics.drawable.GradientDrawable kg = new android.graphics.drawable.GradientDrawable();
+        kg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        kg.setColor(Ctrl.knobInk(skin().acc, st[0]));
+        knob.setBackground(kg);
+        android.widget.FrameLayout.LayoutParams kp = new android.widget.FrameLayout.LayoutParams(dp(18), dp(18));
+        kp.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
+        kp.setMargins(dp(2), 0, dp(2), 0);
+        track.addView(knob, kp);
+        track.setBackground(st[0] ? onTrack() : trackOff());
+        track.setTag(TAG_SWITCH);   // the platform's own switch shape, which he ruled stays: the shape checks skip it
+        box.addView(track, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(Ctrl.on() ? Ctrl.trackW() : 40), dp(Ctrl.on() ? Ctrl.trackH() : 22)));
+        box.setOnClickListener(v -> {
+            st[0] = !st[0];
+            android.widget.FrameLayout.LayoutParams q = (android.widget.FrameLayout.LayoutParams) knob.getLayoutParams();
+            q.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
+            knob.setLayoutParams(q);
+            track.setBackground(st[0] ? onTrack() : trackOff());
+            if (Ctrl.on()) { kg.setColor(Ctrl.knobInk(skin().acc, st[0])); knob.setBackground(kg); }
+            if (onChange != null) onChange.run();
+        });
+        pressFx(box);
+        return box;
+    }
+
+    /** The track's fill while the switch is on: the theme's own accent, the same one the rest of the screen carries. */
+    private android.graphics.drawable.Drawable onTrack() {
+        return Ctrl.on() ? Ctrl.trackBg(skin().acc, true) : Glass.accent(11, solid(skin().acc));
+    }
+
+    /** A settings row: label on one side, the app's switch on the other. One line, aligned with the rest. */
     LinearLayout switchRow(final String label, final boolean[] st) { return switchRow(label, st, null); }
     LinearLayout switchRow(final String label, final boolean[] st, final Runnable onChange) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(48));
         row.addView(tv(label, 14, skin().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
-        final android.widget.FrameLayout track = new android.widget.FrameLayout(this);
-        final View knob = new View(this);
-        android.graphics.drawable.GradientDrawable kg = new android.graphics.drawable.GradientDrawable();
-        kg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        kg.setColor(0xFFFFFFFF);
-        knob.setBackground(kg);
-        android.widget.FrameLayout.LayoutParams kp = new android.widget.FrameLayout.LayoutParams(dp(18), dp(18));
-        kp.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
-        kp.setMargins(dp(2), 0, dp(2), 0);
-        track.addView(knob, kp);
-        track.setBackground(st[0] ? (Ctrl.on() ? Ctrl.trackBg(skin().green, true) : Glass.accent(11, solid(skin().green))) : trackOff());
-        track.setTag(TAG_SWITCH);   // the platform's own switch shape, which he ruled stays: the shape checks skip it
-        if (Ctrl.on()) kg.setColor(Ctrl.knobInk(skin().green, st[0]));
-        row.addView(track, new LinearLayout.LayoutParams(dp(Ctrl.on() ? Ctrl.trackW() : 40), dp(Ctrl.on() ? Ctrl.trackH() : 22)));
-        row.setOnClickListener(v -> {
-            st[0] = !st[0];
-            android.widget.FrameLayout.LayoutParams q = (android.widget.FrameLayout.LayoutParams) knob.getLayoutParams();
-            q.gravity = Gravity.CENTER_VERTICAL | (st[0] ? Gravity.END : Gravity.START);
-            knob.setLayoutParams(q);
-            track.setBackground(st[0] ? (Ctrl.on() ? Ctrl.trackBg(skin().green, true) : Glass.accent(11, solid(skin().green))) : trackOff());
-            if (Ctrl.on()) { kg.setColor(Ctrl.knobInk(skin().green, st[0])); knob.setBackground(kg); }
-            if (onChange != null) onChange.run();
-        });
+        final View sw = switchControl(st, onChange);
+        row.addView(sw);
+        // the whole row is the target, and it goes through the switch's own listener: one toggle, written once
+        row.setOnClickListener(v -> sw.performClick());
         pressFx(row);
         return row;
     }
@@ -1872,14 +1902,5 @@ abstract class UiKit extends Activity {
         TextView v = tv(t, 12, skin().muted, false);
         v.setPadding(0, dp(2), 0, dp(8));
         return v;
-    }
-    TextView toggle(final String label, final boolean[] st) {
-        final TextView t = pill(st[0] ? "✓ " + label : label + Loc.s(R.string.s286), skin().green, st[0]);
-        t.setOnClickListener(v -> {
-            st[0] = !st[0];
-            t.setText(st[0] ? "✓ " + label : label + Loc.s(R.string.s286));
-            setPillOn(t, skin().green, st[0]);
-        });
-        return t;
     }
 }

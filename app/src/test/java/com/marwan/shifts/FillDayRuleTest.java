@@ -48,6 +48,25 @@ public class FillDayRuleTest {
         assertEquals("and no Off beside it", 0, out.get(0)[0]);
     }
 
+    /**
+     * A rest day over a day holding an answer keeps the answer. A rest day is the day's own state and clears every
+     * hospital on it, but an answered shift is a record and not a plan - the same line this class states for a shift
+     * written at a hospital. A copy, a wish or a quick entry used to delete the attendance with the rest.
+     */
+    @Test public void aRestDayDoesNotWipeAnAnsweredShift() {
+        List<int[]> out = Extras.fillDay(day(new int[]{1, 1, ShiftStore.ST_ABSENT, -1}), 3, 0);
+        assertEquals("the answered shift stays alone", 1, out.size());
+        assertEquals("at its own hospital", 1, out.get(0)[1]);
+        assertEquals("with its answer", ShiftStore.ST_ABSENT, out.get(0)[2]);
+    }
+
+    /** A rest day beside an answered shift, the other way round: the answer at hospital 0 too. */
+    @Test public void aRestDayDoesNotWipeAnAnsweredShiftAtTheRestDayRecord() {
+        List<int[]> out = Extras.fillDay(day(new int[]{0, 0, ShiftStore.ST_EARLY, -1}), 3, 0);
+        assertEquals("the attended shift stays alone", 1, out.size());
+        assertEquals("with its attendance", ShiftStore.ST_EARLY, out.get(0)[2]);
+    }
+
     @Test public void aRestDayIsTheWholeDay() {
         List<int[]> out = Extras.fillDay(day(new int[]{0, 1, 0, -1}, new int[]{1, 0, 0, -1}), 3, 0);
         assertEquals("a rest day leaves one entry", 1, out.size());

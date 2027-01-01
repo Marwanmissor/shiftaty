@@ -19,7 +19,7 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 /**
- * The golden dump: every token the app draws with, for all sixteen choices, written down once and compared on every
+ * The golden dump: every token the app draws with, for all twelve looks, written down once and compared on every
  * run from here on.
  *
  * This is the guard for moving the theme from static fields to one resolved skin. The move touches every screen and

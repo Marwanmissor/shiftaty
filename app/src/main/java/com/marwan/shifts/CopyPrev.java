@@ -72,8 +72,8 @@ final class CopyPrev {
 
     /**
      * The chosen hospitals' roster from last month laid onto this one. A rest day belongs to the roster and not to a
-     * hospital, so it travels with any choice; a shift travels only with its own hospital. Nothing chosen, nothing
-     * copied - the month stays empty until he picks one.
+     * hospital, so it travels only with a choice that holds every hospital of last month; a shift travels with its own
+     * hospital. Nothing chosen, nothing copied - the month stays empty until he picks one.
      */
     List<Pair> pairs(java.util.Set<Integer> hosp) {
         Calendar ps = PeriodCalc.start(a.today(), a.startDay(), a.periodOffset - 1), pe = PeriodCalc.end(ps);
@@ -134,7 +134,9 @@ final class CopyPrev {
         // a rest day belongs to the roster and not to one hospital: it travels with a choice that holds every hospital
         // of last month, and a partial choice copies its own hospitals only (main's decision, 28 December: build
         // reports the fact, this function decides what it means)
-        for (int[] x : shifts) if (hosp.contains(x[1]) || (everyHospital && MainActivity.off(x[0]))) out.add(x);
+        // the two questions are asked apart, because a rest day is stored against record 0 and record 0 is a hospital:
+        // asking "is this hospital in the choice" answered yes for every rest day as soon as he ticked the first one
+        for (int[] x : shifts) if (MainActivity.off(x[0]) ? everyHospital : hosp.contains(x[1])) out.add(x);
         return out;
     }
 

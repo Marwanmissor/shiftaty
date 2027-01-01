@@ -373,7 +373,6 @@
   <string name="s213">"Couldn't move your data to the new storage. Your old data is intact and untouched. Reinstall the previous version and send this error:\n\n"</string>
   <string name="s215">"Try again"</string>
   <string name="s216">"Switch mode: sun / moon"</string>
-  <string name="s217">"Today's attendance: "</string>
   <string name="s230">"Rest"</string>
   <string name="s231">"Repeating pattern"</string>
   <string name="s232">"Set a short pattern (e.g. day, night, rest, rest) and it repeats over the days ahead. Tap a cell to change the shift, long press to change the hospital."</string>
@@ -404,7 +403,6 @@
   <string name="s282">"Money and leave"</string>
   <string name="s283">"Share"</string>
   <string name="s285">"."</string>
-  <string name="s286">" (off)"</string>
   <string name="ics_title">"Add to calendar"</string>
   <string name="ics_sub">"Send shifts to your phone calendar"</string>
   <string name="ics_share">"Add roster to calendar"</string>
@@ -723,6 +721,9 @@
   <string name="setup_empty_body">"You have not added any day to the roster. Do you want to continue?"</string>
   <string name="setup_empty_continue">"Continue"</string>
   <string name="setup_empty_back">"Go back"</string>
+  <string name="setup_cancel_title">"Sure you want to cancel?"</string>
+  <string name="setup_cancel_yes">"Yes"</string>
+  <string name="setup_cancel_no">"No"</string>
   <string name="setup_next">"Next"</string>
   <string name="setup_save">"Save and start"</string>
   <string name="setup_hosp_title">"Your hospital"</string>
@@ -767,7 +768,6 @@
   <string name="num_detail_title">"Where the figure comes from"</string>
   <string name="num_detail_attended">"Attended, and counted"</string>
   <string name="num_detail_ahead">"Still ahead, not counted yet"</string>
-  <string name="num_detail_out">"Leave or absence: stays in the roster"</string>
   <string name="num_detail_none">"Nothing"</string>
   <string name="review_title">"End-of-month review"</string>
   <string name="review_sub">"What is still open before the month closes"</string>
@@ -833,7 +833,6 @@
   <string name="preset_label">"Shape"</string>
   <string name="roster_hint">"Long press the roster to rename or delete it"</string>
   <string name="roster_del_short">"Delete"</string>
-  <string name="pray_late">"late"</string>
   <string name="pray_chan_off">"Prayer notifications are off in the phone's settings, so the alert will not reach you"</string>
   <string name="pray_exact_off">"Exact alarms are not allowed, so the phone may delay the alert"</string>
   <string name="pray_test_in">"Try it in a minute: put the phone down and lock it"</string>
@@ -844,4 +843,34 @@
   <string name="roster_del_full_title">"Roster «%1$s» and its hospitals"</string>
   <string name="roster_del_full">"%1$s already holds %2$s hospitals, so there is no room for %3$s. These hospitals go with the roster: %4$s"</string>
   <string name="roster_del_close">"Delete the roster and these hospitals"</string>
+  <string name="cal_fill_wishes">"Apply the month's wishes"</string>
+  <string name="cal_move_to_actual">"Move to the actual roster"</string>
+  <string name="aw_fill_title">"Apply the month's wishes"</string>
+  <string name="aw_fill_title_plan">"Move to the actual roster"</string>
+  <string name="aw_fill_head">"The wishes of this month, on their own dates. Nothing is written until you confirm."</string>
+  <string name="aw_fill_count">"%1$s will be filled \u00b7 %2$s already hold an actual shift"</string>
+  <string name="aw_fill_count_plain">"%1$s will be filled"</string>
+  <string name="aw_fill_pick">"Tap a day to leave it out"</string>
+  <string name="aw_fill_refused">"a clash"</string>
+  <string name="aw_fill_refused_line">"%1$s days cannot be written, the first is %2$s"</string>
+  <string name="aw_fill_empty_only">"Empty days only"</string>
+  <string name="aw_fill_replace">"Replace"</string>
+  <string name="aw_fill_do">"Apply"</string>
+  <string name="aw_fill_done">"%1$s days moved to the actual roster"</string>
+  <string name="aw_fill_nothing">"No wishes in this month to apply"</string>
+  <string name="alarm_stop">"Stop"</string>
+  <string name="fsi_row">"Allow alarms on the lock screen"</string>
+  <string name="fsi_hint">"Without it an alert arrives as a normal notification and does not ring over the lock screen."</string>
+  <string name="fsi_no_page">"This phone has no page for that permission, so it can only be granted from the phone."</string>
+  <string name="hosp_shared">"This hospital is in another roster, so it cannot be deleted from here."</string>
+  <string name="restore_name_clash">"The file calls this hospital \"%1$s\" and this phone calls it \"%2$s\", and the hospital is in a roster the file does not carry. Nothing was changed."</string>
+  <string name="num_detail_absent">"Absence"</string>
+  <string name="num_detail_deduct">"Deductions"</string>
+  <string name="num_detail_late">"Late"</string>
+  <string name="num_detail_leave">"Leave"</string>
+  <string name="num_detail_empty">"No absences, deductions, late shifts, or leave this period"</string>
+  <string name="num_detail_show_all">"Show all details"</string>
+  <string name="num_detail_hide_all">"Hide details"</string>
+  <string name="num_detail_no_reason">"No reason"</string>
+  <string name="num_detail_makeup">"make-up owed"</string>
 </resources>

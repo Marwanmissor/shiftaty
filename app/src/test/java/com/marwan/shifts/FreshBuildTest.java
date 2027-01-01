@@ -59,8 +59,11 @@ public class FreshBuildTest {
         String sync = read(new File(root, "src/main/java/com/marwan/shifts/Sync.java"));
         String settings = read(new File(root, "src/main/java/com/marwan/shifts/SettingsScreen.java"));
         // one rule, in one place, read by both readers: the check and the card
+        // the rule is one function taking the two things it depends on, so all three editions can be read without
+        // building three APKs; the no-arg form is what the check and the card call
         assertTrue("the rule lives in Update", update.contains("static boolean selfUpdates()")
-                && update.contains("return !BuildConfig.FRESH;"));
+                && update.contains("selfUpdates(BuildConfig.APPLICATION_ID, BuildConfig.FRESH)")
+                && update.contains("!appId.endsWith(\".trial\")"));
         assertTrue("the check asks it", sync.contains("if (!Update.selfUpdates()) return false;"));
         assertTrue("the card asks it", settings.contains("if (!Update.selfUpdates())"));
         assertTrue("the card has a state of its own to say", settings.contains("R.string.upd_fresh"));

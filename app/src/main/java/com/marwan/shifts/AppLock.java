@@ -44,6 +44,11 @@ class AppLock {
     private CancellationSignal bioCancel;
     /** The next pause is a file or photo picker, not leaving the app: the gate stays down for it. */
     boolean suppressNextPause;
+    /** A picker pause happened and its answer has not come back yet. */
+    private boolean pickerPause;
+
+    /** The chooser came back with its answer: the pause it caused was this visit, not the end of it. */
+    void pickerReturned() { pickerPause = false; }
     /** The line the gate shows when the phone would not open its prompt: a lock that cannot ask says so. */
     private TextView notice;
     /**
@@ -93,6 +98,9 @@ class AppLock {
     /** Puts the lock over everything. Called from onCreate and from every return to the app. */
     void show() {
         if (justUnlocked) { justUnlocked = false; runAfter(); return; }
+        // a picker pause whose answer never came back is not this visit any more: he pressed Home from inside the
+        // chooser, so this return is a return to the app and the gate comes up (the review of 54006797)
+        if (pickerPause) { pickerPause = false; open = false; }
         // this visit is already unlocked: a rebuilt activity, a rotation or a dialog opening is not a return to the app.
         // The secure flag comes off here too, because onPause put it on for the thumbnail on the way through the
         // rotation and nothing else takes it off: the rebuilt activity skips the gate, so hide() never runs, and every
@@ -262,7 +270,12 @@ class AppLock {
     void onPause() {
         // a picker is the system's own window over ours: the app is still the app, and the gate must not come back
         // behind the file chooser he is standing in
-        if (suppressNextPause) { suppressNextPause = false; return; }
+        if (suppressNextPause) {
+            suppressNextPause = false;
+            // the answer that keeps this visit open has not come back yet: the chooser's own return carries it
+            pickerPause = true;
+            return;
+        }
         // a prompt still waiting when the app leaves is cancelled: it belongs to a visit that is over, and a
         // fingerprint asked for on the way out is a question nobody is there to answer
         if (bioCancel != null) { try { bioCancel.cancel(); } catch (Throwable ignored) {} bioCancel = null; }

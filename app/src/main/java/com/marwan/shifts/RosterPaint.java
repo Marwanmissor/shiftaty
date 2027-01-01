@@ -229,21 +229,6 @@ final class RosterPaint {
 
     private static String nm(String s) { return s == null ? "" : s; }
 
-    /** Two letters of the hospital's short name, for the tag inside a chip: a tag is a name, never a symbol. */
-    static String tag(String shortName) {
-        if (shortName == null) return "";
-        String t = shortName.trim();
-        // «الجوي» tags as «جو»: the article is not a name, and «ال» would tag half his hospitals the same
-        if (t.length() > 3 && t.startsWith("\u0627\u0644")) t = t.substring(2);
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < t.length() && b.length() < 2; i++) {
-            char c = t.charAt(i);
-            if (c == ' ' || c == '\u00A0') continue;
-            b.append(c);
-        }
-        return b.length() > 0 ? b.toString() : (t.isEmpty() ? "" : t.substring(0, 1));
-    }
-
     /**
      * The tag a shared image carries: the hospital's own short name («صيدناوي», «الجوي»), because a picture he
      * forwards has room for a name and two letters do not say which hospital it is. The two-letter form stays for
@@ -255,24 +240,6 @@ final class RosterPaint {
         int sp = t.indexOf(' ');
         String first = sp > 0 ? t.substring(0, sp) : t;
         return first.isEmpty() ? t : first;
-    }
-
-    /** A line that mixes Arabic with the shift letters and clock times: the canvas does no bidi, so lay it out. */
-    private static void textBidi(Canvas cv, Paint p, String t, float cx, float cy, float maxW, float size, int ink) {
-        if (t == null || t.length() == 0) return;
-        android.text.TextPaint tp = new android.text.TextPaint(p);
-        tp.setColor(ink); tp.setTextAlign(Paint.Align.LEFT);
-        tp.setTextSize(size);
-        while (tp.measureText(t) > maxW && size > 4) { size -= 0.5f; tp.setTextSize(size); }
-        android.text.StaticLayout sl = android.text.StaticLayout.Builder
-                .obtain(t, 0, t.length(), tp, (int) Math.ceil(maxW))
-                .setAlignment(android.text.Layout.Alignment.ALIGN_CENTER)
-                .setTextDirection(Loc.rtl ? android.text.TextDirectionHeuristics.RTL : android.text.TextDirectionHeuristics.LTR)
-                .setIncludePad(false).build();
-        cv.save();
-        cv.translate(cx - maxW / 2, cy - sl.getHeight() / 2);
-        sl.draw(cv);
-        cv.restore();
     }
 
     /** A 1080 by 1920 story. Nothing is drawn in the top or the bottom 250 px. */
@@ -439,8 +406,7 @@ final class RosterPaint {
         // roster against the target as one big figure, in the app's own «من»: a bare slash between Arabic-Indic
         // digits is laid out either way round, so the card could read target-over-roster. With no target there is
         // no «من», only the roster, and nothing at all when there is no roster either: the words below say why
-        String big = at.target.isSet() ? Loc.f(R.string.stat_of, DataLayer.unitNum(at.roster), DataLayer.unitNum(at.target.value()))
-                : at.roster > 0 ? DataLayer.unitNum(at.roster) : "—";
+        String big = DataLayer.bigFigure(at);
         p.setColor(0xFF111827);
         text(cv, p, big, cx, yBig, cw, bigSize);
         p.setFakeBoldText(false);
@@ -461,15 +427,6 @@ final class RosterPaint {
     }
 
     private static float lerp(float a, float b, float t) { return a + (b - a) * t; }
-
-    private static String mark(String name) {
-        if (name == null) return "";
-        String t = name.trim();
-        if (t.isEmpty()) return "";
-        String[] parts = t.split("\\s+");
-        String last = parts[parts.length - 1];
-        return last.substring(0, Character.charCount(last.codePointAt(0)));
-    }
 
     private static int pick(int[] pal, int i, int def) { return pal != null && pal.length > i ? pal[i] : def; }
 

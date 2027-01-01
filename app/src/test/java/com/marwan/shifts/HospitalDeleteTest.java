@@ -24,7 +24,9 @@ public class HospitalDeleteTest {
         MainActivity a = open();
         SharedPreferences sp = a.sp;
         int hid = a.freeHid();
-        sp.edit().putString("hids", "0,1").putString("hr" + hid, "1")
+        // the roster setting is an int in the app (DataLayer writes putInt), so the fixture writes one too: a String
+        // here only passed because nothing read it, and the delete now reads it to see whether another roster holds it
+        sp.edit().putString("hids", "0,1").putInt("hr" + hid, 1)
           .putString("hfilt", "01" + ShiftStore.idChar(hid)).apply();
         a.deleteHospital(hid);
         assertFalse("the hospital is out of the list", sp.getString("hids", "").contains("" + ShiftStore.idChar(hid)));

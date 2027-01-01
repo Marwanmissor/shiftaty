@@ -20,24 +20,6 @@ class Quick {
     Quick(MainActivity a, Extras ex) { this.a = a; this.ex = ex; }
 
     static final long DAY_MS = 24L * 3600L * 1000L;
-    /** Whether the attendance buttons are unfolded; remembered while the app is open. */
-    static boolean attOpen = false;
-
-    // ---------- today's attendance, one tap ----------
-    /**
-     * Adds the attendance row under each of today's work shifts (actual roster only).
-     * حضر بدري and مشي تمام are independent toggles, so both can be on; the rest replace each other.
-     * إجازة and غياب sit on their own row: the shift was scheduled but not worked.
-     */
-    TextView statePill(final Calendar d, final String k, final int kind, final int hosp, int cur, final int q, int size, int minH) {
-        final int bit = ShiftStore.ST_BIT[q];
-        TextView p = a.pill(MainActivity.ST_NAME[q], MainActivity.ST_COL[q], ShiftStore.has(cur, bit));
-        p.setTextSize(size); p.setPadding(a.dp(2), a.dp(6), a.dp(2), a.dp(6)); p.setMinimumHeight(a.dp(minH));
-        p.setContentDescription(Loc.s(R.string.s217) + MainActivity.ST_NAME[q]);
-        p.setOnClickListener(v -> toggleStatus(d, k, kind, hosp, bit));
-        return p;
-    }
-
     /**
      * «في الميعاد»: the answer that clears every mark, written the same way the notification's on-time action writes
      * it. The five answers read the same in the notification and on the screen, and they leave the same row.
@@ -152,8 +134,15 @@ class Quick {
             lr.addView(plus, new LinearLayout.LayoutParams(a.dp(64), -2));
             box.addView(lr, top(12));
             TextView sd = a.pill(Loc.s(R.string.s238) + ex.dlabel(start[0]), sk().mag, false);
-            sd.setOnClickListener(v -> new android.app.DatePickerDialog(a, (dp, y, m, dd) -> { start[0].set(y, m, dd); redraw[0].run(); },
-                start[0].get(Calendar.YEAR), start[0].get(Calendar.MONTH), start[0].get(Calendar.DAY_OF_MONTH)).show());
+            sd.setOnClickListener(v -> {
+                // a picker is a window of its own: untracked it stayed on screen over the lock's cover, the way the
+                // photo viewer did before it was registered (the second review)
+                android.app.DatePickerDialog pick = new android.app.DatePickerDialog(a,
+                        (dp, y, m, dd) -> { start[0].set(y, m, dd); redraw[0].run(); },
+                        start[0].get(Calendar.YEAR), start[0].get(Calendar.MONTH), start[0].get(Calendar.DAY_OF_MONTH));
+                Dlg.track(pick);
+                pick.show();
+            });
             box.addView(sd, top(10));
             box.addView(a.tv(Loc.s(R.string.s239) + MainActivity.ar(PeriodCalc.end(ps).get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[PeriodCalc.end(ps).get(Calendar.MONTH)] + Loc.s(R.string.s240), 11, sk().muted, false), top(6));
             TextView go = a.tv(Loc.s(R.string.s241), 16, a.btnInk(sk().cyan), true);

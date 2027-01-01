@@ -437,6 +437,9 @@ final class Sync {
     static void applyMonth(Context c, SharedPreferences sp, String month, LinkedHashMap<String, String[]> m) {
         PrayerCache.save(sp, month, m);
         try { Reminder.schedulePrayers(c); } catch (Throwable ignored) {}
+        // the adhkar reminders hang off the prayer times the app knows, so a month arriving rebooks them too: they
+        // stayed on the month before's clock until something else happened to reschedule them
+        try { AzkarNotif.schedule(c, sp); } catch (Throwable ignored) {}
         try { ShiftWidget.refresh(c); } catch (Throwable ignored) {}
     }
 
@@ -527,14 +530,9 @@ final class Sync {
         if (!updateUrlAllowed(url)) { sp.edit().putBoolean(A_ERR, true).apply(); return false; }
         // Android will not let this app hand a package to the installer until he allows installs from it, and the
         // installer sits there doing nothing when he has not: the switch is opened with a line that says why
-        if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
+        if (needsInstallPermission(Build.VERSION.SDK_INT, canInstall(a))) {
             say(a, com.marwan.shifts.R.string.upd_install_perm);
-            try {
-                Intent in = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + a.getPackageName()));
-                in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                a.startActivity(in);
-            } catch (Throwable ignored) {}
+            askInstallPermission(a);
             askedInstall = true;
             return false;
         }
@@ -665,6 +663,17 @@ final class Sync {
 
     /** Opens the system installer for the downloaded file. */
     static boolean install(MainActivity a, File apk) {
+        // Android will not hand a package to the installer until he allows installs from this app, and the installer
+        // then sits there doing nothing. The download path asked; the path that installs a file already downloaded
+        // did not, so the card's Install button was dead after the grant was taken back (the release review's gap).
+        if (needsInstallPermission(Build.VERSION.SDK_INT, canInstall(a))) {
+            say(a, com.marwan.shifts.R.string.upd_install_perm);
+            askInstallPermission(a);
+            // the false here means "the grant was asked for", not "the file is not ready": without this flag every
+            // caller read it as the second and opened the browser over the settings screen the grant lives on
+            askedInstall = true;
+            return false;
+        }
         try {
             Uri u = Uri.parse("content://" + a.getPackageName() + ".files/" + apk.getName());
             Intent in = new Intent(Intent.ACTION_VIEW);
@@ -675,6 +684,26 @@ final class Sync {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /** Whether this Android and this grant need the install-permission step before a package can be handed over. */
+    static boolean needsInstallPermission(int sdk, boolean canRequest) { return sdk >= 26 && !canRequest; }
+
+    /** Whether he has allowed this app to install packages. Old Androids have no such grant, so they answer yes. */
+    static boolean canInstall(MainActivity a) {
+        try {
+            return Build.VERSION.SDK_INT < 26 || a.getPackageManager().canRequestPackageInstalls();
+        } catch (Throwable t) { return false; }
+    }
+
+    /** Opens the one screen that carries the switch, with a line above it that says why. */
+    static void askInstallPermission(MainActivity a) {
+        try {
+            Intent in = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + a.getPackageName()));
+            in.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            a.startActivity(in);
+        } catch (Throwable ignored) {}
     }
 
     /** The release page, for when the installer cannot be opened. */

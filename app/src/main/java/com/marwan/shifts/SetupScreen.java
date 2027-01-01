@@ -25,6 +25,8 @@ class SetupScreen extends Screen {
     UiKit.Skin sk() { return UiKit.skin(); }
     static final int STEPS = 4;   // the steps page he picked, hospital, roster (reckoning under it), alerts
     static final String K_RUNNING = "setupRunning", K_STEP = "setupStep", K_HID = "setupHid";
+    /** The hospital the form was on before «ضيف مستشفى تاني» opened a fresh record: where cancelling returns him. */
+    static final String K_PREV = "setupPrevHid";
     /**
      * The roster being built from inside the app, and 0 when this is the first run (his voice note, 24 December).
      *
@@ -95,11 +97,14 @@ class SetupScreen extends Screen {
         LinearLayout body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(18), dp(6), dp(18), dp(6));
-        page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+        // the body takes its own height and the page wraps it, so the step scrolls inside the activity's one scroll
+        // view instead of in a second one: a ScrollView nested in a ScrollView swallows or strangles the scroll, and
+        // this page is drawn inside a.sv. The page was cut to one viewport before, so at 1.3x or on a small screen the
+        // target field and the «add another» button were clipped with nothing to scroll them into view.
+        page.addView(body, new LinearLayout.LayoutParams(-1, -2));
         hospitalStep(body);
         page.addView(rosterFooter());
-        int viewport = a.getResources().getDisplayMetrics().heightPixels - a.insetTop - dp(10) - a.barSpace();
-        root.addView(page, new LinearLayout.LayoutParams(-1, Math.max(dp(320), viewport)));
+        root.addView(page, new LinearLayout.LayoutParams(-1, -2));
     }
 
     /** «روستر جديد» and the way out of it: no step counter, because this is not a first run. */
@@ -121,9 +126,12 @@ class SetupScreen extends Screen {
     private LinearLayout rosterFooter() {
         LinearLayout f = new LinearLayout(a);
         f.setPadding(dp(18), dp(8), dp(18), dp(14));
-        TextView go = a.tv(Loc.s(R.string.roster_start_shifts), UiKit.T_BODY, sk().onAcc, true);
+        // the ink the fill needs, the pairing every other filled button in the app uses: the theme's on-accent grey
+        // on a solid fill is the same defect this page's «التالي» carried until it took btnInk
+        int goFill = UiKit.solid(sk().cyan);
+        TextView go = a.tv(Loc.s(R.string.roster_start_shifts), UiKit.T_BODY, a.btnInk(goFill), true);
         go.setGravity(Gravity.CENTER);
-        go.setBackground(Glass.accent(14, UiKit.solid(sk().cyan)));
+        go.setBackground(a.btn(goFill));
         go.setPadding(dp(10), dp(14), dp(10), dp(14));
         go.setOnClickListener(v -> finishRoster());
         a.pressFx(go);
@@ -197,7 +205,7 @@ class SetupScreen extends Screen {
             TextView back = a.tv(Loc.s(R.string.setup_back), UiKit.T_BODY, sk().muted, true);
             back.setGravity(Gravity.CENTER);
             back.setPadding(dp(10), dp(14), dp(10), dp(14));
-            back.setOnClickListener(v -> go(step - 1));
+            back.setOnClickListener(v -> back(step));
             a.pressFx(back);
             f.addView(back);
         }
@@ -263,6 +271,67 @@ class SetupScreen extends Screen {
         dlg.show();
     }
 
+    /**
+     * The one way out of a step. A hospital form whose record was never saved asks first, because leaving it throws
+     * away a hospital he opened by mistake; every other step just steps back, so a back press is never a question
+     * about work he has already saved.
+     */
+    void back(final int step) {
+        if (step == 1 && unsavedHospital()) { askCancelForm(); return; }
+        go(step - 1);
+    }
+
+    /**
+     * True while the hospital form is open on a record that was never saved: the free id a step is opened on before
+     * its own Save makes the record. The first hospital of a first run answers false, because it has no id yet.
+     */
+    boolean unsavedHospital() {
+        int h = hid();
+        return h >= 0 && !a.allHids().contains(h);
+    }
+
+    /**
+     * «متأكد عايز تلغي؟», his words: cancelling a form he never saved returns him to the hospital he came from, and
+     * staying leaves him in the form he was filling with what he typed still in it.
+     */
+    void askCancelForm() {
+        final LinearLayout box = a.dialogBox();
+        box.addView(a.tv(Loc.s(R.string.setup_cancel_title), UiKit.T_BODY, sk().txt, true));
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(14), 0, 0);
+        final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
+        TextView stay = a.tv(Loc.s(R.string.setup_cancel_no), UiKit.T_BODY, sk().cyan, true);
+        stay.setGravity(Gravity.CENTER);
+        stay.setPadding(dp(10), dp(14), dp(10), dp(14));
+        stay.setOnClickListener(v -> self[0].dismiss());
+        a.pressFx(stay);
+        row.addView(stay, new LinearLayout.LayoutParams(0, -2, 1));
+        int fill = UiKit.solid(sk().cyan);
+        TextView cancel = a.tv(Loc.s(R.string.setup_cancel_yes), UiKit.T_BODY, a.btnInk(fill), true);
+        cancel.setGravity(Gravity.CENTER);
+        cancel.setBackground(a.btn(fill));
+        cancel.setPadding(dp(10), dp(14), dp(10), dp(14));
+        cancel.setOnClickListener(v -> {
+            self[0].dismiss();
+            int prev = a.sp.getInt(K_PREV, -1);
+            SharedPreferences.Editor e = a.sp.edit().putInt(K_STEP, 1).remove(K_PREV);
+            if (prev >= 0 && a.allHids().contains(prev)) e.putInt(K_HID, prev); else e.remove(K_HID);
+            e.apply();
+            a.hidsC = null;
+            a.animNext = false;
+            a.render();
+        });
+        a.pressFx(cancel);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        lp.setMarginStart(dp(8));
+        row.addView(cancel, lp);
+        box.addView(row);
+        android.app.AlertDialog dlg = a.styled(box);
+        self[0] = dlg;
+        dlg.show();
+    }
+
     void go(int step) {
         a.sp.edit().putInt(K_STEP, step).putBoolean(K_RUNNING, true).apply();
         a.animNext = true;
@@ -320,15 +389,18 @@ class SetupScreen extends Screen {
         // the dot he tapped is part of what he typed: it lived only in this view's array, so a rebuild put the
         // record's stored colour back and his purple was silently gone - the same rebuild that emptied the name
         // field, and the reason both hospitals came out the same blue (video 3, item 1)
-        final int[] colour = {keep && pendingColour != null ? pendingColour[0]
-                : (hid >= 0 ? a.sp.getInt("hc" + hid, MainActivity.PALETTE[0]) : MainActivity.PALETTE[0])};
-        final View[] dots = new View[MainActivity.PALETTE.length];
-        LinearLayout cr = new LinearLayout(a);
-        cr.setPadding(0, dp(6), 0, dp(10));
         // a colour another hospital of this roster already wears is shown locked, not refused after the tap: the
         // swatch recedes and the line under the row says whose it is (his voice note, 24 December). Inside another
         // roster the same colour is free again.
         final int rosterForColour = hid >= 0 ? a.rosterOf(hid) : a.activeRoster();
+        // a record that has never picked a colour starts on the first one nobody in this roster wears: defaulting to
+        // the palette's first gave a second hospital the colour the first one already had
+        final int[] colour = {keep && pendingColour != null ? pendingColour[0]
+                : (hid >= 0 ? a.sp.getInt("hc" + hid, a.firstFreeColour(rosterForColour, hid))
+                            : a.firstFreeColour(rosterForColour, hid))};
+        final View[] dots = new View[MainActivity.PALETTE.length];
+        LinearLayout cr = new LinearLayout(a);
+        cr.setPadding(0, dp(6), 0, dp(10));
         StringBuilder locked = new StringBuilder();
         for (int i = 0; i < MainActivity.PALETTE.length; i++) {
             final int c = MainActivity.PALETTE[i];
@@ -432,7 +504,7 @@ class SetupScreen extends Screen {
                     android.widget.Toast.LENGTH_LONG).show();
             return;
         }
-        a.sp.edit().putInt(K_HID, nid).putInt(K_STEP, 1).apply();
+        a.sp.edit().putInt(K_PREV, hid()).putInt(K_HID, nid).putInt(K_STEP, 1).apply();
         a.hidsC = null;
         a.animNext = true;
         a.render();
@@ -550,7 +622,10 @@ class SetupScreen extends Screen {
 
     /** {days with a shift in this period, days in the period}: what he has painted out of what the month holds. */
     int[] daysSet() {
-        Calendar c = (Calendar) a.periodStart().clone(), end = a.periodEnd();
+        // a day cursor, not a raw clone: a midnight that falls on the clock change skipped or repeated a day
+        // both ends are day cursors: the start walked from noon but the end was still midnight, so the last day of
+        // the month sat after it and went uncounted - a 31-day month read as 29 work-and-off days on the line
+        Calendar c = DataLayer.dayCursor(a.periodStart()), end = DataLayer.dayCursor(a.periodEnd());
         int set = 0, total = 0;
         while (!c.after(end)) {
             if (!a.shiftsOn(MainActivity.key(c)).isEmpty()) set++;
@@ -571,7 +646,8 @@ class SetupScreen extends Screen {
         // remaining ones assumed every remaining day is a work day, which he never said, and capping it at the
         // target made it print the target for any healthy month, which contradicts a target being a minimum
         // (Claude's finding 7). Every number here is one the app already counts.
-        double projected = at.roster;
+        // the same rule as every other roster against a target: the figure printed is the effective roster
+        double projected = at.effectiveRoster();
         return Loc.f(R.string.setup_predict, DataLayer.numLoc(Math.round(projected)), DataLayer.numLoc(Math.round(t.value())));
     }
 
@@ -615,6 +691,7 @@ class SetupScreen extends Screen {
         leadVal.setPaddingRelative(dp(10), 0, 0, 0);
         leadRow.addView(leadVal);
         TextView leadChev = a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false);
+        Loc.ltrRun(leadChev);   // an arrow is drawn in its own direction, not the paragraph's
         leadChev.setPaddingRelative(dp(6), 0, 0, 0);
         leadRow.addView(leadChev);
         leadRow.setOnClickListener(v -> a.leadPicker());

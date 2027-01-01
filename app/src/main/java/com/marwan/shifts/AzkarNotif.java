@@ -88,10 +88,11 @@ final class AzkarNotif {
         Azkar.Chapter ch27 = null;
         for (Azkar.Chapter c : chapters) if (c.n == EVENING_CHAPTER) { ch27 = c; break; }
         if (ch27 == null || ch27.items.isEmpty()) return false;
-        int idx = sp == null ? 0 : sp.getInt(IDX, 0) % ch27.items.size();
+        // AzkarTimes.next, not a bare modulo: a stored cursor that has gone negative gave a negative index
+        int idx = sp == null ? 0 : AzkarTimes.next(sp.getInt(IDX, 0), ch27.items.size());
         Azkar.Entry entry = ch27.items.get(idx);
         // the index moves to the dhikr after this one, so the next reminder cannot send the same words again
-        if (sp != null) sp.edit().putInt(IDX, (idx + 1) % ch27.items.size()).apply();
+        if (sp != null) sp.edit().putInt(IDX, AzkarTimes.next(idx + 1, ch27.items.size())).apply();
         String title = Loc.s(slot == AzkarTimes.MORNING ? R.string.az_morning : R.string.az_evening);
         String line = Loc.s(R.string.az_from);
         // the tap opens the reader on the dhikr that was shown, which the cursor has already moved past

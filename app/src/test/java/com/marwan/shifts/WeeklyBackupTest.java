@@ -24,6 +24,13 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 34)
 public class WeeklyBackupTest {
 
+    /**
+     * Nothing the receiver started may outlive the test that started it: the work is on its own thread, and a write
+     * that lands after this class's own wipe is a row the next class reads and did not put there.
+     */
+    @org.junit.After public void drainTheReceiver() { Reminder.awaitLast(); }
+
+
     private Context c;
     private SharedPreferences sp;
 

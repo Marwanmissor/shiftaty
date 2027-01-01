@@ -127,7 +127,7 @@ final class UpdateDialog {
         now.setOnClickListener(v -> {
             if (Sync.state(a) == Sync.UPD_READY) {
                 dlg.dismiss();
-                if (!Sync.install(a, Sync.readyFile(a))) Sync.openPage(a);
+                if (!Sync.install(a, Sync.readyFile(a)) && !Sync.takeAskedInstall()) Sync.openPage(a);
             } else start(a, sheet);
         });
         a.pressFx(now);

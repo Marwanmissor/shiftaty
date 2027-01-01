@@ -98,7 +98,10 @@ class CalendarScreen extends Screen {
         if (!a.reqMode && !a.inSetup) {
             int clashDays = 0;
             String firstClash = null;
-            for (Calendar c2 = (Calendar) ps.clone(); !c2.after(pe); c2.add(Calendar.DAY_OF_MONTH, 1)) {
+            // a day cursor, not a raw clone: a midnight that falls on the clock change skipped or repeated a day
+            // both ends are day cursors: walked from noon against a midnight end, the last day of the month sat after
+            // it, so a clash on that day was drawn as a dot and never counted in the line above the month
+            for (Calendar c2 = DataLayer.dayCursor(ps), e2 = DataLayer.dayCursor(pe); !c2.after(e2); c2.add(Calendar.DAY_OF_MONTH, 1)) {
                 String k2 = a.key(c2);
                 if (a.clashesOn(k2).isEmpty()) continue;
                 clashDays++;
@@ -167,6 +170,28 @@ class CalendarScreen extends Screen {
             }
         }
 
+        // «طبّق رغبات الشهر» on the actual roster, «انقل للروستر الفعلي» on the wishes one: the same control under
+        // the same name, drawn only when the month on screen actually holds a wish to apply, so a month with none is
+        // not cluttered by a button that would do nothing
+        if (!a.inSetup && new ApplyWishes(a).any()) {
+            TextView fill = a.tv(Loc.s(a.reqMode ? R.string.cal_move_to_actual : R.string.cal_fill_wishes),
+                    UiKit.T_SMALL, sk().cyan, true);
+            fill.setGravity(android.view.Gravity.CENTER);
+            int fph = dp(18), fpv = dp(9);
+            fill.setPadding(fph, fpv, fph, fpv);
+            android.graphics.drawable.GradientDrawable fb = new android.graphics.drawable.GradientDrawable();
+            fb.setColor(android.graphics.Color.TRANSPARENT);
+            fb.setCornerRadius(dp(Ctrl.CORNER));
+            fb.setStroke(Math.max(1, dp(1)), a.al(0x88, sk().cyan));
+            fill.setBackground(fb);
+            fill.setOnClickListener(v -> new ApplyWishes(a).show());
+            a.pressFx(fill);
+            LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, -2);
+            flp.gravity = Gravity.CENTER_HORIZONTAL;
+            flp.topMargin = dp(8);
+            flp.bottomMargin = dp(2);
+            root.addView(fill, flp);
+        }
         root.addView(monthCard(ps, pe, td));
         // on the first run's roster step there is no roster yet, so a key to the shift states explains marks he has
         // not made: the legend is the calendar's furniture, not the step's
@@ -461,8 +486,10 @@ class CalendarScreen extends Screen {
     /** The walk itself: three months of reads and the cycle search. Cached by {@link #learn}. */
     private PatternLearn.Result learnNow(Calendar ps) {
         List<String> empty = new ArrayList<>();
-        Calendar c = (Calendar) ps.clone();
-        while (c.get(Calendar.MONTH) == ps.get(Calendar.MONTH) && c.get(Calendar.YEAR) == ps.get(Calendar.YEAR)) {
+        // the period, not the calendar month: a period that starts on the 26th runs into the next month, and the walk
+        // stopped at the month end, so the last days of the period were never read
+        Calendar c = DataLayer.dayCursor(ps), stop = DataLayer.dayCursor(PeriodCalc.end(ps));
+        while (!c.after(stop)) {
             String k = MainActivity.key(c);
             if (a.shiftsOnL("d_", k).isEmpty()) empty.add(k);
             c.add(Calendar.DAY_OF_MONTH, 1);
@@ -492,7 +519,9 @@ class CalendarScreen extends Screen {
      * nothing on its own.
      */
     View patternCard(Calendar td, Calendar ps) {
-        if (ps.get(Calendar.YEAR) != td.get(Calendar.YEAR) || ps.get(Calendar.MONTH) != td.get(Calendar.MONTH)) return null;
+        // the period on screen is the one that holds today: a period running 26 January to 25 February carries today
+        // in February, and comparing calendar months hid the card for the whole second half of every such period
+        if (!MainActivity.key(ps).equals(MainActivity.key(PeriodCalc.start(td, a.startDay(), 0)))) return null;
         final String mk = Sync.monthKey(ps);
         if (mk.equals(a.sp.getString("patDismissMonth", ""))) return null;
         final PatternLearn.Result r = learn(td, ps);
@@ -691,6 +720,7 @@ class CalendarScreen extends Screen {
 
     /**
      * Clears the period's wishes and the notes written on them, as one change, and keeps the undo on {@link #lastUndo}.
+     * Only the roster on screen's wishes go: another roster's wish on the same date stays, as a save leaves it.
      *
      * The notes used to stay behind: the wishes were deleted and their notes were not, so the next wish written on that
      * day wore a note he had written for a different shift. The walk also stepped with the period's own Calendar and
@@ -710,12 +740,21 @@ class CalendarScreen extends Screen {
                 if (ws.isEmpty()) continue;
                 String raw = a.db().getRaw("r_" + k);
                 if (raw != null) rows.put(k, raw);
+                // another roster's wish on this date is not his to lose here: the day is one row for every roster,
+                // and the clear deleted the whole row, so a wish he never saw went with it. The keep rule is the one
+                // a save uses, so the two cannot disagree (the review of 54006797).
+                List<int[]> keep = new ArrayList<>();
+                if (raw != null) {
+                    List<Integer> mine = a.hids();
+                    for (int[] x : ShiftStore.parseAll(raw))
+                        if (!MainActivity.off(x[0]) && !mine.contains(x[1]) && a.allHids().contains(x[1])) keep.add(x);
+                }
                 for (int[] x : ws) {
                     String note = a.db().getNote("r", k, x[0], x[1]);
                     if (note != null) notes.put(k + "|" + x[0] + "|" + x[1], note);
                 }
                 n++;
-                a.db().putRaw("r_" + k, null);
+                a.db().putRaw("r_" + k, keep.isEmpty() ? null : ShiftStore.encode(keep));
                 for (int[] x : ws) a.db().setNote("r", k, x[0], x[1], null);
             }
         } catch (RuntimeException bx) { a.batchFail(); throw bx; } finally { a.endBatch(); }
@@ -1201,7 +1240,9 @@ class CalendarScreen extends Screen {
             c.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View x) {
                     android.os.PowerManager pm = (android.os.PowerManager) x.getContext().getSystemService(android.content.Context.POWER_SERVICE);
-                    if ((pm != null && pm.isPowerSaveMode()) || MainActivity.AMOLED) return;   // save battery: no endless pulse
+                    // no endless pulse when the phone is saving power, on AMOLED, or when he has turned motion down:
+                    // the setting was ignored here and the pulse ran on a phone that asked for less movement
+                    if ((pm != null && pm.isPowerSaveMode()) || MainActivity.AMOLED || !MotionFx.on(a)) return;
                     x.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                     px.start(); py.start();
                 }

@@ -20,6 +20,15 @@ import java.time.Duration;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class UnderBarProbeTest {
 
+    /**
+     * One still date. Both checks read «today» - the weekday to copy, and the height of the period's grid - so on a
+     * real clock they answered differently from one day to the next: they were green on 30 December and red on the
+     * 31st, with nothing changed in the app. The date is held here, as the other date-bound checks already hold it.
+     */
+    @org.junit.Rule public final org.junit.rules.TestRule noLeak = TestClock.noLeak();
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.MID_MONTH); }
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+
     static void walk(View v, int[] origin, java.util.List<String> out, int barTop) {
         int top = origin[1] + v.getTop();
         if (v instanceof TextView && v.getVisibility() == View.VISIBLE && v.getHeight() > 0 && top + v.getHeight() > barTop)

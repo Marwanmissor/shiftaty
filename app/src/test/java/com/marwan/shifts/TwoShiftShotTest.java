@@ -11,6 +11,10 @@ import org.robolectric.annotation.GraphicsMode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
+import java.util.List;
+
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 /**
  * A day carrying two shifts, drawn at real size in every theme and both languages: one rounded block split down the
@@ -104,5 +108,33 @@ public class TwoShiftShotTest {
         // the same theme as the normal-size frames, so the two can be compared directly
         shot(1, "ar", "-big");
         shot(1, "en", "-big");
+    }
+
+    /**
+     * One real assertion, and the one the picture exists to prove: a day carrying two shifts draws both codes. Without
+     * it this class drew whatever it drew and stayed green - a picture, not a check (his decision, 1 January).
+     */
+    @Test public void theTwoShiftCellDrawsBothCodes() {
+        MainActivity a = seeded("ar");
+        a.tab = MainActivity.TAB_CAL;
+        a.render();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        Calendar d1 = (Calendar) a.periodStart().clone();
+        d1.add(Calendar.DAY_OF_MONTH, 9);
+        android.view.View cell = a.cellViews.get(a.key(d1));
+        assertNotNull("the two-shift day is drawn", cell);
+        StringBuilder sb = new StringBuilder();
+        texts(cell, sb);
+        String t = sb.toString();
+        assertTrue("both shifts' codes are on the cell: " + t,
+                t.contains(MainActivity.KIND_NAME[2]) && t.contains(MainActivity.KIND_NAME[1]));
+    }
+
+    private static void texts(android.view.View v, StringBuilder out) {
+        if (v instanceof android.widget.TextView) out.append(((android.widget.TextView) v).getText()).append('\n');
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) texts(g.getChildAt(i), out);
+        }
     }
 }

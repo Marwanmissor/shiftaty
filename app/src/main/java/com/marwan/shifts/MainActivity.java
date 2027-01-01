@@ -52,6 +52,17 @@ public class MainActivity extends DialogLayer {
         return lock != null && lock.isOpen() ? Boolean.TRUE : null;
     }
 
+    /**
+     * The update sheet's two statics hold this screen's own views. They are not cleared on dismissal, because the
+     * sheet's screens read them after a dismissal to finish what it started; but a screen that is going away must not
+     * be kept alive by them, which is the whole of the leak (the release review's item 6).
+     */
+    @Override protected void onDestroy() {
+        UpdateDialog.lastBox = null;
+        UpdateDialog.lastSheet = null;
+        super.onDestroy();
+    }
+
     @Override protected void onPause() {
         super.onPause();
         resumed = false;
@@ -159,7 +170,7 @@ public class MainActivity extends DialogLayer {
                 })
                 .setNegativeButton(Loc.s(R.string.s289), (dd, w0) -> RosterDb.clearCorruption(this)).show();
         }
-        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
+        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { DataLayer.bumpVersion(); if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
         // the shape goes first: the type ladder and the corners are read while the theme is applied, so a look
         // applied after it drew the previous look's sizes for one frame
@@ -530,7 +541,8 @@ public class MainActivity extends DialogLayer {
             bmp = null;
         }
         applySelection();
-        if (bmp == null) return;
+        // no snapshot and no crossfade where motion is off: the switch is the theme, the fade is a nicety
+        if (bmp == null || !MotionFx.on(this)) { if (bmp != null) bmp.recycle(); return; }
         final android.graphics.Bitmap shot = bmp;
         final android.widget.ImageView ov = new android.widget.ImageView(this);
         ov.setImageBitmap(shot);
@@ -796,7 +808,8 @@ public class MainActivity extends DialogLayer {
         if (sp.getBoolean(SetupScreen.K_RUNNING, false)) {
             if (setupPage == null) setupPage = new SetupScreen(this);
             int step = sp.getInt(SetupScreen.K_STEP, 0);
-            if (step > 0) setupPage.go(step - 1);
+            // the same way out the footer's button takes: a hospital form that was never saved asks first
+            if (step > 0) setupPage.back(step);
             return true;
         }
         // a field is validated when it loses focus, and a page torn down with the focus still in it never runs that:
@@ -1510,6 +1523,17 @@ public class MainActivity extends DialogLayer {
      * fine, because the two are never on the same screen (his voice note, 24 December). A hospital's own colour is
      * never a clash with itself.
      */
+    /**
+     * The first palette colour no other hospital of this roster wears, for a record that has not chosen one yet. A new
+     * hospital used to default to the first colour in the palette whether or not the hospital beside it wore it, so
+     * adding a second one and saving without picking gave two hospitals the same colour - the same defect the colour
+     * lock exists to stop, on the one path the lock cannot reach.
+     */
+    int firstFreeColour(int roster, int selfHid) {
+        for (int c : PALETTE) if (colourOwner(c, roster, selfHid) < 0) return c;
+        return PALETTE[0];
+    }
+
     int colourOwner(int colour, int roster, int selfHid) {
         int matte = MainActivity.matte(colour);
         for (int h : allHids()) {

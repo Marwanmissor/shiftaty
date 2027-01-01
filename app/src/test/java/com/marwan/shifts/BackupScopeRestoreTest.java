@@ -69,6 +69,20 @@ public class BackupScopeRestoreTest {
         return doc.getJSONObject("data");
     }
 
+    /**
+     * A file that carries the shifts and not the settings says nothing about the targets, so it must not re-read the
+     * ones on the phone as if they were counts of shifts. The phone here keeps its targets in hours and says so with
+     * ht_hours; the migration that turns old shift-counts into hours ran anyway, because it asked the file and the
+     * file was silent, and a 24-hour target became 288.
+     */
+    @Test public void aShiftsOnlyFileLeavesTheHourTargetsAlone() throws Exception {
+        a.sp.edit().putBoolean("ht_hours", true).putInt("htl_0", 24).putInt("htl_1", 160).commit();
+        JSONObject data = fileOf(new BackupScope(true, 1, false));   // the shifts, and no settings
+        a.applyBackup(data);
+        assertEquals("a 24-hour target is still 24", 24, a.sp.getInt("htl_0", 0));
+        assertEquals("and 160 is still 160", 160, a.sp.getInt("htl_1", 0));
+    }
+
     @Test public void theOtherRostersHospitalsComeOutExactlyAsTheyWentIn() throws Exception {
         JSONObject data = fileOf(new BackupScope(false, 1, true));
         // the phone moves on after the file was taken: the other roster's hospital is renamed, re-united, recoloured

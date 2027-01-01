@@ -30,6 +30,15 @@ import static org.junit.Assert.assertTrue;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class CopyPrevTest {
 
+    /**
+     * One still date. Both checks read «today» - the weekday to copy, and the height of the period's grid - so on a
+     * real clock they answered differently from one day to the next: they were green on 30 December and red on the
+     * 31st, with nothing changed in the app. The date is held here, as the other date-bound checks already hold it.
+     */
+    @org.junit.Rule public final org.junit.rules.TestRule noLeak = TestClock.noLeak();
+    @org.junit.Before public void stillClock() { TestClock.pin(TestClock.MID_MONTH); }
+    @org.junit.After public void realClockAgain() { TestClock.real(); }
+
     @Before public void fresh() { RosterDb.reset(); }
 
     static MainActivity app() {
@@ -273,6 +282,19 @@ public class CopyPrevTest {
         shifts.add(new int[]{3, 0, 0, -1});
         java.util.Set<Integer> all = new java.util.HashSet<>(java.util.Arrays.asList(0));
         assertEquals("the shift and the rest day", 2, CopyPrev.keep(shifts, all, true).size());
+    }
+
+    /**
+     * A partial choice of the first hospital is still a partial choice. Record 0 is a hospital - the default roster is
+     * "0,1" - and a rest day is stored against record 0, so asking "is this hospital in the choice" answered yes for
+     * every rest day the moment he ticked the first hospital alone.
+     */
+    @Test public void aPartialChoiceOfTheFirstHospitalDropsTheRestDays() {
+        java.util.List<int[]> shifts = new java.util.ArrayList<>();
+        shifts.add(new int[]{1, 0, 0, -1});   // a shift at hospital 0
+        shifts.add(new int[]{3, 0, 0, -1});   // a rest day, stored against record 0
+        java.util.Set<Integer> first = new java.util.HashSet<>(java.util.Arrays.asList(0));
+        assertEquals("only the first hospital's shift", 1, CopyPrev.keep(shifts, first, false).size());
     }
 
     /** A partial choice copies its own hospitals only: a rest day is not one hospital's to carry. */

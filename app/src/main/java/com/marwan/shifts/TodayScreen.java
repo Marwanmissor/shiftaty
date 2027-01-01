@@ -175,14 +175,14 @@ class TodayScreen extends Screen {
                 LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, dp(6));
                 blp.topMargin = dp(5);
                 View meter = UiKit.METER == LayoutSpec.MeterStyle.BARS
-                        ? new HospitalMeter.Bar(a, at.roster > 0 ? at.attended / at.roster : 0, sk().acc,
+                        ? new HospitalMeter.Bar(a, at.roster > 0 ? at.counted() / at.roster : 0, sk().acc,
                             MainActivity.al(0x22, sk().acc), 6)
-                        : new HospitalMeter.Strip(a, (int) Math.round(at.attended), (int) Math.round(at.roster),
+                        : new HospitalMeter.Strip(a, (int) Math.round(at.counted()), (int) Math.round(at.roster),
                             sk().acc, MainActivity.al(0x22, sk().acc), 6);
                 // the meter says what it shows, in the hospital's own name: a bar with no words is nothing to a
                 // screen reader, and the row it sits under carries the name only as a drawing
                 meter.setContentDescription(a.hospNameShort(h) + ": "
-                        + DataLayer.numLoc(at.attended) + " / " + DataLayer.numLoc(at.roster));
+                        + DataLayer.numLoc(at.counted()) + " / " + DataLayer.numLoc(at.roster));
                 col.addView(meter, blp);
             }
         }
@@ -236,7 +236,7 @@ class TodayScreen extends Screen {
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
             if (UiKit.METER == LayoutSpec.MeterStyle.PAIR_CENTER) {
                 // a half ring over a shared baseline: the same figure, a shape that is not a ring beside another ring
-                cell.addView(new HospitalMeter.Gauge(a, at.roster > 0 ? at.attended / at.roster : 0,
+                cell.addView(new HospitalMeter.Gauge(a, at.roster > 0 ? at.counted() / at.roster : 0,
                                 a.numLoc(at.percent()) + "%", sk().acc, MainActivity.al(0x22, sk().acc), sk().txt, 7),
                         new LinearLayout.LayoutParams(dp(66), dp(40)));
             } else {
@@ -438,18 +438,6 @@ class TodayScreen extends Screen {
         return null;
     }
 
-    /** The next shift alone, for the callers that only ask what it is. */
-    int[] nextShift(Calendar td) {
-        ShiftRef r = findNextShift(td);
-        return r == null ? null : r.shift;
-    }
-
-    /** The day the next shift falls on, from the same answer. */
-    Calendar nextShiftDay(Calendar td) {
-        ShiftRef r = findNextShift(td);
-        return r == null ? td : r.day;
-    }
-
     /** Yesterday's shift still running now, a night that crossed midnight; null when there is none. */
     int[] carriedOver(Calendar td) {
         final long now = PeriodAgg.now();
@@ -483,6 +471,7 @@ class TodayScreen extends Screen {
      */
     String countdown(int[] s, Calendar day) {
         Calendar now = Calendar.getInstance();
+        now.setTimeInMillis(PeriodAgg.now());   // the one clock, not a second reading of the wall
         long st = at(day, ShiftStore.START_MIN[s[0]]), en = endAt(day, s);
         long t = now.getTimeInMillis();
         // what is happening to the shift, said as he would say it: still to start, running now with the hour it ends,
@@ -825,7 +814,7 @@ class TodayScreen extends Screen {
             if (card == null) {
                 card = new LinearLayout(a);
                 card.setOrientation(LinearLayout.VERTICAL);
-                card.setBackground(a.box(sk().card, 0, sk().m.radius));
+                card.setBackground(a.box(sk().card, UiKit.guardBorderDp() > 0 ? sk().line : 0, sk().m.radius));
                 card.setPadding(dp(sk().m.cardPad), dp(sk().m.cardPadY), dp(sk().m.cardPad), dp(sk().m.cardPadY));
                 LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
                 clp.topMargin = out.getChildCount() == 0 ? 0 : dp(sk().m.cardGap);
@@ -876,8 +865,11 @@ class TodayScreen extends Screen {
             // a night that began yesterday is named for the day it started: on his screen it read «شيفت النهاردة»
             // while it belonged to Saturday and today was a leave day, so the card told him the wrong day
             String word = carriedBlock(day, td) && !today ? Loc.s(R.string.badge_yesterday) : badgeWord(sh, day, now);
-            TextView badge = f(word, UiKit.T_MICRO, sk().bg, true);
-            badge.setBackground(a.softBox(badgeInk(sh, day, now), 0));
+            // the badge's word is read against the colour the badge is filled with: sk().bg is the theme's ground,
+            // and on a night theme the ground is dark under a dark fill
+            int badgeBg = badgeInk(sh, day, now);
+            TextView badge = f(word, UiKit.T_MICRO, UiKit.inkOnSolid(badgeBg), true);
+            badge.setBackground(a.softBox(badgeBg, 0));
             badge.setPadding(dp(7), dp(1), dp(7), dp(1));
             badge.setIncludeFontPadding(false);
             badge.setMaxLines(1);
@@ -909,6 +901,8 @@ class TodayScreen extends Screen {
                 today ? UiKit.T_TITLE : UiKit.T_BODY, sk().txt, true), new LinearLayout.LayoutParams(0, -2, 1));
         line.addView(clockRow(sh));
         c.addView(line);
+        // a leave or an absence is not a shift he walks into: the countdown under «إجازة» said «شغال دلوقتي»
+        if (!ShiftStore.noWork(sh.length > 2 ? sh[2] : 0)) {
         final TextView head = f("", UiKit.T_MICRO, sk().muted, false);
         head.setPadding(0, dp(4), 0, 0);
         c.addView(head);
@@ -918,6 +912,7 @@ class TodayScreen extends Screen {
         final long startAt = at(day, ShiftStore.START_MIN[sh[0]]), endAt2 = endAt(day, sh);
         final long nowAt = PeriodAgg.now();
         live(head, () -> countdown(sh, day), nowAt < startAt ? startAt : nowAt <= endAt2 ? endAt2 : 0L);
+        }
         // the answers are about a shift that has begun: before its start there is nothing to answer, and the block
         // shows the time and the hospital and nothing else. They stay for a while after it ends, so a late mark is
         // still possible without going to the calendar.
@@ -1011,7 +1006,7 @@ class TodayScreen extends Screen {
 
         LinearLayout panel = new LinearLayout(a);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(Glass.solidBox(14, UiKit.al(0x0C, sk().txt), 0, 0));
+        panel.setBackground(Glass.solidBox(sk().m.radius, UiKit.al(0x0C, sk().txt), UiKit.guardBorderDp() > 0 ? sk().line : 0, UiKit.guardBorderDp()));
         panel.setPadding(dp(14), dp(12), dp(14), dp(12));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
         plp.topMargin = dp(10);
@@ -1080,8 +1075,10 @@ class TodayScreen extends Screen {
                     panel.addView(off);
                 }
             }
-            int[] nx = nextShift(td);
-            if (nx != null) panel.addView(shiftBlock(nx, nextShiftDay(td), td));
+            // one search answers both the shift and the day it falls on: the two helpers each ran findNextShift,
+            // so the card walked the roster twice to draw one row
+            ShiftRef nx = findNextShift(td);
+            if (nx != null) panel.addView(shiftBlock(nx.shift, nx.day, td));
         } else {
             for (int[] sh : today) {
                 panel.addView(sectionBreak());

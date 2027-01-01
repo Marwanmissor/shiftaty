@@ -184,10 +184,12 @@ class SettingsScreen {
             go.setMinimumHeight(dp(38));
             go.setOnClickListener(v -> {
                 MotionFx.confirm(v);
-                if (!Sync.install(a, Sync.readyFile(a))) Sync.openPage(a);
+                if (!Sync.install(a, Sync.readyFile(a)) && !Sync.takeAskedInstall()) Sync.openPage(a);
             });
             LinearLayout.LayoutParams glp = a.weight();
-            glp.rightMargin = dp(8);
+            // the gap goes on the end of the row, not on its physical right: in Arabic the buttons were spaced on the
+            // wrong side and touched on the other (the second review)
+            glp.setMarginEnd(dp(8));
             br.addView(go, glp);
         } else if (found) {
             TextView dl = a.pill(Loc.s(R.string.upd_download), sk().green, true);
@@ -197,7 +199,7 @@ class SettingsScreen {
             // and a second tap would only find the download already running
             dl.setAlpha(a.updDownloading ? 0.45f : 1f);
             LinearLayout.LayoutParams dlp = a.weight();
-            dlp.rightMargin = dp(8);
+            dlp.setMarginEnd(dp(8));
             br.addView(dl, dlp);
         }
         int checkLabel = a.updChecking ? R.string.upd_checking : (found ? R.string.upd_recheck : R.string.upd_check);
@@ -476,19 +478,34 @@ class SettingsScreen {
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER);
         scroll.addView(box, new android.widget.FrameLayout.LayoutParams(-1, -2));
-        new Dlg.Builder(a).setView(scroll)
-                .setPositiveButton(Loc.s(R.string.s23), (d, w) -> {
-                    // with the add button gone, «تمام» is the one action left: a number typed in «مخصص» is taken
-                    // here, and an empty one simply closes
-                    if (custom[0]) {
-                        int total = num(hh, 0) * 60 + num(mm, 0);
-                        if (total > 0) tryAdd(total, save, fill[0], note);
+        final android.app.AlertDialog[] self = new android.app.AlertDialog[1];
+        final Dlg.Builder builder = new Dlg.Builder(a).setView(scroll)
+                .setPositiveButton(Loc.s(R.string.s23), null)
+                .setNegativeButton(Loc.s(R.string.copy_prev_cancel), null);
+        self[0] = builder.show();
+        // «تمام» is the one action left, and it used to close the sheet and then refuse the number: the cap and the
+        // duplicate were written into the note and the note was never seen, because a positive button dismisses before
+        // its listener finishes. The listener is replaced here so a refusal keeps the sheet open and says why.
+        // the button he presses, not the platform's hidden one: Dlg.Builder draws its own «تمام», so the id lookup
+        // found a view that is never on screen and the checking never ran
+        builder.positiveView().setOnClickListener(v -> {
+            if (custom[0]) {
+                int total = num(hh, 0) * 60 + num(mm, 0);
+                if (total > 0) {
+                    int[] have = a.leadList();
+                    if (DataLayer.atCap(have)) { note[0] = Loc.s(R.string.lead_cap); fill[0].run(); return; }
+                    if (DataLayer.hasLead(have, total)) {
+                        note[0] = Loc.f(R.string.lead_exists, Reminder.leadWord(total));
+                        fill[0].run();
+                        return;
                     }
-                    save.run();
-                    a.render();
-                })
-                .setNegativeButton(Loc.s(R.string.copy_prev_cancel), null)
-                .show();
+                    tryAdd(total, save, fill[0], note);
+                }
+            }
+            save.run();
+            a.render();
+            self[0].dismiss();
+        });
     }
 
     /**
@@ -681,8 +698,11 @@ class SettingsScreen {
 
         // the adhkar reminders, on their own switch and their own channel: silencing them leaves the prayer alerts on
         final boolean[] azk = {AzkarNotif.on(a.sp)};
+        // his word, 29 December: the adhkar stay, and they are of the morning and the evening. The row's own title
+        // already says «أذكار الصباح والمساء», so the subtitle said it twice and is dropped while the switch is on;
+        // the off state keeps its one word, because that is the state and not the time.
         c.addView(sheetRow(Glyphs.DOC, Loc.s(R.string.az_set),
-                azk[0] ? Loc.s(R.string.st_at_adhan) : Loc.s(R.string.sb_off),
+                azk[0] ? "" : Loc.s(R.string.sb_off),
                 toggle(azk[0], on -> {
                     azk[0] = on;
                     a.sp.edit().putBoolean(AzkarNotif.ON, on).apply();
@@ -923,36 +943,13 @@ class SettingsScreen {
         }
     }
 
+    /**
+     * The switch on a settings row, and the same one every other screen draws: it retired into UiKit.switchControl
+     * when the two switches on this page were found moving opposite ways in Arabic, in two greens and two shapes.
+     */
     View toggle(boolean on, BoolCb set) {
         final boolean[] state = {on};
-        final android.widget.FrameLayout pill = new android.widget.FrameLayout(a);
-        final View track = new View(a);
-        final View thumb = new View(a);
-        GradientDrawable th = new GradientDrawable();
-        th.setShape(GradientDrawable.OVAL);
-        th.setColor(android.graphics.Color.WHITE);
-        thumb.setBackground(th);
-        pill.addView(track, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        pill.addView(thumb, new android.widget.FrameLayout.LayoutParams(dp(16), dp(16)));
-        final Runnable paint = () -> {
-            GradientDrawable g = new GradientDrawable();
-            g.setCornerRadius(dp(11));
-            // the track is a fill: it carries the value its white thumb needs, not the lifted text accent
-            g.setColor(state[0] ? UiKit.solid(sk().acc) : sk().line);
-            track.setBackground(g);
-            track.setTag(UiKit.TAG_SWITCH);   // the platform's switch shape, which he ruled stays
-            android.widget.FrameLayout.LayoutParams tp = (android.widget.FrameLayout.LayoutParams) thumb.getLayoutParams();
-            boolean thumbAtEnd = state[0] != Loc.rtl;   // on: the far end of the pill, whichever way it reads
-            tp.gravity = (thumbAtEnd ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
-            tp.setMarginStart(dp(3)); tp.setMarginEnd(dp(3));
-            thumb.setLayoutParams(tp);
-        };
-        paint.run();
-        pill.setOnClickListener(v -> { state[0] = !state[0]; paint.run(); set.call(state[0]); });
-        a.pressFx(pill);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(40), dp(22));
-        pill.setLayoutParams(lp);
-        return pill;
+        return a.switchControl(state, () -> set.call(state[0]));
     }
 
     View footer() {
@@ -1197,6 +1194,12 @@ class SettingsScreen {
     }
 
     void removeHospital(int hid) {
+        // a hospital another roster still holds is not this screen's to delete: the record is one thing for every
+        // roster, so deleting it here would take it out of a roster he is not looking at (D6)
+        if (a.sharedHosp(hid)) {
+            android.widget.Toast.makeText(a, Loc.s(R.string.hosp_shared), android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         // a hospital's second track goes with it, so no track is left pointing at a record that is gone
         int track = a.trackOf(hid);
         if (track >= 0) a.deleteHospital(track);
@@ -1506,7 +1509,8 @@ class SettingsScreen {
                 // a shift on the same day and kind stops the whole move: the page stays open and nothing is written
                 String clash = a.db().moveHospital(track, hid);
                 if (clash != null) { android.widget.Toast.makeText(a, Loc.f(R.string.track_clash, clash), android.widget.Toast.LENGTH_LONG).show(); return; }
-                a.deleteHospital(track);
+                // the track is the hospital's own record, not a hospital: it goes even when the hospital is shared
+                a.deleteTrack(track);
                 track = -1;
                 a.hidsC = null;
             }
@@ -1927,6 +1931,28 @@ class SettingsScreen {
             LinearLayout.LayoutParams exLp = new LinearLayout.LayoutParams(-1, -2);
             exLp.topMargin = a.dp(10);
             c.addView(ex, exLp);
+        }
+        // The third answer the phone owes the alert: whether it may cover the lock screen. Android 14 made that a
+        // permission, and without it the alert still fires but only as a normal notification - which the row says in
+        // plain words, so he can tell the difference without reading a log.
+        if (!Awake.fullScreenOk(a)) {
+            LinearLayout fs = new LinearLayout(a);
+            fs.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout fl = new LinearLayout(a);
+            fl.setGravity(Gravity.CENTER_VERTICAL);
+            fl.setMinimumHeight(a.dp(46));
+            fl.addView(a.tv(Loc.s(R.string.fsi_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
+            fl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
+            fs.addView(fl);
+            fs.addView(a.note(Loc.s(R.string.fsi_hint)));
+            fs.setOnClickListener(v -> {
+                if (Awake.askFullScreen(a)) return;
+                android.widget.Toast.makeText(a, Loc.s(R.string.fsi_no_page), android.widget.Toast.LENGTH_LONG).show();
+            });
+            a.pressFx(fs);
+            LinearLayout.LayoutParams fsLp = new LinearLayout.LayoutParams(-1, -2);
+            fsLp.topMargin = a.dp(10);
+            c.addView(fs, fsLp);
         }
         root.addView(c, fullLp());
     }

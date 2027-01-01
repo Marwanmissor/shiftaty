@@ -236,6 +236,7 @@ abstract class ExportLayer extends DataLayer {
         // the preview: below the ticks, because the ticks are the input and this is the output. It is the same model
         // and the same drawing the file is made from, so there is no second path that could disagree with the file
         final android.widget.ImageView pv = new android.widget.ImageView(this);
+        pvView = pv;
         int pw = (int) (getResources().getDisplayMetrics().widthPixels * 0.86f);
         int ph = Math.max(1, pw * 595 / 842);
         pv.setScaleType(android.widget.ImageView.ScaleType.FIT_XY);
@@ -289,6 +290,8 @@ abstract class ExportLayer extends DataLayer {
 
     /** The last page the sheet drew, so the one before it can be let go instead of waiting for the collector. */
     private android.graphics.Bitmap pvBmp;
+    /** The view the preview is drawn into, so the page it is leaving can be taken off it before it is released. */
+    private android.widget.ImageView pvView;
 
     /** The page the sheet shows: the same model and the same drawing the file is made from, scaled to the sheet. */
     android.graphics.Bitmap previewPage(int pw) {
@@ -301,7 +304,12 @@ abstract class ExportLayer extends DataLayer {
         // every tick of the size left a full-page bitmap behind each time
         android.graphics.Bitmap old = pvBmp;
         pvBmp = small;
-        if (old != null && old != small && !old.isRecycled()) old.recycle();
+        // the view lets go of the page before the page is released: it was recycled while pv still held it, and the
+        // next draw of the sheet is «Canvas: trying to use a recycled bitmap»
+        if (old != null && old != small && !old.isRecycled()) {
+            if (pvView != null) pvView.setImageDrawable(null);
+            old.recycle();
+        }
         return small;
     }
 
@@ -423,19 +431,26 @@ abstract class ExportLayer extends DataLayer {
             }
             sb.append("\n");
         }
-        // one line per ticked hospital, each against its own target: there is no combined total. The counts are the
-        // card's own figures, so the text cannot report a different number from the card beside it.
-        StringBuilder sl = new StringBuilder();
-        for (RosterPaint.Card c : m.cards) {
-            if (sl.length() > 0) sl.append("\n");
-            sl.append("\u25CF ").append(c.name).append(": ")
-              .append(shareLine(c.at.roster, c.at.target.value(), c.at.target.isSet()));
-        }
+        String sl = cardsText(m.cards);
         if (sl.length() > 0) sb.append("\n").append(sl);
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
         i.setType("text/plain"); i.putExtra(android.content.Intent.EXTRA_TEXT, sb.toString());
         chooser(i, com.marwan.shifts.R.string.s91);
     }
+    /**
+     * One line per ticked hospital, each against its own target: there is no combined total. The figure is the one the
+     * card's own big figure prints, so the text and the picture beside it cannot disagree.
+     */
+    String cardsText(java.util.List<RosterPaint.Card> cards) {
+        StringBuilder sl = new StringBuilder();
+        for (RosterPaint.Card c : cards) {
+            if (sl.length() > 0) sl.append("\n");
+            sl.append("\u25CF ").append(c.name).append(": ")
+              .append(shareLine(c.at.effectiveRoster(), c.at.target.value(), c.at.target.isSet()));
+        }
+        return sl.toString();
+    }
+
     /** Share a block of text through the app's own chooser, the way every other share in the app goes. */
     void shareText(String body) {
         android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_SEND);
@@ -971,6 +986,9 @@ abstract class ExportLayer extends DataLayer {
     @Override
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
+        // a chooser's answer is what says the pause it caused was this visit and not the end of it
+        AppLock lk0 = ((MainActivity) this).lock;
+        if (lk0 != null) lk0.pickerReturned();
         if (req == AppLock.REQ_CREDENTIAL) {
             AppLock lk = ((MainActivity) this).lock;
             if (lk != null) lk.onCredentialResult(res);
@@ -1238,7 +1256,32 @@ abstract class ExportLayer extends DataLayer {
      * unnamed, and no hospital outside the file loses a setting because the cleanup after a whole restore never runs.
      */
     private void mergePartial(java.util.LinkedHashMap<String, Object> prefs,
-                              java.util.LinkedHashMap<String, String> roster, BackupScope scope) {
+                              java.util.LinkedHashMap<String, String> roster, BackupScope scope)
+            throws java.io.IOException {
+        // D5: the ids in a file are the numbering of the phone it came from, and a merge goes by id. A file that names
+        // a record differently from this phone would rename it here - and, because a record is one thing for every
+        // roster, it would rename it in a roster the file never spoke about and move that roster's shifts onto a
+        // stranger. Refused before anything is written, and the message names both sides.
+        if (!scope.allRosters) {
+            for (String part : String.valueOf(prefs.get("hids") == null ? "" : prefs.get("hids")).split(",")) {
+                String t = part.trim();
+                if (t.length() == 0) continue;
+                int id = ShiftStore.idOf(t.charAt(0));
+                if (id < 0) continue;
+                Object fromFile = prefs.get("h" + id);
+                if (!(fromFile instanceof String)) continue;
+                String theirs = ((String) fromFile).trim(), here = sp.getString("h" + id, "");
+                if (theirs.length() == 0 || here == null || here.trim().length() == 0) continue;
+                if (theirs.equals(here.trim())) continue;
+                // the file is about this hospital only if the record it names sits in a roster the file carries. A
+                // record that sits in one of the file's rosters is the same hospital, and the file's name for it is
+                // the name it is meant to bring back (BackupParseTest holds that). A record that sits in none of
+                // them is a different hospital wearing the same number on another phone - that is the clash.
+                boolean ours = false;
+                for (int r : rostersOf(id)) if (scope.takes(r)) ours = true;
+                if (!ours) throw new java.io.IOException(Loc.f(R.string.restore_name_clash, here.trim(), theirs));
+            }
+        }
         java.util.Map<String, String> now = db().exportAll();
         // the days the file carries: its own rows in, the rows of every other roster on that date kept
         for (java.util.Map.Entry<String, String> e : new java.util.ArrayList<>(roster.entrySet())) {
@@ -1450,12 +1493,19 @@ abstract class ExportLayer extends DataLayer {
             hidsC = null; migrate();
             // only a backup from before 4.4.3 carries targets in shifts. A current one says so with ht_hours,
             // and forcing the migration on it multiplied real hour targets by twelve
-            boolean shiftsInFile = !Boolean.TRUE.equals(prefs.get("ht_hours"));
+            // a file that carries no settings at all says nothing about the targets, so the phone's own answer stands:
+            // asking only the file made a shifts-only restore re-read real hour targets as counts of shifts, and a
+            // 24-hour target came out of it as 288
+            boolean shiftsInFile = (!partial || (scope != null && scope.settings))
+                    && !Boolean.TRUE.equals(prefs.get("ht_hours"));
             migrateTargets(shiftsInFile);
             migrateRates();
             applyTimes(sp);
             periodOffset = 0; animNext = true; reqMode = false; calReq = false; calOff = 0; stOff = 0;
             Reminder.schedule(this, sp.getBoolean("remind", false));
+            // the prayer alarms are booked from the settings this file has just written: without this they stayed as
+            // they were before the restore - the old times, or none at all on a phone that had never booked them
+            Reminder.schedulePrayers(this);
             syncNow();
             journal(this).delete();
             RosterPhoto.dropOld(this);

@@ -27,6 +27,10 @@ public class OvernightTest {
         // the file as well as the connection: reset() keeps it, so a day another class wrote in the same JVM was still
         // here and these cases counted two shifts where they wrote one
         RosterDb.wipeForTest(org.robolectric.RuntimeEnvironment.getApplication());
+        // no test may reach the network, and this class did not say so: a save kicks a sync, and a runner that can
+        // reach a server could write a second night into the same period between the two assertions below - which is
+        // how this case counted a twelve-hour night twice on CI and never here
+        Sync.OFF = true;
         a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.sp.edit().clear().putString("hids", "0").putString("h0", "النور").putInt("htu_0", 12).commit();
         a.hidsC = null;
@@ -35,6 +39,9 @@ public class OvernightTest {
         // and the two cases here went red on the first nine days of every month (month-start sweep, 26 December).
         a.periodOffset = -1;
     }
+
+    /** The night this class writes is not the next class's to read: the shared settle drains and wipes. */
+    @org.junit.After public void real() { TestWait.wipe(); Sync.OFF = false; }
 
     private String day(int offset) {
         Calendar c = (Calendar) a.periodStart().clone();

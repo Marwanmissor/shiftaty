@@ -140,5 +140,17 @@ final class Update {
      * would end in the install guard refusing the file as another package, which reads as a bug rather than a
      * decision. One rule, read by the check and by the card.
      */
-    static boolean selfUpdates() { return !BuildConfig.FRESH; }
+    static boolean selfUpdates() { return selfUpdates(BuildConfig.APPLICATION_ID, BuildConfig.FRESH); }
+
+    /**
+     * The rule as a value, so all three editions can be read without building three APKs.
+     *
+     * Only the package the releases carry updates itself. The fresh build is another package by design, and the trial
+     * edition is a third: it read as an updater because it is not the fresh one, looked for a file of its own, skipped
+     * the trial and fresh assets, downloaded the real app's APK, and the install guard refused it as another package -
+     * a download a day that could never install.
+     */
+    static boolean selfUpdates(String appId, boolean fresh) {
+        return !fresh && appId != null && !appId.endsWith(".trial");
+    }
 }

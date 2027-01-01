@@ -155,8 +155,7 @@ abstract class DataLayer extends UiKit {
     void switchRoster(int r) {
         sp.edit().putInt("roster", r).apply();
         hidsC = null;
-        synchronized (parseCache) { parseCache.clear(); }
-        dataVer++;
+        bumpVersion();
     }
     /** The lowest free hospital record, or -1 when all 36 are in use. */
     int freeHid() {
@@ -331,7 +330,7 @@ abstract class DataLayer extends UiKit {
         return m;
     }
 
-    /** A list as it is stored: minutes, longest first, at most four, no duplicates, anything unreadable skipped. */
+    /** A list as it is stored: minutes, longest first, at most three, no duplicates, anything unreadable skipped. */
     static int[] parseLeads(String s) {
         java.util.List<Integer> out = new java.util.ArrayList<>();
         if (s != null) for (String p : s.split(",")) {
@@ -340,8 +339,8 @@ abstract class DataLayer extends UiKit {
                 if (v > 0 && v <= 24 * 60 && !out.contains(v)) out.add(v);
             } catch (Exception ignored) { }
         }
-        // the four longest are the four kept: capping before the sort kept whichever four happened to be written
-        // first, so a fifth short alert pushed out a long one
+        // the three longest are the three kept: capping before the sort kept whichever three happened to be written
+        // first, so a fourth short alert pushed out a long one
         java.util.Collections.sort(out, java.util.Collections.reverseOrder());
         while (out.size() > MAX_LEADS) out.remove(out.size() - 1);
         int[] r = new int[out.size()];
@@ -470,12 +469,24 @@ abstract class DataLayer extends UiKit {
      * that overlap each other yesterday are yesterday's business, and a night marked leave or absent occupies no
      * time at all.
      */
-    List<Clash> clashesOn(String k) {
+    List<Clash> clashesOn(String k) { return clashesFor(k, shiftsOn(dayShift(k, -1)), shiftsOn(k)); }
+
+    /**
+     * The same check over a day that is not written yet, with yesterday handed in as well: the preview of a fill has to
+     * ask the app's own rule before it writes, or it would either refuse what the app allows or write what the app then
+     * warns about.
+     *
+     * Yesterday is a parameter and not a read, because the read went through {@code pre()}: opened from the wishes tab
+     * the check compared a day against yesterday's wishes and missed an actual night already in "d_", and opened from
+     * the actual tab it missed two wishes clashing with each other - a night wished on the 2nd and a day wished on the
+     * 3rd were both written. The caller knows which layer it is filling; this function does not guess.
+     */
+    List<Clash> clashesFor(String k, List<int[]> prevDayShifts, List<int[]> dayShifts) {
         List<Clash> out = new ArrayList<>();
         List<int[]> recs = new ArrayList<>();   // {kind, hospital, day offset}
-        for (int[] s : shiftsOn(dayShift(k, -1)))
+        for (int[] s : prevDayShifts)
             if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) recs.add(new int[]{s[0], s[1], -1});
-        for (int[] s : shiftsOn(k))
+        for (int[] s : dayShifts)
             if (!ShiftStore.noWork(s.length > 2 ? s[2] : 0)) recs.add(new int[]{s[0], s[1], 0});
         int gapLimit = travelGap();
         for (int i = 0; i < recs.size(); i++)
@@ -800,10 +811,29 @@ abstract class DataLayer extends UiKit {
     static String coverageLineOnPage(Attendance at) {
         return at.roster > 0 ? coverageLine(at) : null;
     }
+    /**
+     * The printed card's big figure: the roster against the target, «١٤ من ١٥», or the roster alone when there is no
+     * target. The roster here is the effective one, the same figure coverage() and the line under it decide with: a
+     * leave he has to make up comes off the roster that is compared with the target, and printing the plain roster put
+     * «١٥ من ١٥» above a line that said the roster was one short. Kept here so the card, the shared text and the line
+     * read one figure.
+     */
+    static String bigFigure(Attendance at) {
+        return at.target.isSet() ? Loc.f(R.string.stat_of, unitNum(at.effectiveRoster()), unitNum(at.target.value()))
+                : at.roster > 0 ? unitNum(at.effectiveRoster()) : "—";
+    }
     /** The same comparison as a bare pair, «٤ من ١١»: what the Statistics row prints, and the card's short form. */
     static String attendedOf(Attendance at) {
         if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
         return Loc.f(R.string.stat_of, unitNum(at.attended), unitNum(at.roster));
+    }
+    /**
+     * The same figure the meters draw: what counts toward completion, against the same plain roster. A badge beside a
+     * ring is two statements about one thing, and they have to agree (his call, 29 December).
+     */
+    static String countedOf(Attendance at) {
+        if (at.roster <= 0) return Loc.s(R.string.att_no_roster);
+        return Loc.f(R.string.stat_of, unitNum(at.counted()), unitNum(at.roster));
     }
     /**
      * The separate line that compares the roster with the target. It says the roster carries more or fewer shifts
@@ -813,7 +843,9 @@ abstract class DataLayer extends UiKit {
         // an empty roster is not a count of nothing: «حاطط ٠٠» reads as a figure he entered
         if (at.roster <= 0) return Loc.s(R.string.cov_empty);
         if (!at.target.isSet()) return Loc.s(R.string.cov_none);
-        String r = unitNum(at.roster), t = unitNum(at.target.value());
+        // the figure the sentence compares is the effective roster, the same one coverage() and gap() read: printing
+        // the plain roster made the line say fifteen against a target of fifteen and call it short by one
+        String r = unitNum(at.effectiveRoster()), t = unitNum(at.target.value());
         switch (at.coverage()) {
             case 1: return Loc.f(R.string.cov_over, r, t, shiftsCount(at.gap()));
             case -1: return Loc.f(R.string.cov_short, r, t, shiftsCount(at.gap()));
@@ -827,7 +859,9 @@ abstract class DataLayer extends UiKit {
      * says what is left. Above two, an excess is the figure alone, «زيادة ٤», as on the approved mockup.
      */
     static String wishLine(Attendance at) {
-        String r = unitNum(at.roster);
+        // the same rule as the card and the shared text: the figure the line prints is the figure coverage() decides
+        // with, so a leave he has to make up is off the roster in both places
+        String r = unitNum(at.effectiveRoster());
         if (!at.target.isSet()) return Loc.f(R.string.wish_none, shiftsCount(at.roster));
         String t = unitNum(at.target.value());
         double gap = at.gap();
@@ -1006,8 +1040,13 @@ abstract class DataLayer extends UiKit {
     static final java.util.LinkedHashMap<String, List<int[]>> parseCache = new java.util.LinkedHashMap<String, List<int[]>>(64, 0.75f, false) {
         @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, List<int[]>> eldest) { return size() > PARSE_CACHE_MAX; }
     };
-    /** Bumped on every change to the roster or its settings, so a cached period total knows it is stale. */
-    static int dataVer = 0;
+    /**
+     * Bumped on every change to the roster or its settings, so a cached period total knows it is stale. Volatile
+     * because the receiver's own threads bump it - an answer marked from a notification, a restore, a move - and the
+     * screen reads it on its own thread: without the promise, a total could be drawn from the days as they were before
+     * the answer landed. Every bump happens inside the parse cache's lock, so two writers cannot lose one between them.
+     */
+    static volatile int dataVer = 0;
     SharedPreferences.OnSharedPreferenceChangeListener cacheL;
     SharedPreferences.Editor batch;
     RosterDb db() { return RosterDb.get(this); }
@@ -1019,14 +1058,17 @@ abstract class DataLayer extends UiKit {
         if (batchTx) { batchTx = false; db().end(batchOk); }
         dbChanged();
     }
-    void dbChanged() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
+    void dbChanged() { bumpVersion(); }
 
     /**
      * Everything the app remembers about the stored days, dropped. Anything that writes the days without going
      * through saveShifts (a raw write, a wipe) must call this, or the next read answers from the rows it already
      * parsed: a day read before the write came back unchanged after it.
      */
-    static void clearCaches() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
+    static void clearCaches() { bumpVersion(); }
+
+    /** One way to say the days changed: the version moves and the parsed days go, under one lock. */
+    static void bumpVersion() { synchronized (parseCache) { dataVer++; parseCache.clear(); } }
     /** Load a range of days into the parse cache with one query instead of one query per day. */
     void prefetch(String pf, Calendar from, Calendar to) {
         // both ends are days, not instants: a caller that passes a period end at midnight and a start carrying the
@@ -1369,12 +1411,36 @@ abstract class DataLayer extends UiKit {
      */
     static final String K_PENDING_DEL = "pendingHospDel";
 
-    /** Removes one hospital record and everything stored for it: settings, filters, targets and its shifts. */
-    void deleteHospital(int hid) {
+    /**
+     * Removes one hospital record and everything stored for it: settings, filters, targets and its shifts.
+     *
+     * A record is one thing for every roster, so a hospital another roster still holds is refused here rather than
+     * taken out of a roster he is not looking at (D6). The caller says so in words; this only refuses.
+     */
+    /**
+     * Takes a second record away. A track is its parent's own record and sits in the parent's rosters, so taking it
+     * away crosses no roster boundary the way deleting a hospital does: the shared-hospital refusal (D6) does not
+     * apply to it. Asking for the hospital delete instead refused it silently, and the empty track stayed in the list
+     * with its switch still on.
+     */
+    boolean deleteTrack(int track) {
+        if (!isTrack(track)) return false;
+        markPending(track, true);
+        purgeHospital(track);
+        markPending(track, false);
+        return true;
+    }
+
+    boolean deleteHospital(int hid) {
+        if (sharedHosp(hid)) return false;
         markPending(hid, true);
         purgeHospital(hid);
         markPending(hid, false);
+        return true;
     }
+
+    /** Whether more than one roster holds this hospital: the delete is refused while that is true. */
+    boolean sharedHosp(int hid) { return rostersOf(hid).size() > 1; }
 
     /** Adds or removes one id in the pending-delete list, kept as a plain comma list with no empty entries. */
     private void markPending(int hid, boolean on) {

@@ -52,6 +52,26 @@ public class PatternLearnTest {
         return out;
     }
 
+    /**
+     * A four-day cycle that alternates two hospitals. Folded to two days the kind still matches every work day - day,
+     * rest, day, rest reads as day, rest - but the fold has no hospital to claim, and a slot that claims no hospital
+     * was scored as a match. So the shorter fold tied at one and won on being shorter, and the fill would have written
+     * a shift every other day instead of the real cycle.
+     */
+    @Test public void anAlternatingTwoHospitalCycleIsLearnedAtItsOwnLength() {
+        List<PatternLearn.Day> days = new ArrayList<>();
+        Calendar c = PatternLearn.cal(PatternLearn.addDays("2026-11-30", -90));
+        for (int i = 0; i < 91; i++, c.add(Calendar.DAY_OF_MONTH, 1)) {
+            int m = i % 4;
+            int kind = m % 2 == 0 ? DAY : OFF;
+            int hosp = m == 0 ? 0 : (m == 2 ? 1 : 0);
+            days.add(new PatternLearn.Day(PatternLearn.key(c), kind, hosp, 0));
+        }
+        PatternLearn.Result r = PatternLearn.learn(days, "2026-12", monthDays("2026-12"));
+        assertTrue("the cycle is learned", r.ok);
+        assertEquals("four days, not the two-day fold of it", 4, r.cycle);
+    }
+
     @Test public void aDayWithTwoShiftsAtTwoHospitalsIsNotCollapsedToTheLastOne() {
         List<PatternLearn.Day> days = history(91, "2026-11-30");
         List<String> twos = new ArrayList<>();

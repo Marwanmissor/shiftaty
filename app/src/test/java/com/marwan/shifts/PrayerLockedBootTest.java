@@ -32,6 +32,13 @@ import org.robolectric.shadows.ShadowUserManager;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class PrayerLockedBootTest {
 
+    /**
+     * Nothing the receiver started may outlive the test that started it: the work is on its own thread, and a write
+     * that lands after this class's own wipe is a row the next class reads and did not put there.
+     */
+    @org.junit.After public void drainTheReceiver() { Reminder.awaitLast(); }
+
+
     Context app;
 
     @Before public void fresh() {
@@ -73,11 +80,14 @@ public class PrayerLockedBootTest {
     }
 
     /** Books, then waits for the booking to land: the receiver does its work off its own thread. */
+    /**
+     * The count once the receiver has finished its work, not the first moment it has booked anything: the poll this
+     * replaces stopped at the first booking and read three of the five prayers on a machine that was still working -
+     * "expected 5 but was 3", seen here on 1 January.
+     */
     static int bookedAfter(Reminder r, Context app, Intent in) {
         r.onReceive(app, in);
-        for (int i = 0; i < 100 && booked(app) == 0; i++) {
-            try { Thread.sleep(50); } catch (InterruptedException ignored) { }
-        }
+        Reminder.awaitLast();
         return booked(app);
     }
 

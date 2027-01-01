@@ -29,8 +29,6 @@ final class RosterDb extends SQLiteOpenHelper {
     static volatile String migrationError = null;
     /** The database file's name, in one place: reset() has to be able to delete it. */
     static final String NAME = "roster.db";
-    /** The context the open handle was made with, so reset() can reach the file after the handle is closed. */
-    private static Context lastCtx;
 
     static synchronized void reset() {
         if (inst != null) { try { inst.close(); } catch (Exception ignored) {} }
@@ -76,14 +74,6 @@ final class RosterDb extends SQLiteOpenHelper {
         }
     }
 
-    private static boolean underTest() {
-        try {
-            return Class.forName("org.robolectric.Robolectric") != null;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
     /**
      * True when the old SharedPreferences roster is still there, which is the only case where the one-time move
      * has work to do. A plain key scan: no database is opened to answer it.
@@ -98,7 +88,6 @@ final class RosterDb extends SQLiteOpenHelper {
 
     static synchronized RosterDb get(Context c) {
         if (inst == null) {
-            lastCtx = c.getApplicationContext();
             RosterDb d = new RosterDb(c.getApplicationContext());
             try { d.migrate(c.getApplicationContext()); }
             catch (Exception e) { migrationError = e.getClass().getSimpleName() + ": " + e.getMessage(); }
@@ -648,38 +637,85 @@ final class RosterDb extends SQLiteOpenHelper {
      */
     synchronized String moveHospital(int from, int to) {
         SQLiteDatabase db = getWritableDatabase();
+        // record 0 is the day's own state as well as an id: a rest day and a plain leave day are stored against it, and
+        // a track takes id 0 as soon as the first hospital is deleted (freeHid hands out the lowest unused one). So
+        // moving record 0 moves its work rows only - the same exception removeHospital states below. Without it,
+        // closing one track carried every rest day in the file into a hospital, and deleting that hospital took them.
+        String ownS = from == 0 ? " AND s1.kind<>3" : "";
+        String ownN = from == 0 ? " AND n1.kind<>3" : "";
+        String own = from == 0 ? " AND kind<>3" : "";
+        boolean moved = false;
         db.beginTransaction();
         try {
             String clash = null;
-            Cursor c = db.rawQuery("SELECT s1.date FROM shifts s1 JOIN shifts s2 ON s1.layer=s2.layer AND s1.date=s2.date AND s1.kind=s2.kind WHERE s1.hosp=? AND s2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
+            // the conflict is the day, not the day and the kind: a D on the track and an N at the hospital merge into
+            // two shifts at one place on one day, and his rule refuses that day instead of writing it (the sealed plan,
+            // PATCH 3.6: check on (layer, date) not just kind)
+            Cursor c = db.rawQuery("SELECT s1.date FROM shifts s1 JOIN shifts s2 ON s1.layer=s2.layer AND s1.date=s2.date WHERE s1.hosp=? AND s2.hosp=?" + ownS + " LIMIT 1", new String[]{"" + from, "" + to});
             try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
             if (clash == null) {
-                c = db.rawQuery("SELECT n1.date FROM notes n1 JOIN notes n2 ON n1.layer=n2.layer AND n1.date=n2.date AND n1.kind=n2.kind WHERE n1.hosp=? AND n2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
+                c = db.rawQuery("SELECT n1.date FROM notes n1 JOIN notes n2 ON n1.layer=n2.layer AND n1.date=n2.date AND n1.kind=n2.kind WHERE n1.hosp=? AND n2.hosp=?" + ownN + " LIMIT 1", new String[]{"" + from, "" + to});
                 try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
             }
             if (clash != null) return clash;
-            db.execSQL("UPDATE shifts SET hosp=? WHERE hosp=?", new Object[]{to, from});
-            db.execSQL("UPDATE notes SET hosp=? WHERE hosp=?", new Object[]{to, from});
+            db.execSQL("UPDATE shifts SET hosp=? WHERE hosp=?" + own, new Object[]{to, from});
+            db.execSQL("UPDATE notes SET hosp=? WHERE hosp=?" + own, new Object[]{to, from});
             db.setTransactionSuccessful();
+            moved = true;
             return null;
-        } finally { db.endTransaction(); }
+        } finally {
+            db.endTransaction();
+            // the roster changed, so every day cached from it is stale: removeHospital says so and a move is the same
+            // kind of write (the caches were left holding the days of the record that had just been emptied)
+            if (moved) DataLayer.clearCaches();
+        }
     }
 
-    /** Deletes every shift row (work, off and leave, both layers) and every note of one hospital, in one transaction. */
+    /**
+     * Deletes every shift row (work, off and leave, both layers) and every note of one hospital, in one transaction.
+     * A rest day and a plain leave day are the day's own state, stored against record 0 and not against a hospital -
+     * the same rule leaveDates() already states - so record 0 loses its work rows only. Deleting by the hospital
+     * column alone took every rest and every plain leave day in the file with it (the external review of 54006797).
+     */
     synchronized void removeHospital(int h) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
-            db.delete("notes", "hosp=?", new String[]{"" + h});
-            db.delete("shifts", "hosp=?", new String[]{"" + h});
+            String own = h == 0 ? " AND kind<>3" : "";
+            db.delete("notes", "hosp=?" + own, new String[]{"" + h});
+            db.delete("shifts", "hosp=?" + own, new String[]{"" + h});
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+        DataLayer.clearCaches();
     }
 
     /** Every date of the actual roster that carries the leave mark, plain leave or a shift taken as leave (C-5): one per date. */
-    synchronized List<String> leaveDates(int year) {
+    synchronized List<String> leaveDates(int year) { return leaveDates(year, null); }
+
+    /**
+     * The leave dates of one roster, in the actual layer. A leave on a shift belongs to the hospital it was taken
+     * from, so two rosters' leaves were counted together and a leave taken in a roster he is not looking at raised the
+     * balance of the one he is (the sealed plan, PATCH 3.6). A plain leave day names no hospital and belongs to the
+     * day itself, so it is always kept. {@code hosps} null means every record, which is what a migration check wants.
+     */
+    synchronized List<String> leaveDates(int year, java.util.List<Integer> hosps) {
         List<String> r = new ArrayList<>();
-        Cursor c = getReadableDatabase().rawQuery("SELECT DISTINCT date FROM shifts WHERE layer='d' AND (status&" + ShiftStore.ST_LEAVE + ")<>0 AND date LIKE ? ORDER BY date", new String[]{year + "-%"});
+        StringBuilder sql = new StringBuilder("SELECT DISTINCT date FROM shifts WHERE layer='d' AND (status&"
+                + ShiftStore.ST_LEAVE + ")<>0 AND date LIKE ?");
+        java.util.List<String> args = new ArrayList<String>();
+        args.add(year + "-%");
+        if (hosps != null) {
+            StringBuilder in = new StringBuilder();
+            for (int h : hosps) {
+                if (h < 0 || h >= ShiftStore.MAX_IDS) continue;
+                if (in.length() > 0) in.append(',');
+                in.append(h);
+            }
+            // no record at all still keeps the plain leave days: a leave with no hospital is the day's own state
+            sql.append(" AND (kind=3 OR hosp IN (").append(in.length() == 0 ? "-1" : in.toString()).append("))");
+        }
+        sql.append(" ORDER BY date");
+        Cursor c = getReadableDatabase().rawQuery(sql.toString(), args.toArray(new String[0]));
         try { while (c.moveToNext()) r.add(c.getString(0)); } finally { c.close(); }
         return r;
     }

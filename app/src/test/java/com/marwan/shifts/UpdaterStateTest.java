@@ -56,6 +56,10 @@ public class UpdaterStateTest {
     @Test public void aReadyFileIsNotDownloadedASecondTime() throws Exception {
         MainActivity a = open();
         File f = ready(a, "v99.0.0");
+        // the install grant: Android refuses to hand a package to the installer without it, and Sync.install asks
+        // first - a phone that has it installs, which is what these two are about
+        org.robolectric.Shadows.shadowOf(a.getPackageManager()).setCanRequestPackageInstalls(true);
+
         long len = f.length(), mod = f.lastModified();
         boolean opened = Sync.downloadAndInstall0(a);
         assertTrue("the installer was opened", opened);

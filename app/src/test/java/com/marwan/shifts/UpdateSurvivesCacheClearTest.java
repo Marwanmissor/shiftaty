@@ -87,6 +87,8 @@ public class UpdateSurvivesCacheClearTest {
         fd.close();
         // and the app hands it to the installer, not to a browser
         MainActivity a = ShotTest.open("ar-rEG", UiKit.THEME_LIGHT, true);
+        // the grant: Sync.install asks for it first, and a phone that has it installs
+        org.robolectric.Shadows.shadowOf(a.getPackageManager()).setCanRequestPackageInstalls(true);
         assertTrue(Sync.install(a, f));
         Intent in = Shadows.shadowOf(a).getNextStartedActivity();
         assertNotNull(in);

@@ -30,6 +30,10 @@ final class Dlg {
         private android.content.DialogInterface.OnCancelListener cancelL;
         private android.view.View view;
         private boolean cancelable = true;
+        /** The «تمام» the box actually draws. getButton(BUTTON_POSITIVE) is the platform's own button, which this
+         *  builder never adds, so a caller that bound its checking there bound it to a view nobody can press. */
+        private android.widget.TextView posView;
+        android.widget.TextView positiveView() { return posView; }
 
         Builder(Context c) { super(c); this.c = c; }
 
@@ -82,6 +86,7 @@ final class Dlg {
                 android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-1, -2);
                 lp.topMargin = a.dp(14);
                 yes.setOnClickListener(v -> { dlg.dismiss(); if (posL != null) posL.onClick(dlg, 0); });
+                posView = yes;
                 box.addView(yes, lp);
             }
             if (neg != null) {
