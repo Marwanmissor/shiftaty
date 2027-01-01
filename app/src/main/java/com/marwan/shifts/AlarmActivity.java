@@ -43,7 +43,7 @@ public class AlarmActivity extends Activity {
 
     private MediaPlayer player;
     private final Handler clock = new Handler(Looper.getMainLooper());
-    private final Runnable quiet = this::stopSound;
+    private final Runnable quiet = this::stopAndLetTheCardGo;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -106,7 +106,7 @@ public class AlarmActivity extends Activity {
         stop.setBackgroundColor(sk.cyan);
         stop.setPadding(pad, pad, pad, pad);
         stop.setContentDescription(Loc.s(R.string.alarm_stop));
-        stop.setOnClickListener(v -> { stopSound(); finish(); });
+        stop.setOnClickListener(v -> { stopAndLetTheCardGo(); });
         box.addView(title, new LinearLayout.LayoutParams(-1, -2));
         box.addView(body, new LinearLayout.LayoutParams(-1, -2));
         box.addView(stop, new LinearLayout.LayoutParams(-1, -2));
@@ -139,6 +139,18 @@ public class AlarmActivity extends Activity {
         clock.postDelayed(quiet, RING_MAX_MS);
     }
 
+    /**
+     * The sound stops and the card is let go: it stays in the shade so the question can still be answered from it, and
+     * it can be swiped away so it does not nag (his ruling of 1 January). The notification's own «وقف» still takes it
+     * down outright.
+     */
+    private void stopAndLetTheCardGo() {
+        stopSound();
+        int id = getIntent() == null ? 0 : getIntent().getIntExtra("id", 0);
+        Reminder.letTheCardGo(this, id, text("title"), text("text"));
+        finish();
+    }
+
     /** Silence, and nothing else: the notification stays so the question can still be answered from it. */
     private void stopSound() {
         clock.removeCallbacks(quiet);
@@ -165,8 +177,9 @@ public class AlarmActivity extends Activity {
 
     /** The intent the full-screen intent carries: the same words the card carries, and nothing about the roster. */
     static Intent ring(Context ctx, int id, String title, String text) {
+        // the id travels with the screen: it is the card the screen has to let go when he stops the sound
         return new Intent(ctx, AlarmActivity.class)
-                .putExtra("title", title).putExtra("text", text)
+                .putExtra("id", id).putExtra("title", title).putExtra("text", text)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 }

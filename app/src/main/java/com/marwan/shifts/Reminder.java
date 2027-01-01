@@ -1028,6 +1028,33 @@ public class Reminder extends BroadcastReceiver {
         } catch (Throwable t) { return false; }
     }
 
+    /**
+     * The card once the sound has stopped: the same card, on the same id and channel, no longer holding the shade and
+     * no longer asking for the screen. Only-alert-once is what keeps it from ringing a second time as it is posted.
+     */
+    static void letTheCardGo(Context ctx, int id, String title, String text) {
+        if (id == 0) return;
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            PendingIntent stop = PendingIntent.getBroadcast(ctx, 800 + id % 100,
+                    new Intent(ctx, Reminder.class).setAction(ACT_STOP).putExtra("id", id),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(ctx, alarmChannel(screenCanRing(nm)))
+                    : new Notification.Builder(ctx);
+            b.setSmallIcon(android.R.drawable.ic_popup_reminder)
+                    .setContentTitle(title).setContentText(text)
+                    .setStyle(new Notification.BigTextStyle().bigText(text))
+                    .setCategory(Notification.CATEGORY_ALARM)
+                    .setOngoing(false).setAutoCancel(true).setOnlyAlertOnce(true)
+                    .setContentIntent(PendingIntent.getActivity(ctx, 100 + id % 1000,
+                            new Intent(ctx, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+                    .addAction(0, Loc.s(R.string.alarm_stop), stop);
+            nm.notify(id, b.build());
+        } catch (Throwable ignored) {}
+    }
+
     /** The alarm stream, at the sonification volume the phone keeps for alarms. */
     static android.media.AudioAttributes alarmAudio() {
         return new android.media.AudioAttributes.Builder()
