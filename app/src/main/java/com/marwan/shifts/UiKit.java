@@ -608,7 +608,7 @@ abstract class UiKit extends Activity {
     /** «اتبع نظام الموبايل», its own choice and not a family: it is the phone's answer, not a look. */
     static final int FOLLOW_SYSTEM = 2;
 
-    /** The sixteen choices the picker draws, a family's day then its night, in the order of the families. */
+    /** The twelve looks the picker draws, six families' day then its night, in the order of the families. */
     static final int[] CHOICES = choices();
 
     static int[] choices() {

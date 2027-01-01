@@ -330,7 +330,7 @@ abstract class DataLayer extends UiKit {
         return m;
     }
 
-    /** A list as it is stored: minutes, longest first, at most four, no duplicates, anything unreadable skipped. */
+    /** A list as it is stored: minutes, longest first, at most three, no duplicates, anything unreadable skipped. */
     static int[] parseLeads(String s) {
         java.util.List<Integer> out = new java.util.ArrayList<>();
         if (s != null) for (String p : s.split(",")) {
