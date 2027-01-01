@@ -54,6 +54,9 @@ public class NoticeTest {
         a.sp.edit().putString("hids", "0").putString("h0", "مستشفى النور").commit();
         a.hidsC = null;
         String r = Report.text(a);
+        Report.open(a);
+        assertEquals("one tap goes to the group", Report.GROUP,
+                org.robolectric.Shadows.shadowOf(a).getNextStartedActivity().getDataString());
         assertTrue(r, r.contains(a.ver()) && r.contains("exact alarms"));
         assertFalse("no hospital in it: " + r, r.contains("النور"));
     }

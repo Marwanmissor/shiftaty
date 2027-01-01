@@ -4,15 +4,15 @@ import android.content.Intent;
 import android.os.Build;
 
 /**
- * «بلّغ عن مشكلة»: a message he can read, edit and send himself, through whatever app he picks. It carries the phone,
- * the version, whether the alerts can ring, and the last crash. Nothing of the roster is in it: no hospital, no shift,
- * no note, no name.
+ * «بلّغ عن مشكلة»: one tap opens the app's WhatsApp group. WhatsApp takes no ready text for a group, so the details a
+ * report needs are left on the clipboard for him to paste if he wants to: the phone, the version, whether the alerts
+ * can ring, and the last crash. Nothing of the roster is in them: no hospital, no shift, no note, no name.
  */
 final class Report {
     private Report() {}
 
-    /** The app's WhatsApp group. Empty hides its row; the invite link goes here and nowhere else. */
-    static final String GROUP = "";
+    /** The app's WhatsApp group. The link is here and nowhere else: resetting it in WhatsApp breaks the builds out there. */
+    static final String GROUP = "https://chat.whatsapp.com/KS1cRwMcJSf35JQxMawOIi";
 
     static String text(MainActivity a) {
         StringBuilder b = new StringBuilder();
@@ -37,10 +37,16 @@ final class Report {
                 R.string.report_title);
     }
 
-    static void openGroup(MainActivity a) {
+    /** Straight to the group. A phone with nothing that opens the link still gets the message to send some other way. */
+    static void open(MainActivity a) {
+        boolean copied = false;
+        try {
+            ((android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE))
+                    .setPrimaryClip(android.content.ClipData.newPlainText("Shiftaty", text(a)));
+            copied = true;
+        } catch (Throwable ignored) {}
         try { a.startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(GROUP))); }
-        catch (Throwable t) {
-            android.widget.Toast.makeText(a, Loc.s(R.string.share_none), android.widget.Toast.LENGTH_LONG).show();
-        }
+        catch (Throwable t) { send(a); return; }
+        if (copied) android.widget.Toast.makeText(a, Loc.s(R.string.report_copied), android.widget.Toast.LENGTH_LONG).show();
     }
 }

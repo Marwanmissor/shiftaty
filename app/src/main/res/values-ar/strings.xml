@@ -876,9 +876,8 @@
   <string name="nt_do_folder">"اختار فولدر لنسخة كل أسبوع"</string>
   <string name="nt_later">"مش دلوقتي"</string>
   <string name="report_title">"بلّغ عن مشكلة"</string>
-  <string name="report_sub">"رسالة بتبعتها بنفسك، ومفيهاش حاجة من جدولك."</string>
-  <string name="report_group">"جروب شيفتاتي على واتساب"</string>
-  <string name="report_group_sub">"اقترح، واسأل، وبلّغ."</string>
+  <string name="report_sub">"بيفتح جروب شيفتاتي على واتساب."</string>
+  <string name="report_copied">"تفاصيل موبايلك اتنسخت، ومفيهاش حاجة من جدولك. الصقها في الجروب مع المشكلة."</string>
   <string name="report_head">"بلاغ عن مشكلة في شيفتاتي.\nاكتب اللي حصل هنا:"</string>
   <string name="nap_ask_title">"تشفيتك إمتى الليلة؟"</string>
   <string name="nap_ask_text">"اختار، والمنبه هيصحّيك لما يخلص."</string>

@@ -84,7 +84,7 @@ final class Notice {
                     android.widget.Toast.makeText(a, Loc.s(R.string.exact_no_page), android.widget.Toast.LENGTH_LONG).show();
                 return;
             case BATTERY: Awake.ask(a); return;
-            case CRASH: CrashLog.markSeen(a, a.sp); Report.send(a); a.render(); return;
+            case CRASH: CrashLog.markSeen(a, a.sp); Report.open(a); a.render(); return;
             default: a.pickBackupFolder();
         }
     }
