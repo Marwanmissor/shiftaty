@@ -98,7 +98,11 @@ final class CopyPrev {
                 // a day with nothing on it says nothing about the weekday: one unrecorded Tuesday does not turn the
                 // other three into Off. Only days that hold something are weighed.
                 if (shifts.isEmpty()) continue;
-                String sig = ShiftStore.encode(shifts);
+                // the vote is on the shift and its hospital: late, on time and early are the same night, and counted
+                // apart they lost to one odd day
+                List<int[]> plain = new ArrayList<>();
+                for (int[] x : shifts) plain.add(new int[]{x[0], x[1], 0});
+                String sig = ShiftStore.encode(plain);
                 Integer n = seen.get(sig);
                 seen.put(sig, n == null ? 1 : n + 1);
                 latest.put(sig, d);

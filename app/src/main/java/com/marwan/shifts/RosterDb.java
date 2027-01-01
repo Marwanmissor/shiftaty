@@ -677,8 +677,10 @@ final class RosterDb extends SQLiteOpenHelper {
         // a track takes id 0 as soon as the first hospital is deleted (freeHid hands out the lowest unused one). So
         // moving record 0 moves its work rows only - the same exception removeHospital states below. Without it,
         // closing one track carried every rest day in the file into a hospital, and deleting that hospital took them.
-        String ownS = from == 0 ? " AND s1.kind<>3" : "";
-        String ownN = from == 0 ? " AND n1.kind<>3" : "";
+        // the same the other way round: a rest day saved from another roster beside the track's shift is not a shift
+        // at hospital 0, and it used to refuse the closing of hospital 0's own track
+        String ownS = (from == 0 ? " AND s1.kind<>3" : "") + (to == 0 ? " AND s2.kind<>3" : "");
+        String ownN = (from == 0 ? " AND n1.kind<>3" : "") + (to == 0 ? " AND n2.kind<>3" : "");
         String own = from == 0 ? " AND kind<>3" : "";
         boolean moved = false;
         db.beginTransaction();

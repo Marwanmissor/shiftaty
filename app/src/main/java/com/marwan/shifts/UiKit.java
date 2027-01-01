@@ -1410,6 +1410,8 @@ abstract class UiKit extends Activity {
     class ZoomDialog extends AlertDialog {
         View content; String ck; boolean closing;
         ZoomDialog(Context c, int t) { super(c, t); }
+        /** On its way out it takes no touch: a second tap ran the button again, and undo then put back the wrong day. */
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { return closing || super.dispatchTouchEvent(e); }
         float[] offset() {
             View src = cellViews.get(ck);
             if (src == null || !src.isAttachedToWindow() || content == null) return new float[]{0, 0, 0.15f};
@@ -1458,6 +1460,8 @@ abstract class UiKit extends Activity {
     class SheetDialog extends AlertDialog {
         View content; boolean closing;
         SheetDialog(Context c, int t) { super(c, t); }
+        /** On its way out it takes no touch: a second tap ran the button again, and undo then put back the wrong day. */
+        @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { return closing || super.dispatchTouchEvent(e); }
         /** Dismiss at once, no exit animation: used for progress overlays, which must never be left on screen. */
         void closeNow() { closing = true; try { super.dismiss(); } catch (Exception ignored) {} }
         @Override public void dismiss() {

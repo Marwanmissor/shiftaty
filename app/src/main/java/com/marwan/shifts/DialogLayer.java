@@ -498,6 +498,32 @@ abstract class DialogLayer extends ExportLayer {
         } catch (Throwable t) { openDayKey = null; }
     }
     /**
+     * The day read again into the sheet's list, and where this shift is on it now, or -1. The sheet can stay open while
+     * an answer arrives from a notification, and saving the list it opened with wrote the old day over that answer.
+     */
+    int fresh(String k, List<int[]> l, int[] s) {
+        l.clear();
+        l.addAll(shiftsOn(k));
+        for (int i = 0; i < l.size(); i++) if (l.get(i)[0] == s[0] && l.get(i)[1] == s[1]) return i;
+        return -1;
+    }
+
+    /** One shift changed on the day as it is stored now. A shift that is no longer there is left alone. */
+    interface Edit { int[] of(int[] now); }
+    void editShift(String k, List<int[]> l, int[] s, Edit e) {
+        int i = fresh(k, l, s);
+        if (i < 0) return;
+        l.set(i, e.of(l.get(i)));
+        saveShifts(k, l);
+    }
+
+    /** The shift with a new mark, answered, keeping the rest and the leave choice it holds now. */
+    static int[] marked(int[] now, int status) {
+        return ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
+                new int[]{now[0], now[1], status, now.length > 3 ? now[3] : -1}, ShiftStore.leaveFlagOf(now)), true);
+    }
+
+    /**
      * «تتحسب في التارجت» or «تتخصم من التارجت», with the line that changes with the choice: a deducted
      * leave warns only when it leaves the month under the target. The default is counted, which is his Sednaoui case.
      */
@@ -513,8 +539,7 @@ abstract class DialogLayer extends ExportLayer {
             p.setTextSize(T_MICRO - 1);
             p.setContentDescription(q == 0 ? Loc.s(R.string.leave_in_target) : Loc.s(R.string.leave_deduct_target));
             p.setOnClickListener(v -> {
-                l.set(fi, ShiftStore.withLeaveFlag(s0, f));
-                saveShifts(k, l);
+                editShift(k, l, s0, x -> ShiftStore.withLeaveFlag(x, f));
                 render();
                 buildDay(box, d, k, dlg);
             });
@@ -696,7 +721,8 @@ abstract class DialogLayer extends ExportLayer {
                 // the sheet was on the row that has just gone: left naming it, the save found nothing like it on the
                 // day and put the shift back with none of its marks and without its note (the review of 54006797)
                 boolean was = s0[0] == selKind && (off(s0[0]) || s0[1] == selHosp);
-                delNote(k, s0); l.remove(fi); saveShifts(k, l);
+                int at = fresh(k, l, s0);
+                if (at >= 0) { delNote(k, s0); l.remove(at); saveShifts(k, l); }
                 if (was) { selKind = l.isEmpty() ? -1 : l.get(0)[0]; selHosp = l.isEmpty() || off(selKind) ? 0 : l.get(0)[1]; }
                 render(); buildDay(box, d, k, dlg);
             });
@@ -722,9 +748,7 @@ abstract class DialogLayer extends ExportLayer {
                         int nq = ShiftStore.toggle(cur, ShiftStore.ST_BIT[fq]);
                         // the leave flag rides on the same entry: a status change must not throw it away, and the tap
                         // is itself the answer, so the entry carries that too
-                        l.set(fi, ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
-                                new int[]{s0[0], s0[1], nq, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)), true));
-                        saveShifts(k, l);
+                        editShift(k, l, s0, x -> marked(x, nq));
                         render();
                         if (ShiftStore.has(nq, ShiftStore.ST_DEDUCT) && !ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) { dlg.dismiss(); noteDialog(d, k, new int[]{s0[0], s0[1], nq}); }
                         else buildDay(box, d, k, dlg);
@@ -735,9 +759,7 @@ abstract class DialogLayer extends ExportLayer {
                     sb3.setTextSize(T_MICRO - 1);
                     sb3.setContentDescription(Loc.s(R.string.ask_ontime));
                     sb3.setOnClickListener(v -> {
-                        l.set(fi, ShiftStore.withAnswer(ShiftStore.withLeaveFlag(
-                                new int[]{s0[0], s0[1], 0, s0.length > 3 ? s0[3] : -1}, ShiftStore.leaveFlagOf(s0)), true));
-                        saveShifts(k, l);
+                        editShift(k, l, s0, x -> marked(x, 0));
                         render();
                         buildDay(box, d, k, dlg);
                     });
@@ -779,8 +801,8 @@ abstract class DialogLayer extends ExportLayer {
                     TextView nb = sheetChip(nl[q], cn == nq2 || (cn < 0 && nq2 < 0), nq2 < 0 ? sk().muted : sk().cyan);
                     nb.setContentDescription(nl[q]);
                     nb.setOnClickListener(v -> {
-                        l.set(fi, ShiftStore.withNap(s0, nq2));
-                        saveShifts(k, l); render(); buildDay(box, d, k, dlg);
+                        editShift(k, l, s0, x -> ShiftStore.withNap(x, nq2));
+                        render(); buildDay(box, d, k, dlg);
                     });
                     LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1);
                     nlp.setMarginStart(dp(3)); nlp.setMarginEnd(dp(3));
@@ -848,6 +870,8 @@ abstract class DialogLayer extends ExportLayer {
         // nothing is chosen on the day: its last row was deleted and the sheet shows no shift, so the save has
         // nothing to add and only closes
         if (selKind < 0) { picked = false; dlg.dismiss(); return; }
+        l.clear();
+        l.addAll(shiftsOn(k));
         final int ak = selKind, ah = off(selKind) ? 0 : selHosp;
         // an Off day saved as Off again is cleared; re-picking a work shift that is already there stays a no-op
         if (off(ak)) {

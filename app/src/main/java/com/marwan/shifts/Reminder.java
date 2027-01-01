@@ -358,6 +358,7 @@ public class Reminder extends BroadcastReceiver {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             StringBuilder codes = new StringBuilder();
             Set<Integer> booked = new HashSet<>();
+            org.json.JSONArray mirror = new org.json.JSONArray();
             String sig = null;   // the signature of this pass, written only once the pass has booked everything
             // each switch books its own reminder: the hour-before one used to sit inside the twelve-hour one, so a
             // switch he had turned on booked nothing at all unless the other one was on too
@@ -407,6 +408,8 @@ public class Reminder extends BroadcastReceiver {
                             try {
                                 setAt(ctx, t, pi(ctx, code, in, PendingIntent.FLAG_UPDATE_CURRENT));
                                 booked.add(code);
+                                RingMirror.add(mirror, t, code, Loc.f(R.string.pre_lead_title, leadWord(leads[pos])),
+                                        Loc.s(R.string.s249) + MainActivity.KIND_NAME[x[0]] + " - " + hourWord(sm));
                                 if (codes.length() > 0) codes.append(',');
                                 codes.append(code);
                                 count++;
@@ -427,6 +430,7 @@ public class Reminder extends BroadcastReceiver {
                 } catch (Throwable ignored) {}
             }
             sp.edit().putString("pre_codes", codes.toString()).apply();
+            RingMirror.save(ctx, RingMirror.PRE, mirror);
             // the pass finished: only now does its signature stand for the alarms that are actually booked. With no
             // alert switched on there is no pass to remember - a signature stored for an empty list made the next
             // save read "already booked" and skip the days that a switch he turned back on needed
@@ -1005,7 +1009,54 @@ public class Reminder extends BroadcastReceiver {
         return ch;
     }
 
-    static boolean notifyAlarm(Context ctx, int id, String chanName, String title, String text, Intent ring) {
+    /** How long the ring screen has to come up before the card takes the ringing over. */
+    static volatile long ringWaitMs = 4000L;
+    /** The cards that took the ringing over, so a screen that arrives late does not ring on top of them. */
+    private static final Set<Integer> LOUD = java.util.Collections.synchronizedSet(new HashSet<>());
+
+    /**
+     * The alarm, and a look at whether it was heard. Some phones keep a switch of their own for opening over the lock
+     * screen and do not tell the app it is off: the card was silent because the screen was going to ring, the screen
+     * never came, and the phone only vibrated. Runs off the main thread, inside the receiver's wake lock.
+     */
+    static void ringAlarm(Context ctx, int id, String title, String text) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        AlarmActivity.forget(id);
+        LOUD.remove(id);
+        // decided at fire time, not when the alarm was booked: he can grant or take away the full-screen answer
+        // between the two, and the channel is what carries the sound
+        final boolean screen = screenWillRing(ctx, nm);
+        Intent ring = AlarmActivity.ring(ctx, id, title, text);
+        if (!postAlarm(ctx, id, title, text, ring, screen, !screenCanRing(nm)) || !screen) return;
+        android.os.SystemClock.sleep(ringWaitMs);
+        if (AlarmActivity.rang(id) || AlarmActivity.soundingNow() || !isUp(nm, id)) return;
+        LOUD.add(id);
+        nm.cancel(id);
+        postAlarm(ctx, id, title, text, null, false, true);
+    }
+
+    private static boolean isUp(NotificationManager nm, int id) {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        try {
+            for (android.service.notification.StatusBarNotification n : nm.getActiveNotifications()) if (n.getId() == id) return true;
+            return false;
+        } catch (Throwable t) { return true; }
+    }
+
+    /** The ring screen came up after all: one source of sound, so the card goes quiet. */
+    static void screenTookOver(Context ctx, int id, String title, String text) {
+        if (!LOUD.remove(id)) return;
+        try { ((NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE)).cancel(id); } catch (Throwable ignored) {}
+        letTheCardGo(ctx, id, title, text);
+    }
+
+    /**
+     * The card. {@code screen}: the ring screen makes the sound, so the card is silent. {@code insist}: no screen is
+     * coming, so the card repeats its tone until he stops it or five minutes are up. A null {@code ring} asks for no
+     * screen at all.
+     */
+    static boolean postAlarm(Context ctx, int id, String title, String text, Intent ring, boolean screen, boolean insist) {
         if (!canNotify(ctx)) {
             android.util.Log.w("shiftaty", "alarm dropped: notifications are refused");
             return false;
@@ -1013,17 +1064,14 @@ public class Reminder extends BroadcastReceiver {
         try {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return false;
-            PendingIntent full = PendingIntent.getActivity(ctx, id, ring,
+            PendingIntent full = ring == null ? null : PendingIntent.getActivity(ctx, id, ring,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             PendingIntent stop = PendingIntent.getBroadcast(ctx, id,
                     new Intent(ctx, Reminder.class).setAction(ACT_STOP).putExtra("id", id),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-            // decided at fire time, not when the alarm was booked: he can grant or take away the full-screen answer
-            // between the two, and the channel is what carries the sound
-            final boolean screen = screenWillRing(ctx, nm);
             Notification.Builder b;
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel ch = alarmChannelObject(screen, chanName);
+                NotificationChannel ch = alarmChannelObject(screen, Loc.s(R.string.k70));
                 nm.createNotificationChannel(ch);
                 b = new Notification.Builder(ctx, ch.getId());
             } else {
@@ -1036,12 +1084,17 @@ public class Reminder extends BroadcastReceiver {
             b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(title).setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text))
                     .setCategory(Notification.CATEGORY_ALARM)
-                    .setFullScreenIntent(full, true)
                     .setOngoing(true).setAutoCancel(false)
                     .setContentIntent(PendingIntent.getActivity(ctx, id,
                             new Intent(ctx, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                     .addAction(0, Loc.s(R.string.alarm_stop), stop);
-            nm.notify(id, b.build());
+            if (full != null) b.setFullScreenIntent(full, true);
+            // before API 26 a card cannot take itself down, and a tone that never ends is worse than one that plays once
+            boolean loop = insist && Build.VERSION.SDK_INT >= 26;
+            if (loop) b.setTimeoutAfter(AlarmActivity.RING_MAX_MS);
+            Notification n = b.build();
+            if (loop) n.flags |= Notification.FLAG_INSISTENT;
+            nm.notify(id, n);
             return true;
         } catch (Throwable t) { return false; }
     }
@@ -1070,7 +1123,7 @@ public class Reminder extends BroadcastReceiver {
             // the same id goes to the screen: a zero here left the card of every real alert stuck in the shade after
             // «وقف», because the screen had no card to let go
             int id = test ? TEST_CODE : preCode(startAt, kind, h, pos);
-            notifyAlarm(ctx, id, Loc.s(R.string.k70), title, text, AlarmActivity.ring(ctx, id, title, text));
+            ringAlarm(ctx, id, title, text);
         } catch (Throwable ignored) {}
     }
 
@@ -1210,7 +1263,7 @@ public class Reminder extends BroadcastReceiver {
         // the test alert is booked and delivered like a prayer alert, and says nothing about the roster
         if (ACT_STOP.equals(a)) {
             // the ring's own stop: silence the screen if it is up, and take the card down with it
-            AlarmActivity.stopIfRinging();
+            AlarmActivity.stopIfRinging(in.getIntExtra("id", 0));
             try {
                 NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
                 if (nm != null) nm.cancel(in.getIntExtra("id", 0));
@@ -1222,6 +1275,13 @@ public class Reminder extends BroadcastReceiver {
                     Loc.s(R.string.pray_test_body), false);
             return;
         }
+        // booked by a start that no unlock had followed yet. It rings whether or not he has unlocked since: the full
+        // set is booked over the same ids, so one card is all he can get
+        if (RingMirror.ACT.equals(a)) {
+            final Intent ring = new Intent(in);
+            inBackground(this, ctx, () -> RingMirror.arrive(ctx, ring), WAKE_MS, "ring-locked");
+            return;
+        }
         // Before the first unlock after a restart, only the device-protected copy can be read: the app's own
         // preferences throw. The prayer alerts are the ones that must still work then, so they are booked from that
         // copy and a prayer alarm that fires on a locked phone still rings. Everything else waits for the unlock,
@@ -1230,7 +1290,7 @@ public class Reminder extends BroadcastReceiver {
             final SharedPreferences dp = PrayerMirror.dp(ctx);
             if (dp == null) return;
             if (Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(a) || Intent.ACTION_BOOT_COMPLETED.equals(a)) {
-                inBackground(this, ctx, () -> schedulePrayers(ctx, dp), 2 * WAKE_MS, "locked-boot");
+                inBackground(this, ctx, () -> { schedulePrayers(ctx, dp); RingMirror.book(ctx); }, 2 * WAKE_MS, "locked-boot");
                 return;
             }
             if (ACT_PRAYER.equals(a)) {

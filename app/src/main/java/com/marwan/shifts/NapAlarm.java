@@ -40,7 +40,12 @@ final class NapAlarm {
 
     /** A shift that has a rest to ask about: it runs through the night and he is working it. */
     static boolean has(int[] s) {
-        return s != null && ShiftStore.napAllowed(s[0]) && !ShiftStore.noWork(s.length > 2 ? s[2] : 0);
+        return s != null && ShiftStore.napAllowed(s[0]) && fits(s[0], 0) && !ShiftStore.noWork(s.length > 2 ? s[2] : 0);
+    }
+
+    /** Whether this half is over before the shift is: a shift he moved to end at one has no rest in it. */
+    static boolean fits(int kind, int nap) {
+        return ShiftStore.END_MIN[kind] >= ShiftStore.napStartMin(nap) + ShiftStore.NAP_HOURS * 60;
     }
 
     /** The moment the rest ends, by the clock on the wall: three or six on the morning after the shift's own day. */
@@ -76,6 +81,7 @@ final class NapAlarm {
             if (am == null) return;
             SharedPreferences sp = Reminder.sp(ctx);
             Set<Integer> asks = new HashSet<>(), wakes = new HashSet<>();
+            org.json.JSONArray mirror = new org.json.JSONArray();
             if (on(sp)) {
                 long now = PeriodAgg.now();
                 Calendar c = Calendar.getInstance();
@@ -86,6 +92,7 @@ final class NapAlarm {
                     for (int[] s : Reminder.shifts(ctx, sp, key)) {
                         if (!has(s)) continue;
                         int nap = ShiftStore.napOf(s);
+                        if (nap >= 0 && !fits(s[0], nap)) continue;
                         long at = nap >= 0 ? wakeAt(c, nap) : askAt(c);
                         if (at <= now) continue;
                         int id = nap >= 0 ? wakeId(key, s[0], s[1]) : askId(key, s[0], s[1]);
@@ -97,6 +104,7 @@ final class NapAlarm {
                             // only the wake-up is an alarm he should see armed in the status bar
                             if (nap >= 0) Reminder.setAt(ctx, at, p); else Reminder.setQuiet(ctx, at, p);
                             (nap >= 0 ? wakes : asks).add(id);
+                            if (nap >= 0) RingMirror.add(mirror, at, id, Loc.s(R.string.nap_wake_title), Loc.s(R.string.nap_card_title));
                         } catch (Throwable ignored) {}
                     }
                 }
@@ -104,6 +112,7 @@ final class NapAlarm {
             Reminder.cancelBooked(ctx, am, sp.getString(K_ASK, ""), ACT_ASK, asks);
             Reminder.cancelBooked(ctx, am, sp.getString(K_WAKE, ""), ACT_WAKE, wakes);
             sp.edit().putString(K_ASK, csv(asks)).putString(K_WAKE, csv(wakes)).apply();
+            RingMirror.save(ctx, RingMirror.NAP, mirror);
         } catch (Throwable t) { android.util.Log.w("shiftaty", "the nap alarm was not booked", t); }
     }
 
@@ -133,7 +142,7 @@ final class NapAlarm {
         if (ShiftStore.napOf(s) != nap || PeriodAgg.now() - in.getLongExtra("at", 0L) > STALE_MS) return;
         int id = wakeId(key, kind, h);
         String title = Loc.s(R.string.nap_wake_title), text = Loc.f(R.string.nap_wake_text, Reminder.hname(ctx, sp, h));
-        Reminder.notifyAlarm(ctx, id, Loc.s(R.string.k70), title, text, AlarmActivity.ring(ctx, id, title, text));
+        Reminder.ringAlarm(ctx, id, title, text);
     }
 
     /** The question, once a night for a shift: the two halves and «ماليش النهارده». */
@@ -146,6 +155,7 @@ final class NapAlarm {
                 Loc.s(R.string.nap_ask_text));
         int[] naps = {0, 1, -1}, words = {R.string.nap_window_1, R.string.nap_window_2, R.string.nap_not_tonight};
         for (int i = 0; i < 3; i++) {
+            if (naps[i] >= 0 && !fits(kind, naps[i])) continue;
             Intent in = new Intent(ctx, Reminder.class).setAction(ACT_SET).putExtra("k", key).putExtra("kind", kind)
                     .putExtra("h", h).putExtra("nap", naps[i]);
             b.addAction(0, Loc.s(words[i]), PendingIntent.getBroadcast(ctx, Reminder.actionCode(key, kind, h, i), in,

@@ -1058,7 +1058,7 @@ abstract class ExportLayer extends DataLayer {
             } catch (Exception ignored) { }
         }
         new Dlg.Builder(this).setMessage(msg)
-            .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> applyBackup(d))
+            .setPositiveButton(Loc.s(com.marwan.shifts.R.string.s97), (dd, w) -> restoreBehindTheScreen(d, false))
             .setNegativeButton(Loc.s(com.marwan.shifts.R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
             .setOnCancelListener(dd -> RosterPhoto.discardStaged(this))
             .show();
@@ -1369,16 +1369,50 @@ abstract class ExportLayer extends DataLayer {
      * Applies a backup document. {@code smallConfirmed} means the question about a file that carries fewer than half
      * the phone's days has been asked and answered yes: without it, that file is asked about instead of refused.
      */
-    void applyBackup(org.json.JSONObject d, boolean smallConfirmed) {
+    void applyBackup(org.json.JSONObject d, boolean smallConfirmed) { showRestore(writeRestore(d, smallConfirmed)); }
+
+    /** True while a restore is writing: a screen built again in the middle must not read its journal as a crash. */
+    static volatile boolean restoring;
+
+    /** The same restore with the writing off the thread that draws: years of shifts on a slow phone froze the screen. */
+    void restoreBehindTheScreen(org.json.JSONObject d, boolean smallConfirmed) {
+        // a turn of the phone builds the screen again, and the answer would have no screen to arrive on
+        try { setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LOCKED); } catch (Throwable ignored) {}
+        work(() -> writeRestore(d, smallConfirmed), r -> {
+            try { setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED); } catch (Throwable ignored) {}
+            showRestore((Restore) r);
+        });
+    }
+
+    /** What came of a restore, for the screen to say. */
+    static final class Restore {
+        org.json.JSONObject file;
+        String langBefore;
+        /** Nothing was written: the file holds far fewer days than the phone, and he is asked first. */
+        boolean ask;
+        int fileDays, phoneDays;
+        Exception failed;
+        boolean putBack;
+        final java.util.List<String> adjusted = new java.util.ArrayList<>(), skipped = new java.util.ArrayList<>();
+    }
+
+    private Restore writeRestore(org.json.JSONObject d, boolean smallConfirmed) {
+        restoring = true;
+        try { return writeRestoreNow(d, smallConfirmed); } finally { restoring = false; }
+    }
+
+    /** Reads, checks and writes. Shows nothing, so it can run on any thread. */
+    private Restore writeRestoreNow(org.json.JSONObject d, boolean smallConfirmed) {
+        final Restore out = new Restore();
+        out.file = d;
         // what is on the phone right now. The roster goes in first and the settings after it, so a failure between
         // the two used to leave him with the new roster and the old settings, and no way back.
-        final String langBefore = sp.getString("lang", "device");
+        out.langBefore = sp.getString("lang", "device");
         final java.util.LinkedHashMap<String, Object> prefs = new java.util.LinkedHashMap<>();
         final java.util.LinkedHashMap<String, String> roster = new java.util.LinkedHashMap<>();
         final java.util.Map<String, String> rosterBefore;
         final java.util.Map<String, ?> prefsBefore;
-        final java.util.List<String> adjusted = new java.util.ArrayList<>();
-        final java.util.List<String> skipped = new java.util.ArrayList<>();
+        final java.util.List<String> adjusted = out.adjusted, skipped = out.skipped;
         // read from the file before anything is decided: a whole file replaces the phone, a file that carries part
         // of it is merged into it, and the rest of this method has to know which one it is holding
         BackupScope scope = null;
@@ -1411,14 +1445,10 @@ abstract class ExportLayer extends DataLayer {
                 // both counts, then the question (reviewer M9): the floor refused a valid older backup outright, so a
                 // file he knew was old could not be restored at all and the sheet only told him to pick a newer one.
                 // The floor still stands - nothing is written until he answers - but the answer can be yes.
-                new Dlg.Builder(this)
-                        .setMessage(Loc.f(R.string.restore_too_little,
-                                DataLayer.unitNum(fileDays), DataLayer.unitNum(phoneDays)))
-                        .setPositiveButton(Loc.s(R.string.s97), (dd, w) -> applyBackup(d, true))
-                        .setNegativeButton(Loc.s(R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
-                        .setOnCancelListener(dd -> RosterPhoto.discardStaged(this))
-                        .show();
-                return;
+                out.ask = true;
+                out.fileDays = fileDays;
+                out.phoneDays = phoneDays;
+                return out;
             }
             // the snapshot is the safety net. If it cannot be taken there is nothing to put back, so the file is not
             // applied at all - a restore that runs unprotected is worse than one that refuses and says so.
@@ -1427,7 +1457,11 @@ abstract class ExportLayer extends DataLayer {
             // written to disk before anything changes: a restore cut off by a killed process or a dead battery is
             // undone on the next start, so the roster and the settings always come from the same side (item 5)
             writeJournal(rosterBefore, prefsBefore);
-        } catch (Exception e) { RosterPhoto.discardStaged(this); restoreFailed(e, false); return; }
+        } catch (Throwable e) {
+            RosterPhoto.discardStaged(this);
+            out.failed = plain(e);
+            return out;
+        }
         try {
             // 2. the roster goes in first, in one transaction: if it fails nothing at all has changed. A file with
             // settings and no roster leaves his roster alone instead of replacing it with nothing
@@ -1471,7 +1505,12 @@ abstract class ExportLayer extends DataLayer {
                 boolean any = false;
                 for (String k : new ArrayList<>(sp.getAll().keySet())) {
                     int id = hospitalKeyId(k);
-                    if (id < 0 || keep.contains(id)) continue;
+                    if (id < 0) continue;
+                    // what a record is - a track of another, its name as a track, the rosters it sits in - is the
+                    // file's to say. Silent about it, the file means a plain hospital, and the phone's own answer left
+                    // in place turned that hospital into a track. A value the reader could not use stays as it was.
+                    boolean leftover = k.matches("(hp|tn|hrs)\\d{1,2}") && !d.has(k);
+                    if (keep.contains(id) && !leftover) continue;
                     gone.remove(k); any = true;
                 }
                 if (any && !gone.commit()) throw new java.io.IOException("a hospital's old settings were not cleared");
@@ -1509,27 +1548,47 @@ abstract class ExportLayer extends DataLayer {
             syncNow();
             journal(this).delete();
             RosterPhoto.dropOld(this);
-        } catch (Exception e) {
+        } catch (Throwable e) {
             // put back exactly what was there before this file was opened, roster first, then the settings, then the photos
             boolean back = true;
             try { db().replaceAll(rosterBefore); dbChanged(); } catch (Throwable t) { back = false; }
             try { restorePrefs(prefsBefore); } catch (Throwable t) { back = false; }
             if (!RosterPhoto.putBack(this)) back = false;
             if (back) journal(this).delete();
-            restoreFailed(e, back);
+            out.failed = plain(e);
+            out.putBack = back;
+        }
+        return out;
+    }
+
+    private static Exception plain(Throwable t) {
+        if (t instanceof Exception) return (Exception) t;
+        return new Exception(t instanceof OutOfMemoryError ? Loc.s(R.string.k5) : t.getClass().getSimpleName());
+    }
+
+    private void showRestore(Restore r) {
+        if (r.ask) {
+            new Dlg.Builder(this)
+                    .setMessage(Loc.f(R.string.restore_too_little,
+                            DataLayer.unitNum(r.fileDays), DataLayer.unitNum(r.phoneDays)))
+                    .setPositiveButton(Loc.s(R.string.s97), (dd, w) -> restoreBehindTheScreen(r.file, true))
+                    .setNegativeButton(Loc.s(R.string.s8), (dd, w) -> RosterPhoto.discardStaged(this))
+                    .setOnCancelListener(dd -> RosterPhoto.discardStaged(this))
+                    .show();
             return;
         }
+        if (r.failed != null) { restoreFailed(r.failed, r.putBack); return; }
         // the data is in. Drawing it is a separate job: a screen that fails to draw must not roll a good restore back
         // and then tell him the restore failed.
         try {
-            if (!langBefore.equals(sp.getString("lang", "device"))) { recreate(); return; }
+            if (!r.langBefore.equals(sp.getString("lang", "device"))) { recreate(); return; }
             render();
             String done = Loc.s(com.marwan.shifts.R.string.s99);
-            if (!adjusted.isEmpty()) done += "\n\n" + Loc.s(com.marwan.shifts.R.string.s291)
-                    + "\n" + adjustmentLines(adjusted);
+            if (!r.adjusted.isEmpty()) done += "\n\n" + Loc.s(com.marwan.shifts.R.string.s291)
+                    + "\n" + adjustmentLines(r.adjusted);
             // what the file could not give a usable value for is named, not hidden: the rest of the file still came in
-            if (!skipped.isEmpty()) done += "\n\n" + Loc.s(com.marwan.shifts.R.string.s306)
-                    + "\n" + skippedLines(skipped);
+            if (!r.skipped.isEmpty()) done += "\n\n" + Loc.s(com.marwan.shifts.R.string.s306)
+                    + "\n" + skippedLines(r.skipped);
             new Dlg.Builder(this).setMessage(done).setPositiveButton(Loc.s(com.marwan.shifts.R.string.s23), null).show();
         } catch (Throwable ignored) {}
     }
@@ -1619,6 +1678,7 @@ abstract class ExportLayer extends DataLayer {
      * back from it, both, and the journal goes. Returns true when something was put back.
      */
     boolean undoInterruptedRestore() {
+        if (restoring) return false;   // it has not been interrupted, it is still writing
         java.io.File f = journal(this);
         if (!f.exists()) { RosterPhoto.tidy(this); return false; }
         try {

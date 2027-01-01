@@ -125,6 +125,9 @@ public class RestoreFloorAskTest {
         assertNotNull("the question offers the restore", yes);
         yes.performClick();
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        // the writing is off the main thread
+        if (DataLayer.lastWork != null) DataLayer.lastWork.join(10000);
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
         List<int[]> day = a.shiftsOn(a.key(a.periodStart()));
         assertTrue("the file's own day is what the phone holds now", day.size() == 1);
         assertEquals("and the other nine are gone, as he agreed", 1, daysOnPhone(a));

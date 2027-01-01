@@ -22,12 +22,14 @@ final class PrayerMirror {
     static final String NAME = "shifts_prayer";
 
     /** The device-protected preferences, or null on a platform without them (before Android 7). */
-    static SharedPreferences dp(Context ctx) {
+    static SharedPreferences dp(Context ctx) { return dp(ctx, NAME); }
+
+    static SharedPreferences dp(Context ctx, String name) {
         if (Build.VERSION.SDK_INT < 24) return null;
         try {
             Context d = ctx.createDeviceProtectedStorageContext();
             if (d == null) return null;
-            return d.getSharedPreferences(NAME, Context.MODE_PRIVATE);
+            return d.getSharedPreferences(name, Context.MODE_PRIVATE);
         } catch (Throwable ignored) {
             return null;
         }

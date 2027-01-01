@@ -143,22 +143,16 @@ final class HospitalChooser {
                 .setTitle(Loc.s(R.string.chooser_delete_title))
                 .setMessage(body.toString())
                 .setPositiveButton(Loc.s(R.string.chooser_delete), (d, w) -> {
-                    // one transaction: a crash halfway used to leave some hospitals gone and some kept
-                    a.db().begin();
-                    boolean ok = false;
+                    // each delete stands alone and the next start finishes one that was cut off. One transaction
+                    // round them all held the shifts only: undone, it brought the shifts back with no hospital
                     boolean shared = false;
-                    try {
-                        for (int h : hospitalsOf(a, roster)) {
-                            if (keep.contains(h)) continue;
-                            // a hospital another roster still holds stays, and he is told: the record is one thing
-                            // for every roster (D6)
-                            if (a.sharedHosp(h)) { shared = true; continue; }
-                            for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) a.deleteHospital(t);
-                            a.deleteHospital(h);
-                        }
-                        ok = true;
-                    } finally {
-                        a.db().end(ok);
+                    for (int h : hospitalsOf(a, roster)) {
+                        if (keep.contains(h)) continue;
+                        // a hospital another roster still holds stays, and he is told: the record is one thing
+                        // for every roster (D6)
+                        if (a.sharedHosp(h)) { shared = true; continue; }
+                        for (int t : a.allHids()) if (a.isTrack(t) && a.parentOf(t) == h) a.deleteHospital(t);
+                        a.deleteHospital(h);
                     }
                     if (shared) android.widget.Toast.makeText(a, Loc.s(R.string.hosp_shared), android.widget.Toast.LENGTH_LONG).show();
                     a.render();

@@ -43,7 +43,17 @@ public class AlarmActivity extends Activity {
     /** The one ringing screen, so the notification's stop can silence it without starting a second one. */
     private static AlarmActivity live;
 
+    /** The cards whose screen came up and made a sound. The receiver asks, because Android does not say. */
+    private static final java.util.Set<Integer> RANG = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private static volatile boolean sounding;
+
+    static boolean rang(int id) { return RANG.contains(id); }
+    static boolean soundingNow() { return sounding; }
+    static void forget(int id) { RANG.remove(id); }
+
     private MediaPlayer player;
+    /** The phone's own beep, for a phone with no tone left to play. */
+    private android.media.ToneGenerator beep;
     /** The card was already dealt with, by «وقف» here or on the card itself, so closing the screen leaves it alone. */
     private boolean handled;
     private final Handler clock = new Handler(Looper.getMainLooper());
@@ -157,20 +167,36 @@ public class AlarmActivity extends Activity {
 
     /** The ring itself: the phone's own alarm sound, on the alarm stream, until he stops it or the five minutes are up. */
     private void ring() {
-        try {
-            player = new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            player.setDataSource(this, Settings.System.DEFAULT_ALARM_ALERT_URI);
-            player.setLooping(true);
-            player.prepare();
-            player.start();
-        } catch (Throwable silent) {
-            // a phone with no alarm sound still shows the screen and the notification; it must not crash the ring,
-            // and the player it could not prepare is let go here: a half-built one holds a native audio handle
-            if (player != null) { try { player.release(); } catch (Throwable ignored) {} }
-            player = null;
+        // the alarm tone can be set to none, or its file can have gone with the memory card: the ringtone is next,
+        // then the notification sound, and a phone with none of the three still beeps
+        for (android.net.Uri tone : new android.net.Uri[]{Settings.System.DEFAULT_ALARM_ALERT_URI,
+                Settings.System.DEFAULT_RINGTONE_URI, Settings.System.DEFAULT_NOTIFICATION_URI}) {
+            MediaPlayer p = new MediaPlayer();
+            try {
+                p.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                p.setDataSource(this, tone);
+                p.setLooping(true);
+                p.prepare();
+                p.start();
+                player = p;
+                break;
+            } catch (Throwable next) {
+                // a half-built player holds a native audio handle
+                try { p.release(); } catch (Throwable ignored) {}
+            }
+        }
+        if (player == null) {
+            try {
+                beep = new android.media.ToneGenerator(android.media.AudioManager.STREAM_ALARM, 100);
+                if (!beep.startTone(android.media.ToneGenerator.TONE_SUP_RINGTONE, (int) RING_MAX_MS)) { beep.release(); beep = null; }
+            } catch (Throwable none) { beep = null; }
+        }
+        if (player != null || beep != null) {
+            sounding = true;
+            RANG.add(cardId());
+            Reminder.screenTookOver(this, cardId(), text("title"), text("text"));
         }
         clock.removeCallbacks(quiet);
         clock.postDelayed(quiet, RING_MAX_MS);
@@ -197,6 +223,12 @@ public class AlarmActivity extends Activity {
     /** Silence, and nothing else: the notification stays so the question can still be answered from it. */
     private void stopSound() {
         clock.removeCallbacks(quiet);
+        if (live == this || live == null) sounding = false;
+        if (beep != null) {
+            try { beep.stopTone(); } catch (Throwable ignored) {}
+            try { beep.release(); } catch (Throwable ignored) {}
+            beep = null;
+        }
         MediaPlayer p = player;
         player = null;
         if (p != null) {
@@ -213,10 +245,10 @@ public class AlarmActivity extends Activity {
         super.onDestroy();
     }
 
-    /** The notification's «وقف»: silence the screen that is ringing, if there is one. */
-    static void stopIfRinging() {
+    /** A card's «وقف»: silence the screen ringing for that card. Another alarm's screen goes on ringing. */
+    static void stopIfRinging(int id) {
         final AlarmActivity a = live;
-        if (a == null) return;
+        if (a == null || a.cardId() != id) return;
         a.runOnUiThread(() -> { a.handled = true; a.stopSound(); a.finish(); });
     }
 

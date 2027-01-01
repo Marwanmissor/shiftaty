@@ -1349,8 +1349,8 @@ class Extras {
             else w.add(Loc.f(R.string.k202, MainActivity.ar(f.value), dl(cals.get(f.from)), dl(cals.get(f.to))));
         }
         int clashDays = 0;
-        Calendar cc = (Calendar) ps.clone();
-        while (!cc.after(pe)) { if (a.clashOn(MainActivity.key(cc))) clashDays++; cc.add(Calendar.DAY_OF_MONTH, 1); }
+        Calendar cc = DataLayer.dayCursor(ps), lastDay = DataLayer.dayCursor(pe);
+        while (!cc.after(lastDay)) { if (a.clashOn(MainActivity.key(cc))) clashDays++; cc.add(Calendar.DAY_OF_MONTH, 1); }
         if (clashDays > 0) w.add(Loc.s(R.string.clash) + " (" + MainActivity.ar(clashDays) + ")");
         if (w.isEmpty()) return null;
         final LinearLayout card = a.card(sk().amber);

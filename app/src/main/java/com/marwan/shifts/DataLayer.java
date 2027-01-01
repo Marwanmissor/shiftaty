@@ -58,9 +58,13 @@ abstract class DataLayer extends UiKit {
      * home-screen widget draws one roster, never every hospital on the phone.
      */
     static boolean[] onScreenMask(SharedPreferences sp) {
-        int ro = sp.getInt("roster", 1);
         boolean[] m = new boolean[ShiftStore.MAX_IDS];
-        for (int h : allHids(sp)) if (inRoster(sp, h, ro)) m[h] = true;
+        boolean any = false;
+        // a roster whose last hospital was deleted is gone, and the app falls back to the first: so does the widget
+        for (int ro : new int[]{sp.getInt("roster", 1), 1}) {
+            for (int h : allHids(sp)) if (inRoster(sp, h, ro)) { m[h] = true; any = true; }
+            if (any) break;
+        }
         return m;
     }
     static List<Integer> allHids(SharedPreferences sp) {
@@ -1094,11 +1098,14 @@ abstract class DataLayer extends UiKit {
             while (!c.after(to)) { if (!parseCache.containsKey(pf + key(c))) { need = true; break; } c.add(Calendar.DAY_OF_MONTH, 1); }
         }
         if (!need) return;
+        final int ver = dataVer;
         java.util.Map<String, String> m = db().getDays(pf, key(from), key(to));
         boolean[] act = new boolean[MAX_IDS];
         for (int h : hids()) act[h] = true;
         c = (Calendar) from.clone();
         synchronized (parseCache) {
+            // a write landed while this was reading: these rows are already old, and the next read asks again
+            if (ver != dataVer) return;
             while (!c.after(to)) {
                 String k = key(c), ck = pf + k;
                 if (!parseCache.containsKey(ck)) { String s = m.get(k); parseCache.put(ck, s == null ? new ArrayList<int[]>() : ShiftStore.parse(s, act)); }
@@ -1115,7 +1122,8 @@ abstract class DataLayer extends UiKit {
     List<int[]> shiftsOnL(String pf, String k) {
         String ck = pf + k;
         List<int[]> c;
-        synchronized (parseCache) { c = parseCache.get(ck); }
+        final int ver;
+        synchronized (parseCache) { c = parseCache.get(ck); ver = dataVer; }
         if (c == null) {
             String s = db().getDay(pf, k);
             if (s.length() == 0) c = new ArrayList<>();
@@ -1124,7 +1132,7 @@ abstract class DataLayer extends UiKit {
                 for (int h : hids()) act[h] = true;
                 c = ShiftStore.parse(s, act);
             }
-            synchronized (parseCache) { parseCache.put(ck, c); }
+            synchronized (parseCache) { if (ver == dataVer) parseCache.put(ck, c); }
         }
         List<int[]> r = new ArrayList<>(c.size());
         for (int[] x : c) r.add(x.clone());
@@ -1165,6 +1173,8 @@ abstract class DataLayer extends UiKit {
         if (d == null) return;
         try { if (d instanceof SheetDialog) ((SheetDialog) d).closeNow(); else d.dismiss(); } catch (Exception ignored) {}
     }
+    /** The thread the last job ran on, for a test to wait on. */
+    static volatile Thread lastWork;
     void work(final java.util.concurrent.Callable<Object> job, final Done done) {
         closeBusy();
         LinearLayout b = dialogBox();
@@ -1177,7 +1187,7 @@ abstract class DataLayer extends UiKit {
         dlg.setCancelable(false);
         busy = dlg;
         dlg.show();
-        new Thread(() -> {
+        lastWork = new Thread(() -> {
             Object r = null; String err = null;
             try { r = job.call(); } catch (Exception e0) { err = e0.getMessage() != null ? e0.getMessage() : e0.getClass().getSimpleName(); } catch (OutOfMemoryError oom) { err =Loc.s(R.string.k5); }
             final Object fr = r; final String fe = err;
@@ -1189,7 +1199,8 @@ abstract class DataLayer extends UiKit {
                 if (fe != null) new Dlg.Builder(this).setMessage(Loc.s(R.string.s22) + fe).setPositiveButton(Loc.s(R.string.s23), null).show();
                 else done.ok(fr);
             });
-        }).start();
+        });
+        lastWork.start();
     }
     android.widget.FrameLayout fl;
     View undoBar;
@@ -1231,11 +1242,10 @@ abstract class DataLayer extends UiKit {
                 return ShiftStore.encode(keep);
             }
         });
-        synchronized (parseCache) { parseCache.remove(pre() + k); }
         // the roster changed, so every answer keyed on dataVer is stale: the period totals were keyed on it and a
         // day saved in the same session kept the numbers from before the save. The learned pattern is keyed on it
         // too (the fifth review, item 7), and it read the same old answer after an edit.
-        dataVer++;
+        synchronized (parseCache) { dataVer++; parseCache.remove(pre() + k); }
         if (notify) syncOut();
     }
     /** One background thread for alarms/widget work, so saving never waits for AlarmManager. */

@@ -131,11 +131,17 @@ final class MushafFetch {
         catch (IOException first) { return get.from(fallbackUrl(page)); }
     }
 
+    static final int PAGE_MAX = 4 * 1024 * 1024;
+
     static byte[] readAll(InputStream in) throws IOException {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         byte[] b = new byte[8192];
         int n;
-        while ((n = in.read(b)) > 0) out.write(b, 0, n);
+        while ((n = in.read(b)) > 0) {
+            // no page is near this: an answer that large is not a page, and six of them at once is the whole memory
+            if (out.size() + n > PAGE_MAX) throw new IOException("page too large");
+            out.write(b, 0, n);
+        }
         return out.toByteArray();
     }
 
