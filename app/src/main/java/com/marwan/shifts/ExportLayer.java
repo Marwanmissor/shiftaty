@@ -1493,7 +1493,11 @@ abstract class ExportLayer extends DataLayer {
             hidsC = null; migrate();
             // only a backup from before 4.4.3 carries targets in shifts. A current one says so with ht_hours,
             // and forcing the migration on it multiplied real hour targets by twelve
-            boolean shiftsInFile = !Boolean.TRUE.equals(prefs.get("ht_hours"));
+            // a file that carries no settings at all says nothing about the targets, so the phone's own answer stands:
+            // asking only the file made a shifts-only restore re-read real hour targets as counts of shifts, and a
+            // 24-hour target came out of it as 288
+            boolean shiftsInFile = (!partial || (scope != null && scope.settings))
+                    && !Boolean.TRUE.equals(prefs.get("ht_hours"));
             migrateTargets(shiftsInFile);
             migrateRates();
             applyTimes(sp);
