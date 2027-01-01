@@ -176,7 +176,8 @@ public class AskNotifyTest {
         // the day itself in the message: this assertion has failed twice on CI with a row that held something the
         // test did not put there, and the message could not say what
         assertEquals("leave stays in the roster, day=" + RosterDb.get(a).getDay("d", k)
-                        + " rows=" + RosterDb.countForTest(a),
+                        + " rows=" + RosterDb.countForTest(a)
+                        + " hours0=" + MainActivity.KIND_HOURS[0] + " unit0=" + a.unitOf(0),
                 1.0, Attendance.of(a, g2, 0).roster, 0.0001);
         assertEquals("and is never attended", 0.0, Attendance.of(a, g2, 0).attended, 0.0001);
 
