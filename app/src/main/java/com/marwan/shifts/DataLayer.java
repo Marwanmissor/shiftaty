@@ -155,8 +155,7 @@ abstract class DataLayer extends UiKit {
     void switchRoster(int r) {
         sp.edit().putInt("roster", r).apply();
         hidsC = null;
-        synchronized (parseCache) { parseCache.clear(); }
-        dataVer++;
+        bumpVersion();
     }
     /** The lowest free hospital record, or -1 when all 36 are in use. */
     int freeHid() {
@@ -1041,8 +1040,13 @@ abstract class DataLayer extends UiKit {
     static final java.util.LinkedHashMap<String, List<int[]>> parseCache = new java.util.LinkedHashMap<String, List<int[]>>(64, 0.75f, false) {
         @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, List<int[]>> eldest) { return size() > PARSE_CACHE_MAX; }
     };
-    /** Bumped on every change to the roster or its settings, so a cached period total knows it is stale. */
-    static int dataVer = 0;
+    /**
+     * Bumped on every change to the roster or its settings, so a cached period total knows it is stale. Volatile
+     * because the receiver's own threads bump it - an answer marked from a notification, a restore, a move - and the
+     * screen reads it on its own thread: without the promise, a total could be drawn from the days as they were before
+     * the answer landed. Every bump happens inside the parse cache's lock, so two writers cannot lose one between them.
+     */
+    static volatile int dataVer = 0;
     SharedPreferences.OnSharedPreferenceChangeListener cacheL;
     SharedPreferences.Editor batch;
     RosterDb db() { return RosterDb.get(this); }
@@ -1054,14 +1058,17 @@ abstract class DataLayer extends UiKit {
         if (batchTx) { batchTx = false; db().end(batchOk); }
         dbChanged();
     }
-    void dbChanged() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
+    void dbChanged() { bumpVersion(); }
 
     /**
      * Everything the app remembers about the stored days, dropped. Anything that writes the days without going
      * through saveShifts (a raw write, a wipe) must call this, or the next read answers from the rows it already
      * parsed: a day read before the write came back unchanged after it.
      */
-    static void clearCaches() { dataVer++; synchronized (parseCache) { parseCache.clear(); } }
+    static void clearCaches() { bumpVersion(); }
+
+    /** One way to say the days changed: the version moves and the parsed days go, under one lock. */
+    static void bumpVersion() { synchronized (parseCache) { dataVer++; parseCache.clear(); } }
     /** Load a range of days into the parse cache with one query instead of one query per day. */
     void prefetch(String pf, Calendar from, Calendar to) {
         // both ends are days, not instants: a caller that passes a period end at midnight and a start carrying the

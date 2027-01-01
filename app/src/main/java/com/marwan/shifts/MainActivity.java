@@ -170,7 +170,7 @@ public class MainActivity extends DialogLayer {
                 })
                 .setNegativeButton(Loc.s(R.string.s289), (dd, w0) -> RosterDb.clearCorruption(this)).show();
         }
-        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { dataVer++; synchronized (parseCache) { parseCache.clear(); } if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
+        cacheL = (p, key0) -> { if (key0 == null || !key0.startsWith("n_")) { DataLayer.bumpVersion(); if (key0 == null || key0.equals("hids") || key0.equals("roster") || key0.matches("(hr|hp)\\d{1,2}")) hidsC = null; } };
         sp.registerOnSharedPreferenceChangeListener(cacheL);
         // the shape goes first: the type ladder and the corners are read while the theme is applied, so a look
         // applied after it drew the previous look's sizes for one frame
