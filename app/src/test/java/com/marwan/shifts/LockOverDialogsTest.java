@@ -20,7 +20,10 @@ public class LockOverDialogsTest {
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         Dlg.dismissAll();
         assertEquals(0, Dlg.openCount());
-        new Dlg.Builder(a).setMessage("a sheet he left open").setPositiveButton("ok", null).show();
+        // held here on purpose: the register keeps weak references, and a dialog this test let go of could be
+        // collected between the show and the count, which would read as a dialog that never registered
+        android.app.AlertDialog d = new Dlg.Builder(a).setMessage("a sheet he left open").setPositiveButton("ok", null).show();
+        assertNotNull("the sheet is up", d);
         assertEquals("the dialog registers itself", 1, Dlg.openCount());
 
         Dlg.dismissAll();   // what the lock does before it covers the app

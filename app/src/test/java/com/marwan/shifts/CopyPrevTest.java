@@ -15,6 +15,7 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -138,9 +139,11 @@ public class CopyPrevTest {
     @Test public void anEmptySourceSaysSoAndShowsNoPreview() {
         MainActivity a = app();
         assertTrue("nothing to copy", new CopyPrev(a).pairs().isEmpty());
-        int before = Dlg.openCount();
-        new CopyPrev(a).show();
-        assertEquals("no dialog is opened over an empty month", before, Dlg.openCount());
+        // the app's own answer, not a count of the dialogs open around it: that list holds weak references and the
+        // collector shrinks it, so a count taken twice came back smaller the second time and read as a sheet the app
+        // had opened (CI on 2c603738: expected 2, was 1). build() returns null when there is nothing to copy, and
+        // show() hands that null back without showing anything.
+        assertNull("no preview over an empty month", new CopyPrev(a).show());
     }
 
     /** The preview itself: the month he is about to write, with the shift each day would take. */

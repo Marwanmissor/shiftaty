@@ -18,6 +18,15 @@ final class Dlg {
     private static final ArrayList<WeakReference<android.app.Dialog>> open = new ArrayList<>();
 
     /**
+     * The newest dialog, held strongly so {@link #lastShown()} can answer what its name says. The list above holds
+     * weak references, and the collector does clear them in the test JVM: a test that opened a sheet and asked which
+     * one was up could be told there was none, or a count taken twice could come back smaller the second time, which
+     * is how CopyPrevTest failed on 2c603738 (expected 2, was 1). While a dialog is on screen the window holds it
+     * anyway, so this keeps nothing alive that was not already; it is dropped the moment the dialog stops showing.
+     */
+    private static android.app.Dialog newest;
+
+    /**
      * The app's one confirmation box. It used to be a plain AlertDialog.Builder, which drew on the app's Android
      * theme - a fixed dark Material box - so every confirm in a light app came out dark. It builds the app's own
      * surface instead: the skin's card, radius, type and accent, in both themes. Every confirm in the app comes
@@ -121,6 +130,7 @@ final class Dlg {
         synchronized (open) {
             prune();
             open.add(new WeakReference<android.app.Dialog>(d));
+            newest = d;
         }
         return d;
     }
@@ -157,6 +167,7 @@ final class Dlg {
                 else if (d.isShowing()) rest.add(d);
             }
             open.clear();
+            newest = null;
         }
         for (Runnable path : paths) { try { path.run(); } catch (Throwable ignored) {} }
         for (android.app.Dialog d : rest) { try { if (d.isShowing()) d.dismiss(); } catch (Throwable ignored) {} }
@@ -164,6 +175,7 @@ final class Dlg {
 
     /** Drops the dialogs that are gone. removeIf is API 24 and the app runs on 21, so the loop is written out. */
     private static void prune() {
+        if (newest != null && !newest.isShowing()) newest = null;
         for (java.util.Iterator<WeakReference<android.app.Dialog>> it = open.iterator(); it.hasNext(); ) {
             android.app.Dialog d = it.next().get();
             if (d == null || !d.isShowing()) it.remove();
@@ -174,6 +186,7 @@ final class Dlg {
     static android.app.Dialog lastShown() {
         synchronized (open) {
             prune();
+            if (newest != null && newest.isShowing()) return newest;
             for (int i = open.size() - 1; i >= 0; i--) {
                 android.app.Dialog d = open.get(i).get();
                 if (d != null && d.isShowing()) return d;
