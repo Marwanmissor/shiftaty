@@ -47,6 +47,12 @@ public class PhotoOnlyRestoreTest {
     @Test public void aFileWithNoDataAndNoPhotosIsStillRefused() {
         MainActivity a = ShotTest.openQ("ar-w411dp-h891dp-xxhdpi", UiKit.THEME_LIGHT, true);
         RosterPhoto.discardStaged(a);
+        // the app's own bookkeeping has to be finished before the count is taken. Opening the app starts the update
+        // check and the alarm booking on background threads, and they write their own keys - updApk, updFound, the
+        // nap and pre code lists. On a slow machine one of them landed between this count and the assertion, so the
+        // refused restore was blamed for a key the app writes on every open (CI, 93e04718: 41 then 42). The assertion
+        // is unchanged and still exact: what the map holds before the restore is what it must hold after it.
+        TestWait.settle();
         int before = a.sp.getAll().size();
         boolean threw = false;
         try {
