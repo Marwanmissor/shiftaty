@@ -1029,6 +1029,32 @@ public class Reminder extends BroadcastReceiver {
     }
 
     /**
+     * The alarm arriving: the day is read again, the words are made, and the card is posted. This runs off the
+     * receiver's main thread, because this is the path that reads the roster and a slow read there is an ANR - which
+     * is an alarm that never rang.
+     */
+    static void fireAlarm(Context ctx, SharedPreferences sp, String key, int kind, int h, int lead, boolean test,
+                          long startAt, int posIn) {
+        try {
+            // re-read the day now: the shift may be gone, or marked إجازة / غياب since the alarm was set
+            if (!test && skipAlarm(shifts(ctx, sp, key), kind, h)) return;
+            Calendar now = Calendar.getInstance();
+            // the shift by its name; the line already carries its start on the clock, and no length is shown (C-7, rule 1)
+            String shiftName = Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind];
+            String title = Loc.f(R.string.pre_lead_title, leadWord(lead));
+            String text = Loc.f(R.string.k69, shiftName, hname(ctx, sp, h), whenWord(now, key),
+                    hourWord(ShiftStore.START_MIN[kind]));
+            // each alert in the list has its own notification id, or the second one replaces the first one's card
+            int pos = Math.max(0, Math.min(posIn, DataLayer.MAX_LEADS - 1));
+            if (test) pos = DataLayer.MAX_LEADS - 1;   // the test's own notification id, apart from any real alert's
+            // the card's id is the code its alarm was booked with, from the same function: the old formula here was a
+            // second copy of the booking rule, and the two drifted apart the day the code changed (item 5)
+            notifyAlarm(ctx, test ? TEST_CODE : preCode(startAt, kind, h, pos),
+                    Loc.s(R.string.k70), title, text, AlarmActivity.ring(ctx, test ? TEST_CODE : 0, title, text));
+        } catch (Throwable ignored) {}
+    }
+
+    /**
      * The card once the sound has stopped: the same card, on the same id and channel, no longer holding the shade and
      * no longer asking for the screen. Only-alert-once is what keeps it from ringing a second time as it is posted.
      */
@@ -1122,17 +1148,33 @@ public class Reminder extends BroadcastReceiver {
      * Runs the work of a receiver off its thread, with the phone held awake and the broadcast held open until it is
      * done. A receiver that returns while a thread is still working loses both: the process may sleep or be killed.
      */
+    /**
+     * The thread the last background job was started on. A test waits on it with awaitLast() instead of sleeping for
+     * a while and hoping: the receiver's work is off the main thread, and a test that asserts what it wrote has to
+     * wait for the same thing the app does. Nothing in the app reads this, and the app never waits on anything here.
+     */
+    static volatile Thread lastWorker;
+
+    /** Waits for the last background job to finish. For tests: the app has no reason to block on its own work. */
+    static void awaitLast() {
+        Thread t = lastWorker;
+        if (t == null || t == Thread.currentThread()) return;
+        try { t.join(10000); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
+    }
+
     static void inBackground(final BroadcastReceiver r, final Context ctx, final Runnable work, long ms, String name) {
         final PendingResult pr = r.goAsync();
         final Context app = ctx.getApplicationContext();
         final PowerManager.WakeLock wl = wake(app, ms);
-        new Thread(() -> {
+        Thread worker = new Thread(() -> {
             try { work.run(); } catch (Throwable ignored) {}
             finally {
                 if (wl != null) try { wl.release(); } catch (Throwable ignored) {}
                 try { pr.finish(); } catch (Throwable ignored) {}
             }
-        }, name).start();
+        }, name);
+        lastWorker = worker;
+        worker.start();
     }
 
     @Override
@@ -1219,59 +1261,59 @@ public class Reminder extends BroadcastReceiver {
             return;
         }
         if (ACT_ASK.equals(a)) {
-            String key = in.getStringExtra("k");
+            final String key = in.getStringExtra("k");
             if (key == null) return;
             // the switch is read when the alarm fires, not only when it was booked: an alarm booked while the
             // question was on used to ask anyway after he turned it off (Claude's finding 10)
             if (!sp.getBoolean("askShift", true)) return;
-            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0);
-            // re-read the day: the shift may be gone, or already answered since the alarm was booked
-            int mark = -1;
-            boolean answered = false;
-            for (int[] x : shifts(ctx, sp, key)) if (x[0] == kind && x[1] == h) {
-                mark = x.length > 2 ? x[2] : 0;
-                answered = ShiftStore.answered(x);
-            }
-            // an answer with no mark on it is still an answer (reviewer M11)
-            if (mark != 0 || answered) return;
-            notifyAsk(ctx, key, kind, h);
+            final int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0);
+            // the day is read and the card posted off the receiver's main thread, like every other action here: a
+            // cold start or a locked database on the main thread is an ANR, and an ANR here is an alert that never
+            // arrived
+            inBackground(this, ctx, () -> {
+                // re-read the day: the shift may be gone, or already answered since the alarm was booked
+                int mark = -1;
+                boolean answered = false;
+                for (int[] x : shifts(ctx, sp, key)) if (x[0] == kind && x[1] == h) {
+                    mark = x.length > 2 ? x[2] : 0;
+                    answered = ShiftStore.answered(x);
+                }
+                // an answer with no mark on it is still an answer (reviewer M11)
+                if (mark != 0 || answered) return;
+                notifyAsk(ctx, key, kind, h);
+            }, WAKE_MS, "ask");
             return;
         }
         if (ACT_MARK.equals(a)) {
-            String key = in.getStringExtra("k");
+            final String key = in.getStringExtra("k");
             if (key == null) return;
-            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), bit = in.getIntExtra("bit", 0);
-            markShift(ctx, key, kind, h, bit);
-            try {
-                NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) nm.cancel(askId(key, kind, h));
-            } catch (Throwable ignored) {}
+            final int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), bit = in.getIntExtra("bit", 0);
+            // the answer is written off the receiver's main thread: this is a write, and a write cut short by an ANR
+            // is an answer he gave that the roster never heard
+            inBackground(this, ctx, () -> {
+                markShift(ctx, key, kind, h, bit);
+                try {
+                    NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm != null) nm.cancel(askId(key, kind, h));
+                } catch (Throwable ignored) {}
+            }, WAKE_MS, "mark");
             return;
         }
         if (ACT_PRE.equals(a)) {
-            String key = in.getStringExtra("k");
-            int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), lead = in.getIntExtra("lead", 0);
+            final String key = in.getStringExtra("k");
+            final int kind = in.getIntExtra("kind", 0), h = in.getIntExtra("h", 0), lead = in.getIntExtra("lead", 0);
             // the test alert is the real thing arriving: it skips the two checks that read his days, because there is
             // no shift behind it, and it says nothing about the roster he keeps
-            boolean test = in.getBooleanExtra("test", false);
+            final boolean test = in.getBooleanExtra("test", false);
             if (key == null) return;
             // the alarm carries the lead it was booked with, and it fires only while an alert is still set: the one
             // setting replaced the two switches, so there is nothing else to answer to
             if (!test && a_leadList(sp).length == 0) return;
-            // re-read the day now: the shift may be gone, or marked إجازة / غياب since the alarm was set
-            if (!test && skipAlarm(shifts(ctx, sp, key), kind, h)) return;
-            Calendar now = Calendar.getInstance();
-            // the shift by its name; the line already carries its start on the clock, and no length is shown (C-7, rule 1)
-            String shiftName = Loc.s(R.string.s249) + MainActivity.KIND_NAME[kind];
-            String title = Loc.f(R.string.pre_lead_title, leadWord(lead));
-            String text = Loc.f(R.string.k69, shiftName, hname(ctx, sp, h), whenWord(now, key), hourWord(ShiftStore.START_MIN[kind]));
-            // each alert in the list has its own notification id, or the second one replaces the first one's card
-            int pos = Math.max(0, Math.min(in.getIntExtra("pos", 0), DataLayer.MAX_LEADS - 1));
-            if (test) pos = DataLayer.MAX_LEADS - 1;   // the test's own notification id, apart from any real alert's
-            // the card's id is the code its alarm was booked with, from the same function: the old formula here was a
-            // second copy of the booking rule, and the two drifted apart the day the code changed (item 5)
-            notifyAlarm(ctx, test ? TEST_CODE : preCode(in.getLongExtra("start", 0L), kind, h, pos),
-                    Loc.s(R.string.k70), title, text, AlarmActivity.ring(ctx, test ? TEST_CODE : 0, title, text));
+            // the day is read and the card posted off the receiver's main thread: this is the path that reads the
+            // roster, and an ANR on the main thread is the alarm that never rang
+            final long startAt = in.getLongExtra("start", 0L);
+            final int posIn = in.getIntExtra("pos", 0);
+            inBackground(this, ctx, () -> fireAlarm(ctx, sp, key, kind, h, lead, test, startAt, posIn), WAKE_MS, "alarm");
             return;
         }
         if (ACT_DAILY.equals(a)) {

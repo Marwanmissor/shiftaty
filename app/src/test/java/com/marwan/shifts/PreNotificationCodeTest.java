@@ -73,6 +73,7 @@ public class PreNotificationCodeTest {
         seedTodayShift(ctx, 0, 0);
         long start = 1797504000000L;   // 2026-12-17 08:00 UTC
         new Reminder().onReceive(ctx, pre(start, 0, 0, 1));
+        Reminder.awaitLast();
         ShadowNotificationManager nm = posted();
         assertEquals("one card is posted", 1, nm.size());
         assertNotNull("under the code the alarm was booked with",
@@ -87,7 +88,9 @@ public class PreNotificationCodeTest {
         seedTodayShift(ctx, 0, 0);
         long start = 1797504000000L;
         new Reminder().onReceive(ctx, pre(start, 0, 0, 0));
+        Reminder.awaitLast();
         new Reminder().onReceive(ctx, pre(start, 0, 0, 1));
+        Reminder.awaitLast();
         ShadowNotificationManager nm = posted();
         assertEquals("two alerts, two cards", 2, nm.size());
         assertNotNull("the first alert's card", nm.getNotification(Reminder.preCode(start, 0, 0, 0)));

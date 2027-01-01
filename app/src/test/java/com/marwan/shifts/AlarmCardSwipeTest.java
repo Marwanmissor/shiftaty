@@ -52,6 +52,7 @@ public class AlarmCardSwipeTest {
         new Reminder().onReceive(ctx, new Intent(ctx, Reminder.class).setAction(Reminder.ACT_PRE)
                 .putExtra("k", today()).putExtra("kind", 0).putExtra("h", 0).putExtra("lead", 60)
                 .putExtra("pos", 0).putExtra("start", start).putExtra("test", false));
+        Reminder.awaitLast();
         int id = Reminder.preCode(start, 0, 0, 0);
         assertNotNull("the alarm is posted", posted().getNotification(id));
 

@@ -73,6 +73,7 @@ public class AlarmRingTest {
         seed(ctx, 0);
         long start = 1797504000000L;
         new Reminder().onReceive(ctx, pre(start, 0, false));
+        Reminder.awaitLast();
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         Notification n = posted().getNotification(Reminder.preCode(start, 0, 0, 0));
         assertNotNull("the alert is posted", n);
@@ -92,6 +93,7 @@ public class AlarmRingTest {
         seed(ctx, 0);
         long start = 1797504000000L;
         new Reminder().onReceive(ctx, pre(start, 0, false));
+        Reminder.awaitLast();
         Notification n = posted().getNotification(Reminder.preCode(start, 0, 0, 0));
         assertNotNull("the alert is posted", n);
         assertEquals("on the channel the phone's own answer names", expectedChannel(), n.getChannelId());
@@ -129,6 +131,7 @@ public class AlarmRingTest {
         settings(ctx, "60");
         seed(ctx, 0);
         new Reminder().onReceive(ctx, pre(1797504000000L, DataLayer.MAX_LEADS - 1, true));
+        Reminder.awaitLast();
         Notification n = posted().getNotification(Reminder.TEST_CODE);
         assertNotNull("the test alert is posted", n);
         assertEquals("on the same channel", expectedChannel(), n.getChannelId());
@@ -141,6 +144,7 @@ public class AlarmRingTest {
         settings(ctx, "60");
         seed(ctx, ShiftStore.ST_LEAVE);
         new Reminder().onReceive(ctx, pre(1797504000000L, 0, false));
+        Reminder.awaitLast();
         assertNull("a leave has no alarm", posted().getNotification(Reminder.preCode(1797504000000L, 0, 0, 0)));
         assertEquals("and nothing else was posted either", 0, posted().size());
     }
@@ -155,6 +159,7 @@ public class AlarmRingTest {
         seed(ctx, 0);
         long start = 1797504000000L;
         new Reminder().onReceive(ctx, pre(start, 0, false));
+        Reminder.awaitLast();
         int id = Reminder.preCode(start, 0, 0, 0);
         assertNotNull("the card is up", posted().getNotification(id));
         Intent ring = AlarmActivity.ring(ctx, id, "عنوان", "نص");
