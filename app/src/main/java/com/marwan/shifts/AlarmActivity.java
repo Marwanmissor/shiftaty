@@ -48,6 +48,10 @@ public class AlarmActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         Loc.attach(this);
+        // the faces are loaded by the screen that draws them, and this screen can come up in a process where no other
+        // screen has ever drawn - the full-screen intent brings it up over the lock screen on its own. Without this
+        // the ring showed the system face instead of the app's.
+        Fonts.load(this);
         // over the lock screen, with the screen on: API 27 has the two methods, and every phone below it the two
         // window flags, which is the only way the app can be seen without his hand on it
         if (Build.VERSION.SDK_INT >= 27) {
@@ -126,7 +130,9 @@ public class AlarmActivity extends Activity {
             player.prepare();
             player.start();
         } catch (Throwable silent) {
-            // a phone with no alarm sound still shows the screen and the notification; it must not crash the ring
+            // a phone with no alarm sound still shows the screen and the notification; it must not crash the ring,
+            // and the player it could not prepare is let go here: a half-built one holds a native audio handle
+            if (player != null) { try { player.release(); } catch (Throwable ignored) {} }
             player = null;
         }
         clock.removeCallbacks(quiet);
