@@ -30,6 +30,8 @@ public class ReleaseReviewAlarmTest {
     private NotificationManager nm;
 
     @Before public void setUp() {
+        // what goes up first is what these read; the card taking over from a missing screen is in AuditFixesTest
+        Reminder.ringWaitMs = -1L;
         ctx = RuntimeEnvironment.getApplication();
         Shadows.shadowOf((android.app.Application) ctx).grantPermissions("android.permission.POST_NOTIFICATIONS");
         nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -39,7 +41,7 @@ public class ReleaseReviewAlarmTest {
         RosterDb.get(ctx).putDay("d", today(), ShiftStore.encode(Arrays.asList(new int[]{0, 0, 0, -1}, new int[]{1, 0, 0, -1})));
     }
 
-    @After public void drain() { Reminder.awaitLast(); }
+    @After public void drain() { Reminder.awaitLast(); Reminder.ringWaitMs = 4000L; }
 
     private ShadowNotificationManager posted() { return Shadows.shadowOf(nm); }
     private static String today() { return DataLayer.key(Calendar.getInstance()); }

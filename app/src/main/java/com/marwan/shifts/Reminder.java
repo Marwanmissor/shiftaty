@@ -1009,7 +1009,7 @@ public class Reminder extends BroadcastReceiver {
         return ch;
     }
 
-    /** How long the ring screen has to come up before the card takes the ringing over. */
+    /** How long the ring screen has to come up before the card takes the ringing over. Under zero, in a test, never. */
     static volatile long ringWaitMs = 4000L;
     /** The cards that took the ringing over, so a screen that arrives late does not ring on top of them. */
     private static final Set<Integer> LOUD = java.util.Collections.synchronizedSet(new HashSet<>());
@@ -1029,6 +1029,7 @@ public class Reminder extends BroadcastReceiver {
         final boolean screen = screenWillRing(ctx, nm);
         Intent ring = AlarmActivity.ring(ctx, id, title, text);
         if (!postAlarm(ctx, id, title, text, ring, screen, !screenCanRing(nm)) || !screen) return;
+        if (ringWaitMs < 0) return;
         android.os.SystemClock.sleep(ringWaitMs);
         if (AlarmActivity.rang(id) || AlarmActivity.soundingNow() || !isUp(nm, id)) return;
         LOUD.add(id);
