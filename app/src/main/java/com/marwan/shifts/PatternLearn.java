@@ -130,7 +130,7 @@ final class PatternLearn {
         if (fullMonths(byKey, w[0], w[1]) < 2) { r.why = "months"; return r; }
 
         double best = -1;
-        int bestL = 0, bestOff = 0;
+        int bestL = 0, bestOff = 0, bestLoose = Integer.MAX_VALUE;
         int[] bestKind = null, bestHosp = null;
         for (int L = MIN_CYCLE; L <= MAX_CYCLE; L++) {
             for (int off = 0; off < L; off++) {
@@ -170,9 +170,18 @@ final class PatternLearn {
                     if (h >= 0 && window[i].hosp != h) continue;
                     matched++;
                 }
+                // A slot that claims no hospital is a slot the cycle cannot name: it matches any hospital, and the
+                // fill skips those days. Folding a four-day cycle that alternates two hospitals to two days leaves
+                // every shift slot without a hospital, and that fold tied at one with the real cycle and won on being
+                // shorter - so the fill would have written a shift every other day instead. On a tie the cycle that
+                // names a hospital for more of its shift slots is the one the roster actually shows.
+                int loose = 0;
+                for (int k = 0; k < L; k++) if (kind[k] >= 0 && hosp[k] < 0) loose++;
                 double ratio = work.isEmpty() ? 0 : matched / (double) work.size();
-                if (ratio > best + 1e-9 || (Math.abs(ratio - best) < 1e-9 && L < bestL)) {
-                    best = ratio; bestL = L; bestOff = off; bestKind = kind; bestHosp = hosp;
+                boolean better = ratio > best + 1e-9
+                        || (Math.abs(ratio - best) < 1e-9 && (loose < bestLoose || (loose == bestLoose && L < bestL)));
+                if (better) {
+                    best = ratio; bestL = L; bestOff = off; bestKind = kind; bestHosp = hosp; bestLoose = loose;
                 }
             }
         }
