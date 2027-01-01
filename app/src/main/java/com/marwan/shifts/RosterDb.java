@@ -40,7 +40,17 @@ final class RosterDb extends SQLiteOpenHelper {
      * reset() keeps the file because the app's own recovery («Try again» after a corrupt file) relies on that, and
      * because a test that simulates a restart has to find its database still there.
      */
-    static synchronized void wipeForTest(Context c) {
+    static void wipeForTest(Context c) {
+        // the last test's background work first. Left running, it opened the roster again on the last test's own
+        // folder after this wipe and put that test's day in the cache: one shift was then counted as two, on and off
+        // for weeks, in whichever class came next. Outside the lock, because that work asks for the same lock.
+        Reminder.awaitLast();
+        for (java.util.concurrent.ExecutorService e : new java.util.concurrent.ExecutorService[]{DataLayer.WORK, ShiftWidget.WORKER})
+            try { e.submit(() -> {}).get(10, java.util.concurrent.TimeUnit.SECONDS); } catch (Throwable ignored) {}
+        wipeNow(c);
+    }
+
+    private static synchronized void wipeNow(Context c) {
         reset();
         if (c != null) {
             try { c.deleteDatabase(NAME); } catch (Throwable ignored) {}

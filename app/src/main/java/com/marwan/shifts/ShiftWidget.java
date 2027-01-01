@@ -22,7 +22,7 @@ public class ShiftWidget extends AppWidgetProvider {
      * row, and refresh() built on whatever thread called it - the app's main thread among them - so two builds
      * could read and write the same views at once.
      */
-    private static final java.util.concurrent.ExecutorService WORKER =
+    static final java.util.concurrent.ExecutorService WORKER =
             java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, "widget");
                 t.setPriority(Thread.MIN_PRIORITY);
