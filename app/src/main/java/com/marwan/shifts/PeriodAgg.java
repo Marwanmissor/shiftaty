@@ -34,10 +34,12 @@ final class PeriodAgg {
      */
     final double[] hu = new double[DataLayer.MAX_IDS], huPast = new double[DataLayer.MAX_IDS];
     /**
-     * Leave he has to make up, in that hospital's units: a leave day marked «تتخصم من التارجت» comes off what the
-     * target expects, while the day itself still sits in the roster. It is never attendance.
+     * Deducted leave, in that hospital's units: a leave day marked «تتخصم من التارجت» does not count toward the
+     * target, while the day itself still sits in the roster. It is never attendance.
      */
     final double[] huDeducted = new double[DataLayer.MAX_IDS];
+    /** The same leave as calendar days: an X taken as leave is two units and one day, and the note names days. */
+    final int[] deductedDays = new int[DataLayer.MAX_IDS];
     /**
      * Leave and absence in that record's own units, per hospital, so the Today card can spell the roster out as
      * attended, leave, absence and what is left. Leave is a rostered shift marked إجازة - a leave day that sits on an
@@ -139,6 +141,7 @@ final class PeriodAgg {
         // or the last day of the period falls outside the loop
         Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe), todayNoon = DataLayer.dayCursor(td);
         int di = 0, days = 0, daysPast = 0;
+        final int[] lastDeducted = new int[DataLayer.MAX_IDS];   // day index + 1, so two shifts on one day are one day
         while (!c.after(last)) {
             String k = MainActivity.key(c);
             int wk = Math.min(6, (di + lead) / 7);
@@ -161,8 +164,11 @@ final class PeriodAgg {
                     // a shift taken as leave still counts toward that hospital, which is the only target left;
                     // a plain leave day belongs to no hospital, so it adds to the period only
                     if (!ShiftStore.off(s[0])) { g.hh[s[1]] += lh; g.hc[s[1]]++; g.hu[s[1]] += lu; g.huLeave[s[1]] += lu; }
-                    // a leave he has to make up lowers what the target expects; one he does not leaves it alone
-                    if (!ShiftStore.off(s[0]) && ShiftStore.leaveDeducted(s)) g.huDeducted[s[1]] += lu;
+                    // a deducted leave does not count toward the target; one that counts leaves it alone
+                    if (!ShiftStore.off(s[0]) && ShiftStore.leaveDeducted(s)) {
+                        g.huDeducted[s[1]] += lu;
+                        if (lastDeducted[s[1]] != di + 1) { g.deductedDays[s[1]]++; lastDeducted[s[1]] = di + 1; }
+                    }
                     if (past) g.pastCnt++;
                     // the attendance log counts a shift taken as leave too: it was skipped here, so the log said
                     // no leave while the line above it said two

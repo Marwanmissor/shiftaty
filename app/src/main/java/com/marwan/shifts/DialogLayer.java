@@ -498,8 +498,8 @@ abstract class DialogLayer extends ExportLayer {
         } catch (Throwable t) { openDayKey = null; }
     }
     /**
-     * «تتحسب في التارجت» or «تتخصم من التارجت», with the line that changes with the choice, in numbers: what the
-     * target becomes and how many shifts he has to make up. The default is counted, which is his Sednaoui case.
+     * «تتحسب في التارجت» or «تتخصم من التارجت», with the line that changes with the choice: a deducted
+     * leave warns only when it leaves the month under the target. The default is counted, which is his Sednaoui case.
      */
     void leaveChoice(final LinearLayout box, final Calendar d, final String k, final AlertDialog dlg,
                      final List<int[]> l, final int fi, final int[] s0) {
@@ -523,18 +523,19 @@ abstract class DialogLayer extends ExportLayer {
             row.addView(p, mlp);
         }
         box.addView(row);
-        // the line: the target as it stands, and the target once this leave is taken off it
-        int hid = s0[1];
-        TargetCount t = target(hid);
-        double units = DataLayer.unitsOf(leaveHours(s0[0], hid), unitOf(hid));
+        // the line: counted, deducted with the target still carried, or deducted and now short. Only the last one is a
+        // warning, and it is the same sentence Today prints, read over the period this day belongs to
         String line;
-        if (!t.isSet()) line = Loc.s(R.string.leave_counted_line);
-        else if (flag == ShiftStore.LEAVE_COUNTED) line = Loc.s(R.string.leave_counted_line);
-        else line = Loc.f(R.string.leave_deduct_line,
-                DataLayer.numLoc(Math.round(t.value())),
-                DataLayer.numLoc(Math.max(0, Math.round(t.value() - units))),
-                DataLayer.shiftsCount(units));
-        TextView lv = tv(line, 12, flag == ShiftStore.LEAVE_COUNTED ? sk().muted : UiKit.readable(0xFFFF8A3D, sk().card, sk().txt, 4.5), false);
+        boolean warn = false;
+        if (flag == ShiftStore.LEAVE_COUNTED) line = Loc.s(R.string.leave_counted_line);
+        else {
+            Calendar ps = PeriodCalc.start(d, startDay(), 0);
+            Attendance at = off(s0[0]) ? null : Attendance.of(this, PeriodAgg.of((MainActivity) this, ps, PeriodCalc.end(ps), today()), s0[1]);
+            String note = at == null ? null : DataLayer.leaveShortLine(at);
+            warn = note != null;
+            line = warn ? note : Loc.s(at != null && at.target.isSet() ? R.string.leave_deduct_ok : R.string.leave_deduct_line);
+        }
+        TextView lv = tv(line, 12, warn ? UiKit.readable(0xFFFF8A3D, sk().card, sk().txt, 4.5) : sk().muted, false);
         lv.setPadding(dp(4), dp(6), dp(4), dp(2));
         Loc.direction(lv);
         box.addView(lv);
@@ -750,8 +751,8 @@ abstract class DialogLayer extends ExportLayer {
             // a shift that has begun and that nobody has answered yet: the sheet says so in the same word Today uses
             if (ShiftStore.unknown(s0, PeriodAgg.now(), TodayScreen.at(d, ShiftStore.START_MIN[s0[0]])))
                 box.addView(tv(Loc.s(R.string.st_unsure), T_MICRO, sk().muted, false));
-            // the two options a leave day carries, inline under the shift and on no other screen: does he have to
-            // make the day up, or is it counted in the target
+            // the two options a leave day carries, inline under the shift and on no other screen: is it counted
+            // in the target, or deducted from it
             if (ShiftStore.isLeave(cur)) leaveChoice(box, d, k, dlg, l, fi, s0);
             if (ShiftStore.has(cur, ShiftStore.ST_DEDUCT)) {
                 String nt1 = note(k, s0);

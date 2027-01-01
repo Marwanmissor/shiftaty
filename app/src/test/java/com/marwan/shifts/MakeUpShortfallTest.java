@@ -11,6 +11,7 @@ import java.util.Calendar;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -64,6 +65,19 @@ public class MakeUpShortfallTest {
         assertEquals("so he is three short, not two", 3.0, at.gap(), 0.0001);
         String line = DataLayer.coverageLine(at);
         assertTrue("and the line says three: " + line, line.contains(DataLayer.shiftsCount(3)));
+    }
+
+    /** The note is silent until the deducted days put him under the target, then says the days and what is left. */
+    @Test public void theLeaveNoteSpeaksOnlyWhenHeIsUnderTheTarget() {
+        MainActivity a = app();
+        seed(a, true);
+        assertEquals(Loc.f(R.string.leave_short_line, DataLayer.daysWord(1), DataLayer.shiftsCount(3), Loc.num("17")),
+                DataLayer.leaveShortLine(at(a)));
+        a.setTarget(0, TargetCount.parse("14"));
+        assertNull("fourteen still carry a target of fourteen", DataLayer.leaveShortLine(at(a)));
+        seed(a, false);
+        a.setTarget(0, TargetCount.parse("17"));
+        assertNull("short, but not because of a deducted leave", DataLayer.leaveShortLine(at(a)));
     }
 
     /** With nothing owed, the figures are exactly what they were: the change only moves a case that has a make-up. */

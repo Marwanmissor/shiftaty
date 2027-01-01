@@ -1210,13 +1210,14 @@ class TodayScreen extends Screen {
             // the leave and absence used to be summarised here for the whole panel. Each record's own figure names
             // them now, so this line repeated it and printed a zero for the case that had none (his instruction,
             // 24 Dec: drop it).
-            // the make-up he owes, as a reminder while the month is running: one line per hospital that owes one,
-            // at the rule he chose (what was deducted, capped by what the target still needs), and only above zero
+            // deducted leave is a warning only once it leaves the roster under the target, one small line per
+            // hospital. The name stands in front only when there is more than one to tell apart
             for (int h : a.records()) {
-                double owed = attendanceAt(g, h).makeup();
-                if (owed <= 0) continue;
-                TextView mk = f(Loc.f(R.string.today_makeup, DataLayer.shiftsCount(owed), a.hospNameShort(h)),
+                String note = DataLayer.leaveShortLine(attendanceAt(g, h));
+                if (note == null) continue;
+                TextView mk = f(a.records().size() > 1 ? a.hospNameShort(h) + ": " + note : note,
                         UiKit.T_MICRO, sk().amberTxt, false);
+                Loc.direction(mk);
                 mk.setPadding(0, dp(4), 0, 0);
                 hosp.addView(mk, new LinearLayout.LayoutParams(-1, -2));
             }

@@ -21,24 +21,24 @@ public class ReleaseEdgeCasesTest {
     @Test
     public void deductedLeaveNeverCountsInRingOrCoverage() {
         TargetCount t17 = TargetCount.of(17, 1);
-        // 17 rostered, 10 attended, 3 leave of which 1 is deducted (must make up)
+        // 17 rostered, 10 attended, 3 leave of which 1 is deducted
         Attendance at = new Attendance(10, 17, t17, 1, 3, 0);
         assertEquals(12.0, at.counted(), 1e-6);        // 10 + (3 - 1) = 12, NOT 13
         assertEquals(16.0, at.effectiveRoster(), 1e-6);
         assertEquals(-1, at.coverage());                // 16 vs 17 => short!
         assertEquals(1.0, at.gap(), 1e-6);
-        assertEquals(1.0, at.makeup(), 1e-6);
+        assertTrue("the leave left him short", at.leaveLeavesHimShort());
         assertEquals(71, at.percent());                 // round(12/17 * 100) = 71%
     }
 
     @Test
-    public void deductedLeaveCoveredBySurplusNeedsZeroMakeup() {
+    public void deductedLeaveCoveredBySurplusSaysNothing() {
         TargetCount t15 = TargetCount.of(15, 1);
-        // 17 rostered, 1 deducted => effective roster = 16 >= 15 => over by 1, makeup = 0
+        // 17 rostered, 1 deducted => effective roster = 16 >= 15 => over by 1, no warning
         Attendance at = new Attendance(10, 17, t15, 1, 1, 0);
         assertEquals(1, at.coverage());
         assertEquals(1.0, at.gap(), 1e-6);
-        assertEquals(0.0, at.makeup(), 1e-6);
+        assertFalse("the surplus covers it: nothing is said", at.leaveLeavesHimShort());
     }
 
     @Test

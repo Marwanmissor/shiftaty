@@ -16,21 +16,29 @@ final class Attendance {
     final double leave, absent;
     final TargetCount target;
     /**
-     * Leave he has to make up, in units. It is neither counted toward completion nor toward target coverage.
+     * Leave deducted from the target, in units. It is neither counted toward completion nor toward target coverage.
      */
     final double deducted;
+    /** The same leave as calendar days, which is how the note says it. */
+    final int deductedDays;
 
     Attendance(double attended, double roster, TargetCount target) { this(attended, roster, target, 0, 0, 0); }
 
     Attendance(double attended, double roster, TargetCount target, double deducted) { this(attended, roster, target, deducted, 0, 0); }
 
     Attendance(double attended, double roster, TargetCount target, double deducted, double leave, double absent) {
+        this(attended, roster, target, deducted, leave, absent, 0);
+    }
+
+    Attendance(double attended, double roster, TargetCount target, double deducted, double leave, double absent,
+               int deductedDays) {
         this.attended = Math.max(0, attended);
         this.roster = Math.max(0, roster);
         this.target = target == null ? TargetCount.NONE : target;
         this.deducted = Math.max(0, Math.min(this.roster, deducted));
         this.leave = Math.max(0, leave);
         this.absent = Math.max(0, absent);
+        this.deductedDays = Math.max(0, deductedDays);
     }
 
     /** What is left of the roster that is neither attended, nor leave, nor absence. */
@@ -38,7 +46,8 @@ final class Attendance {
 
     /** One record's attendance: that record alone, against that record's own target. */
     static Attendance of(DataLayer d, PeriodAgg g, int h) {
-        return new Attendance(g.huPast[h], g.hu[h], d.target(h), g.huDeducted[h], g.huLeave[h], g.huAbsent[h]);
+        return new Attendance(g.huPast[h], g.hu[h], d.target(h), g.huDeducted[h], g.huLeave[h], g.huAbsent[h],
+                g.deductedDays[h]);
     }
 
     /**
@@ -47,20 +56,17 @@ final class Attendance {
     double effectiveRoster() { return Math.max(0, roster - deducted); }
 
     /**
-     * The make-up this hospital owes: what was deducted, capped by what the target still needs
-     * after the rest of the roster is counted.
+     * Whether deducted leave is worth a warning: there is some, and the roster without it is under the target. While
+     * the rest of the roster still carries the target nothing is said, and with no target there is nothing to be
+     * short of (his rule, 1 January: a deduction is only a deduction, never a make-up he is asked for).
      */
-    double makeup() {
-        if (deducted <= EPS) return 0;
-        double need = target.isSet() ? Math.max(0, target.value() - effectiveRoster()) : deducted;
-        return Math.min(deducted, need);
-    }
+    boolean leaveLeavesHimShort() { return deducted > EPS && target.isSet() && coverage() < 0; }
 
     boolean hasRoster() { return roster > EPS; }
 
     /**
      * The shifts that count toward completion: attended plus non-deducted leave only.
-     * Deducted leave must be made up, so it never inflates the ring or progress percentage.
+     * Deducted leave is off the count, so it never inflates the ring or progress percentage.
      */
     double counted() { return attended + Math.max(0, leave - deducted); }
 
@@ -69,7 +75,7 @@ final class Attendance {
         return roster > EPS ? (int) Math.round(100.0 * Math.min(counted(), roster) / roster) : 0;
     }
 
-    /** What the target expects. A deducted leave stays owed, so it stays in the shortfall. */
+    /** What the target expects. A deducted leave does not lower it, so it stays in the shortfall. */
     double expects() { return Math.max(0, target.value()); }
 
     /** 1 effective roster exceeds target, 0 exact match, -1 short. Only meaningful when target.isSet(). */
