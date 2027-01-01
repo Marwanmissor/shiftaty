@@ -181,7 +181,7 @@ class SettingsScreen {
         // offered him beta6 while beta7 was already published, with nothing to tap.
         if (ready) {
             TextView go = a.pill(Loc.s(R.string.upd_install_now), sk().green, true);
-            go.setMinimumHeight(dp(38));
+            go.setMinimumHeight(dp(48));
             go.setOnClickListener(v -> {
                 MotionFx.confirm(v);
                 if (!Sync.install(a, Sync.readyFile(a)) && !Sync.takeAskedInstall()) Sync.openPage(a);
@@ -193,7 +193,7 @@ class SettingsScreen {
             br.addView(go, glp);
         } else if (found) {
             TextView dl = a.pill(Loc.s(R.string.upd_download), sk().green, true);
-            dl.setMinimumHeight(dp(38));
+            dl.setMinimumHeight(dp(48));
             dl.setOnClickListener(v -> { if (a.canDownload()) a.installUpdate(); });
             // while the file is coming down both buttons are there but inert: the bar below says what is happening,
             // and a second tap would only find the download already running
@@ -204,7 +204,7 @@ class SettingsScreen {
         }
         int checkLabel = a.updChecking ? R.string.upd_checking : (found ? R.string.upd_recheck : R.string.upd_check);
         TextView chk = a.pill(Loc.s(checkLabel), sk().cyan, true);
-        chk.setMinimumHeight(dp(38));
+        chk.setMinimumHeight(dp(48));
         chk.setOnClickListener(v -> { if (!a.updChecking && !a.updDownloading) a.checkUpdates(); });
         chk.setAlpha(a.updDownloading ? 0.45f : 1f);
         br.addView(chk, a.weight());
@@ -280,7 +280,7 @@ class SettingsScreen {
         final int[] leads = a.leadList();
         LinearLayout title = new LinearLayout(a);
         title.setGravity(Gravity.CENTER_VERTICAL);
-        title.setMinimumHeight(a.dp(46));
+        title.setMinimumHeight(a.dp(48));
         TextView label = a.tv(Loc.s(R.string.lead_row), 14, sk().txt, false);
         title.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
         TextView value = a.tv(leads.length == 0 ? Loc.s(R.string.lead_off) : leads.length + "", 13, sk().muted, true);
@@ -298,7 +298,7 @@ class SettingsScreen {
         for (final int m : leads) {
             LinearLayout r = new LinearLayout(a);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setMinimumHeight(a.dp(38));
+            r.setMinimumHeight(a.dp(48));
             r.addView(a.tv(Reminder.leadWord(m), UiKit.T_SMALL, sk().ink2, false), new LinearLayout.LayoutParams(0, -2, 1));
             TextView x = a.tv("×", 18, sk().muted, false);
             x.setPaddingRelative(a.dp(12), 0, a.dp(8), 0);
@@ -368,7 +368,7 @@ class SettingsScreen {
             for (final int m : leads) {
                 LinearLayout r = new LinearLayout(a);
                 r.setGravity(Gravity.CENTER_VERTICAL);
-                r.setMinimumHeight(a.dp(36));
+                r.setMinimumHeight(a.dp(48));
                 r.addView(a.tv(Reminder.leadWord(m), UiKit.T_SMALL, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
                 TextView x = a.tv("×", 18, sk().muted, false);
                 x.setPaddingRelative(a.dp(12), 0, a.dp(8), 0);
@@ -547,7 +547,7 @@ class SettingsScreen {
         TextView b = txt(label, 11.5f, primary ? sk().onAcc : sk().ink2, true);
         b.setGravity(Gravity.CENTER);
         b.setMaxLines(1);
-        b.setMinHeight(dp(33));
+        b.setMinHeight(dp(48));
         b.setPadding(dp(12), dp(8), dp(12), dp(8));
         if (primary) {
             b.setBackground(a.softBox(sk().acc, 0));
@@ -577,6 +577,9 @@ class SettingsScreen {
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
         cl.setMarginStart(dp(10));
         row.addView(col, cl);
+        // the back key is 32dp on the glass and 48 under the finger, like every other small control here
+        row.setMinimumHeight(dp(48));
+        Hit.fatFinger(a, row, 48);
         root.addView(row);
         a.drift = row;          // the one view the column's scroll drifts and fades
     }
@@ -994,6 +997,8 @@ class SettingsScreen {
         for (final int hid : ids) c.addView(hospRow(hid, ids.size() > 1));
         if (ids.isEmpty()) c.addView(txt(Loc.s(R.string.sb_no_hosp), UiKit.T_MICRO, sk().muted, false));
         TextView newRoster = txt("+ " + Loc.s(R.string.track_new_roster), UiKit.T_MICRO, sk().acc, true);
+        newRoster.setMinHeight(dp(48));
+        newRoster.setGravity(Gravity.CENTER_VERTICAL);
         newRoster.setPadding(dp(2), dp(6), dp(2), dp(6));
         newRoster.setOnClickListener(v -> a.newRoster());
         a.pressFx(newRoster);
@@ -1162,7 +1167,7 @@ class SettingsScreen {
             sel = hid;
             a.render();
         });
-        row.setMinimumHeight(dp(a.tablet() ? 56 : 40));
+        row.setMinimumHeight(dp(a.tablet() ? 56 : 48));
         // the camera and the delete are 24dp square, and the row itself answers a tap everywhere else: the finger
         // gets a 48dp area around each of the two, cut at the midpoint between them and at the row's own edges, so
         // the row's own tap keeps everything outside them
@@ -1803,9 +1808,18 @@ class SettingsScreen {
         catch (Exception bad) { a.refuse(e, Loc.s(R.string.hour_bad)); return; }
         if (v < 0 || v > 23) { a.refuse(e, Loc.s(R.string.hour_bad)); return; }
         e.setError(null);
-        if (start) a.sp.edit().putInt("st_" + k, v * 60).apply();
-        else a.sp.edit().putInt("sh_" + k, ShiftTimes.lengthTo(k, v)).apply();
+        int was = start ? ShiftTimes.start(k) : ShiftTimes.hours(k);
+        int now = start ? v * 60 : ShiftTimes.lengthTo(k, v);
+        if (start) a.sp.edit().putInt("st_" + k, now).apply();
+        else a.sp.edit().putInt("sh_" + k, now).apply();
         a.applyTimes(a.sp);
+        if (was == now) return;
+        // the alerts are booked from these hours: a D moved from 8 to 7 went on ringing for an 8 o'clock shift until
+        // the next time a shift was saved
+        final android.content.Context app = a.getApplicationContext();
+        MainActivity.WORK.execute(() -> {
+            try { Reminder.rescheduleAll(app); Reminder.scheduleAsk(app); ShiftWidget.refresh(app); } catch (Exception ignored) {}
+        });
     }
 
     /**
@@ -1851,7 +1865,7 @@ class SettingsScreen {
             ntf.setOrientation(LinearLayout.VERTICAL);
             LinearLayout nl = new LinearLayout(a);
             nl.setGravity(Gravity.CENTER_VERTICAL);
-            nl.setMinimumHeight(a.dp(46));
+            nl.setMinimumHeight(a.dp(48));
             nl.addView(a.tv(Loc.s(R.string.notif_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
             nl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             ntf.addView(nl);
@@ -1898,7 +1912,7 @@ class SettingsScreen {
             batt.setOrientation(LinearLayout.VERTICAL);
             LinearLayout bl = new LinearLayout(a);
             bl.setGravity(Gravity.CENTER_VERTICAL);
-            bl.setMinimumHeight(a.dp(46));
+            bl.setMinimumHeight(a.dp(48));
             bl.addView(a.tv(Loc.s(askExempt ? R.string.batt_row : R.string.batt_oem_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
             bl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             batt.addView(bl);
@@ -1916,7 +1930,7 @@ class SettingsScreen {
             ex.setOrientation(LinearLayout.VERTICAL);
             LinearLayout el = new LinearLayout(a);
             el.setGravity(Gravity.CENTER_VERTICAL);
-            el.setMinimumHeight(a.dp(46));
+            el.setMinimumHeight(a.dp(48));
             el.addView(a.tv(Loc.s(R.string.exact_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
             el.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             ex.addView(el);
@@ -1940,7 +1954,7 @@ class SettingsScreen {
             fs.setOrientation(LinearLayout.VERTICAL);
             LinearLayout fl = new LinearLayout(a);
             fl.setGravity(Gravity.CENTER_VERTICAL);
-            fl.setMinimumHeight(a.dp(46));
+            fl.setMinimumHeight(a.dp(48));
             fl.addView(a.tv(Loc.s(R.string.fsi_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
             fl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             fs.addView(fl);

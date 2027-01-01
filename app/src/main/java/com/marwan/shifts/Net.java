@@ -18,6 +18,9 @@ import java.net.URL;
 final class Net {
     private Net() {}
 
+    /** The largest text answer worth reading: the release list and a month of prayer times are both far under it. */
+    static final int MAX_TEXT = 4 * 1024 * 1024;
+
     static final int TIMEOUT_MS = 8000;
 
     /** The app asks before it calls, so "مفيش نت" is immediate instead of a timeout. */
@@ -152,7 +155,11 @@ final class Net {
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;
-        while ((n = in.read(buf)) > 0) b.write(buf, 0, n);
+        while ((n = in.read(buf)) > 0) {
+            b.write(buf, 0, n);
+            // a month of prayer times is tens of kilobytes; an answer with no end is not one, and it is not kept
+            if (b.size() > MAX_TEXT) throw new java.io.IOException("answer too large");
+        }
         return b.toString("UTF-8");
     }
 }

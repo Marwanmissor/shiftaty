@@ -69,31 +69,27 @@ final class Glass {
         // animating that child twice: the second call read back the zero the first had just written and animated the
         // tile to nothing. It kept its full size and kept taking taps, and drew no pixels - the blank «Team // 08»
         // tile and the blank tasbih tile on the beta build. So: restart the animation, and never target nothing.
-        v.animate().cancel();
-        float a0 = v.getAlpha();
-        if (a0 <= 0f) a0 = 1f;
-        // no motion: the view appears in its final state instead of being animated into it
-        if (!MotionFx.on(v.getContext())) {
-            v.setAlpha(a0); v.setTranslationY(0f); v.setScaleX(1f); v.setScaleY(1f);
-            return;
-        }
-        v.setAlpha(0f); v.setTranslationY(dp(28)); v.setScaleX(0.95f); v.setScaleY(0.95f);
-        v.animate().alpha(a0).translationY(0).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(620).setInterpolator(SPRING).withLayer().start();
+        // The timing is MotionFx's: a page is readable in a quarter of a second and its last row is never far behind.
+        MotionFx.enter(v, delay);
     }
     /** Pop-in for small items such as calendar cells. */
     static void pop(View v, int delay) {
-        final float a0 = v.getAlpha();
-        v.setAlpha(0f); v.setScaleX(0.55f); v.setScaleY(0.55f);
-        v.animate().alpha(a0).scaleX(1f).scaleY(1f).setStartDelay(delay).setDuration(520).setInterpolator(SPRING).withLayer().start();
+        v.animate().cancel();
+        final float a0 = v.getAlpha() <= 0f ? 1f : v.getAlpha();
+        if (!MotionFx.on(v.getContext())) { v.setAlpha(a0); v.setScaleX(1f); v.setScaleY(1f); return; }
+        v.setAlpha(0f); v.setScaleX(0.9f); v.setScaleY(0.9f);
+        v.animate().alpha(a0).scaleX(1f).scaleY(1f).setStartDelay(Math.min(MotionFx.MAX_STAGGER, Math.max(0, delay)))
+                .setDuration(MotionFx.NORMAL).setInterpolator(MotionFx.EASE_OUT).withLayer().start();
     }
     /** A quick swell and settle: confirms that a cell or card just changed. */
     static void bump(final View v) {
         if (v == null) return;
         v.animate().cancel();
         v.setScaleX(1f); v.setScaleY(1f);
-        v.animate().scaleX(1.14f).scaleY(1.14f).setDuration(110).setInterpolator(new DecelerateInterpolator()).withEndAction(() ->
-            v.animate().scaleX(1f).scaleY(1f).setDuration(520).setInterpolator(SPRING).start()).start();
         v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        if (!MotionFx.on(v.getContext())) return;
+        v.animate().scaleX(1.14f).scaleY(1.14f).setDuration(110).setInterpolator(new DecelerateInterpolator()).withEndAction(() ->
+            v.animate().scaleX(1f).scaleY(1f).setDuration(MotionFx.NORMAL).setInterpolator(MotionFx.EASE_OUT).start()).start();
     }
 
     interface Fmt { String f(double v); }
@@ -534,16 +530,19 @@ final class Glass {
             if (animate) animateLens(cx(i)); else { lensX = cx(i); invalidate(); }
         }
         void bump(final int i) {
+            if (!MotionFx.on(getContext())) { bounce[i] = 0f; invalidate(); return; }
             ValueAnimator b = ValueAnimator.ofFloat(0.3f, 0f);
-            b.setDuration(560); b.setInterpolator(SPRING);
+            b.setDuration(MotionFx.NORMAL); b.setInterpolator(MotionFx.EASE_OUT);
             b.addUpdateListener(a -> { bounce[i] = (Float) a.getAnimatedValue(); invalidate(); });
             b.start();
         }
         void animateLens(final float to) {
             if (lensAnim != null) lensAnim.cancel();
+            // no motion: the block is under the tab he opened, at once
+            if (!MotionFx.on(getContext())) { lensX = to; stretch = 1f; invalidate(); return; }
             final float from = lensX;
             lensAnim = ValueAnimator.ofFloat(0f, 1f);
-            lensAnim.setDuration(620); lensAnim.setInterpolator(SPRING);
+            lensAnim.setDuration(MotionFx.NORMAL); lensAnim.setInterpolator(MotionFx.STANDARD);
             lensAnim.addUpdateListener(a -> {
                 float f = (Float) a.getAnimatedValue();
                 lensX = from + (to - from) * f;
@@ -557,8 +556,9 @@ final class Glass {
         }
         void grab(float to) {
             if (grabAnim != null) grabAnim.cancel();
+            if (!MotionFx.on(getContext())) { grab = 0f; invalidate(); return; }
             grabAnim = ValueAnimator.ofFloat(grab, to);
-            grabAnim.setDuration(to > grab ? 160 : 420); grabAnim.setInterpolator(to > grab ? new DecelerateInterpolator() : SPRING);
+            grabAnim.setDuration(to > grab ? MotionFx.PRESS_DOWN : MotionFx.PRESS_UP); grabAnim.setInterpolator(MotionFx.EASE_OUT);
             grabAnim.addUpdateListener(a -> { grab = (Float) a.getAnimatedValue(); invalidate(); });
             grabAnim.start();
         }
@@ -780,9 +780,11 @@ final class Glass {
         // sixty times a second for the whole time it was on screen (the sealed plan's Ring item). The one animation it
         // keeps is sweepIn, which draws the arc once.
         void sweepIn(long delay) {
+            if (!MotionFx.on(getContext())) { prog = 1f; invalidate(); return; }
             prog = 0f;
             ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
-            va.setDuration(1300); va.setStartDelay(delay); va.setInterpolator(new DecelerateInterpolator(2.2f));
+            // half a second: a ring still filling after that is a number he has to wait for
+            va.setDuration(500); va.setStartDelay(Math.min(MotionFx.MAX_STAGGER, delay)); va.setInterpolator(new DecelerateInterpolator(2.2f));
             va.addUpdateListener(a -> { prog = (Float) a.getAnimatedValue(); invalidate(); });
             va.start();
         }
@@ -845,10 +847,11 @@ final class Glass {
             t.setTextAlign(Paint.Align.CENTER);
         }
         void growIn(long delay) {
+            if (!MotionFx.on(getContext())) { prog = 1f; invalidate(); return; }
             prog = 0f;
             ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
             // the app's own ease-out: a bar that grows with a spring overshoots its value and reads as more than it is
-            va.setDuration(900); va.setStartDelay(delay); va.setInterpolator(MotionFx.EASE_OUT);
+            va.setDuration(450); va.setStartDelay(Math.min(MotionFx.MAX_STAGGER, delay)); va.setInterpolator(MotionFx.EASE_OUT);
             va.addUpdateListener(a -> { prog = (Float) a.getAnimatedValue(); invalidate(); });
             va.start();
         }

@@ -3,6 +3,7 @@ package com.marwan.shifts;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.os.Build;
@@ -14,6 +15,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
@@ -42,6 +44,8 @@ public class AlarmActivity extends Activity {
     private static AlarmActivity live;
 
     private MediaPlayer player;
+    /** The card was already dealt with, by «وقف» here or on the card itself, so closing the screen leaves it alone. */
+    private boolean handled;
     private final Handler clock = new Handler(Looper.getMainLooper());
     private final Runnable quiet = this::stopAndLetTheCardGo;
 
@@ -62,7 +66,7 @@ public class AlarmActivity extends Activity {
                     | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (ACT_STOP.equals(getIntent().getAction())) { finish(); return; }
+        if (ACT_STOP.equals(getIntent().getAction())) { handled = true; finish(); return; }
         setContentView(build());
         live = this;
         ring();
@@ -70,8 +74,21 @@ public class AlarmActivity extends Activity {
 
     @Override protected void onNewIntent(Intent in) {
         super.onNewIntent(in);
-        if (in != null && ACT_STOP.equals(in.getAction())) { stopSound(); finish(); }
+        if (in == null) return;
+        if (ACT_STOP.equals(in.getAction())) { handled = true; stopSound(); finish(); return; }
+        // a second alert while the first is still ringing: the screen used to keep the first one's words and the new
+        // alert was never shown. The first card is let go, and the screen and the sound start again for the new one.
+        int was = cardId();
+        if (was != 0 && was != in.getIntExtra("id", 0)) Reminder.letTheCardGo(this, was, text("title"), text("text"));
+        stopSound();
+        setIntent(in);
+        handled = false;
+        setContentView(build());
+        ring();
     }
+
+    /** The card this screen is ringing for. */
+    private int cardId() { return getIntent() == null ? 0 : getIntent().getIntExtra("id", 0); }
 
     /** The one screen: what the alert is about, and the one control that stops it. */
     private View build() {
@@ -82,7 +99,7 @@ public class AlarmActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setBackgroundColor(sk.bg);
-        int pad = (int) (getResources().getDisplayMetrics().density * 24);
+        final int pad = (int) (getResources().getDisplayMetrics().density * 24);
         box.setPadding(pad, pad, pad, pad);
         TextView title = new TextView(this);
         title.setText(text("title"));
@@ -97,19 +114,38 @@ public class AlarmActivity extends Activity {
         body.setTextColor(sk.muted);
         body.setPadding(0, pad / 2, 0, pad);
         body.setTypeface(Fonts.ui(false));
+        // the words scroll between the title and the button, so the largest font never pushes «وقف» off the screen
+        ScrollView words = new ScrollView(this);
+        words.setFillViewport(true);
+        // the line reads in the app's language even when it opens with a Latin code or an English hospital name
+        Loc.applyTextDirection(title);
+        Loc.applyTextDirection(body);
+        words.addView(body, new ScrollView.LayoutParams(-1, -2));
         TextView stop = new TextView(this);
         stop.setText(Loc.s(R.string.alarm_stop));
         stop.setTextSize(19);
         stop.setGravity(Gravity.CENTER);
         stop.setTextColor(sk.bg);
         stop.setTypeface(Fonts.ui(true));
-        stop.setBackgroundColor(sk.cyan);
-        stop.setPadding(pad, pad, pad, pad);
+        // the look's own corner, and the tallest target in the app: it is pressed half asleep, in the dark
+        float d = getResources().getDisplayMetrics().density;
+        GradientDrawable face = new GradientDrawable();
+        face.setColor(sk.cyan);
+        face.setCornerRadius(d * Math.max(8, sk.m.radiusPill));
+        stop.setBackground(face);
+        stop.setMinHeight((int) (d * 72));
+        stop.setPadding(pad, pad / 2, pad, pad / 2);
         stop.setContentDescription(Loc.s(R.string.alarm_stop));
-        stop.setOnClickListener(v -> { stopAndLetTheCardGo(); });
+        stop.setOnClickListener(v -> stopAndLetTheCardGo());
         box.addView(title, new LinearLayout.LayoutParams(-1, -2));
-        box.addView(body, new LinearLayout.LayoutParams(-1, -2));
+        box.addView(words, new LinearLayout.LayoutParams(-1, 0, 1));
         box.addView(stop, new LinearLayout.LayoutParams(-1, -2));
+        // edge to edge is not optional from Android 16: the title and the button keep clear of the bars and the notch
+        box.setOnApplyWindowInsetsListener((v, in) -> {
+            v.setPadding(pad + in.getSystemWindowInsetLeft(), pad * 2 + in.getSystemWindowInsetTop(),
+                    pad + in.getSystemWindowInsetRight(), pad + in.getSystemWindowInsetBottom());
+            return in;
+        });
         return box;
     }
 
@@ -146,9 +182,15 @@ public class AlarmActivity extends Activity {
      */
     private void stopAndLetTheCardGo() {
         stopSound();
-        int id = getIntent() == null ? 0 : getIntent().getIntExtra("id", 0);
-        Reminder.letTheCardGo(this, id, text("title"), text("text"));
+        letGo();
         finish();
+    }
+
+    /** Lets the card be swiped away, once. */
+    private void letGo() {
+        if (handled) return;
+        handled = true;
+        Reminder.letTheCardGo(this, cardId(), text("title"), text("text"));
     }
 
     /** Silence, and nothing else: the notification stays so the question can still be answered from it. */
@@ -164,6 +206,8 @@ public class AlarmActivity extends Activity {
 
     @Override protected void onDestroy() {
         stopSound();
+        // back closes the screen too, and it used to leave a card that could neither ring nor be swiped
+        if (isFinishing()) letGo();
         if (live == this) live = null;
         super.onDestroy();
     }
@@ -172,7 +216,7 @@ public class AlarmActivity extends Activity {
     static void stopIfRinging() {
         final AlarmActivity a = live;
         if (a == null) return;
-        a.runOnUiThread(() -> { a.stopSound(); a.finish(); });
+        a.runOnUiThread(() -> { a.handled = true; a.stopSound(); a.finish(); });
     }
 
     /** The intent the full-screen intent carries: the same words the card carries, and nothing about the roster. */

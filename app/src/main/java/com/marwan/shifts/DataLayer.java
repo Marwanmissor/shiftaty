@@ -550,6 +550,9 @@ abstract class DataLayer extends UiKit {
             // install that arrives with them off is the failure he reads as «التنبيهات مش شغالة». A phone that
             // already carries his choice is not touched - only the branch with no hids at all comes through here.
             if (!sp.contains("remind")) e.putBoolean("remind", true);
+            // the switches were never crossed on a new install: without this the one-time swap that follows moved the
+            // «on» written one line above to the other key, and the 8 PM reminder arrived switched off
+            e.putBoolean("remindKeysFixed", true);
             // and with twelve hours before the shift (his number, 23 Dec): the lead is written here, on the one path
             // that knows this is a new install, so an upgrade keeps whatever it had and the default lives in one place
             if (!sp.contains("leadList") && !sp.contains("leadMin")) {
@@ -1194,8 +1197,7 @@ abstract class DataLayer extends UiKit {
         lp.setMargins(dp(16), 0, dp(16), dp(98) + insetBottom);
         fl.addView(b, lp);
         undoBar = b;
-        b.setAlpha(0f); b.setTranslationY(dp(40));
-        b.animate().alpha(1f).translationY(0).setDuration(560).setInterpolator(Glass.SPRING).start();
+        MotionFx.enter(b, 0);
         b.postDelayed(() -> {
             if (undoBar == b) { undoBar = null; b.animate().alpha(0f).translationY(dp(30)).setDuration(220).withEndAction(() -> fl.removeView(b)).start(); }
         }, 5000);

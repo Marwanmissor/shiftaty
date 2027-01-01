@@ -102,7 +102,7 @@ abstract class UiKit extends Activity {
             if (sa != null) sa.cancel();
             final float from = shift;
             sa = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            sa.setDuration(900); sa.setInterpolator(Glass.SOFT);
+            sa.setDuration(400); sa.setInterpolator(MotionFx.EASE_OUT);
             sa.addUpdateListener(a -> { shift = from + (to - from) * (Float) a.getAnimatedValue(); invalidate(); });
             sa.start();
         }
@@ -111,8 +111,8 @@ abstract class UiKit extends Activity {
         void start() {
             if (va != null) return;
             if (AMOLED || getContext().getSharedPreferences("shifts", 0).getBoolean("staticBg", false)) { invalidate(); return; }
-            android.os.PowerManager pm = (android.os.PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
-            if (pm != null && pm.isPowerSaveMode()) { invalidate(); return; }
+            // power save, a phone set to no animations, and the high-contrast looks all stop the drift
+            if (!MotionFx.on(getContext())) { invalidate(); return; }
             va = android.animation.ValueAnimator.ofFloat(0f, (float) (Math.PI * 2));
             va.setDuration(40000); va.setInterpolator(new android.view.animation.LinearInterpolator());
             va.setRepeatCount(android.animation.ValueAnimator.INFINITE);
@@ -156,8 +156,9 @@ abstract class UiKit extends Activity {
         ThemeToggle(Context c, boolean light) { super(c); this.light = light; }
         void flip(boolean toLight) {
             light = toLight;
+            if (!MotionFx.on(getContext())) { prog = 1f; invalidate(); return; }
             android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            va.setDuration(320); va.setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f));
+            va.setDuration(MotionFx.NORMAL); va.setInterpolator(MotionFx.EASE_OUT);
             va.addUpdateListener(a -> { prog = (Float) a.getAnimatedValue(); invalidate(); });
             va.start();
         }
@@ -1375,8 +1376,9 @@ abstract class UiKit extends Activity {
             final WindowManager.LayoutParams lp = w.getAttributes();
             lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
             w.setDimAmount(LIGHT ? 0.16f : 0.3f);
+            if (!MotionFx.on(this)) { if (in) { lp.setBlurBehindRadius(dp(26)); w.setAttributes(lp); } return; }
             final android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(in ? 0 : dp(26), in ? dp(26) : 0);
-            va.setDuration(in ? 480 : 220);
+            va.setDuration(MotionFx.SHEET);
             va.addUpdateListener(x -> { try { lp.setBlurBehindRadius((Integer) x.getAnimatedValue()); w.setAttributes(lp); } catch (Throwable ignored) {} });
             va.start();
         } catch (Throwable ignored) {}
@@ -1423,8 +1425,8 @@ abstract class UiKit extends Activity {
             float[] o = dlg.offset();
             dv.setScaleX(o[2]); dv.setScaleY(o[2]); dv.setTranslationX(o[0]); dv.setTranslationY(o[1]); dv.setAlpha(0f);
             if (!MotionFx.on(UiKit.this)) { dv.setAlpha(1f); dv.setScaleX(1f); dv.setScaleY(1f); dv.setTranslationX(0); dv.setTranslationY(0); return; }
-            dv.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0).translationY(0).setDuration(620)
-                .setInterpolator(Glass.SPRING).start();
+            dv.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0).translationY(0).setDuration(MotionFx.SHEET)
+                .setInterpolator(MotionFx.EASE_OUT).start();
         }); });
         return dlg;
     }
@@ -1574,11 +1576,8 @@ abstract class UiKit extends Activity {
         });
         dlg.setOnShowListener(x -> {
             blurFx(dlg, true);
-            dv.setAlpha(0f);
-            dv.post(() -> {
-                dv.setTranslationY(dv.getHeight() * 0.5f + dp(80));
-                dv.animate().alpha(1f).translationY(0).setDuration(680).setInterpolator(Glass.SPRING).start();
-            });
+            // the sheet he opens most often took two thirds of a second to settle, and moved on a phone told not to
+            MotionFx.sheetIn(dv);
         });
         return dlg;
     }

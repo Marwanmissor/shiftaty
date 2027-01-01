@@ -501,6 +501,7 @@ class Extras {
             col.addView(a.tv(sub, 11, sk().muted, false));
             row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
             TextView x = a.tv("✕", 16, RED, true); x.setPadding(a.dp(10), a.dp(4), a.dp(10), a.dp(4));
+            x.setGravity(Gravity.CENTER); x.setMinWidth(a.dp(48)); x.setMinHeight(a.dp(48));
             x.setOnClickListener(v -> new Dlg.Builder(a).setMessage(Loc.s(R.string.s142)).setPositiveButton(Loc.s(R.string.s55), (dd, w2) -> {
                 try {
                     org.json.JSONArray out = new org.json.JSONArray();
@@ -554,7 +555,7 @@ class Extras {
             box.addView(line(Loc.s(R.string.s147) + MainActivity.ar(used) + Loc.s(R.string.s148), 13, sk().muted, false, 8));
         }
         box.addView(line(Loc.s(R.string.s149), 12, sk().muted, false, 10));
-        final EditText e = a.field(tot > 0 ? String.valueOf(tot) : "", true);
+        final EditText e = a.field(tot > 0 ? MainActivity.ar(tot) : "", true);
         box.addView(e, a.gap());
         TextView sv = a.pill(Loc.s(R.string.s150), sk().green, true);
         sv.setOnClickListener(v -> {
@@ -689,6 +690,10 @@ class Extras {
         // same act and threw away whatever had just been typed
         TextView sv = a.pill(Loc.s(R.string.s27), sk().green, true);
         sv.setOnClickListener(v -> {
+            // a price that cannot be read is refused on its own box: it used to come back as an empty one, and «حفظ»
+            // threw away the price that was already saved
+            if (badPrice(g)) return;
+            for (int h : priced) if (badPrice(he[h])) return;
             SharedPreferences.Editor ed = a.sp.edit();
             String gv = cleanNum(g.getText().toString());
             boolean cleared = gv.length() == 0;
@@ -715,6 +720,14 @@ class Extras {
         }
     }
     static String trim(double v) { return v == Math.floor(v) ? String.valueOf((long) v) : String.format(java.util.Locale.US, "%.2f", v); }
+    /** Something is typed and it is not a price; zero is how a price is taken away, so it passes. */
+    private boolean badPrice(EditText e) {
+        String s = e.getText().toString().trim();
+        if (s.isEmpty() || parseNum(s) == 0 || cleanNum(s).length() > 0) return false;
+        a.refuse(e, Loc.s(R.string.price_bad));
+        return true;
+    }
+
     static String cleanNum(String s) {
         double v = parseNum(s);
         if (Double.isNaN(v) || v <= 0 || v > 1000000) return "";
@@ -1445,7 +1458,7 @@ class Extras {
         final Calendar src = ws;
         Calendar we = (Calendar) ws.clone(); we.add(Calendar.DAY_OF_MONTH, 6);
         box.addView(a.tv(Loc.s(R.string.s189) + dl(ws) + Loc.s(R.string.s88) + dl(we) + Loc.s(R.string.s190), 13, sk().txt, true), top(12));
-        final EditText nEt = a.field("3", true); box.addView(nEt, top(4));
+        final EditText nEt = a.field(MainActivity.ar(3), true); box.addView(nEt, top(4));
         TextView go1 = a.pill(Loc.s(R.string.s191), sk().cyan, true);
         go1.setOnClickListener(v -> {
             // a length that is not 1..6 is refused with the reason instead of being read as one and drawn as a

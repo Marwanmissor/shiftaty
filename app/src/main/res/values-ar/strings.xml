@@ -706,6 +706,7 @@
   <string name="len_bad">"اكتب عدد الشيفتات من ١ لـ ٦. أكتر من كده نمط مش شيفت."</string>
   <string name="days_bad">"اكتب عدد أيام من ٠ لـ ٣٦٥. السنة مش أطول من كده."</string>
   <string name="hour_bad">"اكتب الساعة من ٠ لـ ٢٣. اليوم ٢٤ ساعة وخلاص."</string>
+  <string name="price_bad">"اكتب سعر الشيفت رقم بس، من غير حروف، ولحد مليون."</string>
   <string name="note_long">"الملاحظة طويلة أوي — ٢٠٠٠ حرف على الأكثر. اختصر شوية."</string>
   <string name="adjust_hospital">"اسم مستشفى %1$s"</string>
   <string name="adjust_name">"فيه مستشفى تاني بنفس الاسم، فبقى بيظهر برقمه"</string>

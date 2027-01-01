@@ -76,7 +76,7 @@ public class RosterBarTest {
         View last = row.getChildAt(row.getChildCount() - 1);
         assertTrue("the button that opens the roster's actions is the row's last child, beside the name",
                 last instanceof TextView && "\u22EF".contentEquals(((TextView) last).getText()));
-        assertEquals("and it is a touch target of its own", a.dp(40), last.getLayoutParams().width);
+        assertEquals("and it is a whole finger wide: 48dp, his floor for a target", a.dp(48), last.getLayoutParams().width);
     }
 
     @Test public void theSheetCarriesADeleteOnEveryRosterAndSaysHowToHoldARow() {

@@ -108,7 +108,8 @@ class ToolsScreen extends Screen {
         TextView go = a.tv(Loc.s(R.string.tools_backup_now), UiKit.T_MICRO,
                 UiKit.inkOnSolid(UiKit.solid(sk().cyan)), true);
         go.setGravity(Gravity.CENTER);
-        go.setPadding(dp(11), dp(7), dp(11), dp(7));
+        go.setPadding(dp(14), dp(7), dp(14), dp(7));
+        go.setMinHeight(dp(48));
         go.setBackground(sk().m.flat ? a.box(UiKit.solid(sk().cyan), 0, Ctrl.CORNER) : Glass.accent(12, sk().cyan));
         go.setOnClickListener(v -> a.backup());
         a.pressFx(go);

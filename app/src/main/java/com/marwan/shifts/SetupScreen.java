@@ -685,7 +685,7 @@ class SetupScreen extends Screen {
         int[] leadNow = a.leadList();
         LinearLayout leadRow = new LinearLayout(a);
         leadRow.setGravity(Gravity.CENTER_VERTICAL);
-        leadRow.setMinimumHeight(dp(46));
+        leadRow.setMinimumHeight(dp(48));
         leadRow.addView(a.tv(Loc.s(R.string.setup_lead_when), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
         TextView leadVal = a.tv(SettingsScreen.leadsWord(leadNow), 13, sk().muted, true);
         leadVal.setPaddingRelative(dp(10), 0, 0, 0);

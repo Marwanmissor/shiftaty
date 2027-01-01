@@ -189,15 +189,18 @@ public class MainActivity extends DialogLayer {
         migrateRates();              // earnings rates are per shift only from Beta 1
         cleanSeededEnglishNames();   // no fixed hospital names: drop the two v4.2.2 prefilled ones, once
         applyTimes(sp);              // shift start times and hours come from settings, not constants
+        boolean openAzkar = false;
         // the adhkar reminder opens the reader at the dhikr it showed: the cursor it advanced is the reader's own place
         if (getIntent().getBooleanExtra("azkar", false)) {
             String at = getIntent().getStringExtra("azkar_pos");
             getIntent().removeExtra("azkar");
             getIntent().removeExtra("azkar_pos");
             if (at != null) sp.edit().putString(Azkar.POS_KEY, at).apply();
-            getWindow().getDecorView().post(() -> new AzkarReader(this).open());
+            openAzkar = true;
         }
         final String fromWidget = getIntent().getStringExtra("day");
+        // taken once: left on the intent, a rotation opened the same day's sheet again over whatever he was doing
+        getIntent().removeExtra("day");
         if (fromWidget != null) getWindow().getDecorView().post(() -> { android.content.Intent i = new android.content.Intent(); i.putExtra("day", fromWidget); openDayFromIntent(i); });
 
         // edge to edge: bars are transparent and the aurora shows through them
@@ -319,9 +322,16 @@ public class MainActivity extends DialogLayer {
             if (undone) new Dlg.Builder(this).setMessage(Loc.s(R.string.restore_interrupted))
                     .setPositiveButton(Loc.s(R.string.s23), null).show();
         });
+        // the reader is a window of its own, so it waits for the lock: posted straight away it opened over the cover
+        if (openAzkar) lock.afterUnlock(() -> getWindow().getDecorView().post(() -> {
+            if (!isFinishing() && !isDestroyed()) new AzkarReader(this).open();
+        }));
         lock.show();
         final Context appc = getApplicationContext();
         WORK.execute(() -> {
+            // the evening reminder and the shift question are booked here too: after a force stop a plain open booked
+            // the shift alerts again and left these two off until the next restart or the next saved shift
+            try { Reminder.schedule(appc, sp.getBoolean("remind", false)); Reminder.scheduleAsk(appc); } catch (Exception ignored) {}
             try { Reminder.scheduleDaily(appc); Reminder.schedulePrayers(appc); Reminder.rescheduleAll(appc); Reminder.scheduleMidnight(appc); ShiftWidget.refresh(appc); } catch (Exception ignored) {}
             // the twice-a-day release check was booked only after a reboot or an update, so a phone that had not
             // restarted since install never ran it: it is booked on a plain open as well, and it books itself again
@@ -346,11 +356,15 @@ public class MainActivity extends DialogLayer {
         // nothing is asked over the intro and nothing before there is a hospital: the first-run flow has its own
         // alerts step where the notification ask belongs, and spending it at launch over the intro used up the one
         // time Android gives (Claude's finding 9)
-        sv.post(() -> {
+        // asked once per open, and a rotation is the same open; and behind the lock it waits for the unlock
+        if (b != null) battAskedNow = b.getBoolean("battNow", false);
+        final Runnable gates = () -> {
+            if (isFinishing() || isDestroyed()) return;
             if (sp.getBoolean(SetupScreen.K_RUNNING, false)) return;
             if (hids().isEmpty()) return;
             if (!offerAwake()) sv.postDelayed(this::firstRunGates, 600);
-        });
+        };
+        sv.post(() -> { if (lock != null && lock.showing()) lock.afterUnlock(gates); else gates.run(); });
     }
 
     /**
@@ -547,7 +561,7 @@ public class MainActivity extends DialogLayer {
         final android.widget.ImageView ov = new android.widget.ImageView(this);
         ov.setImageBitmap(shot);
         fl.addView(ov, new android.widget.FrameLayout.LayoutParams(-1, -1));
-        ov.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setDuration(520).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
+        ov.animate().alpha(0f).scaleX(1.04f).scaleY(1.04f).setDuration(260).setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
             .withEndAction(() -> { fl.removeView(ov); shot.recycle(); }).start();
     }
 
@@ -1096,6 +1110,7 @@ public class MainActivity extends DialogLayer {
         saveTabState();
         o.putInt("tab", tab); o.putBoolean("calReq", calReq); o.putInt("calOff", calOff); o.putInt("stOff", stOff);
         o.putBoolean("sel", selMode);
+        o.putBoolean("battNow", battAskedNow);
         o.putStringArray("selk", selected.toArray(new String[0]));
         // rotating inside الإعدادات has to come back to the page he was on, not to اليوم
         o.putBoolean("setOpen", settingsOpen);
@@ -1180,10 +1195,13 @@ public class MainActivity extends DialogLayer {
         lp.setMargins(dp(16), 0, dp(16), dp(bottomDp) + insetBottom);
         fl.addView(v, lp);
         overlay = v;
-        if (overlayAnim) { v.setAlpha(0f); v.setTranslationY(dp(50)); v.animate().alpha(1f).translationY(0).setDuration(560).setInterpolator(Glass.SPRING).start(); }
+        if (overlayAnim) MotionFx.enter(v, 0);
     }
 
     // ---------- period swipe ----------
+    /** The next period lies where the reading goes: on the left in Arabic, on the right in English. */
+    static int swipeStep(float dx, boolean rtl) { return (dx > 0) == rtl ? 1 : -1; }
+
     float tx0, ty0; long tt0;
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
         if (root == null) return super.dispatchTouchEvent(e);
@@ -1196,7 +1214,7 @@ public class MainActivity extends DialogLayer {
         boolean sideways = Math.abs(dx) > 2.2f * Math.abs(dy);
         if (!onBar && quick && sideways) {
             if ((tab == TAB_CAL || tab == TAB_STATS) && Math.abs(dx) > dp(110)) {
-                animNext = true; periodOffset += dx > 0 ? 1 : -1;
+                animNext = true; periodOffset += swipeStep(dx, Loc.rtl);
                 android.view.MotionEvent c = android.view.MotionEvent.obtain(e); c.setAction(android.view.MotionEvent.ACTION_CANCEL);
                 super.dispatchTouchEvent(c); c.recycle();
                 render();
@@ -1465,7 +1483,7 @@ public class MainActivity extends DialogLayer {
         // the bar lights the section the screen belongs to, so a settings page lights أدوات rather than the tab
         // he happened to be on when he opened it
         if (tabBar != null) tabBar.setSelected(settingsOpen ? TAB_TOOLS : tab, false);
-        if (curAnim) for (int q = 0; q < root.getChildCount(); q++) Glass.enter(root.getChildAt(q), q * 65);
+        if (curAnim) for (int q = 0; q < root.getChildCount(); q++) Glass.enter(root.getChildAt(q), q * MotionFx.STAGGER);
     }
 
     // ---------- rosters (item 8) ----------
@@ -1497,13 +1515,13 @@ public class MainActivity extends DialogLayer {
         // behind a visible "⋯" at the trailing end of the row
         TextView more = tv("\u22EF", UiKit.T_TITLE, sk().acc, true);
         more.setGravity(Gravity.CENTER);
-        more.setMinimumWidth(dp(40));
-        more.setMinimumHeight(dp(40));
+        more.setMinimumWidth(dp(48));
+        more.setMinimumHeight(dp(48));
         more.setContentDescription(Loc.s(R.string.roster_hint));
         more.setOnClickListener(v -> rosterActions());
         pressFx(more);
-        bar.addView(more, new LinearLayout.LayoutParams(dp(40), -2));
-        bar.setMinimumHeight(dp(36));
+        bar.addView(more, new LinearLayout.LayoutParams(dp(48), -2));
+        bar.setMinimumHeight(dp(48));
         bar.setContentDescription(Loc.f(R.string.roster_switch_cd, rosterName(activeRoster())));
         block.addView(bar, new LinearLayout.LayoutParams(-1, -2));
         // the press is the whole block, name and hint together: the hint is not a target of its own

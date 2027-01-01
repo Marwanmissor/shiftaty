@@ -137,6 +137,20 @@ final class ApplyWishes {
             prevKey = k;
             prevAfter = d.refused == null ? after : before;
         }
+        // and the morning after: a night wished on the 2nd was written in front of a D already on the 3rd, because each
+        // day was only ever compared with the one before it. Walked backwards, so a day refused here is seen by the
+        // day before it as the shifts it still has.
+        for (int i = out.size() - 1; i >= 0; i--) {
+            Day d = out.get(i);
+            if (!d.changed() || d.refused != null) continue;
+            Calendar nc = DataLayer.dayCursor((Calendar) d.date.clone());
+            nc.add(Calendar.DAY_OF_MONTH, 1);
+            String nk = MainActivity.key(nc);
+            Day n = i + 1 < out.size() && out.get(i + 1).key.equals(nk) ? out.get(i + 1) : null;
+            List<int[]> next = n != null && n.refused == null ? n.after : a.shiftsOnL("d_", nk);
+            for (DataLayer.Clash x : a.clashesFor(nk, d.after, next))
+                if (!x.dayA.equals(x.dayB)) { d.refused = Loc.s(R.string.aw_fill_refused); break; }
+        }
         return out;
     }
 

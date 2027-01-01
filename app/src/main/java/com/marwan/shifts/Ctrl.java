@@ -42,11 +42,12 @@ final class Ctrl {
     /** The chip corner: the look's own, capped the same way by the shape that draws it. */
     static int chipRadius() { return RADIUS_CHIP >= 0 ? RADIUS_CHIP : CORNER; }
 
-    static int pillHeight() { return lay().id == 3 ? 40 : 44; }
+    /** 48dp in every layout: the owner's floor for a finger. The compact layout saves its room in padding and type. */
+    static int pillHeight() { return 48; }
     static int pillPadH() { return lay().id == 3 ? 9 : 11; }
     static int pillPadV() { return lay().id == 3 ? 5 : 7; }
     static int pillText() { return lay().id == 3 ? UiKit.T_SMALL : UiKit.T_BODY; }
-    static int actionHeight() { return lay().id == 3 ? 42 : 46; }
+    static int actionHeight() { return 48; }
     static int actionPadH() { return lay().id == 3 ? 12 : 16; }
     static int actionPadV() { return lay().id == 3 ? 9 : 12; }
     static int trackW() { return lay().id == 3 ? 36 : 40; }

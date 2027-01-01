@@ -397,7 +397,10 @@ class CalendarScreen extends Screen {
                     new LinearLayout.LayoutParams(dp(14), dp(14)));
             TextView photoLabel = a.tv(Loc.s(R.string.photo_short), 10, hasPhoto ? sk().cyan : sk().muted, true);
             photoLabel.setPaddingRelative(dp(3), 0, 0, 0);
-            photoBtn.addView(photoLabel);
+            // on a narrow phone or at a large font the word took the room of the hospital's own name and broke it in
+            // the middle («صيدناو/ي»): the camera and its mark stay, and the button still says what it is aloud
+            android.content.res.Configuration cf = a.getResources().getConfiguration();
+            if (cf.screenWidthDp / cf.fontScale >= 340) photoBtn.addView(photoLabel);
             LinearLayout.LayoutParams stateLp = new LinearLayout.LayoutParams(dp(11), dp(11));
             stateLp.setMarginStart(dp(2));
             photoBtn.addView(new Glyphs.Icon(a, hasPhoto ? Glyphs.CHECK : Glyphs.PLUS, sk().cyan), stateLp);
@@ -669,10 +672,10 @@ class CalendarScreen extends Screen {
         LinearLayout br = new LinearLayout(a);
         br.setPadding(0, dp(12), 0, 0);
         TextView fill = a.pill(Loc.s(R.string.pat_fill), sk().cyan, true);
-        fill.setMinimumHeight(dp(40));
+        fill.setMinimumHeight(dp(48));
         fill.setOnClickListener(v -> fillPattern(r, mk));
         TextView no = a.pill(Loc.s(R.string.pat_not_now), sk().muted, false);
-        no.setMinimumHeight(dp(40));
+        no.setMinimumHeight(dp(48));
         no.setOnClickListener(v -> { a.sp.edit().putString("patDismissMonth", mk).apply(); a.render(); });
         br.addView(fill, a.weight());
         br.addView(no, a.weight());
@@ -864,7 +867,7 @@ class CalendarScreen extends Screen {
                 row.addView(cell, cellLp());
                 // a wave of pop-ins from the first cell
                 // a preview opens already built: the pop-in wave is the screen arriving, not a month being previewed
-                if (a.curAnim && pv == null) Glass.pop(cell, 120 + rowN * 45 + col * 28);
+                if (a.curAnim && pv == null) Glass.pop(cell, rowN * MotionFx.STAGGER);
             }
         }
         cal.addView(row);

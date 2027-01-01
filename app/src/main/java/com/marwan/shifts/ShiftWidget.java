@@ -143,7 +143,7 @@ public class ShiftWidget extends AppWidgetProvider {
                 int[] ids = only != null ? only : m.getAppWidgetIds(new ComponentName(app, ShiftWidget.class));
                 if (ids == null || ids.length == 0) return;
                 Data d = load(app);   // one roster read for every widget on the screen
-                for (int id : ids) m.updateAppWidget(id, render(app, d, layoutFor(m, id)));
+                for (int id : ids) m.updateAppWidget(id, render(app, d, layoutFor(m, id), widthOf(m, id)));
                 // the next-prayer line is a clock reading, and nothing redraws the widget when a prayer passes: the
                 // system's own update can be half an hour away or deferred, so the widget asked for the moment the
                 // line goes stale instead of naming a prayer that has already gone (the review's claim, 24 December)
@@ -185,6 +185,12 @@ public class ShiftWidget extends AppWidgetProvider {
             if (c < 0) return -1;
             return Integer.parseInt(hhmm.substring(0, c).trim()) * 60 + Integer.parseInt(hhmm.substring(c + 1).trim());
         } catch (Throwable t) { return -1; }
+    }
+
+    /** How wide the launcher says this widget is, in dp; 0 when it does not say. */
+    static int widthOf(AppWidgetManager m, int id) {
+        Bundle o = m.getAppWidgetOptions(id);
+        return o == null ? 0 : Math.max(0, o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0));
     }
 
     /** The layout a widget's size asks for: one line a row, the hospital under it, or the large type. */
