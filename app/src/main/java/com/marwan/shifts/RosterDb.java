@@ -637,24 +637,38 @@ final class RosterDb extends SQLiteOpenHelper {
      */
     synchronized String moveHospital(int from, int to) {
         SQLiteDatabase db = getWritableDatabase();
+        // record 0 is the day's own state as well as an id: a rest day and a plain leave day are stored against it, and
+        // a track takes id 0 as soon as the first hospital is deleted (freeHid hands out the lowest unused one). So
+        // moving record 0 moves its work rows only - the same exception removeHospital states below. Without it,
+        // closing one track carried every rest day in the file into a hospital, and deleting that hospital took them.
+        String ownS = from == 0 ? " AND s1.kind<>3" : "";
+        String ownN = from == 0 ? " AND n1.kind<>3" : "";
+        String own = from == 0 ? " AND kind<>3" : "";
+        boolean moved = false;
         db.beginTransaction();
         try {
             String clash = null;
             // the conflict is the day, not the day and the kind: a D on the track and an N at the hospital merge into
             // two shifts at one place on one day, and his rule refuses that day instead of writing it (the sealed plan,
             // PATCH 3.6: check on (layer, date) not just kind)
-            Cursor c = db.rawQuery("SELECT s1.date FROM shifts s1 JOIN shifts s2 ON s1.layer=s2.layer AND s1.date=s2.date WHERE s1.hosp=? AND s2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
+            Cursor c = db.rawQuery("SELECT s1.date FROM shifts s1 JOIN shifts s2 ON s1.layer=s2.layer AND s1.date=s2.date WHERE s1.hosp=? AND s2.hosp=?" + ownS + " LIMIT 1", new String[]{"" + from, "" + to});
             try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
             if (clash == null) {
-                c = db.rawQuery("SELECT n1.date FROM notes n1 JOIN notes n2 ON n1.layer=n2.layer AND n1.date=n2.date AND n1.kind=n2.kind WHERE n1.hosp=? AND n2.hosp=? LIMIT 1", new String[]{"" + from, "" + to});
+                c = db.rawQuery("SELECT n1.date FROM notes n1 JOIN notes n2 ON n1.layer=n2.layer AND n1.date=n2.date AND n1.kind=n2.kind WHERE n1.hosp=? AND n2.hosp=?" + ownN + " LIMIT 1", new String[]{"" + from, "" + to});
                 try { if (c.moveToFirst()) clash = c.getString(0); } finally { c.close(); }
             }
             if (clash != null) return clash;
-            db.execSQL("UPDATE shifts SET hosp=? WHERE hosp=?", new Object[]{to, from});
-            db.execSQL("UPDATE notes SET hosp=? WHERE hosp=?", new Object[]{to, from});
+            db.execSQL("UPDATE shifts SET hosp=? WHERE hosp=?" + own, new Object[]{to, from});
+            db.execSQL("UPDATE notes SET hosp=? WHERE hosp=?" + own, new Object[]{to, from});
             db.setTransactionSuccessful();
+            moved = true;
             return null;
-        } finally { db.endTransaction(); }
+        } finally {
+            db.endTransaction();
+            // the roster changed, so every day cached from it is stale: removeHospital says so and a move is the same
+            // kind of write (the caches were left holding the days of the record that had just been emptied)
+            if (moved) DataLayer.clearCaches();
+        }
     }
 
     /**
