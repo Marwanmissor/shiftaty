@@ -339,8 +339,8 @@ abstract class DataLayer extends UiKit {
                 if (v > 0 && v <= 24 * 60 && !out.contains(v)) out.add(v);
             } catch (Exception ignored) { }
         }
-        // the four longest are the four kept: capping before the sort kept whichever four happened to be written
-        // first, so a fifth short alert pushed out a long one
+        // the three longest are the three kept: capping before the sort kept whichever three happened to be written
+        // first, so a fourth short alert pushed out a long one
         java.util.Collections.sort(out, java.util.Collections.reverseOrder());
         while (out.size() > MAX_LEADS) out.remove(out.size() - 1);
         int[] r = new int[out.size()];
