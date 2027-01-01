@@ -1503,6 +1503,9 @@ abstract class ExportLayer extends DataLayer {
             applyTimes(sp);
             periodOffset = 0; animNext = true; reqMode = false; calReq = false; calOff = 0; stOff = 0;
             Reminder.schedule(this, sp.getBoolean("remind", false));
+            // the prayer alarms are booked from the settings this file has just written: without this they stayed as
+            // they were before the restore - the old times, or none at all on a phone that had never booked them
+            Reminder.schedulePrayers(this);
             syncNow();
             journal(this).delete();
             RosterPhoto.dropOld(this);

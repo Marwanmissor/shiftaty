@@ -437,6 +437,9 @@ final class Sync {
     static void applyMonth(Context c, SharedPreferences sp, String month, LinkedHashMap<String, String[]> m) {
         PrayerCache.save(sp, month, m);
         try { Reminder.schedulePrayers(c); } catch (Throwable ignored) {}
+        // the adhkar reminders hang off the prayer times the app knows, so a month arriving rebooks them too: they
+        // stayed on the month before's clock until something else happened to reschedule them
+        try { AzkarNotif.schedule(c, sp); } catch (Throwable ignored) {}
         try { ShiftWidget.refresh(c); } catch (Throwable ignored) {}
     }
 
