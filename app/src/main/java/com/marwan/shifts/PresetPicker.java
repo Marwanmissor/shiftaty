@@ -227,7 +227,9 @@ final class PresetPicker {
         for (int i = 0; i < 4; i++) {
             LinearLayout c = new LinearLayout(a);
             c.setGravity(Gravity.CENTER);
-            c.addView(block(a, i == 0 ? k.acc : UiKit.al(0x66, k.muted), 2), new LinearLayout.LayoutParams(a.dp(i == 0 ? 14 : 6), a.dp(4)));
+            // a 4dp bar: a 2dp corner was exactly half its short side, which is the pill he asked to be rid of. The
+            // corner comes down to 1dp so the bar stays a bar at every font size
+            c.addView(block(a, i == 0 ? k.acc : UiKit.al(0x66, k.muted), 1), new LinearLayout.LayoutParams(a.dp(i == 0 ? 14 : 6), a.dp(4)));
             tray.addView(c, new LinearLayout.LayoutParams(0, -1, 1));
         }
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -1);
