@@ -34,15 +34,23 @@ public class ShapeTest {
     @Test public void aFreshInstallOpensOnThePlanDefaultLook() {
         Shape s = Shape.read(prefs());
         assertEquals("the look an install without a saved shape draws: AMOLED", LayoutSpec.DEFAULT, s.layout);
-        assertEquals("and the meter that look draws", LayoutSpec.ALL[LayoutSpec.DEFAULT].meter, s.meter);
+        // the six themes made Presets the table the shape reads from: LayoutSpec still carries the older arrangement
+        // per layout, and where the two disagree the look the picker draws is the one that wins
+        assertEquals("and the meter that look draws", Presets.ALL[LayoutSpec.DEFAULT].meter, s.meter);
     }
 
     @Test public void whatIsSavedIsWhatIsRead() {
         SharedPreferences sp = prefs();
-        new Shape(2, LayoutSpec.MeterStyle.PAIR_CENTER).save(sp);
+        // a shape from the longer list is one he picked by hand, and it survives as itself. Its meter is the look's
+        // own: the six themes made the table the source, so a saved arrangement that no shape draws any more reads as
+        // the one the look carries
+        new Shape(7, LayoutSpec.MeterStyle.PAIR_CENTER).save(sp);
         Shape back = Shape.read(sp);
-        assertEquals(2, back.layout);
-        assertEquals(LayoutSpec.MeterStyle.PAIR_CENTER, back.meter);
+        assertEquals(7, back.layout);
+        assertEquals(Presets.ALL[7].meter, back.meter);
+        // and a saved shape below the six is the theme's own shape: choosing a theme chooses its shape with it
+        new Shape(2, LayoutSpec.MeterStyle.PAIR_CENTER).save(sp);
+        assertEquals("the chosen family's look", Selection.read(sp).family, Shape.read(sp).layout);
     }
 
     @Test public void aStoredShapeTheAppDoesNotHaveIsClamped() {
@@ -50,11 +58,12 @@ public class ShapeTest {
         sp.edit().putInt(Shape.K_LAYOUT, 99).putInt(Shape.K_METER, 99).commit();
         Shape hi = Shape.read(sp);
         assertEquals(LayoutSpec.ALL.length - 1, hi.layout);
-        assertEquals(LayoutSpec.MeterStyle.values()[LayoutSpec.MeterStyle.values().length - 1], hi.meter);
+        assertEquals("the meter is the look's own, never a stored number no look draws",
+                Presets.ALL[hi.layout].meter, hi.meter);
         sp.edit().putInt(Shape.K_LAYOUT, -3).putInt(Shape.K_METER, -1).commit();
         Shape lo = Shape.read(sp);
-        assertEquals(0, lo.layout);
-        assertEquals(LayoutSpec.MeterStyle.RING, lo.meter);
+        assertEquals("a saved shape below the six is the chosen family's look", Selection.read(sp).family, lo.layout);
+        assertEquals("the look it lands on decides the meter", Presets.ALL[lo.layout].meter, lo.meter);
     }
 
     @Test public void aBackupCarriesTheShapeAndClampsIt() {
@@ -70,7 +79,7 @@ public class ShapeTest {
         SharedPreferences sp = prefs();
         new Shape(3, LayoutSpec.MeterStyle.BARS).save(sp);
         Robolectric.buildActivity(MainActivity.class).setup().get();
-        assertEquals("the layout the app drew", 3, UiKit.LAYOUT);
+        assertEquals("the layout the app drew", Presets.ALL[4].layout, UiKit.LAYOUT);
         assertEquals("the meter the app drew", LayoutSpec.MeterStyle.BARS, UiKit.METER);
 
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
