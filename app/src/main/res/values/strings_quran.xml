@@ -12,11 +12,7 @@
   <string name="quran_count_two">"2 ayahs"</string>
   <string name="quran_count_few">"%1$s ayahs"</string>
   <string name="quran_count_many">"%1$s ayahs"</string>
-  <string name="tools_sec_quran">"Worship"</string>
   <string name="tools_quran">"Quran"</string>
-  <string name="tools_quran_sub">"Read, and pick up where you stopped"</string>
-  <string name="tools_tasbih">"Tasbih"</string>
-  <string name="tools_tasbih_sub">"A counter for dhikr"</string>
   <string name="about_title">"About"</string>
   <string name="about_row_sub">"Where the Quran text comes from, and what uses the internet"</string>
   <string name="about_offline">"Your roster and your shifts are stored on this phone and work with no internet. The internet is used for prayer times, for checking and downloading updates, and for the Mushaf pages when you ask for them."</string>

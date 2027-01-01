@@ -41,8 +41,7 @@ public class CellShapeFrameTest {
         FileOutputStream o = new FileOutputStream(new File(d, name + ".png"));
         b.compress(Bitmap.CompressFormat.PNG, 100, o);
         o.close();
-        System.out.println("CELLFRAME " + name + " " + w + "x" + h
-                + " small=" + CalendarScreen.cellCorner() + " pill=" + CalendarScreen.cellPill());
+        System.out.println("CELLFRAME " + name + " " + w + "x" + h);
     }
 
     @Test public void ink() throws Exception { frame(UiKit.THEME_INK, "cell-shape-ink"); }

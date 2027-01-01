@@ -139,8 +139,6 @@ public class FirstRunFlowTest {
         LinearLayout page = new LinearLayout(a);
         ss.rosterStep(page);
         assertTrue("nothing is painted yet", ss.daysSet()[0] == 0);
-        ss.showMonthNote();
-        assertTrue("the warning is on the step, in words", has(page, Loc.s(R.string.setup_month_needed)));
         LinearLayout foot = ss.footer(2);
         assertTrue("the button is there", has(foot, Loc.s(R.string.setup_next)));
         assertFalse("and no quiet way past it sits beside the button",

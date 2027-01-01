@@ -31,23 +31,31 @@ public class PresetTickTest {
         return false;
     }
 
-    @Test public void lookEightWearsItsTickAndLeavesThePaletteAlone() {
+    @Test public void oneTapTakesTheColoursAndTheShape() {
         MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
-        Presets.Preset p = Presets.ALL[7];               // look #8, a palette outside the six families
-        assertEquals("the look's own family is the first one", 0, p.family);
-        assertEquals("and its theme is not a family theme", -1, Selection.familyOf(p.theme));
+        for (int f = 0; f < UiKit.FAMILIES.length; f++) {
+            PresetPicker.card(a, f).performClick();
+            assertEquals("the colours are the theme's", f, Selection.of(a).family);
+            assertEquals("and so is the shape", f, Shape.of(a).layout);
+            assertEquals("and the page draws it", f, Face.now());
+            assertTrue("the theme he is on wears the tick", hasTick(PresetPicker.card(a, f)));
+        }
+    }
 
-        // the palette he is on is the look's own family, and the shape is the look's: then the card must wear the tick
-        new Selection(p.family, Selection.DAY).save(a.sp);
-        Presets.applyShape(a, p);
-        assertEquals("the shape is the look's own", p.layout, Shape.of(a).layout);
-        View card = PresetPicker.card(a, p, 7);
-        assertNotNull("the card is built", card);
-        assertTrue("the look he is on wears the tick", hasTick(card));
+    /** The old colour cards moved the palette alone: such a save opens on the theme's own shape now. */
+    @Test public void aThemeSavedWithAnothersShapeTakesItsOwn() {
+        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
+        new Shape(4, LayoutSpec.MeterStyle.BARS).save(a.sp);
+        new Selection(2, Selection.NIGHT).save(a.sp);
+        assertEquals(2, Shape.of(a).layout);
+        assertEquals(LayoutSpec.MeterStyle.RING, Shape.of(a).meter);
+    }
 
-        int before = Selection.of(a).family;
-        card.performClick();
-        assertEquals("tapping it keeps the palette he was on", before, Selection.of(a).family);
-        assertTrue("and never falls back to AMOLED", Selection.of(a).family != 4);
+    /** A shape from the longer list was picked by hand, so it stays. */
+    @Test public void aShapePickedByHandStays() {
+        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
+        Presets.applyShape(a, Presets.ALL[7]);
+        new Selection(2, Selection.NIGHT).save(a.sp);
+        assertEquals(7, Shape.of(a).layout);
     }
 }

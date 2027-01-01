@@ -14,14 +14,6 @@ import java.util.List;
 class CalendarScreen extends Screen {
 
     /**
-     * The corner a day cell is drawn with, read from the look itself. Every look has its own shape, so Ink's month is
-     * square and Emerald's is soft; before this the cell was 16dp in all six, which is why the months looked the same
-     * shape in every theme however different the cards around them were.
-     */
-    static int cellCorner() { return UiKit.skin().m.radiusSmall; }
-    /** The wider corner the cell's surface and its ring take, from the same look. */
-    static int cellPill() { return UiKit.skin().m.radiusPill; }
-    /**
      * A day cell's corner: half its own side, which makes it a circle while the cell is a square - and the cell is
      * always a square now. His rule of 27 December: a marked day is a circle, at every font. The capped shapes read
      * this as "as round as the box allows", so a cell that could not be square still cannot become a pill.
@@ -74,18 +66,19 @@ class CalendarScreen extends Screen {
         root.addView(periodNav(ps, pe), lp(-1, -2, 10));
         // the same bar as Today, under the month: the calendar draws one roster and says which
         root.addView(a.rosterBar());
-        // the sheet's order: the tabs and the month strip, then the pattern suggestion, then the two hospitals'
-        // balance, and only then the grid
-        if (a.inSetup) {
-            // nothing above the grid in the setup step: the month and its days are the whole of it
-        } else if (!a.reqMode) {
-            View pat = patternCard(td, ps);
-            if (pat != null) root.addView(pat);
-            // with no hospital there is no balance to draw: the month says what is missing and offers the add
-            root.addView(a.hospitals().isEmpty() ? noHospitalBlock() : balanceRow(td));
-        } else {
-            View plan = wishesPlan(ps, pe, td);
-            if (plan != null) root.addView(plan);
+        // The month comes first. The screen used to open on three cards, a hint, and two buttons, with the grid itself
+        // starting past the middle of the phone: what he opens the calendar for was the last thing on it. The days sit
+        // right under the month's name now, and everything that explains or totals them follows.
+        if (!a.inSetup) {
+            if (!a.reqMode) {
+                View pat = patternCard(td, ps);
+                if (pat != null) root.addView(pat);
+                // with no hospital there is no balance to draw: the month says what is missing and offers the add
+                if (a.hospitals().isEmpty()) root.addView(noHospitalBlock());
+            } else if (a.hospitals().isEmpty()) {
+                View plan = wishesPlan(ps, pe, td);
+                if (plan != null) root.addView(plan);
+            }
         }
 
         // A month grid is a month of a hospital's shifts: with no hospital there is nothing for a tap on a day to
@@ -124,17 +117,18 @@ class CalendarScreen extends Screen {
                 root.addView(sum, sp);
             }
         }
-        // the hint explains what a tap and a long press do on the grid, so it stands above the grid rather than under
-        // it: as the last line of the page it came to rest behind the floating bar and had to be scrolled for
-        // (measured on 26 December: its bottom at 2607 against the bar's top at 2427)
+        root.addView(monthCard(ps, pe, td));
+        // on the first run's roster step there is no roster yet, so a key to the shift states explains marks he has
+        // not made: the legend is the calendar's furniture, not the step's
+        if (!a.inSetup) root.addView(marksKey());
+        // what a tap and a long press do, in one line under the grid they act on
         if (!a.inSetup) {
             TextView hint = a.tv(a.selMode ? Loc.s(R.string.s4) : Loc.s(R.string.s5), 12, sk().muted, false);
             hint.setGravity(Gravity.CENTER); hint.setPadding(0, dp(6), 0, dp(8));
             root.addView(hint);
         }
-        // «انسخ روستر الشهر اللي فات» sits above the grid, not under it: as the last row of the page it came to rest
-        // behind the floating bar at the top of the page (his frame, 26 December), and a control half under a bar
-        // reads as broken however far the page scrolls
+        // «انسخ روستر الشهر اللي فات» right under the month it fills. The page leaves room for the floating bar under its
+        // last row now, so a control down here is never half covered.
         // - but not on the first run's roster step, which draws this same calendar and has no last month to copy
         if (!a.reqMode && !a.inSetup) {
             // with nothing to copy the line says so, in the same place: a control that looks live and does nothing
@@ -192,10 +186,13 @@ class CalendarScreen extends Screen {
             flp.bottomMargin = dp(2);
             root.addView(fill, flp);
         }
-        root.addView(monthCard(ps, pe, td));
-        // on the first run's roster step there is no roster yet, so a key to the shift states explains marks he has
-        // not made: the legend is the calendar's furniture, not the step's
-        if (!a.inSetup) root.addView(marksKey());
+        if (!a.inSetup) {
+            if (!a.reqMode) root.addView(balanceRow(td));
+            else {
+                View plan = wishesPlan(ps, pe, td);
+                if (plan != null) root.addView(plan);
+            }
+        }
         // the hospital chips row is gone: the three cards above it already carry the same names with the same
         // colour dots, so it repeated them, and it pushed the grid's last row past the fold. Hiding a hospital from
         // the grid is still stored (hfilt) and still read here; its toggle moved to the card's own name.
@@ -906,7 +903,6 @@ class CalendarScreen extends Screen {
     java.util.Set<String> pvOut;
     /** Redraws the preview after a tap. */
     Runnable pvRedraw;
-    boolean previewing() { return pv != null; }
 
     /**
      * A day cell that is always a square: its height is its own width, whatever the font scale does to the row. At 1.3
@@ -915,6 +911,12 @@ class CalendarScreen extends Screen {
      */
     static class SquareCell extends LinearLayout {
         SquareCell(android.content.Context c) { super(c); }
+        /**
+         * False on a theme whose days are four-sided. There the words get the whole width of the day instead of the
+         * chord of a circle, and the two lines' boxes are allowed to share the blank leading between them: that is
+         * what lets the shift's code be read at arm's length instead of sitting at the size a circle leaves it.
+         */
+        boolean round = true;
         /** The air between the ring's stroke and the words: the stroke is 2dp, and a word on the stroke reads as cut. */
         private int inset() { return Glass.dp(5); }
         /** The fixed air between the number and the line under it, which does not shrink with the share. */
@@ -953,12 +955,35 @@ class CalendarScreen extends Screen {
             int n = getChildCount();
             int[][] out = new int[n][4];
             if (n == 0) return out;
+            if (!round) {
+                int l = getPaddingLeft(), r0 = w - getPaddingRight();
+                int t0 = getPaddingTop(), h0 = w - getPaddingTop() - getPaddingBottom();
+                if (n == 1) { out[0] = new int[]{l, t0, r0, t0 + h0}; return out; }
+                // the number over the code, each in a little more than half the day
+                int part = Math.round(h0 * 0.60f);
+                out[0] = new int[]{l, t0, r0, t0 + part};
+                out[1] = new int[]{l, t0 + h0 - part, r0, t0 + h0};
+                for (int i = 2; i < n; i++) out[i] = new int[]{l, t0 + h0 - part / 2, r0, t0 + h0};
+                return out;
+            }
             int d = circle(w), r = d / 2;
             int vIn = Math.round(d * 0.08f);
             int avail = Math.max(n, d - 2 * vIn - gap() * (n - 1));
             float[] share = shares(n);
             int cx = (getPaddingLeft() + w - getPaddingRight()) / 2;
             int cy = (getPaddingTop() + w - getPaddingBottom()) / 2;
+            if (n == 2) {
+                // the number over the code. A line's box carries a third of its height as blank leading, so the two
+                // boxes overlap by that much and both lines are drawn larger than half a circle each would allow
+                int part = Math.round(d * 0.58f), up = Math.round(d * 0.06f);
+                for (int i = 0; i < 2; i++) {
+                    int top = i == 0 ? cy - r + up : cy + r - part - up / 2;
+                    double off = Math.abs(top + part / 2 - cy);
+                    int lw = Math.max(1, (int) Math.floor(2 * Math.sqrt(Math.max(0, (double) r * r - off * off))) - Glass.dp(4));
+                    out[i] = new int[]{cx - lw / 2, top, cx + lw / 2, top + part};
+                }
+                return out;
+            }
             // the lines are centred on the circle, not stacked from its top: started at the top, the day number sat
             // where the circle is narrowest, its box was the chord there, and at the largest font it gave up size until
             // it hit the floor - the number read at 6sp in a cell three times its width (his screenshot, 27 December).
@@ -1089,8 +1114,57 @@ class CalendarScreen extends Screen {
         // 56 dp holds the number and the code at the default size only: the cell grows with the system font (B-5)
         float fs = fontScale();
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, Math.round(dp(56) * fs), 1);
-        p.setMargins(cellGap(), dp(2), cellGap(), dp(2));
+        // the ruled page has no air between its days: the line under one day runs into the line under the next
+        boolean ruled = Face.now() == Face.INK;
+        p.setMargins(ruled ? 0 : cellGap(), ruled ? dp(1) : dp(2), ruled ? 0 : cellGap(), ruled ? dp(1) : dp(2));
         return p;
+    }
+
+    /**
+     * A day on a theme whose days are four-sided: the number, the code under it at a size that reads, and the
+     * hospital's own colour where this theme puts it. A day with two shifts shows both codes, and the surface carries
+     * both hospitals' colours in the same order as the codes.
+     */
+    private void faceCell(SquareCell c, int face, List<int[]> l, String dn, boolean isToday, boolean past, boolean clash) {
+        List<int[]> w = new ArrayList<>();
+        for (int[] x : l) if (!MainActivity.off(x[0])) w.add(x);
+        boolean shift = !w.isEmpty();
+        int colour = shift ? a.hospColor(w.get(0)[1]) : sk().muted;
+        int second = w.size() > 1 ? a.hospColor(w.get(1)[1]) : 0;
+        c.setBackground(new Face.Day(face, sk(), colour, second, shift, isToday));
+        int foot = face == Face.AMOLED && shift ? 7 : face == Face.INK ? 5 : 2;
+        c.setPadding(dp(2), dp(face == Face.SAND && shift ? 6 : 2), dp(2), dp(foot));
+        int ink = second != 0 ? sk().txt : Face.numberInk(face, sk(), colour, shift);
+        if (!shift && past) ink = sk().muted;
+        TextView num = a.cellText(dn, 17, ink, isToday || shift);
+        if (clash) Loc.direction(num);
+        c.addView(num);
+        if (l.isEmpty()) return;
+        if (w.size() < 2) {
+            int[] x = shift ? w.get(0) : l.get(0);
+            int code = a.answeredOnTime(x) && face != Face.EMERALD && face != Face.CONTRAST
+                    ? UiKit.readable(sk().green, Face.surface(face, sk(), colour, true), sk().txt, 4.5)
+                    : Face.codeInk(face, sk(), colour, !shift);
+            c.addView(a.cellText(a.kindLbl(x), shift ? 16 : 12, code, shift));
+            return;
+        }
+        // two shifts or more: the codes side by side, each in the ink that reads on its own half
+        LinearLayout codes = new LinearLayout(a);
+        codes.setGravity(Gravity.CENTER);
+        Loc.applyDirection(codes);
+        boolean solid = face == Face.EMERALD || face == Face.CONTRAST;
+        for (int q = 0; q < 2; q++) {
+            int[] x = w.get(q);
+            int hc = a.hospColor(x[1]);
+            TextView t = a.cellText(MainActivity.KIND_NAME[x[0]], 13, solid ? UiKit.inkOnSolid(hc)
+                    : Face.codeInk(face, sk(), hc, false), true);
+            if (android.os.Build.VERSION.SDK_INT >= 26)
+                t.setAutoSizeTextTypeUniformWithConfiguration(7, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            codes.addView(t, new LinearLayout.LayoutParams(0, -1, 1));
+        }
+        if (w.size() > 2) codes.addView(a.cellText("+" + MainActivity.ar(w.size() - 2), 9, ink, true),
+                new LinearLayout.LayoutParams(-2, -1));
+        c.addView(codes);
     }
 
     View cell(Calendar d, Calendar td) {
@@ -1111,10 +1185,14 @@ class CalendarScreen extends Screen {
         boolean sel = a.selected.contains(k);
         boolean past = d.before(td) && !isToday;
         int wd = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        LinearLayout c = new SquareCell(a);
+        SquareCell c = new SquareCell(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        if (l.size() <= 1) {
+        final int face = Face.now();
+        c.round = Face.roundDays(face);
+        if (!c.round) {
+            faceCell(c, face, l, dn, isToday, past, clash);
+        } else if (l.size() <= 1) {
             int ink = l.isEmpty() ? (isToday ? MainActivity.txtOn(sk().cyan) : (past ? sk().muted : sk().txt)) : a.inkOf(l.get(0));
             android.graphics.drawable.Drawable bg = l.isEmpty() ? (wd == 6 ? Glass.surface(DAY_R, sk().amber, 0f) : Glass.faint(DAY_R)) : Glass.accent(DAY_R, a.fillOf(l.get(0)));
             // on the sheet themes a day is a pale tint with its own hairline, and today is the dashed one: the
@@ -1149,16 +1227,11 @@ class CalendarScreen extends Screen {
                 // an answered shift with nothing wrong with it is drawn in the green the day screen gives
                 // «في الميعاد»: on time has no glyph of its own, and without this the month could not tell it from a
                 // shift he had never touched. The five marks keep their own colours and the counts do not change.
-                TextView code = a.cellText(a.kindLbl(x), 13,
+                TextView code = a.cellText(a.kindLbl(x), 15,
                         sk().m.flat ? (rest ? a.readableOn(sk().muted) : a.answeredOnTime(x) ? a.readableOn(sk().green) : a.scText(x)) : ink, true);
                 // the second line takes half the square, like the number above it: sharing it keeps both, and a line
                 // that does not fit gives up a point of size rather than disappearing (his rule, 27 December)
                 c.addView(code, new LinearLayout.LayoutParams(-1, 0, 1f));
-                // the third line is the hospital's number, which the code's own colour already carries: with the
-                // phone's text turned up it was the line that got cut to a sliver at the cell's edge, so it is the
-                // one that gives way — the day and its code stay whole at every scale
-                if (!MainActivity.off(x[0]) && a.hids().size() > 1 && !sk().m.flat && fontScale() <= 1.15f)
-                    c.addView(a.cellText(MainActivity.ar(a.hids().indexOf(x[1]) + 1), 10, ink, false));
             }
         } else {
             c.setBackground(Glass.surface(DAY_R, sk().cyan, 0.35f));
@@ -1219,12 +1292,12 @@ class CalendarScreen extends Screen {
             }
             c.addView(codes, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
-        if (sel) c.setBackground(ringed(c.getBackground(), sk().txt, DAY_R, 2));
+        if (sel) c.setBackground(ringed(c.getBackground(), sk().txt, c.round ? DAY_R : 8, c.round ? 2 : 3));
         // on the sheet themes today is the dashed hairline and nothing else: a solid ring on top of it marks the
         // same day twice, and a faded past day is not what the sheet draws either
-        else if (isToday && !sk().m.flat) c.setBackground(ringed(c.getBackground(), sk().cyan, DAY_R, 2));
+        else if (isToday && c.round && !sk().m.flat) c.setBackground(ringed(c.getBackground(), sk().cyan, DAY_R, 2));
         a.pressFx(c);
-        if (past && !sel && !sk().m.flat) c.setAlpha(0.62f);
+        if (past && !sel && !sk().m.flat && face != Face.CONTRAST) c.setAlpha(0.62f);
         if (isToday) {
             final android.animation.ObjectAnimator px = android.animation.ObjectAnimator.ofFloat(c, "scaleX", 1f, 1.05f);
             final android.animation.ObjectAnimator py = android.animation.ObjectAnimator.ofFloat(c, "scaleY", 1f, 1.05f);

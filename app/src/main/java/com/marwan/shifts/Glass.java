@@ -215,12 +215,6 @@ final class Glass {
     static Drawable accent(int radiusDp, int color) { return new Accent(dp(radiusDp), color); }
 
     /** A plain panel: one fill, one rule, no gradient and no rim. A flat direction draws every surface this way. */
-    /**
-     * The bar's corner, one rule for every path that draws it: the look's own, capped so a wide bar cannot become a
-     * capsule. The glass path used to pass a fixed 18 while the flat path read the look, so five of the six looks
-     * drew the same bar.
-     */
-    static int barCorner() { return sk().m.flat && UiKit.squared() ? 0 : Math.min(18, sk().m.radius); }
     /** The open tab's block inside the bar: the look's corner, capped tighter because the block is smaller. */
     static int lensCorner() { return Math.min(14, sk().m.radius); }
     /** The segment's track: the look's corner, capped so the track stays a track. */
@@ -775,18 +769,6 @@ final class Glass {
             // a flat end on the arc: the round cap made a half-drawn ring read as a full one at its head
             p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.BUTT);
             t.setTextAlign(Paint.Align.CENTER);
-        }
-        // no endless animator: the ring used to run one for a pulse nothing in its drawing ever read, which redrew it
-        // sixty times a second for the whole time it was on screen (the sealed plan's Ring item). The one animation it
-        // keeps is sweepIn, which draws the arc once.
-        void sweepIn(long delay) {
-            if (!MotionFx.on(getContext())) { prog = 1f; invalidate(); return; }
-            prog = 0f;
-            ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
-            // half a second: a ring still filling after that is a number he has to wait for
-            va.setDuration(500); va.setStartDelay(Math.min(MotionFx.MAX_STAGGER, delay)); va.setInterpolator(new DecelerateInterpolator(2.2f));
-            va.addUpdateListener(a -> { prog = (Float) a.getAnimatedValue(); invalidate(); });
-            va.start();
         }
         @Override protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight(), sw = w * 0.115f, pad = sw * 1.2f;

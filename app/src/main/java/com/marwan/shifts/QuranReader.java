@@ -428,9 +428,6 @@ final class QuranReader {
     /** How many ayat the open surah holds, for the measure's own test. */
     int surahAyahsForTest() { return shown().size(); }
 
-    /** How many pages this surah was cut into, for the measure's own test. */
-    int pageCountForTest() { return pages.size(); }
-
     List<Quran.Ayah> pageForTest_ayahs() {
         return pages.isEmpty() ? Collections.<Quran.Ayah>emptyList() : pages.get(pageIndex);
     }

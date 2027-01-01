@@ -52,11 +52,4 @@ public class StringCopyTest {
         assertEquals("Full month", en(R.string.wire_month_story));
         assertEquals("الشهر كله", s(R.string.wire_month_story));
     }
-
-    @Test public void theSetupMonthLineSaysTheFirstMonthInBothLanguages() {
-        assertTrue("English: " + en(R.string.setup_month_needed),
-                en(R.string.setup_month_needed).contains("the first month's shifts"));
-        assertTrue("Arabic: " + s(R.string.setup_month_needed),
-                s(R.string.setup_month_needed).contains("الشهر الأول"));
-    }
 }

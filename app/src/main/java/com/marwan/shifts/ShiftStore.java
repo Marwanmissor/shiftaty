@@ -304,8 +304,6 @@ final class ShiftStore {
     /** Minutes past the shift day's midnight when the nap starts: 12 to 3 is 1440 to 1620, 3 to 6 is 1620 to 1800. */
     static int napStartMin(int nap) { return 1440 + (nap == 1 ? 180 : 0); }
 
-    static int napEndMin(int nap) { return napStartMin(nap) + NAP_HOURS * 60; }
-
     /** The nap as it is written on a day: the entry with its nap set, or a fresh entry when it has none yet. */
     static int[] withNap(int[] s, int nap) {
         // the leave make-up flag lives in the fifth slot: rebuilding the entry without it turned a deducted leave
@@ -348,9 +346,6 @@ final class ShiftStore {
         return best;
     }
 
-    /** The same gap in whole hours (rounded down), for the callers that only print a number of hours. */
-    static int sameDayRest(List<int[]> l) { int m = sameDayRestMin(l); return m < 0 ? -1 : m / 60; }
-
     /**
      * Minutes of rest between yesterday's last shift and today's first one, measured with the real clock times,
      * or -1 when either day has no work shift. A shift that runs past midnight is counted from the next morning
@@ -366,9 +361,4 @@ final class ShiftStore {
         return Math.max(0, 1440 + start - end);
     }
 
-    /** The same gap in whole hours (rounded down), for the callers that only print a number of hours. */
-    static int restGap(List<int[]> yesterday, List<int[]> today) {
-        int m = restGapMin(yesterday, today);
-        return m < 0 ? -1 : m / 60;
-    }
 }

@@ -85,8 +85,6 @@
   <string name="folder_bad">"الفولدر ده مش راضي يفتح. جرّب واحد تاني."</string>
   <string name="auto_fail">"النسخة الأسبوعية محصلتش. محتاجة منك ضغطة."</string>
   <string name="auto_fail_hint">"افتح التطبيق واختار الفولدر تاني، وأنا هتصرّف."</string>
-  <string name="calc_title">"حاسبة الشيفتات"</string>
-  <string name="calc_swap_hint">"التبديل مش بيغيّر عدد شيفتات الروستر، فالسطور دي مش بتتحرك"</string>
   <string name="cmp_title">"مقارنة"</string>
   <string name="cmp_top">"أكتر مستشفى"</string>
   <string name="cmp_thin">"مش كل مكان اشتغل في كل دورة، فالرقم اللي تحت محسوب على الدورات اللي المكان ده اشتغل فيها بنفسه."</string>
@@ -181,10 +179,8 @@
   <string name="k99">"جدولك كصورة"</string>
   <string name="k100">"تصدير الجدول"</string>
   <string name="k101">"صورة أو نص أو واتساب"</string>
-  <string name="k102">"نسخة احتياطية"</string>
-  <string name="k103">"خد نسخة قبل ما يحصل حاجة"</string>
   <string name="k104">"الثيمات"</string>
-  <string name="k105">"غيّر الألوان"</string>
+  <string name="k105">"غيّر الشكل والألوان"</string>
   <string name="k62">"⚠ تنبيهات إرهاق (%s)"</string>
   <string name="k200">"الراحة قليلة بين الشيفتين في %1$s"</string>
   <string name="k201">"الراحة قليلة بين %1$s و%2$s"</string>
@@ -398,15 +394,7 @@
   <string name="s256">"م"</string>
   <string name="s257">"مقدرناش ننقل البيانات"</string>
   <string name="s280">"كل حاجة تحت إيدك"</string>
-  <string name="s281">"الدورة والنسخ"</string>
-  <string name="tools_s2">"الرغبات والتبديل"</string>
-  <string name="s282">"الفلوس والإجازات"</string>
-  <string name="s283">"مشاركة"</string>
   <string name="s285">"٫"</string>
-  <string name="ics_title">"ضيف للتقويم"</string>
-  <string name="ics_sub">"ابعت الشيفتات لتقويم تليفونك"</string>
-  <string name="ics_share">"ضيف الروستر للتقويم"</string>
-  <string name="ics_empty">"مفيش شيفتات تتبعت في الدورة دي واللي جاية. التقويم مش هياخد حاجة."</string>
   <string name="smart_fill">"املا الأيام الفاضية بس"</string>
   <string name="smart_fill_none">"مفيش أيام فاضية هنا. كله مليان، ما شاء الله."</string>
   <string name="smart_fill_done">"قفلت الأيام الفاضية: "</string>
@@ -442,7 +430,6 @@
   <string name="sb_footer2">"شيفتاتي %1$s · تطوير Marwan Maysour"</string>
   <string name="sb_target">"التارجت"</string>
   <string name="sb_cycle">"الدورة ومواعيد الشيفتات"</string>
-  <string name="sb_tile_sub">"اللوحة وصفحاتها"</string>
   <string name="sh_title">"شارك التطبيق"</string>
   <string name="sh_sub">"خلي زميلك يمسح الكود، أو ابعتله اللينك على طول."</string>
   <string name="sh_note">"اللينك بينزّل آخر نسخة. مفيش لف ودوران."</string>
@@ -604,6 +591,9 @@
   <string name="batt_manual">"الموبايل ده مش بيعرض حوار الضغطة الواحدة. الصفحة اللي هتفتح فيها إعداد البطارية لشيفتاتي: اقفله من هناك."</string>
   <string name="upd_signer_refused">"الملف اللي اتنزل مش موقّع بنفس مفتاح التطبيق، فمش هيتثبت."</string>
   <string name="upd_install_perm">"أندرويد عايز إذن التثبيت من التطبيق ده الأول. هفتحلك الإعداد."</string>
+  <string name="mom_more">"زيادة %1$s"</string>
+  <string name="mom_fewer">"أقل %1$s"</string>
+  <string name="mom_same">"زي ما هو"</string>
   <string name="stat_mom_sub">"شيفتات الروستر، مقارنة بالدورة اللي فاتت"</string>
   <string name="stat_roster_sub">"شيفتات الروستر"</string>
   <string name="stat_rest_ok">"الراحة بين شيفتاتك كويسة. جسمك بيشكرك."</string>
@@ -643,7 +633,6 @@
     <string name="chooser_moved">اتنقلوا لروستر تاني. مفيش حاجة ضاعت.</string>
     <string name="track_assigned">تكليف</string>
     <string name="track_special">تعاقد</string>
-    <string name="tools_s5">تصدير</string>
   <string name="stat_of">"%1$s من %2$s"</string>
   <string name="roster_hosp_1">"مستشفى واحد"</string>
   <string name="roster_hosp_2">"مستشفيتين"</string>
@@ -651,8 +640,6 @@
   <string name="roster_hosp_many">"%1$s مستشفى"</string>
   <string name="sb_hospitals">"المستشفيات"</string>
   <string name="sb_palette">"لون المستشفى المحدد في الروستر"</string>
-  <string name="tools_sec_app">"التطبيق"</string>
-  <string name="tools_sec_backup">"النسخ والمظهر"</string>
   <string name="cal_hide_hosp">"خبّي من الجدول"</string>
   <string name="cal_show_hosp">"رجّعه للجدول"</string>
   <string name="earn_unit_price">"سعر الشيفت (%1$s ساعة)"</string>
@@ -736,7 +723,6 @@
   <string name="setup_restore">"استرجع نسخة احتياطية"</string>
   <string name="setup_add_hosp">"ضيف مستشفى تاني"</string>
   <string name="setup_month_mix">"عندك الشهر ده %1$s شغل و %2$s Off"</string>
-  <string name="setup_predict">"كده هتوصل %1$s من %2$s"</string>
   <string name="setup_test_alert">"جرّب تنبيه دلوقتي"</string>
   <string name="setup_alert_sent">"التنبيه في السكة"</string>
   <string name="setup_alert_refused">"التنبيهات مقفولة من إعدادات الموبايل"</string>
@@ -765,7 +751,6 @@
   <string name="today_changed">"آخر ٧ أيام: %1$s"</string>
   <string name="leave_day_1">"إجازة"</string>
   <string name="leave_days">"%1$s إجازة"</string>
-  <string name="tools_more">"المزيد"</string>
   <string name="num_detail_title">"الرقم ده جاي منين"</string>
   <string name="num_detail_attended">"اللي حضرته واتحسب"</string>
   <string name="num_detail_ahead">"لسه جاي، ماتحسبش"</string>
@@ -824,14 +809,12 @@
   <string name="today_add_shifts">"يلا نحط أول شيفت"</string>
   <string name="colour_taken_by">"مقفول — بتاع %1$s"</string>
   <string name="colour_locked_line">"مقفول، متاخد في الروستر ده: %1$s"</string>
-  <string name="look_advanced">"ألوان متقدمة"</string>
   <string name="badge_yesterday">"شيفت أمس"</string>
   <string name="today_is_fmt">"النهاردة %1$s · %2$s"</string>
   <string name="today_nothing">"مفيش شيفت"</string>
   <string name="roster_del_pick">"علّم على اللي يتحذف مع الروستر. اللي مش هتعلم عليه هينتقل للروستر التاني."</string>
   <string name="roster_del_counts">"هيتحذف %1$s · هينتقل %2$s"</string>
   <string name="roster_del_none_ticked">"مفيش حاجة متعلمة: كل المستشفيات هتنتقل للروستر التاني."</string>
-  <string name="preset_label">"القالب"</string>
   <string name="roster_hint">"دوسة طويلة على الروستر لتغيير الاسم أو حذف الروستر"</string>
   <string name="roster_del_short">"حذف"</string>
   <string name="pray_chan_off">"إشعارات الصلاة مقفولة من إعدادات الموبايل، فالتنبيه مش هيوصلك"</string>
@@ -874,4 +857,11 @@
   <string name="num_detail_hide_all">"إخفاء التفاصيل"</string>
   <string name="num_detail_no_reason">"من غير سبب"</string>
   <string name="num_detail_makeup">"بتتخصم من التارجت"</string>
+  <string name="today_add_one">"ضيف شيفت"</string>
+  <string name="quick_hint">"دوس على الشيفت يتسجل على طول، وننقل لليوم اللي بعده"</string>
+  <string name="pray_in_shift">"صلوات وقت الشيفت: %1$s"</string>
+  <string name="tools_g_roster">"الروستر"</string>
+  <string name="tools_g_money">"الفلوس والإجازات"</string>
+  <string name="tools_g_share">"المشاركة"</string>
+  <string name="tools_g_app">"التطبيق"</string>
 </resources>

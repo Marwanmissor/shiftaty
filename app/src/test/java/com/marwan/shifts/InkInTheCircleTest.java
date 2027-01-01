@@ -39,12 +39,17 @@ public class InkInTheCircleTest {
     private MainActivity open(String lang) {
         RosterDb.wipeForTest(RuntimeEnvironment.getApplication());
         Sync.OFF = true;
+        // the theme is read once as the app opens, so it is stored before it does
+        Selection.prefs(RuntimeEnvironment.getApplication()).edit().clear().putBoolean("themeSel", true)
+                .putBoolean("themeFam6", true).putInt("themeFam", 0).putInt("themeMode", 1).commit();
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
         a.sp.edit().clear()
                 .putString("lang", lang)
                 .putString("hids", "0").putString("h0", "صيدناوي").putInt("htu_0", 12).putString("hrs0", "1")
                 .putString("h1", "الجوي").putInt("htu_1", 12).putString("hrs1", "1")
-                .putInt("roster", 1).commit();
+                .putInt("roster", 1)
+                // Calm Glass is the theme whose days are circles
+                .putBoolean("themeSel", true).putBoolean("themeFam6", true).putInt("themeFam", 0).putInt("themeMode", 1).commit();
         a.hidsC = null;
         ShotTest.seed(a);
         a.tab = 1;

@@ -71,8 +71,6 @@ final class MotionFx {
         haptic(v, Build.VERSION.SDK_INT >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS);
     }
 
-    static void longPress(View v) { haptic(v, HapticFeedbackConstants.LONG_PRESS); }
-
     private static void haptic(View v, int kind) {
         if (v == null) return;
         try { v.performHapticFeedback(kind); } catch (Throwable ignored) {}

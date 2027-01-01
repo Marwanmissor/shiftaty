@@ -26,10 +26,9 @@ public class FileProvTypeTest {
         assertEquals("image/jpeg", type("roster-photo-0-2026-12.jpg"));
     }
 
-    @Test public void theBackupAndTheCalendarKeepTheirTypes() {
+    @Test public void theBackupAndThePdfKeepTheirTypes() {
         assertEquals("application/json", type("shiftaty-backup-2026-12-29-0930.json"));
         assertEquals("application/zip", type("shiftaty-backup-2026-12-29-0930.zip"));
-        assertEquals("text/calendar", type("roster.ics"));
         assertEquals("application/pdf", type("roster.pdf"));
     }
 }

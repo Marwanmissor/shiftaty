@@ -54,9 +54,6 @@ public class NapTest {
     @Test public void theWindowIsThreeHoursStartingAtMidnightOrAtThree() {
         assertEquals(1440, ShiftStore.napStartMin(0));
         assertEquals(1620, ShiftStore.napStartMin(1));
-        assertEquals(1620, ShiftStore.napEndMin(0));
-        assertEquals(1800, ShiftStore.napEndMin(1));
-        assertEquals(180, ShiftStore.napEndMin(1) - ShiftStore.napStartMin(1));
     }
 
     @Test public void aDayShiftHasNoNapAndANightShiftDoes() {

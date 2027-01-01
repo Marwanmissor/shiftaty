@@ -32,7 +32,7 @@ public class FamilyKeepsVariantTest {
     @Test public void aDayRowOnANightPhoneKeepsTheNight() {
         MainActivity a = open();
         assertEquals("on night to begin with", Selection.NIGHT, Selection.of(a).mode);
-        a.pickTheme(UiKit.FAMILIES[3].day);
+        a.pickLook(Selection.familyOf(UiKit.FAMILIES[3].day));
         assertEquals("the family came from the row", 3, Selection.of(a).family);
         assertEquals("and the night stayed", Selection.NIGHT, Selection.of(a).mode);
         assertEquals("the look is the new family's night", UiKit.FAMILIES[3].night, Selection.of(a).id(a));
@@ -41,7 +41,7 @@ public class FamilyKeepsVariantTest {
     @Test public void aNightRowOnADayPhoneKeepsTheDay() {
         MainActivity a = open();
         a.sp.edit().putInt("themeMode", Selection.DAY).commit();
-        a.pickTheme(UiKit.FAMILIES[5].night);
+        a.pickLook(Selection.familyOf(UiKit.FAMILIES[5].night));
         assertEquals(5, Selection.of(a).family);
         assertEquals("the day stayed", Selection.DAY, Selection.of(a).mode);
         assertEquals(UiKit.FAMILIES[5].day, Selection.of(a).id(a));
@@ -50,14 +50,14 @@ public class FamilyKeepsVariantTest {
     @Test public void followingThePhoneKeepsFollowingIt() {
         MainActivity a = open();
         a.sp.edit().putInt("themeMode", Selection.FOLLOW).commit();
-        a.pickTheme(UiKit.FAMILIES[2].day);
+        a.pickLook(Selection.familyOf(UiKit.FAMILIES[2].day));
         assertEquals(2, Selection.of(a).family);
         assertEquals("still following the phone, on the new family", Selection.FOLLOW, Selection.of(a).mode);
     }
 
     @Test public void theFollowRowStopsTheSideAndKeepsTheFamily() {
         MainActivity a = open();
-        a.pickTheme(UiKit.FOLLOW_SYSTEM);
+        a.themeLive(UiKit.FOLLOW_SYSTEM);
         assertEquals("the family he had stays", 0, Selection.of(a).family);
         assertEquals(Selection.FOLLOW, Selection.of(a).mode);
     }
@@ -72,8 +72,7 @@ public class FamilyKeepsVariantTest {
     }
 
     /**
-     * The rule this replaces was "the picker draws one card per family", six. The sealed release plan makes twenty
-     * looks and the picker draws one card per look, so the count follows the table.
+     * One card per theme, six, each carrying its own colours and its own shape.
      */
     @Test public void thePickerDrawsOneCardPerLook() {
         MainActivity a = open();
@@ -81,17 +80,12 @@ public class FamilyKeepsVariantTest {
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
         a.settings = new SettingsScreen(a);
         a.settings.lookPage(root);
-        // the page is one list since his decision of 26 December: the side first, then the looks, then the
-        // palettes on their own under advanced colours. The family grid still draws one card per family, inside that
-        // last section, so a palette is reachable without being one of the twenty looks.
+        // one list since the colours and the shape became one choice: the side first, then a card per theme
         android.widget.LinearLayout side = (android.widget.LinearLayout) root.getChildAt(0);
         assertEquals("the side is one control, not a row per side", 3,
                 ((android.widget.LinearLayout) side.getChildAt(0)).getChildCount());
         android.widget.LinearLayout looks = (android.widget.LinearLayout) root.getChildAt(1);
-        android.widget.LinearLayout lookList = (android.widget.LinearLayout) looks.getChildAt(1);
-        assertEquals("the twenty looks are one list", Presets.ALL.length, lookList.getChildCount());
-        android.widget.LinearLayout advanced = (android.widget.LinearLayout) root.getChildAt(2);
-        android.widget.LinearLayout grid = (android.widget.LinearLayout) advanced.getChildAt(1);
+        android.widget.LinearLayout grid = (android.widget.LinearLayout) looks.getChildAt(1);
         assertEquals("two to a row", 3, grid.getChildCount());
         int cards = 0;
         for (int i = 0; i < grid.getChildCount(); i++)

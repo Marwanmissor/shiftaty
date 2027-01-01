@@ -57,8 +57,7 @@ public class LookFramesTest {
         both.compress(Bitmap.CompressFormat.PNG, 100, o);
         o.close();
         System.out.println("LOOKFRAME " + name + " " + w + "x" + (h * 2) + " radius=" + UiKit.themeAt(theme).m.radius
-                + " pill=" + UiKit.themeAt(theme).m.radiusPill + " rules=" + UiKit.themeAt(theme).m.rules
-                + " bar=" + Glass.barCorner());
+                + " pill=" + UiKit.themeAt(theme).m.radiusPill + " rules=" + UiKit.themeAt(theme).m.rules);
     }
 
     @Test public void sharp() throws Exception { frame(UiKit.THEME_INK, "look-sharp-ink"); }

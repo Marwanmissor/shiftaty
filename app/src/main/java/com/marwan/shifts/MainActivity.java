@@ -521,20 +521,10 @@ public class MainActivity extends DialogLayer {
         next.save(sp);
         return next.id(this);
     }
-    /**
-     * A row in the picker. The row says which family, and the side he is on says which of that family's two looks:
-     * tapping a day row on a night phone used to put him back on day, which is the reset he reported from his phone.
-     */
-    void pickTheme(int t) {
-        // the family comes from the row he tapped; the side stays the one he is on, so a night phone does not fall
-        // back to day because the row he touched happened to be a day row. Following the phone is a mode of its own
-        // and survives a row tap too.
-        Selection was = Selection.of(this);
-        if (UiKit.norm(t) == UiKit.FOLLOW_SYSTEM) new Selection(was.family, Selection.FOLLOW).save(sp);
-        else {
-            int fam = Selection.familyOf(t);
-            new Selection(fam < 0 ? was.family : fam, was.mode).save(sp);
-        }
+    /** A theme picked from its card: its colours and its shape together, on the side he is already on. */
+    void pickLook(int family) {
+        new Selection(family, Selection.of(this).mode).save(sp);
+        Presets.applyShape(this, Presets.forFamily(family));
         applySelection();
     }
 

@@ -33,25 +33,25 @@ public class LookCardShapeTest {
 
     @org.junit.After public void real() { TestClock.real(); }
 
-    @Test public void eachCardTakesItsOwnLooksCorner() {
-        java.util.Set<Float> seen = new java.util.HashSet<>();
-        for (int i = 0; i < Presets.ALL.length; i++) {
-            Presets.Preset p = Presets.ALL[i];
-            View card = PresetPicker.card(a, p, i);
-            GradientDrawable bg = (GradientDrawable) card.getBackground();
-            float want = a.dp(UiKit.themeAt(p.theme).m.radius);
-            assertEquals("the card's corner is its look's: " + p.name(), want, bg.getCornerRadius(), 0.51f);
-            seen.add(bg.getCornerRadius());
+    /** Six cards, and no two of them draw a day, a shift and a bar the same way: the theme is a shape and not a tint. */
+    @Test public void everyThemeDrawsItsOwnCard() {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (int f = 0; f < UiKit.FAMILIES.length; f++) {
+            StringBuilder b = new StringBuilder();
+            tree(PresetPicker.card(a, f), b);
+            seen.add(b.toString());
         }
-        assertTrue("the cards differ in shape, not only in colour: " + seen, seen.size() >= 4);
+        assertEquals("six themes, six builds, with every colour left out of the comparison", 6, seen.size());
     }
 
-    @Test public void noFloorRaisesASharpLook() {
-        Presets.Preset ink = null;
-        for (Presets.Preset p : Presets.ALL) if (p.theme == UiKit.THEME_INK) ink = p;
-        assertTrue("the ink look is on the page", ink != null);
-        View card = PresetPicker.card(a, ink, 0);
-        float px = ((GradientDrawable) card.getBackground()).getCornerRadius();
-        assertTrue("the ink card is sharper than the old 14dp floor: " + px + "px", px < a.dp(14));
+    private static void tree(View v, StringBuilder b) {
+        b.append(v.getClass().getSimpleName()).append(v.getLayoutParams() == null ? "" : v.getLayoutParams().width + "x" + v.getLayoutParams().height);
+        if (v.getBackground() != null) b.append(v.getBackground().getClass().getSimpleName());
+        if (v.getBackground() instanceof GradientDrawable) b.append(((GradientDrawable) v.getBackground()).getCornerRadius());
+        if (v instanceof android.view.ViewGroup) {
+            b.append('(');
+            for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) tree(((android.view.ViewGroup) v).getChildAt(i), b);
+            b.append(')');
+        }
     }
 }

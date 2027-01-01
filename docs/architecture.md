@@ -1,6 +1,6 @@
 # The app as it is, measured
 
-Numbers taken from the tree at bfc5be4 on main, recounted there with the commands named beside them. Nothing
+Numbers taken from the tree at bfc5be4 on main, before beta22, recounted there with the commands named beside them. Nothing
 here is a verdict; it is what a change would have to move. A count that is not measured is marked as an estimate.
 
 ## Size

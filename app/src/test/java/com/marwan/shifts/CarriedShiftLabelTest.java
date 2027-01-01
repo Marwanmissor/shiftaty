@@ -95,7 +95,8 @@ public class CarriedShiftLabelTest {
         List<String> t = texts();
         assertTrue("today's own shift keeps its own word: " + t,
                 t.contains(Loc.s(R.string.badge_today)) || t.contains(Loc.s(R.string.badge_now)));
-        assertTrue("and today's line names that shift: " + t,
+        assertTrue("and the card names that shift: " + t, t.contains(MainActivity.KIND_NAME[0]));
+        assertFalse("once, not again on a line of its own: " + t,
                 t.stream().anyMatch(x -> x.startsWith("النهاردة") && x.contains(MainActivity.KIND_NAME[0])));
     }
 }

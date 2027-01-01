@@ -27,7 +27,9 @@ public class RepeatSavesOriginalTest {
         Calendar d = (Calendar) a.periodStart().clone();
         String k = a.key(d);
         assertTrue("the day starts empty", a.shiftsOn(k).isEmpty());
-        a.saveOriginalDay(k, 1, 0);
+        a.quickEntry(d);
+        // the code is written by the tap itself, so the day the repeat starts from is there before the list opens
+        QuickEntryTest.click(QuickEntryTest.last().getWindow().getDecorView(), MainActivity.KIND_NAME[1]);
         assertEquals("the day he repeated from holds the shift he set", 1, a.shiftsOn(k).size());
         assertEquals("the kind he chose", 1, a.shiftsOn(k).get(0)[0]);
         assertEquals("at the hospital he chose", 0, a.shiftsOn(k).get(0)[1]);

@@ -522,14 +522,6 @@ final class RosterDb extends SQLiteOpenHelper {
         } finally { gate.unlock(); }
     }
 
-    boolean hasAnyShift() {
-        gate.lock();
-        try {
-        Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM shifts LIMIT 1", null);
-        try { return c.moveToFirst(); } finally { c.close(); }
-        } finally { gate.unlock(); }
-    }
-
     /** Turns one day's stored value into the value to write back. */
     interface DayEdit { String apply(String raw); }
 

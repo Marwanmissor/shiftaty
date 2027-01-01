@@ -68,7 +68,8 @@ public class CellScaleMonotonicTest {
 
     private void walk(String lang) {
         float[] scales = {0.85f, 1.0f, 1.3f};
-        List<float[]> seen = new ArrayList<>();
+        // by the cell's own place in the month: a blank day is skipped, so a list would pair a day with another one
+        java.util.Map<Integer, float[]> seen = new java.util.HashMap<>();
         int[] widths = new int[scales.length];
         for (int k = 0; k < scales.length; k++) {
             MainActivity a = open(lang, scales[k]);
@@ -82,14 +83,14 @@ public class CellScaleMonotonicTest {
                 if (!(c instanceof ViewGroup) || ((ViewGroup) c).getChildCount() < 2) continue;
                 float num = ((TextView) ((ViewGroup) c).getChildAt(0)).getTextSize();
                 float code = ((TextView) ((ViewGroup) c).getChildAt(1)).getTextSize();
-                if (seen.size() <= i) seen.add(new float[]{num, code});
+                if (!seen.containsKey(i)) seen.put(i, new float[]{num, code});
                 else {
                     float[] was = seen.get(i);
                     assertTrue(lang + ": cell " + i + " keeps its number from " + scales[k - 1] + " to " + scales[k]
                             + " (" + Math.round(was[0]) + " -> " + Math.round(num) + ")", num >= was[0] - 0.5f);
                     assertTrue(lang + ": cell " + i + " keeps its code from " + scales[k - 1] + " to " + scales[k]
                             + " (" + Math.round(was[1]) + " -> " + Math.round(code) + ")", code >= was[1] - 0.5f);
-                    seen.set(i, new float[]{num, code});
+                    seen.put(i, new float[]{num, code});
                     kept++;
                 }
             }

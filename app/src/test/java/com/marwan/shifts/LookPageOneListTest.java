@@ -50,29 +50,15 @@ public class LookPageOneListTest {
             for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) texts(((ViewGroup) v).getChildAt(i), out);
     }
 
-    @Test public void theSixLooksComeBeforeAnyPaletteGrid() {
+    /** One list of six. The page carried twenty templates and then six colour cards that left the shape behind. */
+    @Test public void thePageListsTheSixThemesOnce() {
         List<String> all = new ArrayList<>();
         texts(root, all);
-        String joined = String.join(" | ", all);
-        assertTrue("the page carries the advanced colours section: " + joined, joined.contains(Loc.s(R.string.look_advanced)));
-        assertTrue("and the looks themselves: " + joined, joined.contains(Loc.s(R.string.preset_label)));
-        int looks = indexOf(joined, Loc.s(R.string.preset_label));
-        int advanced = indexOf(joined, Loc.s(R.string.look_advanced));
-        assertTrue("the looks come before the palettes: looks at " + looks + ", advanced at " + advanced,
-                looks >= 0 && advanced >= 0 && looks < advanced);
-    }
-
-    private static int indexOf(String haystack, String needle) { return haystack.indexOf(needle); }
-
-    /**
-     * The rule this replaces was "six looks on the page". The sealed release plan's looks table has twenty rows and the
-     * page lists one card per row, so the count follows the table: twenty.
-     */
-    @Test public void everyLookOnThePageIsOneOfTheTwenty() {
-        List<String> all = new ArrayList<>();
-        texts(root, all);
-        for (Presets.Preset p : Presets.ALL)
-            assertTrue("the page lists " + p.name(), all.contains(p.name()));
-        assertEquals("twenty looks on the page", 20, Presets.ALL.length);
+        for (int f = 0; f < UiKit.FAMILIES.length; f++)
+            assertEquals("the page lists " + Presets.ALL[f].name() + " once", 1,
+                    java.util.Collections.frequency(all, Presets.ALL[f].name()));
+        for (int f = UiKit.FAMILIES.length; f < Presets.ALL.length; f++)
+            assertEquals("and no other template: " + Presets.ALL[f].name(), 0,
+                    java.util.Collections.frequency(all, Presets.ALL[f].name()));
     }
 }

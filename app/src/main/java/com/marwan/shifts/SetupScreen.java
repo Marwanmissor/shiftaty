@@ -600,24 +600,9 @@ class SetupScreen extends Screen {
                 Loc.direction(set);
                 cal.addView(set);
             }
-            monthNote = a.tv(Loc.s(R.string.setup_month_needed), UiKit.T_SMALL, sk().amberTxt, true);
-            monthNote.setPadding(dp(4), dp(4), dp(4), dp(4));
-            monthNote.setVisibility(View.GONE);
-            Loc.direction(monthNote);
-            cal.addView(monthNote);
         }
         sc.addView(cal);
         body.addView(sc, new LinearLayout.LayoutParams(-1, 0, 1));
-    }
-
-    /** The month note, so the refusal lands where the month is, not as a toast that comes and goes. */
-    private TextView monthNote;
-
-    /** The warning on the month step: there is nothing in the month yet, and the app would open on an empty one. */
-    void showMonthNote() {
-        if (monthNote == null) return;
-        monthNote.setText(Loc.s(R.string.setup_month_needed));
-        monthNote.setVisibility(View.VISIBLE);
     }
 
     /** {days with a shift in this period, days in the period}: what he has painted out of what the month holds. */
@@ -633,22 +618,6 @@ class SetupScreen extends Screen {
             c.add(Calendar.DAY_OF_MONTH, 1);
         }
         return new int[]{set, total};
-    }
-
-    /**
-     * «لو كملت كده هتوصل ١٥ من ١٧»: what the month holds so far against the target. Nothing is claimed before a
-     * few days are in, and nothing is said when no target is set.
-     */
-    String paceLine(Attendance at, int[] days) {
-        TargetCount t = at.target;
-        if (t == null || !t.isSet() || days[0] < 3 || days[1] <= days[0]) return null;
-        // what the month already holds, and nothing extrapolated: carrying the painted days' average over the
-        // remaining ones assumed every remaining day is a work day, which he never said, and capping it at the
-        // target made it print the target for any healthy month, which contradicts a target being a minimum
-        // (Claude's finding 7). Every number here is one the app already counts.
-        // the same rule as every other roster against a target: the figure printed is the effective roster
-        double projected = at.effectiveRoster();
-        return Loc.f(R.string.setup_predict, DataLayer.numLoc(Math.round(projected)), DataLayer.numLoc(Math.round(t.value())));
     }
 
     // ---------- 3. the alerts ----------

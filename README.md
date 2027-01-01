@@ -6,14 +6,14 @@
 
 ![Android 5.0+](https://img.shields.io/badge/Android-5.0%2B-3DDC84?style=flat-square)
 ![Java](https://img.shields.io/badge/Java-ED8B00?style=flat-square)
-![Network: release check and prayer times only](https://img.shields.io/badge/Network-release%20check%20%2B%20prayer%20times-lightgrey?style=flat-square)
+![Network: updates, prayer times, mushaf pages](https://img.shields.io/badge/Network-updates%20%2B%20prayer%20times%20%2B%20mushaf-lightgrey?style=flat-square)
 ![Arabic](https://img.shields.io/badge/Language-Arabic-blue?style=flat-square)
 
 **[نزّل التطبيق من هنا](https://github.com/Marwanmissor/shiftaty/releases/latest)**
 
 </div>
 
-لو إنت ممرض وبتشتغل في أكتر من مستشفى في نفس الوقت، فإنت عارف كويس إن مفيش تطبيق رستر معمول عشانك. شيفتاتي معمول ليك إنت بالذات: تطبيق أندرويد بيجمع لك المستشفيين في رستر واحد، وكل شيفت محسوب على حدة. الرستر بيفضل على موبايلك، والتطبيق مابيبعتهوش لأي حد، ومابيستعملش النت غير في حاجتين: يشوف لو في إصدار جديد، ويجيب مواقيت الصلاة للقاهرة.
+لو إنت ممرض وبتشتغل في أكتر من مستشفى في نفس الوقت، فإنت عارف كويس إن مفيش تطبيق رستر معمول عشانك. شيفتاتي معمول ليك إنت بالذات: تطبيق أندرويد بيجمع لك المستشفيين في رستر واحد، وكل شيفت محسوب على حدة. الرستر بيفضل على موبايلك، والتطبيق مابيبعتهوش لأي حد، ومابيستعملش النت غير في تلات حاجات: يشوف لو في إصدار جديد وينزله لو وافقت، ويجيب مواقيت الصلاة للقاهرة، وينزّل صفحات المصحف لو طلبتها.
 
 ---
 
@@ -37,27 +37,49 @@
 
 ## صور من التطبيق
 
-| شاشة اليوم | التقويم |
-|:---:|:---:|
-| <img src="docs/day-ar.png" width="250" alt="شاشة اليوم"> | <img src="docs/calendar-ar.png" width="250" alt="التقويم"> |
-| حلقة التقدم وعداد الشيفت الجاي | الشهر بلون كل مستشفى |
+كل الصور مرسومة من الكود الحالي ببيانات تجريبية، مش تصميم على ورق.
 
-| الإعدادات | الثيم الأسود |
-|:---:|:---:|
-| <img src="docs/settings-ar.png" width="250" alt="الإعدادات"> | <img src="docs/amoled-ar.png" width="250" alt="الثيم الأسود"> |
-| المستشفيات واللغة والثيمات | أسود AMOLED حقيقي |
-
-| القرآن | الأذكار | قفل التطبيق |
+| شاشة اليوم | التقويم | إضافة شيفت |
 |:---:|:---:|:---:|
-| <img src="docs/quran-ar.png" width="250" alt="القرآن"> | <img src="docs/azkar-ar.png" width="250" alt="الأذكار"> | <img src="docs/lock-ar.png" width="250" alt="قفل التطبيق"> |
-| السور، والقراءة بترجعك لمكانك | حصن المسلم بتخريج الحديث | رقم سري اختياري |
+| <img src="docs/day-ar.png" width="250" alt="شاشة اليوم"> | <img src="docs/calendar-ar.png" width="250" alt="التقويم"> | <img src="docs/add-ar.png" width="250" alt="إضافة شيفت"> |
+| شيفتك دلوقتي، والأسبوع، والحضور | الشهر كله من أول الشاشة | دوسة واحدة تسجل وتنقل لليوم اللي بعده |
+
+| الإحصائيات | الأدوات | قفل التطبيق |
+|:---:|:---:|:---:|
+| <img src="docs/stats-ar.png" width="250" alt="الإحصائيات"> | <img src="docs/tools-ar.png" width="250" alt="الأدوات"> | <img src="docs/lock-ar.png" width="250" alt="قفل التطبيق"> |
+| كل مستشفى لوحده | كل أداة في مجموعتها | ببصمتك أو بقفل الموبايل |
+
+| القرآن | الأذكار | بالإنجليزي |
+|:---:|:---:|:---:|
+| <img src="docs/quran-ar.png" width="250" alt="القرآن"> | <img src="docs/azkar-ar.png" width="250" alt="الأذكار"> | <img src="docs/day-en.png" width="250" alt="Today in English"> |
+| السور، والقراءة بترجعك لمكانك | حصن المسلم بتخريج الحديث | الواجهة كلها بتتبدل من غير إعادة تشغيل |
+
+---
+
+## ست ثيمات، كل واحد بشكله
+
+الثيم مش لون بس: شكل اليوم في التقويم، وكارت الشيفت، وترتيب الشاشة، والبار، كلهم بيتغيروا معاه. وكل ثيم ليه نهار وليل.
+
+| زجاج هادئ | حبر | زمردي |
+|:---:|:---:|:---:|
+| <img src="docs/theme-glass-day.png" width="250" alt="زجاج هادئ، شاشة اليوم"> | <img src="docs/theme-ink-day.png" width="250" alt="حبر، شاشة اليوم"> | <img src="docs/theme-emerald-day.png" width="250" alt="زمردي، شاشة اليوم"> |
+| <img src="docs/theme-glass-calendar.png" width="250" alt="زجاج هادئ، التقويم"> | <img src="docs/theme-ink-calendar.png" width="250" alt="حبر، التقويم"> | <img src="docs/theme-emerald-calendar.png" width="250" alt="زمردي، التقويم"> |
+| أيام دايرية وكارت واحد | صفحة مسطرة من غير كروت | شريط الشيفت وحلقات الحضور |
+
+| حجر رملي | أسود نقي | تباين عالٍ |
+|:---:|:---:|:---:|
+| <img src="docs/theme-sand-day.png" width="250" alt="حجر رملي، شاشة اليوم"> | <img src="docs/theme-amoled-day.png" width="250" alt="أسود نقي، شاشة اليوم"> | <img src="docs/theme-contrast-day.png" width="250" alt="تباين عالٍ، شاشة اليوم"> |
+| <img src="docs/theme-sand-calendar.png" width="250" alt="حجر رملي، التقويم"> | <img src="docs/theme-amoled-calendar.png" width="250" alt="أسود نقي، التقويم"> | <img src="docs/theme-contrast-calendar.png" width="250" alt="تباين عالٍ، التقويم"> |
+| الشيفت على شكل تذكرة | الافتراضي، أسود كامل | حدود واضحة وخط كبير |
 
 ---
 
 ## الرستر
 
 - تبويبان: الرغبات (اللي طلبته) والرستر الفعلي (اللي نزل عليك)، مع المقارنة بينهم.
-- بتضيف شيفت بضغطة على اليوم، أو بضغطة طويلة عشان تحدد أيام كتير وتمليها مرة واحدة.
+- بتدوس على اليوم وبعدين على نوع الشيفت، فيتسجل على طول وينقلك لأول يوم فاضي بعده. ولو غلطت، «تراجع» في نفس المكان.
+- ضغطة طويلة بتحدد أيام كتير وتمليها مرة واحدة.
+- من شاشة اليوم، أي يوم في شريط الأسبوع بيفتح بدوسة.
 - بتنسخ أسبوع كامل على الأسابيع اللي بعده، أو بتنسخ الدورة اللي فاتت كلها.
 - بترجع عن آخر تغيير عملته.
 - سجل تبديلات مع زمايلك: مين مديون لمين وبإيه.
@@ -87,7 +109,7 @@
 
 ## التذكيرات والتحذيرات
 
-- تنبيه قبل كل شيفت بـ12 ساعة، وتنبيه تاني قبلها بساعة لو عايز.
+- لحد ٣ تنبيهات لكل شيفت، بالوقت اللي تختاره. الافتراضي تنبيه واحد قبلها بـ12 ساعة.
 - عداد تنازلي للشيفت اللي جاي في شاشة اليوم.
 - تنبيه الساعة 8 بالليل اليوم اللي قبله لو عندك شيفت بكرة.
 - تحذير تعارض: شيفتين متقاطعين في نفس اليوم.
@@ -101,7 +123,7 @@
 ## الإجازات والتبديل
 
 - رصيد إجازات سنوي، وعدد الأيام اللي استخدمتها واللي لسه باقية.
-- حاسبة الشيفتات: سطر لكل مستشفى، الرستر اللي نازل عليك مقابل تارجت المستشفى نفسه. مابتجمعش مستشفيين مع بعض، ومابتقولش «فاضل كام»: بتوريك كل مستشفى لوحده.
+- مراجعة آخر الشهر: بتوريك الأيام اللي لسه مفتوحة قبل ما تقفل الدورة.
 
 ---
 
@@ -125,7 +147,7 @@
 ## الشكل واللغة
 
 - عربي وإنجليزي. الواجهة بتمشي مع لغة الموبايل، ومع اختيار يدوي من الإعدادات.
-- ثيمات هادية فاتحة وغامقة، وثيم بيمشي مع النظام، وثيم Monit بياخد ألوانه من خلفية الموبايل، وأسود AMOLED حقيقي.
+- ست ثيمات، كل واحد بشكل مختلف ونهار وليل، واختيار يمشي مع نظام الموبايل. الافتراضي أسود AMOLED حقيقي.
 - ويدجت على الشاشة الرئيسية بشيفت النهاردة وبكرة.
 - حركة خفيفة بتقف لوحدها في وضع توفير البطارية.
 
@@ -133,7 +155,7 @@
 
 ## القرآن والأذكار
 
-- **القرآن:** نص تنزيل (Tanzil) العثماني، منقول زي ما هو بالحرف، من غير أي تعديل. 114 سورة، وقراءة بخط
+- **القرآن:** صفحات مصحف المدينة، ٦٠٤ صفحة بتنزل مرة واحدة لما تطلبها وبعدها من غير نت، ومعاها نص تنزيل (Tanzil) العثماني، منقول زي ما هو بالحرف، من غير أي تعديل. 114 سورة، وقراءة بخط
   شهرزاد اللي شايل التشكيل كامل، وعلامة الآية على شكل المصحف. التطبيق بيرجعك للسورة والآية اللي كنت واقف
   عندها. المصدر واللينك تحت شاشة القراءة وفي «عن التطبيق».
 - **الأذكار:** «حصن المسلم من أذكار الكتاب والسنة» للشيخ سعيد بن علي بن وهف القحطاني، من موقع دار الإسلام
@@ -183,9 +205,9 @@
 
 ## التقنيات
 
-- Java، موديول واحد، حوالي 24 ألف سطر في 71 ملف. مفيش أي مكتبة واجهة ولا مكتبة نت: الواجهة مبنية بالكود، ومفيش layouts غير ويدجت الشاشة الرئيسية. المكتبة الوحيدة من برّه هي AndroidX biometric: بتتسأل سؤال واحد بس — إذا كان الموبايل يقدر يتأكد من هويتك (بصمة أو قفل شاشة) — عشان قفل التطبيق، ومش بتشوف ولا بتخزّن أي سر.
+- Java، موديول واحد، حوالي 34 ألف سطر في 95 ملف. مفيش أي مكتبة واجهة ولا مكتبة نت: الواجهة مبنية بالكود، ومفيش layouts غير ويدجت الشاشة الرئيسية. المكتبة الوحيدة من برّه هي AndroidX biometric: بتتسأل سؤال واحد بس — إذا كان الموبايل يقدر يتأكد من هويتك (بصمة أو قفل شاشة) — عشان قفل التطبيق، ومش بتشوف ولا بتخزّن أي سر.
 - minSdk 21 (أندرويد 5.0)، targetSdk 36، compileSdk 36، AGP 8.13.2.
-- النت: التطبيق بيطلب صفحتين عامتين بس، مرتين في اليوم (٨ الصبح و٨ بالليل) ولما تفتحه لو عدّى أربع ساعات على آخر طلب: آخر إصدار على GitHub (api.github.com)، ومواقيت صلاة القاهرة (api.aladhan.com). مفيش رستر ولا أسماء مستشفيات ولا مكانك بيتبعت لحد، واللي بيوصلهم بس عنوان الشبكة (IP) واسم التطبيق ورقم إصداره. مفيش زرار يوقّفهم.
+- النت: التطبيق بيطلب لوحده صفحتين عامتين بس، مرتين في اليوم (٨ الصبح و٨ بالليل) ولما تفتحه لو عدّى أربع ساعات على آخر طلب: آخر إصدار على GitHub (api.github.com)، ومواقيت صلاة القاهرة (api.aladhan.com). مفيش رستر ولا أسماء مستشفيات ولا مكانك بيتبعت لحد، واللي بيوصلهم بس عنوان الشبكة (IP) واسم التطبيق ورقم إصداره. مفيش زرار يوقّفهم. وصفحات المصحف بتنزل مرة واحدة، لما تدوس «نزّل الصفحات» بس.
 - الصلاحيات كلها في AndroidManifest.xml: النت وحالة الشبكة، والإشعارات، والتشغيل بعد الريستارت، والمنبهات الدقيقة، واستثناء التطبيق من توفير البطارية، وتثبيت الحزم (عشان التحديث من جوه التطبيق بس).
 - النسخ الاحتياطي التلقائي بتاع أندرويد (allowBackup) مقفول، فالرستر مابيتنسخش على حساب Google. النسخة الوحيدة هي اللي بتعملها إنت بإيدك أو النسخة الأسبوعية في فولدر بتختاره.
 - التخزين: SQLite مع ترحيل تلقائي من التخزين القديم.
@@ -213,9 +235,10 @@
 ## English
 
 Shiftaty is an Android roster app for nurses working in more than one hospital.
-One roster, separate targets and colors per hospital, and every hour counted.
+One roster, separate targets and colors per hospital, and every shift counted on its own.
+Six themes, each with its own shape and a day and a night side. A shift is saved with one tap on its kind.
 It tracks attendance, reminders, warnings, leaves, swaps, and exports.
-No account and no server of its own. The only network calls are a GitHub release check and Cairo prayer times, twice a day; no roster data is sent. Android Auto Backup is off.
+No account and no server of its own. The only network calls are a GitHub release check and Cairo prayer times, twice a day, plus the mushaf pages once if you ask for them; no roster data is sent. Android Auto Backup is off.
 It also carries the Quran (Tanzil's Uthmani text, unchanged, credited and linked), Hisn al-Muslim's azkar (from IslamHouse, with each dhikr's reference, credited and linked), and an optional app lock that uses the phone's own fingerprint or screen lock, with no secret stored in the app.
 The app is free: no ads and no billing. If selling it is ever proposed, the azkar text comes out until that is settled with the rights holder.
 Third-party content and its terms: [NOTICE.md](NOTICE.md).

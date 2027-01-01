@@ -54,10 +54,6 @@ class Extras {
         int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         return MainActivity.DAYS[dow] + " " + MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)];
     }
-    String dlabelEn(Calendar c) {
-        int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        return MainActivity.DAYS[dow] + " " + c.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)];
-    }
     Calendar parseKey(String k) {
         // noon, not midnight: the app's day walks start here, and a midnight cursor repeats or skips a day on the
         // night the clocks go back, so the week the story drew was a day out
@@ -327,19 +323,6 @@ class Extras {
     }
 
     /** The numbers of one period (shift types, weekend, streak, hospitals, attendance, change vs last period). */
-    /**
-     * The scheduled figure, one per hospital in that hospital's own unit. A single number here was the period's
-     * entries divided by twelve, which added a twelve hour hospital's shifts to an eighteen hour one's.
-     */
-    String scheduledUnits(St s) {
-        StringBuilder b = new StringBuilder();
-        for (int h : a.hids()) {
-            if (s.hh[h] <= 0) continue;
-            if (b.length() > 0) b.append(" \u00b7 ");
-            b.append(a.unitNum(DataLayer.unitsOf(s.hh[h], a.unitOf(h))));
-        }
-        return b.length() == 0 ? "0" : b.toString();
-    }
 
     // ---------- compare requests vs actual ----------
     String labelOf(int[] x) { return a.shiftLabel(x); }
@@ -734,40 +717,6 @@ class Extras {
         return trim(v);
     }
 
-    // ---------- calendar (.ics) ----------
-    /** Sends this period and the next to the phone's calendar app: one event per worked stretch, all-day events for leave. */
-    void icsExport() {
-        try {
-            Calendar ps = PeriodCalc.start(a.today(), a.startDay(), 0), pe = PeriodCalc.end(PeriodCalc.start(a.today(), a.startDay(), 1));
-            a.prefetch("d_", ps, pe);
-            String now = new java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(new java.util.Date());
-            Ics.Builder b = new Ics.Builder(Loc.s(R.string.app_name), now);
-            Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe);
-            // one all-day leave event per date, as the balance counts it: two shifts on one date both marked leave
-            // wrote the same event twice
-            java.util.Set<String> leaveDone = new java.util.HashSet<>();
-            while (!c.after(last)) {
-                String k = MainActivity.key(c);
-                for (int[] x : a.shiftsOnL("d_", k)) {
-                    int st = x.length > 2 ? x[2] : 0;
-                    if (ShiftStore.isLeave(st)) { if (leaveDone.add(k)) b.allDay(k, MainActivity.ST_NAME[3]); continue; }   // leave stays in the calendar
-                    if (x[0] == 3 || ShiftStore.isAbsent(st)) continue;
-                    String summary = MainActivity.KIND_NAME[x[0]] + " • " + a.hospName(x[1]);
-                    String note = a.note(k, x);
-                    // the event's own identity travels with it: the shift kind and the hospital, so a re-export
-                    // updates the calendar instead of renumbering every later event
-                    String id = x[0] + "-" + x[1];
-                    for (long[] sp : ShiftTimes.spans(x[0], 0)) b.timed(k, (int) sp[0], (int) sp[1], summary, note, id);
-                }
-                c.add(Calendar.DAY_OF_MONTH, 1);
-            }
-            if (b.count() == 0) { Toast.makeText(a, Loc.s(R.string.ics_empty), Toast.LENGTH_LONG).show(); return; }
-            java.io.File f = new java.io.File(exportDir(), "roster-calendar.ics");
-            java.io.FileOutputStream os = new java.io.FileOutputStream(f);
-            os.write(b.build().getBytes("UTF-8")); os.close();
-            share(f, "text/calendar", Loc.s(R.string.ics_share));
-        } catch (Exception e) { err(e); }
-    }
 
     // ---------- report PDF ----------
     /**
@@ -1299,34 +1248,6 @@ class Extras {
             int m = Integer.parseInt(p[1]);
             return MainActivity.ar(Integer.parseInt(p[2])) + " " + MainActivity.MONTHS[m - 1];
         } catch (Throwable t) { return ""; }
-    }
-
-    /**
-     * The calculator's content, on its own: the dialog fills its sheet with this, and the documentation's
-     * screenshot renders the same content over the day screen. A null dialog means nothing to dismiss.
-     */
-    void calcInto(LinearLayout box, final AlertDialog dlg) {
-        box.addView(a.tv(Loc.s(R.string.calc_title), 19, sk().cyan, true));
-        // one line per hospital: the roster against that hospital's own target. It used to take a number of leave
-        // days and add them to every hospital, and answer «فاضل للتارجت»: a plain leave day belongs to no hospital
-        // (K-7), and a count of what is left is not a figure this app gives (rule 1).
-        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
-        // one line per record, tracks included (reviewer low list): a hospital and its second track count apart, and a
-        // calculator that named only the hospital left the track's own coverage out of the list he came to read
-        for (int h : a.records()) {
-            Attendance at = Attendance.of(a, g, h);
-            TextView nm = a.tv("● " + a.hospName(h), 14, a.hospText(h), true);
-            nm.setPadding(0, a.dp(10), 0, 0);
-            box.addView(nm);
-            box.addView(a.tv(DataLayer.coverageLine(at), 14, DataLayer.coverageColor(at), false));
-        }
-        box.addView(a.note(Loc.s(R.string.calc_swap_hint)));
-        TextView close = a.tv(Loc.s(R.string.s23), 15, a.btnInk(sk().cyan), true);
-        close.setGravity(Gravity.CENTER);
-        close.setBackground(a.btn(sk().cyan));
-        close.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
-        close.setOnClickListener(v -> { if (dlg != null) dlg.dismiss(); });
-        box.addView(close);
     }
 
     /** A number typed with Arabic-Indic digits or a decimal comma still parses. NaN-safe: bad input is NaN. */

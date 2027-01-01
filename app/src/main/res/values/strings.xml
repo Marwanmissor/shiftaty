@@ -85,8 +85,6 @@
   <string name="folder_bad">"Could not use that folder, try another"</string>
   <string name="auto_fail">"Weekly backup failed"</string>
   <string name="auto_fail_hint">"Open the app and pick the backup folder again"</string>
-  <string name="calc_title">"Shifts calculator"</string>
-  <string name="calc_swap_hint">"A swap keeps the roster\'s shift count, so these lines do not move"</string>
   <string name="cmp_title">"Comparison"</string>
   <string name="cmp_top">"Most used hospital"</string>
   <string name="cmp_thin">"Not every place worked every cycle: a figure below is averaged over the cycles that place itself worked."</string>
@@ -181,10 +179,8 @@
   <string name="k99">"Your schedule as an image"</string>
   <string name="k100">"Export schedule"</string>
   <string name="k101">"Image, text or WhatsApp"</string>
-  <string name="k102">"Backup"</string>
-  <string name="k103">"Save your data"</string>
   <string name="k104">"Themes"</string>
-  <string name="k105">"Change colours"</string>
+  <string name="k105">"Change the look and the layout"</string>
   <string name="k62">"⚠ Fatigue alerts (%1$s)"</string>
   <string name="k200">"Short rest between two shifts on %1$s"</string>
   <string name="k201">"Short rest between %1$s and %2$s"</string>
@@ -398,15 +394,7 @@
   <string name="s256">"PM"</string>
   <string name="s257">"Couldn't move the data"</string>
   <string name="s280">"Everything at hand"</string>
-  <string name="s281">"Pattern and copy"</string>
-  <string name="tools_s2">"Wishes and swaps"</string>
-  <string name="s282">"Money and leave"</string>
-  <string name="s283">"Share"</string>
   <string name="s285">"."</string>
-  <string name="ics_title">"Add to calendar"</string>
-  <string name="ics_sub">"Send shifts to your phone calendar"</string>
-  <string name="ics_share">"Add roster to calendar"</string>
-  <string name="ics_empty">"No shifts to send in this and the next period"</string>
   <string name="smart_fill">"Fill empty days only"</string>
   <string name="smart_fill_none">"No empty editable days in this period"</string>
   <string name="smart_fill_done">"Filled empty days: "</string>
@@ -442,7 +430,6 @@
   <string name="sb_footer2">"Shiftaty %1$s · built by Marwan Maysour"</string>
   <string name="sb_target">"Target"</string>
   <string name="sb_cycle">"Cycle and shift times"</string>
-  <string name="sb_tile_sub">"The board and its pages"</string>
   <string name="sh_title">"Share the app"</string>
   <string name="sh_sub">"Have a friend scan the code, or send the link"</string>
   <string name="sh_note">"The link always downloads the latest version"</string>
@@ -604,6 +591,9 @@
   <string name="batt_manual">"This phone does not show the one-tap dialog. The page that opens has the battery setting for Shiftaty: turn it off there."</string>
   <string name="upd_signer_refused">"The downloaded file is not signed with this app's key, so it was not installed."</string>
   <string name="upd_install_perm">"Android needs you to allow installs from this app before it can install the update. Opening that setting."</string>
+  <string name="mom_more">"%1$s more"</string>
+  <string name="mom_fewer">"%1$s fewer"</string>
+  <string name="mom_same">"same"</string>
   <string name="stat_mom_sub">"shifts in the roster, against last period"</string>
   <string name="stat_roster_sub">"shifts in the roster"</string>
   <string name="stat_rest_ok">"Enough rest between your shifts"</string>
@@ -643,7 +633,6 @@
     <string name="chooser_moved">Moved to another roster.</string>
     <string name="track_assigned">Basic</string>
     <string name="track_special">Contract</string>
-    <string name="tools_s5">Export</string>
   <string name="stat_of">"%1$s of %2$s"</string>
   <string name="roster_hosp_1">"%1$s hospital"</string>
   <string name="roster_hosp_2">"%1$s hospitals"</string>
@@ -651,8 +640,6 @@
   <string name="roster_hosp_many">"%1$s hospitals"</string>
   <string name="sb_hospitals">"Hospitals"</string>
   <string name="sb_palette">"Colour of the selected hospital in the roster"</string>
-  <string name="tools_sec_app">"The app"</string>
-  <string name="tools_sec_backup">"Backup and look"</string>
   <string name="cal_hide_hosp">"Hide from the grid"</string>
   <string name="cal_show_hosp">"Show in the grid"</string>
   <string name="earn_unit_price">"Price per shift (%1$s hours)"</string>
@@ -736,7 +723,6 @@
   <string name="setup_restore">"Restore a backup"</string>
   <string name="setup_add_hosp">"Add another hospital"</string>
   <string name="setup_month_mix">"This month: %1$s of work and %2$s off"</string>
-  <string name="setup_predict">"At this pace you will reach %1$s of %2$s"</string>
   <string name="setup_test_alert">"Try an alert now"</string>
   <string name="setup_alert_sent">"The alert was sent"</string>
   <string name="setup_alert_refused">"Notifications are turned off in the phone settings"</string>
@@ -765,7 +751,6 @@
   <string name="today_changed">"Last 7 days: %1$s"</string>
   <string name="leave_day_1">"%1$s leave day"</string>
   <string name="leave_days">"%1$s leave days"</string>
-  <string name="tools_more">"More tools"</string>
   <string name="num_detail_title">"Where the figure comes from"</string>
   <string name="num_detail_attended">"Attended, and counted"</string>
   <string name="num_detail_ahead">"Still ahead, not counted yet"</string>
@@ -824,14 +809,12 @@
   <string name="today_add_shifts">"Let's add shifts"</string>
   <string name="colour_taken_by">"Taken by %1$s"</string>
   <string name="colour_locked_line">"Locked, already worn in this roster: %1$s"</string>
-  <string name="look_advanced">"Advanced colours"</string>
   <string name="badge_yesterday">"Yesterday's shift"</string>
   <string name="today_is_fmt">"Today %1$s · %2$s"</string>
   <string name="today_nothing">"nothing on"</string>
   <string name="roster_del_pick">"Tick the ones that go with the roster. The rest move to the other roster."</string>
   <string name="roster_del_counts">"%1$s deleted · %2$s moved"</string>
   <string name="roster_del_none_ticked">"Nothing ticked: every hospital moves to the other roster."</string>
-  <string name="preset_label">"Shape"</string>
   <string name="roster_hint">"Long press the roster to rename or delete it"</string>
   <string name="roster_del_short">"Delete"</string>
   <string name="pray_chan_off">"Prayer notifications are off in the phone's settings, so the alert will not reach you"</string>
@@ -874,4 +857,11 @@
   <string name="num_detail_hide_all">"Hide details"</string>
   <string name="num_detail_no_reason">"No reason"</string>
   <string name="num_detail_makeup">"make-up owed"</string>
+  <string name="today_add_one">"Add a shift"</string>
+  <string name="quick_hint">"Tap a shift to save it and move to the next day"</string>
+  <string name="pray_in_shift">"Prayers during your shift: %1$s"</string>
+  <string name="tools_g_roster">"Roster"</string>
+  <string name="tools_g_money">"Money and leave"</string>
+  <string name="tools_g_share">"Share"</string>
+  <string name="tools_g_app">"The app"</string>
 </resources>
