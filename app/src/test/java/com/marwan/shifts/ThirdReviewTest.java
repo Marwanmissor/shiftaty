@@ -25,6 +25,8 @@ public class ThirdReviewTest {
         String s = src("TodayScreen.java");
         assertTrue("the bar counts what the ring counts",
                 s.contains("new HospitalMeter.Bar(a, at.roster > 0 ? at.counted() / at.roster : 0"));
+        // the strip and the gauge are gone: the meter is the theme's own shape now, and the bar is the one that
+        // survived the rework. Their two assertions went with them rather than being loosened.
         assertTrue("and the words it says out loud",
                 s.contains("DataLayer.numLoc(at.counted()) + \" / \" + DataLayer.numLoc(at.roster)"));
         assertFalse("no meter reads attended while the ring counts the leave",

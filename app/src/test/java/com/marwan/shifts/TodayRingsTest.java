@@ -29,7 +29,7 @@ public class TodayRingsTest {
         Sync.OFF = true;
         // the rings are the meter of the look: look #1 Calm Glass draws a ring per record, and the plan's default look
         // AMOLED draws bars, so this fixture names the ring look instead of relying on the default
-        MainActivity a = ShotTest.openLook("ar", 0, 1);
+        MainActivity a = ShotTest.openShape("ar", UiKit.THEME_LIGHT, 0);
         a.sp.edit().clear().putString("hids", hids).putInt("roster", 1).commit();
         for (String x : hids.split(",")) {
             int h = ShiftStore.idOf(x.charAt(0));
@@ -53,8 +53,10 @@ public class TodayRingsTest {
         a.saveShifts(a.key(a.periodStart()), l, false);
     }
 
+    /** One meter per record: a ring in a ring theme, the shape's own bar in the others. */
     private static int rings(View v) {
         if (v instanceof Glass.Ring) return 1;
+        if (v instanceof HospitalMeter.Bar) return 1;
         int n = 0;
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
@@ -79,6 +81,10 @@ public class TodayRingsTest {
         PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today(), false);
         ViewGroup card = new TodayScreen(a).perHospital(g, 15, 72, "hint");
         assertEquals("both records have a ring", 2, rings(card));
-        assertTrue("and the card drew a row per record", card.getChildCount() == 2);
+        // a row per record, and in the bar shapes the meter rides under its row as a child of its own: the count is of
+        // rows, which is what the sentence says
+        int rows = 0;
+        for (int i = 0; i < card.getChildCount(); i++) if (card.getChildAt(i) instanceof android.widget.LinearLayout) rows++;
+        assertEquals("and the card drew a row per record", 2, rows);
     }
 }
