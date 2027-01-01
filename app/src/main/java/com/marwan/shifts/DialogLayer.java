@@ -787,6 +787,13 @@ abstract class DialogLayer extends ExportLayer {
                     nr.addView(nb, nlp);
                 }
                 nc.addView(nr);
+                // what the choice does, said under it: he sleeps on this alarm, so the sheet does not leave it implied
+                if (cn >= 0 && !reqMode && NapAlarm.on(sp) && NapAlarm.has(s0) && NapAlarm.wakeAt(d, cn) > PeriodAgg.now()) {
+                    TextView wl = tv(NapAlarm.setLine(cn), T_MICRO, sk().muted, false);
+                    wl.setPadding(0, dp(8), 0, 0);
+                    Loc.direction(wl);
+                    nc.addView(wl);
+                }
                 box.addView(nc);
             }
         }

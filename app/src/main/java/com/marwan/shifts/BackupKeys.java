@@ -24,7 +24,7 @@ final class BackupKeys {
         // phone held, which is not the answer he gave (his rule, 21 Dec)
         // azOn is the azkar reminders' switch: without it a restore on a new phone leaves them on whatever that
         // phone held, the same trap the shift question's switch had
-        if (k.matches("remind|remindPre|remind1h|staticBg|ht_hours|askShift|themeSel|azOn")) return 'b';
+        if (k.matches("remind|remindPre|remind1h|staticBg|ht_hours|askShift|themeSel|azOn|napAlarm")) return 'b';
         // the two markers that say the look has already been moved onto the six. Without them a restore on a new
         // phone runs the migrations again over values that are already in the new numbering: the black palette
         // falls back to glass and the compact badge turns into the centred pair, which he would read as the app

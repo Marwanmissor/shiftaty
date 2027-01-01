@@ -1878,6 +1878,13 @@ class SettingsScreen {
             a.sp.edit().putBoolean("remind", pre[0]).apply();
             save.run();
         }));
+        // the rest inside a night shift: the question at half past eight and the alarm at the end of it, one switch
+        final boolean[] napOn = {NapAlarm.on(a.sp)};
+        c.addView(a.switchRow(Loc.s(R.string.nap_switch), napOn, () -> {
+            a.sp.edit().putBoolean(NapAlarm.K_ON, napOn[0]).apply();
+            save.run();
+        }));
+        c.addView(a.note(Loc.s(R.string.nap_switch_note)));
         // the alerts before a shift: a list now, longest first, each one its own row (his words, 22 Dec)
         c.addView(leadBlock(save));
         // a real alert one minute out, through the same path a shift alert takes, so he can hear and see it instead

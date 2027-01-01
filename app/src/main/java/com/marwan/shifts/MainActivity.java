@@ -338,7 +338,7 @@ public class MainActivity extends DialogLayer {
         WORK.execute(() -> {
             // the evening reminder and the shift question are booked here too: after a force stop a plain open booked
             // the shift alerts again and left these two off until the next restart or the next saved shift
-            try { Reminder.schedule(appc, sp.getBoolean("remind", false)); Reminder.scheduleAsk(appc); } catch (Exception ignored) {}
+            try { Reminder.schedule(appc, sp.getBoolean("remind", false)); Reminder.scheduleAsk(appc); NapAlarm.schedule(appc); } catch (Exception ignored) {}
             try { Reminder.scheduleDaily(appc); Reminder.schedulePrayers(appc); Reminder.rescheduleAll(appc); Reminder.scheduleMidnight(appc); ShiftWidget.refresh(appc); } catch (Exception ignored) {}
             // the twice-a-day release check was booked only after a reboot or an update, so a phone that had not
             // restarted since install never ran it: it is booked on a plain open as well, and it books itself again
@@ -1053,6 +1053,7 @@ public class MainActivity extends DialogLayer {
             // the question the shift asks is booked on the same pass: it was booked only by the daily alarm, so a
             // shift entered after that pass got no question (item 5)
             Reminder.scheduleAsk(this);
+            NapAlarm.schedule(this);
             if ((leadList().length > 0 || sp.getBoolean("askShift", true) || sp.getBoolean("prayOn", true))
                     && android.os.Build.VERSION.SDK_INT >= 33)
                 requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);

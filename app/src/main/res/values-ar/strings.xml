@@ -512,7 +512,7 @@
   <string name="upd_never">"ولا مرة"</string>
   <string name="upd_fresh">"نسخة تجريبية — مش بتتحدّث لوحدها"</string>
   <string name="upd_fresh_hint">"التحديثات بتيجي للنسخة الأساسية. النسخة دي بتفضل زي ما هي لحد ما تمسحها بنفسك."</string>
-  <string name="nap_card_title">"التشفت"</string>
+  <string name="nap_card_title">"التشفيت"</string>
   <string name="nap_none">"مقفول"</string>
   <string name="nap_window_1">"١٢ – ٣ ص"</string>
   <string name="nap_window_2">"٣ – ٦ ص"</string>
@@ -880,4 +880,12 @@
   <string name="report_group">"جروب شيفتاتي على واتساب"</string>
   <string name="report_group_sub">"اقترح، واسأل، وبلّغ."</string>
   <string name="report_head">"بلاغ عن مشكلة في شيفتاتي.\nاكتب اللي حصل هنا:"</string>
+  <string name="nap_ask_title">"تشفيتك إمتى الليلة؟"</string>
+  <string name="nap_ask_text">"اختار، والمنبه هيصحّيك لما يخلص."</string>
+  <string name="nap_not_tonight">"ماليش الليلة"</string>
+  <string name="nap_wake_title">"التشفيت خلص"</string>
+  <string name="nap_wake_text">"اصحى، وارجع لشيفتك في %1$s."</string>
+  <string name="nap_set_line">"المنبه هيرن الساعة %1$s"</string>
+  <string name="nap_switch">"سؤال ومنبه التشفيت"</string>
+  <string name="nap_switch_note">"في شيفت الليل، بيسألك ٨:٣٠ بالليل تشفيتك إمتى، ويرن لما يخلص."</string>
 </resources>

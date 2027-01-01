@@ -892,8 +892,33 @@ class TodayScreen extends Screen {
         // the answers are about a shift that has begun: before its start there is nothing to answer, and the block
         // shows the time and the hospital and nothing else. They stay for a while after it ends, so a late mark is
         // still possible without going to the calendar.
+        if (NapAlarm.on(a.sp) && NapAlarm.openNow(day, sh, PeriodAgg.now())) c.addView(napChips(sh, day));
         if (open(sh, day)) c.addView(focusChips(sh, day));
         return c;
+    }
+
+    /** «تشفيتك إمتى؟» on the night itself: the two halves, one tap, and the alarm it booked said under them. */
+    View napChips(final int[] s, final Calendar day) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(8), 0, dp(4));
+        final int nap = ShiftStore.napOf(s);
+        TextView q = f(nap < 0 ? Loc.s(R.string.nap_ask_title)
+                : NapAlarm.wakeAt(day, nap) > PeriodAgg.now() ? NapAlarm.setLine(nap) : Loc.s(R.string.nap_card_title),
+                UiKit.T_MICRO, sk().muted, false);
+        q.setPadding(0, 0, 0, dp(4));
+        Loc.direction(q);
+        box.addView(q);
+        LinearLayout r = new LinearLayout(a);
+        int[] naps = {0, 1, -1}, words = {R.string.nap_window_1, R.string.nap_window_2, R.string.nap_none};
+        for (int i = 0; i < 3; i++) {
+            final int n = naps[i];
+            chipBtn(r, Loc.s(words[i]), nap == n && n >= 0, sk().acc, () -> a.qk.setNap(MainActivity.key(day), s[0], s[1], n));
+        }
+        squareGrid(r);
+        box.addView(r, new LinearLayout.LayoutParams(-1, -2));
+        Hit.fatFinger(a, r, 48);
+        return box;
     }
 
     /** The row's own words: the kind of shift and the hospital, as every build of this block writes them. */

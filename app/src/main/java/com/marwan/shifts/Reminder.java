@@ -1165,6 +1165,7 @@ public class Reminder extends BroadcastReceiver {
         try { schedulePrayers(ctx); } catch (Throwable ignored) {}
         try { rescheduleAll(ctx); } catch (Throwable ignored) {}
         try { scheduleAsk(ctx); } catch (Throwable ignored) {}
+        NapAlarm.schedule(ctx);
         try { ShiftWidget.refresh(ctx); } catch (Throwable ignored) {}
     }
 
@@ -1309,6 +1310,11 @@ public class Reminder extends BroadcastReceiver {
             }, WAKE_MS, "ask");
             return;
         }
+        if (NapAlarm.ACT_ASK.equals(a) || NapAlarm.ACT_SET.equals(a) || NapAlarm.ACT_WAKE.equals(a)) {
+            final Intent nap = new Intent(in);
+            inBackground(this, ctx, () -> NapAlarm.arrive(ctx, nap), WAKE_MS, "nap");
+            return;
+        }
         if (ACT_MARK.equals(a)) {
             final String key = in.getStringExtra("k");
             if (key == null) return;
@@ -1345,6 +1351,7 @@ public class Reminder extends BroadcastReceiver {
             inBackground(this, ctx, () -> {
                 try { rescheduleAll(ctx); } catch (Throwable ignored) {}
         try { scheduleAsk(ctx); } catch (Throwable ignored) {}
+                NapAlarm.schedule(ctx);
                 try {
                     if (ExportLayer.autoBackupDue(sp) && !ExportLayer.writeAutoBackup(ctx, sp))
                         notifyMsg(ctx, "pre", Loc.s(R.string.k70), 91, Loc.s(R.string.auto_fail), Loc.s(R.string.auto_fail_hint), false);

@@ -40,6 +40,18 @@ class Quick {
         }
     }
 
+    /** The half of the night he rests in, from Today: the save books the alarm. */
+    void setNap(String k, int kind, int hosp, int nap) {
+        List<int[]> l = a.shiftsOnL("d_", k);
+        for (int i = 0; i < l.size(); i++) {
+            if (l.get(i)[0] != kind || l.get(i)[1] != hosp) continue;
+            l.set(i, ShiftStore.withNap(l.get(i), nap));
+            a.saveShifts(k, l);
+            a.render();
+            return;
+        }
+    }
+
     void toggleStatus(Calendar d, String k, int kind, int hosp, int bit) {
         List<int[]> l = a.shiftsOnL("d_", k);
         for (int i = 0; i < l.size(); i++) {

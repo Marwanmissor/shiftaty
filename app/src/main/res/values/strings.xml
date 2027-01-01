@@ -880,4 +880,12 @@
   <string name="report_group">"Shiftaty WhatsApp group"</string>
   <string name="report_group_sub">"Suggest, ask, and report."</string>
   <string name="report_head">"A problem in Shiftaty.\nWrite what happened here:"</string>
+  <string name="nap_ask_title">"When is your rest tonight?"</string>
+  <string name="nap_ask_text">"Pick one, and an alarm wakes you when it ends."</string>
+  <string name="nap_not_tonight">"Not tonight"</string>
+  <string name="nap_wake_title">"Your rest is over"</string>
+  <string name="nap_wake_text">"Time to get back to your shift at %1$s."</string>
+  <string name="nap_set_line">"The alarm rings at %1$s"</string>
+  <string name="nap_switch">"Night rest question and alarm"</string>
+  <string name="nap_switch_note">"On a night shift it asks at 8:30 pm when your rest is, and rings when it ends."</string>
 </resources>

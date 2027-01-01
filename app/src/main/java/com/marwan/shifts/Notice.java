@@ -28,7 +28,7 @@ final class Notice {
      */
     static int alarmProblem(Context c, SharedPreferences sp) {
         try {
-            if (DataLayer.leadsOf(sp).length == 0 && !sp.getBoolean("remind", false)) return NONE;
+            if (DataLayer.leadsOf(sp).length == 0 && !sp.getBoolean("remind", false) && !NapAlarm.on(sp)) return NONE;
             boolean askedNotify = android.os.Build.VERSION.SDK_INT < 33 || sp.getBoolean("notifAsked", false);
             return alarmProblem(!askedNotify || Reminder.canNotify(c),
                     !sp.getBoolean("exactAsked", false) || Awake.exactOk(c),

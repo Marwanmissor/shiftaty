@@ -1253,6 +1253,7 @@ abstract class DataLayer extends UiKit {
             // entered in the evening got no question the next morning
             try { Reminder.rescheduleIfChanged(app); ShiftWidget.refresh(app); } catch (Exception ignored) {}
             try { Reminder.scheduleAsk(app); } catch (Throwable ignored) {}
+            NapAlarm.schedule(app);   // the half of the night he picked moves its alarm with it
         });
     }
     Calendar today() {
