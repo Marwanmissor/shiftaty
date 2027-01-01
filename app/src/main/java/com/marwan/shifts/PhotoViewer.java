@@ -148,8 +148,13 @@ final class PhotoViewer {
         dock.setGravity(Gravity.CENTER_VERTICAL);
         bottom.addView(dock, new LinearLayout.LayoutParams(-1, -2));
         dock.addView(tool(a, R.string.photo_rotate, () -> a.work(() -> RosterPhoto.rotate90(f), r -> {
+            // a turn that did not work used to close the photo and say nothing, which read as a photo lost
+            if (!Boolean.TRUE.equals(r)) {
+                android.widget.Toast.makeText(a, Loc.s(R.string.photo_save_failed), android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
             close.run();
-            if (Boolean.TRUE.equals(r)) show(a, hospital, month, f);
+            show(a, hospital, month, f);
         })));
         dock.addView(tool(a, R.string.photo_change, () -> { close.run(); RosterPhoto.pick(a, hospital, month); }));
         dock.addView(tool(a, R.string.photo_share, () -> RosterPhoto.share(a, hospital, month, f)));

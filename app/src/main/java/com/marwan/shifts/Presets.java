@@ -34,8 +34,6 @@ final class Presets {
         /** The look's own name, in the language the app is in. */
         String name() { return Loc.en ? enName : arName; }
 
-        /** What this look changes beyond its colours. */
-        String subtitle() { return Loc.en ? enTag : arTag; }
     }
 
     static final Preset[] ALL = {

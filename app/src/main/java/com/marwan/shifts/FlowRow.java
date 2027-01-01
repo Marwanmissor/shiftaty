@@ -37,7 +37,9 @@ final class FlowRow extends ViewGroup {
     }
 
     @Override protected void onMeasure(int wSpec, int hSpec) {
-        int width = MeasureSpec.getSize(wSpec);
+        // its own padding counts: the chips used to be laid from the very edge and the padding then cut their tops off
+        int sides = getPaddingLeft() + getPaddingRight(), ends = getPaddingTop() + getPaddingBottom();
+        int width = Math.max(0, MeasureSpec.getSize(wSpec) - sides);
         int n = getChildCount();
         int[] xs = new int[n], ys = new int[n], hs = new int[n], ws = new int[n];
         for (int i = 0; i < n; i++) {
@@ -53,11 +55,12 @@ final class FlowRow extends ViewGroup {
         int widest = lineWidth(width, xs, ys, hs, ws);
         int height = 0;
         for (int i = 0; i < n; i++) height = Math.max(height, ys[i] + hs[i]);
-        setMeasuredDimension(resolveSize(widest, wSpec), resolveSize(height, hSpec));
+        setMeasuredDimension(resolveSize(widest + sides, wSpec), resolveSize(height + ends, hSpec));
     }
 
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        int width = r - l;
+        int left = getPaddingLeft(), top = getPaddingTop();
+        int width = r - l - left - getPaddingRight();
         int n = getChildCount();
         int[] xs = new int[n], ys = new int[n], hs = new int[n], ws = new int[n];
         for (int i = 0; i < n; i++) {
@@ -67,8 +70,8 @@ final class FlowRow extends ViewGroup {
         lineWidth(width, xs, ys, hs, ws);
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         for (int i = 0; i < n; i++) {
-            int x = rtl ? width - xs[i] - ws[i] : xs[i];
-            getChildAt(i).layout(x, ys[i], x + ws[i], ys[i] + hs[i]);
+            int x = left + (rtl ? width - xs[i] - ws[i] : xs[i]), y = top + ys[i];
+            getChildAt(i).layout(x, y, x + ws[i], y + hs[i]);
         }
     }
 }

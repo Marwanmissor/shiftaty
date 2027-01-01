@@ -140,10 +140,58 @@ abstract class DialogLayer extends ExportLayer {
         dw.setAttributes(dlp);
         // nothing is chosen until he chooses it: a sheet that starts on D writes a shift he never asked for
         final int[] state = {-1, sp.getInt("lasthosp", 0)};
+        quickLast = null;
         List<Integer> hs = hospitals();
         if (!hs.isEmpty() && !hs.contains(parentOf(state[1]))) state[1] = hs.get(0);
         buildQuick(box, d, k, dlg, state);
         dlg.show();
+    }
+
+    /** The last day the quick sheet wrote: its key, its line, and what the day held before, so one tap takes it back. */
+    static final class QuickWrite {
+        final Calendar day; final String key, line; final java.util.LinkedHashMap<String, String> snap; final int kind, hosp;
+        QuickWrite(Calendar day, String key, String line, java.util.LinkedHashMap<String, String> snap, int kind, int hosp) {
+            this.day = day; this.key = key; this.line = line; this.snap = snap; this.kind = kind; this.hosp = hosp;
+        }
+    }
+    QuickWrite quickLast;
+
+    /**
+     * One tap on a code writes it and the sheet moves to the next empty day. Filling a month used to cost four taps a
+     * day: the day, the code, the save, and the next day to find. It is one now, and a slip is one tap to take back.
+     */
+    void quickWrite(LinearLayout outer, Calendar d, AlertDialog dlg, int[] state, int kind) {
+        String k = key(d);
+        int hosp = off(kind) ? 0 : state[1];
+        java.util.LinkedHashMap<String, String> snap = snapDays(java.util.Collections.singletonList(k));
+        List<int[]> l = shiftsOn(k);
+        putShift(k, l, kind, hosp);
+        saveShifts(k, l);
+        if (!off(kind)) sp.edit().putInt("lasthosp", hosp).apply();
+        int dow = (d.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
+        String line = DAYS[dow] + " " + ar(d.get(Calendar.DAY_OF_MONTH)) + " \u00b7 " + KIND_NAME[kind]
+                + (off(kind) ? "" : " \u00b7 " + hospNameShort(hosp));
+        quickLast = new QuickWrite((Calendar) d.clone(), k, line, snap, kind, hosp);
+        render();
+        MotionFx.confirm(outer);
+        Calendar next = nextEmpty(d);
+        // the last empty day is written: there is nothing left to ask, so the sheet closes and says what it did
+        if (next == null) {
+            dlg.dismiss();
+            final QuickWrite w = quickLast;
+            showUndo(line, () -> restoreSnap(w.snap, java.util.Collections.singletonList(w.key)));
+            return;
+        }
+        buildQuick(outer, next, key(next), dlg, state);
+    }
+
+    /** The next day of this period that holds nothing and may be written, or null when none is left after this one. */
+    Calendar nextEmpty(Calendar from) {
+        Calendar c = dayCursor(from), last = dayCursor(periodEnd());
+        for (c.add(Calendar.DAY_OF_MONTH, 1); !c.after(last); c.add(Calendar.DAY_OF_MONTH, 1))
+            // a month already gone is filled the same way: the lock guards the past against the tools, not against him
+            if ((ex.locked(from) || !ex.locked(c)) && db().getDay(pre(), key(c)).length() == 0) return (Calendar) c.clone();
+        return null;
     }
 
     /** The quick sheet's body, drawn again on every tap: the sheet keeps nothing the activity does not. */
@@ -223,11 +271,13 @@ abstract class DialogLayer extends ExportLayer {
             for (int q = g * 4; q < g * 4 + 4; q++) {
                 if (q >= ORDER.length) { kr.addView(new View(this), weight()); continue; }
                 final int fi = ORDER[q];
-                TextView p = sheetChip(KIND_NAME[fi], state[0] == fi, off(fi) ? sk().muted : sk().green);
-                p.setTextSize(T_BODY);
+                // a code is a button and not a choice waiting for a save: it takes the hospital's colour, so what the
+                // tap writes and what the month will show are the same colour
+                TextView p = sheetChip(KIND_NAME[fi], !off(fi), off(fi) ? sk().muted : hospColor(state[1]));
+                p.setTextSize(T_TITLE);
                 p.setMinimumHeight(dp(54));
                 p.setGravity(Gravity.CENTER);
-                p.setOnClickListener(v -> { state[0] = state[0] == fi ? -1 : fi; buildQuick(outer, d, k, dlg, state); });
+                p.setOnClickListener(v -> quickWrite(outer, d, dlg, state, fi));
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
                 lp.setMargins(dp(4), dp(4), dp(4), dp(4));
                 kr.addView(p, lp);
@@ -235,55 +285,57 @@ abstract class DialogLayer extends ExportLayer {
             box.addView(kr);
         }
 
-        final boolean ready = state[0] >= 0;
-        TextView save = tv(Loc.s(R.string.s23), 16, btnInk(sk().acc), true);
-        save.setGravity(Gravity.CENTER);
-        save.setBackground(btn(sk().acc));
-        save.setPadding(dp(8), dp(14), dp(8), dp(14));
-        save.setAlpha(ready ? 1f : 0.4f);
-        save.setOnClickListener(v -> {
-            if (!ready) return;
-            List<int[]> l = shiftsOn(k);
-            putShift(k, l, state[0], off(state[0]) ? 0 : state[1]);
-            saveShifts(k, l);
-            if (!off(state[0])) sp.edit().putInt("lasthosp", state[1]).apply();
-            dlg.dismiss();
-            render();
-        });
+        final QuickWrite w = quickLast;
+        if (w != null) {
+            // what the last tap wrote, and the way back from it, in the sheet itself
+            LinearLayout done = new LinearLayout(this);
+            done.setGravity(Gravity.CENTER_VERTICAL);
+            TextView what = tv(w.line, T_SMALL, sk().greenTxt, true);
+            what.setMaxLines(2);
+            Loc.direction(what);
+            done.addView(what, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView undo = pill(Loc.s(R.string.s24), sk().acc, false);
+            undo.setGravity(Gravity.CENTER);
+            undo.setOnClickListener(v -> {
+                restoreSnap(w.snap, java.util.Collections.singletonList(w.key));
+                quickLast = null;
+                buildQuick(outer, w.day, w.key, dlg, state);
+            });
+            LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(-2, -2);
+            ulp.setMarginStart(dp(10));
+            done.addView(undo, ulp);
+            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, -2);
+            wlp.topMargin = dp(10);
+            box.addView(done, wlp);
+
+            TextView rep = tv(Loc.s(R.string.quick_repeat), T_SMALL, sk().acc, true);
+            rep.setGravity(Gravity.CENTER);
+            rep.setMinHeight(dp(48));
+            rep.setOnClickListener(v -> { dlg.dismiss(); repeatDialog(w.day, w.key, w.kind, w.hosp); });
+            pressFx(rep);
+            box.addView(rep);
+        } else {
+            TextView hint = tv(Loc.s(R.string.quick_hint), T_SMALL, sk().muted, false);
+            hint.setGravity(Gravity.CENTER);
+            hint.setPadding(0, dp(10), 0, 0);
+            box.addView(hint);
+        }
+
+        TextView close2 = tv(Loc.s(R.string.s23), 16, btnInk(sk().acc), true);
+        close2.setGravity(Gravity.CENTER);
+        close2.setBackground(btn(sk().acc));
+        close2.setMinHeight(dp(48));
+        close2.setPadding(dp(8), dp(12), dp(8), dp(12));
+        close2.setOnClickListener(v -> dlg.dismiss());
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
-        slp.topMargin = dp(14);
-        box.addView(save, slp);
+        slp.topMargin = dp(12);
+        box.addView(close2, slp);
 
         TextView more = tv(Loc.s(R.string.quick_more), T_SMALL, sk().muted, false);
-        more.setPadding(dp(4), dp(12), dp(4), dp(4));
+        more.setMinHeight(dp(48));
         more.setGravity(Gravity.CENTER);
         more.setOnClickListener(v -> { dlg.dismiss(); dayDialog(d); });
         box.addView(more);
-
-        TextView rep = tv(Loc.s(R.string.quick_repeat), T_SMALL, ready ? sk().acc : sk().muted, true);
-        rep.setPadding(dp(4), dp(6), dp(4), dp(10));
-        rep.setGravity(Gravity.CENTER);
-        rep.setAlpha(ready ? 1f : 0.4f);
-        rep.setOnClickListener(v -> {
-            if (!ready) return;
-            // the day he started from is saved before the sheet closes: the repeat used to dismiss the sheet and
-            // open the list, and the day he had just set was never written at all (the third review, item 3)
-            saveOriginalDay(k, state[0], off(state[0]) ? 0 : state[1]);
-            dlg.dismiss();
-            repeatDialog(d, k, state[0], off(state[0]) ? 0 : state[1]);
-        });
-        box.addView(rep);
-    }
-
-    /**
-     * The day the repeat starts from, written before the list opens. Its own method so the rule can be read and
-     * tested on its own: whatever he set on the day he is repeating from is a day he set, and the repeat may not
-     * be the thing that loses it.
-     */
-    void saveOriginalDay(String key, int kind, int hosp) {
-        List<int[]> here = shiftsOn(key);
-        putShift(key, here, kind, hosp);
-        saveShifts(key, here, false);
     }
 
     /**
@@ -1167,15 +1219,6 @@ abstract class DialogLayer extends ExportLayer {
         }
         for (String l : lines) b.addView(tv(l, 14, sk().txt, false));
         return b;
-    }
-
-    /** The words for the marks a counted shift can carry. */
-    private String statusWord(int st) {
-        StringBuilder b = new StringBuilder();
-        if (ShiftStore.has(st, ShiftStore.ST_EARLY)) b.append(Loc.s(R.string.st_early));
-        if (ShiftStore.has(st, ShiftStore.ST_LATE)) { if (b.length() > 0) b.append(" \u00b7 "); b.append(Loc.s(R.string.st_late)); }
-        if (ShiftStore.has(st, ShiftStore.ST_DEDUCT)) { if (b.length() > 0) b.append(" \u00b7 "); b.append(Loc.s(R.string.st_deduct)); }
-        return b.toString();
     }
 
     void statusSheet(final Calendar d, final String k, final int si) {

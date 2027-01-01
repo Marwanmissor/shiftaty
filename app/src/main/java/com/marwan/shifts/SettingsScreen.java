@@ -181,7 +181,7 @@ class SettingsScreen {
         // offered him beta6 while beta7 was already published, with nothing to tap.
         if (ready) {
             TextView go = a.pill(Loc.s(R.string.upd_install_now), sk().green, true);
-            go.setMinimumHeight(dp(38));
+            go.setMinimumHeight(dp(48));
             go.setOnClickListener(v -> {
                 MotionFx.confirm(v);
                 if (!Sync.install(a, Sync.readyFile(a)) && !Sync.takeAskedInstall()) Sync.openPage(a);
@@ -193,7 +193,7 @@ class SettingsScreen {
             br.addView(go, glp);
         } else if (found) {
             TextView dl = a.pill(Loc.s(R.string.upd_download), sk().green, true);
-            dl.setMinimumHeight(dp(38));
+            dl.setMinimumHeight(dp(48));
             dl.setOnClickListener(v -> { if (a.canDownload()) a.installUpdate(); });
             // while the file is coming down both buttons are there but inert: the bar below says what is happening,
             // and a second tap would only find the download already running
@@ -204,7 +204,7 @@ class SettingsScreen {
         }
         int checkLabel = a.updChecking ? R.string.upd_checking : (found ? R.string.upd_recheck : R.string.upd_check);
         TextView chk = a.pill(Loc.s(checkLabel), sk().cyan, true);
-        chk.setMinimumHeight(dp(38));
+        chk.setMinimumHeight(dp(48));
         chk.setOnClickListener(v -> { if (!a.updChecking && !a.updDownloading) a.checkUpdates(); });
         chk.setAlpha(a.updDownloading ? 0.45f : 1f);
         br.addView(chk, a.weight());
@@ -280,7 +280,7 @@ class SettingsScreen {
         final int[] leads = a.leadList();
         LinearLayout title = new LinearLayout(a);
         title.setGravity(Gravity.CENTER_VERTICAL);
-        title.setMinimumHeight(a.dp(46));
+        title.setMinimumHeight(a.dp(48));
         TextView label = a.tv(Loc.s(R.string.lead_row), 14, sk().txt, false);
         title.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
         TextView value = a.tv(leads.length == 0 ? Loc.s(R.string.lead_off) : leads.length + "", 13, sk().muted, true);
@@ -298,7 +298,7 @@ class SettingsScreen {
         for (final int m : leads) {
             LinearLayout r = new LinearLayout(a);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setMinimumHeight(a.dp(38));
+            r.setMinimumHeight(a.dp(48));
             r.addView(a.tv(Reminder.leadWord(m), UiKit.T_SMALL, sk().ink2, false), new LinearLayout.LayoutParams(0, -2, 1));
             TextView x = a.tv("×", 18, sk().muted, false);
             x.setPaddingRelative(a.dp(12), 0, a.dp(8), 0);
@@ -368,7 +368,7 @@ class SettingsScreen {
             for (final int m : leads) {
                 LinearLayout r = new LinearLayout(a);
                 r.setGravity(Gravity.CENTER_VERTICAL);
-                r.setMinimumHeight(a.dp(36));
+                r.setMinimumHeight(a.dp(48));
                 r.addView(a.tv(Reminder.leadWord(m), UiKit.T_SMALL, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
                 TextView x = a.tv("×", 18, sk().muted, false);
                 x.setPaddingRelative(a.dp(12), 0, a.dp(8), 0);
@@ -534,20 +534,11 @@ class SettingsScreen {
         a.render();
     }
 
-    LinearLayout kv(String k, String v) {
-        LinearLayout r = new LinearLayout(a);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(dp(20));
-        r.addView(txt(k, UiKit.T_SMALL, sk().muted, false), new LinearLayout.LayoutParams(0, -2, 1));
-        r.addView(txt(v, 12.5f, sk().ink2, false));
-        return r;
-    }
-
     TextView button(String label, boolean primary, final Runnable run) {
         TextView b = txt(label, 11.5f, primary ? sk().onAcc : sk().ink2, true);
         b.setGravity(Gravity.CENTER);
         b.setMaxLines(1);
-        b.setMinHeight(dp(33));
+        b.setMinHeight(dp(48));
         b.setPadding(dp(12), dp(8), dp(12), dp(8));
         if (primary) {
             b.setBackground(a.softBox(sk().acc, 0));
@@ -577,6 +568,9 @@ class SettingsScreen {
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1);
         cl.setMarginStart(dp(10));
         row.addView(col, cl);
+        // the back key is 32dp on the glass and 48 under the finger, like every other small control here
+        row.setMinimumHeight(dp(48));
+        Hit.fatFinger(a, row, 48);
         root.addView(row);
         a.drift = row;          // the one view the column's scroll drifts and fades
     }
@@ -994,6 +988,8 @@ class SettingsScreen {
         for (final int hid : ids) c.addView(hospRow(hid, ids.size() > 1));
         if (ids.isEmpty()) c.addView(txt(Loc.s(R.string.sb_no_hosp), UiKit.T_MICRO, sk().muted, false));
         TextView newRoster = txt("+ " + Loc.s(R.string.track_new_roster), UiKit.T_MICRO, sk().acc, true);
+        newRoster.setMinHeight(dp(48));
+        newRoster.setGravity(Gravity.CENTER_VERTICAL);
         newRoster.setPadding(dp(2), dp(6), dp(2), dp(6));
         newRoster.setOnClickListener(v -> a.newRoster());
         a.pressFx(newRoster);
@@ -1162,7 +1158,7 @@ class SettingsScreen {
             sel = hid;
             a.render();
         });
-        row.setMinimumHeight(dp(a.tablet() ? 56 : 40));
+        row.setMinimumHeight(dp(a.tablet() ? 56 : 48));
         // the camera and the delete are 24dp square, and the row itself answers a tap everywhere else: the finger
         // gets a 48dp area around each of the two, cut at the midpoint between them and at the row's own edges, so
         // the row's own tap keeps everything outside them
@@ -1803,9 +1799,18 @@ class SettingsScreen {
         catch (Exception bad) { a.refuse(e, Loc.s(R.string.hour_bad)); return; }
         if (v < 0 || v > 23) { a.refuse(e, Loc.s(R.string.hour_bad)); return; }
         e.setError(null);
-        if (start) a.sp.edit().putInt("st_" + k, v * 60).apply();
-        else a.sp.edit().putInt("sh_" + k, ShiftTimes.lengthTo(k, v)).apply();
+        int was = start ? ShiftTimes.start(k) : ShiftTimes.hours(k);
+        int now = start ? v * 60 : ShiftTimes.lengthTo(k, v);
+        if (start) a.sp.edit().putInt("st_" + k, now).apply();
+        else a.sp.edit().putInt("sh_" + k, now).apply();
         a.applyTimes(a.sp);
+        if (was == now) return;
+        // the alerts are booked from these hours: a D moved from 8 to 7 went on ringing for an 8 o'clock shift until
+        // the next time a shift was saved
+        final android.content.Context app = a.getApplicationContext();
+        MainActivity.WORK.execute(() -> {
+            try { Reminder.rescheduleAll(app); Reminder.scheduleAsk(app); ShiftWidget.refresh(app); } catch (Exception ignored) {}
+        });
     }
 
     /**
@@ -1828,10 +1833,6 @@ class SettingsScreen {
         return MainActivity.ar(a.startDay());
     }
 
-    static int intOf(String s, int dflt) {
-        try { return Integer.parseInt(plainDigits(s).trim()); } catch (Exception e) { return dflt; }
-    }
-
     /** The travel gap as typed: minutes, and nothing outside what a day can hold. */
     void saveTravelGap(EditText e) {
         int v;
@@ -1851,7 +1852,7 @@ class SettingsScreen {
             ntf.setOrientation(LinearLayout.VERTICAL);
             LinearLayout nl = new LinearLayout(a);
             nl.setGravity(Gravity.CENTER_VERTICAL);
-            nl.setMinimumHeight(a.dp(46));
+            nl.setMinimumHeight(a.dp(48));
             nl.addView(a.tv(Loc.s(R.string.notif_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
             nl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             ntf.addView(nl);
@@ -1898,7 +1899,7 @@ class SettingsScreen {
             batt.setOrientation(LinearLayout.VERTICAL);
             LinearLayout bl = new LinearLayout(a);
             bl.setGravity(Gravity.CENTER_VERTICAL);
-            bl.setMinimumHeight(a.dp(46));
+            bl.setMinimumHeight(a.dp(48));
             bl.addView(a.tv(Loc.s(askExempt ? R.string.batt_row : R.string.batt_oem_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
             bl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             batt.addView(bl);
@@ -1916,7 +1917,7 @@ class SettingsScreen {
             ex.setOrientation(LinearLayout.VERTICAL);
             LinearLayout el = new LinearLayout(a);
             el.setGravity(Gravity.CENTER_VERTICAL);
-            el.setMinimumHeight(a.dp(46));
+            el.setMinimumHeight(a.dp(48));
             el.addView(a.tv(Loc.s(R.string.exact_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
             el.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             ex.addView(el);
@@ -1940,7 +1941,7 @@ class SettingsScreen {
             fs.setOrientation(LinearLayout.VERTICAL);
             LinearLayout fl = new LinearLayout(a);
             fl.setGravity(Gravity.CENTER_VERTICAL);
-            fl.setMinimumHeight(a.dp(46));
+            fl.setMinimumHeight(a.dp(48));
             fl.addView(a.tv(Loc.s(R.string.fsi_row), 14, sk().txt, false), new LinearLayout.LayoutParams(0, -2, 1));
             fl.addView(a.tv(Loc.en ? "\u203a" : "\u2039", 20, sk().muted, false));
             fs.addView(fl);
@@ -1957,40 +1958,6 @@ class SettingsScreen {
         root.addView(c, fullLp());
     }
 
-    /** One row of the picker: its dot, its name and a check when it is the look on the phone. */
-    LinearLayout lookRow(final int t, Selection cur) {
-        // following the phone is a mode, not a side: its row is ticked when the app follows, whatever the phone shows
-        final boolean on = t == UiKit.FOLLOW_SYSTEM
-                ? cur.mode == Selection.FOLLOW
-                : Selection.familyOf(t) == cur.family
-                        && cur.mode == (UiKit.FAMILIES[cur.family].day == t ? Selection.DAY : Selection.NIGHT);
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(48));
-        row.setPadding(dp(6), dp(4), dp(6), dp(4));
-        if (on) {
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(sk().accSoft);
-            bg.setCornerRadius(dp(sk().m.radiusSmall));
-            row.setBackground(bg);
-        }
-        int[] prev = UiKit.previewOf(t == UiKit.FOLLOW_SYSTEM ? Selection.of(a).id(a) : t);
-        View dot = new View(a);
-        GradientDrawable dg = new GradientDrawable();
-        dg.setShape(GradientDrawable.OVAL);
-        dg.setColor(prev[0]);
-        a.edge(dg, 1, sk().line);
-        dot.setBackground(dg);
-        row.addView(dot, new LinearLayout.LayoutParams(dp(16), dp(16)));
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1);
-        tl.setMarginStart(dp(9));
-        row.addView(txt(UiKit.THEME_NAME[t], UiKit.T_SMALL, on ? sk().accInk : sk().txt, on), tl);
-        if (on) row.addView(new Glyphs.Icon(a, Glyphs.CHECK, sk().acc), new LinearLayout.LayoutParams(dp(16), dp(16)));
-        row.setOnClickListener(v -> a.pickTheme(t));
-        a.pressFx(row);
-        return row;
-    }
-
     /**
      * Look: the six families as cards, each drawn in its own colours, and the side under them. A card is a look and
      * not a row of words, so he can see the glass or the ink before he picks it, and the side is one control instead
@@ -2004,21 +1971,14 @@ class SettingsScreen {
         c.addView(modeSegment(cur));
         root.addView(c, fullLp());
 
-        // one list, not a palette grid above a template section: his decision of 26 December is that a theme and its
-        // shape are one thing, so the six looks are the page and a palette on its own lives under advanced colours
-        LinearLayout shape = card();
-        shape.addView(head(Glyphs.PALETTE, Loc.s(R.string.preset_label), null, sk().muted));
+        // one list and nothing beside it: a theme and its shape are one choice. There were two lists here, twenty
+        // templates and then six colour cards, and the second one changed the colours and left the shape behind.
+        LinearLayout themes = card();
+        themes.addView(head(Glyphs.PALETTE, Loc.s(R.string.k104), null, sk().muted));
         LinearLayout.LayoutParams shlp = new LinearLayout.LayoutParams(-1, -2);
         shlp.topMargin = dp(8);
-        shape.addView(PresetPicker.grid(a), shlp);
-        root.addView(shape, fullLp());
-
-        LinearLayout adv = card();
-        adv.addView(head(Glyphs.PALETTE, Loc.s(R.string.look_advanced), null, sk().muted));
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, -2);
-        glp.topMargin = dp(8);
-        adv.addView(lookGrid(cur), glp);
-        root.addView(adv, fullLp());
+        themes.addView(PresetPicker.grid(a), shlp);
+        root.addView(themes, fullLp());
 
         LinearLayout more = card();
         final boolean[] sbg = {a.sp.getBoolean("staticBg", false)};
@@ -2034,82 +1994,6 @@ class SettingsScreen {
         lp.topMargin = dp(8);
         lang.addView(languageSegment(), lp);
         root.addView(lang, fullLp());
-    }
-
-    /** The six families, two to a row, each card drawn by the look it stands for. */
-    View lookGrid(Selection cur) {
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        for (int i = 0; i < UiKit.FAMILIES.length; i += 2) {
-            LinearLayout row = new LinearLayout(a);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            for (int j = i; j < Math.min(i + 2, UiKit.FAMILIES.length); j++) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-                if (j > i) lp.setMarginStart(dp(8));
-                row.addView(familyCard(j, cur), lp);
-            }
-            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, -2);
-            if (i > 0) rlp.topMargin = dp(12);
-            col.addView(row, rlp);
-        }
-        return col;
-    }
-
-    /**
-     * One family's card: its ground, the card it puts on that ground, its accent and its two inks, all read from the
-     * look itself, and its name in its own ink. The side it draws is the one the app is drawing now when he follows
-     * the phone, and the side he pinned when he pinned one, so the cards show what he is looking at.
-     */
-    View familyCard(final int fam, Selection cur) {
-        UiKit.Family f = UiKit.FAMILIES[fam];
-        boolean day = cur.mode == Selection.DAY || (cur.mode == Selection.FOLLOW && UiKit.LIGHT);
-        int id = day ? f.day : f.night;
-        int[] p = UiKit.swatch(id);
-        final boolean on = fam == cur.family;
-        LinearLayout c = new LinearLayout(a);
-        c.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(p[0]);
-        bg.setCornerRadius(dp(UiKit.themeAt(id).m.radius));
-        c.setBackground(bg);
-        a.edge(bg, on ? 2 : 1, on ? p[2] : UiKit.al(0x38, p[3]));
-        c.setPadding(dp(9), dp(9), dp(9), dp(10));
-        // the family's own card on its own ground: an accent pill and two lines of its inks
-        LinearLayout mini = new LinearLayout(a);
-        mini.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable mb = new GradientDrawable();
-        mb.setColor(p[1]);
-        mb.setCornerRadius(dp(UiKit.themeAt(id).m.radiusSmall));
-        mini.setBackground(mb);
-        mini.setPadding(dp(7), dp(7), dp(7), dp(7));
-        View pill = new View(a);
-        // the accent pill inside the miniature: six dp tall with a three-dp corner was half its height at every font
-        pill.setBackground(new Glass.Soft(p[2], 0, 0));
-        mini.addView(pill, new LinearLayout.LayoutParams(dp(26), dp(6)));
-        mini.addView(bar(p[3], 0xFF), barLp(7));
-        mini.addView(bar(p[4], 0x99), barLp(5));
-        // the card takes a share of the page instead of hugging its contents: the grid is the page, and six small
-        // cards in the top half leave the rest of it as dead glass (his note on the night frame)
-        c.addView(mini, new LinearLayout.LayoutParams(-1, dp(84)));
-        LinearLayout nm = new LinearLayout(a);
-        nm.setGravity(Gravity.CENTER_VERTICAL);
-        TextView t = txt(UiKit.THEME_NAME[f.day], UiKit.T_MICRO, p[3], on);
-        t.setMaxLines(1);
-        if (android.os.Build.VERSION.SDK_INT >= 26)
-            t.setAutoSizeTextTypeUniformWithConfiguration(7, UiKit.T_MICRO, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-        nm.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        if (on) nm.addView(new Glyphs.Icon(a, Glyphs.CHECK, p[2]), new LinearLayout.LayoutParams(dp(13), dp(13)));
-        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-1, -2);
-        nlp.topMargin = dp(7);
-        c.addView(nm, nlp);
-        c.setOnClickListener(v -> {
-            new Selection(fam, Selection.of(a).mode).save(a.sp);
-            a.animNext = false;
-            a.applySelection();
-            a.render();
-        });
-        a.pressFx(c);
-        return c;
     }
 
     /** One line of a card's own ink, at the weight a line of text has on that look. */

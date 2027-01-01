@@ -124,12 +124,14 @@ final class PeriodAgg {
 
     static PeriodAgg of(MainActivity a, Calendar ps, Calendar pe, Calendar td, boolean allHospitals, long now, String pf) {
         PeriodAgg g = new PeriodAgg();
-        // One period, one set of lengths. KIND_HOURS is a static that applyTimes rewrites, and the reminder and the
-        // widget call it from their own threads: a walk that read it per day could take half its lengths from before
-        // a rewrite and half from after, and one leave day on a day shift read 2.0 instead of 1.0 because the day
-        // shift's length was read as twenty-four hours while the walk was running. The units are read here for the
-        // same reason.
-        final int[] hoursOf = MainActivity.KIND_HOURS.clone();
+        // One period, one set of lengths, and from the screen's own prefs rather than from the shared static. The
+        // reminder's refreshAll runs on its own thread and calls applyTimes with a prefs instance of its own, which
+        // rewrites KIND_HOURS while a count is running: one leave day on a day shift read 2.0 instead of 1.0 because
+        // the day shift's length was read as twenty-four hours. Reading the lengths here, once, from the same prefs
+        // this screen reads everything else from, means no other thread can change what a count is counting. The
+        // units are read once for the same reason.
+        final int[] hoursOf = new int[ShiftTimes.HOURS_DEF.length];
+        for (int hk = 0; hk < hoursOf.length; hk++) hoursOf[hk] = ShiftTimes.hoursFrom(a.sp, hk);
         final int[] unitOf = new int[DataLayer.MAX_IDS];
         for (int hh0 = 0; hh0 < DataLayer.MAX_IDS; hh0++) unitOf[hh0] = a.unitOf(hh0);
         int lead = (ps.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;

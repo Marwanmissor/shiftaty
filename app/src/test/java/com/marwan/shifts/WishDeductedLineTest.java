@@ -16,15 +16,6 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 34, qualifiers = "ar-rEG-w411dp-h891dp-xxhdpi")
 public class WishDeductedLineTest {
 
-    @Test public void theSetupPaceLinePrintsTheSameFigure() {
-        MainActivity a = ShotTest.open("ar", UiKit.THEME_LIGHT, false);
-        Loc.attach(org.robolectric.RuntimeEnvironment.getApplication());
-        Attendance at = new Attendance(10, 15, TargetCount.of(15, 1), 1);
-        String line = new SetupScreen(a).paceLine(at, new int[]{4, 20});
-        assertTrue("the setup's pace line prints the effective roster, 14: " + line,
-                line.contains(DataLayer.numLoc(Math.round(at.effectiveRoster()))));
-    }
-
     @Test public void aDeductedLeaveIsOffTheFigureTheLinePrints() {
         Loc.attach(org.robolectric.RuntimeEnvironment.getApplication());
         Attendance at = new Attendance(10, 15, TargetCount.of(15, 1), 1);

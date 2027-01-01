@@ -468,14 +468,19 @@ final class RosterDb extends SQLiteOpenHelper {
     private static String layerOf(String l) { return l.substring(0, 1); }
 
     /** Attended-or-rostered shift count per hospital record in the personal roster (off and leave excluded). */
-    synchronized int[] shiftCounts() {
+    int[] shiftCounts() {
+        gate.lock();
+        try {
         int[] r = new int[ShiftStore.MAX_IDS];
         Cursor c = getReadableDatabase().rawQuery("SELECT hosp, COUNT(*) FROM shifts WHERE layer='d' AND kind NOT IN (3,4) GROUP BY hosp", null);
         try { while (c.moveToNext()) if (c.getInt(0) >= 0 && c.getInt(0) < r.length) r[c.getInt(0)] = c.getInt(1); } finally { c.close(); }
         return r;
+        } finally { gate.unlock(); }
     }
 
-    synchronized String getDay(String layer, String date) {
+    String getDay(String layer, String date) {
+        gate.lock();
+        try {
         SQLiteDatabase db = getReadableDatabase();
         Cursor c = db.rawQuery("SELECT kind,hosp,status,nap,makeUp,answered FROM shifts WHERE layer=? AND date=? ORDER BY id", new String[]{layerOf(layer), date});
         try {
@@ -483,10 +488,13 @@ final class RosterDb extends SQLiteOpenHelper {
             while (c.moveToNext()) appendEntry(sb, c.getInt(0), c.getInt(1), c.getInt(2), c.getInt(3), c.getInt(4), c.getInt(5));
             return sb.toString();
         } finally { c.close(); }
+        } finally { gate.unlock(); }
     }
 
     /** All days of one layer between two date keys (inclusive) in one query. Days without shifts are absent. */
-    synchronized Map<String, String> getDays(String layer, String from, String to) {
+    Map<String, String> getDays(String layer, String from, String to) {
+        gate.lock();
+        try {
         LinkedHashMap<String, StringBuilder> m = new LinkedHashMap<>();
         Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,status,nap,makeUp,answered FROM shifts WHERE layer=? AND date>=? AND date<=? ORDER BY date,id", new String[]{layerOf(layer), from, to});
         try {
@@ -500,26 +508,27 @@ final class RosterDb extends SQLiteOpenHelper {
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
         for (Map.Entry<String, StringBuilder> e : m.entrySet()) out.put(e.getKey(), e.getValue().toString());
         return out;
+        } finally { gate.unlock(); }
     }
 
     /** Notes between two date keys, keyed "date_kindhosp". */
-    synchronized Map<String, String> getNotesBetween(String from, String to) {
+    Map<String, String> getNotesBetween(String from, String to) {
+        gate.lock();
+        try {
         LinkedHashMap<String, String> out = new LinkedHashMap<>();
         Cursor c = getReadableDatabase().rawQuery("SELECT date,kind,hosp,note FROM notes WHERE layer='d' AND date>=? AND date<=?", new String[]{from, to});
         try { while (c.moveToNext()) out.put(c.getString(0) + "_" + c.getInt(1) + ShiftStore.idChar(c.getInt(2)), c.getString(3)); } finally { c.close(); }
         return out;
-    }
-
-    synchronized boolean hasAnyShift() {
-        Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM shifts LIMIT 1", null);
-        try { return c.moveToFirst(); } finally { c.close(); }
+        } finally { gate.unlock(); }
     }
 
     /** Turns one day's stored value into the value to write back. */
     interface DayEdit { String apply(String raw); }
 
     /** Reads one day, lets the edit build its replacement, and writes it, all in one transaction. */
-    synchronized void editDay(String layer, String date, DayEdit edit) {
+    void editDay(String layer, String date, DayEdit edit) {
+        gate.lock();
+        try {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
@@ -527,35 +536,48 @@ final class RosterDb extends SQLiteOpenHelper {
             putDayIn(db, l, date, edit.apply(getDayIn(db, l, date)));
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+        } finally { gate.unlock(); }
     }
 
-    synchronized void putDay(String layer, String date, String raw) {
+    void putDay(String layer, String date, String raw) {
+        gate.lock();
+        try {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try { putDayIn(db, layerOf(layer), date, raw); db.setTransactionSuccessful(); } finally { db.endTransaction(); }
+        } finally { gate.unlock(); }
     }
 
     // ---------- notes ----------
-    synchronized String getNote(String layer, String date, int kind, int hosp) {
+    String getNote(String layer, String date, int kind, int hosp) {
+        gate.lock();
+        try {
         Cursor c = getReadableDatabase().rawQuery("SELECT note FROM notes WHERE layer=? AND date=? AND kind=? AND hosp=?", new String[]{layerOf(layer), date, "" + kind, "" + hosp});
         try { return c.moveToFirst() ? c.getString(0) : ""; } finally { c.close(); }
+        } finally { gate.unlock(); }
     }
     /** Every note written before the layer existed was written on the roster layer. */
-    synchronized String getNote(String date, int kind, int hosp) { return getNote("d", date, kind, hosp); }
-    synchronized void setNote(String layer, String date, int kind, int hosp, String note) {
+    String getNote(String date, int kind, int hosp) { gate.lock(); try { return getNote("d", date, kind, hosp); } finally { gate.unlock(); } }
+    void setNote(String layer, String date, int kind, int hosp, String note) {
+        gate.lock();
+        try {
         SQLiteDatabase db = getWritableDatabase();
         String l = layerOf(layer);
         if (note == null || note.length() == 0) { db.delete("notes", "layer=? AND date=? AND kind=? AND hosp=?", new String[]{l, date, "" + kind, "" + hosp}); return; }
         ContentValues v = new ContentValues();
         v.put("layer", l); v.put("date", date); v.put("kind", kind); v.put("hosp", hosp); v.put("note", note);
         db.insertWithOnConflict("notes", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        } finally { gate.unlock(); }
     }
-    synchronized void setNote(String date, int kind, int hosp, String note) { setNote("d", date, kind, hosp, note); }
-    synchronized List<String> noteKeys(String date) {
+    void setNote(String date, int kind, int hosp, String note) { gate.lock(); try { setNote("d", date, kind, hosp, note); } finally { gate.unlock(); } }
+    List<String> noteKeys(String date) {
+        gate.lock();
+        try {
         List<String> r = new ArrayList<>();
         Cursor c = getReadableDatabase().rawQuery("SELECT layer,kind,hosp FROM notes WHERE date=?", new String[]{date});
         try { while (c.moveToNext()) r.add(noteKey(c.getString(0), date, c.getInt(1), c.getInt(2))); } finally { c.close(); }
         return r;
+        } finally { gate.unlock(); }
     }
     /** The old key shape for a roster note, and the same shape with the layer marked for a wish note. */
     static String noteKey(String layer, String date, int kind, int hosp) {
@@ -564,7 +586,9 @@ final class RosterDb extends SQLiteOpenHelper {
     }
 
     // ---------- old-key view: d_<date>, r_<date>, n_<date>_<kh> ----------
-    synchronized String getRaw(String key) {
+    String getRaw(String key) {
+        gate.lock();
+        try {
         if ((key.startsWith("d_") || key.startsWith("r_")) && key.length() == 12) {
             String s = getDay(key, key.substring(2));
             return s.length() == 0 ? null : s;
@@ -578,16 +602,22 @@ final class RosterDb extends SQLiteOpenHelper {
             return s.length() == 0 ? null : s;
         }
         return null;
+        } finally { gate.unlock(); }
     }
-    synchronized void putRaw(String key, String v) {
+    void putRaw(String key, String v) {
+        gate.lock();
+        try {
         // a raw write goes round saveShifts, so it has to drop the parsed rows itself
         DataLayer.clearCaches();
         if ((key.startsWith("d_") || key.startsWith("r_")) && key.length() == 12) putDay(key, key.substring(2), v == null || v.length() == 0 ? null : v);
         else if (key.startsWith("n_") && key.length() == 15 && key.charAt(12) == '_') setNote("d", key.substring(2, 12), key.charAt(13) - '0', ShiftStore.idOf(key.charAt(14)), v);
         else if (key.startsWith("n_r_") && key.length() == 17 && key.charAt(14) == '_') setNote("r", key.substring(4, 14), key.charAt(15) - '0', ShiftStore.idOf(key.charAt(16)), v);
+        } finally { gate.unlock(); }
     }
 
-    synchronized Map<String, String> exportAll() {
+    Map<String, String> exportAll() {
+        gate.lock();
+        try {
         SQLiteDatabase db = getReadableDatabase();
         LinkedHashMap<String, StringBuilder> days = new LinkedHashMap<>();
         Cursor c = db.rawQuery("SELECT layer,date,kind,hosp,status,nap,makeUp,answered FROM shifts ORDER BY layer,date,id", null);
@@ -604,10 +634,13 @@ final class RosterDb extends SQLiteOpenHelper {
         c = db.rawQuery("SELECT layer,date,kind,hosp,note FROM notes ORDER BY layer,date,kind,hosp", null);
         try { while (c.moveToNext()) out.put(noteKey(c.getString(0), c.getString(1), c.getInt(2), c.getInt(3)), c.getString(4)); } finally { c.close(); }
         return out;
+        } finally { gate.unlock(); }
     }
 
     /** Replace everything with the given old-style keys (restore). One transaction. */
-    synchronized void replaceAll(Map<String, String> m) {
+    void replaceAll(Map<String, String> m) {
+        gate.lock();
+        try {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
@@ -629,13 +662,16 @@ final class RosterDb extends SQLiteOpenHelper {
             }
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
+        } finally { gate.unlock(); }
     }
 
     /**
      * Moves every shift and note of one record to another, in one transaction. A clash on the same day and kind
      * (or the same note day) stops the whole move: nothing is merged silently. Returns the clashing date or null.
      */
-    synchronized String moveHospital(int from, int to) {
+    String moveHospital(int from, int to) {
+        gate.lock();
+        try {
         SQLiteDatabase db = getWritableDatabase();
         // record 0 is the day's own state as well as an id: a rest day and a plain leave day are stored against it, and
         // a track takes id 0 as soon as the first hospital is deleted (freeHid hands out the lowest unused one). So
@@ -669,6 +705,7 @@ final class RosterDb extends SQLiteOpenHelper {
             // kind of write (the caches were left holding the days of the record that had just been emptied)
             if (moved) DataLayer.clearCaches();
         }
+        } finally { gate.unlock(); }
     }
 
     /**
@@ -677,7 +714,9 @@ final class RosterDb extends SQLiteOpenHelper {
      * the same rule leaveDates() already states - so record 0 loses its work rows only. Deleting by the hospital
      * column alone took every rest and every plain leave day in the file with it (the external review of 54006797).
      */
-    synchronized void removeHospital(int h) {
+    void removeHospital(int h) {
+        gate.lock();
+        try {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try {
@@ -687,10 +726,11 @@ final class RosterDb extends SQLiteOpenHelper {
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
         DataLayer.clearCaches();
+        } finally { gate.unlock(); }
     }
 
     /** Every date of the actual roster that carries the leave mark, plain leave or a shift taken as leave (C-5): one per date. */
-    synchronized List<String> leaveDates(int year) { return leaveDates(year, null); }
+    List<String> leaveDates(int year) { gate.lock(); try { return leaveDates(year, null); } finally { gate.unlock(); } }
 
     /**
      * The leave dates of one roster, in the actual layer. A leave on a shift belongs to the hospital it was taken
@@ -698,7 +738,9 @@ final class RosterDb extends SQLiteOpenHelper {
      * balance of the one he is (the sealed plan, PATCH 3.6). A plain leave day names no hospital and belongs to the
      * day itself, so it is always kept. {@code hosps} null means every record, which is what a migration check wants.
      */
-    synchronized List<String> leaveDates(int year, java.util.List<Integer> hosps) {
+    List<String> leaveDates(int year, java.util.List<Integer> hosps) {
+        gate.lock();
+        try {
         List<String> r = new ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT DISTINCT date FROM shifts WHERE layer='d' AND (status&"
                 + ShiftStore.ST_LEAVE + ")<>0 AND date LIKE ?");
@@ -718,11 +760,31 @@ final class RosterDb extends SQLiteOpenHelper {
         Cursor c = getReadableDatabase().rawQuery(sql.toString(), args.toArray(new String[0]));
         try { while (c.moveToNext()) r.add(c.getString(0)); } finally { c.close(); }
         return r;
+        } finally { gate.unlock(); }
     }
 
     // ---------- transactions for batches ----------
-    void begin() { getWritableDatabase().beginTransaction(); }
-    void end(boolean ok) { SQLiteDatabase d = getWritableDatabase(); if (d.inTransaction()) { if (ok) d.setTransactionSuccessful(); d.endTransaction(); } }
+    /**
+     * One gate for every call, taken before the database's own lock and held for the whole of a batch. The methods
+     * used to hold the object's monitor and then wait for the database, while a batch held the database and then
+     * called those same methods: a «جيت» pressed on a notification during a month fill left each one waiting for the
+     * other for ever, and the app froze. Every path takes the two in this order now.
+     */
+    private final java.util.concurrent.locks.ReentrantLock gate = new java.util.concurrent.locks.ReentrantLock();
+
+    void begin() {
+        gate.lock();
+        boolean ok = false;
+        try { getWritableDatabase().beginTransaction(); ok = true; } finally { if (!ok) gate.unlock(); }
+    }
+
+    void end(boolean ok) {
+        if (!gate.isHeldByCurrentThread()) return;   // an end with no begin
+        try {
+            SQLiteDatabase d = getWritableDatabase();
+            if (d.inTransaction()) { if (ok) d.setTransactionSuccessful(); d.endTransaction(); }
+        } finally { gate.unlock(); }
+    }
 
     // ---------- one-time migration from SharedPreferences ----------
     private String meta(SQLiteDatabase db, String k) {

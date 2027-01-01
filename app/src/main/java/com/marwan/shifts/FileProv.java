@@ -63,7 +63,6 @@ public class FileProv extends ContentProvider {
         if (n.endsWith(".apk")) return "application/vnd.android.package-archive";
         if (n.endsWith(".pdf")) return "application/pdf";
         if (n.endsWith(".json")) return "application/json";
-        if (n.endsWith(".ics")) return "text/calendar";
         if (n.endsWith(".zip")) return "application/zip";
         if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
         if (n.endsWith(".png")) return "image/png";

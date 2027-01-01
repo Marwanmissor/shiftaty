@@ -60,7 +60,7 @@ public class ThemeFollowTest {
     @Test public void followingThePhoneKeepsTheFamilyHeChose() {
         MainActivity a = open();
         // a row tap takes the family and leaves the side: on a following phone it stays following, on Ink
-        a.pickTheme(UiKit.THEME_INK);
+        a.pickLook(Selection.familyOf(UiKit.THEME_INK));
         Selection s = Selection.of(a);
         assertEquals("he picked Ink", Selection.familyOf(UiKit.THEME_INK), s.family);
         assertEquals("and the row did not pin a side of its own", Selection.FOLLOW, s.mode);
@@ -79,13 +79,13 @@ public class ThemeFollowTest {
     @Test public void aChosenSideSurvivesThePhoneFlipping() {
         MainActivity a = open();
         a.familyTheme(true);                   // the switch pins the day side
-        a.pickTheme(UiKit.THEME_INK);          // and the row takes the family, not the side
+        a.pickLook(Selection.familyOf(UiKit.THEME_INK));          // and the row takes the family, not the side
         phoneNight(a, true);
         assertEquals("a chosen day side does not follow the phone into the dark", UiKit.THEME_INK,
                 Selection.of(a).id(a));
         assertEquals("and the selection still says day", Selection.DAY, Selection.of(a).mode);
         a.familyTheme(false);                  // the switch pins the night side
-        a.pickTheme(UiKit.THEME_INK_NIGHT);    // the same family again, from its night row
+        a.pickLook(Selection.familyOf(UiKit.THEME_INK_NIGHT));    // the same family again, from its night row
         phoneNight(a, false);
         assertEquals("a chosen night side does not follow the phone into the light", UiKit.THEME_INK_NIGHT,
                 Selection.of(a).id(a));
@@ -95,7 +95,7 @@ public class ThemeFollowTest {
     /** The day/night switch moves the side of the family he is on, and never leaves it. */
     @Test public void theDayNightSwitchStaysInTheFamily() {
         MainActivity a = open();
-        a.pickTheme(UiKit.THEME_EMERALD);
+        a.pickLook(Selection.familyOf(UiKit.THEME_EMERALD));
         int light = a.familyTheme(true), dark = a.familyTheme(false);
         assertEquals("the light side of the same family", UiKit.THEME_EMERALD, light);
         assertEquals("and its night side", UiKit.THEME_EMERALD_NIGHT, dark);
@@ -107,7 +107,7 @@ public class ThemeFollowTest {
         MainActivity a = open();
         // a look the six families still hold: Timetable was dropped into the app's own family, so asking it for its
         // own light side would be asking a look the picker no longer offers
-        a.pickTheme(UiKit.THEME_INK);
+        a.pickLook(Selection.familyOf(UiKit.THEME_INK));
         a.themeLive(UiKit.FOLLOW_SYSTEM);
         int light = a.familyTheme(true);
         assertEquals("a visible side, not the follow-system id", UiKit.THEME_INK, light);
@@ -118,7 +118,7 @@ public class ThemeFollowTest {
     @Test public void thePickerMarksTheSelection() {
         MainActivity a = open();
         a.familyTheme(false);                  // the night side, pinned by the switch
-        a.pickTheme(UiKit.THEME_SANDSTONE_NIGHT);
+        a.pickLook(Selection.familyOf(UiKit.THEME_SANDSTONE_NIGHT));
         Selection s = Selection.of(a);
         assertEquals(Selection.familyOf(UiKit.THEME_SANDSTONE), s.family);
         assertEquals(Selection.NIGHT, s.mode);

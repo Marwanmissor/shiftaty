@@ -88,7 +88,6 @@ public class MotionFxTest {
         MotionFx.tap(v);
         MotionFx.confirm(v);
         MotionFx.reject(v);
-        MotionFx.longPress(v);
         MotionFx.refuse(v);
         MotionFx.press(v);
         v.dispatchTouchEvent(android.view.MotionEvent.obtain(0, 0, android.view.MotionEvent.ACTION_DOWN, 0f, 0f, 0));

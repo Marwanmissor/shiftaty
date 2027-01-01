@@ -204,13 +204,13 @@ final class MushafReader {
         // moves him forward and its arrow points that way; the right-hand one takes him back. In English the two swap
         // sides, and the arrow always points the way the page moves.
         if (Loc.rtl) {
-            bottom.addView(next, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+            bottom.addView(next, new LinearLayout.LayoutParams(a.dp(64), a.dp(48)));
             bottom.addView(pageLabel, new LinearLayout.LayoutParams(0, -2, 1));
-            bottom.addView(prev, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+            bottom.addView(prev, new LinearLayout.LayoutParams(a.dp(64), a.dp(48)));
         } else {
-            bottom.addView(prev, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+            bottom.addView(prev, new LinearLayout.LayoutParams(a.dp(64), a.dp(48)));
             bottom.addView(pageLabel, new LinearLayout.LayoutParams(0, -2, 1));
-            bottom.addView(next, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+            bottom.addView(next, new LinearLayout.LayoutParams(a.dp(64), a.dp(48)));
         }
         host.addView(bottom);
 

@@ -65,12 +65,12 @@ public class ShiftStoreTest {
             ShiftTimes.START[1] = 20 * 60 + 30;
             ShiftTimes.START[0] = 19 * 60 + 29;
             ShiftTimes.syncStore();
-            assertEquals(10, ShiftStore.restGap(l(new int[]{1, 0, 0}), l(new int[]{0, 0, 0})));
+            assertEquals(10, Math.floorDiv(ShiftStore.restGapMin(l(new int[]{1, 0, 0}), l(new int[]{0, 0, 0})), 60));
             // two shifts that overlap by 15 minutes even though their hours are 8 and 20
             ShiftTimes.START[0] = 8 * 60 + 30;
             ShiftTimes.START[1] = 20 * 60 + 15;
             ShiftTimes.syncStore();
-            assertEquals(0, ShiftStore.sameDayRest(l(new int[]{0, 0, 0}, new int[]{1, 0, 0})));
+            assertEquals(0, Math.floorDiv(ShiftStore.sameDayRestMin(l(new int[]{0, 0, 0}, new int[]{1, 0, 0})), 60));
         } finally {
             ShiftTimes.reset();
         }
@@ -78,11 +78,11 @@ public class ShiftStoreTest {
 
     @Test public void restGap() {
         // AC (ends 8am) then B (starts 2pm): 6h rest. The old KIND_HOURS based end (26) gave 12 and missed it.
-        assertEquals(6, ShiftStore.restGap(l(new int[]{8, 0, 0}), l(new int[]{6, 0, 0})));
-        assertEquals(0, ShiftStore.restGap(l(new int[]{1, 0, 0}), l(new int[]{0, 0, 0})));   // night then day
-        assertEquals(12, ShiftStore.restGap(l(new int[]{0, 0, 0}), l(new int[]{0, 0, 0})));  // day then day
-        assertEquals(12, ShiftStore.restGap(l(new int[]{1, 0, 0}), l(new int[]{1, 0, 0})));  // night then night
-        assertEquals(-1, ShiftStore.restGap(l(new int[]{3, 0, 0}), l(new int[]{0, 0, 0})));  // yesterday off
-        assertEquals(-1, ShiftStore.restGap(Collections.<int[]>emptyList(), l(new int[]{0, 0, 0})));
+        assertEquals(6, Math.floorDiv(ShiftStore.restGapMin(l(new int[]{8, 0, 0}), l(new int[]{6, 0, 0})), 60));
+        assertEquals(0, Math.floorDiv(ShiftStore.restGapMin(l(new int[]{1, 0, 0}), l(new int[]{0, 0, 0})), 60));   // night then day
+        assertEquals(12, Math.floorDiv(ShiftStore.restGapMin(l(new int[]{0, 0, 0}), l(new int[]{0, 0, 0})), 60));  // day then day
+        assertEquals(12, Math.floorDiv(ShiftStore.restGapMin(l(new int[]{1, 0, 0}), l(new int[]{1, 0, 0})), 60));  // night then night
+        assertEquals(-1, Math.floorDiv(ShiftStore.restGapMin(l(new int[]{3, 0, 0}), l(new int[]{0, 0, 0})), 60));  // yesterday off
+        assertEquals(-1, Math.floorDiv(ShiftStore.restGapMin(Collections.<int[]>emptyList(), l(new int[]{0, 0, 0})), 60));
     }
 }

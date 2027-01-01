@@ -41,7 +41,7 @@ public class ConsistencyTest {
         assertEquals(ShiftStore.START[5], ShiftStore.START[8]);
         assertEquals(ShiftStore.END[1], ShiftStore.END[8]);
         // a night ending 09:00 and a day starting 08:00 is an overlap: zero rest, never negative
-        int gap = ShiftStore.restGap(l(new int[]{1, 0, 0}), l(new int[]{0, 0, 0}));
+        int gap = Math.floorDiv(ShiftStore.restGapMin(l(new int[]{1, 0, 0}), l(new int[]{0, 0, 0})), 60);
         assertEquals(0, gap);
     }
 

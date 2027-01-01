@@ -422,7 +422,6 @@ public class ShotTest {
         shotDialog(latest, "awake-ar-dialog");
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "MANUFACTURER", "Xiaomi");
         org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.class, "BRAND", "Redmi");
-        assertTrue("the brand is read without a permission", Awake.brandIs("xiaomi", "redmi", "poco"));
         // the brand mapping is proved by resolution, not by the brand string: register the MIUI screen and ask
         android.content.Intent miui = new android.content.Intent().setComponent(new android.content.ComponentName(
                 "com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"));

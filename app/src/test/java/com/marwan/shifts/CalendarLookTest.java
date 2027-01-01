@@ -121,9 +121,10 @@ public class CalendarLookTest {
         assertNotNull("two shifts are two chips, one beside the other", chips);
         for (int i = 0; i < 2; i++) {
             TextView chip = (TextView) ((ViewGroup) chips).getChildAt(i);
-            assertNotNull("chip " + i + " carries its own colour", chip.getBackground());
-            assertEquals("and is only as wide as its letter", ViewGroup.LayoutParams.WRAP_CONTENT,
-                    chip.getLayoutParams().width);
+            assertEquals("chip " + i + " names its shift", MainActivity.KIND_NAME[1], String.valueOf(chip.getText()));
         }
+        assertTrue("each carries its own hospital's colour",
+                ((TextView) ((ViewGroup) chips).getChildAt(0)).getCurrentTextColor()
+                        != ((TextView) ((ViewGroup) chips).getChildAt(1)).getCurrentTextColor());
     }
 }

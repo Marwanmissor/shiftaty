@@ -169,7 +169,7 @@ final class AzkarReader {
         sub = a.tv("", 11, sk().muted, false);
         top.addView(sub, new LinearLayout.LayoutParams(0, -2, 1));
         back = a.pill(Loc.s(R.string.azkar_back), sk().acc, false);
-        back.setMinimumHeight(a.dp(36));
+        back.setMinimumHeight(a.dp(48));
         back.setOnClickListener(v -> showChapters());
         top.addView(back);
         host.addView(top);

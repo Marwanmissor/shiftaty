@@ -75,6 +75,22 @@ final class ShiftTimes {
     static int start(int kind) { return kind >= 0 && kind < START.length ? START[kind] : OFF; }
     static int hours(int kind) { return kind >= 0 && kind < HOURS.length ? HOURS[kind] : 0; }
 
+    /**
+     * One shift kind's length, read from these prefs exactly as load() would read it, without touching the shared
+     * tables. A count must not read a length another thread can rewrite under it, and it must count with the same
+     * numbers the screen it is counting for was drawn with.
+     */
+    static int hoursFrom(android.content.SharedPreferences sp, int kind) {
+        if (kind < 0 || kind >= HOURS_DEF.length) return 0;
+        if (kind == AC) return hoursFrom(sp, A) + hoursFrom(sp, NIGHT);
+        if (kind == BC) return hoursFrom(sp, B) + hoursFrom(sp, NIGHT);
+        if (START_DEF[kind] == OFF) return HOURS_DEF[kind];
+        int sh;
+        try { sh = sp.getInt("sh_" + kind, HOURS_DEF[kind]); }
+        catch (ClassCastException e) { sh = HOURS_DEF[kind]; }
+        return sh < 1 || sh > 24 ? HOURS_DEF[kind] : sh;
+    }
+
     /** The hour of the day a shift ends, from its start and length. */
     static int endHour(int kind) { return ((start(kind) + hours(kind) * 60) / 60) % 24; }
 

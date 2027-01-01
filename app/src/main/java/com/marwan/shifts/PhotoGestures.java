@@ -182,14 +182,15 @@ final class PhotoGestures implements View.OnTouchListener {
         running.start();
     }
 
-    private void fling(float vx, float vy) {
+    /** The page keeps going the way the finger threw it: the scroller's distance is added to the page's own place. */
+    void fling(float vx, float vy) {
         float[] pts = bounds();
         int vw = v.getWidth(), vh = v.getHeight();
         int overX = (int) Math.max(0, (pts[2] - pts[0]) - vw);
         int overY = (int) Math.max(0, (pts[3] - pts[1]) - vh);
         fx = 0; fy = 0;
         scroller.forceFinished(true);
-        scroller.fling(0, 0, (int) -vx, (int) -vy, -overX, overX, -overY, overY);
+        scroller.fling(0, 0, (int) vx, (int) vy, -overX, overX, -overY, overY);
         flinging = true;
         v.postOnAnimation(tick);
     }

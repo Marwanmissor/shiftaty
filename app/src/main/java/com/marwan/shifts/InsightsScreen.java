@@ -125,10 +125,11 @@ class InsightsScreen extends Screen {
             row.addView(fg);
             // the row opens the hospital's target sheet, so it carries the same chevron every other row that opens
             // something carries, at the trailing end where the reading direction puts it
-            TextView go = a.tv("\u203A", 16, sk().muted, true);
+            TextView go = a.tv(Loc.rtl ? "\u2039" : "\u203a", 16, sk().muted, true);
             go.setGravity(Gravity.CENTER);
-            go.setPadding(dp(6), 0, 0, 0);
             Loc.ltrRun(go);
+            // the air is the count's own: the chevron reads left to right, so its own start is the wrong side in Arabic
+            fg.setPaddingRelative(0, 0, dp(8), 0);
             row.addView(go);
             row.setOnClickListener(v -> a.targetDialog(i));
             a.pressFx(row);
@@ -160,7 +161,11 @@ class InsightsScreen extends Screen {
             if (mom.length() > 0) mom.append('\n');
             double now = a.unitsAt(g, h), before = DataLayer.unitsOf(a.ex.hoursAt(pv, h), a.unitOf(h));
             mom.append(a.hospNameShort(h)).append(' ').append(a.unitNum(now));
-            if (pv.shifts > 0) mom.append(' ').append(ltr("(" + (now >= before ? "+" : "\u2212") + a.unitNum(Math.abs(now - before)) + ")"));
+            // said in words: a sign and a bracket beside Arabic digits come apart on a right-to-left line, and «(−٣)»
+            // was drawn as «−)(٣»
+            double diff = now - before;
+            if (pv.shifts > 0) mom.append(" \u00b7 ").append(Math.abs(diff) < 0.001 ? Loc.s(R.string.mom_same)
+                    : Loc.f(diff > 0 ? R.string.mom_more : R.string.mom_fewer, a.unitNum(Math.abs(diff))));
         }
         two.addView(figCard(Loc.s(R.string.stat_mom), mom.toString(),
                 Loc.s(pv.shifts > 0 ? R.string.stat_mom_sub : R.string.stat_roster_sub), sk().txt), a.weight());

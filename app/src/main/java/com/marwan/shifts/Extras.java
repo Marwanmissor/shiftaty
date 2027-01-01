@@ -54,10 +54,6 @@ class Extras {
         int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
         return MainActivity.DAYS[dow] + " " + MainActivity.ar(c.get(Calendar.DAY_OF_MONTH)) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)];
     }
-    String dlabelEn(Calendar c) {
-        int dow = (c.get(Calendar.DAY_OF_WEEK) - Calendar.SATURDAY + 7) % 7;
-        return MainActivity.DAYS[dow] + " " + c.get(Calendar.DAY_OF_MONTH) + " " + MainActivity.MONTHS[c.get(Calendar.MONTH)];
-    }
     Calendar parseKey(String k) {
         // noon, not midnight: the app's day walks start here, and a midnight cursor repeats or skips a day on the
         // night the clocks go back, so the week the story drew was a day out
@@ -327,19 +323,6 @@ class Extras {
     }
 
     /** The numbers of one period (shift types, weekend, streak, hospitals, attendance, change vs last period). */
-    /**
-     * The scheduled figure, one per hospital in that hospital's own unit. A single number here was the period's
-     * entries divided by twelve, which added a twelve hour hospital's shifts to an eighteen hour one's.
-     */
-    String scheduledUnits(St s) {
-        StringBuilder b = new StringBuilder();
-        for (int h : a.hids()) {
-            if (s.hh[h] <= 0) continue;
-            if (b.length() > 0) b.append(" \u00b7 ");
-            b.append(a.unitNum(DataLayer.unitsOf(s.hh[h], a.unitOf(h))));
-        }
-        return b.length() == 0 ? "0" : b.toString();
-    }
 
     // ---------- compare requests vs actual ----------
     String labelOf(int[] x) { return a.shiftLabel(x); }
@@ -501,6 +484,7 @@ class Extras {
             col.addView(a.tv(sub, 11, sk().muted, false));
             row.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
             TextView x = a.tv("✕", 16, RED, true); x.setPadding(a.dp(10), a.dp(4), a.dp(10), a.dp(4));
+            x.setGravity(Gravity.CENTER); x.setMinWidth(a.dp(48)); x.setMinHeight(a.dp(48));
             x.setOnClickListener(v -> new Dlg.Builder(a).setMessage(Loc.s(R.string.s142)).setPositiveButton(Loc.s(R.string.s55), (dd, w2) -> {
                 try {
                     org.json.JSONArray out = new org.json.JSONArray();
@@ -554,7 +538,7 @@ class Extras {
             box.addView(line(Loc.s(R.string.s147) + MainActivity.ar(used) + Loc.s(R.string.s148), 13, sk().muted, false, 8));
         }
         box.addView(line(Loc.s(R.string.s149), 12, sk().muted, false, 10));
-        final EditText e = a.field(tot > 0 ? String.valueOf(tot) : "", true);
+        final EditText e = a.field(tot > 0 ? MainActivity.ar(tot) : "", true);
         box.addView(e, a.gap());
         TextView sv = a.pill(Loc.s(R.string.s150), sk().green, true);
         sv.setOnClickListener(v -> {
@@ -689,6 +673,10 @@ class Extras {
         // same act and threw away whatever had just been typed
         TextView sv = a.pill(Loc.s(R.string.s27), sk().green, true);
         sv.setOnClickListener(v -> {
+            // a price that cannot be read is refused on its own box: it used to come back as an empty one, and «حفظ»
+            // threw away the price that was already saved
+            if (badPrice(g)) return;
+            for (int h : priced) if (badPrice(he[h])) return;
             SharedPreferences.Editor ed = a.sp.edit();
             String gv = cleanNum(g.getText().toString());
             boolean cleared = gv.length() == 0;
@@ -715,46 +703,20 @@ class Extras {
         }
     }
     static String trim(double v) { return v == Math.floor(v) ? String.valueOf((long) v) : String.format(java.util.Locale.US, "%.2f", v); }
+    /** Something is typed and it is not a price; zero is how a price is taken away, so it passes. */
+    private boolean badPrice(EditText e) {
+        String s = e.getText().toString().trim();
+        if (s.isEmpty() || parseNum(s) == 0 || cleanNum(s).length() > 0) return false;
+        a.refuse(e, Loc.s(R.string.price_bad));
+        return true;
+    }
+
     static String cleanNum(String s) {
         double v = parseNum(s);
         if (Double.isNaN(v) || v <= 0 || v > 1000000) return "";
         return trim(v);
     }
 
-    // ---------- calendar (.ics) ----------
-    /** Sends this period and the next to the phone's calendar app: one event per worked stretch, all-day events for leave. */
-    void icsExport() {
-        try {
-            Calendar ps = PeriodCalc.start(a.today(), a.startDay(), 0), pe = PeriodCalc.end(PeriodCalc.start(a.today(), a.startDay(), 1));
-            a.prefetch("d_", ps, pe);
-            String now = new java.text.SimpleDateFormat("yyyyMMdd'T'HHmmss", java.util.Locale.US).format(new java.util.Date());
-            Ics.Builder b = new Ics.Builder(Loc.s(R.string.app_name), now);
-            Calendar c = DataLayer.dayCursor(ps), last = DataLayer.dayCursor(pe);
-            // one all-day leave event per date, as the balance counts it: two shifts on one date both marked leave
-            // wrote the same event twice
-            java.util.Set<String> leaveDone = new java.util.HashSet<>();
-            while (!c.after(last)) {
-                String k = MainActivity.key(c);
-                for (int[] x : a.shiftsOnL("d_", k)) {
-                    int st = x.length > 2 ? x[2] : 0;
-                    if (ShiftStore.isLeave(st)) { if (leaveDone.add(k)) b.allDay(k, MainActivity.ST_NAME[3]); continue; }   // leave stays in the calendar
-                    if (x[0] == 3 || ShiftStore.isAbsent(st)) continue;
-                    String summary = MainActivity.KIND_NAME[x[0]] + " • " + a.hospName(x[1]);
-                    String note = a.note(k, x);
-                    // the event's own identity travels with it: the shift kind and the hospital, so a re-export
-                    // updates the calendar instead of renumbering every later event
-                    String id = x[0] + "-" + x[1];
-                    for (long[] sp : ShiftTimes.spans(x[0], 0)) b.timed(k, (int) sp[0], (int) sp[1], summary, note, id);
-                }
-                c.add(Calendar.DAY_OF_MONTH, 1);
-            }
-            if (b.count() == 0) { Toast.makeText(a, Loc.s(R.string.ics_empty), Toast.LENGTH_LONG).show(); return; }
-            java.io.File f = new java.io.File(exportDir(), "roster-calendar.ics");
-            java.io.FileOutputStream os = new java.io.FileOutputStream(f);
-            os.write(b.build().getBytes("UTF-8")); os.close();
-            share(f, "text/calendar", Loc.s(R.string.ics_share));
-        } catch (Exception e) { err(e); }
-    }
 
     // ---------- report PDF ----------
     /**
@@ -1288,34 +1250,6 @@ class Extras {
         } catch (Throwable t) { return ""; }
     }
 
-    /**
-     * The calculator's content, on its own: the dialog fills its sheet with this, and the documentation's
-     * screenshot renders the same content over the day screen. A null dialog means nothing to dismiss.
-     */
-    void calcInto(LinearLayout box, final AlertDialog dlg) {
-        box.addView(a.tv(Loc.s(R.string.calc_title), 19, sk().cyan, true));
-        // one line per hospital: the roster against that hospital's own target. It used to take a number of leave
-        // days and add them to every hospital, and answer «فاضل للتارجت»: a plain leave day belongs to no hospital
-        // (K-7), and a count of what is left is not a figure this app gives (rule 1).
-        PeriodAgg g = PeriodAgg.of(a, a.periodStart(), a.periodEnd(), a.today());
-        // one line per record, tracks included (reviewer low list): a hospital and its second track count apart, and a
-        // calculator that named only the hospital left the track's own coverage out of the list he came to read
-        for (int h : a.records()) {
-            Attendance at = Attendance.of(a, g, h);
-            TextView nm = a.tv("● " + a.hospName(h), 14, a.hospText(h), true);
-            nm.setPadding(0, a.dp(10), 0, 0);
-            box.addView(nm);
-            box.addView(a.tv(DataLayer.coverageLine(at), 14, DataLayer.coverageColor(at), false));
-        }
-        box.addView(a.note(Loc.s(R.string.calc_swap_hint)));
-        TextView close = a.tv(Loc.s(R.string.s23), 15, a.btnInk(sk().cyan), true);
-        close.setGravity(Gravity.CENTER);
-        close.setBackground(a.btn(sk().cyan));
-        close.setPadding(a.dp(8), a.dp(12), a.dp(8), a.dp(12));
-        close.setOnClickListener(v -> { if (dlg != null) dlg.dismiss(); });
-        box.addView(close);
-    }
-
     /** A number typed with Arabic-Indic digits or a decimal comma still parses. NaN-safe: bad input is NaN. */
     static double parseNum(String s) {
         StringBuilder o = new StringBuilder();
@@ -1445,7 +1379,7 @@ class Extras {
         final Calendar src = ws;
         Calendar we = (Calendar) ws.clone(); we.add(Calendar.DAY_OF_MONTH, 6);
         box.addView(a.tv(Loc.s(R.string.s189) + dl(ws) + Loc.s(R.string.s88) + dl(we) + Loc.s(R.string.s190), 13, sk().txt, true), top(12));
-        final EditText nEt = a.field("3", true); box.addView(nEt, top(4));
+        final EditText nEt = a.field(MainActivity.ar(3), true); box.addView(nEt, top(4));
         TextView go1 = a.pill(Loc.s(R.string.s191), sk().cyan, true);
         go1.setOnClickListener(v -> {
             // a length that is not 1..6 is refused with the reason instead of being read as one and drawn as a

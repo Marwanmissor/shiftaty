@@ -190,7 +190,7 @@ final class QuranReader {
         sub = a.tv("", 11, sk().muted, false);
         top.addView(sub, new LinearLayout.LayoutParams(0, -2, 1));
         back = a.pill(Loc.s(R.string.quran_back), sk().acc, false);
-        back.setMinimumHeight(a.dp(36));
+        back.setMinimumHeight(a.dp(48));
         back.setOnClickListener(v -> showSurahs());
         top.addView(back);
         host.addView(top);
@@ -254,9 +254,9 @@ final class QuranReader {
         pageLabel.setGravity(Gravity.CENTER);
         prevPage.setOnClickListener(v -> turnPage(-1));
         nextPage.setOnClickListener(v -> turnPage(1));
-        turn.addView(prevPage, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+        turn.addView(prevPage, new LinearLayout.LayoutParams(a.dp(64), a.dp(48)));
         turn.addView(pageLabel, new LinearLayout.LayoutParams(0, -2, 1));
-        turn.addView(nextPage, new LinearLayout.LayoutParams(a.dp(64), a.dp(40)));
+        turn.addView(nextPage, new LinearLayout.LayoutParams(a.dp(64), a.dp(48)));
         turn.setVisibility(View.GONE);
         host.addView(turn);
         this.turnBar = turn;
@@ -427,9 +427,6 @@ final class QuranReader {
     int pageForTest() { return pageIndex; }
     /** How many ayat the open surah holds, for the measure's own test. */
     int surahAyahsForTest() { return shown().size(); }
-
-    /** How many pages this surah was cut into, for the measure's own test. */
-    int pageCountForTest() { return pages.size(); }
 
     List<Quran.Ayah> pageForTest_ayahs() {
         return pages.isEmpty() ? Collections.<Quran.Ayah>emptyList() : pages.get(pageIndex);

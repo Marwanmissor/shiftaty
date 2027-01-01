@@ -58,7 +58,8 @@
     <!-- the alarm's own screen: a full-screen intent starts it over the lock screen, it rings there, and it writes
          nothing at all - the answer to the alert is still the day sheet -->
     <activity android:name=".AlarmActivity" android:exported="false" android:excludeFromRecents="true"
-              android:launchMode="singleTop" android:showOnLockScreen="true"/>
+              android:launchMode="singleTop" android:showOnLockScreen="true"
+              android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
     <receiver android:name=".Reminder" android:exported="false" android:directBootAware="true">
       <intent-filter><action android:name="${applicationId}.REMIND"/><action android:name="${applicationId}.PRAYER"/><action android:name="${applicationId}.SYNC"/><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/>
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/><action android:name="android.intent.action.LOCALE_CHANGED"/>

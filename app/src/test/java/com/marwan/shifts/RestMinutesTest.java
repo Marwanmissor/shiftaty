@@ -25,7 +25,7 @@ public class RestMinutesTest {
         assertEquals(19 * 60 + 30, ShiftStore.END_MIN[DAY]);          // 12 hours later
         // after B (ends 20:00) the rest before a 07:30 start is 11 h 30, not 12 h
         assertEquals(690, ShiftStore.restGapMin(l(new int[]{B, 0, 0}), l(new int[]{DAY, 0, 0})));
-        assertEquals(11, ShiftStore.restGap(l(new int[]{B, 0, 0}), l(new int[]{DAY, 0, 0})));
+        assertEquals(11, Math.floorDiv(ShiftStore.restGapMin(l(new int[]{B, 0, 0}), l(new int[]{DAY, 0, 0})), 60));
         // after the night (ends 08:00 the next morning) a 07:30 start overlaps it: zero rest, never negative
         assertEquals(0, ShiftStore.restGapMin(l(new int[]{NIGHT, 0, 0}), l(new int[]{DAY, 0, 0})));
     }
@@ -42,7 +42,7 @@ public class RestMinutesTest {
         ShiftTimes.START[DAY] = 9 * 60;
         ShiftTimes.syncStore();
         assertEquals(45, ShiftStore.restGapMin(l(new int[]{NIGHT, 0, 0}), l(new int[]{DAY, 0, 0})));
-        assertEquals(0, ShiftStore.restGap(l(new int[]{NIGHT, 0, 0}), l(new int[]{DAY, 0, 0})));
+        assertEquals(0, Math.floorDiv(ShiftStore.restGapMin(l(new int[]{NIGHT, 0, 0}), l(new int[]{DAY, 0, 0})), 60));
     }
 
     @Test public void longShiftsKeepTheirMinutesPastMidnight() {
@@ -70,6 +70,6 @@ public class RestMinutesTest {
         assertEquals(6 * 60, ShiftStore.restGapMin(l(new int[]{AC, 0, 0}), l(new int[]{B, 0, 0})));
         assertEquals(12 * 60, ShiftStore.restGapMin(l(new int[]{DAY, 0, 0}), l(new int[]{DAY, 0, 0})));
         assertEquals(-1, ShiftStore.restGapMin(l(new int[]{3, 0, 0}), l(new int[]{DAY, 0, 0})));
-        assertEquals(6, ShiftStore.restGap(l(new int[]{AC, 0, 0}), l(new int[]{B, 0, 0})));
+        assertEquals(6, Math.floorDiv(ShiftStore.restGapMin(l(new int[]{AC, 0, 0}), l(new int[]{B, 0, 0})), 60));
     }
 }

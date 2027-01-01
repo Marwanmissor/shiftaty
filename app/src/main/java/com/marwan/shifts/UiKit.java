@@ -102,7 +102,7 @@ abstract class UiKit extends Activity {
             if (sa != null) sa.cancel();
             final float from = shift;
             sa = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            sa.setDuration(900); sa.setInterpolator(Glass.SOFT);
+            sa.setDuration(400); sa.setInterpolator(MotionFx.EASE_OUT);
             sa.addUpdateListener(a -> { shift = from + (to - from) * (Float) a.getAnimatedValue(); invalidate(); });
             sa.start();
         }
@@ -111,8 +111,8 @@ abstract class UiKit extends Activity {
         void start() {
             if (va != null) return;
             if (AMOLED || getContext().getSharedPreferences("shifts", 0).getBoolean("staticBg", false)) { invalidate(); return; }
-            android.os.PowerManager pm = (android.os.PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
-            if (pm != null && pm.isPowerSaveMode()) { invalidate(); return; }
+            // power save, a phone set to no animations, and the high-contrast looks all stop the drift
+            if (!MotionFx.on(getContext())) { invalidate(); return; }
             va = android.animation.ValueAnimator.ofFloat(0f, (float) (Math.PI * 2));
             va.setDuration(40000); va.setInterpolator(new android.view.animation.LinearInterpolator());
             va.setRepeatCount(android.animation.ValueAnimator.INFINITE);
@@ -156,8 +156,9 @@ abstract class UiKit extends Activity {
         ThemeToggle(Context c, boolean light) { super(c); this.light = light; }
         void flip(boolean toLight) {
             light = toLight;
+            if (!MotionFx.on(getContext())) { prog = 1f; invalidate(); return; }
             android.animation.ValueAnimator va = android.animation.ValueAnimator.ofFloat(0f, 1f);
-            va.setDuration(320); va.setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f));
+            va.setDuration(MotionFx.NORMAL); va.setInterpolator(MotionFx.EASE_OUT);
             va.addUpdateListener(a -> { prog = (Float) a.getAnimatedValue(); invalidate(); });
             va.start();
         }
@@ -817,7 +818,10 @@ abstract class UiKit extends Activity {
      * The activity's applyTheme mirrors this object into the fields the screens still read; the widget keeps its
      * own copy. One resolver, so there is no second set of rules to drift.
      */
-    static Skin skinFor(Context ctx, int t) {
+    static Skin skinFor(Context ctx, int t) { return skinFor(ctx, t, LayoutSpec.at(LAYOUT)); }
+
+    /** The same resolver for a layout that is not the one on screen: a theme's card shows its own shape. */
+    static Skin skinFor(Context ctx, int t, LayoutSpec look) {
         Theme th = themeAt(t);
         int[] x = palette(ctx, t);
         // the app's own language decides the direction: the context can still carry the language the activity was
@@ -844,7 +848,7 @@ abstract class UiKit extends Activity {
         // in the look that exists to be read at a distance.
         Metrics m = th.m;
         // the look he picked, before the guards: a guard changes a look only where the combination it guards needs it
-        LayoutSpec spec = LayoutSpec.at(LAYOUT);
+        LayoutSpec spec = look;
         // the border is the look's own unless a guard decides one is needed to keep a card readable
         int guardBorderDp = 0;
         int cardBorderDp = spec.borderDp;
@@ -864,6 +868,14 @@ abstract class UiKit extends Activity {
             // palette whose hairline falls short has it deepened toward its own ink until it holds on both
             line = readable(line, x[0], x[5], 3.0);
             line = readable(line, x[1], x[5], 3.0);
+        }
+        // guard: stacked cards after dark. On the emerald and sandstone nights the card stood a hair above its ground and
+        // a page of separate cards read as one flat page, so the card is lifted toward its own ink until it shows.
+        if (spec.surface == LayoutSpec.SurfaceMode.STACKED_CARDS && !th.light && !th.amoled
+                && contrast(x[0], x[1]) >= CARD_SEPARATION) {
+            x = x.clone();
+            int from = x[1];
+            for (float f = 0.01f; contrast(x[0], x[1]) < CARD_LIFT && f <= 0.12f; f += 0.01f) x[1] = blend(from, x[5], f);
         }
         // guard: stacked cards that sit on their own ground. Where the card is the ground (or within a hair of it) the
         // cards would melt into the page, so the border does the separating work a shadow cannot do on a flat look.
@@ -1081,6 +1093,8 @@ abstract class UiKit extends Activity {
      * can land the card on the ground the same way.
      */
     static final double CARD_SEPARATION = 1.05;
+    /** What a card on a dark page of separate cards is lifted to, so the page reads as cards. */
+    static final double CARD_LIFT = 1.22;
 
     /** Whether a card on this ground needs a border to be seen as a card. */
     static boolean cardsNeedABorder(int bg, int card) { return contrast(bg, card) < CARD_SEPARATION; }
@@ -1204,8 +1218,12 @@ abstract class UiKit extends Activity {
         // merging into each other, and AMOLED, Emerald, Sandstone and Glass all turn that flag off, so on those four
         // a card had no edge at all and the guard was off on the themes that needed it most
         int edge = stroke != 0 ? stroke : (guardBorderDp() > 0 ? skin().line : 0);
-        l.setBackground(edge != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
-        l.setPadding(dp(M.cardPad), dp(M.cardPadY), dp(M.cardPad), dp(M.cardPadY));
+        // the printed page has no cards: a section is ruled off from the one above it and stands on the page itself
+        boolean printed = stroke == 0 && Face.now() == Face.INK;
+        l.setBackground(printed ? new Face.Rule(skin().txt)
+                : edge != 0 || M.flat ? box(skin().card, edge, M.radius) : Glass.surface(M.radius, skin().cyan, 0.55f));
+        int side = printed ? 2 : M.cardPad;
+        l.setPadding(dp(side), dp(M.cardPadY), dp(side), dp(M.cardPadY));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
         p.topMargin = dp(M.cardGap);
         l.setLayoutParams(p);
@@ -1296,6 +1314,13 @@ abstract class UiKit extends Activity {
         return c;
     }
 
+    /** {@link #solid} for a theme that is not the one on screen. */
+    static int solidFor(Skin k, int c) {
+        if (k.light || k.theme < THEME_CALM_GLASS) return c;
+        Theme th = THEME_TABLE[norm(k.theme)];
+        return th.fill != 0 ? th.fill : c;
+    }
+
     static double contrast(int a, int b) {
         double la = relLum(a), lb = relLum(b);
         return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
@@ -1375,8 +1400,9 @@ abstract class UiKit extends Activity {
             final WindowManager.LayoutParams lp = w.getAttributes();
             lp.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
             w.setDimAmount(LIGHT ? 0.16f : 0.3f);
+            if (!MotionFx.on(this)) { if (in) { lp.setBlurBehindRadius(dp(26)); w.setAttributes(lp); } return; }
             final android.animation.ValueAnimator va = android.animation.ValueAnimator.ofInt(in ? 0 : dp(26), in ? dp(26) : 0);
-            va.setDuration(in ? 480 : 220);
+            va.setDuration(MotionFx.SHEET);
             va.addUpdateListener(x -> { try { lp.setBlurBehindRadius((Integer) x.getAnimatedValue()); w.setAttributes(lp); } catch (Throwable ignored) {} });
             va.start();
         } catch (Throwable ignored) {}
@@ -1423,8 +1449,8 @@ abstract class UiKit extends Activity {
             float[] o = dlg.offset();
             dv.setScaleX(o[2]); dv.setScaleY(o[2]); dv.setTranslationX(o[0]); dv.setTranslationY(o[1]); dv.setAlpha(0f);
             if (!MotionFx.on(UiKit.this)) { dv.setAlpha(1f); dv.setScaleX(1f); dv.setScaleY(1f); dv.setTranslationX(0); dv.setTranslationY(0); return; }
-            dv.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0).translationY(0).setDuration(620)
-                .setInterpolator(Glass.SPRING).start();
+            dv.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0).translationY(0).setDuration(MotionFx.SHEET)
+                .setInterpolator(MotionFx.EASE_OUT).start();
         }); });
         return dlg;
     }
@@ -1574,11 +1600,8 @@ abstract class UiKit extends Activity {
         });
         dlg.setOnShowListener(x -> {
             blurFx(dlg, true);
-            dv.setAlpha(0f);
-            dv.post(() -> {
-                dv.setTranslationY(dv.getHeight() * 0.5f + dp(80));
-                dv.animate().alpha(1f).translationY(0).setDuration(680).setInterpolator(Glass.SPRING).start();
-            });
+            // the sheet he opens most often took two thirds of a second to settle, and moved on a phone told not to
+            MotionFx.sheetIn(dv);
         });
         return dlg;
     }

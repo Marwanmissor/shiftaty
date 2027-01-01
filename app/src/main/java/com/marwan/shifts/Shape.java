@@ -42,10 +42,18 @@ final class Shape {
         migrateSix(sp);
         migrateLayouts(sp);
         migrateTwenty(sp);
-        LayoutSpec.MeterStyle[] all = LayoutSpec.MeterStyle.values();
-        // a fresh install takes the meter of the default look, not the first enum constant
-        int m = sp.getInt(K_METER, LayoutSpec.at(LayoutSpec.DEFAULT).meter.ordinal());
-        return new Shape(sp.getInt(K_LAYOUT, LayoutSpec.DEFAULT), all[Math.max(0, Math.min(all.length - 1, m))]);
+        int layout = sp.getInt(K_LAYOUT, LayoutSpec.DEFAULT);
+        // A theme and its shape are one choice. The app used to keep them apart, so a man who picked Emerald from the
+        // colour cards got Emerald's green on another theme's page, and that is what every theme looked like. One of
+        // the six shapes is always the one his theme owns; a shape from the longer list is one he picked by hand, so
+        // it stays until he picks a theme.
+        if (layout < UiKit.FAMILIES.length) {
+            layout = Math.max(0, Math.min(UiKit.FAMILIES.length - 1, Selection.read(sp).family));
+        }
+        // the meter is the shape's own, read from the table and not from the saved number: three arrangements that no
+        // shape draws any more could still be named by an old save
+        layout = Math.min(Presets.ALL.length - 1, layout);
+        return new Shape(layout, Presets.ALL[layout].meter);
     }
 
     /**

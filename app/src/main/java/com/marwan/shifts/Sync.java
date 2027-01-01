@@ -521,7 +521,7 @@ final class Sync {
         // the file for this release is already on the phone: it goes to the installer, and nothing is downloaded a
         // second time. Every caller comes through here, so the sheet's own button cannot start a fresh download over
         // a file that is already waiting (his report, 26 December)
-        if (state(a) == UPD_READY) return install(a, readyFile(a));
+        if (state(a) == UPD_READY) return installReady(a);
         final SharedPreferences sp = a.sp;
         final String url = sp.getString(A_APK, "");
         if (url.length() == 0) return false;
@@ -659,6 +659,26 @@ final class Sync {
     static void say(final MainActivity a, final int res) {
         try { a.runOnUiThread(() -> { try { android.widget.Toast.makeText(a, Loc.s(res), android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {} }); }
         catch (Throwable ignored) {}
+    }
+
+    /**
+     * The file that has been waiting goes through the same three checks again before it is handed over: days can pass
+     * between the download and the press, and in that time the app may have moved past it. One that fails is dropped,
+     * so the next press downloads a good one.
+     */
+    static boolean installReady(MainActivity a) {
+        File f = readyFile(a);
+        String why;
+        try {
+            android.content.pm.PackageInfo pi = a.getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), signerFlags());
+            why = pi == null ? null : refusal(a, pi);   // a file this phone cannot read is the installer's to refuse
+        } catch (Throwable t) { why = null; }
+        if (why == null) return install(a, f);
+        f.delete();
+        clearReady(a);
+        a.sp.edit().remove(A_FILE).remove(A_READY).remove(A_READY_TAG).apply();
+        say(a, "old".equals(why) ? com.marwan.shifts.R.string.upd_latest : com.marwan.shifts.R.string.upd_signer_refused);
+        return false;
     }
 
     /** Opens the system installer for the downloaded file. */

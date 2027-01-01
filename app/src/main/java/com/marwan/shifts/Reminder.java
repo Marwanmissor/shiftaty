@@ -947,7 +947,7 @@ public class Reminder extends BroadcastReceiver {
                 // the same on the shared path: a prayer alert on Android 5 to 7 is silent without these two
                 b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
             }
-            PendingIntent po = PendingIntent.getActivity(ctx, 100 + id % 1000, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            PendingIntent po = PendingIntent.getActivity(ctx, id, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             b.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle(title).setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(po);
             nm.notify(id, b.build());
@@ -973,6 +973,24 @@ public class Reminder extends BroadcastReceiver {
         try { return nm != null && nm.canUseFullScreenIntent(); } catch (Throwable t) { return true; }
     }
 
+    /**
+     * Whether the ring screen will really come up now. Being allowed to is half of it: Android opens a full-screen
+     * intent only over a dark or locked screen, and on a phone he is holding unlocked it shows a heads-up card
+     * instead. The silent channel on that phone was an alarm that only vibrated in his hand, so the card is the one
+     * that rings there.
+     */
+    static boolean screenWillRing(Context ctx, NotificationManager nm) {
+        if (!screenCanRing(nm)) return false;
+        try {
+            PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            android.app.KeyguardManager km =
+                    (android.app.KeyguardManager) ctx.getSystemService(Context.KEYGUARD_SERVICE);
+            boolean lit = pm != null && pm.isInteractive();
+            boolean locked = km != null && km.isKeyguardLocked();
+            return !lit || locked;
+        } catch (Throwable t) { return false; }   // not knowing is answered with a sound, never with silence
+    }
+
     /** The channel the alarm posts on: silent when the screen will ring, sounding when it will not. */
     static String alarmChannel(boolean screenCanRing) { return screenCanRing ? CH_ALARM_SILENT : CH_ALARM; }
 
@@ -995,14 +1013,14 @@ public class Reminder extends BroadcastReceiver {
         try {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return false;
-            PendingIntent full = PendingIntent.getActivity(ctx, 900 + id % 100, ring,
+            PendingIntent full = PendingIntent.getActivity(ctx, id, ring,
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-            PendingIntent stop = PendingIntent.getBroadcast(ctx, 800 + id % 100,
+            PendingIntent stop = PendingIntent.getBroadcast(ctx, id,
                     new Intent(ctx, Reminder.class).setAction(ACT_STOP).putExtra("id", id),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             // decided at fire time, not when the alarm was booked: he can grant or take away the full-screen answer
             // between the two, and the channel is what carries the sound
-            final boolean screen = screenCanRing(nm);
+            final boolean screen = screenWillRing(ctx, nm);
             Notification.Builder b;
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationChannel ch = alarmChannelObject(screen, chanName);
@@ -1020,7 +1038,7 @@ public class Reminder extends BroadcastReceiver {
                     .setCategory(Notification.CATEGORY_ALARM)
                     .setFullScreenIntent(full, true)
                     .setOngoing(true).setAutoCancel(false)
-                    .setContentIntent(PendingIntent.getActivity(ctx, 100 + id % 1000,
+                    .setContentIntent(PendingIntent.getActivity(ctx, id,
                             new Intent(ctx, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                     .addAction(0, Loc.s(R.string.alarm_stop), stop);
             nm.notify(id, b.build());
@@ -1049,8 +1067,10 @@ public class Reminder extends BroadcastReceiver {
             if (test) pos = DataLayer.MAX_LEADS - 1;   // the test's own notification id, apart from any real alert's
             // the card's id is the code its alarm was booked with, from the same function: the old formula here was a
             // second copy of the booking rule, and the two drifted apart the day the code changed (item 5)
-            notifyAlarm(ctx, test ? TEST_CODE : preCode(startAt, kind, h, pos),
-                    Loc.s(R.string.k70), title, text, AlarmActivity.ring(ctx, test ? TEST_CODE : 0, title, text));
+            // the same id goes to the screen: a zero here left the card of every real alert stuck in the shade after
+            // «وقف», because the screen had no card to let go
+            int id = test ? TEST_CODE : preCode(startAt, kind, h, pos);
+            notifyAlarm(ctx, id, Loc.s(R.string.k70), title, text, AlarmActivity.ring(ctx, id, title, text));
         } catch (Throwable ignored) {}
     }
 
@@ -1063,18 +1083,22 @@ public class Reminder extends BroadcastReceiver {
         try {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm == null) return;
-            PendingIntent stop = PendingIntent.getBroadcast(ctx, 800 + id % 100,
+            PendingIntent stop = PendingIntent.getBroadcast(ctx, id,
                     new Intent(ctx, Reminder.class).setAction(ACT_STOP).putExtra("id", id),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-            Notification.Builder b = Build.VERSION.SDK_INT >= 26
-                    ? new Notification.Builder(ctx, alarmChannel(screenCanRing(nm)))
-                    : new Notification.Builder(ctx);
+            // only the ring screen calls this, and the screen was the sound: the card goes back on the silent channel
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel ch = alarmChannelObject(true, Loc.s(R.string.k70));
+                nm.createNotificationChannel(ch);
+                b = new Notification.Builder(ctx, ch.getId());
+            } else b = new Notification.Builder(ctx);
             b.setSmallIcon(android.R.drawable.ic_popup_reminder)
                     .setContentTitle(title).setContentText(text)
                     .setStyle(new Notification.BigTextStyle().bigText(text))
                     .setCategory(Notification.CATEGORY_ALARM)
                     .setOngoing(false).setAutoCancel(true).setOnlyAlertOnce(true)
-                    .setContentIntent(PendingIntent.getActivity(ctx, 100 + id % 1000,
+                    .setContentIntent(PendingIntent.getActivity(ctx, id,
                             new Intent(ctx, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                     .addAction(0, Loc.s(R.string.alarm_stop), stop);
             nm.notify(id, b.build());

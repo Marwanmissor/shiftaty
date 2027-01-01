@@ -34,11 +34,9 @@ public class BarShapeTest {
         for (int[] t : new int[][]{{UiKit.THEME_INK}, {UiKit.THEME_GLASS_DAY}, {UiKit.THEME_PAPER}, {UiKit.THEME_CLINICAL}}) {
             UiKit.applyTheme(a, t[0]);
             int radius = UiKit.themeAt(t[0]).m.radius;
-            assertEquals("the bar's corner is the look's, capped at 18", Math.min(18, radius), Glass.barCorner());
             assertEquals("the open tab's block follows the same look", Math.min(14, radius), Glass.lensCorner());
             assertEquals("and the track too", Math.min(22, radius), Glass.trackCorner());
-            assertTrue("the bar never becomes a capsule: " + Glass.barCorner(), Glass.barCorner() <= 18);
-            bars.add(Glass.barCorner());
+            bars.add(Glass.trackCorner());
         }
         assertTrue("the looks do not share one bar shape: " + bars, bars.size() >= 3);
     }

@@ -59,6 +59,26 @@ public class RosterDeleteTest {
         assertEquals("the shift still belongs to its hospital", 0, a.shiftsOn(k).get(0)[1]);
     }
 
+    /**
+     * The ticked box is the only path that can delete a hospital at all, and a hospital another roster still holds
+     * is refused there: deleting a roster takes the roster, never a place that is on both.
+     */
+    @Test public void aTickedHospitalThatAnotherRosterHoldsSurvives() {
+        MainActivity a = open();
+        String k = a.key(a.today());
+        List<int[]> l = new ArrayList<>(a.shiftsOn(k));
+        a.putShift(k, l, 1, 1);   // a day on الجوي, the hospital that sits in both rosters
+        a.saveShifts(k, l);
+        int before = a.shiftsOn(k).size();
+        assertTrue("the hospital is in both rosters", a.sharedHosp(1));
+        a.deleteRosterWith(2, new ArrayList<>(Arrays.asList(1)));   // he ticks it on the way out
+        assertFalse("roster 2 is gone", a.rosters().contains(2));
+        assertTrue("the hospital another roster holds is still on the phone", a.allHids().contains(1));
+        assertTrue("and still in roster 1", a.inRoster(1, 1));
+        assertEquals("and its day is untouched", before, a.shiftsOn(k).size());
+        assertFalse("its hospital is still on the phone", a.allHids().isEmpty());
+    }
+
     @Test public void theLastRosterIsNeverDeleted() {
         MainActivity a = open();
         a.deleteRoster(2);

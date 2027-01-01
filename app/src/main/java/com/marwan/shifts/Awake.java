@@ -40,12 +40,6 @@ final class Awake {
         catch (Throwable t) { return ""; }
     }
 
-    static boolean brandIs(String... keys) {
-        String m = brand();
-        for (String k : keys) if (m.contains(k)) return true;
-        return false;
-    }
-
     /** The maker's own autostart screen on the phones whose path is known, or null where it is not. */
     static Intent makerAutostart(Context c) {
         String[][] table = autostartTable(brand(), Build.MODEL);

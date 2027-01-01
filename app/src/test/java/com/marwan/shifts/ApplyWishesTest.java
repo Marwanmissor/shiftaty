@@ -273,4 +273,16 @@ public class ApplyWishesTest {
         assertTrue("the night is written", holds(a.shiftsOnL("d_", night), 1, 0));
         assertFalse("and the morning that clashes with it is not", holds(a.shiftsOnL("d_", morning), 0, 1));
     }
+
+    /** The other way round: the morning is already on his roster, and the wish is the night before it. */
+    @Test public void aNightIsNotWrittenInFrontOfAShiftHeAlreadyHas() {
+        a.sp.edit().putString("hids", "0,1").putString("h1", "السلام").putInt("htu_1", 12).commit();
+        a.hidsC = null;
+        String night = day(4), morning = day(5);
+        actual(morning, 0, 1);
+        wish(night, 1, 0);
+        ApplyWishes.Day d = new ApplyWishes(a).days(null, false).get(0);
+        assertEquals(night, d.key);
+        assertNotNull("the night ends at eight, when the other hospital's day begins", d.refused);
+    }
 }

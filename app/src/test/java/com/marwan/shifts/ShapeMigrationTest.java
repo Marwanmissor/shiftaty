@@ -29,8 +29,12 @@ public class ShapeMigrationTest {
 
     private LayoutSpec.MeterStyle read(int saved) {
         sp.edit().remove("metSix").putInt(Shape.K_METER, saved).commit();
-        return Shape.read(sp).meter;
+        Shape.read(sp);
+        return stored();
     }
+
+    /** The number as it is saved: what the page draws is the theme's own meter, so the saved one is read directly. */
+    private LayoutSpec.MeterStyle stored() { return LayoutSpec.MeterStyle.values()[sp.getInt(Shape.K_METER, 0)]; }
 
     @Test public void theOldSevenLandOnTheSix() {
         assertEquals("the ring keeps its place", LayoutSpec.MeterStyle.RING, read(0));
@@ -42,9 +46,11 @@ public class ShapeMigrationTest {
         assertEquals("the strip is the strip", LayoutSpec.MeterStyle.SEGMENTS, read(6));
     }
 
+    private LayoutSpec.MeterStyle readAgain() { Shape.read(sp); return stored(); }
+
     @Test public void theMoveHappensOnce() {
         read(4);
         sp.edit().putInt(Shape.K_METER, 4).commit();
-        assertEquals("a number saved after the move is read as it is", LayoutSpec.MeterStyle.COMPACT, Shape.read(sp).meter);
+        assertEquals("a number saved after the move is read as it is", LayoutSpec.MeterStyle.COMPACT, readAgain());
     }
 }
