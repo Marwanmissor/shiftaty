@@ -590,14 +590,15 @@ abstract class UiKit extends Activity {
     }
 
     /**
-     * The six families the picker draws, in order. Liquid Glass is the app's own look and the default; the two
-     * surfaces that are one colour by nature (AMOLED) carry the same row on both sides.
+     * The six families the picker draws, in order. Liquid Glass is the app's own look; it is not the default a
+     * fresh install opens on, which is AMOLED (Selection.AMOLED_FAMILY), and the two surfaces that are one colour
+     * by nature carry the same row on both sides.
      *
      * The ids keep their numbers for ever, and the order of this list is what a saved family index means: a family
      * is only ever added at the end or replaced in place, never inserted, or every saved choice moves with it.
      */
     static final Family[] FAMILIES = {
-            new Family(THEME_GLASS_DAY, THEME_GLASS_NIGHT),   // زجاج سائل: الافتراضي
+            new Family(THEME_GLASS_DAY, THEME_GLASS_NIGHT),   // زجاج سائل
             new Family(THEME_INK, THEME_INK_NIGHT),           // حبر
             new Family(THEME_EMERALD, THEME_EMERALD_NIGHT),   // زمردي
             new Family(THEME_SANDSTONE, THEME_SANDSTONE_NIGHT), // حجر رملي
