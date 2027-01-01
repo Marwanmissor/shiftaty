@@ -284,6 +284,19 @@ public class CopyPrevTest {
         assertEquals("the shift and the rest day", 2, CopyPrev.keep(shifts, all, true).size());
     }
 
+    /**
+     * A partial choice of the first hospital is still a partial choice. Record 0 is a hospital - the default roster is
+     * "0,1" - and a rest day is stored against record 0, so asking "is this hospital in the choice" answered yes for
+     * every rest day the moment he ticked the first hospital alone.
+     */
+    @Test public void aPartialChoiceOfTheFirstHospitalDropsTheRestDays() {
+        java.util.List<int[]> shifts = new java.util.ArrayList<>();
+        shifts.add(new int[]{1, 0, 0, -1});   // a shift at hospital 0
+        shifts.add(new int[]{3, 0, 0, -1});   // a rest day, stored against record 0
+        java.util.Set<Integer> first = new java.util.HashSet<>(java.util.Arrays.asList(0));
+        assertEquals("only the first hospital's shift", 1, CopyPrev.keep(shifts, first, false).size());
+    }
+
     /** A partial choice copies its own hospitals only: a rest day is not one hospital's to carry. */
     @Test public void aPartialChoiceDropsTheRestDays() {
         java.util.List<int[]> shifts = new java.util.ArrayList<>();
