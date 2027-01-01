@@ -40,6 +40,10 @@ public class ThemeGoldenTest {
         // the app Arabic and attach() reads the direction from it, instead of the dump inheriting whatever default
         // the language plumbing happened to have.
         Loc.attach(ctx);
+        // the theme's own shape before anything is read: skinFor() takes the layout from a static that other classes
+        // in the same JVM leave where they put it, so a dump taken without this line measured the class that ran
+        // before this one instead of the theme (CI: T=10,12,15,17,26,17 against the golden's 10,12,14,16,24,16)
+        UiKit.LAYOUT = Presets.ALL[Selection.familyOf(id)].layout;
         UiKit.applyTheme(ctx, id);
         UiKit.Skin s = UiKit.skin();
         StringBuilder b = new StringBuilder();
