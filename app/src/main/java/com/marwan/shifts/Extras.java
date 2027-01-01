@@ -1511,11 +1511,19 @@ class Extras {
      * an Off day beside the new shift whenever the hospital's id was not 0.
      *
      * A shift he has already answered is a record rather than a plan: it stays, whatever its kind, and the new one is
-     * not written over it. A rest day is the day itself, so it clears every hospital on it.
+     * not written over it. A rest day is the day itself, so it clears every hospital on it - except the answers, which
+     * are the one thing a fill never deletes.
      */
     static List<int[]> fillDay(List<int[]> dest, int kind, int hosp) {
         List<int[]> out = new ArrayList<>();
-        if (ShiftStore.off(kind)) { out.add(new int[]{kind, 0, 0}); return out; }
+        if (ShiftStore.off(kind)) {
+            // a rest day is the day itself and clears every hospital on it - but an answer is a record, and the line
+            // below says a record stays whatever its kind. Writing the rest over the day deleted attendance he had
+            // already marked from a copy, a wish or a quick entry, and took its note with it.
+            for (int[] x : dest) if (copyRecorded(x)) out.add(x);
+            if (out.isEmpty()) out.add(new int[]{kind, 0, 0});
+            return out;
+        }
         // a shift he has already said something about is not overwritten by a copy, and the rest of the day still
         // goes in: returning here dropped every entry after it, so a day with an answered shift for one hospital and
         // a shift for another lost the second hospital's shift and its note (Gemini on 03c92bb, 26 December)
