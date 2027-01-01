@@ -87,7 +87,12 @@ public class ReleaseMinifyTest {
         // backup keep their look, the ring counts leave as attended, the card names the day it is about, and the late
         // prayer alert posts instead of being dropped. 91 was beta13: the three-state update rule, the install from
         // the ready note, and the P2 list behind it.
-        assertTrue("versionCode 100", s.contains("versionCode 100"));
-        assertTrue("versionName 5.0.0-beta22", s.contains("versionName '5.0.0-beta22'"));
+        // the numbers are read from the build rather than written twice: a bump that forgets this file turned main red
+        // on the beta23 version line, and the assertion is the same question - does the gradle file declare what the
+        // build carries
+        assertTrue("versionCode " + BuildConfig.VERSION_CODE,
+                s.contains("versionCode " + BuildConfig.VERSION_CODE));
+        assertTrue("versionName " + BuildConfig.VERSION_NAME,
+                s.contains("versionName '" + BuildConfig.VERSION_NAME + "'"));
     }
 }
