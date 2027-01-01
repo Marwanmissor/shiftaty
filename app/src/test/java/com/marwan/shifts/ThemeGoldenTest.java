@@ -40,6 +40,8 @@ public class ThemeGoldenTest {
         // the app Arabic and attach() reads the direction from it, instead of the dump inheriting whatever default
         // the language plumbing happened to have.
         Loc.attach(ctx);
+        // and the layout too: it is a static, and a card's lift follows it, so a test before this one could move a token
+        UiKit.LAYOUT = 0;
         UiKit.applyTheme(ctx, id);
         UiKit.Skin s = UiKit.skin();
         StringBuilder b = new StringBuilder();

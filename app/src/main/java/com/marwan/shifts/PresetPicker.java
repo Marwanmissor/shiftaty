@@ -171,7 +171,7 @@ final class PresetPicker {
         c.addView(block(a, strong, 2), new LinearLayout.LayoutParams(-1, a.dp(8)));
         LinearLayout.LayoutParams q = new LinearLayout.LayoutParams(a.dp(44), a.dp(5));
         q.topMargin = a.dp(7);
-        c.addView(block(a, quiet, 2), q);
+        c.addView(block(a, quiet, 1), q);
         return c;
     }
 
@@ -227,7 +227,7 @@ final class PresetPicker {
         for (int i = 0; i < 4; i++) {
             LinearLayout c = new LinearLayout(a);
             c.setGravity(Gravity.CENTER);
-            c.addView(block(a, i == 0 ? k.acc : UiKit.al(0x66, k.muted), 2), new LinearLayout.LayoutParams(a.dp(i == 0 ? 14 : 6), a.dp(4)));
+            c.addView(block(a, i == 0 ? k.acc : UiKit.al(0x66, k.muted), 1), new LinearLayout.LayoutParams(a.dp(i == 0 ? 14 : 6), a.dp(4)));
             tray.addView(c, new LinearLayout.LayoutParams(0, -1, 1));
         }
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -1);

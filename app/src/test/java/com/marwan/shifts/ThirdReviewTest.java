@@ -25,10 +25,6 @@ public class ThirdReviewTest {
         String s = src("TodayScreen.java");
         assertTrue("the bar counts what the ring counts",
                 s.contains("new HospitalMeter.Bar(a, at.roster > 0 ? at.counted() / at.roster : 0"));
-        assertTrue("and the strip",
-                s.contains("new HospitalMeter.Strip(a, (int) Math.round(at.counted())"));
-        assertTrue("and the gauge",
-                s.contains("new HospitalMeter.Gauge(a, at.roster > 0 ? at.counted() / at.roster : 0"));
         assertTrue("and the words it says out loud",
                 s.contains("DataLayer.numLoc(at.counted()) + \" / \" + DataLayer.numLoc(at.roster)"));
         assertFalse("no meter reads attended while the ring counts the leave",

@@ -39,10 +39,14 @@ public class ShapeTest {
 
     @Test public void whatIsSavedIsWhatIsRead() {
         SharedPreferences sp = prefs();
-        new Shape(2, LayoutSpec.MeterStyle.PAIR_CENTER).save(sp);
+        // one of the six shapes belongs to its theme, so it comes back with the theme; a longer-list shape is kept
+        sp.edit().putBoolean("themeSel", true).putBoolean("themeFam6", true).putInt("themeFam", 2).commit();
+        new Shape(2, Presets.ALL[2].meter).save(sp);
         Shape back = Shape.read(sp);
         assertEquals(2, back.layout);
-        assertEquals(LayoutSpec.MeterStyle.PAIR_CENTER, back.meter);
+        assertEquals(Presets.ALL[2].meter, back.meter);
+        new Shape(9, Presets.ALL[9].meter).save(sp);
+        assertEquals("a shape picked by hand before stays", 9, Shape.read(sp).layout);
     }
 
     @Test public void aStoredShapeTheAppDoesNotHaveIsClamped() {
@@ -50,11 +54,11 @@ public class ShapeTest {
         sp.edit().putInt(Shape.K_LAYOUT, 99).putInt(Shape.K_METER, 99).commit();
         Shape hi = Shape.read(sp);
         assertEquals(LayoutSpec.ALL.length - 1, hi.layout);
-        assertEquals(LayoutSpec.MeterStyle.values()[LayoutSpec.MeterStyle.values().length - 1], hi.meter);
+        assertEquals(Presets.ALL[hi.layout].meter, hi.meter);
         sp.edit().putInt(Shape.K_LAYOUT, -3).putInt(Shape.K_METER, -1).commit();
         Shape lo = Shape.read(sp);
-        assertEquals(0, lo.layout);
-        assertEquals(LayoutSpec.MeterStyle.RING, lo.meter);
+        assertEquals("a number that names nothing opens the theme's own shape", LayoutSpec.DEFAULT, lo.layout);
+        assertEquals(Presets.ALL[lo.layout].meter, lo.meter);
     }
 
     @Test public void aBackupCarriesTheShapeAndClampsIt() {
@@ -68,13 +72,14 @@ public class ShapeTest {
 
     @Test public void theAppDrawsTheSavedShapeAndThePresetWritesIt() {
         SharedPreferences sp = prefs();
-        new Shape(3, LayoutSpec.MeterStyle.BARS).save(sp);
+        sp.edit().putBoolean("themeSel", true).putBoolean("themeFam6", true).putInt("themeFam", 3).commit();
+        new Shape(3, Presets.ALL[3].meter).save(sp);
         Robolectric.buildActivity(MainActivity.class).setup().get();
         assertEquals("the layout the app drew", 3, UiKit.LAYOUT);
-        assertEquals("the meter the app drew", LayoutSpec.MeterStyle.BARS, UiKit.METER);
+        assertEquals("the meter the app drew", Presets.ALL[3].meter, UiKit.METER);
 
         MainActivity a = Robolectric.buildActivity(MainActivity.class).setup().get();
-        Presets.applyShape(a, Presets.ALL[4]);
+        a.pickLook(4);
         Shape back = Shape.read(a.sp);
         assertEquals("the layout the picker's card stands for", Presets.ALL[4].layout, back.layout);
         assertEquals("the meter the picker's card stands for", Presets.ALL[4].meter, back.meter);
