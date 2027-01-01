@@ -104,6 +104,7 @@ public class PreNotificationCodeTest {
         seedTodayShift(ctx, 0, 0);
         Intent in = pre(1797504000000L, 0, 0, 0).putExtra("test", true);
         new Reminder().onReceive(ctx, in);
+        Reminder.awaitLast();
         ShadowNotificationManager nm = posted();
         assertEquals("the test alert is one card", 1, nm.size());
         assertNotNull("under the test code, apart from any real alert", nm.getNotification(Reminder.TEST_CODE));
