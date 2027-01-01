@@ -44,10 +44,15 @@ final class RosterDb extends SQLiteOpenHelper {
         // the last test's background work first. Left running, it opened the roster again on the last test's own
         // folder after this wipe and put that test's day in the cache: one shift was then counted as two, on and off
         // for weeks, in whichever class came next. Outside the lock, because that work asks for the same lock.
+        drainForTest();
+        wipeNow(c);
+    }
+
+    /** Waits for the alarm, sync and widget work already queued. Never under this class's lock: that work asks for it. */
+    static void drainForTest() {
         Reminder.awaitLast();
         for (java.util.concurrent.ExecutorService e : new java.util.concurrent.ExecutorService[]{DataLayer.WORK, ShiftWidget.WORKER})
             try { e.submit(() -> {}).get(10, java.util.concurrent.TimeUnit.SECONDS); } catch (Throwable ignored) {}
-        wipeNow(c);
     }
 
     private static synchronized void wipeNow(Context c) {

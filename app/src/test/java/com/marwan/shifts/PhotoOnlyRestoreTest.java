@@ -47,7 +47,10 @@ public class PhotoOnlyRestoreTest {
     @Test public void aFileWithNoDataAndNoPhotosIsStillRefused() {
         MainActivity a = ShotTest.openQ("ar-w411dp-h891dp-xxhdpi", UiKit.THEME_LIGHT, true);
         RosterPhoto.discardStaged(a);
-        int before = a.sp.getAll().size();
+        // opening the app books its alarms in the background and writes down their codes: counted too early, those codes
+        // read as something the refused file had written
+        RosterDb.drainForTest();
+        java.util.Map<String, ?> before = new java.util.HashMap<>(a.sp.getAll());
         boolean threw = false;
         try {
             a.applyBackup(new JSONObject(), true);
@@ -55,6 +58,6 @@ public class PhotoOnlyRestoreTest {
             threw = true;
         }
         // the refusal is caught and reported rather than thrown out of the method, so the proof is that nothing landed
-        assertEquals("an empty file with nothing staged changes nothing", before, a.sp.getAll().size());
+        assertEquals("an empty file with nothing staged changes nothing", before, a.sp.getAll());
     }
 }
