@@ -498,13 +498,13 @@ public class MainActivity extends DialogLayer {
                 return;
             }
             if (android.os.Build.VERSION.SDK_INT >= 26) {
-                startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                startActivity(new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()));
                 return;
             }
         } catch (Throwable ignored) {}
         try {
-            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            startActivity(new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     android.net.Uri.parse("package:" + getPackageName())));
         } catch (Throwable ignored) {}
     }
