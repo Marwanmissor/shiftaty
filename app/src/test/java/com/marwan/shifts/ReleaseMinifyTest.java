@@ -71,6 +71,8 @@ public class ReleaseMinifyTest {
 
     @Test public void theVersionIsTheOneHeNamed() throws Exception {
         String s = read(moduleFile("build.gradle"));
+        // 98 was beta20: the review's fourteen defects, the ring that makes the sound or the card that does, the card
+        // let go once it has rung, and the test hygiene that came with them.
         // 97 was beta19: the figure's sheet that opens on the exceptions, the ringing alarm over the lock screen,
         // the four deletions that kept the wrong day, and the release materials.
         // 96 was beta18: the adhkar reminders (fixed hours, their own switch and channel, the book's own words, one
@@ -85,7 +87,7 @@ public class ReleaseMinifyTest {
         // backup keep their look, the ring counts leave as attended, the card names the day it is about, and the late
         // prayer alert posts instead of being dropped. 91 was beta13: the three-state update rule, the install from
         // the ready note, and the P2 list behind it.
-        assertTrue("versionCode 98", s.contains("versionCode 98"));
-        assertTrue("versionName 5.0.0-beta20", s.contains("versionName '5.0.0-beta20'"));
+        assertTrue("versionCode 99", s.contains("versionCode 99"));
+        assertTrue("versionName 5.0.0-beta21", s.contains("versionName '5.0.0-beta21'"));
     }
 }
