@@ -1,0 +1,29 @@
+name: permanent download link
+
+# The address people share, releases/latest/download/Shiftaty.apk, only works when the latest release carries a file
+# with exactly that name. Publishing a release copies its own APK to that name, so nobody has to remember to.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Copy the release APK to Shiftaty.apk
+        run: |
+          set -euo pipefail
+          [ -n "$TAG" ] || TAG=$(gh release view --json tagName --jq .tagName)
+          name=$(gh release view "$TAG" --json assets --jq '[.assets[].name
+            | select(test("\\.apk$"; "i") and (test("fresh|trial"; "i") | not) and . != "Shiftaty.apk")][0] // ""')
+          if [ -z "$name" ]; then echo "::error::no APK on release $TAG"; exit 1; fi
+          gh release download "$TAG" --pattern "$name" --output Shiftaty.apk
+          gh release upload "$TAG" Shiftaty.apk --clobber

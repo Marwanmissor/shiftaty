@@ -10,7 +10,7 @@
 
 **مجاني · من غير إعلانات · من غير حساب · الروستر بيفتح من غير نت**
 
-[![نزّل شيفتاتي](https://img.shields.io/badge/نزّل_التطبيق-APK-2E9E6B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Marwanmissor/shiftaty/releases/latest)
+[![نزّل شيفتاتي](https://img.shields.io/badge/نزّل_التطبيق-APK-2E9E6B?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Marwanmissor/shiftaty/releases/latest/download/Shiftaty.apk)
 
 ![Android 5.0+](https://img.shields.io/badge/Android-5.0%2B-3DDC84?style=flat-square)
 ![عربي وإنجليزي](https://img.shields.io/badge/اللغة-عربي_%2B_English-4A90D9?style=flat-square)
@@ -128,7 +128,7 @@
 
 ## نزّله في ٣ خطوات
 
-1. افتح [صفحة الإصدارات](https://github.com/Marwanmissor/shiftaty/releases/latest) من موبايلك ونزّل ملف الـ APK.
+1. دوس على [نزّل شيفتاتي](https://github.com/Marwanmissor/shiftaty/releases/latest/download/Shiftaty.apk) من موبايلك، وآخر نسخة هتبدأ تنزل على طول.
 2. افتح الملف. أندرويد هيطلب إذن تثبيت من بره المتجر، ودي رسالة عادية لأن التطبيق مش على Google Play.
 3. اكتب مستشفياتك وهدفك في كل واحد، وابدأ.
 
@@ -175,7 +175,7 @@ Java وAndroid Views، موديول واحد، والواجهة كلها مرس�
 - Six themes, in Arabic and English
 - No ads, no account. Your roster stays on your phone
 
-**[Download the latest APK](https://github.com/Marwanmissor/shiftaty/releases/latest)** (Android 5.0 or later). Text sources and terms are in [NOTICE.md](NOTICE.md).
+**[Download the latest APK](https://github.com/Marwanmissor/shiftaty/releases/latest/download/Shiftaty.apk)** (Android 5.0 or later). Text sources and terms are in [NOTICE.md](NOTICE.md).
 
 ---
 
