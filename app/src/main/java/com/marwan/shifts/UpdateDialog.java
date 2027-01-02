@@ -8,8 +8,8 @@ import android.widget.TextView;
 
 /**
  * «فيه تحديث جديد»: the one question the app asks when it opens and the release check has really found a newer
- * version. Two answers, «حدّث الآن» and «مش دلوقتي»; the second is remembered for that release, so it is asked once
- * and not every time he opens the app. «حدّث الآن» keeps the question on screen and turns it into the counter, so the
+ * version. Two answers, «حدّث الآن» and «بعدين»; the second is good for a day for that release, and then opening the
+ * app asks again: put off for ever, one tap in the middle of a shift lost him the update. «حدّث الآن» keeps the question on screen and turns it into the counter, so the
  * file comes down while he watches it instead of behind a sheet that closed on the tap.
  */
 final class UpdateDialog {
@@ -30,6 +30,15 @@ final class UpdateDialog {
 
     /** The release he put off. A newer one has a different tag, so it asks again. */
     static final String SKIP = "updSkip";
+    /** When he put it off. An answer with no time on it was given before there was one, and stays as it was. */
+    static final String SKIP_AT = "updSkipAt";
+    static final long LATER_MS = 24 * 3600 * 1000L;
+
+    static boolean putOff(android.content.SharedPreferences sp, String tag, long now) {
+        if (!tag.equals(sp.getString(SKIP, ""))) return false;
+        long at = sp.getLong(SKIP_AT, 0L);
+        return at == 0L || (now >= at && now - at < LATER_MS);
+    }
 
     /**
      * True when there is a newer release he has not put off yet.
@@ -43,7 +52,7 @@ final class UpdateDialog {
         // release already downloaded is still an offer - one he can take without downloading it again
         if (Sync.state(a) == Sync.UPD_NONE) return false;
         String tag = a.sp.getString(Sync.A_TAG, "");
-        return !tag.equals(a.sp.getString(SKIP, ""));
+        return !putOff(a.sp, tag, System.currentTimeMillis());
     }
 
     /** Set while the question is waiting for whatever else is on screen to finish asking. */
@@ -58,6 +67,9 @@ final class UpdateDialog {
      */
     private static void ask(final MainActivity a, final int tries) {
         if (!wanted(a)) { queued = false; return; }
+        // once a visit: the stored answer asks as the app opens and the fresh one asks when it lands, and a sheet he
+        // had just closed came straight back
+        if (a.sp.getString(Sync.A_TAG, "").equals(a.updAsked)) { queued = false; return; }
         if (Dlg.openCount() > 0) {
             if (queued || tries >= 12) return;
             queued = true;
@@ -139,7 +151,7 @@ final class UpdateDialog {
         later.setGravity(Gravity.CENTER);
         later.setPadding(0, a.dp(14), 0, a.dp(4));
         later.setOnClickListener(v -> {
-            a.sp.edit().putString(SKIP, tag).apply();
+            a.sp.edit().putString(SKIP, tag).putLong(SKIP_AT, System.currentTimeMillis()).apply();
             dlg.dismiss();
         });
         box.addView(later);
@@ -151,6 +163,7 @@ final class UpdateDialog {
         // dismissal started, and four tests hold that. Reverted, and the leak is recorded rather than half-fixed.
         dlg.setOnDismissListener(d -> { if (Sync.UPD_TICK != null) Sync.UPD_TICK = null; });
 
+        a.updAsked = tag;
         dlg.show();
         dlg.getWindow().setLayout(a.dialogWidth(0.9f), -2);
     }

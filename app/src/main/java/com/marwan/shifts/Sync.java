@@ -44,17 +44,22 @@ final class Sync {
     static volatile boolean OFF;
     /** One trip at a time: the two scheduled alarms and opening the app can all land together. */
     private static final java.util.concurrent.atomic.AtomicBoolean RUNNING = new java.util.concurrent.atomic.AtomicBoolean(false);
-    /** How stale the release check may get before opening the app is reason enough to run it again. */
-    static final long MAX_AGE = 4 * 3600 * 1000L;
+    /**
+     * Every opening asks (his rule, 2 January). The ten minutes are only for a phone that goes in and out of the app:
+     * GitHub answers sixty calls an hour for one address, and a whole ward can sit behind one Wi-Fi.
+     */
+    static final long MAX_AGE = 10 * 60 * 1000L;
 
     /** True when something is worth a trip: a month of times we do not hold, or the check has not run for hours. */
     static boolean due(Context c) {
         if (OFF) return false;
         SharedPreferences sp = sp(c);
         if (!PrayerCache.covers(sp, thisMonth())) return true;
-        long last = sp.getLong(A_AT, 0);
-        return System.currentTimeMillis() - last > MAX_AGE;
+        return stale(sp.getLong(A_AT, 0), System.currentTimeMillis());
     }
+
+    /** A last check dated ahead of now is a clock that was set back, and counts as no check at all. */
+    static boolean stale(long last, long now) { return last > now || now - last > MAX_AGE; }
 
     static SharedPreferences sp(Context c) { return c.getSharedPreferences("shifts", Context.MODE_PRIVATE); }
 

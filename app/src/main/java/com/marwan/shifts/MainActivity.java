@@ -73,6 +73,44 @@ public class MainActivity extends DialogLayer {
         // an unlock belongs to the visit it happened in: leaving ends it, so coming back asks again
         if (lock != null) lock.onPause();
     }
+    /** The release this visit has already asked him about. */
+    String updAsked = "";
+
+    /**
+     * Coming back to an app the phone kept in memory is an opening too, and it never went through onCreate: a phone
+     * that holds the app for days was never asked about a release. What is already known is asked first, once the
+     * lock lifts, and the check follows.
+     */
+    @Override protected void onRestart() {
+        super.onRestart();
+        updAsked = "";
+        if (lock == null) return;
+        lock.afterUnlock(() -> UpdateDialog.maybeShow(this));
+        checkOnOpen(false, false);
+    }
+
+    /** The trip to the network that opening the app makes. With no connection it is skipped and says nothing. */
+    private void checkOnOpen(boolean now, boolean redraw) {
+        final Context appc = getApplicationContext();
+        WORK.execute(() -> {
+            if (!now && !Sync.due(appc)) return;
+            String before = sp.getString(Sync.A_TAG, "");
+            boolean month = PrayerCache.covers(sp, Sync.thisMonth());
+            try { Sync.run(appc); } catch (Throwable ignored) {}
+            final boolean changed = redraw || !before.equals(sp.getString(Sync.A_TAG, ""))
+                    || month != PrayerCache.covers(sp, Sync.thisMonth());
+            // the check has just said whether there is a newer release: the question is asked as soon as it lands,
+            // not on the next open, and never on top of the lock
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (changed) render();
+                if (lock != null && AppLock.up(this) && (lock.showing() || !lock.isOpen() || !resumed))
+                    lock.afterUnlock(() -> UpdateDialog.maybeShow(this));
+                else UpdateDialog.maybeShow(this);
+            });
+        });
+    }
+
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
@@ -345,15 +383,9 @@ public class MainActivity extends DialogLayer {
             try { Reminder.scheduleSync(appc); } catch (Exception ignored) {}
         });
         // the twice a day trip to the network: the release check and the prayer month, off the main thread
-        WORK.execute(() -> {
-            // a build different from the one that made the last check means the stored answer is about another
-            // version: it is dropped and the check runs now, whatever the four-hour rule says
-            if (!newBuild && !Sync.due(appc)) return;
-            try { Sync.run(appc); } catch (Throwable ignored) {}
-            // the check has just said whether there is a newer release: the question is asked as soon as it lands,
-            // not on the next open
-            runOnUiThread(() -> { render(); UpdateDialog.maybeShow(this); });
-        });
+        // (a build different from the one that made the last check means the stored answer is about another version:
+        // it is dropped and the check runs now, however recent the last one is)
+        checkOnOpen(newBuild, true);
         // the hospital it asks about is the one this phone has, not a key called "h0": a roster whose first hospital
         // was deleted and re-added carries another id, and the check then never fired
         if (hids().size() == 1 && sp.getString("h" + hids().get(0), "").trim().length() == 0)

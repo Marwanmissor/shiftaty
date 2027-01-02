@@ -70,6 +70,40 @@ public class UpdatePromptTest {
         } finally { Sync.UPD_DONE = 0; Sync.UPD_LEN = 0; }
     }
 
+    /** An app the phone kept in memory asks when he comes back to it, once a visit. */
+    @Test public void comingBackToTheAppAsks() {
+        Sync.OFF = true;
+        org.robolectric.android.controller.ActivityController<MainActivity> c =
+                Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = c.get();
+        a.sp.edit().putString("hids", "0").putString("h0", "مستشفى أ").putString(Sync.A_TAG, "v99.0.0").commit();
+        a.hidsC = null;
+        Dlg.dismissAll();
+        UpdateDialog.lastSheet = null;
+        c.pause().stop().restart().start().resume();
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(3));
+        UpdateDialog.Sheet sheet = UpdateDialog.lastSheet;
+        assertTrue("the question is up", sheet != null && sheet.dlg.isShowing());
+        sheet.dlg.dismiss();
+        UpdateDialog.maybeShow(a);
+        assertTrue("closed, it does not come back in the same visit", UpdateDialog.lastSheet == sheet);
+    }
+
+    @Test public void laterIsGoodForADay() {
+        MainActivity a = open();
+        long now = 1_800_000_000_000L;
+        a.sp.edit().putString(UpdateDialog.SKIP, "v99.0.0").putLong(UpdateDialog.SKIP_AT, now).commit();
+        assertTrue(UpdateDialog.putOff(a.sp, "v99.0.0", now + 23 * 3600 * 1000L));
+        assertFalse(UpdateDialog.putOff(a.sp, "v99.0.0", now + 25 * 3600 * 1000L));
+    }
+
+    @Test public void anOpeningTenMinutesLaterChecksAgain() {
+        long now = 1_800_000_000_000L;
+        assertFalse(Sync.stale(now - 60_000L, now));
+        assertTrue(Sync.stale(now - 11 * 60_000L, now));
+        assertTrue("a clock set back does not stop the checks", Sync.stale(now + 3_600_000L, now));
+    }
+
     @Test public void puttingItOffIsRememberedForThatReleaseOnly() {
         MainActivity a = open();
         a.sp.edit().putBoolean(Sync.A_FOUND, true).putString(Sync.A_TAG, "v5.1.0")
