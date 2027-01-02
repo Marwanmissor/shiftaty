@@ -196,7 +196,8 @@ public class GuideShotsTest {
     }
     static MainActivity setup(int step) throws Exception {
         MainActivity a = ShotTest.openLook("ar-rEG", 0, 1);
-        a.sp.edit().putBoolean(SetupScreen.K_RUNNING, true).putInt(SetupScreen.K_STEP, step).commit();
+        a.sp.edit().putBoolean(SetupScreen.K_RUNNING, true).putInt(SetupScreen.K_STEP, step)
+                .putString("hids", "").remove("h0").remove("h1").remove("h2").remove("he0").remove("he1").remove("he2").commit();
         if (step > 1) a.sp.edit().putString("hids", "0").putString("h0", H0).putInt("htu_0", 12)
                 .putInt("hc_0", MainActivity.PALETTE[0]).putString("hsl_0", "15/1").commit();
         a.hidsC = null;
@@ -285,7 +286,7 @@ public class GuideShotsTest {
         tap(a.getWindow().getDecorView(), Loc.s(R.string.search_title));
         List<EditText> f = FirstRunFlowTest.fields(top());
         if (f.size() > 0) f.get(0).setText("النور");
-        idle(3);
+        for (int i = 0; i < 4; i++) { TestWait.settle(); idle(2); }
         sheet(a, "g12_search", null);
     }
     @Test public void photoRow() throws Exception { MainActivity a = one(0, 1); a.tab = 1; page(a, "g12b_photo", Loc.s(R.string.photo_short)); }
