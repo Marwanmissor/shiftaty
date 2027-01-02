@@ -1,0 +1,45 @@
+name: guide pictures
+on:
+  push:
+    branches: [guide-video]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" > /dev/null || true
+      - run: |
+          for i in 1 2 3; do gradle --no-daemon :app:fetchRoboAndroidAll && exit 0; sleep 45; done; exit 1
+      - name: Draw
+        run: gradle --no-daemon testFullDebugUnitTest --continue --tests "com.marwan.shifts.GuideShotsTest"
+      - name: Failures
+        if: always()
+        run: |
+          python3 - <<'P'
+          import glob,xml.etree.ElementTree as E
+          for f in glob.glob('app/build/test-results/testFullDebugUnitTest/*.xml'):
+              for t in E.parse(f).iter('testcase'):
+                  for x in t.findall('failure'): print('FAIL',t.get('name'),(x.text or '')[:700])
+          P
+      - name: Print
+        if: always()
+        run: |
+          pip -q install pillow
+          cd /tmp/shots && python3 - <<'P'
+          import glob
+          from PIL import Image
+          for f in sorted(glob.glob('g*.png')):
+              i=Image.open(f).convert('RGBA' if 'widget' in f else 'RGB')
+              if i.width>1000 and 'page' not in f: i=i.resize((900,round(i.height*900/i.width)),Image.LANCZOS)
+              i.save(f[:-3]+'webp',quality=88,method=5)
+          P
+          ls g*.webp | wc -l
+          tar czf /tmp/s.tgz g*.webp g*.txt
+          echo "BEGIN64"; base64 -w 4000 /tmp/s.tgz; echo "END64"
