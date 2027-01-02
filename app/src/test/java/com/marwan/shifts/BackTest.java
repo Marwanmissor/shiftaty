@@ -55,6 +55,23 @@ public class BackTest {
         assertTrue("the second press closes the app", a.isFinishing());
     }
 
+    /** «الثيمات» on الأدوات: the page opens with the board under it, and back walks out the way it came in. */
+    @Test public void aPageAskedForFromTheToolsOpens() {
+        MainActivity a = open();
+        a.goTab(MainActivity.TAB_TOOLS);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+        a.openPage(SettingsScreen.PAGE_LOOK);
+        assertTrue("the settings are on the screen", a.settingsOpen);
+        assertEquals("on the page he asked for", SettingsScreen.PAGE_LOOK, a.settings.page);
+
+        assertTrue(a.handleBack());
+        assertEquals("back to the board", SettingsScreen.PAGE_BOARD, a.settings.page);
+        assertTrue(a.handleBack());
+        assertFalse("then to the tools", a.settingsOpen);
+        assertEquals(MainActivity.TAB_TOOLS, a.tab);
+        assertEquals("with no step left behind", 0, a.nav.depth());
+    }
+
     /** The route Android 16 actually uses: the press arrives at the callback the activity registered. */
     @Test public void theSystemCallbackIsWhatStepsBack() {
         MainActivity a = open();

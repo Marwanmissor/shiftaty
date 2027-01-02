@@ -786,9 +786,17 @@ public class MainActivity extends DialogLayer {
 
     /** A page of الإعدادات is one more step on the stack, so back returns to the board before it returns to the tab. */
     void openPage(int p) {
+        // a page asked for from outside الإعدادات opens the board under it: «الثيمات» on الأدوات named its page with the
+        // board shut, so الأدوات was drawn again from the top and nothing opened
+        if (settings == null) settings = new SettingsScreen(this);
+        if (!settingsOpen) {
+            settingsOpen = true;
+            nav.clear();
+            nav.push(N_SETTINGS);
+        }
         nav.dropPrefix(N_SETTINGS + ":");
         nav.push(N_SETTINGS + ":" + p);
-        if (settings != null) settings.page = p;
+        settings.page = p;
         exitArmedAt = 0;
         animNext = true;
         if (sv != null) sv.scrollTo(0, 0);
