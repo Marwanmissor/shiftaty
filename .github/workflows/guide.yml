@@ -37,8 +37,7 @@ jobs:
           from PIL import Image
           for f in sorted(glob.glob('g*.png')):
               i=Image.open(f).convert('RGBA' if 'widget' in f else 'RGB')
-              if i.width>1000 and 'page' not in f: i=i.resize((900,round(i.height*900/i.width)),Image.LANCZOS)
-              i.save(f[:-3]+'webp',quality=88,method=5)
+              i.save(f[:-3]+'webp',quality=84,method=5)
           P
           ls g*.webp | wc -l
           tar czf /tmp/s.tgz g*.webp g*.txt

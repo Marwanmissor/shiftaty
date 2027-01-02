@@ -103,7 +103,7 @@ public class GuideShotsTest {
     }
 
     static void scroll(View root, String text) {
-        if (text == null) return;
+        if (text == null) { ScrollView t = ShotTest.findScroll(root); if (t != null) t.scrollTo(0, 0); return; }
         View v = find(root, text);
         if (v == null) { System.out.println("NOSCROLL " + text); return; }
         View p = v;
@@ -195,7 +195,18 @@ public class GuideShotsTest {
         page(a, "g01_steps", null);
     }
     static MainActivity setup(int step) throws Exception {
-        MainActivity a = SetupShotTest.at(step, "ar", UiKit.THEME_LIGHT);
+        MainActivity a = ShotTest.openLook("ar-rEG", 0, 1);
+        a.sp.edit().putBoolean(SetupScreen.K_RUNNING, true).putInt(SetupScreen.K_STEP, step).commit();
+        if (step > 1) a.sp.edit().putString("hids", "0").putString("h0", H0).putInt("htu_0", 12)
+                .putInt("hc_0", MainActivity.PALETTE[0]).putString("hsl_0", "15/1").commit();
+        a.hidsC = null;
+        if (step == 2) {
+            String[] m = new String[31];
+            java.util.Arrays.fill(m, "");
+            for (int i = 0; i + 1 < 14; i += 4) { m[i] = "D0"; m[i + 1] = "N0"; }
+            fill(a, a.periodStart(), m, false);
+        }
+        a.setupPage = null; a.tab = 0;
         a.render(); idle(3);
         return a;
     }
@@ -273,7 +284,8 @@ public class GuideShotsTest {
         MainActivity a = one(0, 1); a.tab = 1; a.render(); idle(2);
         tap(a.getWindow().getDecorView(), Loc.s(R.string.search_title));
         List<EditText> f = FirstRunFlowTest.fields(top());
-        if (f.size() > 0) f.get(0).setText("N");
+        if (f.size() > 0) f.get(0).setText("النور");
+        idle(3);
         sheet(a, "g12_search", null);
     }
     @Test public void photoRow() throws Exception { MainActivity a = one(0, 1); a.tab = 1; page(a, "g12b_photo", Loc.s(R.string.photo_short)); }
@@ -407,6 +419,15 @@ public class GuideShotsTest {
         a.rosterMenu(); sheet(a, "g36_rosters", null);
         Dlg.dismissAll();
         a.newRoster(); sheet(a, "g36b_new", null);
+    }
+    @Test public void fourHospitals() throws Exception {
+        MainActivity a = two();
+        a.sp.edit().putString("hids", "0,1,2,3").putString("h2", "مستشفى الأمل").putString("h3", "مستشفى الحياة")
+                .putString("he2", "").putString("he3", "").putInt("htu_2", 12).putInt("htu_3", 12)
+                .putString("hsl_2", "6/1").putString("hsl_3", "4/1").commit();
+        a.hidsC = null;
+        a.openSettings(); a.settings.page = SettingsScreen.PAGE_ROSTER;
+        page(a, "g42_four", null);
     }
     @Test public void looks() throws Exception {
         for (int f = 0; f < 6; f++) { MainActivity a = one(f, f == 4 || f == 1 ? 2 : 1); a.tab = 0; page(a, "g37_theme" + f, null); }
